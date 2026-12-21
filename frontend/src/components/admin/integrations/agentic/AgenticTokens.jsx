@@ -4,10 +4,10 @@
  * The token is shown once, right after it is made, for the owner to store on
  * the worker computer. It lives only in this component's state: never in
  * browser storage, never in a log, and it is dropped when the box is hidden
- * or the card goes away. The site keeps only a fingerprint (a SHA-256 hash),
+ * or the card goes away (state dies with the component). The site keeps only a fingerprint (a SHA-256 hash),
  * so a lost token is replaced, not recovered.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -98,15 +98,22 @@ function TokenRow({ row, busy, onReplace, onRevoke }) {
   );
 }
 
-function MakeForm({ hasTokens, busy, onMake }) {
-  const [name, setName] = useState(hasTokens ? '' : DEFAULT_NAME);
+/**
+ * The Make form. The server's make is "make or replace", so a name that
+ * already has a token does not make one here: it asks to replace it first,
+ * through the same confirmation as the row's Replace button.
+ */
+function MakeForm({ name, setName, taken, busy, onMake, onReplace }) {
   const valid = isWorkerName(name);
+  const exists = valid && taken.includes(name);
   return (
     <form
       className="flex flex-wrap items-end gap-2"
       onSubmit={(event) => {
         event.preventDefault();
-        if (valid) onMake(name);
+        if (!valid) return;
+        if (exists) onReplace(name);
+        else onMake(name);
       }}
     >
       <div className="space-y-1">
@@ -117,6 +124,7 @@ function MakeForm({ hasTokens, busy, onMake }) {
           id="agentic-worker-name"
           value={name}
           onChange={(e) => setName(e.target.value.trim())}
+          aria-describedby={exists ? 'agentic-worker-name-taken' : undefined}
           className="h-8 w-56"
         />
       </div>
@@ -125,6 +133,11 @@ function MakeForm({ hasTokens, busy, onMake }) {
           Make a token
         </Button>
       </RoleGate>
+      {exists ? (
+        <p id="agentic-worker-name-taken" className="mb-0 w-full text-xs text-warn">
+          {name} already has a token. Making one replaces it, and you are asked first.
+        </p>
+      ) : null}
     </form>
   );
 }
@@ -132,25 +145,29 @@ function MakeForm({ hasTokens, busy, onMake }) {
 export default function AgenticTokens({ status, busyIds, run, toast }) {
   const [reveal, setReveal] = useState(null);
   const [confirm, setConfirm] = useState(null); // { kind: 'replace' | 'revoke', workerId }
-  // Leaving the card drops the token; nothing keeps it.
-  useEffect(() => () => setReveal(null), []);
   const rows = tokenRows(status?.tokens);
+  // Starts as worker-1 when no worker has a token, and is emptied after each make.
+  const [name, setName] = useState(rows.length ? '' : DEFAULT_NAME);
   const busy = busyIds.has('token');
 
   const make = (workerId) =>
     run('token', () => makeWorkerToken(workerId), {
-      done: (answer) =>
-        answer?.token &&
+      done: (answer) => {
+        if (!answer?.token) return;
         setReveal({
           token: answer.token,
           workerId: answer.workerId || workerId,
           oldTokenStopped: answer.oldTokenStopped,
-        }),
+        });
+        setName('');
+      },
+      failedTitle: 'No token was made',
     });
   const revoke = (workerId) =>
     run('token', () => revokeWorkerToken(workerId), {
       done: (answer) => {
-        setReveal(null);
+        // Only that worker's token goes off screen; another one just made stays.
+        setReveal((shown) => (shown?.workerId === workerId ? null : shown));
         toast({
           title: 'Token revoked',
           description: answer?.releasedJobs
@@ -188,7 +205,14 @@ export default function AgenticTokens({ status, busyIds, run, toast }) {
       ) : (
         <p className="text-sm text-muted-foreground">No worker has a token yet.</p>
       )}
-      <MakeForm hasTokens={rows.length > 0} busy={busy} onMake={make} />
+      <MakeForm
+        name={name}
+        setName={setName}
+        taken={rows.map((row) => row.workerId)}
+        busy={busy}
+        onMake={make}
+        onReplace={(workerId) => setConfirm({ kind: 'replace', workerId })}
+      />
       <p className="mb-0 text-xs text-muted-foreground">
         A token lasts 180 days. Replacing it stops the old one at once, so store the new one on the
         worker computer straight after. The local model’s own key stays on the worker computer; this

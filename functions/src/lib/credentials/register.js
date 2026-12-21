@@ -514,7 +514,7 @@ const OTHER_ENTRIES = [
     store: "site-agentic-worker",
     consumer:
       "The Agentic AI worker on the owner's own computer: it claims caption jobs and sends back answers (agentic/v1 routes)",
-    issuer: "This site (AI Engine → Agentic AI)",
+    issuer: "This site (Integrations → Services → Gen AI → Agentic AI)",
     renewal: "hand",
     // The site refuses a token 180 days after it was made (TOKEN_LIFETIME_DAYS in lib/agentic/tokens.js).
     lifetimeDays: 180,

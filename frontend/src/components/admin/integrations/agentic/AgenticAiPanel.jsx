@@ -65,7 +65,13 @@ export default function AgenticAiPanel() {
       </div>
       <AgenticEnginePicker {...shared} showEngines={agentic.showEngines} />
       <AgenticTokens {...shared} toast={toast} />
-      <AgenticJobs jobs={agentic.jobs} jobsError={agentic.jobsError} busyIds={busyIds} run={run} />
+      <AgenticJobs
+        status={agentic.status}
+        jobs={agentic.jobs}
+        jobsError={agentic.jobsError}
+        busyIds={busyIds}
+        run={run}
+      />
     </div>
   );
 }

@@ -1,13 +1,13 @@
 /**
  * useAgenticWrite — one guarded write on the Agentic AI card: a second press
  * while the first request is out is ignored (useWriteGuard), a refusal is a
- * toast with the server's own sentence, an older server says so, and the
+ * toast in plain words (refusalSentence), an older server says so, and the
  * card is read again afterwards.
  */
 import { useCallback } from 'react';
 import { useToast } from '@/components/ui/use-toast';
 import useWriteGuard from '@/components/admin/shared/useWriteGuard';
-import { SERVER_TOO_OLD, isServerTooOld } from '@/lib/agenticApi';
+import { refusalSentence } from '@/lib/agenticApi';
 
 export default function useAgenticWrite(refresh) {
   const { toast } = useToast();
@@ -24,7 +24,7 @@ export default function useAgenticWrite(refresh) {
       } catch (err) {
         toast({
           title: failedTitle,
-          description: isServerTooOld(err) ? SERVER_TOO_OLD : err?.message || 'The request failed.',
+          description: refusalSentence(err),
           variant: 'destructive',
         });
         return undefined;

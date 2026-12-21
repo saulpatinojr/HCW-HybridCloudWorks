@@ -15,6 +15,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
 import { AlertCircle, CheckCircle, Link2, Loader2 } from 'lucide-react';
 import {
+  deleteSocialPostDoc,
   describePublerEnvelope,
   isPublerReady,
   publerPollJob,
@@ -28,6 +29,7 @@ import {
   getSelectedContentUrl,
 } from './socialView';
 import CaptionAiControls from './CaptionAiControls';
+import { useCaptionEngine } from './useCaptionEngine';
 import { AccountToggle, PublerAccountsNotice, ScheduleButtonContent } from './shared';
 import usePublerAccounts from './usePublerAccounts';
 import useRecentContent from './useRecentContent';
@@ -82,6 +84,26 @@ async function recordPost(form, scheduleRes, scheduledTime, url) {
   });
 }
 
+/**
+ * Once a post written from a worker draft is scheduled, remove the draft, so
+ * the Dashboard and Compose stop offering it as ready to schedule (the post
+ * keeps the caption). Best effort: the post is already sent, so a failed
+ * removal only says the draft is still listed and can be dismissed by hand.
+ */
+async function retireUsedDraft(state, draftId) {
+  if (!draftId) return;
+  try {
+    await deleteSocialPostDoc(draftId);
+  } catch {
+    state.toast({
+      title: 'The Agentic AI draft is still listed',
+      description: 'The post went out, but its draft could not be removed. Press Dismiss on it.',
+    });
+  } finally {
+    state.draftsChanged();
+  }
+}
+
 /** Validate, send, record and report. One exit. */
 async function runSchedule(state, form) {
   const validationError = getScheduleValidationError({
@@ -107,6 +129,7 @@ async function runSchedule(state, form) {
       await publerPollJob(scheduleRes.data.job_id);
     }
     await recordPost(form, scheduleRes, scheduledTime, url);
+    await retireUsedDraft(state, form.usedDraftId);
     state.setJobStatus('done');
     state.toast({
       title: scheduledTime ? 'Scheduled via Publer!' : 'Published via Publer!',
@@ -256,6 +279,13 @@ export default function ComposeTab({ ready = true, contentId = '' }) {
   // Which AI wrote the caption in the box, from the server's label; null once
   // the box is cleared or another page is picked.
   const [captionEngine, setCaptionEngine] = useState(null);
+  // The worker draft the caption came from, removed once its post is scheduled.
+  const [usedDraftId, setUsedDraftId] = useState(null);
+  // Bumped to read the drafts again after one was removed.
+  const [draftsVersion, setDraftsVersion] = useState(0);
+  // Read once here, above the per-page caption controls, so picking another
+  // page does not read it again.
+  const { engine, learnAgentic } = useCaptionEngine();
   const [submitting, setSubmitting] = useState(false);
   const [jobStatus, setJobStatus] = useState(null); // null | 'polling' | 'done' | 'error'
 
@@ -267,9 +297,11 @@ export default function ComposeTab({ ready = true, contentId = '' }) {
       setSubmitting,
       setJobStatus,
       toast,
+      draftsChanged: () => setDraftsVersion((v) => v + 1),
       reset: () => {
         setCaption('');
         setCaptionEngine(null);
+        setUsedDraftId(null);
         setScheduledAt('');
         setSelectedAccountIds([]);
       },
@@ -298,12 +330,14 @@ export default function ComposeTab({ ready = true, contentId = '' }) {
     setSelectedContent(item);
     setCaption('');
     setCaptionEngine(null);
+    setUsedDraftId(null);
     setJobStatus(null);
   };
 
-  const handleAiCaption = (text, engineLabel) => {
+  const handleAiCaption = (text, engineLabel, draftId = null) => {
     setCaption(text);
     setCaptionEngine(text ? engineLabel : null);
+    setUsedDraftId(text ? draftId : null);
   };
 
   const handleSchedule = () =>
@@ -314,6 +348,7 @@ export default function ComposeTab({ ready = true, contentId = '' }) {
       selectedAccountIds,
       accounts,
       selectedContent,
+      usedDraftId,
     });
 
   return (
@@ -363,6 +398,10 @@ export default function ComposeTab({ ready = true, contentId = '' }) {
               accountIds={selectedAccountIds}
               accounts={accounts}
               onCaption={handleAiCaption}
+              engine={engine}
+              learnAgentic={learnAgentic}
+              workVersion={draftsVersion}
+              onDraftGone={(id) => setUsedDraftId((held) => (held === id ? null : held))}
             />
           </div>
           <Textarea
@@ -372,6 +411,8 @@ export default function ComposeTab({ ready = true, contentId = '' }) {
               // Once edited by hand the caption is no longer only the AI's.
               setCaption(e.target.value);
               setCaptionEngine(null);
+              // A box emptied by hand no longer holds the draft's caption.
+              if (!e.target.value.trim()) setUsedDraftId(null);
             }}
             placeholder="Write your post caption here…"
             className="min-h-32 resize-none"

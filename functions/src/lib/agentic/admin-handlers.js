@@ -1,6 +1,7 @@
 /**
  * agentic/admin-handlers.js — the admin routes of Agentic AI (ADR 0052; the
- * job contract, section 7), for the Agentic AI card on the AI Engine page:
+ * job contract, section 7), for the Agentic AI box on its card in Integrations,
+ * Services, Gen AI:
  *
  *   POST   cms/agentic/jobs                       editor       queue a job              (admin-jobs.js)
  *   GET    cms/agentic/jobs                       editor       list jobs (no prompts)   (admin-jobs.js)

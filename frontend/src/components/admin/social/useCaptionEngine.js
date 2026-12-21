@@ -4,9 +4,18 @@
  *
  * Cloud AI answers at once. Agentic AI runs on the owner's own computer, so a
  * caption under it is a queued job, and its answer arrives later as a draft
- * post. This hook reads the engine once, then, under Agentic AI, the job and
- * the drafts for the chosen content, and reads them again every 30 seconds
- * while a job is still waiting or running.
+ * post. Two hooks:
+ *
+ * - `useCaptionEngine()` reads the engine once, when Compose opens. Compose
+ *   holds it above the caption controls, so picking another page does not
+ *   read it again (and the buttons do not flicker back to the cloud one).
+ * - `useContentWork(contentId, engine, version)` reads the worker's drafts
+ *   for the chosen content whatever the engine, so a draft the Dashboard
+ *   links to is shown even after captions went back to Cloud AI. Under
+ *   Agentic AI it also reads the job, and reads both again every 30 seconds
+ *   while the job waits or runs, and a few times more after it succeeded
+ *   until its draft is listed. Polling pauses while the browser tab is
+ *   hidden and reads once when the tab is shown again.
  *
  * Against a server older than Agentic AI the status route is missing; the
  * engine is then Cloud AI, which is all that server can do. When the engine
@@ -16,7 +25,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isServerTooOld, listAgenticJobs, readAgenticStatus } from '@/lib/agenticApi';
-import { engineOf, isFinishedJob, jobForContent } from '@/lib/agenticView';
+import { draftArrivedFor, engineOf, jobForContent, keepReadingJob } from '@/lib/agenticView';
 import { listSocialPosts } from './publerApi';
 
 export const CAPTION_TASK = 'socialCaption';
@@ -42,9 +51,15 @@ export function agenticDraftsFor(posts, contentId) {
     );
 }
 
-/** The job and drafts for one piece of content. Either read may fail alone. */
-export async function readContentWork(contentId) {
-  const [jobs, posts] = await Promise.allSettled([listAgenticJobs(), listSocialPosts(['draft'])]);
+/**
+ * The drafts for one piece of content and, when `withJob`, its newest job.
+ * Either read may fail alone.
+ */
+export async function readContentWork(contentId, { withJob = true } = {}) {
+  const [jobs, posts] = await Promise.allSettled([
+    withJob ? listAgenticJobs() : Promise.resolve([]),
+    listSocialPosts(['draft']),
+  ]);
   return {
     job: jobs.status === 'fulfilled' ? jobForContent(jobs.value, contentId, CAPTION_TASK) : null,
     drafts: posts.status === 'fulfilled' ? agenticDraftsFor(posts.value, contentId) : [],
@@ -54,8 +69,8 @@ export async function readContentWork(contentId) {
 
 const EMPTY_WORK = Object.freeze({ job: null, drafts: [], readFailed: false });
 
-/** The engine, read once when Compose opens. */
-function useEngineRead() {
+/** The caption engine, read once when Compose opens; `learnAgentic` switches it over. */
+export function useCaptionEngine() {
   const [engine, setEngine] = useState(null);
   useEffect(() => {
     let live = true;
@@ -64,44 +79,77 @@ function useEngineRead() {
       live = false;
     };
   }, []);
-  return [engine, setEngine];
+  const learnAgentic = useCallback(() => setEngine('agentic'), []);
+  return { engine, learnAgentic };
 }
 
-/** Calls `tick` every POLL_MS while `on` is true. */
+const pageHidden = () => typeof document !== 'undefined' && document.hidden === true;
+
+/** True while the browser tab is shown. */
+function usePageVisible() {
+  const [visible, setVisible] = useState(() => !pageHidden());
+  useEffect(() => {
+    const onChange = () => setVisible(!pageHidden());
+    document.addEventListener('visibilitychange', onChange);
+    return () => document.removeEventListener('visibilitychange', onChange);
+  }, []);
+  return visible;
+}
+
+/**
+ * Calls `tick` every POLL_MS while `on` is true and the tab is shown. A poll
+ * paused by a hidden tab reads once as soon as the tab is shown again.
+ */
 function usePoll(on, tick) {
+  const visible = usePageVisible();
+  const pausedWhileHidden = useRef(false);
   useEffect(() => {
     if (!on) return undefined;
+    if (!visible) {
+      pausedWhileHidden.current = true;
+      return undefined;
+    }
+    if (pausedWhileHidden.current) {
+      pausedWhileHidden.current = false;
+      tick();
+    }
     const timer = setInterval(tick, POLL_MS);
     return () => clearInterval(timer);
-  }, [on, tick]);
+  }, [on, visible, tick]);
 }
 
-/** The job and drafts for one piece of content, read while `on` is true; only the newest read is kept. */
-function useContentWork(on, contentId) {
+/** One more read that saw the job succeeded but not its draft, or back to 0. */
+const nextWaits = (read, waits) =>
+  read.job?.status === 'succeeded' && !draftArrivedFor(read.job, read.drafts) ? waits + 1 : 0;
+
+/**
+ * The drafts (and, under Agentic AI, the job) for one piece of content; only
+ * the newest read is kept. Changing `version` reads again (Compose bumps it
+ * after it removed a draft).
+ */
+export function useContentWork(contentId, engine, version = 0) {
   const [work, setWork] = useState(EMPTY_WORK);
+  const [waits, setWaits] = useState(0);
   const generation = useRef(0);
+  const agentic = engine === 'agentic';
 
   const refreshWork = useCallback(async () => {
     const mine = ++generation.current;
-    const read = contentId ? await readContentWork(contentId) : EMPTY_WORK;
-    if (mine === generation.current) setWork(read);
-  }, [contentId]);
+    const read = contentId ? await readContentWork(contentId, { withJob: agentic }) : EMPTY_WORK;
+    if (mine !== generation.current) return;
+    setWork(read);
+    setWaits((prev) => nextWaits(read, prev));
+  }, [contentId, agentic]);
 
   useEffect(() => {
-    if (!on) return undefined;
     queueMicrotask(refreshWork);
     return () => {
       generation.current += 1;
     };
-  }, [on, refreshWork]);
+  }, [refreshWork, version]);
 
-  usePoll(on && Boolean(work.job) && !isFinishedJob(work.job), refreshWork);
+  usePoll(agentic && keepReadingJob(work.job, work.drafts, waits), refreshWork);
   return { ...work, refreshWork };
 }
 
-export default function useCaptionEngine(contentId) {
-  const [engine, setEngine] = useEngineRead();
-  const work = useContentWork(engine === 'agentic', contentId);
-  const learnAgentic = useCallback(() => setEngine('agentic'), [setEngine]);
-  return { engine, ...work, learnAgentic };
-}
+export default useCaptionEngine;

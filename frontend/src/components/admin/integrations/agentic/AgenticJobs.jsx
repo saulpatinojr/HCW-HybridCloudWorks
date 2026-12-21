@@ -9,7 +9,13 @@ import { Button } from '@/components/ui/button';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { describeAge } from '@/lib/status';
 import { cancelAgenticJob, requeueAgenticJob } from '@/lib/agenticApi';
-import { AGENTIC_LABEL, canCancelJob, canRequeueJob, jobState } from '@/lib/agenticView';
+import {
+  AGENTIC_LABEL,
+  canCancelJob,
+  canRequeueJob,
+  jobState,
+  taskLabelOf,
+} from '@/lib/agenticView';
 
 function JobActions({ job, busy, onCancel, onRequeue }) {
   return (
@@ -28,7 +34,7 @@ function JobActions({ job, busy, onCancel, onRequeue }) {
   );
 }
 
-function JobRow({ job, busy, onCancel, onRequeue }) {
+function JobRow({ job, taskLabel, busy, onCancel, onRequeue }) {
   const state = jobState(job);
   const claimed = describeAge(job.lastClaimedAt);
   return (
@@ -39,7 +45,7 @@ function JobRow({ job, busy, onCancel, onRequeue }) {
             status={{ label: state.label, tone: state.tone, help: state.sentence }}
             size="xs"
           />
-          <span className="text-sm font-medium">{job.task}</span>
+          <span className="text-sm font-medium">{taskLabel}</span>
           {job.status === 'succeeded' ? (
             <span className="text-xs text-muted-foreground">{AGENTIC_LABEL}</span>
           ) : null}
@@ -56,7 +62,7 @@ function JobRow({ job, busy, onCancel, onRequeue }) {
   );
 }
 
-export default function AgenticJobs({ jobs, jobsError, busyIds, run }) {
+export default function AgenticJobs({ status, jobs, jobsError, busyIds, run }) {
   const cancel = (job) =>
     run(`job:${job.id}`, () => cancelAgenticJob(job.id), {
       failedTitle: 'The job was not cancelled',
@@ -81,6 +87,7 @@ export default function AgenticJobs({ jobs, jobsError, busyIds, run }) {
           <JobRow
             key={job.id}
             job={job}
+            taskLabel={taskLabelOf(status, job.task)}
             busy={busyIds.has(`job:${job.id}`)}
             onCancel={cancel}
             onRequeue={requeue}

@@ -162,3 +162,41 @@ export function engineChipLabel(aiEngine) {
   const label = typeof aiEngine?.label === 'string' ? aiEngine.label.trim() : '';
   return label ? label.slice(0, 60) : null;
 }
+
+/**
+ * A task's label from the status answer's `queueableTasks` ("Social
+ * captions"), so a job row never shows the code name; the code name only
+ * when the server gave no label for it.
+ */
+export function taskLabelOf(status, taskId) {
+  const tasks = Array.isArray(status?.queueableTasks) ? status.queueableTasks : [];
+  const label = tasks.find((task) => task?.id === taskId)?.label;
+  return typeof label === 'string' && label.trim()
+    ? label.trim()
+    : String(taskId ?? 'Unknown task');
+}
+
+/** True once the draft the job wrote is among `drafts` (the draft carries its job's id). */
+export const draftArrivedFor = (job, drafts) =>
+  Boolean(job?.id) &&
+  (Array.isArray(drafts) ? drafts : []).some((draft) => draft?.aiEngine?.jobId === job.id);
+
+/**
+ * How many more reads a finished job may wait for its draft. The worker's
+ * answer writes the draft and then marks the job done, but the page reads
+ * the jobs and the drafts side by side, so one read can see "done" without
+ * the draft. A few more reads close that gap; the limit stops the polling
+ * when the draft has since been dismissed or used.
+ */
+export const DRAFT_WAIT_READS = 4;
+
+/**
+ * Whether the page should read the job and drafts again: while the job
+ * waits or runs, and for at most DRAFT_WAIT_READS reads after it succeeded
+ * while its draft is not yet listed (`waits` is how many such reads ran).
+ */
+export function keepReadingJob(job, drafts, waits = 0) {
+  if (!job) return false;
+  if (!isFinishedJob(job)) return true;
+  return job.status === 'succeeded' && !draftArrivedFor(job, drafts) && waits < DRAFT_WAIT_READS;
+}

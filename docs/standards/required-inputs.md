@@ -755,7 +755,7 @@ make the token.
 
 | Input | Where it is made | State | Purpose |
 | --- | --- | --- | --- |
-| Agentic AI worker token (`agentic-worker-token-<hash>` in Cosmos `admin_config`; starts `hcwaw_`) | `POST /api/cms/agentic/workers/{workerId}/token`, super admin only. The button for it comes with the website half of ADR 0052; until then a super admin calls the route | **NOT SET** until the owner makes one; nothing needs it for the site to start, and with no token no worker can take a job | Lets the worker take and finish queued AI jobs, and nothing else. Shown once, kept only as a hash, refused once it is 180 days old. Making a new one for the same worker stops the old one; revoking it gives back any job the worker held |
+| Agentic AI worker token (`agentic-worker-token-<hash>` in Cosmos `admin_config`; starts `hcwaw_`) | `POST /api/cms/agentic/workers/{workerId}/token`, super admin only, from the **Make a token** button in the Agentic AI box of the Agentic AI card ([Integrations, Services, Gen AI](https://hybridcloudworks.com/admin/integrations?tab=services&group=gen-ai)), which also has Replace and Revoke | **NOT SET** until the owner makes one; nothing needs it for the site to start, and with no token no worker can take a job | Lets the worker take and finish queued AI jobs, and nothing else. Shown once, kept only as a hash, refused once it is 180 days old. Making a new one for the same worker stops the old one; revoking it gives back any job the worker held |
 
 It is hand-rotated on the same 180-day rule, with a reminder from the
 credential register row `agentic-worker-token`.

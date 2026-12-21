@@ -9,9 +9,14 @@
  *   with "Use this caption". "Run on cloud once" asks the cloud model for
  *   this one caption only, without changing the chosen engine.
  *
+ * The worker's drafts for the page are listed whichever engine is chosen,
+ * so a draft the Dashboard links to can be found even after captions went
+ * back to Cloud AI. Each has "Use this caption" and "Dismiss" (which removes
+ * the draft); Compose removes a used draft once its post is scheduled.
+ *
  * Each caption says which AI wrote it, from the label the server gave.
  * Every button is disabled while its request is out, so a second press
- * cannot queue or ask twice.
+ * cannot queue, ask or dismiss twice.
  */
 import React, { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -19,15 +24,11 @@ import { useToast } from '@/components/ui/use-toast';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { Cloud, Loader2, Sparkles } from 'lucide-react';
 import { postJSON } from '@/lib/api';
-import {
-  SERVER_TOO_OLD,
-  enqueueAgenticJob,
-  isAlreadyQueued,
-  isServerTooOld,
-} from '@/lib/agenticApi';
+import { enqueueAgenticJob, isAlreadyQueued, refusalSentence } from '@/lib/agenticApi';
 import { engineChipLabel, isFinishedJob, jobState } from '@/lib/agenticView';
+import { deleteSocialPostDoc } from './publerApi';
 import { platformNamesFor } from './socialView';
-import useCaptionEngine, { CAPTION_TASK } from './useCaptionEngine';
+import { CAPTION_TASK, useContentWork } from './useCaptionEngine';
 
 const isAgenticChosen = (error) =>
   error?.status === 409 && /^agentic-engine-selected\b/.test(String(error?.message ?? ''));
@@ -83,8 +84,11 @@ async function runQueue(ctx, form) {
         description: 'This page already has a caption job waiting.',
       });
     } else {
-      const description = isServerTooOld(error) ? SERVER_TOO_OLD : error.message;
-      ctx.toast({ title: 'Could not queue the caption', description, variant: 'destructive' });
+      ctx.toast({
+        title: 'Could not queue the caption',
+        description: refusalSentence(error),
+        variant: 'destructive',
+      });
     }
   } finally {
     await ctx.refreshWork();
@@ -107,8 +111,28 @@ function JobLine({ job }) {
   );
 }
 
+/** Remove a worker draft the owner no longer wants. */
+async function runDismiss(ctx, draft) {
+  try {
+    await deleteSocialPostDoc(draft.id);
+    ctx.onDraftGone?.(draft.id);
+    ctx.toast({
+      title: 'Draft dismissed',
+      description: 'It no longer shows as ready to schedule.',
+    });
+  } catch (error) {
+    ctx.toast({
+      title: 'The draft was not dismissed',
+      description: error?.message || 'The request failed.',
+      variant: 'destructive',
+    });
+  } finally {
+    await ctx.refreshWork();
+  }
+}
+
 /** The drafts the worker wrote for this page, each with its AI label. */
-function AgenticDrafts({ drafts, onUse }) {
+function AgenticDrafts({ drafts, busy, onUse, onDismiss }) {
   if (drafts.length === 0) return null;
   return (
     <ul className="space-y-2" aria-label="Caption drafts from Agentic AI">
@@ -118,18 +142,39 @@ function AgenticDrafts({ drafts, onUse }) {
             {engineChipLabel(draft.aiEngine) || 'Agentic AI (local)'}
           </span>
           <p className="mb-0 whitespace-pre-wrap">{draft.caption}</p>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="h-7 text-xs"
-            onClick={() => onUse(draft)}
-          >
-            Use this caption
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-7 text-xs"
+              onClick={() => onUse(draft)}
+            >
+              Use this caption
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="h-7 text-xs"
+              disabled={Boolean(busy)}
+              onClick={() => onDismiss(draft)}
+            >
+              Dismiss
+            </Button>
+          </div>
         </li>
       ))}
     </ul>
+  );
+}
+
+function ReadFailedLine({ show }) {
+  if (!show) return null;
+  return (
+    <p className="mb-0 text-xs text-destructive" role="status">
+      The Agentic AI job or its drafts could not be read just now, so this may be out of date.
+    </p>
   );
 }
 
@@ -169,18 +214,29 @@ function AgenticButtons({ busy, job, onQueue, onCloudOnce }) {
 }
 
 /**
- * `onCaption(text, engineLabel)` fills the caption box. Rendered with
+ * `onCaption(text, engineLabel, draftId)` fills the caption box; `draftId`
+ * is set when the text came from a worker draft. `engine` and
+ * `learnAgentic` come from Compose's `useCaptionEngine`, read once there.
+ * `workVersion` reads the drafts again when Compose changes it, and
+ * `onDraftGone(id)` says a draft was dismissed. Rendered with
  * `key={content.id}` so a new page starts with nothing in flight.
  */
-export default function CaptionAiControls({ content, accountIds, accounts, onCaption }) {
+export default function CaptionAiControls({
+  content,
+  accountIds,
+  accounts,
+  onCaption,
+  engine = null,
+  learnAgentic = () => {},
+  workVersion = 0,
+  onDraftGone,
+}) {
   const { toast } = useToast();
-  const { engine, job, drafts, readFailed, refreshWork, learnAgentic } = useCaptionEngine(
-    content?.id
-  );
+  const { job, drafts, readFailed, refreshWork } = useContentWork(content?.id, engine, workVersion);
   const [busy, setBusy] = useState(null);
   const inFlight = useRef(false);
 
-  const ctx = { toast, onCaption, learnAgentic, refreshWork };
+  const ctx = { toast, onCaption, learnAgentic, refreshWork, onDraftGone };
   const form = { content, accountIds, accounts };
 
   const start = (kind, work) => async () => {
@@ -195,19 +251,32 @@ export default function CaptionAiControls({ content, accountIds, accounts, onCap
     }
   };
 
+  const draftList = (
+    <AgenticDrafts
+      drafts={drafts}
+      busy={busy}
+      onUse={(draft) => onCaption(draft.caption || '', engineChipLabel(draft.aiEngine), draft.id)}
+      onDismiss={(draft) => start('dismiss', () => runDismiss(ctx, draft))()}
+    />
+  );
+
   if (engine !== 'agentic') {
     return (
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        onClick={start('cloud', () => runCloudCaption(ctx, form, false))}
-        disabled={!content || Boolean(busy)}
-        className="text-xs h-7 gap-1.5"
-      >
-        <BusyIcon busy={busy === 'cloud'} Icon={Sparkles} />
-        AI Caption
-      </Button>
+      <div className="space-y-2">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={start('cloud', () => runCloudCaption(ctx, form, false))}
+          disabled={!content || Boolean(busy)}
+          className="text-xs h-7 gap-1.5"
+        >
+          <BusyIcon busy={busy === 'cloud'} Icon={Sparkles} />
+          AI Caption
+        </Button>
+        <ReadFailedLine show={readFailed} />
+        {draftList}
+      </div>
     );
   }
 
@@ -224,15 +293,8 @@ export default function CaptionAiControls({ content, accountIds, accounts, onCap
         onCloudOnce={start('cloud', () => runCloudCaption(ctx, form, true))}
       />
       <JobLine job={job} />
-      {readFailed && (
-        <p className="mb-0 text-xs text-destructive" role="status">
-          The job or its drafts could not be read just now, so this may be out of date.
-        </p>
-      )}
-      <AgenticDrafts
-        drafts={drafts}
-        onUse={(draft) => onCaption(draft.caption || '', engineChipLabel(draft.aiEngine))}
-      />
+      <ReadFailedLine show={readFailed} />
+      {draftList}
     </div>
   );
 }

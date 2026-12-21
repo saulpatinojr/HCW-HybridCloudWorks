@@ -3,7 +3,9 @@
  * named and nothing is offered; the engine picker and the worker token are
  * super admin only; the token is shown once, kept in no browser storage and
  * dropped when hidden; a second press while a request is out sends nothing;
- * and a queued job can be cancelled.
+ * Make never replaces a working token without asking; revoking one worker
+ * leaves another's new token on screen; a queued job can be cancelled, and
+ * a refusal reads as a plain sentence.
  */
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -82,10 +84,80 @@ describe('AgenticAiPanel', () => {
     expect(screen.queryByRole('button', { name: 'Agentic AI' })).toBeNull();
   });
 
-  it('shows the status and the queue', async () => {
+  it('shows the status and the queue, naming each job by its task label', async () => {
     renderAs('editor');
     expect(await screen.findByTestId('agentic-status')).toHaveTextContent('example-model');
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+    const jobs = screen.getByRole('region', { name: 'Agentic AI jobs' });
+    expect(within(jobs).getByText('Social captions')).toBeInTheDocument();
+    expect(within(jobs).queryByText('socialCaption')).toBeNull();
+  });
+
+  it('asks before Make replaces a worker that already has a token', async () => {
+    api.postJSON.mockResolvedValue({ token: FAKE_TOKEN, workerId: 'worker-1', replaced: true });
+    renderAs('super_admin');
+    const name = await screen.findByLabelText(/Worker name/);
+    fireEvent.change(name, { target: { value: 'worker-1' } });
+    expect(screen.getByText(/already has a token/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Make a token' }));
+    expect(api.postJSON).not.toHaveBeenCalled();
+    expect(await screen.findByText('Replace worker-1’s token?')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Replace token' }));
+    await waitFor(() =>
+      expect(api.postJSON).toHaveBeenCalledWith('cms/agentic/workers/worker-1/token', {})
+    );
+    expect(await screen.findByTestId('agentic-token')).toHaveTextContent(FAKE_TOKEN);
+    expect(screen.getByLabelText(/Worker name/)).toHaveValue('');
+  });
+
+  it('starts the name as worker-1 when nobody has a token, and empties it after the make', async () => {
+    routeGet({ status: { ...STATUS, tokens: [] } });
+    api.postJSON.mockResolvedValue({ token: FAKE_TOKEN, workerId: 'worker-1' });
+    renderAs('super_admin');
+    const name = await screen.findByLabelText(/Worker name/);
+    expect(name).toHaveValue('worker-1');
+    fireEvent.click(screen.getByRole('button', { name: 'Make a token' }));
+    expect(await screen.findByTestId('agentic-token')).toHaveTextContent(FAKE_TOKEN);
+    expect(screen.getByLabelText(/Worker name/)).toHaveValue('');
+  });
+
+  it('keeps a token just made on screen when another worker is revoked', async () => {
+    api.postJSON.mockResolvedValue({ token: FAKE_TOKEN, workerId: 'worker-2' });
+    api.sendJSON.mockResolvedValue({ revoked: true });
+    renderAs('super_admin');
+    fireEvent.change(await screen.findByLabelText(/Worker name/), {
+      target: { value: 'worker-2' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Make a token' }));
+    expect(await screen.findByTestId('agentic-token')).toHaveTextContent(FAKE_TOKEN);
+    fireEvent.click(screen.getByRole('button', { name: 'Revoke' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Revoke token' }));
+    await waitFor(() =>
+      expect(api.sendJSON).toHaveBeenCalledWith('cms/agentic/workers/worker-1/token', 'DELETE')
+    );
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Token revoked' }))
+    );
+    expect(screen.getByTestId('agentic-token')).toHaveTextContent(FAKE_TOKEN);
+  });
+
+  it('shows a refusal as a plain sentence, not the server code', async () => {
+    api.postJSON.mockRejectedValue(
+      Object.assign(new Error('job-claimed — A job the worker has claimed cannot be cancelled.'), {
+        status: 409,
+      })
+    );
+    renderAs('editor');
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'The job was not cancelled',
+          description:
+            'Your computer has already started this job, so it can no longer be cancelled.',
+        })
+      )
+    );
   });
 
   it('gates the engine picker and the token buttons below super admin', async () => {

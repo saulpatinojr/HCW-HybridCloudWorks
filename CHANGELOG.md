@@ -24,10 +24,15 @@ This project has not cut a tagged release; entries are grouped under
   for work, the model it has loaded, the queue and the last job, with a grey, green or amber light. A super admin
   picks Cloud AI or Agentic AI for each task there and makes, replaces or revokes the worker token; the token is
   shown once, can be copied, is kept in no browser storage and is gone once hidden, and the box warns when an old
-  token could not be stopped yet. Queued jobs can be cancelled and finished ones queued again. On Social Hub,
-  Compose under Agentic AI queues the caption instead of writing it at once, shows "Queued, waits for your
-  computer" and the job's state, lists the worker's drafts labelled "Agentic AI (local)", and offers Run on cloud
-  once; every caption says which AI wrote it. Compose now sends platform names to the caption route, not account
+  token could not be stopped yet. Make asks before it would replace a worker that already has a token, and
+  revoking one worker leaves another's new token on screen. Queued jobs can be cancelled and finished ones queued
+  again, each named by its task's label, and a refusal reads as a plain sentence. On Social Hub, Compose under
+  Agentic AI queues the caption instead of writing it at once, shows "Queued, waits for your computer" and the
+  job's state, and offers Run on cloud once; it reads the job again every 30 seconds while it waits (not while
+  the browser tab is hidden) and a few more times after it finishes until its draft shows. The worker's drafts,
+  labelled "Agentic AI (local)", are listed whichever engine is chosen, each with Use this caption and Dismiss,
+  and a draft whose caption was scheduled is removed so it stops showing as ready. The engine is read once when
+  Compose opens, not on every page pick. Every caption says which AI wrote it. Compose now sends platform names to the caption route, not account
   ids. The Health page has an Agentic AI probe, the Directory tab an entry, and the Dashboard names an Agentic AI
   caption draft "Ready to schedule". Every screen says "the server has not been updated yet" when the server is
   older. The finished entry for the `agentic_jobs` container was taken out of the plan check.

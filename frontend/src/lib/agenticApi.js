@@ -38,6 +38,48 @@ export function isServerTooOld(error) {
 export const SERVER_TOO_OLD =
   'The server has not been updated for Agentic AI yet, so this cannot be shown or changed. It works once the server deploy that carries Agentic AI has run.';
 
+/**
+ * The refusals the Agentic AI routes answer with, as plain sentences. The
+ * server answers `{ error: <code>, message }`, and the shared API client
+ * puts the code first ("job-claimed — A job ..."), which reads like a
+ * fault. A code not listed here shows the server's own sentence instead.
+ */
+const REFUSAL_SENTENCES = Object.freeze({
+  'not-found': 'That job or worker is no longer there. Read the card again.',
+  'job-claimed': 'Your computer has already started this job, so it can no longer be cancelled.',
+  'already-finished': 'The job has already finished, so there is nothing to cancel.',
+  'job-not-finished': 'Only a finished job can be queued again.',
+  'job-changed': 'The job changed while this was being done. Read the card again and retry.',
+  'already-queued': 'This page already has a caption job waiting.',
+  'task-not-queueable': 'This task cannot run on Agentic AI.',
+  'invalid-engine': 'That engine is not one this site knows.',
+  'invalid-worker':
+    'A worker name is lower-case letters, digits and dashes, up to 40, and does not start with "token-".',
+  'agent-key-refused': 'An agent key cannot use Agentic AI.',
+  'agentic-engine-unknown':
+    'The AI engine setting could not be read just now, so nothing was changed. Try again in a minute.',
+  failed: 'The server could not do it just now. Try again in a minute.',
+});
+
+/**
+ * One failed Agentic AI call as one plain sentence: the server-too-old
+ * sentence, a known refusal in plain words, the server's own sentence for
+ * any other code, or the error as it came. The log reference, when there is
+ * one, is kept at the end so the owner can still find the server's line.
+ */
+export function refusalSentence(error) {
+  if (isServerTooOld(error)) return SERVER_TOO_OLD;
+  const text = String(error?.message ?? '').trim();
+  if (!text) return 'The request failed.';
+  const reference = / \(reference [^)]+\)$/.exec(text)?.[0] ?? '';
+  const body = reference ? text.slice(0, -reference.length) : text;
+  const match = /^([a-z][a-z0-9-]*)(?: — ([\s\S]+))?$/.exec(body);
+  if (!match) return text;
+  const [, code, serverSentence] = match;
+  const sentence = REFUSAL_SENTENCES[code] ?? serverSentence ?? text;
+  return `${sentence}${reference}`;
+}
+
 /** True when the server refused because the job for this content is already queued. */
 export const isAlreadyQueued = (error) =>
   error?.status === 409 && /^already-queued\b/.test(String(error?.message ?? ''));

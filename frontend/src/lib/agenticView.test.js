@@ -1,12 +1,17 @@
 /**
  * The Agentic AI card's pure rules (ADR 0052): the light from the worker's
  * last check-in, the words for each job state, which jobs can be cancelled or
- * queued again, the engine as the server read it, and the two error tests
- * that tell an older server from a real refusal.
+ * queued again, the engine as the server read it, a task's label, when a
+ * finished job is still read for its draft, the two error tests that tell an
+ * older server from a real refusal, and a refusal in plain words.
  */
 import { describe, expect, it } from 'vitest';
 import {
   AGENTIC_LABEL,
+  DRAFT_WAIT_READS,
+  draftArrivedFor,
+  keepReadingJob,
+  taskLabelOf,
   agenticLight,
   canCancelJob,
   canRequeueJob,
@@ -17,7 +22,7 @@ import {
   jobState,
   tokenRows,
 } from './agenticView';
-import { isAlreadyQueued, isServerTooOld } from './agenticApi';
+import { SERVER_TOO_OLD, isAlreadyQueued, isServerTooOld, refusalSentence } from './agenticApi';
 
 const NOW = Date.parse('2026-12-21T12:00:00Z');
 const ago = (minutes) => new Date(NOW - minutes * 60_000).toISOString();
@@ -135,5 +140,55 @@ describe('error tests', () => {
     expect(isAlreadyQueued(Object.assign(new Error('engine-not-agentic'), { status: 409 }))).toBe(
       false
     );
+  });
+});
+
+describe('taskLabelOf', () => {
+  const status = { queueableTasks: [{ id: 'socialCaption', label: 'Social captions' }] };
+  it('names a job by the label the server gave its task', () => {
+    expect(taskLabelOf(status, 'socialCaption')).toBe('Social captions');
+  });
+  it('falls back to the code name only when no label is given', () => {
+    expect(taskLabelOf(status, 'otherTask')).toBe('otherTask');
+    expect(taskLabelOf(null, 'socialCaption')).toBe('socialCaption');
+  });
+});
+
+describe('keepReadingJob', () => {
+  const job = (status) => ({ id: 'j1', status });
+  const draft = { id: 'd1', aiEngine: { jobId: 'j1' } };
+  it('reads while the job waits or runs', () => {
+    expect(keepReadingJob(job('queued'), [])).toBe(true);
+    expect(keepReadingJob(job('claimed'), [])).toBe(true);
+    expect(keepReadingJob(null, [])).toBe(false);
+  });
+  it('reads a succeeded job again until its draft is listed', () => {
+    expect(draftArrivedFor(job('succeeded'), [draft])).toBe(true);
+    expect(keepReadingJob(job('succeeded'), [], 0)).toBe(true);
+    expect(keepReadingJob(job('succeeded'), [draft], 0)).toBe(false);
+  });
+  it('gives up after DRAFT_WAIT_READS reads, and never waits on a failed job', () => {
+    expect(keepReadingJob(job('succeeded'), [], DRAFT_WAIT_READS)).toBe(false);
+    expect(keepReadingJob(job('failed'), [], 0)).toBe(false);
+  });
+});
+
+describe('refusalSentence', () => {
+  const refused = (message, status = 409) => Object.assign(new Error(message), { status });
+  it('puts a known refusal in plain words and keeps the log reference', () => {
+    expect(refusalSentence(refused('job-changed — The job changed. (reference abc-123)'))).toBe(
+      'The job changed while this was being done. Read the card again and retry. (reference abc-123)'
+    );
+    expect(refusalSentence(refused('not-found', 404))).toMatch(/no longer there/);
+  });
+  it("shows the server's own sentence for a code it does not know", () => {
+    expect(refusalSentence(refused('new-code — Something new happened.'))).toBe(
+      'Something new happened.'
+    );
+  });
+  it('names an older server, and leaves an ordinary error as it came', () => {
+    expect(refusalSentence(refused('route failed with HTTP 404', 404))).toBe(SERVER_TOO_OLD);
+    expect(refusalSentence(new Error('Network down'))).toBe('Network down');
+    expect(refusalSentence(undefined)).toBe('The request failed.');
   });
 });
