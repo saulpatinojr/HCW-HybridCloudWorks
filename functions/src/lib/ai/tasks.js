@@ -236,6 +236,11 @@ export const AI_TASKS = Object.freeze({
     modality: 'text',
     needs: ['text'],
     public: false,
+    // ADR 0052: its engine may be set to Agentic AI, the model on the owner's
+    // computer. A caption can wait, and lands as a draft; one queued longer
+    // than a week is stale, so it expires.
+    queueable: true,
+    waitLimitDays: 7,
     recommended: foundryNano('A caption is a sentence or two.'),
   }),
   speakingEstimate: task({
@@ -449,6 +454,28 @@ export function taskFor(id) {
 
 /** The ids anonymous visitors can trigger: where a trial-tier provider must never serve. */
 export const PUBLIC_TASKS = Object.freeze(TASK_NAMES.filter((id) => AI_TASKS[id].public));
+
+/**
+ * The tasks whose engine may be set to Agentic AI (ADR 0052): the model on the
+ * owner's own computer, reached by a worker that takes queued jobs. A task is
+ * queueable only when its caller can live with an answer that arrives days
+ * later and is written as a draft, so this is a code switch, not a setting. A
+ * task that answers a visitor (`public: true`) is never queueable, and a test
+ * holds that.
+ */
+export const QUEUEABLE_TASKS = Object.freeze(TASK_NAMES.filter((id) => AI_TASKS[id].queueable === true));
+
+/** True for a task id whose engine may be set to Agentic AI. */
+export const isQueueableTask = (id) => QUEUEABLE_TASKS.includes(id);
+
+/** How long a queueable task's job may wait before it expires, for a task that names none. */
+export const DEFAULT_WAIT_LIMIT_DAYS = 14;
+
+/** The days a queued job of this task may wait before it is expired. */
+export function waitLimitDaysFor(id) {
+  const days = taskFor(id)?.waitLimitDays;
+  return Number.isFinite(days) && days > 0 ? days : DEFAULT_WAIT_LIMIT_DAYS;
+}
 
 /** The modalities whose call sites spend on audio or images, never on tokens (slice 5). */
 export const MEDIA_MODALITIES = Object.freeze(['tts', 'image', 'stt', 'ocr', 'embedding']);

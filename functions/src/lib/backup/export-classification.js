@@ -142,6 +142,8 @@ export const SEED = freeze(['azure_landing_content', 'tool_service_catalog']);
 /** Excluded — TTL-bounded runtime state. */
 export const TRANSIENT = freeze([
   'jobs',
+  // Agentic AI jobs (ADR 0052): a finished job is deleted after 30 days.
+  'agentic_jobs',
   'lab_jobs',
   'lab_public_quota',
   'submission_quota',

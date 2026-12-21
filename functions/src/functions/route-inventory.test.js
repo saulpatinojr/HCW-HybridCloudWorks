@@ -100,7 +100,17 @@ const developerKeyGuard = vi.fn(async () => ({
   user: null,
   error: { status: 401, headers: {}, body: JSON.stringify({ ok: false, error: "Unauthorized" }) },
 }));
-const GUARDS = [requireRole, requireUser, requireAgent, syncRequireRole, agentKeyGuard, developerKeyGuard];
+// The Agentic AI worker token guard (ADR 0052): a token for the owner's own
+// worker computer, never a sign-in and never an agent key.
+const workerKeyGuard = vi.fn(async () => ({
+  worker: null,
+  error: { status: 401, headers: {}, body: JSON.stringify({ error: "unauthorized" }) },
+}));
+const GUARDS = [requireRole, requireUser, requireAgent, syncRequireRole, agentKeyGuard, developerKeyGuard, workerKeyGuard];
+vi.mock("../lib/agentic/worker-guard.js", () => ({
+  getAgenticWorkerGuard: () => ({ authenticate: workerKeyGuard }),
+  resetAgenticWorkerGuard: () => {},
+}));
 vi.mock("../lib/developer-api/guard.js", () => ({
   getDeveloperApiGuard: () => ({
     authenticate: developerKeyGuard,

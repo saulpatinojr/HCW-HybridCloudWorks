@@ -37,6 +37,8 @@ import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
 import { generateCaptionText } from '../social-caption.js';
 import { publicUrlOf } from '../cms/publish.js';
 import { recordedFailure, errorCode } from '../http/error-response.js';
+import { runOrEnqueue } from '../agentic/run-or-enqueue.js';
+import { enqueueJob } from '../agentic/service.js';
 
 // Lifted to cms/publish.js so the related-posts interlinker shares it;
 // re-exported here because this was its original home.
@@ -93,7 +95,7 @@ async function scheduleOnPubler({ publer, now }, config, accounts, text) {
 
 /** Write the caption, queue it and record it, once the claim is held. */
 async function writeAndQueue(d, contentId, data) {
-  const { store, ai, now } = d;
+  const { store } = d;
   const { config, accounts } = await readAutopost(store);
   if (!config?.enabled || accounts.length === 0) {
     // Off (or pointed at no accounts): clear quietly, no model call spent.
@@ -106,6 +108,43 @@ async function writeAndQueue(d, contentId, data) {
 
   const platforms = [...new Set(accounts.map((a) => String(a.provider || '').toLowerCase()))]
     .filter(Boolean);
+  // Agentic AI (ADR 0052): when the owner set captions to the local worker,
+  // the trigger queues a job and stops here. The worker's answer becomes a
+  // draft post in the Social Hub; nothing goes to Publer until the owner
+  // schedules it.
+  const { result } = await runOrEnqueue({
+    store,
+    task: 'socialCaption',
+    cloud: () => cloudWriteAndQueue(d, contentId, data, { config, accounts, platforms }),
+    agentic: () => queueAgenticCaption(d, contentId, { accounts, platforms }),
+  });
+  return result;
+}
+
+/** Queue the caption for the Agentic AI worker and clear the trigger. */
+async function queueAgenticCaption({ store, now }, contentId, { accounts, platforms }) {
+  const { job, alreadyQueued } = await enqueueJob(
+    { store, now },
+    {
+      task: 'socialCaption',
+      contentId,
+      choice: { platforms, accountIds: accounts.map((account) => account.id) },
+      createdBy: 'system',
+    }
+  );
+  await store.patchDoc('content', contentId, {
+    ...releaseRisingEdgeClaim(SOCIAL_CAPTION_CLAIM_FIELDS),
+    socialCaptionTrigger: false,
+    socialCaptionJobId: job.id,
+    socialCaptionQueuedAt: now().toISOString(),
+    socialCaptionError: null,
+  });
+  return { ran: true, reason: alreadyQueued ? 'agentic_already_queued' : 'queued_for_agentic' };
+}
+
+/** The cloud path: write the caption now and queue it to Publer. */
+async function cloudWriteAndQueue(d, contentId, data, { config, accounts, platforms }) {
+  const { store, ai, now } = d;
   const caption = await generateCaptionText(
     { ai },
     {

@@ -88,7 +88,7 @@ describe('archive classification against infra/cosmos-containers.json', () => {
     expect(archiveClassifiedContainers().filter((name) => !live.has(name))).toEqual([]);
   });
 
-  it('is 55 as they are, 6 kept in part, 19 left out and none waiting for the owner: 80', () => {
+  it('is 55 as they are, 6 kept in part, 20 left out and none waiting for the owner: 81', () => {
     expect(ARCHIVE_AS_IS).toHaveLength(55);
     expect(Object.keys(ARCHIVE_CHANGED).sort()).toEqual([
       'admin_config',
@@ -98,11 +98,11 @@ describe('archive classification against infra/cosmos-containers.json', () => {
       'doc_vault',
       'mcp_servers',
     ]);
-    expect(Object.keys(LEFT_OUT)).toHaveLength(19);
+    expect(Object.keys(LEFT_OUT)).toHaveLength(20);
     expect(UNCLASSIFIED).toEqual([]);
-    expect(archiveClassifiedContainers()).toHaveLength(80);
+    expect(archiveClassifiedContainers()).toHaveLength(81);
     // No container is named twice.
-    expect(new Set(archiveClassifiedContainers()).size).toBe(80);
+    expect(new Set(archiveClassifiedContainers()).size).toBe(81);
   });
 
   it('keeps, whole, the 21 containers the owner chose on 2026-11-24, the ones with tool users’ email addresses included', () => {
@@ -759,6 +759,7 @@ describe('admin_config: one document at a time', () => {
     ['admin_settings', 'the next container name in the backup’s list (export-classification.js)'],
     ['hcwk_', 'how the content agent’s key starts (agent-content/keys.js)'],
     ['hcdk_', 'how a developer key starts (developer-api/keys.js)'],
+    ['hcwaw_', 'how the Agentic AI worker token starts (agentic/tokens.js)'],
     ['kv-', 'how a Key Vault credential’s register id starts (credentials/register.js)'],
     ['mcp:', 'how a tool server’s credential id starts (credentials/sources.js)'],
     ['credential-', 'how a reminder row made from a credential starts (reminders/settings.js)'],

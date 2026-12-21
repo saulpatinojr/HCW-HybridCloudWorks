@@ -10,6 +10,7 @@ import { defaultSelection } from './migrate-selection.js';
 import { taskFor } from './tasks.js';
 import { KEY_ENV, MEDIA_KEY_ENV, PROVIDERS } from './router-base.js';
 import { AiFeatureDisabledError, AiNotConfiguredError, readKey } from './router-base.js';
+import { assertCloudAllowed } from '../agentic/engine.js';
 
 export const keyedProviders = (ctx) => PROVIDERS.filter((p) => readKey(ctx.env, KEY_ENV[p]));
 
@@ -64,8 +65,8 @@ export function activeProvider(ctx) {
  * @param {string|null} feature A key of AI_FEATURES, or null to skip the gate.
  * @returns {Promise<Array<{provider: string, model: string|null}>>}
  */
-export async function providerChain(ctx, feature = null) {
-  return chainOrThrow(await chainDetails(ctx, feature), feature);
+export async function providerChain(ctx, feature = null, { engineOverride = null } = {}) {
+  return chainOrThrow(await chainDetails(ctx, feature, { engineOverride }), feature);
 }
 
 /** The chain of a resolved `chainDetails`, or the AiNotConfiguredError sentence an empty one earns. */
@@ -161,12 +162,18 @@ const NO_MODEL_CODES = Object.freeze(['capability', 'retired', 'no-model']);
  *                    retired: Array<object>, noModel: Array<object>, modality: string,
  *                    rejected: Array<object>, flags: string[], pinned: string}>}
  */
-export async function chainDetails(ctx, feature = null) {
+export async function chainDetails(ctx, feature = null, { engineOverride = null } = {}) {
   const { providers: docs, features, selection, catalog } = await ctx.config.load();
 
   if (feature && !isFeatureEnabled(features, feature)) {
     throw new AiFeatureDisabledError(feature);
   }
+  // ADR 0052: a queueable task whose engine is Agentic AI is refused here,
+  // unless the call asked for a cloud run (`engineOverride: 'cloud'`, only
+  // the Run on cloud once route sends it); so is any call for such a task
+  // when its engine cannot be read. One point read, for queueable tasks only,
+  // never cached, so a change of engine holds from the next call.
+  await assertCloudAllowed(ctx.store, feature, engineOverride);
 
   const { keyed, enabled, disabled } = availabilityOf(ctx, docs);
   const selected = selectChain({

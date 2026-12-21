@@ -72,6 +72,23 @@ export const PROVIDER_CAPABILITIES = Object.freeze({
   replicate: Object.freeze(['image']),
 });
 
+/**
+ * The queued providers (ADR 0052): a provider that is not called, but given a
+ * job that a worker takes later. Agentic AI, the model on the owner's own
+ * computer, is the only one. It is deliberately in none of the lists above:
+ * not the Priority order, not KNOWN_PROVIDERS (so no task's chain may name
+ * it) and not PROVIDER_CAPABILITIES (which the resolver and the AI Engine
+ * page read), so the router can never resolve it and no failover can move a
+ * call onto it or off it. A task reaches it only through its engine
+ * (lib/agentic/engine.js).
+ */
+export const QUEUED_PROVIDERS = Object.freeze(['agentic']);
+
+/** What a queued provider can carry: text and JSON, no vision, no web search, no tools (ADR 0052, section 9). */
+export const QUEUED_PROVIDER_CAPABILITIES = Object.freeze({
+  agentic: Object.freeze(['text', 'json']),
+});
+
 /** True when the provider can carry every capability in `needs`. */
 export function providerCarries(provider, needs) {
   const carried = PROVIDER_CAPABILITIES[provider];

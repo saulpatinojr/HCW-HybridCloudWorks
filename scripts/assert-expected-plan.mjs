@@ -855,6 +855,15 @@ export const DECLARED = [
   // 2026-12-15 (run-ssKC9exdhQEc6XbW; the next speculative plan, on #2200,
   // no longer showed them) and were deleted here, as their notes asked. A
   // plan that adds or changes any of them again is unexpected and read.
+
+  // The Agentic AI jobs container (ADR 0052, section 2). Delete this entry
+  // once the owner's apply has created it; a later plan that creates it
+  // again is unexpected and read.
+  {
+    address: 'azurerm_cosmosdb_sql_container.hcw["agentic_jobs"]',
+    action: "create",
+    reason: "ADR 0052: the agentic_jobs container for Agentic AI jobs",
+  },
 ];
 
 /** The keys an update must carry for its values to be printed safely. */

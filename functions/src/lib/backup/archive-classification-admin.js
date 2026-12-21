@@ -104,6 +104,11 @@ export const ADMIN_CONFIG_LEAVE_OUT = Object.freeze({
     forge_queue: REASONS.workingState,
   }),
   prefixes: Object.freeze({
+    // The Agentic AI worker token's record: its hash (agentic/tokens.js,
+    // ADR 0052). Read before the worker's status prefix below, which it starts with.
+    'agentic-worker-token-': REASONS.secret,
+    // When the Agentic AI worker last called, and with which model (agentic/worker-handlers.js).
+    'agentic-worker-': REASONS.workingState,
     // One record per key the site issued to an organizer: the key's hash,
     // the organizer's name and a contact note (developer-api/keys.js).
     'developer_api_key:': REASONS.secret,
@@ -164,6 +169,8 @@ export const ADMIN_SETTINGS_KEEP = Object.freeze({
     'ai-features': null,
     // Which model each task uses (ai/routing-table.js, ai/selection.js).
     'ai-routing': null,
+    // Which engine each queueable AI task runs on, cloud or Agentic AI (agentic/engine.js, ADR 0052).
+    'agentic-engine': null,
     // Which commands the site's Telegram bot answers (telegram/bot.js): on/off switches.
     telegram_bot: null,
     // The owner's speaker id and speaker profile (admin-integrations.js INTEGRATIONS_SETTINGS_FIELDS).
