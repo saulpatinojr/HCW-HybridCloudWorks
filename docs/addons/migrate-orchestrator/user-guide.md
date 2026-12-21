@@ -14,6 +14,6 @@
    rationale, missing information, cross-tenant implications).
 6. Download the bundle (`assessment-<first 8 characters of the id>.zip`) or delete your data immediately. Data expires automatically after 2 hours.
 
-What the demo cannot tell you: anything that depends on configuration not in the export: SKU details, network topology,
+What the lab cannot tell you: anything that depends on configuration not in the export: SKU details, network topology,
 private endpoints, encryption, identities, RBAC, data size, backup state. Those appear under *Missing information* and
 *requires authenticated validation*, which is what the enterprise edition is for.

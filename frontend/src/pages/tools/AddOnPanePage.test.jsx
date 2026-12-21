@@ -42,7 +42,7 @@ const REACHABLE = {
   configured: true,
   reachable: true,
   version: '0.3.0',
-  edition: 'demo',
+  edition: 'lab',
   capabilities: ['assessments', 'sample-csv', 'bundle-download'],
   asOf: '2026-10-10T11:59:40.000Z',
 };

@@ -18,10 +18,10 @@ resources.csv ──► csv-ingestion ──┐                        Azure (en
                                    ▼
                           safety agent (blocks CRITICAL findings)
                                    ▼
-            apps/cli · apps/appliance-api   (the demo web front, apps/lab-api + apps/lab-web, is downstream)
+            apps/cli · apps/appliance-api   (the lab web front, apps/lab-api + apps/lab-web, is downstream)
 ```
 
-- **One core, two editions.** The demo is the same engine with `edition: "demo"`: no authenticated provider can be
+- **One core, two editions.** The lab edition is the same engine with `edition: "lab"` (called `"demo"` up to release v0.4.3): no authenticated provider can be
   constructed, authorization is capped at *planning*, every conclusion is capped at medium confidence.
 - **Decisions are data-driven.** Rules in `rules/azure` carry Microsoft Learn provenance; the engine never guesses.
 - **Four dimensions, not one.** Infrastructure, configuration, identity and data get independent dispositions.

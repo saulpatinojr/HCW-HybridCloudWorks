@@ -5,7 +5,7 @@
 After a run the visitor can download one zip file, `assessment-<first 8 characters of the id>.zip`, that holds everything the explorer worked out. This is what is inside.
 
 Layout is exactly the §20 contract: `README.md`, `manifest.json` (sha256 per file, edition, timestamp, input hash, rules
-version/checksum, app version, confidence summary, validation status), `DEMO-NOT-FOR-PRODUCTION.md` (demo) or
+version/checksum, app version, confidence summary, validation status), `LAB-NOT-FOR-PRODUCTION.md` (named `DEMO-NOT-FOR-PRODUCTION.md` until the App release that renames the edition reaches the lab) (lab) or
 `VALIDATION-STATUS.md` (authenticated), `reports/`, `terraform/` (modules by separation of concerns), `scripts/powershell`,
 `scripts/azure-cli`, `runbooks/` (pre-migration, migration, cutover, validation, rollback), `validation/` (checklist,
 reconciliation plan, test plan), `evidence/` (rules used, assumptions, provenance). Golden copies of the sample's key

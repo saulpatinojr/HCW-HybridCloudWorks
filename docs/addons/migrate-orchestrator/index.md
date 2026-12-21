@@ -35,8 +35,8 @@ An inventory alone cannot prove much, so the lab caps every confidence score at 
 never yields high confidence. The appliance can go higher because it reads the live estate as a signed-in user.
 
 The lab edition has **no cloud connection by design**: it cannot construct an Azure provider and cannot run anything.
-The Azure clients are never published in the packages it installs. It is a demonstration, not for production, and the
-bundle it produces says so in a `DEMO-NOT-FOR-PRODUCTION.md`.
+The Azure clients are never published in the packages it installs. It is a lab, not for production, and the
+bundle it produces says so in `LAB-NOT-FOR-PRODUCTION.md` (named `DEMO-NOT-FOR-PRODUCTION.md` until the App release that renames the edition reaches the lab).
 
 ## Lab edition vs full App
 
