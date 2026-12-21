@@ -257,6 +257,7 @@ nav:
           - "Doc Vault: what goes here, what does not": runbooks/doc-vault.md
           - Calendar Alerts: runbooks/calendar-alerts.md
           - AI Engine models and costs: runbooks/ai-engine-model-review.md
+          - "Agentic AI worker: install, run, rotate and remove": runbooks/agentic-ai-worker.md
           - Cost page: runbooks/cost.md
           - Search Insights page: runbooks/search-console.md
           - Future Events (Community Days): runbooks/community-days-events.md

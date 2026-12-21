@@ -50,7 +50,11 @@ $harnessDirectories = @('.agents', '.claude', 'hooks', 'tooling', '.agentic')
 # sits beside infra/ rather than inside it so the two states never meet.
 # obsidian-plugin is the desktop companion's source and tests. Its operating
 # instructions live under docs/runbooks with the rest of the application.
-$allowedDirectories = @('.azure', '.github', '.qlty', '.ruff_cache', '.vscode', 'docs', 'edge', 'frontend', 'functions', 'infra', 'infra-lab', 'lab-host', 'lab-image', 'node_modules', 'obsidian-plugin', 'scripts', 'site', 'vps-agent') + $harnessDirectories
+# `agentic-worker` is the Agentic AI worker (ADR 0052): a small Node.js program
+# that runs on the owner's own computer, not in Azure, and takes queued AI jobs
+# from the site. Like vps-agent, it carries only source and tests; its
+# instructions are docs/runbooks/agentic-ai-worker.md.
+$allowedDirectories = @('.azure', '.github', '.qlty', '.ruff_cache', '.vscode', 'agentic-worker', 'docs', 'edge', 'frontend', 'functions', 'infra', 'infra-lab', 'lab-host', 'lab-image', 'node_modules', 'obsidian-plugin', 'scripts', 'site', 'vps-agent') + $harnessDirectories
 
 # The engineering plan documents are companions to the approved architecture and
 # are referenced from README.md and from each other; they stay at the root.
@@ -198,7 +202,8 @@ $prohibitedDocumentationPaths = @(
   'frontend/TODO.md',
   'frontend/TODO2.0.md',
   'frontend/scripts/README.md',
-  'vps-agent/README.md'
+  'vps-agent/README.md',
+  'agentic-worker/README.md'
 )
 foreach ($relativePath in $prohibitedDocumentationPaths) {
   if (Test-Path -LiteralPath (Join-Path $repositoryRoot $relativePath)) {

@@ -8,7 +8,7 @@
 
 **Owners:** Workload owner and architecture owner
 
-**Built so far.** The server half (#2269) and the `agentic_jobs` container are in place. The website half adds
+**Built so far.** The server half (#2269) and the `agentic_jobs` container are in place. The worker program is the [`agentic-worker/`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/agentic-worker) folder, with its [runbook](../runbooks/agentic-ai-worker.md). The website half adds
 the card's box on the Agentic AI card in
 [Integrations, Services, Gen AI](https://hybridcloudworks.com/admin/integrations?tab=services&group=gen-ai) rather
 than on the AI Engine page, so it sits with the other AI services: status, the engine picker, the worker token and

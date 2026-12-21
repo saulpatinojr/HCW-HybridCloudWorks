@@ -192,11 +192,11 @@ describe('codeql.yml and iac-validate.yml change-detection steps: what they are 
       'iac-validate.yml / terraform',
       'iac-validate.yml / trivy',
     ]);
-    // ci.yml has its ten, all in its `changes` job since #1545 (five for the
-    // jobs with an `if:`, five for the rows of the verify matrix), so the
-    // "one shape" test below really compares thirteen steps.
+    // ci.yml has its eleven, all in its `changes` job since #1545 (five for the
+    // jobs with an `if:`, six for the rows of the verify matrix), so the
+    // "one shape" test below really compares fourteen steps.
     expect(ALL_DETECT_STEPS.map(({ file, job }) => `${file}: ${job}`)).toEqual([
-      ...Array(10).fill('ci.yml: changes'),
+      ...Array(11).fill('ci.yml: changes'),
       'codeql.yml: analyze',
       'iac-validate.yml: terraform',
       'iac-validate.yml: trivy',

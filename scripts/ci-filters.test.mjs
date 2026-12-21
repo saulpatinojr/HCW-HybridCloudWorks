@@ -106,6 +106,22 @@ const WALKS_IMPORTS =
   'and the app code it follows does not import from outside the package.';
 
 const REVIEWED_READS = [
+  // The Agentic AI worker reads its own settings file and its own log file on the computer it runs on. The paths
+  // come from that computer's settings (HCW_AGENTIC_CONFIG, LOCALAPPDATA, the log path), never from this
+  // repository, and the tests hand in a fake reader or a file in a temporary folder, so no repository file is read.
+  ...[
+    ['agentic-worker/lib/config.js', "readFile(path, 'utf8')"],
+    ['agentic-worker/lib/config.js', 'readFileSync'],
+    ['agentic-worker/lib/log.js', 'fs.statSync(path)'],
+    ['agentic-worker/lib/log.js', 'statSync'],
+  ].map(([file, expression]) => ({
+    file,
+    expression,
+    reason:
+      'The worker reads its settings file and checks the size of its log file on the computer it runs on. Both ' +
+      'paths are that computer\'s own (an environment variable or the user\'s local application folder), not a ' +
+      'repository file, and the tests pass a fake reader or a temporary folder, so the filter has nothing to match.',
+  })),
   {
     file: 'scripts/workflow-runtime-setup.test.mjs',
     expression: "readFileSync(file, 'utf8')",

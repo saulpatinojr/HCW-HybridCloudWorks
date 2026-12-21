@@ -24,6 +24,7 @@ export const COMPONENTS = [
   { name: 'scripts (operations)', dir: 'scripts' },
   { name: 'vps-agent', dir: 'vps-agent' },
   { name: 'edge (availability probe)', dir: 'edge/availability-probe' },
+  { name: 'agentic-worker', dir: 'agentic-worker' },
 ];
 
 /** A name no real file has, to ask "does this filter match something inside this folder". */
