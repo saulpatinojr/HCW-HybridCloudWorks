@@ -3,12 +3,14 @@
 // text are made up.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SyncEngine, refusedForGood } from "../src/engine.js";
+import { SyncEngine } from "../src/engine.js";
+import { refusedForGood, refusalText } from "../src/enroll-batch.js";
 import {
   ROOT,
   candidateFolders,
   enrollCandidates,
-  folderState,
+  folderRow,
+  selectedPerFolder,
   selectionSummary,
   setFolder,
 } from "../src/bulk-select.js";
@@ -38,6 +40,32 @@ test("candidates leave out enrolled notes and the HCW folders", () => {
   ]);
 });
 
+test("downloaded site references are never offered, so no folder toggle can enroll them", () => {
+  const references = {
+    "ref-1": { path: "Reference/Example Source/2026-01/Example ref.md" },
+  };
+  const paths = [...PATHS, "Reference/Example Source/2026-01/Example ref.md"];
+  const candidates = enrollCandidates(paths, ENTRIES, references);
+  assert.equal(candidates.includes(references["ref-1"].path), false);
+  assert.equal(setFolder(new Set(), candidates, ROOT, true).size, 6);
+});
+
+test("folder rows count selected notes per folder in one pass", () => {
+  const candidates = enrollCandidates(PATHS, ENTRIES);
+  const selected = new Set(["Example Folder/Sub/Three.md", "Top.md"]);
+  const per = selectedPerFolder(selected, candidates);
+  assert.equal(per.get(ROOT), 2);
+  assert.equal(per.get("Example Folder"), 1);
+  assert.equal(per.get("Example Folder/Sub"), 1);
+  assert.equal(per.get("Other") || 0, 0);
+  assert.deepEqual(folderRow(3, 0), { on: false, text: "0 of 3 notes selected" });
+  assert.deepEqual(folderRow(3, 1), {
+    on: false,
+    text: "Partly selected: 1 of 3 notes",
+  });
+  assert.deepEqual(folderRow(3, 3), { on: true, text: "3 of 3 notes selected" });
+});
+
 test("a folder toggle selects exactly that folder's candidates, subfolders included", () => {
   const candidates = enrollCandidates(PATHS, ENTRIES);
   const selected = setFolder(new Set(), candidates, "Example Folder", true);
@@ -64,16 +92,24 @@ test("a folder toggle never selects a note that is not a candidate", () => {
 
 test("folder rows show none, partial and full selection from the note toggles", () => {
   const candidates = enrollCandidates(PATHS, ENTRIES);
+  const counts = Object.fromEntries(
+    candidateFolders(candidates).map((r) => [r.folder, r.count]),
+  );
+  const row = (selected, folder) =>
+    folderRow(
+      counts[folder],
+      selectedPerFolder(selected, candidates).get(folder) || 0,
+    );
   const selected = new Set();
-  assert.equal(folderState(selected, candidates, "Example Folder"), "none");
+  assert.equal(row(selected, "Example Folder").on, false);
   selected.add("Example Folder/One.md");
-  assert.equal(folderState(selected, candidates, "Example Folder"), "some");
-  assert.equal(folderState(selected, candidates, ROOT), "some");
+  assert.match(row(selected, "Example Folder").text, /^Partly selected: 1 of 3/);
+  assert.match(row(selected, ROOT).text, /^Partly selected: 1 of 6/);
   selected.add("Example Folder/Two.md");
   selected.add("Example Folder/Sub/Three.md");
-  assert.equal(folderState(selected, candidates, "Example Folder"), "all");
-  assert.equal(folderState(selected, candidates, "Example Folder/Sub"), "all");
-  assert.equal(folderState(selected, candidates, "Other"), "none");
+  assert.equal(row(selected, "Example Folder").on, true);
+  assert.equal(row(selected, "Example Folder/Sub").on, true);
+  assert.equal(row(selected, "Other").text, "0 of 1 notes selected");
 });
 
 test("folder list counts candidates, parents and the top level", () => {
@@ -171,7 +207,7 @@ test("a batch with one refused note reports it and still enrolls the rest", asyn
   assert.deepEqual(sent.failed, [
     {
       path: "Example Folder/B.md",
-      reason: "The site refused the note (HTTP 400).",
+      reason: "The site refused the note: HTTP 400",
     },
   ]);
   assert.deepEqual(sent.waiting, []);
@@ -274,8 +310,35 @@ test("a bulk-enrolled note is indistinguishable from a single-enrolled one", asy
 });
 
 test("only a refusal of the note itself counts as final", () => {
-  for (const status of [400, 404, 413, 422])
+  for (const status of [400, 413])
     assert.equal(refusedForGood({ status }), true);
-  for (const status of [401, 403, 408, 412, 429, 500, 503, undefined])
+  // 404 is what the site answers when the Second Brain is not available to
+  // the account at all: that must stop the run, not un-enroll every note.
+  for (const status of [401, 403, 404, 408, 409, 412, 429, 500, 503, undefined])
     assert.equal(refusedForGood({ status }), false);
+  assert.equal(
+    refusalText({ status: 413, details: { error: "Example size limit." } }),
+    "The site refused the note: Example size limit.",
+  );
+});
+
+test("an account-wide 404 stops the batch and keeps every note enrolled", async () => {
+  const f = fixture();
+  for (const n of ["A", "B"]) f.disk.set(`${n}.md`, `Text ${n}`);
+  f.refuse.set("Text A", 404);
+  const enrolled = await f.engine.enroll(["A.md", "B.md"]);
+  const sent = await f.engine.sendEnrolled(enrolled.enrolled.map((e) => e.id));
+  assert.deepEqual(sent.failed, []);
+  assert.deepEqual(sent.waiting, ["A.md", "B.md"]);
+  assert.equal(Object.keys(f.state.entries).length, 2);
+});
+
+test("nothing is sent while a sync is already running", async () => {
+  const f = fixture();
+  f.disk.set("A.md", "Text A");
+  const enrolled = await f.engine.enroll(["A.md"]);
+  f.engine.running = true;
+  const sent = await f.engine.sendEnrolled(enrolled.enrolled.map((e) => e.id));
+  assert.deepEqual(sent, { sent: [], failed: [], waiting: ["A.md"] });
+  assert.deepEqual(f.pushes, []);
 });
