@@ -17,6 +17,10 @@ This project has not cut a tagged release; entries are grouped under
 
 ## [Unreleased]
 
+### Security
+
+- **parse5 8.1.1 in the server code, through an npm override** ([Dependabot alert 195](https://github.com/saulpatinojr/HCW-HybridCloudWorks/security/dependabot/195), [GHSA-wp8c-jm64-5g84](https://github.com/advisories/GHSA-wp8c-jm64-5g84), high: a denial of service from badly paired characters in parsed HTML). `parse5` is the HTML parser that `cheerio` uses in `functions/` (page scraping, draft-from-URL, feeds and HTML cleaning). The fix is only in parse5 8.1.1, and the newest `cheerio` (1.2.0) still asks for parse5 7.x, so `functions/package.json` now forces 8.1.1 with an `overrides` entry, beside the three already there. The two parse5 helper packages cheerio also uses stay on 7.x; they accept any parse5 7 or later API and are not affected. All 12,197 functions tests pass, and `npm audit --omit=dev` reports nothing. Remove the override once a cheerio release asks for parse5 8 by itself. Takes effect on the live server at the next run of `deploy-functions.yml`.
+
 ### Added
 
 - **Second Brain plugin 1.3.0: a "Download site references" switch** ([#2281](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2281)). The plugin's settings have a new switch, on by default, that pauses downloading the site's own content as reference notes. When it is off, no sync (the automatic one or **Sync now**) asks the site for references, and no reference note is created, updated or removed; enrolled notes keep syncing both ways. When it is on, nothing changes: **Sync now** includes references and the automatic sync includes them every five minutes. An install saved before this version counts as on. It is a plugin setting only, with no server change, because a site that sent an empty list would make the plugin remove the reference notes already in the vault. The decision is in `obsidian-plugin/src/sync-schedule.js`, tests in `obsidian-plugin/test/sync-schedule.test.mjs`; how to use it is in the [Second Brain runbook](docs/runbooks/second-brain.md).
