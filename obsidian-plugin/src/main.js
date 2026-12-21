@@ -14,6 +14,7 @@ import { createAuth } from "./auth.js";
 import { createMsalNetworkClient } from "./auth-network.js";
 import { describeError, failureText } from "./errors.js";
 import { EnrollModal } from "./enroll-modal.js";
+import { loadSettings, runSync } from "./sync-schedule.js";
 import { join } from "node:path";
 
 const DEFAULTS = {
@@ -21,6 +22,8 @@ const DEFAULTS = {
   tenantId: "",
   clientId: "",
   audience: "",
+  // Off: no sync downloads, updates or removes site references (#2281).
+  downloadReferences: true,
 };
 const API_HOSTS = ["api-azure.hybridcloudworks.com", "hybridcloudworks.com"];
 const allowedBase = (raw) => {
@@ -126,6 +129,19 @@ class HCWSettings extends PluginSettingTab {
           .onClick(() => new EnrollModal(this.plugin).open()),
       );
     new Setting(containerEl)
+      .setName("Download site references")
+      .setDesc(
+        "When on, sync also brings down the site's own content as reference notes. When off, no site reference is created, updated or removed, on any sync including Sync now. Your enrolled notes keep syncing either way.",
+      )
+      .addToggle((t) =>
+        t
+          .setValue(this.plugin.settings.downloadReferences)
+          .onChange(async (value) => {
+            this.plugin.settings.downloadReferences = value;
+            await this.plugin.persist();
+          }),
+      );
+    new Setting(containerEl)
       .setName("Synchronization")
       .addButton((b) =>
         b.setButtonText("Sync now").onClick(() => this.plugin.sync(true)),
@@ -142,7 +158,7 @@ class HCWSettings extends PluginSettingTab {
 export default class HCWSecondBrainPlugin extends Plugin {
   async onload() {
     const data = await this.loadData();
-    this.settings = { ...DEFAULTS, ...data?.settings };
+    this.settings = loadSettings(DEFAULTS, data?.settings);
     this.state = data?.state || { entries: {}, references: {}, cursor: 0 };
     this.state.entries ||= {};
     this.state.references ||= {};
@@ -233,12 +249,14 @@ export default class HCWSecondBrainPlugin extends Plugin {
     if (!manual && !this.settings.accountId) return;
     try {
       await this.connect();
-      const withReferences =
-        manual ||
-        !this.lastReferenceSync ||
-        Date.now() - this.lastReferenceSync > 300000;
-      await this.engine.run({ references: withReferences });
-      if (withReferences) this.lastReferenceSync = Date.now();
+      // References follow the "Download site references" setting on every
+      // sync, Sync now included (sync-schedule.js).
+      this.lastReferenceSync = await runSync({
+        engine: this.engine,
+        settings: this.settings,
+        manual,
+        lastReferenceSync: this.lastReferenceSync,
+      });
     } catch {
       if (manual)
         new Notice(

@@ -268,6 +268,43 @@ alone does not unpublish upstream copies. Verify both the custom hostname and
 original Publish address no longer serve those notes. Keep the local vault.
 Subscription cancellation is a separate account action.
 
+### Pausing site references (plugin 1.3.0)
+
+Besides your own notes, the plugin downloads the site's own content as
+reference notes (under `Reference/<Source>/<month>`, older ones in
+`HCW/Site`). **Sync now** always includes them, and the automatic sync,
+which runs every 30 seconds while Obsidian is open, includes them once five
+minutes have passed since the last time.
+
+The **Download site references** switch in the plugin's settings turns
+that off. It is on by default, and an install from before plugin 1.3.0
+counts as on, so nothing changes until you switch it off.
+
+- **Off:** no sync, the automatic one or **Sync now**, asks the site for
+  references, and no reference note is created, updated or removed. The
+  reference notes already in the vault stay exactly as they are. Your
+  enrolled notes keep syncing both ways as before.
+- **On again:** **Sync now** downloads references straight away; otherwise
+  the next automatic sync does, if five minutes have passed since the last
+  reference download.
+
+To check it worked, switch it off, press **Sync now**, then run this
+PowerShell line. It prints how many site reference notes the vault holds
+(files whose `hcw_id` starts with `ref_`) and when the newest of them last
+changed, and changes nothing. Run it again after the next few syncs: neither
+value should move unless you edit a reference yourself. The plugin's status
+line still says "Synced" with the time.
+
+```powershell
+if (-not $env:HCW_VAULT -or -not (Test-Path -LiteralPath "$env:HCW_VAULT\.obsidian")) { 'HCW_VAULT does not point at your vault.' } else { $refs = foreach ($dir in 'Reference', 'HCW\Site') { Get-ChildItem -LiteralPath (Join-Path $env:HCW_VAULT $dir) -Recurse -File -Filter *.md -ErrorAction SilentlyContinue | Where-Object { Select-String -LiteralPath $_.FullName -Pattern '^hcw_id: "?ref_' -List -Quiet } }; $newest = $refs | Sort-Object LastWriteTime | Select-Object -Last 1; ('{0} reference notes; newest change {1}' -f @($refs).Count, $newest.LastWriteTime) }
+```
+
+The switch only changes what this plugin downloads. The site keeps its
+list of references as it was. It is a setting in the plugin, not on the
+site, on purpose: when the site's list comes back complete, the plugin
+removes any downloaded reference that is not on it, so an empty list sent
+from the site would delete your reference notes.
+
 ### A site reference that appears twice
 
 Before plugin 1.1.2, a plugin that had lost its sync record (a reinstall, or
