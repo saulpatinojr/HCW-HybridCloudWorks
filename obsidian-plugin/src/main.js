@@ -14,14 +14,9 @@ import { createAuth } from "./auth.js";
 import { createMsalNetworkClient } from "./auth-network.js";
 import { describeError, failureText } from "./errors.js";
 import { EnrollModal } from "./enroll-modal.js";
+import { loadSettings, runSync } from "./sync-plan.js";
 import { join } from "node:path";
 
-const DEFAULTS = {
-  baseUrl: "https://api-azure.hybridcloudworks.com/api",
-  tenantId: "",
-  clientId: "",
-  audience: "",
-};
 const API_HOSTS = ["api-azure.hybridcloudworks.com", "hybridcloudworks.com"];
 const allowedBase = (raw) => {
   const url = new URL(raw);
@@ -126,6 +121,19 @@ class HCWSettings extends PluginSettingTab {
           .onClick(() => new EnrollModal(this.plugin).open()),
       );
     new Setting(containerEl)
+      .setName("Download site references")
+      .setDesc(
+        "When on, the plugin downloads the site's references into your vault and keeps them up to date. When off, it does not create, update or remove any site reference, not even on Sync now. Your enrolled notes keep syncing either way.",
+      )
+      .addToggle((t) =>
+        t
+          .setValue(this.plugin.settings.downloadReferences)
+          .onChange(async (value) => {
+            this.plugin.settings.downloadReferences = value;
+            await this.plugin.persist();
+          }),
+      );
+    new Setting(containerEl)
       .setName("Synchronization")
       .addButton((b) =>
         b.setButtonText("Sync now").onClick(() => this.plugin.sync(true)),
@@ -142,7 +150,7 @@ class HCWSettings extends PluginSettingTab {
 export default class HCWSecondBrainPlugin extends Plugin {
   async onload() {
     const data = await this.loadData();
-    this.settings = { ...DEFAULTS, ...data?.settings };
+    this.settings = loadSettings(data?.settings);
     this.state = data?.state || { entries: {}, references: {}, cursor: 0 };
     this.state.entries ||= {};
     this.state.references ||= {};
@@ -233,12 +241,13 @@ export default class HCWSecondBrainPlugin extends Plugin {
     if (!manual && !this.settings.accountId) return;
     try {
       await this.connect();
-      const withReferences =
-        manual ||
-        !this.lastReferenceSync ||
-        Date.now() - this.lastReferenceSync > 300000;
-      await this.engine.run({ references: withReferences });
-      if (withReferences) this.lastReferenceSync = Date.now();
+      // The "Download site references" setting decides first, for
+      // Sync now as much as for the timer (sync-plan.js).
+      this.lastReferenceSync = await runSync(this.engine, {
+        settings: this.settings,
+        manual,
+        lastReferenceSync: this.lastReferenceSync,
+      });
     } catch {
       if (manual)
         new Notice(

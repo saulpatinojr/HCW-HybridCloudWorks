@@ -268,6 +268,27 @@ alone does not unpublish upstream copies. Verify both the custom hostname and
 original Publish address no longer serve those notes. Keep the local vault.
 Subscription cancellation is a separate account action.
 
+### Pausing site references (plugin 1.3.0)
+
+The plugin downloads the site's references (the read-only copies of site
+content it keeps under `Reference/` and `HCW/Site/`) on every **Sync now**
+and, while Obsidian is open, at most once every five minutes. To pause that,
+open **Settings → HCW Second Brain** and turn off **Download site
+references**. It is on by default, and an install from before 1.3.0 stays on
+until you turn it off.
+
+While it is off, the plugin does not ask the site for references at all, and
+it does not create, update or remove any reference file, not even on **Sync
+now**. The reference files already in the vault stay exactly as they are.
+Your enrolled notes keep syncing both ways as usual. Turn it back on and the
+next sync downloads references again, catching up on anything the site
+added or dropped while it was off.
+
+This is a setting in the plugin only. Do not try to get the same effect by
+making the site send an empty list of references: when the site says its
+list is complete, the plugin removes local references the list does not
+name, so an empty list would clear them out of the vault.
+
 ### A site reference that appears twice
 
 Before plugin 1.1.2, a plugin that had lost its sync record (a reinstall, or
