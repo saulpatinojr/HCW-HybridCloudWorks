@@ -228,6 +228,39 @@ select the rest of the notes to enroll. Never select the whole
 vault implicitly. Existing personal notes stay in their chosen paths; notes
 created in HCW download under `HCW/Notes`.
 
+### Enrolling a whole folder (plugin 1.2.0)
+
+**Choose existing notes** (in the plugin's settings, or the **Choose notes
+to connect** command) lists folders above the notes. A folder's toggle
+selects every note in it, and in its subfolders, that is not enrolled yet.
+Notes under `HCW/` and the site references the plugin downloaded into
+`Reference/` are never offered, so no folder toggle can pick them. The top
+row, **All notes not yet enrolled**, selects the whole remaining
+list. The note toggles still work one by one and stay in step with the
+folder rows: a folder with only some notes picked says "Partly selected: 3
+of 7 notes". The line above the lists shows the exact count.
+
+1. Pick folders or notes, then press **Review selection**. You should see
+   each folder that holds a picked note, how many of its notes are picked,
+   and the total. If the total is not what you meant, press **Back**.
+2. Press **Enroll N note(s)**. Nothing is enrolled before this press. You
+   should see a result screen: how many were enrolled (on the site now, or
+   waiting for the next sync), skipped (already enrolled) and failed, with
+   each failed note's path and reason.
+3. A failed note is not enrolled, and its file is unchanged. The reason is
+   either "could not be read" or the site's own sentence for refusing it
+   (for example the size limit). Fix it, then pick it again. "Waiting for
+   the next sync" means sign-in, the network or the site's availability
+   stopped the sending part way; those notes are enrolled and go with the
+   next **Sync now**.
+
+How it works: a folder toggle only ticks note toggles, and the picked notes
+go through the same enroll and the same `cms/brain/sync` call as a single
+note, one note at a time, so each gets its own answer. Notes already
+enrolled are never offered, never re-enrolled and never sent again by this
+step, so their versions do not change. Nothing enrolls on its own: not on
+install, on a sync or from the site.
+
 Confirm the hosted HCW workspace contains the intended notes and that only
 the owner can read them. Then unpublish the private notes through Obsidian's
 Publish interface, including checking the original Publish URL. A DNS change
