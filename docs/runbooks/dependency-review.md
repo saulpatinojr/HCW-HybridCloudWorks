@@ -169,9 +169,9 @@ It has done this for real: Cloud Assessor
 opened by it and merged by a person on 2026-10-27. What to do when it is red
 is in each add-on's own runbook, section "Keeping the base image on the
 website's pin"
-([Cloud Assessor's](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/blob/main/docs/operations/runbook.md),
-[Network Eyes'](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/blob/main/docs/operations/runbook.md),
-[Cloud Crawler's](https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn/blob/main/docs/operations/runbook.md)).
+([Cloud Assessor's](../addons/cloud-assessor/operations-runbook.md),
+[Network Eyes'](../addons/networkeyes/runbook.md),
+[Cloud Crawler's](../addons/cloud-crawler/runbook.md)).
 So the website's weekly run does not open add-on pull requests, and the
 `hcw-manifest` App (the GitHub App this repository's own bot workflows commit
 as, the one the issue proposed installing on the three add-ons) does not need

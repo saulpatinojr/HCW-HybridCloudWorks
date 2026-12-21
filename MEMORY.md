@@ -67,7 +67,7 @@ Neither repository had any open issues, and after this no pull requests are open
      [GitHub's documentation](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks#checks-from-some-workflow-jobs-are-not-evaluated).
      CodeRabbit caught that on the first version of the fix.)
    - The decision is recorded as
-     [ADR 0006 in CloudCrawler](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/docs/adr/0006-dependabot-pull-requests-regenerate-the-lockfile-export.md).
+     [ADR 0006 in CloudCrawler](https://docs.hybridcloudworks.com/apps/cloud-crawler/decisions/0006-dependabot-pull-requests-regenerate-the-lockfile-export/).
 2. **CloudAssessor's CodeQL action was pinned to a commit that is not a release.** It was labelled `v4.37.8`, but the
    real v4.37.8 is a different commit. So Dependabot tracked the branch and proposed another unreleased commit, split
    across two pull requests that would each have left the two halves of the action on different versions. Both halves

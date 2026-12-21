@@ -222,6 +222,150 @@ nav:
           - Data handling: apps/cloud-assessor/data-handling.md
           - Development guide: apps/cloud-assessor/development-guide.md
           - Decision log: apps/cloud-assessor/decision-log.md
+      - Cloud Crawler App:
+          - apps/cloud-crawler/index.md
+          - Product overview: apps/cloud-crawler/product-overview.md
+          - Architecture: apps/cloud-crawler/architecture.md
+          - Security overview: apps/cloud-crawler/security.md
+          - Known limitations: apps/cloud-crawler/known-limitations.md
+          - Quick start: apps/cloud-crawler/quick-start.md
+          - Installation: apps/cloud-crawler/installation.md
+          - Configuration: apps/cloud-crawler/configuration.md
+          - Deployment: apps/cloud-crawler/deployment.md
+          - Deploy to Azure: apps/cloud-crawler/deploy-to-azure.md
+          - Operations: apps/cloud-crawler/operations.md
+          - Testing: apps/cloud-crawler/testing.md
+          - Troubleshooting: apps/cloud-crawler/troubleshooting.md
+          - Decision log: apps/cloud-crawler/decision-log.md
+          - Decision records:
+              - ADR template: apps/cloud-crawler/decisions/template.md
+              - 0001 Azure MCP Server pinned to 3.0.0: apps/cloud-crawler/decisions/0001-pin-azure-mcp-server-3-0-0.md
+              - 0002 Engine moves downstream unchanged: apps/cloud-crawler/decisions/0002-engine-moves-downstream-unchanged.md
+              - 0003 The AddOn never calls Azure: apps/cloud-crawler/decisions/0003-the-addon-never-calls-azure.md
+              - 0004 Entra token validation: apps/cloud-crawler/decisions/0004-entra-token-validation-on-api-and-mcp.md
+              - 0005 Terraform evidence: apps/cloud-crawler/decisions/0005-terraform-evidence-is-read-through-a-provider-type-table.md
+              - 0006 Dependabot lockfile export: apps/cloud-crawler/decisions/0006-dependabot-pull-requests-regenerate-the-lockfile-export.md
+              - 0007 MIT licence: apps/cloud-crawler/decisions/0007-the-repository-is-mit-licensed.md
+              - 0008 Hosted run on Container Apps: apps/cloud-crawler/decisions/0008-hosted-run-on-container-apps-with-azure-mcp-over-http.md
+      - MigrateOrchestrator App:
+          - apps/migrate-orchestrator/index.md
+          - Architecture overview: apps/migrate-orchestrator/architecture-overview.md
+          - Editions: apps/migrate-orchestrator/editions.md
+          - Cross-tenant migration: apps/migrate-orchestrator/cross-tenant.md
+          - Agents: apps/migrate-orchestrator/agents.md
+          - Rules: apps/migrate-orchestrator/rules.md
+          - Rules coverage: apps/migrate-orchestrator/rules-coverage.md
+          - Appliance deployment: apps/migrate-orchestrator/appliance-deployment.md
+          - Azure Marketplace evaluation: apps/migrate-orchestrator/marketplace-evaluation.md
+          - Release runbook: apps/migrate-orchestrator/release.md
+          - Docker Hub image publishing: apps/migrate-orchestrator/docker-hub.md
+          - npm publishing: apps/migrate-orchestrator/npm-publishing.md
+          - OpenSSF Best Practices answers: apps/migrate-orchestrator/openssf-best-practices.md
+          - Decision log: apps/migrate-orchestrator/decision-log.md
+          - Decision records:
+              - apps/migrate-orchestrator/decisions/index.md
+              - 0001 Monorepo with npm workspaces: apps/migrate-orchestrator/decisions/0001-monorepo-with-npm-workspaces.md
+              - 0002 TypeScript on Node 22: apps/migrate-orchestrator/decisions/0002-typescript-on-node-22-with-zero-runtime-dependencies.md
+              - 0003 Rules decide, models never: apps/migrate-orchestrator/decisions/0003-deterministic-rules-decide-llms-never-decide.md
+              - 0004 PostgreSQL and in-memory store: apps/migrate-orchestrator/decisions/0004-postgresql-for-enterprise-persistence-in-memory-ttl-store-for-the-demo.md
+              - 0005 Authorization levels and approval gate: apps/migrate-orchestrator/decisions/0005-authorization-levels-and-a-human-approval-gate-as-code.md
+              - 0006 Modular monolith and workers: apps/migrate-orchestrator/decisions/0006-modular-monolith-plus-isolated-workers.md
+              - 0007 Entra ID sign-in, no client secrets: apps/migrate-orchestrator/decisions/0007-entra-id-authentication-by-delegated-oidc-managed-identitywif-for-automation-no-client-secrets.md
+              - 0008 Hard edition boundary: apps/migrate-orchestrator/decisions/0008-hard-edition-boundary-the-demo-cannot-construct-an-azure-provider.md
+              - 0009 Rules are data: apps/migrate-orchestrator/decisions/0009-rules-are-data-with-microsoft-learn-provenance-and-a-checksummed-snapshot.md
+              - 0010 Workspace-provider abstraction: apps/migrate-orchestrator/decisions/0010-workspace-provider-abstraction-in-front-of-coder.md
+              - 0011 Uploads never persisted: apps/migrate-orchestrator/decisions/0011-uploads-are-never-persisted-and-every-demo-conclusion-carries-an-evidence-state.md
+              - 0012 Terraform is scaffolding: apps/migrate-orchestrator/decisions/0012-terraform-generation-is-illustrative-scaffolding-never-production-ready.md
+              - 0013 Markdown, CSV and JSON reports: apps/migrate-orchestrator/decisions/0013-markdown-csv-json-reports-no-pdf-in-v01.md
+              - 0014 Content-free logging: apps/migrate-orchestrator/decisions/0014-structured-redacted-content-free-logging-with-otel-compatible-attributes.md
+              - 0015 No empty placeholders: apps/migrate-orchestrator/decisions/0015-do-not-create-empty-placeholder-apps-or-packages.md
+              - 0016 MIT licence: apps/migrate-orchestrator/decisions/0016-mit-license.md
+              - 0017 Three deployables: apps/migrate-orchestrator/decisions/0017-three-deployables-and-the-planned-repository-split.md
+              - 0018 Per-operation confidence: apps/migrate-orchestrator/decisions/0018-per-operation-confidence.md
+              - 0019 Lab edge on a tunnel: apps/migrate-orchestrator/decisions/0019-lab-edge-cloudflare-tunnel-on-hostinger.md
+              - 0020 IaC state impact: apps/migrate-orchestrator/decisions/0020-iac-state-impact-hcp-ready-output-and-schema-validation.md
+              - 0021 Rule refresh from Learn: apps/migrate-orchestrator/decisions/0021-rule-refresh-from-microsoft-learn.md
+              - 0022 Appliance sign-in and gated execution: apps/migrate-orchestrator/decisions/0022-appliance-authentication-discovery-and-gated-execution.md
+              - 0023 One-time bundle tokens: apps/migrate-orchestrator/decisions/0023-guided-lab-handoff-with-one-time-bundle-tokens.md
+              - 0024 Single-executable CLI: apps/migrate-orchestrator/decisions/0024-single-executable-cli-telemetry-and-organizational-overlay.md
+              - 0025 Lighthouse-aware scopes: apps/migrate-orchestrator/decisions/0025-lighthouse-aware-scopes-postgres-entra-auth-and-appliance-web.md
+              - 0026 Worker, Tailwind and browser tests: apps/migrate-orchestrator/decisions/0026-worker-for-long-running-operations-compiled-tailwind-and-browser-e2e.md
+              - 0027 Two public repositories: apps/migrate-orchestrator/decisions/0027-two-public-repositories-app-and-addon.md
+              - 0028 Appliance is upstream: apps/migrate-orchestrator/decisions/0028-appliance-upstream-web-front-downstream.md
+              - 0029 Node 26 runtime floor: apps/migrate-orchestrator/decisions/0029-node-26-runtime-floor.md
+              - 0030 Lab edition as a site pane: apps/migrate-orchestrator/decisions/0030-web-front-edition-runs-as-a-site-pane.md
+              - 0031 App role required: apps/migrate-orchestrator/decisions/0031-appliance-requires-an-entra-app-role-and-fails-closed.md
+              - 0032 Subnet firewalls: apps/migrate-orchestrator/decisions/0032-appliance-subnet-firewalls-and-opt-in-database-hardening.md
+              - 0033 Exact-origin CORS list: apps/migrate-orchestrator/decisions/0033-cors-exact-origin-allow-list.md
+              - 0034 One release job: apps/migrate-orchestrator/decisions/0034-release-pipeline-one-release-job.md
+              - 0035 Provenance file on the release: apps/migrate-orchestrator/decisions/0035-build-provenance-attached-to-the-release.md
+          - History:
+              - Existing-files review: apps/migrate-orchestrator/history/existing-files-review.md
+              - Review pack validation report: apps/migrate-orchestrator/history/review-pack-validation-report.md
+              - Agent and skill pack authoring prompt: apps/migrate-orchestrator/history/agent-skill-pack-authoring-prompt.md
+  - Add-ons:
+      - Cloud Assessor AddOn:
+          - addons/cloud-assessor/index.md
+          - User guide: addons/cloud-assessor/user-guide.md
+          - Output bundle: addons/cloud-assessor/output-bundle.md
+          - Criteria catalog: addons/cloud-assessor/criteria-catalog.md
+          - Threat model: addons/cloud-assessor/threat-model.md
+          - Website integration: addons/cloud-assessor/website-integration.md
+          - Lab-host deployment: addons/cloud-assessor/lab-host.md
+          - Operations runbook: addons/cloud-assessor/operations-runbook.md
+          - The Azure appliance: addons/cloud-assessor/appliance.md
+          - Decision log: addons/cloud-assessor/decision-log.md
+          - Decision records:
+              - ADR template: addons/cloud-assessor/decisions/template.md
+              - 0001 Upload-only lab, engine seeded here: addons/cloud-assessor/decisions/0001-lab-edition-upload-only-and-python-engine-seed.md
+              - 0002 One shared AddOn skeleton: addons/cloud-assessor/decisions/0002-shared-addon-skeleton-no-kit-yet.md
+              - 0003 Lab host and Container Apps: addons/cloud-assessor/decisions/0003-lab-edition-on-the-lab-host-appliance-on-container-apps.md
+      - Cloud Crawler AddOn:
+          - addons/cloud-crawler/index.md
+          - User guide: addons/cloud-crawler/user-guide.md
+          - Output bundle: addons/cloud-crawler/output-bundle.md
+          - HTTP API: addons/cloud-crawler/api.md
+          - Lab host deployment: addons/cloud-crawler/lab-host.md
+          - The Azure edition: addons/cloud-crawler/appliance.md
+          - Operations runbook: addons/cloud-crawler/runbook.md
+          - Website routes: addons/cloud-crawler/website-routes.md
+          - Threat model: addons/cloud-crawler/threat-model.md
+          - Decision log: addons/cloud-crawler/decision-log.md
+          - Decision records:
+              - ADR template: addons/cloud-crawler/decisions/template.md
+              - 0001 The lab edition never calls Azure: addons/cloud-crawler/decisions/0001-lab-edition-never-calls-azure.md
+              - 0002 One skeleton with the Cloud Assessor AddOn: addons/cloud-crawler/decisions/0002-one-skeleton-shared-with-the-cloud-assessor-addon.md
+              - 0003 Runs on the lab host: addons/cloud-crawler/decisions/0003-runs-on-the-lab-host.md
+              - 0004 The upload route: addons/cloud-crawler/decisions/0004-the-upload-route.md
+      - MigrateOrchestrator AddOn:
+          - addons/migrate-orchestrator/index.md
+          - Site routes and names: addons/migrate-orchestrator/routes.md
+          - Lab host deployment: addons/migrate-orchestrator/lab-host.md
+          - Guided lab (Coder): addons/migrate-orchestrator/coder.md
+          - Operations runbook: addons/migrate-orchestrator/operations.md
+          - Threat model: addons/migrate-orchestrator/threat-model.md
+          - User guide: addons/migrate-orchestrator/user-guide.md
+          - Output bundle: addons/migrate-orchestrator/output-bundle.md
+          - Decision records: addons/migrate-orchestrator/decision-log.md
+      - NetworkEyes AddOn:
+          - addons/networkeyes/index.md
+          - User guide: addons/networkeyes/user-guide.md
+          - Output bundle: addons/networkeyes/output-bundle.md
+          - Rule catalog: addons/networkeyes/rule-catalog.md
+          - Website routes: addons/networkeyes/website-routes.md
+          - Lab host deployment: addons/networkeyes/lab-host-deployment.md
+          - Guided workspace: addons/networkeyes/guided-workspace.md
+          - Appliance: addons/networkeyes/appliance.md
+          - Runbook: addons/networkeyes/runbook.md
+          - Threat model: addons/networkeyes/threat-model.md
+          - Decision log: addons/networkeyes/decision-log.md
+          - Decision records:
+              - 0001 Interim ported engine: addons/networkeyes/decisions/0001-interim-ported-engine.md
+              - 0002 Shared AddOn skeleton: addons/networkeyes/decisions/0002-shared-addon-skeleton-no-kit-yet.md
+              - 0003 Lab host and Container Apps: addons/networkeyes/decisions/0003-lab-edition-on-the-lab-host-appliance-on-container-apps.md
+              - 0004 Upstream and downstream: addons/networkeyes/decisions/0004-upstream-downstream-for-this-addon.md
+              - 0005 Always-on guided workspace: addons/networkeyes/decisions/0005-always-on-guided-workspace-handoff.md
+              - 0006 The engine wheel is the only engine: addons/networkeyes/decisions/0006-the-engine-wheel-is-the-only-engine.md
   - Content:
       - Blog machine: content/blog-machine.md
       - Blog template: content/blog-template.md

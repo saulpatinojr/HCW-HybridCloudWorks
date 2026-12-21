@@ -74,7 +74,7 @@ ruff, and `N passed` with no `failed` from pytest.
 - **Engine changes are published changes.** A change under
   `packages/cloud-assessor-core` reaches the lab edition at the next
   release, so the pull request says so and adds a line to the add-on's
-  [whats-new-upstream.md](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/blob/main/docs/whats-new-upstream.md).
+  [UPSTREAM.md](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/blob/main/UPSTREAM.md).
   Evaluator kinds are only added, never renamed.
 - **Test data is made up.** Use the placeholder subscription
   `00000000-0000-0000-0000-000000000001` and `hcw-sample-*` names. Never
