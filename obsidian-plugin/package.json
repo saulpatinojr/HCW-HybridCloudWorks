@@ -12,7 +12,7 @@
     "test": "npm run build && node --test test/*.test.mjs"
   },
   "dependencies": {
-    "@azure/msal-node": "7.2.4"
+    "@azure/msal-node": "7.2.5"
   },
   "devDependencies": {
     "esbuild": "0.28.2"
