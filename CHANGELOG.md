@@ -656,6 +656,14 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **The MigrateOrchestrator lab edition is called "lab" everywhere, not "demo".** The App renamed the engine's
+  non-enterprise edition (HCW-MigrateOrchestrator_App pull request 185) and the add-on's health check now says
+  `"edition": "lab"` like the other three (HCW-MigrateOrchestrator_AddOn pull request 127). The docs pages that
+  describe the running edition follow: the add-on's main page, output bundle, threat model, user guide and guided-lab
+  page, and the App's architecture overview and editions table, each noting the bundle file's old name until the
+  release reaches the lab. The App's agents page is regenerated from its definitions. The dated decision records keep
+  their original wording. The status proxy's comment and two test fixtures say `lab`; no server behaviour changes.
+
 - **Each add-on's documentation link now goes to its page on the documentation site, and the Cloud Assessor summary
   names what it really checks.** In the add-on catalogue (`frontend/src/data/addons/catalogue.js`), the four `docsUrl`
   values pointed at each add-on repository's README, left over from before the add-ons' documentation moved to

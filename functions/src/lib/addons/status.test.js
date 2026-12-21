@@ -61,7 +61,7 @@ const HEALTH = {
   ok: true,
   id: 'migration',
   version: '0.3.0',
-  edition: 'demo',
+  edition: 'lab',
   capabilities: ['assessments', 'sample-csv', 'bundle-download'],
   asOf: '2026-10-10T11:59:40.000Z',
   siteOrigins: ['https://hybridcloudworks.com', 'https://www.hybridcloudworks.com'],
@@ -163,7 +163,7 @@ describe('projectHealth', () => {
   it('copies version, edition, capabilities and asOf, and nothing else', () => {
     expect(projectHealth(HEALTH)).toEqual({
       version: '0.3.0',
-      edition: 'demo',
+      edition: 'lab',
       capabilities: ['assessments', 'sample-csv', 'bundle-download'],
       asOf: '2026-10-10T11:59:40.000Z',
     });
@@ -260,7 +260,7 @@ describe('getAddonStatus', () => {
       configured: true,
       reachable: true,
       version: '0.3.0',
-      edition: 'demo',
+      edition: 'lab',
       capabilities: ['assessments', 'sample-csv', 'bundle-download'],
       asOf: HEALTH.asOf,
     });
@@ -290,7 +290,7 @@ describe('getAddonStatus', () => {
       configured: true,
       reachable: true,
       version: '0.2.9',
-      edition: 'demo',
+      edition: 'lab',
       capabilities: ['assessments'],
       asOf: '2026-10-10T11:59:30.000Z',
     };
@@ -398,7 +398,7 @@ describe('getAddonStatus', () => {
   ])('reports unreachable, caches the failure and names no URL when the AddOn %s', async (_label, answer) => {
     const store = makeStore({
       readDoc: vi.fn(async () =>
-        cachedDoc({ configured: true, reachable: true, version: '0.3.0', edition: 'demo', capabilities: [], asOf: 'x' }, 61_000)
+        cachedDoc({ configured: true, reachable: true, version: '0.3.0', edition: 'lab', capabilities: [], asOf: 'x' }, 61_000)
       ),
     });
     const res = await handlers({ store, fetchImpl: addonFetch({ '/api/health': answer }) }).getAddonStatus(

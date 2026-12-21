@@ -39,8 +39,8 @@
  * look like a semver; `edition` and each capability are short strings, at
  * most twenty capabilities, so a misbehaving AddOn cannot push an arbitrary
  * document through the cache to every visitor. `edition` is opaque: the
- * migration AddOn reports `demo`, the Python AddOns report `lab`, and the
- * site reads neither.
+ * four AddOns all report `lab` (the migration AddOn said `demo` until
+ * 2026-12-21), and the site does not read it.
  *
  * A FAILURE IS CACHED TOO, and it replaces whatever healthy entry was there,
  * so a pane does not open on a stale healthy document through an outage.

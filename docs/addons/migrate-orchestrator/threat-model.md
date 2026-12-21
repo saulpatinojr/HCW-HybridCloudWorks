@@ -24,7 +24,7 @@ A threat model lists what is worth protecting, what could go wrong with it, and 
 | Azure estate | The AddOn reaching Azure | No Azure SDK in the image (`tests/security/edition-boundary.test.mjs`); `assertDemoCannotUseAzure`; authorization capped at planning; `/api/execute` always 403; the lab host grants the container no identity endpoint, no socket, no volumes |
 | Credentials | Phishing via questionnaire | Server rejects credential-shaped intent keys; the pane states what is never asked; no password inputs (e2e) |
 | Secrets | Verification secret disclosure | Only the lab host's Ansible vault (`vault_addon_migration_turnstile_secret`) holds it; the site key is public by design; nothing secret in the image, Git, Terraform state or the site bundle |
-| Generated artifacts | Misrepresentation as production | Safety Agent fails CRITICAL on secret-like content or "production-ready" claims; `DEMO-NOT-FOR-PRODUCTION.md` mandatory; "not production" label in the pane |
+| Generated artifacts | Misrepresentation as production | Safety Agent fails CRITICAL on secret-like content or "production-ready" claims; the not-for-production file (`LAB-NOT-FOR-PRODUCTION.md` (named `DEMO-NOT-FOR-PRODUCTION.md` until the App release that renames the edition reaches the lab)) mandatory; "not production" label in the pane |
 | Rules | Tampering by public users | Rules ship inside the published core package; no API writes; snapshot checksum enforced upstream |
 | Availability signal | The site mounting a dead pane | The site's status proxy reads `/api/health` (`ok`, `version`, `edition`, `capabilities`, `asOf` only) and shows one sentence otherwise; the pane reports `unavailable` itself; the host's 503 body reads the same sentence |
 

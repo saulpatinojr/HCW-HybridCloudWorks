@@ -2,7 +2,7 @@
 
 Generated from `packages/agents/src/definitions.ts` by `scripts/generate-agent-docs.mjs` in the App repository. Do not edit by hand: change the definitions and run the script again.
 
-19 agents. Agents marked *enterprise only* are defined but do not run in the demo edition.
+19 agents. Agents marked *enterprise only* are defined but do not run in the lab edition.
 
 ## Intake and Scope Agent (`intake`)
 
@@ -38,9 +38,9 @@ Establish read-only discovery context; report permission gaps.
 | On failure | fail the stage, record the error in progress, keep earlier outputs |
 | Human approval boundary | any level above planning |
 | Audit events | auth.level.granted |
-| Deterministic fallback | demo principal at planning level |
+| Deterministic fallback | lab principal at planning level |
 
-## Discovery Agent (`discovery`) — enterprise only
+## Discovery Agent (`discovery`) (enterprise only)
 
 Azure Resource Graph discovery and service-API enrichment; detect partial visibility; redact secrets.
 
@@ -139,7 +139,7 @@ Determine destination MG/subscription/RG/network/DNS/identity/logging/naming/tag
 | Inputs | intent; authenticated inspection (enterprise) |
 | Outputs | LandingZoneProfile; prerequisites |
 | Allowed tools | profileFromIntent; landingZonePrerequisites |
-| Prohibited | claiming validation of a real landing zone in demo |
+| Prohibited | claiming validation of a real landing zone in the lab edition |
 | State | assessment-scoped |
 | Handoff | profile built |
 | Retry | none: deterministic; rerun the assessment |
@@ -220,7 +220,7 @@ Identify vault/backup/ASR/failover re-protection needs after migration; keep DR 
 | Audit events | dr.evaluated |
 | Deterministic fallback | n/a |
 
-## Cost and Capacity Agent (`cost`) — enterprise only
+## Cost and Capacity Agent (`cost`) (enterprise only)
 
 Regional availability, quota, SKU, licensing, coexistence/transfer cost.
 
@@ -312,7 +312,7 @@ Executive, engineering, security, data reports; audit records; artifact manifest
 
 ## Safety Agent (`safety`)
 
-Verify facts/assumptions separated, confidence ≤ evidence, demo labelled, no credentials, no approval bypass, no output misrepresented as validated.
+Verify facts/assumptions separated, confidence ≤ evidence, lab edition labelled, no credentials, no approval bypass, no output misrepresented as validated.
 
 | | |
 |---|---|
@@ -337,7 +337,7 @@ Require explicit approval before role assignments, replication, production deplo
 | Inputs | Principal; operation; target |
 | Outputs | gate decision |
 | Allowed tools | gate |
-| Prohibited | auto-approval; demo execution |
+| Prohibited | auto-approval; lab edition execution |
 | State | stateless |
 | Handoff | n/a |
 | Retry | n/a |
@@ -348,4 +348,4 @@ Require explicit approval before role assignments, replication, production deplo
 
 ## Execution order (orchestrator)
 
-csv-discovery *or* discovery → intake → evidence → dependencies → landing-zone → classification → waves → report (iac, tooling, data, dr, validation, security run inside the bundle build) → safety. The approval gate is consulted only by execution surfaces, which the demo does not have.
+csv-discovery *or* discovery → intake → evidence → dependencies → landing-zone → classification → waves → report (iac, tooling, data, dr, validation, security run inside the bundle build) → safety. The approval gate is consulted only by execution surfaces, which the lab edition does not have.
