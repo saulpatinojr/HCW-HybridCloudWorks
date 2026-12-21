@@ -760,6 +760,7 @@ describe('admin_config: one document at a time', () => {
     ['hcwk_', 'how the content agent’s key starts (agent-content/keys.js)'],
     ['hcdk_', 'how a developer key starts (developer-api/keys.js)'],
     ['hcwaw_', 'how the Agentic AI worker token starts (agentic/tokens.js)'],
+    ['token-', 'how an Agentic AI worker name may not start (agentic/tokens.js isWorkerId)'],
     ['kv-', 'how a Key Vault credential’s register id starts (credentials/register.js)'],
     ['mcp:', 'how a tool server’s credential id starts (credentials/sources.js)'],
     ['credential-', 'how a reminder row made from a credential starts (reminders/settings.js)'],

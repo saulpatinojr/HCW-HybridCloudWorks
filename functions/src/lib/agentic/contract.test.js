@@ -21,7 +21,7 @@ import {
   jobIdFor,
 } from './jobs.js';
 import { ENGINE_CONTAINER, ENGINE_DOC_ID, ENGINE_LABELS, assertCloudAllowed, AgenticEngineSelectedError, AgenticEngineUnknownError } from './engine.js';
-import { buildTokenRecord, generateWorkerToken, tokenRecordId, hashWorkerToken } from './tokens.js';
+import { buildTokenRecord, generateWorkerToken, tokenRecordId, hashWorkerToken, isWorkerId, WORKER_STATUS_KIND } from './tokens.js';
 import { AI_TASKS, QUEUEABLE_TASKS } from '../ai/tasks.js';
 import { chainDetails } from '../ai/router-chain.js';
 import { createSocialCaptionHandlers } from '../social-caption.js';
@@ -581,6 +581,124 @@ describe('the publish trigger under Agentic AI', () => {
     expect(content.socialCaptionJobId).toBe(jobIdFor('socialCaption', CONTENT_ID));
     expect(content.socialCaptionTrigger).toBe(false);
     expect(s.job().target.accountIds).toEqual(['account-example-1']);
+  });
+});
+
+describe('changes since review', () => {
+  it('M1: a result whose job save loses a race (the job was put back meanwhile) answers 409 and writes no draft and no stamp', async () => {
+    const s = setup();
+    const token = s.addToken();
+    await s.enqueue();
+    const { job, lease } = parse(await s.claimAs(token));
+    const realReplace = s.store.replaceDocIfMatch.getMockImplementation();
+    s.store.replaceDocIfMatch.mockImplementationOnce(async (container, doc, options) => {
+      // The sweeper puts the job back between the result route's read and its write.
+      const current = s.store.get(container, doc.id);
+      s.store.docs.set(`${container}/${doc.id}`, { ...current, status: 'queued', claim: null, attempts: 1, _etag: '"swept"' });
+      return realReplace(container, doc, options);
+    });
+    const res = await s.resultAs(token, job.id, okResult(lease.leaseId));
+    expect(res.status).toBe(409);
+    expect(parse(res).error).toBe('lease-lost');
+    expect(s.drafts()).toHaveLength(0);
+    const content = s.store.get('content', CONTENT_ID);
+    expect(content.socialPostId).toBeUndefined();
+    expect(content.socialCaptionGeneratedAt).toBeUndefined();
+    expect(s.job()).toMatchObject({ status: 'queued', attempts: 1 });
+  });
+
+  it('M1: a crash after the job is finished and before the draft is written is mended by the replay, with one draft', async () => {
+    const s = setup();
+    const token = s.addToken();
+    await s.enqueue();
+    const { job, lease } = parse(await s.claimAs(token));
+    s.store.fail('social_posts', `${job.id}-r1`, 'createDoc', Object.assign(new Error('unavailable'), { code: 503 }));
+    const first = await s.resultAs(token, job.id, okResult(lease.leaseId));
+    expect(first.status).toBe(503);
+    expect(s.job()).toMatchObject({ status: 'succeeded', result: { draft: { kind: 'social_posts', id: `${job.id}-r1` } } });
+    expect(s.drafts()).toHaveLength(0);
+    const again = await s.resultAs(token, job.id, okResult(lease.leaseId));
+    expect(again.status).toBe(200);
+    expect(parse(again)).toEqual({ status: 'succeeded', draft: { kind: 'social_posts', id: `${job.id}-r1` } });
+    expect(s.drafts()).toHaveLength(1);
+    const content = s.store.get('content', CONTENT_ID);
+    expect(content.socialPostId).toBe(`${job.id}-r1`);
+    expect(content.socialCaptionGeneratedAt).toBe(s.job().finishedAt);
+    await s.resultAs(token, job.id, okResult(lease.leaseId));
+    expect(s.drafts()).toHaveLength(1);
+  });
+
+  it('M2: a worker name starting with token- is refused, and a document that only shares the token prefix is never treated as a token', async () => {
+    expect(isWorkerId('token-laptop')).toBe(false);
+    expect(isWorkerId('laptop-token')).toBe(true);
+    const s = setup();
+    const refused = await s.admin.makeToken(request({ params: { workerId: 'token-laptop' } }), context);
+    expect(refused.status).toBe(400);
+    // A status document whose id happens to start with the token prefix.
+    s.store.docs.set('admin_config/agentic-worker-token-laptop', {
+      id: 'agentic-worker-token-laptop',
+      configScope: ADMIN_CONFIG_PARTITION,
+      kind: WORKER_STATUS_KIND,
+      workerId: WORKER,
+      _etag: '"s1"',
+    });
+    const made = parse(await s.admin.makeToken(request({ params: { workerId: WORKER } }), context));
+    expect(made.replaced).toBe(false);
+    expect(s.store.get('admin_config', 'agentic-worker-token-laptop')).not.toBeNull();
+    const status = parse(await s.editor.status(request(), context));
+    expect(status.tokens).toHaveLength(1);
+    const revoked = parse(await s.admin.revokeToken(request({ params: { workerId: WORKER } }), context));
+    expect(revoked.revoked).toBe(1);
+    expect(s.store.get('admin_config', 'agentic-worker-token-laptop')).not.toBeNull();
+  });
+
+  it('F2: invisible and direction-changing characters are removed from the model output', async () => {
+    const s = setup();
+    const token = s.addToken();
+    await s.enqueue();
+    const { job, lease } = parse(await s.claimAs(token));
+    await s.resultAs(token, job.id, okResult(lease.leaseId, { output: 'A cap\u200Btion\u00AD \u202Eabout\u202C \u2066the\u2069 piece\uFEFF' }));
+    const caption = s.store.get('social_posts', `${job.id}-r1`).caption;
+    expect(caption).toBe('A caption about the piece');
+  });
+
+  it('F3: Queue again refuses a request over the size limit (413) and a job with no target (409), changing nothing', async () => {
+    const s = setup();
+    const token = s.addToken();
+    await s.enqueue();
+    const { job, lease } = parse(await s.claimAs(token));
+    await s.resultAs(token, job.id, okResult(lease.leaseId));
+    s.store.docs.set(`content/${CONTENT_ID}`, { ...s.store.get('content', CONTENT_ID), Summary: 'word '.repeat(10_000) });
+    const tooLarge = await s.editor.requeue(request({ params: { id: job.id } }), context);
+    expect(tooLarge.status).toBe(413);
+    expect(parse(tooLarge).error).toBe('payload-too-large');
+    expect(s.job()).toMatchObject({ status: 'succeeded', run: 1 });
+    s.store.docs.set(`${AGENTIC_JOBS_CONTAINER}/${job.id}`, { ...s.store.get(AGENTIC_JOBS_CONTAINER, job.id), target: null });
+    const noTarget = await s.editor.requeue(request({ params: { id: job.id } }), context);
+    expect(noTarget.status).toBe(409);
+    expect(parse(noTarget).error).toBe('content-not-live');
+    expect(s.job()).toMatchObject({ status: 'succeeded', run: 1 });
+  });
+
+  it('F1: a Replace whose clean-up of the old token fails still shows the new token, which works', async () => {
+    const s = setup();
+    const old = s.addToken();
+    s.store.deleteDoc.mockImplementationOnce(async () => {
+      throw Object.assign(new Error('unavailable'), { code: 503 });
+    });
+    const res = await s.admin.makeToken(request({ params: { workerId: WORKER } }), context);
+    expect(res.status).toBe(200);
+    const body = parse(res);
+    expect(body).toMatchObject({ replaced: true, oldTokenStopped: false });
+    expect((await s.claimAs(body.token)).status).toBe(204);
+    expect(JSON.stringify(s.log.warn.mock.calls)).toContain('agentic token: old-token-not-deleted');
+    expect(JSON.stringify(s.log.warn.mock.calls)).not.toContain(old);
+    // The next Replace removes both older tokens.
+    s.clock.advance(1000);
+    const next = parse(await s.admin.makeToken(request({ params: { workerId: WORKER } }), context));
+    expect(next.oldTokenStopped).toBe(true);
+    expect((await s.claimAs(old)).status).toBe(401);
+    expect((await s.claimAs(body.token)).status).toBe(401);
   });
 });
 

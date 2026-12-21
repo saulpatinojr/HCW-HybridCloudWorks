@@ -13,6 +13,7 @@
  */
 import { createHash } from 'node:crypto';
 import { waitLimitDaysFor } from '../ai/tasks.js';
+import { UNSEEN } from '../ai/prompt-fence.js';
 
 export const AGENTIC_JOBS_CONTAINER = 'agentic_jobs';
 export const CONTRACT_VERSION = 1;
@@ -204,17 +205,22 @@ export function requeueJob(job, { request, nowMs }) {
 
 // Control characters except tab (9), line feed (10) and carriage return (13).
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u2028\u2029]/g;
+// Characters a reader cannot see (zero-width, bidi overrides, soft hyphen):
+// the same set prompt-fence.js removes, so a model cannot hide or reorder
+// text in the draft the owner reviews.
+const UNSEEN_ANYWHERE = new RegExp(`[${UNSEEN}]`, 'g');
 const WEB_ADDRESS = /(?:https?:\/\/|www\.)\S*/gi;
 
 /**
  * The model's answer, cleaned (contract section 4.3): control characters
- * removed (line breaks and tabs kept), anything that looks like a web address
+ * and invisible characters removed (line breaks and tabs kept), anything that looks like a web address
  * removed, the result trimmed and cut to the task's limit. An empty string
  * means nothing usable was left.
  */
 export function cleanOutput(text, maxChars) {
   const cleaned = String(text ?? '')
     .replace(CONTROL, '')
+    .replace(UNSEEN_ANYWHERE, '')
     .replace(WEB_ADDRESS, '')
     .replace(/[ \t]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')

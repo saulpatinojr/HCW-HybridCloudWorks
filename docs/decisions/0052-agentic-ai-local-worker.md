@@ -125,7 +125,10 @@ task (one point read). If the task's engine is `agentic`, it refuses the call wi
 `AgenticEngineSelectedError`, the same way it refuses a switched-off feature with `AiFeatureDisabledError`,
 unless the call carries `engineOverride: 'cloud'`. If the document cannot be read, a call for a queueable task
 is refused too: an unknown engine is never read as `cloud`. So a caller that forgets to check, today's or a
-future one, gets an error, not a cloud answer.
+future one, gets an error, not a cloud answer. This holds even when the stored setting is Cloud AI: if the
+read fails at the moment the on-publish caption trigger runs, that caption is not written (the trigger stamps
+`socialCaptionError`), by design, because the rule is never to fall back quietly. The free-prompt `aiProxy`
+route names no task, so it is outside this rule: it is not a queueable-task call and an agent key cannot reach it.
 
 `engineOverride: 'cloud'` is set only by the route behind a person's **Run on cloud once** button (below). The
 trigger, the worker routes and any agent-key call never set it, and the route refuses it from an agent key. A
@@ -443,7 +446,8 @@ What the trigger writes on the content document:
 
 - **When it enqueues:** it releases its claim and clears `socialCaptionTrigger`, as today, and stamps
   `socialCaptionJobId` (the job's id), `socialCaptionQueuedAt` and `socialCaptionError: null`.
-- **When the result lands:** the result route writes the draft, then stamps `socialPostId` and
+- **When the result lands:** the result route first finishes the job under its version stamp (so a worker that
+  has lost its lease writes nothing), then writes the draft, then stamps `socialPostId` and
   `socialCaptionGeneratedAt` on the content document, as today's trigger does.
 - **When the job ends without a caption** (failed or expired): the sweeper or the result route stamps
   `socialCaptionError` with a sentence and a code, as the trigger does on failure today. Nothing runs it on a

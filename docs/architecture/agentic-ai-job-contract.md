@@ -229,22 +229,26 @@ Answers, in the order the site checks:
 
 | Situation | Answer | Effect |
 | --- | --- | --- |
-| Job already finished with this same `resultId` | The same status and body as the first time (`200`, or `422` if the first was refused) | None. Idempotent. |
+| Job already finished with this same `resultId` | The same status and body as the first time (`200`, or `422` if the first was refused) | Writes the draft and the content stamp again only where a failure left them out; never a second draft. |
 | Job already finished with another `resultId` | `409 Conflict` `{ "error": "already-finished" }` | None. |
 | Job not `claimed` under this `leaseId` | `409 Conflict` `{ "error": "lease-lost" }` | None; the result is thrown away. |
 | Job `claimed` under this `leaseId`, `leaseUntil` passed but not yet put back | Checked as below, as if the lease were live | Finished work is accepted. |
 | `model` not matching `REPORTED_NAME_PATTERN` | `422` `{ "error": "invalid-output" }` | Job becomes `failed` with that code. |
 | `output` empty after cleaning, over `MAX_RESULT_BYTES`, or not valid JSON for a `json` task | `422` `{ "error": "invalid-output" }` | Job becomes `failed` with that code. |
-| Accepted `succeeded` | `200 OK` `{ "status": "succeeded", "draft": { "kind": "social_posts", "id": "..." } }` | The draft is written (section 5), then the job is `succeeded`. |
+| Accepted `succeeded` | `200 OK` `{ "status": "succeeded", "draft": { "kind": "social_posts", "id": "..." } }` | The job is `succeeded` first, then the draft is written (section 5). |
 | Accepted `failed` | `200 OK` `{ "status": "failed" }` | Job becomes `failed`; no draft. |
 
-**Cleaning, before the checks above.** Control characters are removed (line breaks and tabs are kept); anything
+**Cleaning, before the checks above.** Control characters and characters a reader cannot see (zero-width
+characters, direction overrides, the soft hyphen) are removed (line breaks and tabs are kept); anything
 that looks like a web address (`http://`, `https://` or `www.`, up to the next space) is removed; then the text is
 cut to the task's limit (`CAPTION_MAX_CHARS`, 900, for a caption).
 
-The draft and the job's finish are two writes. The draft's id is worked out from the job id and its `run`, so if
-the site fails between them, the worker's retry with the same `resultId` finds the draft already there and
-finishes the job, without a second draft. Any target or record id in the worker's body is ignored.
+The job's finish and the draft are two writes, in that order. The job is finished first, with a conditional
+write on the version it was read at, so a worker whose lease lapsed in the meantime gets `409 lease-lost` and
+nothing else is written. The draft's id is worked out from the job id and its `run`, so it is recorded in the job
+before the draft exists; if the site fails between the two writes, the worker's retry with the same `resultId`
+is answered as a replay and writes the missing draft (and the content stamp, with the same values), without a
+second draft. Any target or record id in the worker's body is ignored.
 
 What is stored in the job's `result`: `resultId`, the answer's status code, `status`, `model`, `usage`,
 `error.code`, and on success the draft's kind and id. The output text itself is stored on the draft, not kept

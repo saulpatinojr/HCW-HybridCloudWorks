@@ -8,8 +8,8 @@
  * super_admin makes it on the Agentic AI card, which shows it once; the site
  * keeps only its SHA-256, as the id of one record in `admin_config`:
  *
- *   { id: 'agentic-worker-token-<sha256 hex>', configScope, workerId, hash,
- *     createdAt, expiresAt, createdBy }
+ *   { id: 'agentic-worker-token-<sha256 hex>', configScope, kind, workerId,
+ *     hash, createdAt, expiresAt, createdBy }
  *
  * So a token is found with one point read of its own hash, and the stored
  * hash is still compared in constant time before it is believed. A lost
@@ -30,6 +30,15 @@ export const TOKEN_RECORD_PREFIX = 'agentic-worker-token-';
 export const WORKER_STATUS_PREFIX = 'agentic-worker-';
 /** What a worker status document carries in `kind`, so a list query cannot mistake a token record for it. */
 export const WORKER_STATUS_KIND = 'agentic-worker-status';
+/**
+ * What a token record carries in `kind`. A list of token records filters on
+ * it as well as on the id prefix: a worker named `token-…` would otherwise
+ * have a status document id (`agentic-worker-token-…`) that starts with the
+ * token prefix. Such names are refused too (isWorkerId).
+ */
+export const TOKEN_RECORD_KIND = 'agentic-worker-token';
+/** A worker name may not start with this, so its status id never looks like a token record's. */
+const RESERVED_WORKER_PREFIX = 'token-';
 
 /** A worker's name: short, plain, and safe in a document id. */
 export const WORKER_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,39}$/;
@@ -57,8 +66,9 @@ export const tokenRecordId = (hash) => `${TOKEN_RECORD_PREFIX}${hash}`;
 /** A worker's status document id. */
 export const workerStatusId = (workerId) => `${WORKER_STATUS_PREFIX}${workerId}`;
 
-/** True for a usable worker name. */
-export const isWorkerId = (value) => typeof value === 'string' && WORKER_ID_PATTERN.test(value);
+/** True for a usable worker name: the pattern, and not starting with `token-`. */
+export const isWorkerId = (value) =>
+  typeof value === 'string' && WORKER_ID_PATTERN.test(value) && !value.startsWith(RESERVED_WORKER_PREFIX);
 
 /**
  * The token a request presents: only `Authorization: Bearer <token>`. No
@@ -86,6 +96,7 @@ export function buildTokenRecord({ token, workerId, actor, now = () => new Date(
   return {
     id: tokenRecordId(hash),
     configScope: ADMIN_CONFIG_PARTITION,
+    kind: TOKEN_RECORD_KIND,
     workerId,
     hash,
     createdAt: made.toISOString(),

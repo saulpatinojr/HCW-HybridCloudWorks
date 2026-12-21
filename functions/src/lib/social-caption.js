@@ -195,20 +195,25 @@ async function generateSocialCaption({ guard, store, ai, aiBudgetMs }, request, 
     });
     return result;
   } catch (error) {
-    if (error instanceof AgenticEngineSelectedError) {
-      context.log?.('generateSocialCaption: agentic-engine-selected');
-      return json(409, {
-        error: 'agentic-engine-selected',
-        message: authoredMessage(error, 'Captions run on Agentic AI; queue a job instead.'),
-      });
-    }
-    if (error instanceof AgenticEngineUnknownError) {
-      context.warn?.('generateSocialCaption: agentic-engine-unknown');
-      return json(503, {
-        error: 'agentic-engine-unknown',
-        message: authoredMessage(error, 'The AI engine setting could not be read.'),
-      });
-    }
-    return errorResponse(context, 'Failed to generate caption', error, 500, request);
+    return engineRefusalAnswer(context, error) || errorResponse(context, 'Failed to generate caption', error, 500, request);
   }
+}
+
+/** The answer when the engine rule refused the call (ADR 0052), or null for any other error. */
+function engineRefusalAnswer(context, error) {
+  if (error instanceof AgenticEngineSelectedError) {
+    context.log?.('generateSocialCaption: agentic-engine-selected');
+    return json(409, {
+      error: 'agentic-engine-selected',
+      message: authoredMessage(error, 'Captions run on Agentic AI; queue a job instead.'),
+    });
+  }
+  if (error instanceof AgenticEngineUnknownError) {
+    context.warn?.('generateSocialCaption: agentic-engine-unknown');
+    return json(503, {
+      error: 'agentic-engine-unknown',
+      message: authoredMessage(error, 'The AI engine setting could not be read.'),
+    });
+  }
+  return null;
 }

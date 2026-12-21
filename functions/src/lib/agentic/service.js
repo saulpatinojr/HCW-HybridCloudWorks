@@ -80,6 +80,13 @@ export async function stampContent({ store, log }, contentId, fields) {
   return false;
 }
 
+/** 413 when a job's request is over MAX_PAYLOAD_BYTES; enqueue and Queue again both ask. */
+export function assertPayloadFits(request) {
+  if (requestBytes(request) > MAX_PAYLOAD_BYTES) {
+    throw new AgenticRefusal('payload-too-large', 413, 'The request for this piece is too large for an Agentic AI job.');
+  }
+}
+
 /**
  * Queue a job for a queueable task about one content document.
  *
@@ -99,9 +106,7 @@ export async function enqueueJob({ store, now }, { task, contentId, choice = {},
     throw new AgenticRefusal('content-not-live', 409, 'Only a live piece of content can be queued for Agentic AI.');
   }
   const { request, target } = kind.build(content, choice);
-  if (requestBytes(request) > MAX_PAYLOAD_BYTES) {
-    throw new AgenticRefusal('payload-too-large', 413, 'The request for this piece is too large for an Agentic AI job.');
-  }
+  assertPayloadFits(request);
   const job = buildJob({ task, contentId: content.id, request, target, createdBy, nowMs: now().getTime() });
   try {
     return { job: await store.createDoc(AGENTIC_JOBS_CONTAINER, job), alreadyQueued: false };

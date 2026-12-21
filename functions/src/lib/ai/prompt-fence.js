@@ -49,8 +49,10 @@ const LESS = '<\\uFF1C\\uFE64';
 const GREATER = '>\\uFF1E\\uFE65';
 // Characters that take no space on the page (zero-width spaces and joiners,
 // direction marks, the soft hyphen). One of them between two brackets would
-// split a run for this code while still reading as one run.
-const UNSEEN = '\\u00AD\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u2069\\uFEFF';
+// split a run for this code while still reading as one run. Exported (as a
+// class body, without brackets) so agentic/jobs.js strips the same set, bidi
+// overrides included, from a worker's answer.
+export const UNSEEN = '\\u00AD\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u2069\\uFEFF';
 
 /** How much text may sit between the brackets of a marker shape (a marker has 11 or 13 characters there). */
 const SHAPE_INNER_MAX = 80;

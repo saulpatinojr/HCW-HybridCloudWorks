@@ -856,9 +856,11 @@ export const DECLARED = [
   // no longer showed them) and were deleted here, as their notes asked. A
   // plan that adds or changes any of them again is unexpected and read.
 
-  // The Agentic AI jobs container (ADR 0052, section 2). Delete this entry
-  // once the owner's apply has created it; a later plan that creates it
-  // again is unexpected and read.
+  // The Agentic AI jobs container (ADR 0052, section 2). DELETE THIS ENTRY
+  // once the owner's apply has created it: the session that sees the apply
+  // finish removes it in its next pull request (it is on the deploy steps of
+  // the pull request that added it, #2269). A later plan that creates the
+  // container again is then unexpected and read.
   {
     address: 'azurerm_cosmosdb_sql_container.hcw["agentic_jobs"]',
     action: "create",
