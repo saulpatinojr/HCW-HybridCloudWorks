@@ -54,20 +54,32 @@ export async function readContentWork(contentId) {
 
 const EMPTY_WORK = Object.freeze({ job: null, drafts: [], readFailed: false });
 
-export default function useCaptionEngine(contentId) {
+/** The engine, read once when Compose opens. */
+function useEngineRead() {
   const [engine, setEngine] = useState(null);
-  const [work, setWork] = useState(EMPTY_WORK);
-  const generation = useRef(0);
-
   useEffect(() => {
     let live = true;
-    readCaptionEngine().then((read) => {
-      if (live) setEngine(read);
-    });
+    readCaptionEngine().then((read) => live && setEngine(read));
     return () => {
       live = false;
     };
   }, []);
+  return [engine, setEngine];
+}
+
+/** Calls `tick` every POLL_MS while `on` is true. */
+function usePoll(on, tick) {
+  useEffect(() => {
+    if (!on) return undefined;
+    const timer = setInterval(tick, POLL_MS);
+    return () => clearInterval(timer);
+  }, [on, tick]);
+}
+
+/** The job and drafts for one piece of content, read while `on` is true; only the newest read is kept. */
+function useContentWork(on, contentId) {
+  const [work, setWork] = useState(EMPTY_WORK);
+  const generation = useRef(0);
 
   const refreshWork = useCallback(async () => {
     const mine = ++generation.current;
@@ -76,21 +88,20 @@ export default function useCaptionEngine(contentId) {
   }, [contentId]);
 
   useEffect(() => {
-    if (engine !== 'agentic') return undefined;
+    if (!on) return undefined;
     queueMicrotask(refreshWork);
     return () => {
       generation.current += 1;
     };
-  }, [engine, refreshWork]);
+  }, [on, refreshWork]);
 
-  const open = Boolean(work.job) && !isFinishedJob(work.job);
-  useEffect(() => {
-    if (engine !== 'agentic' || !open) return undefined;
-    const timer = setInterval(refreshWork, POLL_MS);
-    return () => clearInterval(timer);
-  }, [engine, open, refreshWork]);
+  usePoll(on && Boolean(work.job) && !isFinishedJob(work.job), refreshWork);
+  return { ...work, refreshWork };
+}
 
-  const learnAgentic = useCallback(() => setEngine('agentic'), []);
-
-  return { engine, ...work, refreshWork, learnAgentic };
+export default function useCaptionEngine(contentId) {
+  const [engine, setEngine] = useEngineRead();
+  const work = useContentWork(engine === 'agentic', contentId);
+  const learnAgentic = useCallback(() => setEngine('agentic'), [setEngine]);
+  return { engine, ...work, learnAgentic };
 }
