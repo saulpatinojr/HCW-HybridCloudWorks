@@ -303,6 +303,69 @@ nav:
               - Existing-files review: apps/migrate-orchestrator/history/existing-files-review.md
               - Review pack validation report: apps/migrate-orchestrator/history/review-pack-validation-report.md
               - Agent and skill pack authoring prompt: apps/migrate-orchestrator/history/agent-skill-pack-authoring-prompt.md
+  - Add-ons:
+      - Cloud Assessor AddOn:
+          - addons/cloud-assessor/index.md
+          - User guide: addons/cloud-assessor/user-guide.md
+          - Output bundle: addons/cloud-assessor/output-bundle.md
+          - Criteria catalog: addons/cloud-assessor/criteria-catalog.md
+          - Threat model: addons/cloud-assessor/threat-model.md
+          - Website integration: addons/cloud-assessor/website-integration.md
+          - Lab-host deployment: addons/cloud-assessor/lab-host.md
+          - Operations runbook: addons/cloud-assessor/operations-runbook.md
+          - The Azure appliance: addons/cloud-assessor/appliance.md
+          - Decision log: addons/cloud-assessor/decision-log.md
+          - Decision records:
+              - ADR template: addons/cloud-assessor/decisions/template.md
+              - 0001 Upload-only lab, engine seeded here: addons/cloud-assessor/decisions/0001-lab-edition-upload-only-and-python-engine-seed.md
+              - 0002 One shared AddOn skeleton: addons/cloud-assessor/decisions/0002-shared-addon-skeleton-no-kit-yet.md
+              - 0003 Lab host and Container Apps: addons/cloud-assessor/decisions/0003-lab-edition-on-the-lab-host-appliance-on-container-apps.md
+      - Cloud Crawler AddOn:
+          - addons/cloud-crawler/index.md
+          - User guide: addons/cloud-crawler/user-guide.md
+          - Output bundle: addons/cloud-crawler/output-bundle.md
+          - HTTP API: addons/cloud-crawler/api.md
+          - Lab host deployment: addons/cloud-crawler/lab-host.md
+          - The Azure edition: addons/cloud-crawler/appliance.md
+          - Operations runbook: addons/cloud-crawler/runbook.md
+          - Website routes: addons/cloud-crawler/website-routes.md
+          - Threat model: addons/cloud-crawler/threat-model.md
+          - Decision log: addons/cloud-crawler/decision-log.md
+          - Decision records:
+              - ADR template: addons/cloud-crawler/decisions/template.md
+              - 0001 The lab edition never calls Azure: addons/cloud-crawler/decisions/0001-lab-edition-never-calls-azure.md
+              - 0002 One skeleton with the Cloud Assessor AddOn: addons/cloud-crawler/decisions/0002-one-skeleton-shared-with-the-cloud-assessor-addon.md
+              - 0003 Runs on the lab host: addons/cloud-crawler/decisions/0003-runs-on-the-lab-host.md
+              - 0004 The upload route: addons/cloud-crawler/decisions/0004-the-upload-route.md
+      - MigrateOrchestrator AddOn:
+          - addons/migrate-orchestrator/index.md
+          - Site routes and names: addons/migrate-orchestrator/routes.md
+          - Lab host deployment: addons/migrate-orchestrator/lab-host.md
+          - Guided lab (Coder): addons/migrate-orchestrator/coder.md
+          - Operations runbook: addons/migrate-orchestrator/operations.md
+          - Threat model: addons/migrate-orchestrator/threat-model.md
+          - User guide: addons/migrate-orchestrator/user-guide.md
+          - Output bundle: addons/migrate-orchestrator/output-bundle.md
+          - Decision records: addons/migrate-orchestrator/decision-log.md
+      - NetworkEyes AddOn:
+          - addons/networkeyes/index.md
+          - User guide: addons/networkeyes/user-guide.md
+          - Output bundle: addons/networkeyes/output-bundle.md
+          - Rule catalog: addons/networkeyes/rule-catalog.md
+          - Website routes: addons/networkeyes/website-routes.md
+          - Lab host deployment: addons/networkeyes/lab-host-deployment.md
+          - Guided workspace: addons/networkeyes/guided-workspace.md
+          - Appliance: addons/networkeyes/appliance.md
+          - Runbook: addons/networkeyes/runbook.md
+          - Threat model: addons/networkeyes/threat-model.md
+          - Decision log: addons/networkeyes/decision-log.md
+          - Decision records:
+              - 0001 Interim ported engine: addons/networkeyes/decisions/0001-interim-ported-engine.md
+              - 0002 Shared AddOn skeleton: addons/networkeyes/decisions/0002-shared-addon-skeleton-no-kit-yet.md
+              - 0003 Lab host and Container Apps: addons/networkeyes/decisions/0003-lab-edition-on-the-lab-host-appliance-on-container-apps.md
+              - 0004 Upstream and downstream: addons/networkeyes/decisions/0004-upstream-downstream-for-this-addon.md
+              - 0005 Always-on guided workspace: addons/networkeyes/decisions/0005-always-on-guided-workspace-handoff.md
+              - 0006 The engine wheel is the only engine: addons/networkeyes/decisions/0006-the-engine-wheel-is-the-only-engine.md
   - Content:
       - Blog machine: content/blog-machine.md
       - Blog template: content/blog-template.md

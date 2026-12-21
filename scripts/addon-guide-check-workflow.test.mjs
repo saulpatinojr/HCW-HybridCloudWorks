@@ -21,7 +21,7 @@ describe('addon-guide-check.yml', () => {
   it('is a reusable workflow with the two documented inputs and nothing else triggering it', () => {
     expect(code).toMatch(/^on:\n {2}workflow_call:\n {4}inputs:\n/m);
     expect(code).toMatch(/^ {6}addon-id:\n(?: {8}.*\n)*? {8}required: true\n/m);
-    expect(code).toMatch(/^ {6}guide-path:\n(?: {8}.*\n)*? {8}default: docs\/website-integration\/integration-guide\.md\n/m);
+    expect(code).toMatch(/^ {6}guide-path:\n(?: {8}.*\n)*? {8}default: INTEGRATION\.md\n/m);
     expect(code).not.toMatch(/^ {2}(push|pull_request|schedule|workflow_dispatch):/m);
   });
 

@@ -237,7 +237,7 @@ These happen only on a real tag, so the first real tag was also their first test
 6. **Tell the downstream edition.** `HCW-MigrateOrchestrator_AddOn` checks this repository's latest release every 6 hours (its
    `core-update` workflow), pins the two tarballs by URL and integrity hash, and does **not** verify attestations. So the first
    release made with this pipeline reaches it by itself, as a pull request on its side; look at that pull request. Add an entry to
-   its [`docs/whats-new-upstream.md`](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/blob/main/docs/whats-new-upstream.md) (newest first) and update its "Current upstream state" table, which still says the latest
+   its [`UPSTREAM.md`](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/blob/main/UPSTREAM.md) (newest first) and update its "Current upstream state" table, which still says the latest
    release is `v0.3.1`. Suggested entry text: "Upstream release `v<new version>` is built by the rebuilt release pipeline
    (ADR-0034 upstream): file names are unchanged, two SBOM files (`amo-cli-<version>.cdx.json`,
    `hybridcloudworks-migration-packages-<version>.cdx.json`) are added, every binary and tarball has signed provenance and SBOM

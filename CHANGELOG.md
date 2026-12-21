@@ -19,6 +19,17 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Docs site: the four AddOns' own documentation moves here, under a new Add-ons section.** Following the owner's
+  decision of 2026-12-21, which extends the Apps' move of 2026-12-20, the long-form pages of each lab edition are now
+  in `docs/addons/cloud-assessor/`, `docs/addons/cloud-crawler/`, `docs/addons/migrate-orchestrator/` and
+  `docs/addons/networkeyes/`: user guides, output bundles, generated criteria and rule catalogs, lab-host deployment,
+  operations runbooks, threat models and each AddOn's own decision records (shared upstream records are linked, never
+  copied). Each page starts with a note saying where it came from. The AddOns keep only what their code, tests or
+  workflows read: `UPSTREAM.md` and `INTEGRATION.md` at their root. The reusable guide-drift workflow
+  (`addon-guide-check.yml`) now defaults `guide-path` to `INTEGRATION.md` (every AddOn passes it explicitly), and
+  its runbook, `scripts/addons/check-guide-drift.mjs`, the add-on integration standard, the dependency-review runbook
+  and the App pages that linked the AddOns' old `docs/` files point at the new places.
+
 - **Docs site: the Cloud Crawler App and MigrateOrchestrator App move here.** Following the owner's decision of
   2026-12-20 that the App repositories keep no documentation folder of their own, the long-form pages of both Apps
   are now in `docs/apps/cloud-crawler/` (23 pages, including decision records 0001 to 0008 and the record template)

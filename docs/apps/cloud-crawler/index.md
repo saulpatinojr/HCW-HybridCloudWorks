@@ -44,7 +44,7 @@ address and checksum. Engine changes are made in the App first and then
 adopted by the lab edition, never the other way round
 ([decision 0002](decisions/0002-engine-moves-downstream-unchanged.md)). The
 lab edition keeps a running note of what reached it,
-[`docs/whats-new-upstream.md`](https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn/blob/main/docs/whats-new-upstream.md).
+[`UPSTREAM.md`](https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn/blob/main/UPSTREAM.md).
 
 The App has no screens of its own: it is an HTTP API and an MCP server (a
 service AI assistants and other programs call through the Model Context

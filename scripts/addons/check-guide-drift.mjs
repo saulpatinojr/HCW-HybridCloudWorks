@@ -1,7 +1,7 @@
 /**
  * check-guide-drift.mjs (#1356) — does an add-on's integration guide still say what the website says?
  *
- * Each add-on repository keeps docs/website-integration/integration-guide.md, and that guide pastes a copy of the
+ * Each add-on repository keeps its integration guide as INTEGRATION.md at its root, and that guide pastes a copy of the
  * add-on's row from frontend/src/data/addons/catalogue.js. A copy of a fact that lives somewhere else goes stale:
  * on 2026-10-24 two guides still said `coming` twelve days after the site had made them `available`. This script
  * compares the pasted row with the real one and fails, naming each field that differs and both values, so the fix

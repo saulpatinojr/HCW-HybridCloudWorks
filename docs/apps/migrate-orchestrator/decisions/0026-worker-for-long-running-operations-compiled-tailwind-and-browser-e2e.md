@@ -11,7 +11,7 @@
    only ever GETs status URLs. `GET /api/operations/{targetKey}` exposes progress. This closes the §6 `apps/worker` gap.
 2. **Compiled Tailwind.** `apps/appliance-web` and the new `apps/ui-harness` use Tailwind 4 via `@tailwindcss/vite` with
    `@source` pointing at `packages/ui`; the play CDN is gone. The content site needs the same `@source` line
-   (the AddOn's [`docs/website-integration/integration-guide.md`](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/blob/main/docs/website-integration/integration-guide.md)).
+   (the AddOn's integration guide, then `docs/website-integration/integration-guide.md`, now [`INTEGRATION.md`](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/blob/main/INTEGRATION.md)).
 3. **Browser e2e.** `tests/e2e/lab.spec.ts` drives `@amo/ui` through `apps/ui-harness` (the same lazy-island pattern as the
    site) against the real lab API: upload, questionnaire, results, detail dialog, state-impact tab, bundle download, delete,
    and asserts no password fields exist. Runs in CI (`ci.yml` job `e2e`); the sandbox cannot download browsers.

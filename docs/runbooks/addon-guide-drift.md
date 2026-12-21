@@ -14,7 +14,8 @@ repository is that repository's own pull request.
 ## Why it exists
 
 Every add-on repository has an integration guide
-(`docs/website-integration/integration-guide.md`). The guide pastes a copy of the
+(`INTEGRATION.md`, at the root of the repository; until 2026-12-21 it was
+`docs/website-integration/integration-guide.md`). The guide pastes a copy of the
 add-on's row from the website's catalogue
 ([`frontend/src/data/addons/catalogue.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/data/addons/catalogue.js)).
 A copy of something that lives somewhere else goes out of date. On 2026-10-24 two
@@ -90,7 +91,7 @@ on:
     - cron: '35 6 * * 1'
   pull_request:
     paths:
-      - docs/website-integration/**
+      - INTEGRATION.md
       - .github/workflows/guide-drift.yml
   workflow_dispatch:
 
@@ -102,6 +103,7 @@ jobs:
       contents: read
     with:
       addon-id: network-assessment
+      guide-path: INTEGRATION.md
 ```
 
 `permissions: contents: read` on the calling job is needed: the called workflow

@@ -81,4 +81,4 @@ owner takes those steps on their own.
   [CHANGELOG.md](https://github.com/saulpatinojr/HCW-CloudAssessor_App/blob/main/CHANGELOG.md)
   and its [releases page](https://github.com/saulpatinojr/HCW-CloudAssessor_App/releases).
 - What reaches the lab edition from the App: the add-on's
-  [whats-new-upstream.md](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/blob/main/docs/whats-new-upstream.md).
+  [UPSTREAM.md](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/blob/main/UPSTREAM.md).

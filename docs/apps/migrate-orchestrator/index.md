@@ -69,8 +69,8 @@ Running it:
   and has not started.
 - The lab edition (the upload-only explorer on the lab host, and the Coder
   guided lab) is deployed from the AddOn, not from here: see the AddOn's
-  [`docs/deployment/`](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/tree/main/docs/deployment)
-  folder.
+  [lab-host deployment](../../addons/migrate-orchestrator/lab-host.md)
+  page in the Add-ons section.
 - [Azure Marketplace evaluation](marketplace-evaluation.md): whether and how
   the appliance could be listed.
 
@@ -150,7 +150,7 @@ built packages.
   [CHANGELOG.md](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/blob/main/CHANGELOG.md)
   and its [releases page](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/releases).
 - What reaches the lab edition from the App: the AddOn's
-  [whats-new-upstream.md](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/blob/main/docs/whats-new-upstream.md).
+  [UPSTREAM.md](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/blob/main/UPSTREAM.md).
 - The lab edition's own documentation (website integration, lab API, lab
   host, threat model, user guide): the AddOn's
   [docs folder](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/tree/main/docs).
