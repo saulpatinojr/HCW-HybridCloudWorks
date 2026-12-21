@@ -447,3 +447,26 @@ describe('items', () => {
     expect([untimed, a].sort(byNewest).map((item) => item.id)).toEqual(['b', 'a']);
   });
 });
+
+describe('collectDecisions — Agentic AI caption drafts (ADR 0052)', () => {
+  it('names a draft the worker wrote as ready to schedule, once, and leaves other drafts at Compose', async () => {
+    const data = {
+      ...FULL,
+      social_posts: [
+        ...FULL.social_posts,
+        { id: 's2', caption: 'From the local model', status: 'draft', source: 'agentic', contentId: 'c9', createdAt: '2026-09-26T00:00:00Z' },
+      ],
+    };
+    const { items } = await collectAs('editor', data);
+    const social = items.filter((item) => item.kind === 'social');
+    expect(social.map((item) => item.id).sort()).toEqual(['social:s1', 'social:s2']);
+    const byId = Object.fromEntries(social.map((item) => [item.id, item]));
+    expect(byId['social:s2']).toMatchObject({
+      stage: 'ready to schedule',
+      detail: 'Caption draft from Agentic AI (local), ready to schedule',
+      priority: 'normal',
+    });
+    expect(byId['social:s2'].href).toBe(byId['social:s1'].href);
+    expect(byId['social:s1'].stage).toBe('compose');
+  });
+});

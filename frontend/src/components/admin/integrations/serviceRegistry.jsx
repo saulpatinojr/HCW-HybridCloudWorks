@@ -992,6 +992,34 @@ export const SERVICES = Object.freeze([
     securityNote:
       'No key exists, so there is nothing to store, rotate or leak. The Function App signs in as itself (its managed identity) and holds one role on the account, set by Terraform. A refusal means a missing role, not a bad key.',
   },
+  {
+    // ADR 0052: a model on the owner's own computer, reached by a worker
+    // there that asks the site for queued jobs. The site cannot reach that
+    // computer, so there is no Test; the box below shows what the worker
+    // last told the site, the engine per task, the token and the queue.
+    id: 'agentic',
+    group: 'gen-ai',
+    icon: Bot,
+    name: 'Agentic AI',
+    description:
+      'A model on the owner’s own computer. Tasks set to it are queued, and a worker program on that computer takes them, writes a draft and sends it back, often hours later.',
+    url: 'https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/docs/decisions/0052-agentic-ai-local-worker.md',
+    test: null,
+    untestedReason:
+      'The site cannot reach the worker computer, so it cannot test it. Last seen in the box below is the check: it moves each time the worker asks for work.',
+    secrets: [],
+    keyGroups: [{ title: 'Worker computer, engine and queue', panel: 'agenticAi' }],
+    capabilities: [
+      'Write social caption drafts on the owner’s computer, queued until it is on',
+      'Never fall back to a cloud model on its own; a person may press Run on cloud once',
+    ],
+    usedIn: ['Social Hub (Compose)', 'Auto-posting when a blog post goes live (drafts only)'],
+    dataDirection:
+      'The worker computer calls the site: it takes a queued job (built only from text already live on the site) and sends back a draft. The site never calls out to it.',
+    cost: 'Nothing per call: the model runs on the owner’s own computer. Asking for work uses a few Function runs and database requests.',
+    securityNote:
+      'The worker token is shown once when it is made and kept only as a SHA-256 hash in the site’s database, not in Key Vault. It reaches only the four worker routes, expires after 180 days and stops at once when revoked. The local model’s own key stays on the worker computer; the site never sees or stores it.',
+  },
 
   // ── AI services (ADR 0033) ───────────────────────────────────────────────
   {

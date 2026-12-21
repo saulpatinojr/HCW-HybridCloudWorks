@@ -69,6 +69,7 @@ export const STAGE_LABELS = Object.freeze({
   rejected: 'Rejected',
   retry: 'Failed, retry',
   compose: 'Compose',
+  'ready to schedule': 'Ready to schedule',
   'sync failed': 'Sync failed',
   acknowledge: 'Acknowledge',
   configure: 'Configure',

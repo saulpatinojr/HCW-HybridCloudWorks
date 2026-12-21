@@ -161,6 +161,20 @@ export function connectedPlatformIds(accounts) {
   return Object.keys(PLATFORM_META).filter((id) => connected.has(id));
 }
 
+/**
+ * The platform names (`linkedin`, `x`) of the chosen accounts, once each, for
+ * a caption prompt. An account id is never a platform name: the caption
+ * route used to be sent the ids here, so its prompt named no real network.
+ * An account with no known provider is left out rather than sent as its id.
+ */
+export function platformNamesFor(selectedAccountIds, accounts) {
+  const byId = new Map((accounts || []).map((account) => [account.id, account]));
+  const names = (selectedAccountIds || [])
+    .map((id) => byId.get(id)?.provider?.toLowerCase())
+    .filter(Boolean);
+  return [...new Set(names)];
+}
+
 /** The day an ISO/epoch timestamp falls on, as `YYYY-MM-DD`, or '' if unreadable. */
 export function dayKey(value) {
   const ms = toMillis(value);
