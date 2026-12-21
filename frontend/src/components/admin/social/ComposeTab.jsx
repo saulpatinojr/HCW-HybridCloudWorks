@@ -368,7 +368,11 @@ export default function ComposeTab({ ready = true, contentId = '' }) {
           <Textarea
             id="compose-caption"
             value={caption}
-            onChange={(e) => setCaption(e.target.value)}
+            onChange={(e) => {
+              // Once edited by hand the caption is no longer only the AI's.
+              setCaption(e.target.value);
+              setCaptionEngine(null);
+            }}
             placeholder="Write your post caption here…"
             className="min-h-32 resize-none"
           />
