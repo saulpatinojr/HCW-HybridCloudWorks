@@ -89,7 +89,7 @@ Row shape:
 | `technology` | Strings for hub cards. |
 | `status` | `'available'` or `'coming'`. `coming` requires `comingSince` (`YYYY-MM-DD`) and `comingReason` (visitor copy). |
 | `capabilities` | Subset of `ADDON_CAPABILITIES`; what the page grants the pane (section 8). |
-| `docsUrl` | An https URL. |
+| `docsUrl` | An https URL: the add-on's page on the documentation site, `https://docs.hybridcloudworks.com/addons/<folder>/`, not its repository README (since 2026-12-21, when the add-ons' documentation moved there). |
 | `articleSlugs` | Same `{ provider, slug, title }` shape as the labs catalogue; may be empty. |
 
 Fixed lists exported beside the rows: `ADDON_FIELDS`, `ADDON_STATUSES`,
@@ -117,7 +117,7 @@ Complete example row:
   technology: ['azure-resource-mover', 'terraform'],
   status: 'available',
   capabilities: ['navigate', 'downloads'], // ADR 0035 decision 9, confirmed 2026-10-10
-  docsUrl: 'https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn#readme',
+  docsUrl: 'https://docs.hybridcloudworks.com/addons/migrate-orchestrator/',
   articleSlugs: [],
 }
 ```

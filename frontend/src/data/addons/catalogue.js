@@ -125,7 +125,7 @@ export const addons = Object.freeze([
     // `downloads` (allow-downloads on the sandbox) confirmed by the owner on 2026-10-10, ADR 0035 decision 9, #1044;
     // the accepted-risk row in TODO.md applies. The pane keeps its "Copy report" control as the fallback.
     capabilities: Object.freeze(['navigate', 'downloads']),
-    docsUrl: 'https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn#readme',
+    docsUrl: 'https://docs.hybridcloudworks.com/addons/migrate-orchestrator/',
     articleSlugs: Object.freeze([]),
   }),
   Object.freeze({
@@ -140,14 +140,14 @@ export const addons = Object.freeze([
     technology: Object.freeze(['azure-networking', 'resource-graph']),
     status: 'available',
     capabilities: Object.freeze(['downloads', 'clipboard-write']),
-    docsUrl: 'https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn#readme',
+    docsUrl: 'https://docs.hybridcloudworks.com/addons/networkeyes/',
     articleSlugs: Object.freeze([]),
   }),
   Object.freeze({
     id: 'cloud-assessment',
     title: 'Cloud assessment',
     summary:
-      'Upload an export of your Azure resources and get a scored assessment against a catalogue of reliability, security, cost and operations criteria. Nothing you upload is kept beyond two hours.',
+      'Upload an export of your Azure resources and get a scored assessment against a catalogue of FinOps, cost optimisation and Zero Trust criteria. Nothing you upload is kept beyond two hours.',
     origin: 'https://cloud-assessment.lab.hybridcloudworks.com',
     panePath: '/',
     healthPath: '/api/health',
@@ -155,7 +155,7 @@ export const addons = Object.freeze([
     technology: Object.freeze(['well-architected', 'resource-graph']),
     status: 'available',
     capabilities: Object.freeze(['downloads', 'clipboard-write']),
-    docsUrl: 'https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn#readme',
+    docsUrl: 'https://docs.hybridcloudworks.com/addons/cloud-assessor/',
     articleSlugs: Object.freeze([]),
   }),
   Object.freeze({
@@ -173,7 +173,7 @@ export const addons = Object.freeze([
     // What the pane uses, read from the add-on's web/app.js on 2026-10-26 (website issue #1354, #1357): it saves the report
     // and the sample files (`downloads`) and copies the report (`clipboard-write`), and never posts a `navigate` message.
     capabilities: Object.freeze(['downloads', 'clipboard-write']),
-    docsUrl: 'https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn#readme',
+    docsUrl: 'https://docs.hybridcloudworks.com/addons/cloud-crawler/',
     articleSlugs: Object.freeze([]),
   }),
 ]);
