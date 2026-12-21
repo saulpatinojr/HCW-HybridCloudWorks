@@ -10,6 +10,19 @@ no Docker token is stored anywhere. Docker Hub is the only registry since
 2026-10-08. Before that the images went to GHCR first and were copied to
 Docker Hub by digest (since 2026-09-29, #779); the GHCR copies stay public
 but are no longer updated.
+
+**Scan Docker Hub; the GHCR copies are gone.** `ghcr.io/hybridcloudworks/hcw-lab`
+and `hcw-lab-runner` stopped at the build of 2026-10-07 (commit `611086c`)
+when publishing moved to Docker Hub, and the owner deleted both packages on
+2026-12-21. Before that, a scanner pointed at the old copy reported hundreds of
+flaws that later builds had fixed: Trivy counted 5 CRITICAL and 432 HIGH
+findings there, against 1 CRITICAL and 246 HIGH in the current
+`docker.io/hybridcloudworks/hcw-lab` (and none in the current image that a
+Debian package or a pinned tool release could fix yet). Point a scanner at the
+two Docker Hub repositories, by the digests the Coder templates and
+`vps-agent/lib/capabilities.js` pin. Nothing in this repository pulls from
+GHCR.
+
 [Docker Hub publishing](../docs/runbooks/docker-hub-publishing.md) has the
 setup and the checks.
 
