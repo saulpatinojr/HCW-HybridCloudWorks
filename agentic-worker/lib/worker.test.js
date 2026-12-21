@@ -1,0 +1,337 @@
+/**
+ * The worker's loop (worker.js) against a fake site and a fake local model, both
+ * real HTTP servers on 127.0.0.1 (testing.js), so the fetch code that runs on the
+ * worker's computer is the code under test. Timings are cut to milliseconds through
+ * the worker's options and the claim's own heartbeatEveryMs and leaseRemainingMs.
+ */
+import { after, describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createLogger } from './log.js';
+import { createModelClient } from './model.js';
+import { createSiteClient } from './site.js';
+import { createWorker, errorWait, idleWait, readClaim, reportedName } from './worker.js';
+import {
+  FAKE_JOB_ID,
+  FAKE_LEASE_ID,
+  FAKE_TOKEN,
+  SECRET_OUTPUT,
+  SECRET_PROMPT,
+  claimAnswer,
+  fakeModel,
+  fakeSite,
+  memoryLogger,
+  waitFor,
+} from '../test/fakes.js';
+
+const FAST = { pollIdleMs: 10, pollIdleMaxMs: 40, modelTimeoutMs: 5_000, resultRetryFirstMs: 10, resultRetryMaxMs: 20 };
+const servers = [];
+after(async () => {
+  await Promise.all(servers.map((s) => s.close()));
+});
+
+/** A worker wired to fresh fakes. `claims` is a list of claim answers given in turn, then 204. */
+async function setup({ claims = [claimAnswer()], site: routes = {}, model: modelOptions = {}, log = memoryLogger(), options = {}, token = FAKE_TOKEN } = {}) {
+  let n = 0;
+  const site = await fakeSite({ claim: () => claims[n++] ?? { status: 204 }, ...routes });
+  const model = await fakeModel(modelOptions);
+  servers.push(site, model);
+  let forgotten = 0;
+  const worker = createWorker({
+    site: createSiteClient({ siteUrl: site.siteUrl, getToken: async () => token }),
+    model: createModelClient({ modelUrl: model.modelUrl, model: 'example-local-model', getKey: async () => null }),
+    log,
+    reported: { model: 'example-local-model', workerVersion: '0.1.0' },
+    forgetToken: () => {
+      forgotten += 1;
+    },
+    options: { ...FAST, ...options },
+  });
+  return { site, model, worker, log, forgotten: () => forgotten };
+}
+
+/** Run the worker until `until()` holds, then stop it and wait for it to finish. */
+async function runUntil(worker, until, ms = 3000) {
+  const stop = new AbortController();
+  const done = worker.run(stop.signal);
+  try {
+    await waitFor(until, ms);
+  } finally {
+    stop.abort();
+    await done;
+  }
+}
+
+describe('the happy path', () => {
+  test('claims, heartbeats while the model works, sends the answer once, then goes back to claiming', async () => {
+    const { site, model, worker } = await setup({
+      claims: [claimAnswer({ heartbeatEveryMs: 30 })],
+      model: { delayMs: 150 },
+    });
+    await runUntil(worker, () => site.of('result').length === 1 && site.of('claim').length >= 2);
+
+    const [claim] = site.of('claim');
+    assert.equal(claim.authorization, `Bearer ${FAKE_TOKEN}`);
+    assert.deepEqual(claim.body, { workerVersion: '0.1.0', model: 'example-local-model', capabilities: ['text', 'json'], contractVersions: [1] });
+
+    assert.ok(site.of('heartbeat').length >= 2, 'heartbeats while the model works');
+    for (const beat of site.of('heartbeat')) assert.deepEqual(beat.body, { leaseId: FAKE_LEASE_ID });
+
+    const [result] = site.of('result');
+    assert.equal(result.jobId, FAKE_JOB_ID);
+    assert.equal(result.body.leaseId, FAKE_LEASE_ID);
+    assert.equal(result.body.status, 'succeeded');
+    assert.equal(result.body.output, SECRET_OUTPUT);
+    assert.equal(result.body.model, 'example-local-model');
+    assert.match(result.body.resultId, /^[0-9a-f-]{36}$/);
+    assert.equal(result.body.usage.inputTokens, 12);
+    assert.equal(result.body.usage.outputTokens, 5);
+    assert.ok(result.body.usage.durationMs >= 100);
+
+    const [chat] = model.chats();
+    assert.deepEqual(chat.body.messages, [{ role: 'user', content: SECRET_PROMPT }]);
+    assert.equal(chat.body.max_tokens, 400);
+    assert.equal(chat.body.temperature, 0.7);
+    assert.equal('tools' in chat.body, false);
+    assert.equal('tool_choice' in chat.body, false);
+
+    const heartbeatsAfterResult = site.of('heartbeat').filter((h) => h.at > result.at);
+    assert.equal(heartbeatsAfterResult.length, 0, 'the heartbeat stops once the result is settled');
+    assert.equal(site.of('release').length, 0);
+  });
+
+  test('takes no job while the local model server is down', async () => {
+    const { site, model, worker, log } = await setup();
+    await model.close();
+    const stop = new AbortController();
+    const done = worker.run(stop.signal);
+    await waitFor(() => log.events().filter((e) => e === 'wait').length >= 2);
+    stop.abort();
+    await done;
+    assert.equal(site.of('claim').length, 0);
+    assert.equal(log.entries.find((e) => e.event === 'wait').fields.code, 'model-not-ready');
+  });
+});
+
+describe('the lease', () => {
+  test('a heartbeat answered 409 stops the model call, and no result is sent', async () => {
+    const { site, model, worker, log } = await setup({
+      claims: [claimAnswer({ heartbeatEveryMs: 20 })],
+      site: { heartbeat: () => ({ status: 409, body: { error: 'lease-lost' } }) },
+      model: { delayMs: 2_000 },
+    });
+    await runUntil(worker, () => model.aborted.length === 1 && site.of('claim').length >= 2);
+    assert.equal(site.of('result').length, 0);
+    assert.equal(site.of('release').length, 0);
+    assert.ok(log.events().includes('lease-lost'));
+  });
+
+  test('a heartbeat answered 404 is handled the same way', async () => {
+    const { site, model, worker } = await setup({
+      claims: [claimAnswer({ heartbeatEveryMs: 20 })],
+      site: { heartbeat: () => ({ status: 404, body: { error: 'not-found' } }) },
+      model: { delayMs: 2_000 },
+    });
+    await runUntil(worker, () => model.aborted.length === 1);
+    assert.equal(site.of('result').length, 0);
+  });
+
+  test('a failed heartbeat (503) does not stop the job', async () => {
+    const { site, worker } = await setup({
+      claims: [claimAnswer({ heartbeatEveryMs: 20 })],
+      site: { heartbeat: () => ({ status: 503, body: { error: 'unavailable' } }) },
+      model: { delayMs: 120 },
+    });
+    await runUntil(worker, () => site.of('result').length === 1);
+    assert.equal(site.of('result')[0].body.status, 'succeeded');
+  });
+
+  test('result retries keep the same resultId while the lease has time, then make one more try, timed by the steady clock', async () => {
+    const leaseRemainingMs = 150;
+    const { site, worker, log } = await setup({
+      claims: [claimAnswer({ leaseRemainingMs, heartbeatEveryMs: 60_000 })],
+      site: { result: () => ({ status: 503, body: { error: 'unavailable' } }) },
+    });
+    const started = Date.now();
+    await runUntil(worker, () => log.events().includes('result-given-up'));
+    const results = site.of('result');
+    assert.ok(results.length >= 3, `tried ${results.length} times`);
+    assert.equal(new Set(results.map((r) => r.body.resultId)).size, 1, 'one resultId for every try');
+    const last = results.at(-1);
+    assert.ok(last.at - started >= leaseRemainingMs - 20, 'the last try comes after the lease ran out');
+    assert.ok(results.at(-2).at - started < leaseRemainingMs + 100, 'only one try after the lease ran out');
+    assert.equal(log.entries.filter((e) => e.event === 'result-retry' && e.fields.code === 'lease-ended').length, 1);
+  });
+
+  test('each heartbeat resets the lease time from its own leaseRemainingMs', async () => {
+    // The claim gives a lease of 60 ms, the heartbeats extend it to 5 s; the result
+    // keeps failing, so the worker retries until the extended lease would end.
+    const { site, worker } = await setup({
+      claims: [claimAnswer({ leaseRemainingMs: 60, heartbeatEveryMs: 20 })],
+      site: {
+        heartbeat: () => ({ status: 200, body: { leaseRemainingMs: 5_000 } }),
+        result: (_call, calls) => (calls.filter((c) => c.route === 'result').length < 6 ? { status: 502 } : { status: 200, body: { status: 'succeeded' } }),
+      },
+      model: { delayMs: 80 },
+    });
+    await runUntil(worker, () => site.of('result').length === 6);
+    assert.equal(new Set(site.of('result').map((r) => r.body.resultId)).size, 1);
+  });
+});
+
+describe('the result', () => {
+  test('a lost answer is sent again with the same resultId, and the second 200 settles it', async () => {
+    const { site, worker } = await setup({
+      site: { result: (_c, calls) => (calls.filter((c) => c.route === 'result').length === 1 ? { status: 503 } : { status: 200, body: { status: 'succeeded' } }) },
+    });
+    await runUntil(worker, () => site.of('result').length === 2 && site.of('claim').length >= 2);
+    const [first, second] = site.of('result');
+    assert.equal(first.body.resultId, second.body.resultId);
+    assert.deepEqual(first.body, second.body);
+  });
+
+  test('409 and 422 end the job without another try', async () => {
+    for (const answer of [{ status: 409, body: { error: 'already-finished' } }, { status: 422, body: { error: 'invalid-output' } }]) {
+      const { site, worker } = await setup({ site: { result: () => answer } });
+      await runUntil(worker, () => site.of('claim').length >= 2);
+      assert.equal(site.of('result').length, 1);
+    }
+  });
+
+  test('a model error is sent as a failed result with its code and no text', async () => {
+    const { site, worker } = await setup({ model: { complete: () => ({ status: 500, body: { error: { message: 'boom C:\\Users\\example' } } }) } });
+    await runUntil(worker, () => site.of('result').length === 1);
+    const { body } = site.of('result')[0];
+    assert.equal(body.status, 'failed');
+    assert.deepEqual(body.error, { code: 'model-error' });
+    assert.equal('output' in body, false);
+  });
+
+  test('an answer larger than the site takes is sent as output-too-large', async () => {
+    const big = 'x'.repeat(16_385);
+    const { site, worker } = await setup({ model: { complete: () => ({ status: 200, body: { choices: [{ message: { content: big } }] } }) } });
+    await runUntil(worker, () => site.of('result').length === 1);
+    assert.deepEqual(site.of('result')[0].body.error, { code: 'output-too-large' });
+  });
+
+  test('a job with a message the worker does not pass on is unsupported-request, and the model is not called', async () => {
+    const request = { messages: [{ role: 'tool', content: 'x' }], maxTokens: 10, responseFormat: 'text' };
+    const { site, model, worker } = await setup({ claims: [claimAnswer({ request })] });
+    await runUntil(worker, () => site.of('result').length === 1);
+    assert.deepEqual(site.of('result')[0].body.error, { code: 'unsupported-request' });
+    assert.equal(model.chats().length, 0);
+  });
+});
+
+describe('releases', () => {
+  test('shutting down during the model call releases the job with reason shutting-down, and sends no result', async () => {
+    const { site, model, worker } = await setup({ model: { delayMs: 5_000 } });
+    const stop = new AbortController();
+    const done = worker.run(stop.signal);
+    await waitFor(() => model.chats().length === 1);
+    stop.abort();
+    await done;
+    assert.equal(site.of('result').length, 0);
+    const [release] = site.of('release');
+    assert.deepEqual(release.body, { leaseId: FAKE_LEASE_ID, reason: 'shutting-down' });
+    assert.equal(release.jobId, FAKE_JOB_ID);
+  });
+
+  test('a job of a contract version the worker does not know is released as unsupported-contract', async () => {
+    const { site, model, worker } = await setup({ claims: [claimAnswer({ contractVersion: 2 })] });
+    await runUntil(worker, () => site.of('release').length === 1);
+    assert.equal(site.of('release')[0].body.reason, 'unsupported-contract');
+    assert.equal(model.chats().length, 0);
+  });
+});
+
+describe('waiting between claims', () => {
+  test('30 seconds when idle, 2 minutes after ten empty answers in a row (the contract numbers)', () => {
+    const contract = { pollIdleMs: 30_000, pollIdleMaxMs: 120_000 };
+    assert.equal(idleWait(1, contract), 30_000);
+    assert.equal(idleWait(9, contract), 30_000);
+    assert.equal(idleWait(10, contract), 120_000);
+    assert.equal(errorWait(1, contract), 30_000);
+    assert.equal(errorWait(2, contract), 60_000);
+    assert.equal(errorWait(3, contract), 120_000);
+    assert.equal(errorWait(50, contract), 120_000);
+  });
+
+  test('the loop slows down after ten empty claims and speeds up again after a job', async () => {
+    const claims = Array.from({ length: 12 }, () => ({ status: 204 }));
+    claims.push(claimAnswer(), { status: 204 });
+    const { worker, log } = await setup({ claims });
+    await runUntil(worker, () => log.entries.filter((e) => e.event === 'idle').length >= 13);
+    const waits = log.entries.filter((e) => e.event === 'idle').map((e) => e.fields.waitMs);
+    assert.deepEqual(waits.slice(0, 9), Array(9).fill(FAST.pollIdleMs));
+    assert.deepEqual(waits.slice(9, 12), Array(3).fill(FAST.pollIdleMaxMs));
+    assert.equal(waits[12], FAST.pollIdleMs, 'back to the short wait after a job');
+  });
+
+  test('a 401 makes the worker read the token again and wait the longest wait', async () => {
+    const { worker, log, forgotten } = await setup({ claims: [{ status: 401, body: { error: 'unauthenticated' } }] });
+    const wait = await worker.turn(new AbortController().signal);
+    assert.equal(wait, FAST.pollIdleMaxMs);
+    assert.equal(forgotten(), 1);
+    assert.ok(log.events().includes('token-refused'));
+  });
+
+  test('a 429 waits for Retry-After', async () => {
+    const { worker } = await setup({ claims: [{ status: 429, headers: { 'Retry-After': '7' }, body: { error: 'rate-limited' } }] });
+    assert.equal(await worker.turn(new AbortController().signal), 7_000);
+  });
+
+  test('5xx answers wait longer each time, up to the longest wait', async () => {
+    const { worker } = await setup({ claims: [{ status: 503 }, { status: 503 }, { status: 503 }, { status: 503 }] });
+    const signal = new AbortController().signal;
+    const waits = [];
+    for (let i = 0; i < 4; i += 1) waits.push(await worker.turn(signal));
+    assert.deepEqual(waits, [10, 20, 40, 40]);
+  });
+
+  test('a missing token takes no job and asks for the token again', async () => {
+    const { site, worker, forgotten } = await setup({ token: null });
+    assert.equal(await worker.turn(new AbortController().signal), FAST.pollIdleMaxMs);
+    assert.equal(site.of('claim').length, 0);
+    assert.equal(forgotten(), 1);
+  });
+});
+
+describe('what the worker writes in its log', () => {
+  test('never the token, the prompt or the answer, even through a real log file', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'agentic-worker-log-'));
+    try {
+      const path = join(dir, 'worker.log');
+      const { site, worker } = await setup({ log: createLogger({ path }), claims: [claimAnswer({ heartbeatEveryMs: 20 })], model: { delayMs: 60 } });
+      await runUntil(worker, () => site.of('result').length === 1);
+      const text = readFileSync(path, 'utf8');
+      assert.match(text, /job-claimed/);
+      assert.match(text, /result-sent/);
+      for (const secret of [FAKE_TOKEN, 'hcwaw_', SECRET_PROMPT, SECRET_OUTPUT, 'PROMPT-TEXT', 'OUTPUT-TEXT']) {
+        assert.equal(text.includes(secret), false, `log holds ${secret.slice(0, 12)}`);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('small helpers', () => {
+  test('reportedName keeps a plain model name and makes any other one plain', () => {
+    assert.equal(reportedName('llama3.1:8b'), 'llama3.1:8b');
+    assert.equal(reportedName('Example/Model-7B'), 'Example/Model-7B');
+    assert.equal(reportedName('my model @home'), 'my-model--home');
+    assert.equal(reportedName(''), 'unknown');
+    assert.equal(reportedName('x'.repeat(150)).length, 100);
+  });
+
+  test('readClaim refuses an answer whose job id or lease is not the shape the site makes', () => {
+    assert.ok(readClaim(claimAnswer().body));
+    assert.equal(readClaim(claimAnswer({ id: '../../other' }).body), null);
+    assert.equal(readClaim(claimAnswer({ leaseId: 'x' }).body), null);
+    assert.equal(readClaim({ ...claimAnswer().body, lease: { leaseId: FAKE_LEASE_ID, leaseRemainingMs: -1 } }), null);
+    assert.equal(readClaim(claimAnswer({ heartbeatEveryMs: 10_000_000 }).body).heartbeatEveryMs, 60_000);
+  });
+});

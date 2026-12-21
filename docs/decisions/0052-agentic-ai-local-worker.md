@@ -1,7 +1,10 @@
 # ADR 0052: Agentic AI, a model on the owner's computer reached by a pull worker
 
-**Status:** Proposed (owner asked for it on [#2264](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2264)
-on 2026-12-21; design only. An outside review was applied on 2026-12-21; building starts once the owner approves)
+**Status:** Accepted (owner asked for it on [#2264](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2264)
+on 2026-12-21; an outside review was applied the same day). Built in three pull requests: the server half
+([#2269](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2269)), the website's Agentic AI card (T3), and
+the worker program (T4), which is the [`agentic-worker/`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/agentic-worker)
+folder with its [runbook](../runbooks/agentic-ai-worker.md).
 **Decision date:** 2026-12-21
 **Owners:** Workload owner and architecture owner
 

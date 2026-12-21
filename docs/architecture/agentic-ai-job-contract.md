@@ -1,6 +1,9 @@
 # Agentic AI job contract
 
-**Status:** Proposed, with [ADR 0052](../decisions/0052-agentic-ai-local-worker.md). Nothing here is built yet.
+**Status:** Accepted, with [ADR 0052](../decisions/0052-agentic-ai-local-worker.md). The site's side is built
+([#2269](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2269)), and the worker's side is the
+[`agentic-worker/`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/agentic-worker) folder
+([runbook](../runbooks/agentic-ai-worker.md)).
 Issue: [#2264](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2264).
 
 This page is the exact agreement between the site and the **worker**, the small program on the owner's computer

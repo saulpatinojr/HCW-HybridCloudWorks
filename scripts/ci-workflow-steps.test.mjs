@@ -83,8 +83,8 @@ const DETECT_STEPS = JOBS.flatMap((job) => job.steps.filter((step) => step.run?.
 
 /**
  * Where a path that matches each step's real filter lives, by the step's
- * name (all ten live in the `changes` job since #1545: five for the jobs
- * with an `if:`, five for the rows of the verify matrix, which take one
+ * name (all eleven live in the `changes` job since #1545: five for the jobs
+ * with an `if:`, six for the rows of the verify matrix, which take one
  * from the row's folder). A step this table does not know fails the test
  * that needs it, so a new one is noticed.
  */
@@ -99,6 +99,7 @@ const MATCHING_PATH = {
   'Detect changes for the scripts (operations) row': 'scripts/zz-probe.txt',
   'Detect changes for the vps-agent row': 'vps-agent/zz-probe.txt',
   'Detect changes for the edge (availability probe) row': 'edge/availability-probe/zz-probe.txt',
+  'Detect changes for the agentic-worker row': 'agentic-worker/zz-probe.txt',
 };
 
 /**
@@ -130,6 +131,7 @@ const SELF_TRIGGER = {
   scripts: 'true',
   'vps-agent': 'true',
   edge: 'true',
+  'agentic-worker': 'true',
 };
 
 /**
@@ -155,7 +157,7 @@ const ROLE_TEST_READS = {
   'vault_tools/tests/hcw-vault-set.test.sh': ['lab-host/bootstrap.sh'],
 };
 
-/** One entry per detection step; the five that answer for a verify row carry that row. */
+/** One entry per detection step; the six that answer for a verify row carry that row. */
 const ENTRIES = DETECT_STEPS.map(({ job, step }) => {
   const row = ROWS.find((candidate) => candidate.id === step.id);
   return { job, step, row, label: `${job} / ${step.name}`, filter: step.env.FILTER, path: MATCHING_PATH[step.name] };
@@ -205,9 +207,9 @@ function stepsThatRun(row, relevant) {
 // 1. What the change-detection steps are made of, read as text.
 // ---------------------------------------------------------------------------
 describe('ci.yml change-detection steps: what they are made of (#1428)', () => {
-  it('finds the matrix rows and the ten change-detection steps (a quiet parse would make every test below pass for nothing)', () => {
+  it('finds the matrix rows and the eleven change-detection steps (a quiet parse would make every test below pass for nothing)', () => {
     expect(ROWS.map((row) => row.dir)).toEqual(COMPONENTS.map((component) => component.dir));
-    // All ten live in the `changes` job (#1545): five whose outputs the jobs
+    // All eleven live in the `changes` job (#1545): five whose outputs the jobs
     // with an `if:` read, then one per verify row, read by the build step.
     expect(DETECT_STEPS.map(({ job, step }) => `${job}: ${step.name}`)).toEqual([
       'changes: Detect frontend changes for the browser suites',
@@ -220,6 +222,7 @@ describe('ci.yml change-detection steps: what they are made of (#1428)', () => {
       'changes: Detect changes for the scripts (operations) row',
       'changes: Detect changes for the vps-agent row',
       'changes: Detect changes for the edge (availability probe) row',
+      'changes: Detect changes for the agentic-worker row',
     ]);
     expect(ENTRIES).toHaveLength(ROWS.length + 5);
     expect(ENTRIES.filter((entry) => entry.row).map((entry) => entry.row.name)).toEqual(ROWS.map((row) => row.name));
@@ -561,7 +564,7 @@ describe.skipIf(!TOOLS.ready)(`ci.yml change-detection steps: run with bash${SKI
     });
   });
 
-  // 2 (continued). The five row steps and the build step, run together: the
+  // 2 (continued). The six row steps and the build step, run together: the
   // matrix the runner would build for a commit, against the one worked out
   // in JavaScript from the same rows and filters (the describe below this
   // block). The build step needs jq and yq, which the runner image ships
@@ -670,6 +673,7 @@ describe('the verify matrix holds only the rows whose files changed (#1545)', ()
   it('the other rows: each on its own folder', () => {
     expect(names(['vps-agent/lib/zz.js'])).toEqual([`${SCRIPTS_ROW}=false`, 'vps-agent=true']);
     expect(names(['edge/availability-probe/zz.js'])).toEqual([`${SCRIPTS_ROW}=false`, 'edge (availability probe)=true']);
+    expect(names(['agentic-worker/lib/zz.js'])).toEqual([`${SCRIPTS_ROW}=false`, 'agentic-worker=true']);
   });
 
   it('a change to ci.yml, or a push to main, runs every row', () => {

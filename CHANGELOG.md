@@ -19,6 +19,18 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Agentic AI, the worker program: the small program that runs the queued jobs on the owner's computer (#2264).**
+  A new top-level folder, [`agentic-worker/`](agentic-worker/), holds the worker [ADR 0052](docs/decisions/0052-agentic-ai-local-worker.md)
+  describes, written for Node.js 26 with no packages to install. It asks the site for a job, keeps its five-minute
+  hold on the job renewed while the model works, sends the model on the same computer the job's messages with no
+  tools, and sends the answer back (retrying with the same result id, so a repeat writes one draft), or hands the job
+  back when it stops. It refuses a model address that is not the computer itself, keeps its token in Windows
+  Credential Manager (never in a file, a command line or its log), and its log holds codes and numbers only, never a
+  prompt or an answer. `check` says in one line per thing whether the computer is ready, and `register-task` makes a
+  Windows scheduled task that runs it in the background. Its tests run against a fake site and a fake model, in a new
+  row of the CI verify matrix. The [runbook](docs/runbooks/agentic-ai-worker.md) covers installing, the token,
+  rotating, revoking, troubleshooting and removing it. The ADR and the job contract now say what is built.
+
 - **Agentic AI, server half: social captions can wait for a model on the owner's own computer (#2264).** The server
   side of [ADR 0052](docs/decisions/0052-agentic-ai-local-worker.md) is built; the website screens come in a second
   pull request. A new Cosmos container, `agentic_jobs`, holds the jobs, and it is created by the owner's next
