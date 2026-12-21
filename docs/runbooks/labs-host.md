@@ -1,4 +1,4 @@
-# Labs host — desktop access and Azure Arc onboarding
+# Labs host: desktop access and Azure Arc onboarding
 
 How to reach the Hostinger lab host from a desktop over SSH and VS Code (the
 first section); how to reach it over the owner's Tailscale tailnet instead
@@ -1847,7 +1847,7 @@ open (the table below).
 
 **4. Seed the Turnstile secret.** At
 https://hybridcloudworks.com/admin/integrations?tab=keys, in the Hybrid Lab
-section, paste the widget's **Secret Key** into **Cloudflare Turnstile — secret
+section, paste the widget's **Secret Key** into **Cloudflare Turnstile: secret
 key** and save. Success is the row's light turning green.
 
 **What success looks like.** A minute after step 4 (the status read is cached
@@ -4108,8 +4108,8 @@ Azure resources, or a Terraform state or plan (read since the add-on's `v0.3.0`,
 and gets a drift check. The first pull request of
 [#1357](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1357) put
 everything the host needs into this repository: its row in
-`lab-host/ansible/group_vars/all.yml` (the `v0.2.0` image then, `v0.3.0` since
-2026-11-05, pinned by its
+`lab-host/ansible/group_vars/all.yml` (the `v0.2.0` image then, `v0.3.0` from
+2026-11-05 and `v0.3.4` on 2026-12-21, the row's `image_tag`, pinned by its
 digest, on port 18084), the vault key `vault_addon_cloud_crawler_turnstile_secret`
 in the documents, and the Function App setting `ADDON_CLOUD_CRAWLER_URL` (the
 address the site's backend reads to find the tool). **Nothing ran until the

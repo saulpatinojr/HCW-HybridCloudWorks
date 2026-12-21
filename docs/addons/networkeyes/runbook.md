@@ -23,7 +23,7 @@ commands below are bash on the host unless stated. Nothing here touches a cloud.
 | Abuse | Per client address: `NA_RATE_LIMIT_POSTS` per `NA_RATE_LIMIT_WINDOW_MINUTES` (defaults 10 / 10) and `NA_MAX_CONCURRENT` (2). Tighten in `addons[].env`; human verification is already required on every upload. A burst shows as `rate_limited` and `overloaded` log lines. | 429 / 503 answers with `Retry-After`; health stays 200 |
 | Verification outage | Uploads answer `403 turnstile_failed` with code `verification-unavailable` (the siteverify call failed within 5 s). Nothing to do on the host; the pane tells the visitor to retry. | Health unaffected |
 | Rotate the verification secret | `hcw-vault-set vault_addon_network_assessment_turnstile_secret` on the host checkout, then `bootstrap.sh` (the role recreates the container with the new value) | Health 200; an upload with a fresh token answers 201 |
-| Data request | There is nothing to retrieve or erase: assessments live in process memory for at most `NA_TTL_MINUTES` (120), are returned only to the holder of the owner token, and a restart purges everything. State this in the reply. | — |
+| Data request | There is nothing to retrieve or erase: assessments live in process memory for at most `NA_TTL_MINUTES` (120), are returned only to the holder of the owner token, and a restart purges everything. State this in the reply. | No command to run |
 | Memory or pids pressure | The role caps the container at 512m and 256 pids; the store holds at most `NA_MAX_ITEMS` (200) assessments (oldest evicted) of at most 5 MB input each. | `docker stats hcw-addon-network-assessment` stays under the caps |
 
 Troubleshooting a container that will not start: `docker logs hcw-addon-network-assessment` prints one line
@@ -104,7 +104,8 @@ gh workflow enable base-update.yml -R saulpatinojr/HCW-NetworkEyes_AddOn; gh wor
 
 **Proving it (run this once after the workflow first reaches `main`, and again after any change to `base-update.yml`).** It
 uses a throwaway branch, so `main` is never touched. The commands are PowerShell. The previous digest used below is the one
-this repository pinned before 2026-10-26 (`git log -p -- infrastructure/docker/versions.env`); it is still in the registry.
+this repository pinned until 2026-12-20 (`git log -p -- infrastructure/docker/versions.env`). If the registry no longer has it,
+the run in step 5 stops with `the registry did not show ...`; take an older digest of the same `BASE_IMAGE` from that log.
 
 **Read this before you start.** The workflow's pull request asks the repository owner for a review (`CODEOWNERS` names the
 owner for every path), so a proof pull request looks exactly like a real one and is easy to merge by mistake. It happened
@@ -154,7 +155,7 @@ step 3: `git -C $wt fetch origin; git -C $wt reset --hard origin/proof/base-upda
 3. Put the pin one release back, in `versions.env` and both `FROM` lines. Success: the second line shows 2 files changed.
 
    ```powershell
-   foreach ($p in "infrastructure\docker\versions.env", "infrastructure\docker\Dockerfile") { $f = (Resolve-Path -LiteralPath (Join-Path $wt $p)).Path; $t = [System.IO.File]::ReadAllText($f); [System.IO.File]::WriteAllText($f, $t.Replace("sha256:fbecd461fc72d21b2143c6eaba25143738079154a6d0ea3da3aec724f50eed4a", "sha256:a2b82f3c48559aa0a8446d9af49826b6e2b2016f4cd2afabfe6013ec53729170")) }; git -C $wt diff --stat
+   foreach ($p in "infrastructure\docker\versions.env", "infrastructure\docker\Dockerfile") { $f = (Resolve-Path -LiteralPath (Join-Path $wt $p)).Path; $t = [System.IO.File]::ReadAllText($f); [System.IO.File]::WriteAllText($f, $t.Replace("sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f", "sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d")) }; git -C $wt diff --stat
    ```
 
    If the first digest is no longer the pin in `main`'s `versions.env`, nothing changes and `git diff --stat` prints nothing: read
@@ -174,8 +175,8 @@ step 3: `git -C $wt fetch origin; git -C $wt reset --hard origin/proof/base-upda
 
    If it ends red, read the `::error::` line (table above) and stop; this is the proof failing, which is what it is for.
 
-6. Read what the plan decided. Success: the lines show `changed=true`, `old=python:` with `a2b82f3c48559aa0`, `new=python:`
-   with `fbecd461fc72d21b` (or the website's newer pin), and a list of platforms that includes `linux/386` and
+6. Read what the plan decided. Success: the lines show `changed=true`, `old=python:` with `b70a7fb3e60ceaf2`, `new=python:`
+   with `614f36057c9e5cc2` (or the website's newer pin), and a list of platforms that includes `linux/386` and
    `linux/s390x`. (These patterns match only what the run printed, not the script text, so they cannot match by accident.)
 
    ```powershell
@@ -347,8 +348,8 @@ script needs Python 3.14 or newer, and `uv run` uses the project's 3.15. It refu
 | `the tag vX.Y.Z already exists` (dry run only) | This version was already released, or its tag was pushed and refused. | Raise the version everywhere; a tag is never reused. |
 
 The last row means a dry run on `main` is red while `main` still carries the version of the latest release (today
-`0.1.6`, already tagged). A dry run is also red while `[Unreleased]` holds entries (today, the entry that added this
-guard). Both are on purpose, and Cloud Crawler behaves the same way. A dry run is only useful for a version that has not
+`0.1.6`, already tagged). A dry run is also red while `[Unreleased]` holds entries (today, the entry for the
+documentation move). Both are on purpose, and Cloud Crawler behaves the same way. A dry run is only useful for a version that has not
 been tagged yet, so run it after the release pull request below has merged.
 
 **The release pull request** (what a session prepares; the owner decides the tag):

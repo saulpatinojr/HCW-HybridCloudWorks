@@ -1,4 +1,4 @@
-# Cosmos restore — the drill that proves RPO 24 h / RTO 8 h
+# Cosmos restore: the drill that proves RPO 24 h / RTO 8 h
 
 > **Status: first drill passed 2026-10-13, RTO 1 h 39 min against 8 h and RPO
 > 22 h against 24 h (the Drills table at the end). Next due by 2027-01-21.**
@@ -19,12 +19,12 @@ The design is [ADR 0028](../decisions/0028-cosmos-out-of-account-export.md):
 every Sunday the Function App exports every included container in full, every
 other day it exports each container's change feed since the previous run, and
 the copies land as gzip NDJSON in the `cosmos-export` blob container on
-`stsiteprodcus01` — a different Azure resource, in a different resource group,
+`stsiteprodcus01`: a different Azure resource, in a different resource group,
 geo-replicated to the paired region. A restore is "the latest complete full
 plus every complete delta after it", upserted into a fresh account.
 
-The objectives (owner decision 2026-08-30, #231): **RPO 24 hours** — the
-newest complete run is at most a day old — and **RTO 8 hours** — from the
+The objectives (owner decision 2026-08-30, #231): **RPO 24 hours** (the
+newest complete run is at most a day old) and **RTO 8 hours**, from the
 decision to restore to the site's public reads answering from the restored
 account. The drill below measures both. Run it once a quarter.
 
@@ -132,7 +132,7 @@ az monitor app-insights query --app appi-site-prod-cus-01 -g rg-web-site-prod-cu
 A healthy fortnight shows two `full` rows and twelve `delta` rows, one per
 UTC date. Counts follow the classification at the time of each run (currently
 64 full and 57 delta containers); earlier runs can have fewer. A gap in `runId` is a run
-that never wrote its manifest — a container job failed or timed out — and the
+that never wrote its manifest (a container job failed or timed out) and the
 missing-run alert will have fired on it. An empty table when the exporter has
 been armed for more than two days is the same finding as the alert. The
 per-container detail is in `traces`:
@@ -162,7 +162,7 @@ winget install --id Microsoft.Azure.FunctionsCoreTools -e
 ```
 
 Then sign in, select the App landing
-zone subscription, install the script's dependencies, and start the clock —
+zone subscription, install the script's dependencies, and start the clock:
 the RTO is measured from this line:
 
 ```powershell
@@ -210,7 +210,7 @@ az role assignment create --assignee-object-id $me --assignee-principal-type Use
 ```
 
 Success is four silent exits. The role takes up to five minutes to propagate;
-if step 2 answers `AuthorizationPermissionMismatch`, wait and rerun step 2 —
+if step 2 answers `AuthorizationPermissionMismatch`, wait and rerun step 2:
 that error is propagation, not a wrong command.
 
 ### 2. Dry run: what would be restored, and how old is it
@@ -242,7 +242,7 @@ was armed: there is nothing to restore yet, and the drill stops here.
 ### 3. Create the target account
 
 A fresh serverless account in its own resource group, tagged with the day it
-must be gone by — the 2026-08-24 sandbox stayed for weeks because its expiry
+must be gone by: the 2026-08-24 sandbox stayed for weeks because its expiry
 lived somewhere other than the resource (`infra/scratch.tf` keeps that record).
 Account keys are never read; the drill authenticates the same way production
 does, so a restore that passes proves the RBAC path too.

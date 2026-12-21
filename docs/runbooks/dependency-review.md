@@ -1,4 +1,4 @@
-# Dependency review — how the nine repositories are kept under watch
+# Dependency review: how the nine repositories are kept under watch
 
 > **Status: in use from 2026-10-25.** Written when the owner asked for "a method
 > to do continuous review of dependencies". What each repository runs below was
@@ -129,6 +129,20 @@ the lockfile diff, then test.
 Fixed on 2026-10-25: the migration add-on's five `vite` alerts (release 0.3.2
 preparation, `HCW-MigrateOrchestrator_AddOn` pull request 40).
 
+Changed since, read from the repositories on 2026-12-21 (the alert counts above
+were not read again):
+
+- The NetworkEyes App's web tier moved from `apps/cna-web` to
+  `apps/network-assessment-web`, so the lockfile the first row names is now
+  `apps/network-assessment-web/package-lock.json`.
+- The NetworkEyes App now publishes its images: `200-build-images.yml` pushes
+  each image by digest and runs Docker Scout on it, fetching the scanner itself
+  first, so the second row's "it has never run" no longer holds.
+- Of the three Docker secrets in the third row, only `DOCKERHUB_PERSONAL_TOKEN`
+  is still read by a workflow (`370-registry-cleanup.yml`). The owner kept it on
+  2026-12-20, and it has a register row, `gh-networkeyes-dockerhub-personal-token`
+  ([Credential rotation schedule](../security/credential-rotation-schedule.md)).
+
 ## The Python add-ons' base image
 
 Written 2026-11-03 for
@@ -192,6 +206,10 @@ while `base-follows-website` is red on `main` in all three. The fix is a
 pull request in each add-on, by the add-on's own workstream, that moves the
 Python line in the Dockerfile and `pyproject.toml` together with the base
 lines; the next daily run after that merge should then go green again.
+That move has since been made: on 2026-12-21 all three add-ons'
+`infrastructure/docker/versions.env` carried the same `BASE_IMAGE`
+(`python:3.15.3-slim-trixie`) and `BASE_DIGEST` as this repository's
+`lab-image/versions.env`, and their `pyproject.toml` files require Python 3.15.
 
 To see the drift at a glance, this prints the base digest each repository
 carries (PowerShell, read only). When nothing is drifting all four digests are

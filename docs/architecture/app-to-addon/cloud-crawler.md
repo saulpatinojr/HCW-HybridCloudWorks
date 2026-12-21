@@ -3,9 +3,10 @@
 The fourth pair of the [App-to-AddOn program](README.md). Its catalogue row was
 `coming` from 2026-10-24 and is `available` from the second of the two pull
 requests for [#1357](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1357):
-`/tools/cloud-crawler` frames the AddOn and the Tools menu lists it, from the
-day the owner deploys the site (the website is deployed by hand, so merging is
-not enough). The first
+`/tools/cloud-crawler` frames the AddOn and the Tools menu lists it. (In
+October 2026 the website was still deployed by hand, so the row went live on
+the owner's next deploy; since 2026-11-09 a merge deploys the website by
+itself, [#1613](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1613).) The first
 pull request ([#1411](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1411))
 made the host able to run the container and the site's backend able to reach it,
 and the row stayed `coming` until the container ran and the status route
@@ -15,7 +16,7 @@ release, the same way the network and cloud assessment rows were.
 | Fact | Value |
 | --- | --- |
 | Catalogue id | `cloud-crawler` |
-| Site route | `/tools/cloud-crawler` (in the Tools menu once the site is deployed) |
+| Site route | `/tools/cloud-crawler` (in the Tools menu) |
 | AddOn origin | `https://cloud-crawler.lab.hybridcloudworks.com` (the wildcard `*.lab` name resolves to the lab host's address; read from a public resolver on 2026-10-26) |
 | Image | `docker.io/hybridcloudworks/img-cc-lab-addon:v0.3.4`, index digest `sha256:cd691659a0bee42b115dcdcb8fafbffd536f97c4ecd41787829c47c3ae9a109d`, published by the AddOn's `publish-images.yml` on its `v0.3.4` tag ([run 49744801121](https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn/actions/runs/49744801121), 2026-12-16); Docker Hub's tag record gave the same digest on 2026-12-16, and GitHub's attestations API holds one build provenance record for it naming that workflow at `refs/tags/v0.3.4` and that run (the lab host's cosign check verifies the signature on deploy). `v0.3.4` republishes the add-on on `python:3.15.3-slim-trixie`, whose Debian packages already carry the glibc fix (`libc6` and `libc-bin` `2.41-12+deb13u6`) for CVE-2026-136270 and CVE-2026-84243 ([#2196](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2196)): the build's `apt-get upgrade` had no libc package left to upgrade, and the run's Trivy scan found no HIGH or CRITICAL finding in the Debian packages. It also carries the dependency updates the AddOn merged since `v0.3.3`. From 2026-12-05 to 2026-12-16 the row pinned `v0.3.3` (digest `sha256:a51c88d3d7606dc514aa6f8a853a91295942c54ca0135b4587495271cef244e1`, [run 47458545948](https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn/actions/runs/47458545948)), a rebuild with no code change that picked up Debian's openssl fix (`openssl`, `libssl3t64` and `openssl-provider-legacy` `3.5.10-1~deb13u1`) for CVE-2026-107494 and CVE-2026-124709 and its zstd fix (`libzstd1` `1.5.7+dfsg-1+deb13u1`) for CVE-2026-124851 ([#2009](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2009)). From 2026-11-23 to 2026-12-05 the row pinned `v0.3.2` (digest `sha256:7438eb9992c8796a6726b56f8a1130748208afccb31d78801936ebcfffaf8958`, [run 45220993628](https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn/actions/runs/45220993628)), a rebuild that picked up Debian's glibc fix for CVE-2026-19499 and CVE-2026-5435 ([#1779](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1779)). From 2026-11-09 to 2026-11-23 the row pinned `v0.3.1` (digest `sha256:262784f9c3a9350eda1730d2e2bc57959f178b6334f9b0dc0d6861c008dd5e4b`, [run 42566470461](https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn/actions/runs/42566470461)), a rebuild of `v0.3.0` that picked up Debian's zlib fix ([#1600](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1600)). From 2026-11-05 to 2026-11-09 the row pinned `v0.3.0` (digest `sha256:7660672a10b2196630f2a97edc804f8013ab1c70e0d7b8091f9430ae3ef01f4c`, [run 42070419839](https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn/actions/runs/42070419839)). Before that, `v0.2.0` (digest `sha256:5a43c90bda9bed1d3472847f492b7c05405e6a6ce2d4aa7f4d9b519bb72daf28`, [run 40318349978](https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn/actions/runs/40318349978)) from 2026-10-26 |
 | Lab host port | `18084` on `127.0.0.1` (the website's call, per the AddOn's ADR 0003; the next after the Cloud Assessor's 18083) |
@@ -90,7 +91,10 @@ page's address. It sends the site only its own state (`loading`, `ready`,
 The Cloud Crawler engine (`cloud-crawler-core`) and the App edition, which runs
 on Azure Container Apps beside an Azure MCP Server under a managed identity or
 on-behalf-of authentication. The engine is seeded and versioned in the App and
-adopted unchanged by the AddOn when the App releases.
+adopted unchanged by the AddOn when the App releases: the AddOn installs the
+App's release wheel, pinned on the `# CORE_REF` line of its `pyproject.toml`
+(`cloud-crawler-core` 0.2.0, released and adopted on 2026-12-18). The App's
+documentation is the [Cloud Crawler App section](../../apps/cloud-crawler/index.md).
 
 ## What the AddOn is
 
@@ -107,8 +111,10 @@ start if `azure`, `msal` or `boto3` can be imported or if any Azure identity
 variable is set, and its health answer reports `azureConnectivity:
 "disabled-by-design"`. Its README also describes a lab chat path in which the
 site hands it evidence it obtained on the visitor's behalf; that path is
-planned, not built, and would be reached by the site's Function App over https
-exactly as `/api/health` is.
+planned, not built (on 2026-12-21 the AddOn's routes are health, samples,
+static files and uploads only), and would be reached by the site's Function App
+over https exactly as `/api/health` is. The AddOn's own pages are in the
+[Cloud Crawler add-on section](../../addons/cloud-crawler/index.md).
 
 ## How the row was flipped
 
@@ -145,7 +151,8 @@ reachable: true`):**
   origins (`catalogue.test.js`, `csp.test.js`) and every count of available
   rows moved from three to four;
 - in the AddOn's repository, `docs/website-integration/integration-guide.md`
-  ("Where it stands", the Image row, the loopback port and the pasted row),
+  (now `INTEGRATION.md` at the AddOn's root; "Where it stands", the Image row,
+  the loopback port and the pasted row),
   whose pasted row and loopback port the weekly drift check holds equal to the
   site's ([the runbook](../../runbooks/addon-guide-drift.md));
 - what the review of the first pull request asked for: a test title and the

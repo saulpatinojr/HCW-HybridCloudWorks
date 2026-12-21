@@ -3,9 +3,10 @@
 !!! note "Moved from the AddOn repository"
     Until 2026-12-21 this page was `docs/security/threat-model.md` in the AddOn repository
     [HCW-CloudAssessor_AddOn](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn). That day the owner moved the AddOn's
-    long-form documentation to this site, so there is one place to read it. The content is the
+    long-form documentation to this site, so there is one place to read it. The content was the
     same; only its links were updated to point where each file is now. A path such as
     `src/...` or `.github/workflows/...` is a path in the AddOn repository unless the page says otherwise.
+    Its facts were checked against the code on 2026-12-21 and corrected where they had changed.
 
 | Asset | Threat | Control |
 |---|---|---|
@@ -18,7 +19,7 @@
 | | CSV formula injection | Leading `= + - @ \t \r` neutralised on ingest (every CSV cell) and in `findings.csv` (every cell, including JSON-encoded evidence) |
 | | Path traversal | Static files resolve under the configured directory or 404; samples by fixed name; bundle files by exact key from a closed list; zip paths validated |
 | | XSS | The pane writes every dynamic string through text nodes; CSP `default-src 'self'`, no inline script, `script-src`/`frame-src` admit the verification origin only when a site key is set; `base-uri 'none'`, `form-action 'self'`, `object-src 'none'` |
-| | Clickjacking / framing by others | `frame-ancestors` from `CA_FRAME_ANCESTORS` (default `'none'`, plus `X-Frame-Options: DENY` then; the two site origins on the lab host, where Caddy enforces the same); top-level visits are redirected by the host |
+| | Clickjacking / framing by others | `frame-ancestors` from `CA_FRAME_ANCESTORS` (default `'none'`, plus `X-Frame-Options: DENY` then; `'self'` and the two site origins on the lab host, where Caddy enforces the same); top-level visits are redirected by the host |
 | | Cross-origin misuse of the API | Exact-origin CORS from `CA_ALLOWED_ORIGINS` (empty in production: the pane is same-origin); preflight answers 204 only for a listed origin and 403 otherwise, never a wildcard |
 | Azure estates | The lab reaching Azure | No cloud SDK installed (hash-pinned lock has none; Dependabot groups any attempt); `edition.py` refuses to start when `azure`/`msal`/`boto3` is importable or any of `IDENTITY_ENDPOINT`, `MSI_ENDPOINT`, `AZURE_CLIENT_SECRET`, `AZURE_FEDERATED_TOKEN_FILE`, `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` is set, and installs a `sys.meta_path` finder that answers those imports with `ImportError`; `/api/health` reports `azureConnectivity: disabled-by-design`; `tests/security/test_edition_boundary.py` (manifests, lock, AST walk, endpoint strings, fresh-process refusal, pane inputs, Dockerfile); `publish-images.yml` proves `import azure` fails and a container with `IDENTITY_ENDPOINT` exits inside the built image |
 | Credentials | Phishing | No credential fields exist (the only input is the file picker); the notice says what is never asked; the boundary test asserts no password inputs |

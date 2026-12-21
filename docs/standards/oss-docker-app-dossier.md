@@ -538,6 +538,18 @@ day.
 | Docker's reply | None yet. |
 | Renewal date | None yet (it starts one year after approval). |
 
+!!! note "Changes since 2026-10-25"
+    Read from the repositories on 2026-12-21 (Docker Hub and the rulesets were
+    not re-read): the `worker` image was retired on 2026-10-27, and since the
+    owner's decision of 2026-12-20 the registry clean-up workflow deletes its
+    old `worker-*` tags, so the `worker-latest` tag in OSS-3 is going away; the
+    stored token in OSS-5 is kept by the owner's decision of 2026-12-20 and is
+    in the credential register; the add-on now builds on
+    `python:3.15.3-slim-trixie` and its pinned release is `v0.1.6`; and the
+    add-on's Dockerfile now sets `org.opencontainers.image.licenses` to
+    `MIT AND Apache-2.0`, which addresses the gap in OSS-3 (whether the
+    published `v0.1.6` image carries the label was not re-read).
+
 Status of each rule on 2026-10-25:
 
 | Rule | Status | Evidence |

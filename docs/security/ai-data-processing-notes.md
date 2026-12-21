@@ -1,6 +1,8 @@
 # AI provider data-processing notes
 
-**What this is:** the formal data-processing and privacy evaluation for each third-party Artificial Intelligence model provider integrated into the HybridCloudWorks platform (ADR 0013, ADR 0034).
+**What this is:** the data-processing and privacy notes for each third-party AI model provider the Hybrid Cloud Works platform calls (ADR 0013, ADR 0034).
+
+**Models.** The model lines below are the code's defaults, from `DEFAULT_MODEL_TABLE`, `ADAPTER_MODELS` and `MEDIA_DEFAULT_MODELS` in `functions/src/lib/ai/model-tables.js` (read 2026-12-21). The owner can pick other models per provider on the AI Engine page, and a `CONTENTFORGE_*_MODEL` app setting overrides a default, so the live choice can differ. The vendors' training, retention and certification statements are summaries of their published terms and were not re-checked against those terms on that date.
 
 **Data Minimization Principle:** All prompts sent to external AI providers consist solely of public educational material, open documentation, and author-provided article drafts. **No subscriber personal data, customer passwords, or internal directory credentials are transmitted to any AI provider.** Pre-flight client scrubbers remove accidental API keys, GUIDs, and email addresses prior to network transmission.
 
@@ -18,8 +20,8 @@ See [Second Brain](../architecture/second-brain.md).
 
 ## 1. Anthropic (Claude)
 
-- **Models utilized:** `claude-3-5-sonnet-20241022`, `claude-3-haiku-20240307`.
-- **Workloads:** ContentForge drafting assistant, automated PR code review via Copilot MCP server, article categorization, and SEO summary generation.
+- **Models (defaults):** `claude-sonnet-4-6` for drafting, analysis and multimodal work; `claude-haiku-4-5` for short general calls.
+- **Workloads:** ContentForge drafting assistant, article categorization, and SEO summary generation.
 - **Data in transit:** Transmitted over TLS 1.3 to `https://api.anthropic.com/v1/messages`.
 - **Training policy:** Anthropic Commercial Terms of Service explicitly guarantee that **customer prompts, completions, and code submitted via the API are NOT used to train Anthropic models**.
 - **Retention:** Commercial API data is retained ephemerally on Anthropic's secure servers for a maximum of 30 days solely to identify abuse and ensure trust and safety, after which it is purged.
@@ -29,9 +31,9 @@ See [Second Brain](../architecture/second-brain.md).
 
 ## 2. OpenAI
 
-- **Models utilized:** `gpt-4o`, `gpt-4o-mini`, `text-embedding-3-small`.
-- **Workloads:** Vector embeddings for semantic search, tag taxonomy suggestions, and content quality scoring.
-- **Data in transit:** Transmitted over TLS 1.3 to `https://api.openai.com/v1/chat/completions` and `https://api.openai.com/v1/embeddings`.
+- **Models (defaults):** `gpt-5-mini` for drafting, analysis and multimodal work; `gpt-5-nano` for short general calls. No provider carries embeddings today (the `embeddings` task in `functions/src/lib/ai/tasks.js` is listed with no route).
+- **Workloads:** Tag taxonomy suggestions and content quality scoring.
+- **Data in transit:** Transmitted over TLS 1.3 to `https://api.openai.com/v1/chat/completions`.
 - **Training policy:** OpenAI Business terms guarantee that **data submitted through the API is NOT used to train or improve OpenAI models**.
 - **Retention:** API inputs and outputs are retained for up to 30 days for abuse and misuse monitoring, with zero data retention available for authorized healthcare/enterprise tiers.
 - **Security standards:** SOC 2 Type II compliant, CCPA/GDPR Data Processing Addendum (DPA) executed, AES-256 encryption at rest.
@@ -40,7 +42,7 @@ See [Second Brain](../architecture/second-brain.md).
 
 ## 3. Google Gemini (Generative Language API)
 
-- **Models utilized:** `gemini-1.5-pro`, `gemini-1.5-flash`, Gemini TTS audio synthesis.
+- **Models (defaults):** `gemini-3.5-flash-lite` for drafting and general calls, `gemini-3.6-flash` for analysis and multimodal work; for speech, the TTS models in `ADAPTER_MODELS` (for example `gemini-3.8-flash-tts`).
 - **Workloads:** Public "Explain with AI" interactive widget on the website, Listen & Learn audio narration synthesis.
 - **Data in transit:** Transmitted over TLS 1.3 to `https://generativelanguage.googleapis.com/v1beta/models`.
 - **Training policy:** When accessed using paid API keys tied to Google Cloud billing (`GEMINI-API-KEY`), **customer data is NOT used to train Google models**.
@@ -51,7 +53,7 @@ See [Second Brain](../architecture/second-brain.md).
 
 ## 4. NVIDIA API Catalog
 
-- **Models utilized:** Llama 3.1 70B / 8B endpoints, DeepSeek hosted models.
+- **Models (defaults):** `z-ai/glm-5.3` for every purpose. `deepseek-ai/deepseek-v4.1-flash` and `z-ai/glm-5.3-flash` keep cost rows and can be chosen with an override.
 - **Workloads:** Secondary fallback provider for owner-triggered content drafting when primary providers experience rate limiting or outages (#701, #812).
 - **Data in transit:** Transmitted over TLS 1.3 to `https://integrate.api.nvidia.com/v1`.
 - **Training policy:** NVIDIA Hosted Inference API does not retain prompt or completion data for foundation model retraining.
@@ -62,9 +64,9 @@ See [Second Brain](../architecture/second-brain.md).
 
 ## 5. Replicate
 
-- **Models utilized:** `google/imagen-4-fast`, `black-forest-labs/flux-schnell`.
+- **Models utilized:** `google/imagen-4-fast` (the only image model the code calls).
 - **Workloads:** Cover image and hero graphic generation for approved editorial articles.
 - **Data in transit:** Transmitted over TLS 1.3 to `https://api.replicate.com/v1/predictions`.
 - **Data payload:** Short visual prompt descriptions (e.g. "Minimalist abstract diagram of hybrid cloud connectivity with blue and indigo gradients"). No text bodies or PII.
-- **Retention & storage:** Generated image URLs are valid for 24 hours. The application downloads the output image immediately to Azure Blob Storage (`rg-hcw-prod-storage-cus` / `media`) and re-hosts it from the site's own origin.
-- **Spend ceiling:** Bounded by `$0.02` per image and strict monthly budget ceiling (`CONTENTFORGE_IMAGE_MONTHLY_BUDGET_USD = 10`) configured in `infra/functionapp.tf:502-503`.
+- **Retention & storage:** Generated image URLs are valid for 24 hours. The application downloads the output image immediately to the `covers` container of the content storage account `stsiteprodcus01` (resource group `rg-stor-site-prod-cus`; `functions/src/lib/triggers/ai-cover.js`) and serves it from the site's own origin.
+- **Spend ceiling:** `CONTENTFORGE_IMAGE_COST_USD = 0.02` per image and a monthly budget of `CONTENTFORGE_IMAGE_MONTHLY_BUDGET_USD = 10`, both app settings in `infra/functionapp.tf`; `CONTENTFORGE_IMAGE_MONTHLY_MAX` (default 200 images) holds even when the price is unset. Replicate itself has no spend limit set (owner decision 2026-10-05), so this guard is the only stop.

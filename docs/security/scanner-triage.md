@@ -35,7 +35,7 @@ Corrected 2026-09-18: zizmor's "Before" was 36, counting only the regular and
 pedantic personas. Six medium `secrets-outside-env` findings stood at the
 **auditor** persona and had never been triaged, which the 2026-09-16
 verification comment on #567 missed. They are fixed and the row now reads 42.
-A persona is not a severity filter — run all three.
+A persona is not a severity filter: run all three.
 
 What "After" still counts:
 
@@ -340,7 +340,7 @@ human who is not there.
 
 **No OIDC subject changed.** `infra/oidc.tf` records that declaring an
 environment rewrites the OIDC subject, and that a stale federated credential
-fails with `AADSTS700213`. That hazard applies to jobs which exchange a token —
+fails with `AADSTS700213`. That hazard applies to jobs which exchange a token:
 none of these three calls `azure/login`. The one job in these files that does
 (`build` in `publish-content-manifest.yml`) was never flagged and is untouched.
 
@@ -349,12 +349,12 @@ Declaring the environment changes nothing by itself: a repository secret stays
 readable from a job in any environment. The control arrives when the secret
 becomes an *environment* secret on `automation`.
 
-Each of these three jobs self-arms — an absent secret makes it report "not set
+Each of these three jobs self-arms: an absent secret makes it report "not set
 — skipping" and pass **green**. So the order is load-bearing, and only one
 order is safe:
 
 1. **This PR first.** A job that declares an environment can still read a
-   REPOSITORY secret — environment secrets *override* repository ones, which
+   REPOSITORY secret: environment secrets *override* repository ones, which
    is only meaningful because the repository one would otherwise be readable.
    So declaring `automation` while the secret sits at repository level changes
    nothing and breaks nothing.
@@ -362,15 +362,15 @@ order is safe:
    resolves.
 
 The reverse is the trap: move the secret to `automation` while the job has no
-`environment:` key and it resolves EMPTY. The job then reports "not set —
-skipping" and passes green while the automation is dead — the #630 shape, a
+`environment:` key and it resolves EMPTY. The job then reports "not set:
+skipping" and passes green while the automation is dead: the #630 shape, a
 silent no-op behind a passing check.
 
 Stated explicitly because the opposite order is an easy and costly thing to
 assume. See [Owner follow-up](#owner-follow-up-2026-09-18).
 
 **On zizmor's own view of this rule.** Since 1.24.0 `secrets-outside-env` is
-auditor-persona only, because the remediation has platform sharp edges — most
+auditor-persona only, because the remediation has platform sharp edges: most
 notably that environment secrets do not reach reusable workflows unless the
 caller passes `secrets: inherit`. That caveat does not apply here: none of
 these three workflows is called through `workflow_call`. zizmor also cannot
@@ -381,7 +381,7 @@ evidence that step 2 is possible, not that it was done.
 ### TFC_TOKEN has no OIDC alternative
 
 Worth recording so nobody re-researches it. HCP Terraform's API accepts a
-bearer API token and nothing else — there is no GitHub-OIDC path to
+bearer API token and nothing else: there is no GitHub-OIDC path to
 `app.terraform.io/api/v2`. Three things are mistaken for one and none replaces
 `TFC_TOKEN`: *dynamic provider credentials* federate a Terraform **run** into
 Azure (the other direction), *HCP workload identity federation* mints an HCP
@@ -405,16 +405,16 @@ actions:
 Nothing below is reachable from this repository; each is a change in GitHub or
 HCP Terraform settings.
 
-1. **Create the `automation` environment** — it is created implicitly the first
+1. **Create the `automation` environment**: it is created implicitly the first
    time a workflow referencing it runs, so this is only needed to set rules on
    it. **Do not add required reviewers**: `publish-content-manifest.yml`,
    `update-learn-catalogue.yml`, `update-avm-versions.yml` (#671) and
    `update-version-floors.yml` (#715) are scheduled, and an approval gate
    would leave those runs waiting rather than failing. A branch restriction is the useful rule here.
 2. **Move `MANIFEST_APP_PRIVATE_KEY` and `TFC_TOKEN`** from repository secrets
-   to `automation` environment secrets — **after** this PR merges, never
+   to `automation` environment secrets: **after** this PR merges, never
    before, for the silent-green reason above.
-3. **`TFC_TOKEN` hygiene** — team token, with an expiry, as above.
+3. **`TFC_TOKEN` hygiene**: team token, with an expiry, as above.
 
 ## checkov
 

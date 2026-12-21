@@ -53,7 +53,7 @@ egress from the host, and force this application to handle Entra tokens, which t
 | --- | --- | --- | --- |
 | The AddOn relays the visitor's delegated token to Azure MCP itself | One fewer hop; the AddOn "collects" in the fetching sense | A bearer for Azure scopes on the lab host; Azure egress from the host; Entra token handling in the AddOn; every "no cloud connectivity" label weakened; the boundary test suite would have to be loosened | Breaks the one property the program has proven, for one hop |
 | The AddOn signs the visitor in itself (its own SPA registration in the pane) | Self-contained | Sign-in moves out of the website, which owns authentication; the pane contract forbids password fields and sign-in; two identity systems | Contradicts the website's responsibilities and the pane standard |
-| No chat path in the lab; uploads only | Simplest | The lab could not show Advisor, Pricing, Policy or Cloud Architect evidence, which the design's MVP needs | Too little for the lab story; the handed-in path costs one API and keeps the boundary |
+| No chat path in the lab; uploads only | Simplest | The lab could not show Advisor, Pricing, Policy or Cloud Architect evidence, which the design's first release needs | Too little for the lab story; the handed-in path costs one API and keeps the boundary |
 
 ## Consequences
 

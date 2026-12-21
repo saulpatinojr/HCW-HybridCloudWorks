@@ -21,6 +21,27 @@ This page is accurate only as of the commits above. The repositories change
 every day (CloudAssessor gained its contributing files, issue forms and release
 guard on the day this page was written), so re-read a row before relying on it.
 
+!!! note "What has changed since 2026-10-25"
+    The evidence columns below are the reading of 2026-10-25 and are kept as
+    written. These rows have since moved, read from the repositories on
+    2026-12-21 (the GitHub settings and rulesets were not re-read):
+
+    - **Documentation (ID-6, DOC-4, DOC-5, DOC-6, E-4, G-13).** Since the owner's
+      decision of 2026-12-20 none of the four Apps keeps a `docs/` folder of
+      prose or uses a wiki: long-form documentation and ADRs are written on this
+      site, under Apps. All four now check their documentation model in CI: NE
+      `scripts/validate_documentation_model.py`, CC and CA
+      `scripts/check-docs-governance.py`, MO `scripts/check-docs-location.mjs`.
+      CA's rules no longer name the wiki.
+    - **NE's required checks (PRO-3 and the table in section 4).** The unit
+      tests run on Python 3.15 only since 2026-11-14, so the check is
+      `Unit Tests (Python 3.15)`, and `Image Scan (Trivy)` was added. The list in
+      `390-repository-admin.yml` now names 11 checks.
+    - **CC releases (REL-1).** CC has tagged releases (`v0.1.0`, `v0.1.1` and `v0.2.0`,
+      whose engine wheel the AddOn installs).
+    - **REL-3.** NE's stored `DOCKERHUB_PERSONAL_TOKEN` is kept by the owner's
+      decision of 2026-12-20 and is in the credential register.
+
 ## 1. How to read this page
 
 - **MUST** means every repository does it, or has a written exception in

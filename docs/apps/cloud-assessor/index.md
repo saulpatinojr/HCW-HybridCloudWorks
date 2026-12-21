@@ -1,11 +1,25 @@
 # Cloud Assessor App
 
-The Cloud Assessor looks at an Azure estate and says, criterion by criterion,
-where cost practice, resilience and Zero Trust fall short. Each finding comes
-with the evidence behind it, and the report says honestly what it could not
-see. This section is the long-form documentation for the **App**, the
-repository
+I kept doing the same first pass on every Azure estate I was asked to look
+at: pull the inventory, check tags, budgets and network basics, then write
+it all up by hand. So I built the Cloud Assessor to do that pass the same
+way every time, and to say plainly what it could not see.
+
+The Cloud Assessor reads an Azure estate and says, criterion by criterion,
+where cost practice and Zero Trust security fall short. For an Azure
+architect that means a scored starting point for a review: 25 criteria from
+the FinOps Framework, the Well-Architected Cost Optimization pillar and Zero
+Trust, each finding tied to the resource and the evidence behind it, and a
+coverage figure that tells you how much of the catalog could be judged.
+Missing evidence lowers coverage, never the score. This section is the
+long-form documentation for the **App**, the repository
 [saulpatinojr/HCW-CloudAssessor_App](https://github.com/saulpatinojr/HCW-CloudAssessor_App).
+The latest release is `v0.3.2` (2026-11-04).
+
+!!! tip "Try it without an Azure subscription"
+    The [lab edition](lab-edition.md) runs the same engine on the website:
+    upload a Resource Graph export and get the scorecards back, with no
+    cloud connection at all.
 
 !!! note "Why these pages live here"
     The owner decided on 2026-12-20 that the App repositories keep no wiki
@@ -45,6 +59,8 @@ owner takes those steps on their own.
 
 ## The pages in this section
 
+- [Lab edition](lab-edition.md): the small version on the website, and how
+  it relates to this App.
 - [Assessment scope](assessment-scope.md): what the assessment measures,
   what it produces, who reads it and how often it runs.
 - [Architecture overview](architecture-overview.md): the parts of the App,

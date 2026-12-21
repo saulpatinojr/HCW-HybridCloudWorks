@@ -54,11 +54,12 @@ check that was run and every check that was not.
   deployment is where these are proven
   ([decision record 0008](decisions/0008-hosted-run-on-container-apps-with-azure-mcp-over-http.md), "Validation";
   [Configuration](configuration.md), "Connect to a hosted Azure MCP Server").
-- **The image release has never run.** `publish-images.yml` is checked as text, and its scripts are run against
-  stand-ins. The image was not built where the workflow was written, and the Docker Hub login, the push by digest,
-  the signing and the verification of the signature have never run anywhere. They run for the first time on the
-  first real version tag, because the Docker Hub rule trusts version tags only. If one fails there, that version
-  has no published image; the engine wheel is released by another workflow and is not affected.
+- **The image has never been published.** The dry run of `publish-images.yml` (build, proofs and scan, no login) has
+  run on GitHub since 2026-12-18, and its findings are in the App's changelog. Publishing is switched off (the
+  repository variable `DOCKERHUB_ENABLED` is not `true`), so the Docker Hub login, the push by digest, the signing and
+  the verification of the signature have never run anywhere. They run for the first time on the first version tag
+  pushed after the owner switches publishing on, because the Docker Hub rule trusts version tags only. If one fails
+  there, that version has no published image; the engine wheel is released by another workflow and is not affected.
 - **The deployment code has never been applied.** It passes Terraform's own checks and fifteen plan-only tests
   against stand-ins. **Not verified:** that Azure accepts it, that the Azure MCP container honours its arguments,
   that a token from the appliance's identity is accepted, that the health checks pass, and that the Azure MCP
@@ -77,8 +78,9 @@ check that was run and every check that was not.
   real 3.0.0 server and checks its tool list, but it makes no Azure call.
 - **The recorded results are hand-written.** They were written from the 3.0.0 source with fictional values and have not
   been compared with a live capture.
-- **The release pipeline has never run for a real release.** It has been rehearsed with a dry run that publishes
-  nothing, but building, signing and publishing for a real `v*` tag is untested until the first tag.
+- **The engine release has run, the image release has not.** `publish-core.yml` has published three engine releases
+  (`v0.1.0`, `v0.1.1` and `v0.2.0`), and the lab edition installs the `v0.2.0` wheel. The image release is the item
+  above.
 
 ## Sign-in gaps
 

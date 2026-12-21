@@ -1,8 +1,8 @@
-# Naming convention — CAF, for the ALZ target estate
+# Naming convention: CAF, for the ALZ target estate
 
 The scheme for the Azure Landing Zone the platform is expected to move under
-(Deployment Runbook §7). It covers the three platform landing zones —
-Identity, Management, Connectivity — and the first application landing zone,
+(Deployment Runbook §7). It covers the three platform landing zones
+Identity, Management, Connectivity, and the first application landing zone,
 **HCWSite**.
 
 > **This repository does not implement any of it.** The IaC Repository Standard
@@ -22,25 +22,25 @@ examples for Azure resources*.
 
 | Component | This tenant | Notes |
 | --- | --- | --- |
-| Organization token | `hcw` | Used in management-group IDs only. Subscriptions and resource groups drop it — they already sit inside exactly one tenant |
-| Workload token | `plat` for platform resources, `site` for the application | The workload slot, not the org. Never reuse a category segment here — see the note under HCWSite |
+| Organization token | `hcw` | Used in management-group IDs only. Subscriptions and resource groups drop it: they already sit inside exactly one tenant |
+| Workload token | `plat` for platform resources, `site` for the application | The workload slot, not the org. Never reuse a category segment here: see the note under HCWSite |
 | Environment | `prod` · `dev` · `test` · `stage` · `dr` · `sbx` | |
 | Region | `cus` (centralus) | See the region table below |
-| Instance | `01`, `02` | Per resource type — see "Which resources take an instance number" below. Not a judgement call per resource |
+| Instance | `01`, `02` | Per resource type: see "Which resources take an instance number" below. Not a judgement call per resource |
 
 ### Which resources take an instance number
 
 The old rule here was "only when more than one of a kind exists in the same
 scope." That sounds disciplined and is unworkable: it makes the name depend on
 a fact that changes after the name is fixed, so the first instance is
-`kv-site-prod-cus` until a second appears — at which point the first cannot be
+`kv-site-prod-cus` until a second appears: at which point the first cannot be
 renamed, because Azure names are immutable.
 
 CAF answers this differently, and better: the instance number is assigned **per
 resource type**, decided once, in the *Define your naming convention* example
 tables. Follow those tables. Where CAF is silent, apply the instance number if
 the name is **global scope** (it can be taken by an unrelated Azure customer)
-or a second instance is plausible — which is the same reasoning CAF used to
+or a second instance is plausible, which is the same reasoning CAF used to
 build its own table.
 
 | Takes `-01` | Does **not** take an instance number |
@@ -56,7 +56,7 @@ Two consequences worth stating outright:
 - **Storage accounts take no hyphens**, so the number runs straight on:
   `stsiteprodcus01`. CAF names this shape itself (`st<workload><###>`), so this
   is the convention followed, not abandoned.
-- **Cosmos carries no instance number**, on CAF's instruction — even though its
+- **Cosmos carries no instance number**, on CAF's instruction: even though its
   name is global scope and therefore *can* collide the way
   `kv-site-prod-scus` did. If that ever happens, append `-01` knowingly. That
   is different from carrying the suffix by default.
@@ -68,7 +68,7 @@ This scheme includes it, for three reasons: platform connectivity is the
 component most likely to go multi-region; the ALZ-readiness checklist already
 requires the region to be explicit; and the standard grandfathers existing
 names ("never rename live resources to chase convention"). The result is
-deliberately two schemes — legacy workload names, and region-qualified names
+deliberately two schemes: legacy workload names, and region-qualified names
 for everything new. Do not retrofit the old ones.
 
 **Region abbreviations are not published by Microsoft.** They are a local
@@ -88,7 +88,7 @@ convention and must be recorded here to be a convention at all.
 
 ## Management groups
 
-Management group **IDs are immutable** — the display name can be changed
+Management group **IDs are immutable**: the display name can be changed
 later, the ID cannot be. Get these right the first time.
 
 ```
@@ -109,7 +109,7 @@ Three points worth stating:
 - **The full path is repeated in the child IDs** (`mg-hcw-platform-identity`,
   not `mg-hcw-identity`). This matches the Microsoft ALZ accelerator defaults,
   where a flat `alz-platform-identity` shape is used. The accelerator itself
-  omits the `mg-` prefix; CAF's abbreviation list specifies it. Keep `mg-` —
+  omits the `mg-` prefix; CAF's abbreviation list specifies it. Keep `mg-`
   it costs three characters and makes the ID self-describing in the portal,
   in policy scopes, and in Terraform addresses.
 - **HCWSite belongs under `Online`, not directly under the root.** It is a
@@ -128,7 +128,7 @@ Three points worth stating:
 sub-<tier>-<function>-<environment>-<region>
 ```
 
-`tier` is `plat` or `app` — it answers "is this the platform or a workload?"
+`tier` is `plat` or `app`: it answers "is this the platform or a workload?"
 before the name says anything else, which is the question that decides who
 owns the subscription and what policy applies to it. The org token is dropped:
 a subscription is already inside exactly one tenant, so repeating the
@@ -151,7 +151,7 @@ call while a display name is still free to change.
 
 All four were renamed from `-scus` to `-cus` on 2026-08-19, by hand in the
 portal, as the last step of the centralus consolidation. Subscription display
-names are editable where management-group IDs are not — which is the whole
+names are editable where management-group IDs are not, which is the whole
 reason this page insists on getting the IDs right the first time and treats
 display names as recoverable.
 
@@ -168,7 +168,7 @@ rg-<segment>-<workload>-<environment>-<region>
 ```
 
 A subscription is the blast-radius, quota and policy boundary. A **resource
-group is the lifecycle and RBAC boundary** — it is what someone deletes when
+group is the lifecycle and RBAC boundary**: it is what someone deletes when
 they mean "remove this". `<segment>` names the Azure service category it
 groups:
 
@@ -186,7 +186,7 @@ groups:
 
 `conn` and `web` cover most of what this workload deploys. The rest of the
 table exists so the less obvious services have a defined home rather than an
-improvised one — the point is that two engineers reach the same answer for
+improvised one: the point is that two engineers reach the same answer for
 Azure OpenAI (`ai`) or Key Vault (`sec`) without discussing it.
 
 ### Split by lifecycle, not by inventory
@@ -196,14 +196,14 @@ Two resources in the same category share a group. Two resources with different
 **destroy semantics** do not, even in the same category.
 
 That is the rule that matters, because a resource group is a deletion unit.
-Anything carrying `prevent_destroy` — Cosmos, Key Vault, the storage accounts
-— should not sit in the same group as things that get torn down and
+Anything carrying `prevent_destroy`: Cosmos, Key Vault, the storage accounts
+should not sit in the same group as things that get torn down and
 redeployed, or the lifecycle protection on one blocks routine work on the
 other.
 
 ---
 
-## Platform — Identity
+## Platform: Identity
 
 | Resource | Name |
 | --- | --- |
@@ -217,7 +217,7 @@ The VM name breaks the pattern on purpose: a Windows computer name is capped
 at **15 characters**, and the full scheme does not fit. Name the Azure
 resource `vm-hcw-dc-prod-cus-01` and the OS computer name `vmhcwdc01`.
 
-## Platform — Management
+## Platform: Management
 
 | Resource | Name |
 | --- | --- |
@@ -236,9 +236,9 @@ CAF publishes `cae` for a Container Apps environment and `ca` for a container
 app, but nothing for a Container Apps *job*.
 
 `log-plat-prod-cus-01` is the workspace Runbook §7 step 5 re-points
-diagnostics to. Additive — it does not replace the workload's local workspace.
+diagnostics to. Additive: it does not replace the workload's local workspace.
 
-## Platform — Connectivity
+## Platform: Connectivity
 
 Connectivity resources take `plat` in the workload slot, like every other
 platform resource: the org token appears in management-group IDs only (the
@@ -263,7 +263,7 @@ uses (`log-plat-prod-cus-01`), so it is the one that survives.
 
 **Two categories here cannot be named by this scheme.**
 
-*Reserved subnet names.* Azure requires these exact strings — a prefixed name
+*Reserved subnet names.* Azure requires these exact strings: a prefixed name
 makes the service undeployable:
 
 `GatewaySubnet` · `AzureFirewallSubnet` · `AzureFirewallManagementSubnet` ·
@@ -276,7 +276,7 @@ the service: `privatelink.documents.azure.com`,
 `privatelink.vaultcore.azure.net`, `privatelink.blob.core.windows.net`. Never
 prefix them.
 
-## Application landing zone — HCWSite
+## Application landing zone: HCWSite
 
 Subscription `sub-app-site-prod-cus`, under `mg-hcw-landingzones-online`.
 
@@ -287,9 +287,9 @@ redeployable; the others hold things whose deletion is a decision.
 | Resource group | Segment rationale | Contents |
 | --- | --- | --- |
 | `rg-web-site-prod-cus` | Web & Mobile | Static Web App, Function App, App Service plan, Application Insights, deploy identity, and the Functions host storage account, which is recreated with the app |
-| `rg-db-site-prod-cus` | Databases | Cosmos account, SQL database, containers — `prevent_destroy` |
-| `rg-stor-site-prod-cus` | Storage | Content storage account and its blob containers — `prevent_destroy` |
-| `rg-sec-site-prod-cus` | Security | Key Vault — `prevent_destroy` |
+| `rg-db-site-prod-cus` | Databases | Cosmos account, SQL database, containers: `prevent_destroy` |
+| `rg-stor-site-prod-cus` | Storage | Content storage account and its blob containers: `prevent_destroy` |
+| `rg-sec-site-prod-cus` | Security | Key Vault: `prevent_destroy` |
 | `rg-conn-site-prod-cus` | Networking | Spoke VNet, Functions integration subnet |
 | ~~`rg-ai-site-prod-cus`~~ | AI + Machine Learning | **RETIRED 2026-08-19.** Held the Azure OpenAI account; that account was removed entirely (zero gpt-4o quota in this subscription, no consumer in the codebase). Row kept so the decision is not silently re-litigated |
 
@@ -304,28 +304,28 @@ redeployable; the others hold things whose deletion is a decision.
 | Key Vault | `kv-site-prod-cus-01` ‡ | ✔ |
 | Storage account (content) | `stsiteprodcus01` | ✔ |
 | Storage account (Functions host) | `stsitefuncprodcus01` | ✔ |
-| ~~Azure OpenAI account~~ | ~~`oai-site-prod-cus`~~ | **RETIRED 2026-08-19** — model calls go to external provider APIs keyed from Key Vault |
+| ~~Azure OpenAI account~~ | ~~`oai-site-prod-cus`~~ | **RETIRED 2026-08-19**: model calls go to external provider APIs keyed from Key Vault |
 | Application Insights | `appi-site-prod-cus-01` | |
 | Managed identity (Function App) | `id-site-func-prod-cus-01` | |
 | Managed identity (GitHub deploy) | `id-site-github-deploy-prod-cus-01` | |
-| Private endpoint (Cosmos) | ~~`pep-web-cosmos-prod-cus-01`~~ | **RESERVED, NOT BUILT** — no private endpoint exists; the posture is service endpoints plus default-`Deny`. [ADR 0008](../decisions/0008-selective-private-link.md) is unimplemented. The `web` token here is also off-convention |
+| Private endpoint (Cosmos) | ~~`pep-web-cosmos-prod-cus-01`~~ | **RESERVED, NOT BUILT**: no private endpoint exists; the posture is service endpoints plus default-`Deny`. [ADR 0008](../decisions/0008-selective-private-link.md) is unimplemented. The `web` token here is also off-convention |
 | Network security group (Functions integration) | `nsg-site-func-prod-cus-01` | **Declared, not applied.** An earlier revision read `nsg-web-func-prod-cus-01`, which was never the name in code |
 | Route table | `rt-site-prod-cus` | |
 
 Subnets and managed identities omit the region: both are children of (or bound
 to) a resource that already carries it. Everything else region-qualifies,
-including Cosmos — an earlier revision listed `cosmos-site-prod`, an
+including Cosmos: an earlier revision listed `cosmos-site-prod`, an
 unexplained exception this page no longer makes.
 
 ‡ **The instance suffix, used in earnest.** `kv-site-prod-scus` is taken by an
-unrelated Azure customer — vault names are global — and it is not soft-deleted
+unrelated Azure customer (vault names are global) and it is not soft-deleted
 in this tenant, so it cannot be recovered. This is precisely the case the
 "Global" note below anticipates, and `-01` is the fallback: it stays on the
 pattern and reads as the first of its kind. Discovered at apply time on
 2026-08-19, which is the expensive way to find out; for any globally-unique
 name, check availability before the first apply, not during it.
 
-### The region exceptions are gone — and why the checks that found them are not
+### The region exceptions are gone, and why the checks that found them are not
 
 For a period this estate ran in `southcentralus` with two resources stranded
 outside it: the Static Web App (not offered there) and Cosmos DB (no
@@ -341,8 +341,8 @@ The rule that came out of that period still stands, and applies to the next
 region decision rather than this one: **name a resource for the region only
 when the region is a fact about the resource, not an accident of where the
 service is offered.** Cosmos earns its region token because a database's region
-*is* data residency. A Static Web App's does not — the site serves from the
-global edge — which is why, while the exception lasted, the right call was to
+*is* data residency. A Static Web App's does not: the site serves from the
+global edge, which is why, while the exception lasted, the right call was to
 leave the Static Web App named for the estate rather than for its control
 plane.
 
@@ -379,7 +379,7 @@ workspace-based against it across the subscription boundary. Split the
 workspace out only when a second workload onboards or app and platform logs
 need different RBAC.
 
-Azure OpenAI *would* take `rg-ai-site-prod-cus` on the same rule — a separate
+Azure OpenAI *would* take `rg-ai-site-prod-cus` on the same rule: a separate
 category, holding deployed models whose recreation is not free. The rule is
 recorded because it is right; the group is not deployed, because Azure OpenAI
 was retired on 2026-08-19.
@@ -392,7 +392,7 @@ workload adds characters and no information.
 workload token and the category segment occupy different slots of the same
 name, so they must not draw from the same vocabulary.** `web` is already the
 segment for Web & Mobile, so a `web` workload produces `rg-web-web-prod-cus`
-— a name that repeats a word for two unrelated reasons and teaches the reader
+a name that repeats a word for two unrelated reasons and teaches the reader
 nothing about either. `rg-web-site-prod-cus` reads unambiguously: `web` is
 the category, `site` is the workload.
 
@@ -401,16 +401,16 @@ category.** A data-processing workload called `db`, or an event pipeline
 called `int`, breaks in exactly the same way.
 
 **These became the live names on 2026-08-19.** This paragraph used to say the
-opposite — that the estate still ran as `hcw-functions-prod`, `hcw-cosmos-prod`,
+opposite: that the estate still ran as `hcw-functions-prod`, `hcw-cosmos-prod`,
 `hcw-keyvault-prod` and `hcwstorageprod` in `rg-hybridcloudworks-prod`, and that
 renaming them was a destroy-and-recreate ADR 0018 had rejected. The centralus
 consolidation rebuilt the estate from scratch, which made the rename free, so
-the names in the table above are the ones `infra/` declares — some as defaults
+the names in the table above are the ones `infra/` declares: some as defaults
 in `variables.tf`, the rest composed from the workload, environment, region and
-instance tokens — and the ones every runbook on this site uses. The rule the
+instance tokens, and the ones every runbook on this site uses. The rule the
 paragraph carried still
 stands and is the reason the scheme is written down at all: **a naming
-convention applies when a resource is created, not retroactively** — any
+convention applies when a resource is created, not retroactively**: any
 live resource that predates this page is grandfathered, not renamed.
 
 ---
@@ -422,24 +422,24 @@ ones that actually bite:
 
 | Resource | Limit | Consequence |
 | --- | --- | --- |
-| Storage account | 3–24, **lowercase alphanumeric only**, global | No hyphens at all — `stsiteprodcus01`, not `st-site-prod-cus` |
-| Key Vault | 3–24, alphanumeric + hyphen, must start with a letter, global | `kv-hcw-connectivity-prod-cus` is 29 — it does not fit |
-| Cosmos DB | 3–44, lowercase, global | |
-| Function / Web App | 2–60, global across `azurewebsites.net` | |
-| Container registry | 5–50, **alphanumeric only**, global | |
+| Storage account | 3 to 24, **lowercase alphanumeric only**, global | No hyphens at all: `stsiteprodcus01`, not `st-site-prod-cus` |
+| Key Vault | 3 to 24, alphanumeric + hyphen, must start with a letter, global | `kv-hcw-connectivity-prod-cus` is 29: it does not fit |
+| Cosmos DB | 3 to 44, lowercase, global | |
+| Function / Web App | 2 to 60, global across `azurewebsites.net` | |
+| Container registry | 5 to 50, **alphanumeric only**, global | |
 | Windows computer name | **15** | Shorter than most Azure VM resource names |
-| Management group ID | 1–90, **immutable** | Cannot be renamed after creation |
-| Resource group | 1–90 | |
-| Log Analytics workspace | 4–63 | |
+| Management group ID | 1 to 90, **immutable** | Cannot be renamed after creation |
+| Resource group | 1 to 90 | |
+| Log Analytics workspace | 4 to 63 | |
 
 "Global" means the name must be unique across all of Azure, not just this
-tenant — so it can be taken by an unrelated customer, and the fallback must be
+tenant, so it can be taken by an unrelated customer, and the fallback must be
 decided before deployment rather than improvised during it.
 
 ## Tags
 
 Naming identifies; tags govern. The seven-tag contract is defined in the IaC
-Repository Standard and is already the ALZ contract — `workload`,
+Repository Standard and is already the ALZ contract: `workload`,
 `environment`, `owner`, `costCenter`, `managedBy`, `criticality`,
 `dataClassification`. Do not fork the schema per-resource, and do not encode in
 a name what a tag already carries.

@@ -5,7 +5,7 @@
 ```
 resources.csv ──► csv-ingestion ──┐                        Azure (enterprise only)
                                   │                              │
-                 azure-discovery ◄┘ (DiscoveryProvider)          │ Resource Graph (read-only, adapter pending)
+                 azure-discovery ◄┘ (DiscoveryProvider)          │ Resource Graph (read-only, REST client in azure-arm)
                         │
       intent (questionnaire) ──► agents/orchestrator
                                    │  evidence-engine (rules/*.json, snapshot checksum)
@@ -18,7 +18,7 @@ resources.csv ──► csv-ingestion ──┐                        Azure (en
                                    ▼
                           safety agent (blocks CRITICAL findings)
                                    ▼
-            apps/cli · apps/appliance-api   (the demo web front, apps/lab-api + demo-web, is downstream)
+            apps/cli · apps/appliance-api   (the demo web front, apps/lab-api + apps/lab-web, is downstream)
 ```
 
 - **One core, two editions.** The demo is the same engine with `edition: "demo"`: no authenticated provider can be

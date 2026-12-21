@@ -492,8 +492,8 @@ cosign_checksum: sha256:51c91de4d1a42872db0067b48518175e8cb08f6c1d53c21bdc8cb1c5
 # (attested the same way, 2026-10-11) is asserted by the role's health wait
 # on deploy; the add-on's own CI ran its e2e suite on the same build.
 #
-# env is the add-on's own contract (HCW-MigrateOrchestrator_AddOn
-# docs/deployment/lab-host.md): the frame-ancestors and site origins are
+# env is the add-on's own contract (docs/addons/migrate-orchestrator/
+# lab-host.md in this repository): the frame-ancestors and site origins are
 # derived from caddy_frame_ancestors so the CSP the add-on sends and the one
 # Caddy sends agree; AMO_TRUST_PROXY because Caddy sets X-Forwarded-For and
 # nothing else reaches the loopback port; the rate limit, concurrency and

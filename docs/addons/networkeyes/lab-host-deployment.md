@@ -20,20 +20,20 @@ as one `docker_container` named `hcw-addon-network-assessment` behind the host's
 |---|---|
 | `id` | `network-assessment` |
 | `image` | `docker.io/hybridcloudworks/img-ne-lab-addon` |
-| `image_tag` | the release tag, for humans (for example `v0.1.0`) |
+| `image_tag` | the release tag, for humans (`v0.1.6` on 2026-12-21) |
 | `image_digest` | the `sha256:…` printed by `publish-images.yml` in its run summary; the only coupling |
+| `attestation_identity_regexp` | `^https://github\.com/saulpatinojr/HCW-NetworkEyes_AddOn/\.github/workflows/publish-images\.yml@refs/tags/`: before it pulls, the role checks that the image carries a signed build record (an attestation) made by this repository's `publish-images.yml` on a tag, and refuses a row that has a digest but no such line |
 | `port` | `18082` (published as `127.0.0.1:18082:8080`; the role asserts loopback and uniqueness) |
 | `memory` | `512m` |
 | `pids_limit` | `256` |
-| `cpus` | `1` |
 | `env` | the public values in the table below |
 | `secret_env` | `TURNSTILE_SECRET: vault_addon_network_assessment_turnstile_secret` (the role refuses to start the container when the vault key is unset) |
 | `enabled` | `true` to run, `false` to remove the container (kill switch) |
 
 Container flags the role applies: `read_only: true`, `tmpfs: ['/tmp']`, `cap_drop: ['ALL']`,
 `security_opts: ['no-new-privileges:true']`, `restart_policy: unless-stopped`, the image's own `HEALTHCHECK`
-(`/api/health` through urllib), `log_options` with a max size, no volumes, no socket, the default bridge only (egress
-only to the verification endpoint; the host's Arc identity endpoint and `/var/opt/azcmagent` are never reachable or
+(`/api/health` through urllib), `log_options` with a max size, one CPU, no volumes, no socket, the add-ons' own bridge network `hcw-addons` (no traffic
+between containers; egress only to the verification endpoint; the host's Arc identity endpoint and `/var/opt/azcmagent` are never reachable or
 mounted), under the daemon's user-namespace remap. The image runs as uid 10001 and writes nothing, so a read-only root
 filesystem needs no exceptions beyond `/tmp`. The role waits for `http://127.0.0.1:18082/api/health` to answer 200.
 
@@ -42,19 +42,19 @@ filesystem needs no exceptions beyond `/tmp`. The role waits for `http://127.0.0
 | Variable | Value on the host | Notes |
 |---|---|---|
 | `PORT` | `8080` | inside the container |
-| `NA_FRAME_ANCESTORS` | `https://hybridcloudworks.com https://www.hybridcloudworks.com` | must equal the host's `caddy_frame_ancestors`; the browser enforces both |
+| `NA_FRAME_ANCESTORS` | `'self' https://hybridcloudworks.com https://www.hybridcloudworks.com` | must equal the host's `caddy_frame_ancestors`; the browser enforces both |
 | `NA_SITE_ORIGINS` | `https://hybridcloudworks.com https://www.hybridcloudworks.com` | the role derives it from `caddy_frame_ancestors` minus `'self'` |
 | `NA_ALLOWED_ORIGINS` | empty | the pane is same-origin with its API |
 | `NA_PUBLIC_HOST` | `network-assessment.lab.hybridcloudworks.com` | the verification token must be bound to this hostname |
 | `NA_PUBLIC_BASE_URL` | `https://network-assessment.lab.hybridcloudworks.com` | base URL passed into guided workspace containers to fetch `bundle.zip` |
 | `CODER_URL` | `https://coder.lab.hybridcloudworks.com` | always-on guided workspace handoff endpoint (ADR-0005) |
 | `CODER_TEMPLATE_ID` | `na-guided-lab` | Coder template (`infrastructure/coder/template/main.tf`) |
-| `CODER_SESSION_TOKEN` | optional (vault) | when unset, `POST /api/assessments/{id}/workspace` returns a browser-session deep link |
+| `CODER_SESSION_TOKEN` | not set on the host (it would come from the vault) | when unset, `POST /api/assessments/{id}/workspace` returns a browser-session deep link |
 | `NA_WORKSPACE_TTL_MINUTES` | `240` | guided workspace lifetime (4 hours) |
 | `NA_TRUST_PROXY` | `1` | the first `X-Forwarded-For` value is the client address for rate limiting (Caddy sets it; nothing else can reach the port) |
 | `NA_TURNSTILE_SITE_KEY` | the widget's site key | public; published by `/api/health` |
 | `TURNSTILE_SECRET` | from the vault | never in `group_vars`, Git or the site |
-| `NA_TTL_MINUTES` / `NA_MAX_ITEMS` / `NA_RATE_LIMIT_POSTS` / `NA_RATE_LIMIT_WINDOW_MINUTES` / `NA_MAX_CONCURRENT` | `120` / `200` / `10` / `10` / `2` | defaults; set only to change them |
+| `NA_TTL_MINUTES` / `NA_MAX_ITEMS` / `NA_RATE_LIMIT_POSTS` / `NA_RATE_LIMIT_WINDOW_MINUTES` / `NA_MAX_CONCURRENT` | `120` / `200` / `10` / `10` / `2` | the defaults, written out in the row |
 | `NA_ALLOW_NO_TURNSTILE` | **never set** | uploads fail closed without the secret |
 
 ## Caddy
@@ -93,8 +93,9 @@ record and the wildcard certificate cover one-label names.
 
    The last command prompts for the connection UUID. Until both variables exist, `publish-images.yml` builds and scans
    but does not push, and the website row stays `coming`.
-5. **Tag a release** (`git tag v0.1.0 && git push origin v0.1.0`), read the digest from the run summary, pin it in
-   `group_vars/all.yml`, and run the website's `bootstrap.sh`; the role pulls by digest and recreates the container.
+5. **Release a version** the way the [runbook](runbook.md#releasing-a-version-the-dry-run-then-the-owners-tag) describes (a dry run, then the
+   owner's guarded tag), read the digest from the tag run's summary, pin it in `group_vars/all.yml`, and run the
+   website's `bootstrap.sh`; the role checks the attestation, pulls by digest and recreates the container.
    A successful result: `curl -s http://127.0.0.1:18082/api/health` on the host prints `"ok":true` with
    `"id":"network-assessment"`, and `https://hybridcloudworks.com/tools/network-assessment` shows the pane.
    PowerShell from anywhere: `Invoke-RestMethod https://network-assessment.lab.hybridcloudworks.com/api/health` prints
@@ -102,6 +103,6 @@ record and the wildcard certificate cover one-label names.
 
 ## Update and rollback
 
-Update: new tag -> new digest -> one website PR moving `image_tag` and `image_digest` -> `bootstrap.sh`. Rollback: the
+Update: new tag, then its new digest, then one website pull request moving `image_tag` and `image_digest`, then `bootstrap.sh`. Rollback: the
 previous digest in the same file and another run. A restart purges every in-memory assessment by design; the pane says
 so before an upload.

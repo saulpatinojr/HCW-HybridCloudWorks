@@ -10,13 +10,16 @@ This AddOn is the lab edition only. The edition that runs inside a client's own 
 "appliance") is built in the App repository. This page explains the split and why the lab image refuses to start
 where an Azure identity is offered.
 
-The appliance edition is the App's: `saulpatinojr/HCW-NetworkEyes_App` (the former Core, merged back on 2026-10-10), specified by the `REFACTOR_APP.md`
-written into the archived `HCW-NetworkEyes_App` (change set G and sections 12 and 15). It runs as **one Consumption
-Azure Container App** per client scope with a user-assigned managed identity holding `Reader` on the allowlisted
-scopes (plus the optional reader roles and the custom `CNA Network BGP Reader` role for the live-only rules), refreshes
-its Resource Graph snapshot on a timer (one query set per refresh, never per visitor), serves cached results, has no
-upload route, and is published from the Core as `docker.io/hybridcloudworks/cna`. Nothing in this repository deploys to
-Azure.
+The appliance edition is the App's: [`saulpatinojr/HCW-NetworkEyes_App`](https://github.com/saulpatinojr/HCW-NetworkEyes_App)
+(the former Core, merged back on 2026-10-10); its documentation is the [NetworkEyes App](../../apps/networkeyes/index.md)
+section of this site. Its plan is the `REFACTOR_APP.md` at the root of that repository (change set G and sections 12
+and 15): **one Consumption Azure Container App** per client scope with a user-assigned managed identity holding `Reader`
+on the allowlisted scopes (plus the optional reader roles and the custom `Network Assessment BGP Reader` role,
+`docs/roles/network-assessment-bgp-reader.json` in the App, for the live-only rules), a Resource Graph snapshot
+refreshed on a timer (one query set per refresh, never per visitor), cached results and no upload route. The App builds,
+signs and publishes its images to `docker.io/hybridcloudworks/img-ne-appliance-app` (the old `cna` repository is
+retired and never used) and deploys nothing itself: whoever runs the appliance pulls the images by digest. Nothing in
+this repository deploys to Azure.
 
 Container Apps answer (validated in the program's design, not assumed): the appliance needs an Azure identity, scheduled
 outbound Resource Graph and ARM calls and a public HTTPS endpoint, and nothing else; Container Apps provides identity,

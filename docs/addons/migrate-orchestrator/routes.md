@@ -9,7 +9,7 @@ the website uses each one is explained in the AddOn's integration guide,
 
 | Route or name | Value | Notes |
 |---|---|---|
-| Site route | `/tools/migration` | Rendered by `frontend/src/pages/tools/AddOnPanePage.jsx` with `addonId="migration"`; in the Tools menu as `Migration Hub` |
+| Site route | `/tools/migration` | Rendered by `frontend/src/pages/tools/AddOnPanePage.jsx` with `addonId="migration"`; listed on the site's Tools page (`/tools`) by its title, and in the site search as `Migration Hub` |
 | AddOn origin | `https://migration.lab.hybridcloudworks.com` | `'https://' + id + '.lab.hybridcloudworks.com'`; already covered by the `*.lab` DNS record and wildcard certificate |
 | Pane URL | `https://migration.lab.hybridcloudworks.com/` | What the frame loads (`panePath: '/'`) |
 | Health URL | `https://migration.lab.hybridcloudworks.com/api/health` | What the status proxy reads |

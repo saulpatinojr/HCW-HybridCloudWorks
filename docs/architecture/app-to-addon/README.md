@@ -2,12 +2,30 @@
 
 The program that splits each HCW product into an upstream **App** (the engine,
 rules and UI, with an Azure appliance edition that runs on Container Apps under
-a managed identity on a client's subscription) and a downstream **AddOn** (the
-same image in a lab edition on the lab host, where a visitor uploads an Azure
-Resource Graph export and gets an assessment held in memory for two hours), and
-shows each AddOn on hybridcloudworks.com as a sandboxed pane at `/tools/<id>`.
+a managed identity on a client's subscription) and a downstream **AddOn** (a
+small lab edition on the lab host, where a visitor uploads an Azure Resource
+Graph export and gets an assessment held in memory for two hours), and shows
+each AddOn on hybridcloudworks.com as a sandboxed pane at `/tools/<id>`.
 The model is [ADR 0035](../../decisions/0035-addon-pane-model.md); the
 contracts are the [AddOn integration standard](../../standards/addon-integration-standard.md).
+
+Where the pairs stand on 2026-12-21, read from the repositories:
+
+- **Every AddOn builds its own image and installs its App's released engine.**
+  The engine is never copied into the AddOn any more. Cloud Assessor and Cloud
+  Crawler pin the App's release wheel on the `# CORE_REF` line of their
+  `pyproject.toml` (`cloud-assessor-core` 0.3.2 and `cloud-crawler-core` 0.2.0),
+  NetworkEyes pins `network-assessment-azure-engine` 0.1.5 on its
+  `# ENGINE_REF` line, and MigrateOrchestrator pins the
+  `@hybridcloudworks/migration-core` and `migration-ui` 0.4.3 tarballs by URL
+  in `package.json`. Each AddOn's `core-update.yml` opens the bump pull request
+  when the App releases.
+- **The AddOns' own documentation lives on this site**, under
+  [Add-ons](../../addons/cloud-assessor/index.md), since 2026-12-21; no App or
+  AddOn repository keeps a `docs/` folder of prose or a wiki. The website
+  integration guide each AddOn keeps is `INTEGRATION.md` at its root (it was
+  `docs/website-integration/integration-guide.md`, the path older lines on these
+  pages name).
 
 ## The four pairs
 
@@ -58,9 +76,9 @@ AddOn needs on the site is derived from one catalogue row:
 | --- | --- | --- |
 | Site, data | One frozen row per AddOn: id, title, origin, pane and health paths, status, capabilities | `frontend/src/data/addons/catalogue.js` |
 | Site, page | The generic pane page: status gate, sandbox and `allow` from the row's capabilities, the `hcw-addon` message filter, an allow-listed `navigate`, the 30-second watchdog, one unavailable sentence; a `coming` row renders an explainer | `frontend/src/pages/tools/AddOnPanePage.jsx`, one lazy wrapper per row in `pages/tools/` |
-| Site, routing | One hand-declared route per row, the pre-render list and the Tools menu, all derived | `frontend/src/App.jsx`, `lib/routeFactory.ts`, `scripts/prerender-entry.jsx`, `components/shared/Header.jsx` |
+| Site, routing | One hand-declared route per row, the pre-render list and the Tools menu, all derived | `frontend/src/App.jsx`, `frontend/src/lib/routeFactory.ts`, `frontend/scripts/prerender-entry.jsx`, `frontend/src/components/shared/Header.jsx` |
 | Site, policy | One exact origin per available row in `frame-src`; `connect-src` unchanged | `frontend/staticwebapp.config.json`, held by `lib/csp.test.js` |
-| Function App | `GET /api/public/addons/{id}/status`: a closed registry of ids, a 5-second https-only read of the AddOn's `/api/health`, a one-minute cache per id, a six-field projection | `functions/src/lib/addons/`, `functions/addons-public-http.js` |
+| Function App | `GET /api/public/addons/{id}/status`: a closed registry of ids, a 5-second https-only read of the AddOn's `/api/health`, a one-minute cache per id, a six-field projection | `functions/src/lib/addons/`, `functions/src/functions/addons-public-http.js` |
 | Terraform | One plain app setting per available AddOn, `ADDON_<ID>_URL` (public, no vault) | `infra/functionapp.tf` |
 | Admin | The Tool add-ons group: a service card tested through the status route, a Health probe, a directory row; the AddOn's vault key on Credentials | `components/admin/integrations/serviceRegistry.jsx`, `config/integrationsDirectory.js`, `pages/admin/health/probeGroups/enhanced.js`, `functions/src/lib/credentials/register.js` |
 | Lab host | The generic `addons` Ansible role: one hardened container per `group_vars` row by digest on the loopback, a Caddy route per name with the site's sentence at 503 and a per-name direct-visit redirect, the vault key check, the end-of-run privilege checks | `lab-host/ansible/roles/addons/`, `group_vars/all.yml`, `roles/caddy/templates/Caddyfile.j2`, `roles/privilege_checks/` |

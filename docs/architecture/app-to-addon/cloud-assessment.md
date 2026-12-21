@@ -21,15 +21,19 @@ AddOn and the Tools menu lists it. Until then the row was `coming`.
 
 ## What the App keeps
 
-The Cloud Assessor's Azure appliance edition. The assessment engine
+The Cloud Assessor's Azure appliance edition and the assessment engine
 (`packages/cloud-assessor-core`: a declarative criteria catalogue, severity
 and pillar weights, evaluator kinds, with unknown lowering coverage and never
-score) is seeded in the AddOn repository and moves upstream unchanged (the
-AddOn's ADR-0001).
+score). The engine was first seeded in the AddOn repository (the AddOn's
+ADR-0001), the App adopted it unchanged, and the App now owns it: each App
+release publishes it as a wheel, and the AddOn installs that wheel (pinned on
+the `# CORE_REF` line of its `pyproject.toml`, `v0.3.2` on 2026-12-21). The
+AddOn deleted its seed copy when it adopted the first wheel. The App's
+documentation is the [Cloud Assessor App section](../../apps/cloud-assessor/index.md).
 
 ## What the AddOn is
 
-A Python 3.14 FastAPI lab edition: an uploaded Azure Resource Graph export
+A Python 3.15 FastAPI lab edition (`python:3.15.3-slim-trixie`): an uploaded Azure Resource Graph export
 assessed against the criteria catalogue, scored by pillar, held in memory for
 at most 120 minutes with owner-token isolation, with no cloud SDK in the
 image and a startup refusal under any identity endpoint, and a
@@ -45,7 +49,10 @@ widget's site key, and the origin in `frame-src`, with the owner's widget and
 vault key, as the [migration record](migration.md) and the
 [runbook](../../runbooks/labs-host.md) describe.
 
-As of 2026-10-24 the AddOn's own `docs/website-integration/` guide still
-carries a copy of the catalogue row from before the flip (status `coming`, a
-different title and pane path). The site's row in
-`frontend/src/data/addons/catalogue.js` is the one that counts.
+The AddOn keeps a copy of the catalogue row in its integration guide,
+`INTEGRATION.md` at its root (it was `docs/website-integration/` until
+2026-12-21, and on 2026-10-24 that copy still showed the row from before the
+flip). The weekly guide-drift check compares the copy with the site's row in
+`frontend/src/data/addons/catalogue.js`, and the site's row is the one that
+counts. The AddOn's own pages are in the
+[Cloud Assessor add-on section](../../addons/cloud-assessor/index.md).

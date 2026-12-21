@@ -34,11 +34,11 @@ By `ProblemId`:
 
 | Count | ProblemId |
 |---|---|
-| 222 | `Azure.RequestFailedException` at `Azure.Core.HttpPipelineExtensions.ProcessMessageAsync` — "The listener for function 'Functions.\<timer\>' was unable to start." |
-| 88 | `Azure.RequestFailedException` at `Microsoft.Azure.WebJobs.Host.BlobStorageConcurrencyStatusRepository.ReadAsync` — HTTP 403, `AuthenticationFailed` |
-| 88 | `Azure.RequestFailedException` at `Azure.Storage.Blobs.ContainerRestClient.CreateAsync` — HTTP 403, `AuthenticationFailed` |
-| 13 | `Microsoft.AspNetCore.Connections.ConnectionAbortedException` at gRPC `PipeExtensions.ReadStreamMessageAsync` — "The request stream was aborted." |
-| 8 | `System.InvalidOperationException` at gRPC `HttpContextStreamWriter.WriteCoreAsync` — "Can't write the message because the request is complete." |
+| 222 | `Azure.RequestFailedException` at `Azure.Core.HttpPipelineExtensions.ProcessMessageAsync`: "The listener for function 'Functions.\<timer\>' was unable to start." |
+| 88 | `Azure.RequestFailedException` at `Microsoft.Azure.WebJobs.Host.BlobStorageConcurrencyStatusRepository.ReadAsync`: HTTP 403, `AuthenticationFailed` |
+| 88 | `Azure.RequestFailedException` at `Azure.Storage.Blobs.ContainerRestClient.CreateAsync`: HTTP 403, `AuthenticationFailed` |
+| 13 | `Microsoft.AspNetCore.Connections.ConnectionAbortedException` at gRPC `PipeExtensions.ReadStreamMessageAsync`: "The request stream was aborted." |
+| 8 | `System.InvalidOperationException` at gRPC `HttpContextStreamWriter.WriteCoreAsync`: "Can't write the message because the request is complete." |
 | 6 | `Azure.RequestFailedException` at `Azure.Storage.Queues.QueueRestClient.GetPropertiesAsync` |
 | 2 | `RpcException` on `syncSocialCalendarScheduled` |
 | 1 | `System.OperationCanceledException` |
@@ -66,7 +66,7 @@ This is the failure mode documented in `infra/functionapp.tf` (T-511):
 
 - `azurerm_function_app_flex_consumption` re-injects a keyless
   `AzureWebJobsStorage` connection string (empty `AccountKey`) on **every
-  Terraform apply** — hashicorp/terraform-provider-azurerm#29149, open,
+  Terraform apply**: hashicorp/terraform-provider-azurerm#29149, open,
   reproducing on the pinned 5.1.0.
 - The Functions host uses that string for its own storage (timers,
   singleton locks, SyncTriggers). With an empty key, every storage call
@@ -74,7 +74,7 @@ This is the failure mode documented in `infra/functionapp.tf` (T-511):
 - An azapi read-then-update pair strips the setting in the same apply, so
   it does not survive an apply that completes. But an app-settings change
   **restarts the host**, and a host that (re)starts while the keyless
-  setting is present fails every listener start — a burst of exceptions —
+  setting is present fails every listener start (a burst of exceptions)
   until the strip lands and the next restart recovers. That is why the
   bursts are short-lived and self-clearing.
 
@@ -94,14 +94,14 @@ with every burst:
 
 The Terraform caller in every case is the HCP Terraform run identity
 (its object id is in the Activity Log; it is not written here because this
-repository is public) — the same identity behind the
+repository is public): the same identity behind the
 Nov 23 Sev4 RBAC alerts and the kv-errors 403s (it calls
 `CertificateContactsGet` on both vaults on every run and is refused there
 too, for the same reason: Contributor is management-plane only). The
 deploy caller is a second identity, the Deploy Functions workflow's
 sign-in.
 Deploys restart the host as well, so a deploy overlapping an apply's
-window bursts too — but the writer of the bad setting is Terraform, not
+window bursts too, but the writer of the bad setting is Terraform, not
 the deploy.
 
 ## Correction to the Nov 21 finding
@@ -109,7 +109,7 @@ the deploy.
 The Nov 21 firing (58 exceptions, 02:41–03:07 UTC Nov 22) was attributed
 to the Deploy Functions run 44977705523 as a "deploy-restart signature,
 not a code bug". That conclusion stands, but the mechanism is now precise:
-it was the same T-511 window — merges #1759/#1761/#1762 triggered applies
+it was the same T-511 window: merges #1759/#1761/#1762 triggered applies
 in the same hour, and the host restarted while the keyless setting was
 present. It was not a distinct deploy problem.
 
@@ -124,7 +124,7 @@ opposed to delayed) is not yet established from the exception rows alone.
 
 - The keyless setting could not be observed directly at burst time: it is
   transient by design (present only inside the apply window), and the
-  Reader role's `config/appsettings` GET returns an empty properties map —
+  Reader role's `config/appsettings` GET returns an empty properties map:
   setting values are not readable with Reader access.
 - The gRPC aborts, the two `RpcException`s on
   `syncSocialCalendarScheduled`, and the queue `GetPropertiesAsync`
@@ -141,7 +141,7 @@ Answered in "Review, Nov 24" below.
    `scripts/assert-expected-plan.mjs` can go together, per the comment).
 2. Confirm from the repo side that no function-code change is needed.
 3. Check whether any timer run was actually missed during the bursts, or
-   only delayed — timer-overdue alert state and function execution history.
+   only delayed: timer-overdue alert state and function execution history.
 4. Recommend the fix: accept the transient bursts as the known cost of the
    strip design; tune `alert-app-exceptions` (e.g. exclude listener-start
    exceptions during applies); fix the re-injection (azurerm upgrade if

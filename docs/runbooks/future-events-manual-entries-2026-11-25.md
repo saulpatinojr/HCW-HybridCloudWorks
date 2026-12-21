@@ -19,7 +19,7 @@ in `speakerevents` but never appear in Future Events, because the tab only
 reads the Community Days feed.
 
 The owner will soon be adding these manual entries from the admin pages. Manual entry is
-therefore a first-class feature to enable now, alongside the API method —
+therefore a first-class feature to enable now, alongside the API method:
 not just a display concern for entries created through the API.
 
 ## Ask
@@ -28,7 +28,7 @@ Make manual entries first-class in the Future Events tab, alongside the
 Community Days rows, so one list holds every event worth applying to:
 
 - **Create manual entries from the admin UI.** An add/edit affordance
-  (placement following existing Speaking page patterns — in the Future
+  (placement following existing Speaking page patterns: in the Future
   Events tab or the Speaking page's event editing flow) that writes through the
   existing `upsertSpeakerEvent` path: name, date, location, event URL,
   CFP deadline, description, status `idea` by default. The owner must be

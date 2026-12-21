@@ -347,6 +347,11 @@ What holds whatever the switches say, from
 - The quality and image checks the publish pipeline runs are read first. A
   post that would fail is refused with both reports, and its status is left as
   it was. `check_readiness` shows the same reports without writing anything.
+- The Deep review is read too (ADR 0051,
+  `functions/src/lib/content/deep-review/model.js`): a review whose verdict is
+  `CHANGES_REQUIRED`, one that failed, or one still running stops the publish,
+  and the refusal carries its state as `deepReview`. A post with no Deep
+  review is not stopped by it; the owner decides when a draft needs one.
 - The publish itself is the pipeline the Publish button and the timer use,
   with no way to skip a check. Posts and their version history say
   `claude (agent)`.

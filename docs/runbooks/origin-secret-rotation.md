@@ -1,4 +1,4 @@
-# Origin secret rotation — `CF-ORIGIN-SECRET`
+# Origin secret rotation: `CF-ORIGIN-SECRET`
 
 Zero-downtime rotation procedure for the shared origin authentication secret.
 

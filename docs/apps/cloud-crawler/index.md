@@ -1,11 +1,29 @@
 # Cloud Crawler App
 
+Every architecture team I have worked with writes good decisions and then
+loses track of whether the estate still matches them. I wanted a tool that
+reads a decision as a claim, checks it against what Azure says today, and
+tells me plainly when the two have drifted apart. So I built Cloud Crawler.
+
 Cloud Crawler keeps an architecture team honest. The team writes down a
 decision, for example "our production databases are zone-redundant", as a
-claim a program can check. Cloud Crawler compares each claim with what Azure
-reports and says whether the claim still holds. This section is the long-form
-documentation for the **App**, the repository
+claim a program can check. Cloud Crawler compares each claim with the
+evidence (a Resource Graph export, a Terraform state or plan, or what Azure
+MCP Server reports) and says whether the claim is `supported`,
+`contradicted` or `unknown`. For an Azure architect that turns decision
+records from documents into checks: ten fixed detectors (zone redundancy,
+public access, private endpoints, managed identity, tags, SKUs, regions,
+Advisor findings, retirements and policy assignments) decide every verdict,
+never a language model, and a contradiction opens a review proposal for a
+person to decide. This section is the long-form documentation for the
+**App**, the repository
 [saulpatinojr/HCW-CloudCrawler_App](https://github.com/saulpatinojr/HCW-CloudCrawler_App).
+The latest release is `v0.2.0` (2026-12-18).
+
+!!! tip "Try it without an Azure subscription"
+    The [lab edition](lab-edition.md) runs the same engine on the website:
+    hand it evidence and claims, and read the verdicts, with no cloud
+    connection at all.
 
 !!! note "Why these pages live here"
     The owner decided on 2026-12-20 that the App repositories keep no wiki
@@ -62,6 +80,8 @@ pages is a folder in the App repository.
 
 **Understand it**
 
+- [Lab edition](lab-edition.md): the small version on the website, and how
+  it relates to this App.
 - [Product overview](product-overview.md): the idea in four steps, how to
   read a verdict, the detectors and the tools other programs call.
 - [Architecture](architecture.md): the parts, the four ways the App reaches

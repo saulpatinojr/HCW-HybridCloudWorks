@@ -23,18 +23,21 @@ Until 2026-12-21 the guide was `docs/website-integration/integration-guide.md`.
     Until 2026-12-21 this part was `docs/website-integration/routes.md` in the
     AddOn repository
     [HCW-CloudAssessor_AddOn](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn).
-    The content is the same; only its last link was updated. The file paths
+    The content was the same; only its last link was updated. The file paths
     in it are paths in the website repository.
+    Its facts were checked against the code on 2026-12-21 and corrected where they had changed.
 
 | Route | Page | Notes |
 |---|---|---|
-| `/tools/cloud-assessment` | `frontend/src/pages/tools/CloudAssessmentPage.jsx` -> `<AddOnPanePage addonId="cloud-assessment" />` | One `lazyPage` wrapper in `App.jsx` (routes stay hand-declared, not a `:id` parameter); `staticRoutes.cloudAssessment` in `routeFactory.ts` |
+| `/tools/cloud-assessment` | `frontend/src/pages/tools/CloudAssessmentPage.jsx` -> `<AddOnPanePage addonId="cloud-assessment" />` | One `lazyPage` wrapper in `App.jsx` (routes stay hand-declared, not a `:id` parameter); `staticRoutes.cloudAssessment` in `frontend/src/lib/routeFactory.ts` |
 
-- Pre-render: `scripts/prerender-entry.jsx` derives `ADDON_ROUTES` from the catalogue, so this route pre-renders once
+- Pre-render: `frontend/scripts/prerender-entry.jsx` derives `ADDON_ROUTES` from the catalogue, so this route pre-renders once
   the row exists; while the row is `coming` the built page is the explainer (title, summary, `comingReason`, a link back).
-- Route inventory: one entry for `/tools/cloud-assessment`; `routes-are-complete.test.js` expects it declared and
+- Route inventory: one entry for `/tools/cloud-assessment`; `frontend/src/lib/routes-are-complete.test.js` expects it declared and
   pre-rendered.
-- Tools menu: the Header derives its items from `availableAddons`, so the item appears when the row flips to `available`.
+- Tools page: the site's header has one Tools link. The AddOn is listed on the Tools page (`/tools`) and in the
+  homepage's tools strip, both read from `frontend/src/data/tools/toolsIndex.js`, once its catalogue row is `available`;
+  the site search lists it from the same row.
 - No provider-scoped variant (`/azure/tools/cloud-assessment` is not created); `providers: ['azure']` is hub-card metadata.
 - The AddOn's own routes are in its
   [`api/openapi.yaml`](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/blob/main/api/openapi.yaml); the site

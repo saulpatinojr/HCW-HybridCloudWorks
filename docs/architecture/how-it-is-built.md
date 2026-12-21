@@ -11,9 +11,11 @@ project.
 The public pages are React, pre-rendered at build time and served by Azure
 Static Web Apps. The site's data and its background jobs go through one Azure
 Functions app, which keeps the data in Cosmos DB and Azure Storage and reads
-its secrets from Key Vault. Cloudflare is the DNS for the domain and proxies
-the API hostname only; the site and the docs resolve straight to Azure and
-GitHub Pages. A lab host outside Azure runs the browser labs, the lab job
+its secrets from Key Vault. Cloudflare is the DNS for the domain. It proxies
+the API hostname and, since 2026-11-28, the site's apex and `www` names too
+(the `site_proxied_hosts` switch in `infra/frontend.tf`, explained in the
+[proxy runbook](../runbooks/proxy-site-hosts.md)); the docs resolve straight
+to GitHub Pages. A lab host outside Azure runs the browser labs, the lab job
 runner and the tool add-ons, and reports to Azure through Azure Arc.
 
 ![How HybridCloudWorks is built: the browser, Cloudflare, the Azure application and management subscriptions, Microsoft Entra ID, the lab host, GitHub and the AI providers, with the requests and data between them](../assets/architecture/hcw-architecture.svg)
@@ -96,13 +98,13 @@ The reasoning behind each choice is in the
 | [`lab-image/`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/lab-image) | The `hcw-lab` container images that lab jobs and workspaces run in, published to Docker Hub | [README](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/lab-image/README.md) |
 | [`vps-agent/`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/vps-agent) | The lab job runner: polls the API, runs each job in a sandboxed container and reports the result | [Labs host](labs-host.md) |
 | [`edge/`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/edge) | The Cloudflare Worker that probes the API's availability | [Availability probe](../runbooks/availability-probe.md) |
-| [`scripts/`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/scripts) | Operations tooling and its tests: deployment smoke checks, monitors, alert fire tests, content manifests, restore and bootstrap scripts, the docs-site build hook, and tests that hold workflows and Terraform to the repository's rules | — |
+| [`scripts/`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/scripts) | Operations tooling and its tests: deployment smoke checks, monitors, alert fire tests, content manifests, restore and bootstrap scripts, the docs-site build hook, and tests that hold workflows and Terraform to the repository's rules | none |
 | [`docs/`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/docs) | The documentation source: decisions, architecture, runbooks, standards, articles and history | [This site](../index.md) |
 | [`.github/`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/.github) | Workflows, issue and pull request templates, and the contributing, security, support and conduct policies | [CONTRIBUTING](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/.github/CONTRIBUTING.md) |
-| [`.azure/`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/.azure) | Machine-readable contracts: the API surface the website depends on, and the approved infrastructure plan | — |
-| [`.vscode/`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/.vscode) | The Azure Functions dev loop for VS Code: tasks that start the Functions host and a launch configuration that attaches the debugger | — |
-| [`.qlty/`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/.qlty) | Configuration for Qlty, which reports maintainability and coverage | — |
-| `.claude/`, `hooks/`, `tooling/` | The agent harness that Claude Code sessions in this repository use | — |
+| [`.azure/`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/.azure) | Machine-readable contracts: the API surface the website depends on, and the approved infrastructure plan | none |
+| [`.vscode/`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/.vscode) | The Azure Functions dev loop for VS Code: tasks that start the Functions host and a launch configuration that attaches the debugger | none |
+| [`.qlty/`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/.qlty) | Configuration for Qlty, which reports maintainability and coverage | none |
+| `.claude/`, `hooks/`, `tooling/` | The agent harness that Claude Code sessions in this repository use | none |
 
 At the root, [CHANGELOG.md](../repo/changelog.md) records completed work,
 [TODO.md](../repo/todo.md) records the accepted risks, and `mkdocs.yml`
@@ -114,8 +116,8 @@ and on the [HCW Work Board](https://github.com/users/saulpatinojr/projects/6).
 
 You need Git and Node.js 26 with npm 10 or later. The API in `functions/`
 runs on Node.js 24, the newest line Azure Functions Flex Consumption
-supports. This site needs Python 3.14, infrastructure work needs Terraform
-1.16, and the lab image needs Docker. The oldest release of each that the
+supports. This docs site needs Python 3.15, infrastructure work needs Terraform
+1.17, and the lab image needs Docker. The oldest release of each that the
 repository accepts is in `scripts/version-floors.json`, which a weekly
 workflow re-checks, and CI fails a pin below it.
 
@@ -125,10 +127,10 @@ Each Node.js package installs and tests the same way, from its own directory:
 | --- | --- | --- | --- | --- | --- |
 | `frontend/` | 26 | `npm ci` | `npm test` | `npm run lint`, `npm run format:check`, `npm run build` | `npm run dev` |
 | `functions/` | 24 | `npm ci` | `npm test` | `npm run lint` | `npm start` |
-| `scripts/` | 26 | `npm ci` | `npm test` | `npm run lint` | — |
-| `vps-agent/` | 26 | `npm ci` | `npm test` | — | `npm start` |
-| `edge/availability-probe/` | 26 | `npm ci` | `npm test` | — | — |
-| `lab-host/coder/` | 26 | — (no dependencies, so no lockfile) | `npm test` | `bash compose-config-check.sh`, and `terraform fmt`, `init` and `validate` on the workspace template | — |
+| `scripts/` | 26 | `npm ci` | `npm test` | `npm run lint` | none |
+| `vps-agent/` | 26 | `npm ci` | `npm test` | none | `npm start` |
+| `edge/availability-probe/` | 26 | `npm ci` | `npm test` | none | none |
+| `lab-host/coder/` | 26 | none (no dependencies, so no lockfile) | `npm test` | `bash compose-config-check.sh`, and `terraform fmt`, `init` and `validate` on the workspace template | none |
 
 A few packages need more than that:
 

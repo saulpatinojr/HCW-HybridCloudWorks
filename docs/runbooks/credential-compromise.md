@@ -1,4 +1,4 @@
-# Incident playbook — Credential compromise
+# Incident playbook: credential compromise
 
 **What this is for:** an estate secret, API key, Entra admin credential, or operator token is suspected or confirmed leaked.
 
@@ -9,6 +9,11 @@
 ## 1. Immediate containment: invalidate admin sessions
 
 If an administrator's account or credential is compromised, act immediately before rotating downstream keys.
+
+The commands below carry two values to fill in, because they depend on the incident: `<ADMIN_USER_OID>` is the
+compromised administrator's object id (Microsoft Entra admin center, **Users**, the user's **Object ID**), and
+`<SUPER_ADMIN_TOKEN>` is a bearer token from a different, uncompromised super admin's signed-in session. Never paste
+either into a ticket or chat.
 
 ### A. Revoke Entra ID user refresh tokens
 Revoking refresh tokens invalidates existing Azure AD / Entra ID sessions across all browsers and devices:
@@ -24,18 +29,16 @@ PowerShell equivalent:
 Revoke-MgUserSignInSession -UserId "<ADMIN_USER_OID>"
 ```
 
-### B. Deactivate administrator in HCW registry
-Deactivate the administrator in Cosmos DB to immediately reject cached and incoming bearer tokens:
+### B. Deactivate the administrator in the site's admin list
+Deactivate the administrator in Cosmos DB so the API refuses their tokens from the next request on. The route is `DELETE /api/cms/admins/{id}` (`functions/src/functions/admin-identity-http.js`); it marks the record `active: false`:
 
 ```bash
-# Call the admin lifecycle endpoint with super_admin bearer token
-curl -X POST "https://api-azure.hybridcloudworks.com/api/cms/admins/<ADMIN_USER_OID>" \
-  -H "Authorization: Bearer <SUPER_ADMIN_TOKEN>" \
-  -H "Content-Type: application/json" \
-  -d '{"role": "deactivated", "active": false}'
+# Called with a super_admin's bearer token
+curl -X DELETE "https://api-azure.hybridcloudworks.com/api/cms/admins/<ADMIN_USER_OID>" \
+  -H "Authorization: Bearer <SUPER_ADMIN_TOKEN>"
 ```
 
-*Effect:* The route records an audit entry in `admin_audit_logs` via `recordMutationAudit`, invalidates `guard.clearCache()`, and rejects all subsequent API requests with HTTP 403 Forbidden.
+*Effect:* the route writes an audit row to the `admin_audit_logs` container (`recordMutationAudit`, `functions/src/lib/audit.js`), clears the role cache, and every later request from that account is refused with HTTP 403 Forbidden.
 
 ---
 
@@ -58,48 +61,41 @@ Rotate secrets in dependency order to prevent cascade failures or lockout:
 ### A. Key Vault secrets (Function App bindings)
 For any secret referenced by `infra/functionapp.tf`:
 
-1. Update the secret value in Azure Key Vault:
-   ```bash
-   az keyvault secret set \
-     --vault-name "kv-hcw-prod-cus" \
-     --name "<SECRET-NAME>" \
-     --value "<NEW_SECRET_VALUE>"
-   ```
-
-2. **Restart the Function App:** Azure Functions caches versionless Key Vault references in process memory for the lifetime of the process. A restart forces immediate pickup:
-   ```bash
-   az functionapp restart \
-     --resource-group "rg-hcw-prod-web-cus" \
-     --name "func-hcw-prod-cus"
+1. **Paste the new value on the Keys tab:**
+   [Integrations → Keys](https://hybridcloudworks.com/admin/integrations?tab=keys).
+   This is the usual way: Key Vault `kv-site-prod-cus-01` denies every address
+   outside the Functions subnet (`network_acls.default_action = "Deny"`), so an
+   `az keyvault secret set` from a laptop is refused unless a firewall window is
+   opened first. The tab says when the new value is live.
+2. **Restart the Function App if the tab says the value is not live yet.**
+   Azure Functions caches versionless Key Vault references for the life of the
+   process, and a restart makes it read the new version. PowerShell:
+   ```powershell
+   az functionapp restart --resource-group rg-web-site-prod-cus --name func-site-prod-cus-01
    ```
 
 ### B. Static Web Apps deployment token
-If the SWA deployment credential in GitHub Secrets is compromised:
+There is no stored token to rotate any more. The old GitHub secret
+`AZURE_STATIC_WEB_APPS_API_TOKEN` was retired (T-727): the `deploy` job of
+`deploy-azure-frontend.yml` signs in to Azure through OIDC and reads the
+deployment token with `az staticwebapp secrets list` at the moment it deploys.
+If that token may have leaked, reset it so the next deploy reads a new one.
+PowerShell:
 
-1. Reset the API key in Azure:
-   ```bash
-   az staticwebapp secrets reset-api-key \
-     --resource-group "rg-hcw-prod-web-cus" \
-     --name "swa-hcw-prod-cus"
-   ```
+```powershell
+az staticwebapp secrets reset-api-key --resource-group rg-web-site-prod-cus --name stapp-site-prod-cus-01
+```
 
-2. Update GitHub Actions secret `AZURE_STATIC_WEB_APPS_API_TOKEN` via `gh`:
-   ```bash
-   gh secret set AZURE_STATIC_WEB_APPS_API_TOKEN \
-     --repo saulpatinojr/HCW-HybridCloudWorks \
-     --body "<NEW_SWA_TOKEN>"
-   ```
+If an `AZURE_STATIC_WEB_APPS_API_TOKEN` secret still exists in the repository's
+[Actions secrets](https://github.com/saulpatinojr/HCW-HybridCloudWorks/settings/secrets/actions),
+delete it: nothing reads it.
 
-### C. Cloudflare Origin Secret (`CF-ORIGIN-SECRET`)
-1. Set the new secret in Key Vault:
-   ```bash
-   az keyvault secret set --vault-name kv-hcw-prod-cus --name "CF-ORIGIN-SECRET" --value "<STRONG_RANDOM_SECRET>"
-   ```
-2. Restart the Function App:
-   ```bash
-   az functionapp restart --resource-group rg-hcw-prod-web-cus --name func-hcw-prod-cus
-   ```
-3. Update the matching custom header `X-Origin-Secret` in Cloudflare Transform Rules for `api-azure.hybridcloudworks.com`.
+### C. Cloudflare origin secret (`CF-ORIGIN-SECRET`)
+This secret has to change in three places at once (Key Vault, the HCP
+Terraform variable `cloudflare_origin_secret`, and the Cloudflare rule that
+stamps the `x-hcw-origin-secret` header, which Terraform manages). Follow
+[Origin secret rotation](origin-secret-rotation.md) step by step; changing
+only one of the three makes every public form submission fail with HTTP 403.
 
 ---
 

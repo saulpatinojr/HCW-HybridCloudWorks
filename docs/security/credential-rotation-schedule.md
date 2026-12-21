@@ -1,6 +1,6 @@
 # Credential rotation schedule
 
-**What this is:** the formal rotation schedule and operating procedures for all external API keys, service credentials, identity tokens, and infrastructure secrets utilized by the HybridCloudWorks estate (`infra/functionapp.tf:397-638`, Key Vault, and platform components).
+**What this is:** the formal rotation schedule and operating procedures for all external API keys, service credentials, identity tokens, and infrastructure secrets used by the Hybrid Cloud Works estate: the Key Vault references in the `app_settings` block of `infra/functionapp.tf`, the GitHub secrets, and the lab host. Every row is also a row in the [credential register](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/credentials/register.js), which the admin portal shows at [Integrations → Credentials](https://hybridcloudworks.com/admin/integrations?tab=credentials) and which gives each hand-renewed one its reminder.
 
 **Doctrine:** Credentials should be rotated on a predictable schedule to bound the exposure window of undetected leaks. High-privilege access keys are rotated every 90 days; integration keys every 180 to 365 days; and ephemeral tokens on demand or automatically.
 
@@ -34,7 +34,7 @@
 | **`TAILSCALE-CLIENT-SECRET`** | Tailscale card's Test (#2140) | Key Vault | 180 days (Tailscale sets no expiry on an OAuth client) | Make a new OAuth client with the Devices Core read scope (Tailscale admin console → Settings → Trust credentials) -> paste its client ID and secret on Integrations → Keys -> press Test on the Tailscale card. Revoke the old client. | None |
 | **`PLAUD-EMBEDDED-API-KEY`** | Plaud Audio Transcription | Key Vault | 180 days | Generate client secret in Plaud Embedded Portal -> update Key Vault -> restart Function App. | Function App restart |
 | **`TELEGRAM-BOT-TOKEN`** | Telegram Alerts Bot | Key Vault | 365 days | Re-issue token via `@BotFather` -> update Key Vault -> restart Function App. | Function App restart |
-| **`TELEGRAM-WEBHOOK-SECRET`** | Telegram Inbound Webhook (SEC-6) | Key Vault / Env | 90 days | Generate random string -> update Key Vault / env -> re-register via `scripts/cutover/04-telegram-webhook.ps1 -WebhookSecret`. | Zero downtime |
+| **Telegram webhook secret** | Telegram Inbound Webhook (SEC-6) | Not stored today: `infra/` sets no `TELEGRAM_WEBHOOK_SECRET` app setting, so the function uses the SHA-256 of `TELEGRAM-BOT-TOKEN` (`expectedWebhookSecret`, `functions/src/lib/telegram/bot.js`) | Changes with the bot token | After a new bot token is live, re-register the webhook with `scripts/cutover/04-telegram-webhook.ps1` and no `-WebhookSecret`, so it derives the same value. Do not add a `TELEGRAM-WEBHOOK-SECRET` to Key Vault until an app setting reads it: the script would register a value the function does not check, and Telegram's calls would be refused. | Zero downtime once re-registered |
 | **`PREVIEW-SIGNING-SECRET`** | Staging Preview HMAC Signer | Key Vault | 90 days | Generate 32-byte hex string -> update Key Vault -> restart Function App. | Function App restart |
 | **`CODER-STATUS-TOKEN`** | Hybrid Lab Coder Status Proxy | Key Vault | 90 days | Issue read-only status token in Coder CLI (`coder tokens create`) -> update Key Vault -> restart Function App. | Function App restart |
 | **`CODER-BROKER-TOKEN`** | Hybrid Lab visitor session broker and its clean-up timer (#1403) | Key Vault | Not decided yet: the token's user, permissions and lifetime are the owner's choice ([#1403](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1403), item 4) | Mint a new token in Coder -> update Key Vault (Integrations → Keys) -> restart Function App if the page says the value is not live yet. Delete the old token in Coder only after the new value is live (the page's light is green), because a worker still holding the old value is refused once it is gone. | Function App restart; until it is picked up, visitor sessions and the timer keep using the old token |
@@ -51,8 +51,8 @@
 | **SWA Deployment Token** | Azure Static Web Apps | ARM / JIT OIDC (Fallback Secret) | 90 days | Minted JIT via federated OIDC (T-727). Fallback token rotated on 90-day cadence via `az staticwebapp secrets reset-api-key`. | Zero downtime |
 | **Cloudflare DNS Token** | Cloudflare DNS API | TFC / GitHub Secrets | 180 days | Re-create scoped custom API token in Cloudflare -> update Terraform Cloud / GitHub repository secrets. | Zero downtime |
 | **GitHub App Private Key** | Manifest & Copilot Review Apps | Key Vault / GitHub Secrets | 365 days | Generate new private key PEM in GitHub App settings -> update Key Vault / secrets -> delete old key after 7 days. | Zero downtime |
-| **`/etc/hcw/labs-agent.pem`** | Lab Host Heartbeat TLS Client | Lab Host Disk | 365 days | Issue new TLS client cert signed by CA -> deploy to `/etc/hcw/labs-agent.pem` -> restart `hcw-agent`. | Zero downtime |
-| **`/etc/vault.d/tls/vault.crt`** | Lab Host Vault TLS Certificate | Lab Host Disk | 365 days | Re-issue TLS cert via certbot/Let's Encrypt or internal CA -> reload Vault (`systemctl reload vault`). | Zero downtime |
+| **`/etc/hcw/labs-agent.pem`** | Lab host agent's sign-in certificate | Lab Host Disk | 180 days: the playbook generates a self-signed certificate on the host (`labs_agent_certificate_days`), and `hcw-cert-expiry-check.timer` warns in syslog 60 days before it expires | Two-step swap in `lab-host/README.md`, "Rotating the agent certificate": make the next key and certificate on the host, register the certificate with `scripts/lab/Register-LabAgent.ps1`, then move it into place and restart `hcw-labs-agent`. | Zero downtime |
+| **`/etc/vault.d/tls/vault.crt`** | Lab Host Vault TLS Certificate (listener on 127.0.0.1 only) | Lab Host Disk | 180 days: the `vault` role generates a self-signed certificate on the host (`vault_certificate_days`) | The role makes the certificate only when its key file is missing (`creates:` in `lab-host/ansible/roles/vault/tasks/install.yml`), so a new one means removing the old key and certificate, running the playbook again and restarting Vault. No runbook step writes this down yet. | Vault is unavailable until it restarts |
 
 ---
 
@@ -80,7 +80,7 @@ node scripts/check-unresolved-secrets.mjs
 
 ## 3. Auditing and compliance checks
 
-- **Weekly automation:** `.github/workflows/monitor-unresolved-secrets.yml` runs daily and verifies all Key Vault references resolve without failure.
+- **Scheduled check:** `.github/workflows/monitor-unresolved-secrets.yml` runs every six hours (`29 */6 * * *`) and fails when a Key Vault reference does not resolve.
 - **Credential Age Verification:** Quarterly review of Key Vault secret metadata (`created` and `updated` timestamps) to ensure no credential exceeds its scheduled rotation cadence.
 
 ---
@@ -88,10 +88,10 @@ node scripts/check-unresolved-secrets.mjs
 ## 4. State readers and infrastructure access boundaries (SEC-6)
 
 ### A. Terraform state readers
-Terraform state is stored exclusively in HCP Terraform (`hcw/hcw-azure` and `hcw/hcw-lab`). The state disclosure boundary is restricted to:
+Terraform state is stored in HCP Terraform (`hcw/hcw-azure` and `hcw/hcw-lab`) until the cutover in [ADR 0048](../decisions/0048-terraform-from-github.md) moves it to Azure Storage ([cutover runbook](../runbooks/terraform-github-cutover.md)); until then `terraform-github.yml` is switched off and nothing reads or writes state there. The state disclosure boundary is restricted to:
 1. **Workload Owner**: Interactive access via HCP Terraform user authentication (MFA-enforced).
 2. **GitHub Actions CI/CD (`TFC_TOKEN`)**: Scoped to plan verification (`tfc-plan-check.yml`), deploy concurrency checks (`deploy-functions.yml`), deploy drift monitoring (`monitor-deploy-drift.yml`), the DNS audit's read of the workspace's runs (`cloudflare-dns-audit.yml`), and once the one-time state copy (`terraform-state-copy.yml`, from the `terraform-apply` environment). Today it is a user token with every right on the owner's HCP Terraform account, so these are the workflows that use it, not a limit the token itself enforces.
-3. **No External Storage Readers**: State is not backed by Azure Blob Storage or Amazon S3; no standing storage keys or data-plane reader identities exist for state inspection.
+3. **No other state readers today**: until the cutover, state is not read from Azure Blob Storage or Amazon S3. The storage account the cutover prepares lives in `rg-mgmt-boot-prod-cus` (`scripts/bootstrap-terraform-state.ps1`), and only the Terraform identity in the two `terraform-*` GitHub environments is meant to reach it.
 
 ### B. Deny-by-default on storage and Key Vault
 All data and secrets backends enforce strict deny-by-default:

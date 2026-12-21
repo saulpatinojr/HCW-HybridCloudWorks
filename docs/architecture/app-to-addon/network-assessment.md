@@ -21,18 +21,30 @@ the AddOn and the Tools menu lists it. Until then the row was `coming`.
 
 ## What the App keeps
 
-The Cloud Network Assessment core and its Azure appliance edition, which
-reads a tenant's network estate under a managed identity. The retired
-`HCW-NetworkEyes_App` repository's history lives in `Work-Cloud_Network_Core`;
-the appliance work is in the per-cloud appliance repositories.
+The Cloud Network Assessment product: the web and API tiers, the
+`network_assessment` Python package and the pipeline that builds, signs and
+publishes the appliance images to `docker.io/hybridcloudworks/img-ne-appliance-app`,
+which assess a network estate on Azure or AWS (the images read
+`NETWORK_ASSESSMENT_APPLIANCE_CLOUD`, `azure` or `aws`). It also releases the engine as a wheel,
+`network-assessment-azure-engine`, on `engine-v*` tags. The App's code moved
+to a separate core repository on 2026-09-18 and was merged back on 2026-10-10,
+so `HCW-NetworkEyes_App` is the single source again; the earlier core
+repository is reference only (the App's `CLAUDE.md`, "What this repository
+is"). The App's documentation is the
+[NetworkEyes App section](../../apps/networkeyes/index.md).
 
 ## What the AddOn is
 
-A Python lab edition: an uploaded Azure Resource Graph export of network
-resources, assessed for topology, segmentation and exposure, held in memory
-for two hours, with no cloud SDK in the image and a startup refusal under any
-identity endpoint. It follows the standard's health envelope, headers, pane
-protocol, limits and hardening, with the `NA_` environment prefix.
+A Python 3.15 lab edition (`python:3.15.3-slim-trixie`): an uploaded Azure
+Resource Graph export of network resources, assessed for topology,
+segmentation and exposure, held in memory for two hours, with no cloud SDK in
+the image and a startup refusal under any identity endpoint. The rules, model
+and classifier come from the App's engine wheel, pinned on the `# ENGINE_REF`
+line of the AddOn's `pyproject.toml` (engine 0.1.5 on 2026-12-21); the interim
+port that used to live in the AddOn was deleted on 2026-11-08 (the AddOn's
+ADR-0006). It follows the standard's health envelope, headers, pane protocol,
+limits and hardening, with the `NA_` environment prefix. Its own pages are in
+the [NetworkEyes add-on section](../../addons/networkeyes/index.md).
 
 ## How the row was flipped
 
@@ -42,7 +54,9 @@ widget's site key, and the origin in `frame-src`, with the owner's widget and
 vault key, as the [migration record](migration.md) and the
 [runbook](../../runbooks/labs-host.md) describe.
 
-As of 2026-10-24 the AddOn's own `docs/website-integration/` guide still
-carries a copy of the catalogue row from before the flip (status `coming`, a
-different title and pane path). The site's row in
-`frontend/src/data/addons/catalogue.js` is the one that counts.
+The AddOn keeps a copy of the catalogue row in its integration guide,
+`INTEGRATION.md` at its root (it was `docs/website-integration/` until
+2026-12-21, and on 2026-10-24 that copy still showed the row from before the
+flip). The weekly guide-drift check compares the copy with the site's row in
+`frontend/src/data/addons/catalogue.js`, and the site's row is the one that
+counts.

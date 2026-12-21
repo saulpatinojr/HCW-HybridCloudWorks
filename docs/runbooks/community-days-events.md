@@ -227,12 +227,12 @@ approved API access; steps 3 to 6 cannot.
    expires, which that tab shows.
 4. **Paste the key.** Open
    [Integrations → Keys](https://hybridcloudworks.com/admin/integrations?tab=keys),
-   find the row **Community Days — API key** in the Content group, paste the
+   find the row **Community Days: API key** in the Content group, paste the
    key and save. The page tells you whether the new value is live at once or
    after the app recycles.
 5. **Press Test.** Open
    [the Community Days card](https://hybridcloudworks.com/admin/integrations?tab=services&group=content)
-   and press **Test**. You should see "Connected — the key works and API
+   and press **Test**. You should see "Connected: the key works and API
    access is approved". If you see something else, find it in "What each
    message means" below.
 6. **Record the key's date.** Open
@@ -264,7 +264,7 @@ the Terraform run has not applied yet.
    [the developers page](https://www.communitydays.org/developers).
 2. Paste it on
    [Integrations → Keys](https://hybridcloudworks.com/admin/integrations?tab=keys),
-   in the row **Community Days — API key**.
+   in the row **Community Days: API key**.
 3. Press **Test** on
    [the Community Days card](https://hybridcloudworks.com/admin/integrations?tab=services&group=content).
    You should see "Connected".

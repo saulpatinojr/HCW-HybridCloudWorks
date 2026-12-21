@@ -7,7 +7,7 @@ repository's `addons` Ansible role ([Lab host deployment](lab-host.md)). There i
 from a workstation with the `hcw-lab` SSH alias the website runbook defines; each works unchanged in bash.
 
 - **Health (loopback, what the role waits for):** `ssh hcw-lab "curl -s http://127.0.0.1:18081/api/health"` → a JSON line
-  starting `{"ok":true,"id":"migration","version":"0.3.0"`. Public: `curl.exe -s https://migration.lab.hybridcloudworks.com/api/health`.
+  starting `{"ok":true,"id":"migration","version":"0.3.8"` (the version in `package.json`; a release changes it here too). Public: `curl.exe -s https://migration.lab.hybridcloudworks.com/api/health`.
 - **Logs:** `ssh hcw-lab "sudo docker logs --tail 100 hcw-addon-migration"` (JSON lines, redacted, no inventory content;
   a startup line names the version; a warning names any missing verification configuration).
 - **Container state:** `ssh hcw-lab "sudo docker inspect --format '{{.State.Health.Status}} {{.Config.Image}}' hcw-addon-migration"` → `healthy` and the pinned `image@sha256:…`.

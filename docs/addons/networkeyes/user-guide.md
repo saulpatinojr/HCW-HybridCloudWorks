@@ -114,7 +114,7 @@ not in the export.
 
 ## 6. Take the results with you, then delete them
 
-**Download bundle** saves `assessment-<id>.zip` (`README.md`, `report.md`, `findings.json`, `topology.json`,
+**Download bundle** saves `assessment-<first 8 characters of the id>.zip` (`README.md`, `report.md`, `findings.json`, `topology.json`,
 `summary.json`, `rules.json`, `NOT-FOR-PRODUCTION.md`). If a download cannot start inside the embedded pane, **Copy
 report** puts the Markdown report on the clipboard and the report is shown in a selectable block. **Delete my data now**
 removes the assessment immediately; otherwise it expires after two hours. This is not for production (see

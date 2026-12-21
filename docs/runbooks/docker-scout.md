@@ -1,4 +1,4 @@
-# Docker Scout — checking the add-on images
+# Docker Scout: checking the add-on images
 
 > **Status: in use from 2026-10-25.** Written when the owner moved the add-on
 > images to the `img-…` Docker Hub repositories and asked how to use what the
@@ -195,28 +195,28 @@ whether a one-off `registry://` command from a desktop does the same
 ([Docker Scout data handling](https://docs.docker.com/scout/deep-dive/data-handling/)).
 The add-on images are public (all four, Cloud Crawler's included, read from Docker Hub's public tag API on 2026-10-26), so what could be stored is already public.
 
-A published image, by tag:
+A published image, by tag (v0.3.8 is the MigrateOrchestrator add-on release the lab host pins on 2026-12-21, in `lab-host/ansible/group_vars/all.yml`):
 
 ```powershell
-docker scout quickview registry://docker.io/hybridcloudworks/img-mo-lab-addon:v0.3.1
+docker scout quickview registry://docker.io/hybridcloudworks/img-mo-lab-addon:v0.3.8
 ```
 
 Only the vulnerabilities that have a fix, critical and high:
 
 ```powershell
-docker scout cves --only-fixed --only-severity critical,high registry://docker.io/hybridcloudworks/img-mo-lab-addon:v0.3.1
+docker scout cves --only-fixed --only-severity critical,high registry://docker.io/hybridcloudworks/img-mo-lab-addon:v0.3.8
 ```
 
 What would fix the base image:
 
 ```powershell
-docker scout recommendations registry://docker.io/hybridcloudworks/img-mo-lab-addon:v0.3.1
+docker scout recommendations registry://docker.io/hybridcloudworks/img-mo-lab-addon:v0.3.8
 ```
 
 What changed between two versions (Docker marks `compare` experimental):
 
 ```powershell
-docker scout compare --to registry://docker.io/hybridcloudworks/img-mo-lab-addon:v0.3.0 registry://docker.io/hybridcloudworks/img-mo-lab-addon:v0.3.1 --only-severity critical,high --ignore-unchanged
+docker scout compare --to registry://docker.io/hybridcloudworks/img-mo-lab-addon:v0.3.7 registry://docker.io/hybridcloudworks/img-mo-lab-addon:v0.3.8 --only-severity critical,high --ignore-unchanged
 ```
 
 An image you just built on this desktop, before you push it (run it from the
