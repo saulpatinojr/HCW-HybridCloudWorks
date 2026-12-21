@@ -194,6 +194,16 @@ export const DIRECTORY = Object.freeze([
     docsUrl: 'https://learn.microsoft.com/azure/foundry/foundry-models/how-to/configure-entra-id',
   },
   {
+    id: 'agentic',
+    category: 'ai',
+    summary:
+      'A model on the owner’s own computer, taking queued jobs through a worker program there.',
+    powers:
+      'Social caption drafts, queued while the owner’s computer is off and written when it is on, never moved to a cloud model on their own.',
+    docsUrl:
+      'https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/docs/decisions/0052-agentic-ai-local-worker.md',
+  },
+  {
     id: 'elevenlabs',
     category: 'ai',
     summary: 'Text-to-speech voices.',

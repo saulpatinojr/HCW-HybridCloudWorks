@@ -214,13 +214,20 @@ const newsletters = windowSource({
  * while Publer was not configured (triggers/social-caption-trigger.js); a
  * failed one never went out. Both are composed again for their article. A
  * sync failure is a scheduled post Publer refused an edit for, which the
- * Queue tab shows as "Sync failed".
+ * Queue tab shows as "Sync failed". A draft the Agentic AI worker wrote
+ * (`source: 'agentic'`, ADR 0052) is a caption ready to schedule, so it is
+ * named that way; it is the same row, never a second item.
  */
 function socialPlace(row) {
+  if (row.status === 'draft' && row.source === 'agentic') {
+    return { stage: 'ready to schedule', href: socialComposeHref(row.contentId), detail: AGENTIC_DRAFT_DETAIL };
+  }
   if (row.status === 'draft') return { stage: 'compose', href: socialComposeHref(row.contentId) };
   if (row.status === 'failed') return { stage: 'retry', href: socialComposeHref(row.contentId) };
   return { stage: 'sync failed', href: SOCIAL_QUEUE_HREF };
 }
+
+const AGENTIC_DRAFT_DETAIL = 'Caption draft from Agentic AI (local), ready to schedule';
 
 const social = windowSource({
   id: 'social',
@@ -230,7 +237,7 @@ const social = windowSource({
   read: ({ store }, limit) =>
     store.queryDocs(
       'social_posts',
-      `SELECT TOP ${limit} c.id, c.caption, c.status, c.syncStatus, c.syncError, c.contentId, c.createdAt, c._ts FROM c WHERE c.status = 'draft' OR c.status = 'failed' OR (c.syncStatus = 'failed' AND c.status != 'published') ORDER BY c._ts DESC`,
+      `SELECT TOP ${limit} c.id, c.caption, c.status, c.source, c.syncStatus, c.syncError, c.contentId, c.createdAt, c._ts FROM c WHERE c.status = 'draft' OR c.status = 'failed' OR (c.syncStatus = 'failed' AND c.status != 'published') ORDER BY c._ts DESC`,
       []
     ),
   toItem: (row) => {
@@ -246,7 +253,7 @@ const social = windowSource({
       priority: row.status === 'draft' ? 'normal' : 'high',
       href: place.href,
       source: { collection: 'social_posts', id: row.id, contentId: row.contentId || null },
-      detail: row.syncError || '',
+      detail: row.syncError || place.detail || '',
     });
   },
 });

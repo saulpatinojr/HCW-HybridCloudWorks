@@ -1,12 +1,29 @@
 # ADR 0052: Agentic AI, a model on the owner's computer reached by a pull worker
 
-**Status:** Accepted (owner asked for it on [#2264](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2264)
-on 2026-12-21; an outside review was applied the same day). Built in three pull requests: the server half
-([#2269](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2269)), the website's Agentic AI card (T3), and
-the worker program (T4), which is the [`agentic-worker/`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/agentic-worker)
-folder with its [runbook](../runbooks/agentic-ai-worker.md).
+**Status:** Accepted (owner asked for the build on 2026-12-21)
+
+**Issue:** [#2264](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2264)
+
 **Decision date:** 2026-12-21
+
 **Owners:** Workload owner and architecture owner
+
+**Built so far.** The server half (#2269) and the `agentic_jobs` container are in place. The worker program is the [`agentic-worker/`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/agentic-worker) folder, with its [runbook](../runbooks/agentic-ai-worker.md). The website half adds
+the card's box on the Agentic AI card in
+[Integrations, Services, Gen AI](https://hybridcloudworks.com/admin/integrations?tab=services&group=gen-ai) rather
+than on the AI Engine page, so it sits with the other AI services: status, the engine picker, the worker token and
+the queue. Social Hub Compose queues a caption under Agentic AI, shows the job's state and the worker's drafts,
+and offers Run on cloud once. A worker draft lists on Compose whichever engine is chosen, with Use this caption
+and Dismiss, and once a post is scheduled from it the draft is removed, so it stops showing as ready. Three places differ from this record, on purpose:
+
+- **The Decision Center** names an Agentic AI caption draft "Ready to schedule" inside the existing `social`
+  source, which already listed every social draft; a second source would have listed the same draft twice. It
+  links to Compose for the draft's page, where the draft is shown even while captions are on Cloud AI, so no new
+  link parameter was needed.
+- **The Overview tab** shows the card as listed, like the other cards whose box has no Test button; the grey,
+  green or amber light is on the card's box and on the Health page.
+- **The Health page** probe records its result only after the server deploy that carries this change; before it,
+  the light still shows and nothing is saved.
 
 The exact shapes of a job, a claim and a result, and every route and answer, are in the companion
 [job contract](../architecture/agentic-ai-job-contract.md). This record says what was chosen and why; the

@@ -37,6 +37,8 @@ export const HEALTH_PROBES = Object.freeze({
   "broken-relationships": probe("live", "viewer"),
   // Creative
   "ai-providers": probe("live", "editor"),
+  // ADR 0052: the Agentic AI card's light, read from cms/agentic/status (editor).
+  "agentic-ai": probe("live", "editor"),
   replicate: probe("live", "editor"),
   firecrawl: probe("live", "editor"),
   "mcp-servers": probe("live", "editor"),

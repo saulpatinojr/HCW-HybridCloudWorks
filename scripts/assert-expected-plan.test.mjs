@@ -2134,8 +2134,6 @@ describe('DECLARED', () => {
       `${FUNCTION_APP} app_settings.FEATURE_FLAG_SYNC_SEARCH_CONSOLE: false -> true`,
       // #1977's arming plan; its catalogue entries applied and were folded in on 2026-12-15.
       `${FUNCTION_APP} app_settings.FEATURE_FLAG_CLEANUP_UNUSED_MIRROR_IMAGES: false -> true`,
-      // ADR 0052's agentic_jobs container; pruned once the owner's apply has created it.
-      'azurerm_cosmosdb_sql_container.hcw["agentic_jobs"] create',
     ]);
     // The two pruned role assignments are still in infra/, counted on their workspace variable, so the prune
     // hides no destroy. The default in the tree stays false (a fresh workspace plans nothing until the owner

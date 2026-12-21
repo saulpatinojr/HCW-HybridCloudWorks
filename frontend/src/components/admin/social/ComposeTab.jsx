@@ -13,9 +13,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
-import { AlertCircle, CheckCircle, Link2, Loader2, Sparkles } from 'lucide-react';
-import { postJSON } from '@/lib/api';
+import { AlertCircle, CheckCircle, Link2, Loader2 } from 'lucide-react';
 import {
+  deleteSocialPostDoc,
   describePublerEnvelope,
   isPublerReady,
   publerPollJob,
@@ -28,6 +28,8 @@ import {
   getScheduleValidationError,
   getSelectedContentUrl,
 } from './socialView';
+import CaptionAiControls from './CaptionAiControls';
+import { useCaptionEngine } from './useCaptionEngine';
 import { AccountToggle, PublerAccountsNotice, ScheduleButtonContent } from './shared';
 import usePublerAccounts from './usePublerAccounts';
 import useRecentContent from './useRecentContent';
@@ -36,38 +38,6 @@ import useRecentContent from './useRecentContent';
 function composePostText(caption, selectedContent) {
   const url = getSelectedContentUrl(selectedContent);
   return { url, text: url ? `${caption.trim()}\n\n${url}` : caption.trim() };
-}
-
-/**
- * Ask the model for a caption, and paint it.
- *
- * Module-level over one state bag, with a single exit — the shape
- * `useCertifications` documents and the reason ComposeTab stays inside Qlty's
- * function-complexity budget. Qlty counts a closure's branches into the
- * function that holds it, so a handler defined inside the component is the
- * component's complexity; defined here it is its own.
- */
-async function runCaption(state, selectedContent, selectedAccountIds) {
-  if (!selectedContent) return;
-  state.setGeneratingCaption(true);
-  try {
-    const result = await postJSON('generateSocialCaption', {
-      contentId: selectedContent.id,
-      platforms: selectedAccountIds,
-      title: selectedContent.Title || selectedContent.title || '',
-      summary: selectedContent.Summary || selectedContent.summary || '',
-      sourceUrl: selectedContent.sourceUrl || '',
-    });
-    state.setCaption(result.caption || '');
-  } catch (err) {
-    state.toast({
-      title: 'Caption generation failed',
-      description: err.message,
-      variant: 'destructive',
-    });
-  } finally {
-    state.setGeneratingCaption(false);
-  }
 }
 
 /**
@@ -114,6 +84,26 @@ async function recordPost(form, scheduleRes, scheduledTime, url) {
   });
 }
 
+/**
+ * Once a post written from a worker draft is scheduled, remove the draft, so
+ * the Dashboard and Compose stop offering it as ready to schedule (the post
+ * keeps the caption). Best effort: the post is already sent, so a failed
+ * removal only says the draft is still listed and can be dismissed by hand.
+ */
+async function retireUsedDraft(state, draftId) {
+  if (!draftId) return;
+  try {
+    await deleteSocialPostDoc(draftId);
+  } catch {
+    state.toast({
+      title: 'The Agentic AI draft is still listed',
+      description: 'The post went out, but its draft could not be removed. Press Dismiss on it.',
+    });
+  } finally {
+    state.draftsChanged();
+  }
+}
+
 /** Validate, send, record and report. One exit. */
 async function runSchedule(state, form) {
   const validationError = getScheduleValidationError({
@@ -139,6 +129,7 @@ async function runSchedule(state, form) {
       await publerPollJob(scheduleRes.data.job_id);
     }
     await recordPost(form, scheduleRes, scheduledTime, url);
+    await retireUsedDraft(state, form.usedDraftId);
     state.setJobStatus('done');
     state.toast({
       title: scheduledTime ? 'Scheduled via Publer!' : 'Published via Publer!',
@@ -285,7 +276,16 @@ export default function ComposeTab({ ready = true, contentId = '' }) {
   const [caption, setCaption] = useState('');
   const [scheduledAt, setScheduledAt] = useState('');
   const [selectedAccountIds, setSelectedAccountIds] = useState([]);
-  const [generatingCaption, setGeneratingCaption] = useState(false);
+  // Which AI wrote the caption in the box, from the server's label; null once
+  // the box is cleared or another page is picked.
+  const [captionEngine, setCaptionEngine] = useState(null);
+  // The worker draft the caption came from, removed once its post is scheduled.
+  const [usedDraftId, setUsedDraftId] = useState(null);
+  // Bumped to read the drafts again after one was removed.
+  const [draftsVersion, setDraftsVersion] = useState(0);
+  // Read once here, above the per-page caption controls, so picking another
+  // page does not read it again.
+  const { engine, learnAgentic } = useCaptionEngine();
   const [submitting, setSubmitting] = useState(false);
   const [jobStatus, setJobStatus] = useState(null); // null | 'polling' | 'done' | 'error'
 
@@ -294,12 +294,14 @@ export default function ComposeTab({ ready = true, contentId = '' }) {
   const state = useMemo(
     () => ({
       setCaption,
-      setGeneratingCaption,
       setSubmitting,
       setJobStatus,
       toast,
+      draftsChanged: () => setDraftsVersion((v) => v + 1),
       reset: () => {
         setCaption('');
+        setCaptionEngine(null);
+        setUsedDraftId(null);
         setScheduledAt('');
         setSelectedAccountIds([]);
       },
@@ -327,10 +329,16 @@ export default function ComposeTab({ ready = true, contentId = '' }) {
   const handleSelectContent = (item) => {
     setSelectedContent(item);
     setCaption('');
+    setCaptionEngine(null);
+    setUsedDraftId(null);
     setJobStatus(null);
   };
 
-  const handleGenerateCaption = () => runCaption(state, selectedContent, selectedAccountIds);
+  const handleAiCaption = (text, engineLabel, draftId = null) => {
+    setCaption(text);
+    setCaptionEngine(text ? engineLabel : null);
+    setUsedDraftId(text ? draftId : null);
+  };
 
   const handleSchedule = () =>
     runSchedule(state, {
@@ -340,6 +348,7 @@ export default function ComposeTab({ ready = true, contentId = '' }) {
       selectedAccountIds,
       accounts,
       selectedContent,
+      usedDraftId,
     });
 
   return (
@@ -379,34 +388,37 @@ export default function ComposeTab({ ready = true, contentId = '' }) {
 
         {/* Step 3 — Caption */}
         <div>
-          <div className="flex items-center justify-between mb-2">
+          <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
             <Label htmlFor="compose-caption" className="text-sm font-semibold">
               3. Write your caption
             </Label>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={handleGenerateCaption}
-              disabled={!selectedContent || generatingCaption}
-              className="text-xs h-7 gap-1.5"
-            >
-              {generatingCaption ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
-              ) : (
-                <Sparkles className="h-3 w-3" />
-              )}
-              AI Caption
-            </Button>
+            <CaptionAiControls
+              key={selectedContent?.id || 'none'}
+              content={selectedContent}
+              accountIds={selectedAccountIds}
+              accounts={accounts}
+              onCaption={handleAiCaption}
+              engine={engine}
+              learnAgentic={learnAgentic}
+              workVersion={draftsVersion}
+              onDraftGone={(id) => setUsedDraftId((held) => (held === id ? null : held))}
+            />
           </div>
           <Textarea
             id="compose-caption"
             value={caption}
-            onChange={(e) => setCaption(e.target.value)}
+            onChange={(e) => {
+              // Once edited by hand the caption is no longer only the AI's.
+              setCaption(e.target.value);
+              setCaptionEngine(null);
+              // A box emptied by hand no longer holds the draft's caption.
+              if (!e.target.value.trim()) setUsedDraftId(null);
+            }}
             placeholder="Write your post caption here…"
             className="min-h-32 resize-none"
           />
           <p className="mb-0 text-xs text-muted-foreground mt-1 text-right">
+            {captionEngine && caption ? `Written by ${captionEngine} · ` : ''}
             {caption.length} chars
           </p>
         </div>

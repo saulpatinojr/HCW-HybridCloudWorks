@@ -60,6 +60,8 @@ describe('the service registry', () => {
       'NVIDIA API',
       // 2026-11-22: the keyless provider the router has called since #849.
       'Microsoft Foundry (Azure OpenAI)',
+      // ADR 0052: the model on the owner's computer, reached by a worker there.
+      'Agentic AI',
       'ElevenLabs',
       'Azure AI Speech',
       'Firecrawl',
@@ -273,6 +275,7 @@ describe('the service registry', () => {
       'museReader',
       'terraformRunIdentity',
       'tailscaleAuthKey',
+      'agenticAi',
       ...AGENT_KEY_TABS.map((agent) => agentKeyPanel(agent.id)),
     ];
     for (const service of SERVICES.filter((s) => s.keyGroups)) {
@@ -809,5 +812,30 @@ describe('the service registry', () => {
     const skipped = SERVICES.filter((service) => service.skipInTestAll);
     expect(skipped.map((service) => service.id)).toEqual(['youtube']);
     expect(skipped[0].skipInTestAll).toMatch(/quota/i);
+  });
+
+  describe('the Agentic AI card (ADR 0052)', () => {
+    const card = () => SERVICES.find((service) => service.id === 'agentic');
+
+    it('sits in the Gen AI group with its box for the worker, the engine and the queue', () => {
+      expect(card()).toMatchObject({
+        group: 'gen-ai',
+        name: 'Agentic AI',
+        test: null,
+        secrets: [],
+      });
+      expect(card().keyGroups).toEqual([
+        { title: 'Worker computer, engine and queue', panel: 'agenticAi' },
+      ]);
+      expect(card().usedIn).toContain('Social Hub (Compose)');
+    });
+
+    it('says why there is no Test button, what it costs and that only a fingerprint of the token is kept', () => {
+      expect(card().untestedReason).toMatch(/cannot reach the worker computer/);
+      expect(card().cost).toMatch(/^Nothing per call/);
+      expect(card().costOnLedger).toBeUndefined();
+      expect(card().securityNote).toMatch(/hash/);
+      expect(card().securityNote).toMatch(/180 days/);
+    });
   });
 });
