@@ -10,6 +10,11 @@
 
 If an administrator's account or credential is compromised, act immediately before rotating downstream keys.
 
+The commands below carry two values to fill in, because they depend on the incident: `<ADMIN_USER_OID>` is the
+compromised administrator's object id (Microsoft Entra admin center, **Users**, the user's **Object ID**), and
+`<SUPER_ADMIN_TOKEN>` is a bearer token from a different, uncompromised super admin's signed-in session. Never paste
+either into a ticket or chat.
+
 ### A. Revoke Entra ID user refresh tokens
 Revoking refresh tokens invalidates existing Azure AD / Entra ID sessions across all browsers and devices:
 

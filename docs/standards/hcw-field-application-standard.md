@@ -37,7 +37,7 @@ guard on the day this page was written), so re-read a row before relying on it.
       tests run on Python 3.15 only since 2026-11-14, so the check is
       `Unit Tests (Python 3.15)`, and `Image Scan (Trivy)` was added. The list in
       `390-repository-admin.yml` now names 11 checks.
-    - **CC releases (REL-1).** CC has tagged releases (`v0.1.1` and `v0.2.0`,
+    - **CC releases (REL-1).** CC has tagged releases (`v0.1.0`, `v0.1.1` and `v0.2.0`,
       whose engine wheel the AddOn installs).
     - **REL-3.** NE's stored `DOCKERHUB_PERSONAL_TOKEN` is kept by the owner's
       decision of 2026-12-20 and is in the credential register.

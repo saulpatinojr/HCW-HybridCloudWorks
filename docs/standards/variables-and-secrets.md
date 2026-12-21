@@ -426,8 +426,8 @@ The rule that remains is simpler than the one it replaces: **every secret is an
 app setting holding a `@Microsoft.KeyVault(SecretUri=…)` reference, resolved by
 the host before the process starts.** No exceptions, which is what makes
 `app-settings-secrets.test.js`'s allowlist empty. A value too large or too
-multi-line for an app setting is a reason to reconsider the value: as it was
-here, twice: before it is a reason to reintroduce a run-time vault client.
+multi-line for an app setting is a reason to reconsider the value (as it was
+here, twice) before it is a reason to reintroduce a run-time vault client.
 
 ---
 
@@ -472,7 +472,7 @@ with `CODER-BROKER-TOKEN` (#1403), thirty-three with `COMMUNITY-DAYS-API-KEY`
 (#1823), thirty-four with `CLOUDFLARE-ADMIN-TOKEN` (#1905); setting lines only, since comments in the
 module mention the form too, and `secret-catalog.test.js` holds the catalogue to
 the same set).
-CHECKLIST §1: §8 inventories a handful of them. That gap is recorded below
+CHECKLIST §1 to §8 inventories a handful of them. That gap is recorded below
 rather than papered over.
 
 **Deleting a secret nothing reads (#1029).** Four names above are read by
@@ -691,7 +691,7 @@ unusable as a seeding checklist:
 - **The Key Vault contents are under-inventoried.** The Function App's
   settings declared 21 `@Microsoft.KeyVault` references on 2026-08-29, then in
   `main.tf` and in `infra/functionapp.tf` since the split (#269); CHECKLIST
-  §1: §8 lists only a few of them.
+  §1 to §8 lists only a few of them.
   Every one of those resolves to empty until seeded, and an unseeded reference
   fails at *first invocation in production*, not at deploy: the failure mode
   the vault seeding runbook exists to prevent. `/api/health` now reports
@@ -835,7 +835,7 @@ Every name sorts into exactly one:
 
 ## Adding a new value: the short version
 
-1. Run Q1: Q7. Write the answer into CHECKLIST with the store and the reason.
+1. Run Q1 to Q7. Write the answer into CHECKLIST with the store and the reason.
 2. Name it for the store it landed in: 2 words, no provider prefix.
 3. If it is a Key Vault secret, apply the underscore→hyphen transform and add
    the `@Microsoft.KeyVault` reference to `app_settings` in

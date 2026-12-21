@@ -85,9 +85,9 @@ live account, and are not affected by either reading.
 
 **What this does to the total.** The estate's whole fixed cost was the USD 9
 Static Web Apps line; removing it leaves telemetry as the only line that is not
-a rounding error. The shape stated at the end of the next section: "one fixed
+a rounding error. The shape stated at the end of the next section ("one fixed
 USD 9 line, one telemetry line of roughly USD 20, and everything else a
-rounding error": is now **one telemetry line of roughly USD 20, and everything
+rounding error") is now **one telemetry line of roughly USD 20, and everything
 else a rounding error**. The measurement plan's first item settles the rest.
 *(It did, and the shape was wrong: September's measured month, next section,
 puts the cost in the application subscription and almost none of it in

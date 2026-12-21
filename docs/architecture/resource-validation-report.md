@@ -92,8 +92,8 @@ reach the origin; without it, synthetic validation ends at the edge.
 > let us test. The synthetic validation still ends at the edge, deliberately.
 > The checks run from an operator machine instead:
 > [Edge and DNS verification](../runbooks/edge-dns-verification.md) and
-> `node scripts/smoke-deployed.mjs`. The two run links elsewhere on this page
-> in the evidence table above and in the addendum: stay as written: they are
+> `node scripts/smoke-deployed.mjs`. The two run links elsewhere on this page,
+> in the evidence table above and in the addendum, stay as written: they are
 > evidence of what happened, not instructions.
 
 ## 2. Plan-vs-code parity
@@ -182,7 +182,7 @@ control layer) regardless of that decision.
 
 ## Addendum: apply verification, 2026-08-18
 
-The operator applied the full T-503: T-506 hardening set in HCP Terraform and
+The operator applied the full T-503 to T-506 hardening set in HCP Terraform and
 ran a cold-start check. Verification state per control:
 
 | Control | Evidence | Verdict |

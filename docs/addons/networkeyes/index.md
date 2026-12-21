@@ -41,7 +41,7 @@ host's identity endpoint either. It is a demonstration, not for production, and 
 
 | | Lab edition (this add-on) | Full App |
 | --- | --- | --- |
-| Where it runs | The website's lab host, shown in a frame at `/tools/network-assessment` | Wherever its operator deploys the signed container images (`img-ne-appliance-app` on Docker Hub): three services behind a managed edge, backed by PostgreSQL |
+| Where it runs | The website's lab host, shown in a frame at `/tools/network-assessment` | Wherever its operator deploys the signed container images (`img-ne-appliance-app` on Docker Hub): web and API containers plus a one-shot migration job, run by whoever deploys them, backed by PostgreSQL |
 | Clouds | Azure only, from an export | Azure and AWS, by live discovery |
 | How it sees the cloud | Never. A visitor uploads the `microsoft.network/*` rows of a Resource Graph export | Network discovery in the client's own cloud account |
 | Rules | The pinned engine's 45 Azure rules: 34 answered from an export, 11 that need a live read, reported as unknown instead of dropped | The same Azure engine, plus the AWS analysis |

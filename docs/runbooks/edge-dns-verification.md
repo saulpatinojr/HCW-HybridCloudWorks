@@ -296,8 +296,8 @@ all.
 decided the caller is a datacenter client. Re-run from the workstation before
 treating it as an outage.
 
-**A 403 on every anonymous request**: the whole public API refusing, not one
-route: is the origin lock, and it means the shared secret is out of step. It
+**A 403 on every anonymous request** (the whole public API refusing, not one
+route) is the origin lock, and it means the shared secret is out of step. It
 has to match in three places at once:
 
 1. the `cloudflare_origin_secret` workspace variable in HCP Terraform,

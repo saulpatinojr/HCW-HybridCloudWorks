@@ -498,8 +498,8 @@ Do these **in order**. Step 1 is first because it is the only one where a
 problem means production is already degraded rather than merely unchanged.
 
 1. **Assert the Function App is not degraded.** Any apply that writes to
-   `azurerm_function_app_flex_consumption.hcw`, including one that only
-   changes a site setting: has `azurerm` re-inject a keyless
+   `azurerm_function_app_flex_consumption.hcw` (including one that only
+   changes a site setting) has `azurerm` re-inject a keyless
    `AzureWebJobsStorage`, which the azapi pair strips two graph hops later.
 
    **What Terraform guarantees, and what it cannot** (PLAT-2, #962). A

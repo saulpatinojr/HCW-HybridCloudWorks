@@ -93,7 +93,7 @@ on Azure Container Apps beside an Azure MCP Server under a managed identity or
 on-behalf-of authentication. The engine is seeded and versioned in the App and
 adopted unchanged by the AddOn when the App releases: the AddOn installs the
 App's release wheel, pinned on the `# CORE_REF` line of its `pyproject.toml`
-(`cloud-crawler-core` 0.2.0 on 2026-12-21, adopted on 2026-12-18). The App's
+(`cloud-crawler-core` 0.2.0, released and adopted on 2026-12-18). The App's
 documentation is the [Cloud Crawler App section](../../apps/cloud-crawler/index.md).
 
 ## What the AddOn is

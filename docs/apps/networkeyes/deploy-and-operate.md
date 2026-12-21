@@ -28,7 +28,8 @@ Never deploy a floating `*-latest` tag: it moves with each build on `main`. Tag 
 
 Every published digest is signed with cosign (keyless, under the build workflow's own GitHub identity) and carries a
 SLSA provenance attestation. A digest that does not verify must not be deployed. bash, with `cosign` and `jq`
-installed; set `IMAGE` to the digest you picked in step 1:
+installed. These lines are for the person deploying the images: set `IMAGE` to the full digest you picked in step 1
+(the 64 hexadecimal characters after `sha256:`):
 
 ```bash
 IMAGE=docker.io/hybridcloudworks/img-ne-appliance-app@sha256:<64 hex>

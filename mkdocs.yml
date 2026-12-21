@@ -246,7 +246,7 @@ nav:
           - Docker Hub publishing (OIDC connection): runbooks/docker-hub-publishing.md
           - Copilot code review MCP servers: runbooks/copilot-code-review-mcp.md
           - Publer REST proxy and MCP server: runbooks/publer.md
-          - MCP servers — OAuth Connect: runbooks/mcp-oauth-connect.md
+          - "MCP servers: OAuth Connect": runbooks/mcp-oauth-connect.md
           - Credential compromise: runbooks/credential-compromise.md
           - Lab host compromise: runbooks/host-compromise.md
           - DNS token stolen: runbooks/dns-token-stolen.md

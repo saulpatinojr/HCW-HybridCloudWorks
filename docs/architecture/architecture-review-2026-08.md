@@ -2,7 +2,7 @@
 
 > **CLOSED 2026-08-31. This page is a dated record, not a live list.** All 62
 > findings are resolved or handed to the owner. The three that still need an
-> owner: `T-719`, `T-721` and `T-749`: were stated in full in
+> owner (`T-719`, `T-721` and `T-749`) were stated in full in
 > [TODO.md](../repo/todo.md) rather than by reference to this page, and closed
 > there by 2026-09-05; their outcomes are in [CHANGELOG.md](../repo/changelog.md).
 > Open work is GitHub issues. Do not add findings here; a new
@@ -244,8 +244,8 @@ classes into one visible one.
 Neither line is over budget, but together they are roughly 80% of predictable
 Azure spend on a platform that documents cost discipline to the cent.
 Telemetry runs about USD 17-21 a month against an application-subscription
-workload of roughly USD 4, and its documented levers: host log level, the
-Basic table plan for AppTraces: are unexercised. Separately, the Static Web
+workload of roughly USD 4, and its documented levers (host log level, the
+Basic table plan for AppTraces) are unexercised. Separately, the Static Web
 App Standard tier (about USD 9/month) is justified in-file by custom domain
 plus SSL, SPA routing and 100 GB bandwidth, all of which the Free tier also
 provides; the genuinely Standard-only features are the SLA and PR staging
@@ -471,8 +471,8 @@ disagree and neither is marked as the loser.
 
 `infra/main.tf` · `docs/decisions/0020-native-terraform-root-module.md`
 
-ADR 0020's revisit triggers: a second repository or environment, ALZ
-module-level policy, a major azurerm migration: have not fired, so the flat
+ADR 0020's revisit triggers (a second repository or environment, ALZ
+module-level policy, a major azurerm migration) have not fired, so the flat
 native root remains the right shape and is *not* a finding. The residue is:
 the repository already splits `hub.tf`, `oidc.tf` and `observability.tf` by
 concern, and `main.tf` holds everything else: resource groups, Cosmos, two
@@ -587,7 +587,7 @@ correct pattern already exists at `ai/router.js:301-310`,
 `timers/link-check.js:33-40`.
 
 **Recommendation.** Route every outbound call through one `fetchWithTimeout`
-helper: `scrape.js`'s is already general enough: with an explicit
+helper (`scrape.js`'s is already general enough) with an explicit
 per-integration budget, and give the Replicate poll a wall-clock deadline
 rather than only an iteration count.
 
@@ -889,8 +889,8 @@ no public page chunk reaches `vendor-msal`.
 `App.jsx` and all indexable. They fall back to `app-shell.html`, which has a
 generic title and no canonical. Separately, `seedFor` matches only
 `/blog/([^/]+)$`, so `architecture-designs/:slug`, `frameworks/:slug`,
-`coder-corner/:slug`, `news/:slug` and `code/:slug`: the templates with the
-richest metadata: are never pre-rendered. Related: `staticwebapp.config.json`
+`coder-corner/:slug`, `news/:slug` and `code/:slug` (the templates with the
+richest metadata) are never pre-rendered. Related: `staticwebapp.config.json`
 sets no `X-Robots-Tag` for `/admin/*` or `/preview/*`, and a `robots.txt`
 `Disallow` prevents crawling but not URL-only indexing; the Helmet `noindex`
 is client-side only and `app-shell.html` carries none.
@@ -1288,8 +1288,8 @@ the CI assertion to match.
 `hooks/claude_event.py:86-94`
 
 Both harness scenarios drive their nodes through the unavailable-agent branch,
-so no handoff file is ever written and `handoff_valid` and `scalar`: the
-regex parsing that decides whether an agent's claimed work is real: are never
+so no handoff file is ever written and `handoff_valid` and `scalar` (the
+regex parsing that decides whether an agent's claimed work is real) are never
 called. A regression in the frontmatter regex, the workflow/agent id
 cross-check, or the evidence-and-artifact requirement passes CI green, and the
 Stop guard would then release on a workflow carrying fabricated handoffs.
@@ -1379,7 +1379,7 @@ deliberately does not retry or trap the ingestion POST. That one-sided design
 is correct, but `wrangler.toml` declares no `[observability]` block, so
 Workers Logs is off and the rejection goes nowhere. When
 `alert-api-reachability` fires, the three causes it deliberately conflates
-API unreachable, Worker or cron dead, ingestion path dead: have no tiebreaker
+(API unreachable, Worker or cron dead, ingestion path dead) have no tiebreaker
 anywhere. A mistyped `wrangler secret put` produces a permanent Sev 1 with
 `parseConnectionString` throwing silently every five minutes. This matters
 most at T-519 deploy time, when a bad secret is the likeliest first failure.
@@ -1409,7 +1409,7 @@ no findings attached.
 `vps-agent/lib/capabilities.js:19,30,45` · `vps-agent/lib/api.js:16-21`
 
 `alpine:3.20`, `hashicorp/terraform:1.9` and `alpine/ansible:2.17.0` are tags,
-not digests, and the runner pulls implicitly at `docker run` time: with
+not digests, and the runner pulls implicitly at `docker run` time, with
 `--network none` applied to the container, not to the pull. A repushed tag
 changes what executes on the VPS with no repository change and no review.
 Compounding it, the agent must have Docker socket access, which is

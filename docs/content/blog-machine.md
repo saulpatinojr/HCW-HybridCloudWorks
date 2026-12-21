@@ -196,8 +196,8 @@ both call sites flip to a `draft-from-url` job polled via the existing
 
 Also in this phase: extract the voice/format prompt block currently composed
 twice (`forge.js` and `drafting.js`) into one builder in `voice.js`, and add
-an unattended **`forge-from-url`** job: scrape → source content doc
-(`sourceUrl` internal-only) → `runForgePipeline`: with a paste box on the
+an unattended **`forge-from-url`** job (scrape → source content doc
+(`sourceUrl` internal-only) → `runForgePipeline`) with a paste box on the
 queue header calling `runJob('forge-from-url', { url })`.
 
 ### Phase 2: Queue → forge: "Forge Selected" (T-603)

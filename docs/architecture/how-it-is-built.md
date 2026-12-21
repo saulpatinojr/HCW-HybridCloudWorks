@@ -130,7 +130,7 @@ Each Node.js package installs and tests the same way, from its own directory:
 | `scripts/` | 26 | `npm ci` | `npm test` | `npm run lint` | none |
 | `vps-agent/` | 26 | `npm ci` | `npm test` | none | `npm start` |
 | `edge/availability-probe/` | 26 | `npm ci` | `npm test` | none | none |
-| `lab-host/coder/` | 26 |: (no dependencies, so no lockfile) | `npm test` | `bash compose-config-check.sh`, and `terraform fmt`, `init` and `validate` on the workspace template | none |
+| `lab-host/coder/` | 26 | none (no dependencies, so no lockfile) | `npm test` | `bash compose-config-check.sh`, and `terraform fmt`, `init` and `validate` on the workspace template | none |
 
 A few packages need more than that:
 

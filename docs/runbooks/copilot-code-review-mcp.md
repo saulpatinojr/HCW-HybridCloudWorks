@@ -611,7 +611,7 @@ draft and fills the row in before it leaves draft.
   fourteen required contexts are unchanged by anything on this page.
 - [Variables and secrets](../standards/variables-and-secrets.md): why the
   client id is a variable and the token is the one justified secret;
-  [Required inputs §4.2–4.4](../standards/required-inputs.md): the live
+  [Required inputs §4.2 to 4.4](../standards/required-inputs.md): the live
   inventory of both.
 - `.github/skills/code-review/SKILL.md`: the review skill Copilot loads,
   which names which server to consult per component.
