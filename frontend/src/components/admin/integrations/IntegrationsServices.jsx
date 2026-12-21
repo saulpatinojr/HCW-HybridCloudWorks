@@ -32,6 +32,7 @@ import {
 } from './ListedCredential';
 import SessionizeSetting, { useSpeakerId } from './SessionizeSetting';
 import StreamYardOnAirPanel from './StreamYardOnAirPanel';
+import AgenticAiPanel from './agentic/AgenticAiPanel';
 import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import useSecretStatus from './useSecretStatus';
 import { TabError, TabLoading } from './TabNotice';
@@ -78,6 +79,8 @@ const KEY_GROUP_PANELS = {
   museReader: MuseReaderNote,
   terraformRunIdentity: TerraformRunIdentityNote,
   tailscaleAuthKey: TailscaleAuthKeyNote,
+  // ADR 0052: the worker computer's status, the engine picker, the token and the queue.
+  agenticAi: AgenticAiPanel,
   // One box per agent key the site issues, on the Agent keys card.
   ...Object.fromEntries(
     AGENT_KEY_TABS.map((agent) => [

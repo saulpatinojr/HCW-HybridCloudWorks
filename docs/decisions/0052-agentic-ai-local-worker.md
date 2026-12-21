@@ -3,6 +3,21 @@
 **Status:** Proposed (owner asked for it on [#2264](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2264)
 on 2026-12-21; design only. An outside review was applied on 2026-12-21; building starts once the owner approves)
 **Decision date:** 2026-12-21
+
+**Built so far.** The server half (#2269) and the `agentic_jobs` container are in place. The website half adds
+the card's box on the Agentic AI card in
+[Integrations, Services, Gen AI](https://hybridcloudworks.com/admin/integrations?tab=services&group=gen-ai) rather
+than on the AI Engine page, so it sits with the other AI services: status, the engine picker, the worker token and
+the queue. Social Hub Compose queues a caption under Agentic AI, shows the job's state and the worker's drafts,
+and offers Run on cloud once. Three places differ from this record, on purpose:
+
+- **The Decision Center** names an Agentic AI caption draft "Ready to schedule" inside the existing `social`
+  source, which already listed every social draft; a second source would have listed the same draft twice. It
+  links to Compose for the draft's page, where the draft is shown, so no new link parameter was needed.
+- **The Overview tab** shows the card as listed, like the other cards whose box has no Test button; the grey,
+  green or amber light is on the card's box and on the Health page.
+- **The Health page** probe records its result only after the server deploy that carries this change; before it,
+  the light still shows and nothing is saved.
 **Owners:** Workload owner and architecture owner
 
 The exact shapes of a job, a claim and a result, and every route and answer, are in the companion

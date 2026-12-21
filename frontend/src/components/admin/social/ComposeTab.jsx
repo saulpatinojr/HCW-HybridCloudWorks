@@ -13,8 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
-import { AlertCircle, CheckCircle, Link2, Loader2, Sparkles } from 'lucide-react';
-import { postJSON } from '@/lib/api';
+import { AlertCircle, CheckCircle, Link2, Loader2 } from 'lucide-react';
 import {
   describePublerEnvelope,
   isPublerReady,
@@ -28,6 +27,7 @@ import {
   getScheduleValidationError,
   getSelectedContentUrl,
 } from './socialView';
+import CaptionAiControls from './CaptionAiControls';
 import { AccountToggle, PublerAccountsNotice, ScheduleButtonContent } from './shared';
 import usePublerAccounts from './usePublerAccounts';
 import useRecentContent from './useRecentContent';
@@ -36,38 +36,6 @@ import useRecentContent from './useRecentContent';
 function composePostText(caption, selectedContent) {
   const url = getSelectedContentUrl(selectedContent);
   return { url, text: url ? `${caption.trim()}\n\n${url}` : caption.trim() };
-}
-
-/**
- * Ask the model for a caption, and paint it.
- *
- * Module-level over one state bag, with a single exit — the shape
- * `useCertifications` documents and the reason ComposeTab stays inside Qlty's
- * function-complexity budget. Qlty counts a closure's branches into the
- * function that holds it, so a handler defined inside the component is the
- * component's complexity; defined here it is its own.
- */
-async function runCaption(state, selectedContent, selectedAccountIds) {
-  if (!selectedContent) return;
-  state.setGeneratingCaption(true);
-  try {
-    const result = await postJSON('generateSocialCaption', {
-      contentId: selectedContent.id,
-      platforms: selectedAccountIds,
-      title: selectedContent.Title || selectedContent.title || '',
-      summary: selectedContent.Summary || selectedContent.summary || '',
-      sourceUrl: selectedContent.sourceUrl || '',
-    });
-    state.setCaption(result.caption || '');
-  } catch (err) {
-    state.toast({
-      title: 'Caption generation failed',
-      description: err.message,
-      variant: 'destructive',
-    });
-  } finally {
-    state.setGeneratingCaption(false);
-  }
 }
 
 /**
@@ -285,7 +253,9 @@ export default function ComposeTab({ ready = true, contentId = '' }) {
   const [caption, setCaption] = useState('');
   const [scheduledAt, setScheduledAt] = useState('');
   const [selectedAccountIds, setSelectedAccountIds] = useState([]);
-  const [generatingCaption, setGeneratingCaption] = useState(false);
+  // Which AI wrote the caption in the box, from the server's label; null once
+  // the box is cleared or another page is picked.
+  const [captionEngine, setCaptionEngine] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [jobStatus, setJobStatus] = useState(null); // null | 'polling' | 'done' | 'error'
 
@@ -294,12 +264,12 @@ export default function ComposeTab({ ready = true, contentId = '' }) {
   const state = useMemo(
     () => ({
       setCaption,
-      setGeneratingCaption,
       setSubmitting,
       setJobStatus,
       toast,
       reset: () => {
         setCaption('');
+        setCaptionEngine(null);
         setScheduledAt('');
         setSelectedAccountIds([]);
       },
@@ -327,10 +297,14 @@ export default function ComposeTab({ ready = true, contentId = '' }) {
   const handleSelectContent = (item) => {
     setSelectedContent(item);
     setCaption('');
+    setCaptionEngine(null);
     setJobStatus(null);
   };
 
-  const handleGenerateCaption = () => runCaption(state, selectedContent, selectedAccountIds);
+  const handleAiCaption = (text, engineLabel) => {
+    setCaption(text);
+    setCaptionEngine(text ? engineLabel : null);
+  };
 
   const handleSchedule = () =>
     runSchedule(state, {
@@ -379,25 +353,17 @@ export default function ComposeTab({ ready = true, contentId = '' }) {
 
         {/* Step 3 — Caption */}
         <div>
-          <div className="flex items-center justify-between mb-2">
+          <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
             <Label htmlFor="compose-caption" className="text-sm font-semibold">
               3. Write your caption
             </Label>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={handleGenerateCaption}
-              disabled={!selectedContent || generatingCaption}
-              className="text-xs h-7 gap-1.5"
-            >
-              {generatingCaption ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
-              ) : (
-                <Sparkles className="h-3 w-3" />
-              )}
-              AI Caption
-            </Button>
+            <CaptionAiControls
+              key={selectedContent?.id || 'none'}
+              content={selectedContent}
+              accountIds={selectedAccountIds}
+              accounts={accounts}
+              onCaption={handleAiCaption}
+            />
           </div>
           <Textarea
             id="compose-caption"
@@ -407,6 +373,7 @@ export default function ComposeTab({ ready = true, contentId = '' }) {
             className="min-h-32 resize-none"
           />
           <p className="mb-0 text-xs text-muted-foreground mt-1 text-right">
+            {captionEngine && caption ? `Written by ${captionEngine} · ` : ''}
             {caption.length} chars
           </p>
         </div>

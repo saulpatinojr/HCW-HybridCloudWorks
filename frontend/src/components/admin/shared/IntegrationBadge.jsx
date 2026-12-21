@@ -149,7 +149,8 @@ export const BRANDS = Object.freeze({
  * badge, since #1905), and the migration add-on (ADR 0035) is this site's own
  * image on that host, the agent keys are keys this site issues itself, and
  * the speaking email intake is a secret this site makes for whichever mail
- * service the owner chooses (none is chosen yet, #2163).
+ * service the owner chooses (none is chosen yet, #2163), and Agentic AI is
+ * whatever model the owner runs on their own computer (ADR 0052).
  * They get no badge, by decision rather than omission.
  */
 export const COMPOSITE_SERVICES = Object.freeze([
@@ -158,6 +159,7 @@ export const COMPOSITE_SERVICES = Object.freeze([
   'migration-addon',
   'agent-keys',
   'speaking-email-intake',
+  'agentic',
 ]);
 
 /** Brightness as WCAG defines it (relative luminance) for a `#RRGGBB` colour. */
