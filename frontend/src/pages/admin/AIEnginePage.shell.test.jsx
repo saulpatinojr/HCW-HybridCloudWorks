@@ -299,7 +299,12 @@ describe('the spacing pass (#1951)', () => {
     });
     renderPage('/admin/ai-engine?tab=mcp');
     await screen.findByRole('heading', { name: 'MCP Servers' });
-    expect(screen.getByText('1 enabled')).toBeInTheDocument();
+    // The tab draws once with "0 enabled" before the server list arrives: the
+    // list is subscribed in an effect that runs after the seed is ready. Wait
+    // for the count instead of reading it the moment the heading appears.
+    // Radix Dialog 1.3.6 stopped setting state in a layout effect on mount,
+    // which used to flush that effect early and hid the in-between draw.
+    expect(await screen.findByText('1 enabled')).toBeInTheDocument();
     expect(explanation('About MCP Servers', /no key reaches the browser/)).toMatch(
       /fetches a server’s tool list/
     );
