@@ -54,18 +54,18 @@ in use); the layout and the contracts are not.
 | `apps/<addon>-api/` or `src/<package>/` | The HTTP server: serves `/api/*` and the built pane app from one origin. |
 | `apps/lab-web/` or `web/` | The pane app the site frames, built into static files the server serves. |
 | `tests/unit`, `tests/contract`, `tests/security`, `tests/e2e` | See section 15. |
-| `docs/api/openapi.yaml` | Every `/api/*` path, checked two-way against the routes. |
-| `docs/website-integration/` | The site route, origin, status shape, pane protocol and env table. |
-| `docs/deployment/lab-host.md` | States that the website repository's `addons` role hosts it; env table; rollback by digest. |
-| `docs/security/threat-model.md`, `docs/operations/runbook.md`, `VALIDATION.md`, `CHANGELOG.md` | Present and current. |
-| `docs/adr/` | Copies of the upstream ADRs that shape the edition, plus the AddOn's own. |
+| An OpenAPI file outside `docs/` (`api/openapi.yaml` or `apps/<addon>-api/openapi.yaml`) | Every `/api/*` path, checked two-way against the routes. |
+| `INTEGRATION.md` | The site route, origin, status shape, pane protocol and env table; the website's drift check reads its catalogue row. |
+| `UPSTREAM.md` (while an upstream App exists) | The running note of upstream changes and whether each reaches the edition. |
+| No `docs/` folder, and no wiki folder | Since 2026-12-21 the lab-host deployment page (that the website repository's `addons` role hosts it, the env table, rollback by digest), the threat model, the operations runbook, the user guide and the AddOn's own decision records are pages on the documentation site under `docs/addons/<slug>/` of this repository; upstream decision records are linked, never copied. A guard script in the AddOn refuses a `docs/` folder. |
+| `VALIDATION.md`, `CHANGELOG.md` | Present and current. |
 | `infrastructure/docker/Dockerfile*` | One image per edition; non-root user; `HEALTHCHECK`; base image pinned by digest. |
 | `.env.example` | Every env var with an empty or placeholder value, never a real secret. |
 | `.github/workflows/ci.yml`, `publish-images.yml`, `core-update.yml` | CI, a tag-driven image publish that scans before pushing, and the upstream adoption workflow (only while an upstream App exists). |
 | `repository.manifest.json` | Required files list, checked by a test. |
 | Terraform for the shared host | **Must not exist**, or must be marked retired at the top of each file. The host is the website's. |
 
-**Optional**: `samples/` with fictional data, `docs/demo/user-guide.md`,
+**Optional**: `samples/` with fictional data, a user guide page on the documentation site,
 `PROVENANCE.md` where code was ported.
 
 ## 4. Registration contract
@@ -490,8 +490,8 @@ A reviewer ticks every row for an AddOn before its row becomes `available`.
 | 11 | Tests on all three sides pass; e2e observed the state sequence | 15 | [ ] |
 | 12 | Digest-pinned image on Docker Hub; role entry with hardening; Caddy route; health wait | 16 | [ ] |
 | 13 | Semver tag and digest recorded; `capabilities` reviewed | 17 | [ ] |
-| 14 | Update and rollback documented in `docs/deployment/lab-host.md` | 18 | [ ] |
+| 14 | Update and rollback documented on the AddOn's lab-host page (`docs/addons/<slug>/` of this repository) | 18 | [ ] |
 | 15 | Edition boundary test and image check pass | 19 | [ ] |
 | 16 | No Coder-only pattern used | 20 | [ ] |
 | 17 | Every [REVIEW REQUIRED] and [VERIFY] item resolved by the owner | 21 | [ ] |
-| 18 | Integration record in `docs/architecture/app-to-addon/<id>.md` and the AddOn's `docs/website-integration/` agree | 3, 18 | [ ] |
+| 18 | Integration record in `docs/architecture/app-to-addon/<id>.md` and the AddOn's `INTEGRATION.md` agree | 3, 18 | [ ] |

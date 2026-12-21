@@ -72,6 +72,27 @@ The App repositories keep no wiki and no documentation folder of their own
   whether a resource can move, its agents and rule coverage, deploying and
   releasing the appliance, and the decision records shared with its AddOn
 
+## Add-ons
+
+The add-ons are the lab editions the website frames under `/tools/`. Since
+2026-12-21 their repositories keep no documentation folder either: their
+guides, runbooks, threat models and decision records live here.
+
+- [Cloud Assessor AddOn](addons/cloud-assessor/index.md) — the lab edition
+  behind `/tools/cloud-assessment`: how to make and upload a Resource Graph
+  export, the report bundle, the criteria catalog, the threat model, how the
+  lab host runs it, the operations runbook and its decision records
+- [Cloud Crawler AddOn](addons/cloud-crawler/index.md) — the lab edition
+  behind `/tools/cloud-crawler`: user guide, HTTP API, lab-host deployment,
+  operations runbook, threat model and decision records 0001 to 0004
+- [MigrateOrchestrator AddOn](addons/migrate-orchestrator/index.md) — the lab
+  edition behind `/tools/migration`: site routes, lab-host deployment and
+  operations, the guided lab, threat model, user guide and the output bundle
+- [NetworkEyes AddOn](addons/networkeyes/index.md) — the lab edition of the
+  Network Assessment, behind `/tools/network-assessment`: user guide, the
+  generated rule catalog, the lab-host and guided-workspace deployment, the
+  runbook, the threat model and decision records 0001 to 0006
+
 ## Start here if you are not the owner
 
 Most of this site is an operating record for one estate. One page is written
