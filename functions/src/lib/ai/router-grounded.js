@@ -17,6 +17,7 @@ import {
   groundingUnavailable,
   validateGroundingSources,
 } from './grounding.js';
+import { buildResearchRequest, citedUrls, successfulRetrievals, validateResearchPages } from './research.js';
 import { KEY_ENV } from './router-base.js';
 import {
   AiNotConfiguredError,
@@ -127,6 +128,74 @@ export async function generateGroundedJson(
 }
 
 /**
+ * A researched JSON answer (the Deep review's source check): Gemini may search
+ * and may read the pages given, and the answer comes back WITH the list of
+ * pages the URL context tool actually read and the urls the answer cited, so
+ * the caller can refuse a verdict that cites a page nobody read. Unlike
+ * generateGroundedJson, an unread page does not throw the answer away: it is
+ * reported in `unread`. The interaction must still have completed. Gemini
+ * only, no failover, for the same reason as the grounded call: the next
+ * provider down would answer from memory.
+ *
+ * @param {object} params
+ * @param {string} params.prompt
+ * @param {string[]} [params.pages]      Pages to read (url_context), at most 20.
+ * @param {boolean} [params.search]      Turn on Google Search grounding (billed per query).
+ * @param {string} [params.systemPrompt]
+ * @param {string} [params.purpose]
+ * @param {string|null} [params.model]
+ * @param {Array|null} [params.usageOut]
+ * @param {string|null} [params.feature]
+ * @param {AbortSignal} [params.signal]
+ * @returns {Promise<{ json: any, read: string[], unread: string[], cited: string[], model: string }>}
+ */
+export async function generateResearchedJson(
+  ctx,
+  {
+    prompt = '',
+    pages = [],
+    search = false,
+    systemPrompt = '',
+    purpose = 'analysis',
+    model = null,
+    usageOut = null,
+    feature = null,
+    signal = null,
+  } = {}
+) {
+  const list = validateResearchPages(pages, { search });
+  const { chain, disabled, pinned } = await chainDetails(ctx, feature);
+  const gemini = chain.find((entry) => entry.provider === 'gemini');
+  if (!gemini) {
+    throw new AiNotConfiguredError(
+      groundingUnavailable({ available: keyedProviders(ctx), disabled, pinned })
+    );
+  }
+  const selectedModel = model || gemini.model || modelFor(ctx, 'gemini', purpose);
+  const selection = model ? 'explicit' : gemini.selection;
+  const body = buildResearchRequest({ model: selectedModel, prompt, pages: list, search, systemPrompt });
+  const data = await groundedInteraction(ctx, body, { signal });
+
+  const usage = data?.usage || {};
+  const recorded = await recordCallUsage(
+    ctx,
+    groundedUsageRow(selectedModel, usage).map((row) => ({ ...row, selection })),
+    feature
+  );
+  if (Array.isArray(usageOut)) usageOut.push(...recorded);
+  logUsage(ctx, 'gemini', usage, selectedModel, purpose);
+
+  assertCompleted(data);
+  return {
+    json: parseJsonWithFallbacks(groundedOutputText(data)),
+    read: successfulRetrievals(data),
+    unread: failedRetrievals(data),
+    cited: citedUrls(data),
+    model: selectedModel,
+  };
+}
+
+/**
  * The usage row of a grounded call. Tool-use tokens are the fetched pages —
  * prompt side; thought tokens bill as output, as on the chat endpoint.
  */
@@ -160,6 +229,18 @@ export class GroundingIncompleteError extends AuthoredError {}
  * @returns {void}
  */
 function assertGroundedComplete(data) {
+  assertCompleted(data);
+  const unread = failedRetrievals(data);
+  if (unread.length) {
+    throw new GroundingIncompleteError(
+      `Gemini could not read ${unread.length === 1 ? 'a source' : `${unread.length} sources`} — ${unread.join(', ')}. The generation was not used, because it would be grounded on less than it claims.`,
+      { code: 'AI_GROUNDING_INCOMPLETE' }
+    );
+  }
+}
+
+/** The interaction completed; otherwise the authored error naming its status and Gemini's codes. */
+function assertCompleted(data) {
   const status = data?.status;
   if (status !== 'completed') {
     const named = codeShaped(status) || 'none';
@@ -170,13 +251,6 @@ function assertGroundedComplete(data) {
     const note = codes.length ? ` (error code ${codes.join(', ')})` : '';
     throw new GroundingIncompleteError(
       `Gemini reported status '${named}' for the grounded call, not 'completed'${note}.`,
-      { code: 'AI_GROUNDING_INCOMPLETE' }
-    );
-  }
-  const unread = failedRetrievals(data);
-  if (unread.length) {
-    throw new GroundingIncompleteError(
-      `Gemini could not read ${unread.length === 1 ? 'a source' : `${unread.length} sources`} — ${unread.join(', ')}. The generation was not used, because it would be grounded on less than it claims.`,
       { code: 'AI_GROUNDING_INCOMPLETE' }
     );
   }

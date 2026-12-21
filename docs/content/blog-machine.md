@@ -71,6 +71,17 @@ and feeds never select it.
   `functions/src/lib/cms/drafts-markdown.js`,
   `frontend/src/pages/admin/drafts/MarkdownDraftPanel.jsx`. How to use it:
   [Idea notes](../runbooks/obsidian-idea-notes.md).
+- **Deep review** (2026-12-20, [ADR 0051](../decisions/0051-deep-review.md))
+  is a card under the editor, and on the Review Queue item page. One press
+  reviews the saved draft the way an independent technical editor would: it
+  lists every checkable claim, searches for and reads the official
+  documentation page for each, reads the code, the voice and the format
+  against the writing guide, and stores one verdict on the draft with every
+  finding located. A verdict of "Changes required", a failed review and a
+  review still running stop the publish gate; fix the draft and run it again.
+  Two to four minutes, about fifty cents of Gemini usage. Code:
+  `functions/src/lib/content/deep-review/`,
+  `frontend/src/components/admin/deep-review/DeepReviewPanel.jsx`.
 - **There is no import from the repository any more.** A pre-publish draft
   must not be committed to the public repository or shown on the public docs
   site (owner rule 2026-10-25), so the old *Import from docs/content* button

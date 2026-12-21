@@ -276,3 +276,12 @@ export function groundingUnavailable({ available, disabled, pinned }) {
   }
   return 'Source grounding needs Gemini, and it is not in the provider chain.';
 }
+
+/**
+ * Throw the sentence that refuses a page url (not http(s), or a YouTube
+ * address given as a page); for the researched calls in research.js.
+ */
+export function checkPageUrl(label, url) {
+  checkHttpUrl(label, url);
+  SOURCE_KIND_CHECKS.page(label, url);
+}

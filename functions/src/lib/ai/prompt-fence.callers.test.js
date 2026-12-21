@@ -9,6 +9,9 @@ import { describe, it, expect } from 'vitest';
 import { ARTICLE_CLOSE as C, ARTICLE_OPEN as O } from './prompt-fence.js';
 import { HOSTILE_FENCE_TEXT, countOf } from './prompt-fence.test-helper.js';
 import { buildGroundedPrompt } from './grounding.js';
+import { buildResearchPrompt } from './research.js';
+import { buildClaimsPrompt } from '../content/deep-review/claims.js';
+import { buildEditorialPrompt } from '../content/deep-review/editorial.js';
 import { ASSIST_ACTION_NAMES, buildAssistPrompt } from '../content/forge-studio/assist.js';
 import { SYSTEM_PROMPT as INTERVIEW_SYSTEM_PROMPT, draftPrompt } from '../interviews/draft.js';
 import { buildArticlePrompt, prepareArticleForSpeech } from '../listen-and-learn/article-script.js';
@@ -27,6 +30,20 @@ describe.each(HOSTILE_FENCE_TEXT)('a prompt given %s', (_what, text) => {
     const urls = [`https://example.com/a?x=${text}`, `https://example.com/${text}`];
     const prompt = buildGroundedPrompt({ prompt: 'Summarise the sources.', pages: urls, videos: urls });
     expect(markersOf(prompt)).toEqual([]);
+  });
+
+  it('the Deep review researched call (ai/grounding.js): the page list writes no marker', () => {
+    const prompt = buildResearchPrompt({ prompt: 'Check.', pages: [`https://example.com/a?x=${text}`], search: true });
+    expect(markersOf(prompt)).toEqual([]);
+  });
+
+  it.each([
+    ['claims', buildClaimsPrompt],
+    ['editorial', buildEditorialPrompt],
+  ])('the Deep review %s pass (content/deep-review): one fence, from the title, subtitle and body', (_name, build) => {
+    const prompt = build({ title: `T ${text}`, subtitle: `S ${text}`, body: `## A\n\n${text}\n\nMore ${text}` });
+    expect(markersOf(prompt)).toEqual(ONE_FENCE);
+    expect(prompt.endsWith(`\n${C}`)).toBe(true);
   });
 
   it.each(ASSIST_ACTION_NAMES)('the article assistant (forge-studio/assist.js), action %s: one fence', (action) => {

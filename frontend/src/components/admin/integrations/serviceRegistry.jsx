@@ -881,10 +881,21 @@ export const SERVICES = Object.freeze([
     url: 'https://aistudio.google.com/app/apikey',
     test: testAiProvider('gemini', 'Gemini'),
     secrets: ['GEMINI-API-KEY'],
-    capabilities: ['Draft, summarise and grade content', 'Text to speech for Listen & Learn'],
-    usedIn: ['Forge Studio', 'Review Queue (inspector)', 'Listen & Learn', 'AI Engine'],
-    dataDirection: 'Outbound: article text and prompts go to Google; drafts and audio come back.',
-    cost: 'Billed per token and per second of speech to the Google account; the AI Engine page shows what each call cost.',
+    capabilities: [
+      'Draft, summarise and grade content',
+      'Text to speech for Listen & Learn',
+      'Deep review: lists a draft’s claims, searches Google for the documentation and reads it',
+    ],
+    usedIn: [
+      'Forge Studio',
+      'Review Queue (inspector, Deep review)',
+      'Drafts (Deep review)',
+      'Listen & Learn',
+      'AI Engine',
+    ],
+    dataDirection:
+      'Outbound: article text and prompts go to Google, and a Deep review sends a draft’s claims as search queries; drafts, audio and review answers come back.',
+    cost: 'Billed per token and per second of speech to the Google account; the AI Engine page shows what each call cost. A Deep review also runs Google Search queries, billed per query after a free monthly allowance, which the AI Engine page does not count.',
     securityNote: LLM_SECURITY_NOTE,
   },
   {

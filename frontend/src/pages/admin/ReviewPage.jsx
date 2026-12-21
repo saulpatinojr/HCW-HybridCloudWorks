@@ -28,6 +28,7 @@ import FrameworkReviewBoard from '@/components/admin/FrameworkReviewBoard';
 import BlogReviewBoard from '@/components/admin/BlogReviewBoard';
 import { CoderCornerReviewBoard } from '@/components/admin/CoderCornerReviewBoard';
 import PipelineStepper from '@/components/admin/PipelineStepper';
+import DeepReviewPanel from '@/components/admin/deep-review/DeepReviewPanel';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
@@ -221,6 +222,17 @@ function ReviewBoard({ blog, blogId, refresh, boardError, actions }) {
   return <BlogReviewBoard blog={blog} blogId={blogId} onChanged={refresh} />;
 }
 
+/** The board types the Deep review reads (ADR 0051): the blog board's items. */
+const NOT_REVIEWED_TYPES = new Set(['architecture', 'framework', 'coder_corner']);
+
+/** The text the server's review reads, in its order (content-quality.js, the blog contract's body fields). */
+const firstField = (blog, fields) => fields.map((field) => blog[field]).find(Boolean) || '';
+const reviewedTextOf = (blog) => ({
+  title: firstField(blog, ['Title', 'title']),
+  subtitle: firstField(blog, ['Summary', 'summary', 'subtitle', 'Subtitle']),
+  body: firstField(blog, ['postContent', 'blogDraft', 'content', 'Content']),
+});
+
 function ReviewLoading() {
   return (
     <div className="flex items-center justify-center py-12 text-muted-foreground" role="status">
@@ -284,6 +296,16 @@ function ReviewContent({ blog, blogId, refresh, navigate, transitions, actions }
         boardError={boardError}
         actions={actions}
       />
+      {!NOT_REVIEWED_TYPES.has(blog.type) && (
+        // Reads the stored article, so Save on the board first; the board's
+        // own unsaved edits are not visible here.
+        <DeepReviewPanel
+          contentId={blogId}
+          review={blog.deepReview || null}
+          text={reviewedTextOf(blog)}
+          onReviewed={refresh}
+        />
+      )}
     </div>
   );
 }

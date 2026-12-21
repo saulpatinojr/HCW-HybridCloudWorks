@@ -239,13 +239,14 @@ function passesSignalOn(worker) {
   return false;
 }
 
-/** Every job type the registry must hold, today twenty-one plus noop. */
+/** Every job type the registry must hold, today twenty-two plus noop. */
 const EXPECTED_TYPES = [
   'batch-inspect',
   'build-newsletter-issue',
   'content-archive-container',
   'content-archive-dry-run',
   'cosmos-export-container',
+  'deep-review',
   'fetch-rss-feeds',
   'forge-article',
   'forge-from-url',
@@ -271,6 +272,7 @@ const EXPECTED_MODULES = [
   'functions/cloud-tools-jobs.js',
   'functions/content-archive-http.js',
   'functions/cosmos-export.js',
+  'functions/deep-review-jobs.js',
   'functions/forge-jobs.js',
   'functions/inspect-jobs.js',
   'functions/interviews-jobs.js',

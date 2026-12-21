@@ -411,6 +411,8 @@ export function toDraftView(doc = {}) {
       : [];
   return {
     ...toDraftSummary(doc),
+    // The Deep review stored on the draft (ADR 0051), for the page's review card.
+    deepReview: doc.deepReview && typeof doc.deepReview === "object" ? doc.deepReview : null,
     fields: {
       title: String(doc.Title || doc.title || ""),
       subtitle: String(doc.Summary ?? doc.summary ?? ""),
