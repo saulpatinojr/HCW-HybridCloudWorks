@@ -64,7 +64,7 @@
     "d3-force": "^3.0.1",
     "date-fns": "^4.1.0",
     "docx": "9.17.0",
-    "dompurify": "^3.5.1",
+    "dompurify": "^3.5.2",
     "fflate": "^0.8.4",
     "framer-motion": "^15.0.3",
     "jspdf": "4.2.1",

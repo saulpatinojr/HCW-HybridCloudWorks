@@ -405,6 +405,27 @@ This project has not cut a tagged release; entries are grouped under
 
 - **The root `MEMORY.md` now also carries the infrastructure, CI and add-on state ([#1450](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1450)).** A second session wrote the section "Infrastructure, CI and add-on work" into the same file instead of adding another one: what was merged today with links, what to do next in order, the dates to remember, and the few things only the owner can do (each with its command and what a good result looks like). The file is still scanned by the redaction gate, so it holds no identifiers, local paths or private repository names.
 
+### Security
+
+- **The Aikido findings, worked one by one (2026-12-21).** The owner's Aikido scanner listed findings on this
+  repository, most with blurred names. Each visible one was checked with open tools, and the record, with the
+  evidence for every row, is the new [Aikido section](docs/security/scanner-triage.md#aikido-2026-12-21) of the
+  scanner triage page.
+  - **Fixed: four packages moved up, in the lockfiles only.** es-toolkit 1.49.0 to 1.54.0 in the website (it
+    comes in with the charts library; 1.49.0 was inside the package's own advisories for code injection through
+    `template` and for prototype pollution, which `npm audit` does not know about yet). DOMPurify 3.5.1 to 3.5.2 in
+    the website, with the floor in `package.json` raised to match. `@azure/msal-node` 7.1.1 to 7.2.5 (with
+    `@azure/msal-browser` 5.32.0 and `@azure/msal-common` 16.18.1) in `functions/`, `scripts/` and `vps-agent/`,
+    and jose 6.2.4 to 6.3.1 in `functions/`. Each new version is inside the range the package that needs it
+    already allowed, so no code changed.
+  - **Already fixed on `main`:** the `claude-code-action` advisory (fixed in v1.0.298, which Dependabot's #2277
+    brought in earlier the same day, here and in the four add-ons).
+  - **False positives, with the reason recorded:** the "template injection" in `lab-host-arc-run.yml` (the input
+    already reaches the script through `env:` and is a choice of three values), the Vite "environment leak" (only
+    a fixed list of ten public values is put in the bundle), the Kubernetes findings on the lab image's smoke-test
+    manifests (test inputs that are never deployed), and about 60 "secret exposed" hits (made-up test values,
+    checksums, commit ids, public image links and secret names; no live credential is in the tree).
+
 ### Fixed
 
 - **AI Engine test: the MCP Servers count is waited for, not read too early** ([#2276](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2276)). The weekly website package update moved the dialog library (`@radix-ui/react-dialog`) from 1.3.4 to 1.3.6. The new version no longer changes its own state the moment it is drawn, and that change used to make React run the page's other start-up steps straight away, including the one that loads the list of tool servers. Without it, the MCP Servers tab is drawn once with "0 enabled" before the list arrives, which is what the real page does too. The test read the count the moment the heading appeared and so failed about half the time. It now waits for "1 enabled" ([`AIEnginePage.shell.test.jsx`](frontend/src/pages/admin/AIEnginePage.shell.test.jsx)). No change to the page itself. Website only.
