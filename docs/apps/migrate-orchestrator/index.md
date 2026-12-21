@@ -17,7 +17,7 @@ resources together, and a bundle of reports, Terraform scaffolding,
 dry-run scripts and runbooks to start from. This section is the long-form
 documentation for the **App**, the repository
 [saulpatinojr/HCW-MigrateOrchestrator_App](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App).
-The latest release is `v0.4.3` (2026-11-23).
+The latest release is `v0.4.4` (2026-12-21).
 
 !!! tip "Try it without an Azure subscription"
     The [lab edition](lab-edition.md) runs the same engine on the website:

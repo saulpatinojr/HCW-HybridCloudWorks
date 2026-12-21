@@ -40,7 +40,7 @@ Resource Graph export of network resources, assessed for topology,
 segmentation and exposure, held in memory for two hours, with no cloud SDK in
 the image and a startup refusal under any identity endpoint. The rules, model
 and classifier come from the App's engine wheel, pinned on the `# ENGINE_REF`
-line of the AddOn's `pyproject.toml` (engine 0.1.5 on 2026-12-21); the interim
+line of the AddOn's `pyproject.toml` (engine 0.1.6 on 2026-12-21); the interim
 port that used to live in the AddOn was deleted on 2026-11-08 (the AddOn's
 ADR-0006). It follows the standard's health envelope, headers, pane protocol,
 limits and hardening, with the `NA_` environment prefix. Its own pages are in
