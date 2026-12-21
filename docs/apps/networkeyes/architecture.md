@@ -66,7 +66,7 @@ report engine (the long-form network report, an executive report, a knowledge-tr
 the diagram engine (draw.io and Mermaid) and the delivery portal (Azure Blob Storage or Amazon S3).
 
 The engine, `network-assessment-azure-engine`, is the part that decides what is true about a network. It is a separate
-package in the same repository, version `0.1.5` today, and its base install depends on `pydantic` only, with no cloud
+package in the same repository, version `0.1.6` today, and its base install depends on `pydantic` only, with no cloud
 SDK. Live discovery sits behind its `azure` extra. The application imports it for the model, the classifier and the
 rules. Because the base wheel cannot reach Azure, the website's [lab edition](lab-edition.md) installs that exact wheel
 and still proves it has no way to build an Azure credential.

@@ -656,6 +656,12 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Pages that said "today" about the App releases now name the new ones.** MigrateOrchestrator App `v0.4.4` and
+  NetworkEyes `engine-v0.1.6` were released on 2026-12-21 and both add-ons adopted them, so the App index, the OpenSSF
+  answer sheet, the NetworkEyes architecture and lab-edition pages and the three App-to-AddOn pages name `v0.4.4` and
+  `0.1.6`. The NetworkEyes releases page now says `engine-v0.1.6` is the first engine release that carries a provenance
+  file, which its release run checked before publishing; the by-hand check has not been run against it yet.
+
 - **The NetworkEyes rule catalog page is regenerated for engine 0.1.6.** The rule texts no longer use long dashes, so
   every rule moved up one version and the rules version is `2026.12.1` (HCW-NetworkEyes_App pull request 484; the add-on
   adopts it in HCW-NetworkEyes_AddOn pull request 176). The three MigrateOrchestrator add-on pages that said the

@@ -89,12 +89,13 @@ that names the other two by their sha256 fingerprints and says which workflow ru
   check out the code. The build job stays read-only.
 - The `release-upload` job creates no release until the provenance names exactly the files about to be attached, each
   with its sha256, and verifies against them.
-- Releases up to `engine-v0.1.5` were made before this and have no provenance file. The engine's version in the
-  repository is `0.1.5` today, so the first release to carry the file is the next one; the commands below have not yet
-  been run against a published NetworkEyes release.
+- Releases up to `engine-v0.1.5` were made before this and have no provenance file. `engine-v0.1.6` (2026-12-21) is
+  the first release that carries it, and its release run checked the file against the wheel and the sdist before it
+  published them ([run 50751066910](https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/runs/50751066910)).
+  The by-hand commands below have not yet been run against it.
 
 To check a wheel before installing it, download the three files of one release and verify each package with a current
-GitHub CLI. bash; set `VERSION` to the release you are checking (the example shows the next expected version):
+GitHub CLI. bash; set `VERSION` to the release you are checking (the example shows `engine-v0.1.6`, the first release with the file):
 
 ```bash
 VERSION=0.1.6

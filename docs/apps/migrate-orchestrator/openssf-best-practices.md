@@ -84,7 +84,7 @@ amendment of 2026-11-23). Answer release_notes "Met" once those pages show "What
 | repo_track | Met | git records who changed what and when. |
 | repo_interim | Met | Every change lands on `main` through a pull request between releases. |
 | repo_distributed | Met | git. |
-| version_unique | Met | Each release has a unique semantic version tag (the latest is `v0.4.3`). |
+| version_unique | Met | Each release has a unique semantic version tag (the latest is `v0.4.4`). |
 | version_semver | Met | Semantic Versioning; releases are `v*` tags. |
 | version_tags | Met | Each release is a git tag, protected by the "Protect release tags" ruleset. |
 | release_notes | Met | Each release page opens with a "What changed" summary taken from the version's section of `CHANGELOG.md`, which is written by people, not a git log; the release process refuses to publish a release without one. <https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/releases> |
