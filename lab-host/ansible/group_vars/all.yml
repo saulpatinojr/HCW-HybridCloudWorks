@@ -755,8 +755,8 @@ addons:
 # 468F. The role checks all three links on the host. The vault_ prefix is the
 # role's name: none of these is an Ansible Vault key.
 vault_enabled: true
-vault_version: "2.2.2"
-vault_checksum: sha256:5700edf139113609962fe371af7d2a53de8ecb720d545dc39b43de204515d3c4
+vault_version: "2.2.3"
+vault_checksum: sha256:20510e55f84c231b78d216539fa0fc8e0116ce1e67ddd6b0f6d57eb730fc3216
 vault_pgp_key_checksum: sha256:c2f5bc1163bd8d15a711616b587bcede212d045a5b8b52df01c74095897cd065
 
 # Auto-unseal through Azure Key Vault and the Arc machine's identity (#726;
