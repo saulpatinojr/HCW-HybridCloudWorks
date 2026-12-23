@@ -3,7 +3,7 @@ import { createSubmissionsHandler } from './public-submissions.js';
 import { createCors } from '../lib/auth/cors.js';
 import { httpRoute } from '../lib/auth/http-route.js';
 import { createClientIdentity } from '../lib/auth/client-identity.js';
-import { SUBMISSIONS_PER_HOUR } from '../lib/submissions.js';
+import { MAX_SUBMISSION_BYTES, SUBMISSIONS_PER_HOUR } from '../lib/submissions.js';
 
 const ORIGIN = 'https://hybridcloudworks.com';
 const SECRET = 'cf-secret';
@@ -27,10 +27,7 @@ const makeRequest = ({
       return h[String(name).toLowerCase()] ?? null;
     },
   },
-  json: async () => {
-    if (invalidJson) throw new SyntaxError('bad json');
-    return body;
-  },
+  text: async () => (invalidJson ? '{bad json' : JSON.stringify(body)),
 });
 
 const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
@@ -153,6 +150,15 @@ describe('public submissions handler', () => {
     const res = await handler(makeRequest({ body: { type: 'blog' } }), context);
     expect(res.status).toBe(400);
     expect(JSON.parse(res.body).error).toMatch(/Title is required/);
+  });
+
+  it('413s a request over the byte limit, and stores nothing', async () => {
+    const { handler, writes } = makeHandler();
+    const body = { ...blogBody, codeSnippet: 'x'.repeat(MAX_SUBMISSION_BYTES) };
+    const res = await handler(makeRequest({ body }), context);
+    expect(res.status).toBe(413);
+    expect(JSON.parse(res.body)).toEqual({ ok: false, error: 'The submission is too large' });
+    expect(writes).toEqual([]);
   });
 
   it('429s over quota with Retry-After, and stores nothing', async () => {

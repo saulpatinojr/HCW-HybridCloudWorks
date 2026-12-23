@@ -3,7 +3,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { load } from 'cheerio';
-import { MAX_DEPTH, MAX_NODES, loadHtml } from './html.js';
+import { MAX_DEPTH, MAX_FRAGMENT_CHARS, MAX_NODES, loadHtml } from './html.js';
 import { sanitizeSubmittedHtml } from './sanitize-html.js';
 import { extractArticle } from './content/scrape.js';
 import { plainText } from './rss/feeds.js';
@@ -31,11 +31,22 @@ describe('loadHtml', () => {
     expect(parts.at(-1).next).toBeNull();
   });
   it('cuts every level still open when the parts run out', () => {
-    const page = `<ul>${'<li></li>'.repeat(MAX_NODES)}</ul><p>after</p>`;
+    const page = `<div>${'<i></i>'.repeat(MAX_NODES)}</div><p>after</p>`;
     const [list, ...rest] = loadHtml(page, null, false).root()[0].children;
     expect(list.children).toHaveLength(MAX_NODES - 1);
     expect(list.next).toBeNull();
     expect(rest).toEqual([]);
+  });
+});
+
+describe('the limits', () => {
+  it('are the ones that were measured', () => {
+    expect([MAX_DEPTH, MAX_NODES, MAX_FRAGMENT_CHARS]).toEqual([512, 50_000, 400_000]);
+  });
+  it('read only the start of a very long fragment, and all of a page', () => {
+    const long = 'a'.repeat(MAX_FRAGMENT_CHARS + 10);
+    expect(loadHtml(long, null, false).text()).toHaveLength(MAX_FRAGMENT_CHARS);
+    expect(loadHtml(long).text()).toHaveLength(MAX_FRAGMENT_CHARS + 10);
   });
 });
 
@@ -57,13 +68,14 @@ describe('the readers of outside HTML', () => {
       .map((name) => relative(src, name).replaceAll('\\', '/'));
 
   it('all use this loader', () => {
-    expect(holding(/from ['"]cheerio['"]|(?:import|require)\(['"]cheerio['"]\)/)).toEqual([
+    expect(holding(/(?:from|import|require)[\s(]*['"](?:cheerio|htmlparser2|domutils)(?:\/[^'"]*)?['"]/)).toEqual([
       'lib/html.js',
     ]);
   });
   it('never use cheerio .find(), the one call the limits do not make safe', () => {
     // Over a minute on a page inside the limits (alert 201). `$('a b')` finds
     // the same things without the slow step.
-    expect(holding(/\.find\(\s*['"`]/)).toEqual([]);
+    // `$('b', $('a'))` is the same call written another way.
+    expect(holding(/\.find\(\s*['"`]|\$\(\s*(['"`])[^'"`]*\1\s*,/)).toEqual([]);
   });
 });

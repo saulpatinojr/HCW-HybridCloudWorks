@@ -21,10 +21,12 @@ import {
   upsertDoc,
 } from '../lib/cosmos-client.js';
 import {
+  MAX_SUBMISSION_BYTES,
   validateSubmission,
   composeSubmissionDoc,
   enforceSubmissionQuota,
 } from '../lib/submissions.js';
+import { readTextWithin } from '../lib/http/bounded-body.js';
 
 const json = (status, body, headers = {}) => ({
   status,
@@ -34,12 +36,15 @@ const json = (status, body, headers = {}) => ({
 
 /**
  * Read the request body and check it, as `{ value }` or `{ error }`. A body
- * that is not JSON gets its own message, ahead of the submission rules.
+ * that is too large, or not JSON, gets its own message, ahead of the
+ * submission rules.
  */
 async function readSubmission(request) {
+  const read = await readTextWithin(request, MAX_SUBMISSION_BYTES);
+  if (read.tooLarge) return { status: 413, error: 'The submission is too large' };
   let body;
   try {
-    body = await request.json();
+    body = JSON.parse(read.text);
   } catch {
     return { error: 'Body must be valid JSON' };
   }
@@ -78,7 +83,7 @@ export function createSubmissionsHandler({
 
     const validated = await readSubmission(request);
     if (validated.error) {
-      return json(400, { ok: false, error: validated.error });
+      return json(validated.status ?? 400, { ok: false, error: validated.error });
     }
 
     try {

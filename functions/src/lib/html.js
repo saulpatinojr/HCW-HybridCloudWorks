@@ -10,15 +10,25 @@
  * to each caller. `html.test.js` keeps every other file from loading cheerio.
  *
  * What is over a limit is cut off, not refused: the rest of the page is still
- * worth reading, and no real page comes near either number.
+ * worth reading, and an article or exam guide is far below both numbers.
+ *
+ * The limits do not make every page quick. Reading the page comes first, and
+ * a call that reads the same text once per level can still take seconds, so a
+ * caller with outside HTML also limits how many bytes it takes in.
  */
 import { load } from 'cheerio';
 
 /** Levels of nesting kept. Chrome stops nesting at 512 as well. */
 export const MAX_DEPTH = 512;
-/** Parts of a page kept: elements, pieces of text and comments together. Searching
- * twice as many side by side took five times as long, 19 seconds. */
+/** Parts of a page kept: elements, pieces of text and comments together. Taking
+ * twice as many out of a page one by one took 16 seconds. */
 export const MAX_NODES = 50_000;
+
+/**
+ * Characters read of a fragment (a piece of HTML, not a page). The parser is
+ * far slower on a fragment: 2 MB of small elements took it 24 seconds.
+ */
+export const MAX_FRAGMENT_CHARS = 400_000;
 
 /** Drops all but the first `keep` children of a node. */
 function cut(node, keep) {
@@ -56,7 +66,8 @@ function limitTree(root) {
 
 /** Same arguments and result as cheerio's `load`. */
 export function loadHtml(html, options, isDocument) {
-  const $ = load(html, options, isDocument);
+  const fragment = isDocument === false && typeof html === 'string';
+  const $ = load(fragment ? html.slice(0, MAX_FRAGMENT_CHARS) : html, options, isDocument);
   limitTree($.root()[0]);
   return $;
 }
