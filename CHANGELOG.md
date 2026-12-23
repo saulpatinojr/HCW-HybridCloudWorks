@@ -40,6 +40,7 @@ This project has not cut a tagged release; entries are grouped under
   Responses, Dates and notes, History). Documents are grouped by what they are, chosen from the Doc Vault or uploaded
   into it, and can be viewed there. Text that is not saved is kept when you move to another tab of the page. An
   evidence item can hold vault files too, and editing one no longer drops the private files it holds.
+
 - **Speaking: two entries for one event can be merged, and Status and Display change from the row.** On
   [Future Events](https://hybridcloudworks.com/admin/speaking?tab=apply) and Sources, two entries whose names are at
   least 60% alike and whose dates are within a week raise the question "Are these the same event?". **Merge** shows
