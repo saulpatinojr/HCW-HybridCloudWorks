@@ -52,7 +52,7 @@ export function sanitizeSpeakerEvent(doc) {
   // Before this the widget rendered the Sessionize entry regardless, because
   // the row it would have matched had been dropped from the snapshot.
   //
-  // A talk ticked for display whose own status is idea, proposed or declined
+  // A talk ticked for display whose own status is idea, proposed, declined or not_going
   // (heldBackByStatus) is hidden the same way and for the same reason: the
   // same marker when it has a join key, and nothing at all when it has none.
   // Its name, date, description and sessions are never published.
@@ -100,7 +100,7 @@ export function sanitizeSpeakerEvent(doc) {
 
 /**
  * True for a talk that is ticked for display but whose own status is idea,
- * proposed or declined, so it is kept out of the public list. A talk with no
+ * proposed, declined or not_going, so it is kept out of the public list. A talk with no
  * status, or accepted or delivered, is never held back by this.
  */
 export function heldBackByStatus(doc) {

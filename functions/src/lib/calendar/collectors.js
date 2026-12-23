@@ -187,6 +187,8 @@ export const SPEAKING_STATUS_LABELS = Object.freeze({
   idea: { status: 'pending', label: 'PENDING' },
   proposed: { status: 'pending', label: 'PENDING' },
   declined: { status: 'declined', label: 'DECLINED' },
+  // The Calendar's `declined` already means "not going ahead", for a talk and for an event.
+  not_going: { status: 'declined', label: 'NOT GOING' },
   delivered: { status: 'delivered', label: 'DELIVERED' },
 });
 

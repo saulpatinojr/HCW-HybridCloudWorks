@@ -490,6 +490,33 @@ describe('the admin rail', () => {
       expect(bar.getByText('Labs')).toBeInTheDocument();
     });
 
+    it('makes every step of the path a link: the Dashboard, the Blade’s first Page, the Page', () => {
+      const { container } = renderAdmin('/admin/labs?tab=runs');
+      const path = topBar(container).getByRole('navigation', { name: 'Breadcrumb' });
+      const links = within(path).getAllByRole('link');
+      const enhanced = NAV_GROUPS.find((g) => g.label === 'Enhanced');
+      expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+        ['ContentForge', '/admin'],
+        ['Enhanced', enhanced.items[0].to],
+        ['Labs', '/admin/labs'],
+      ]);
+      expect(links[2]).toHaveAttribute('aria-current', 'page');
+      fireEvent.click(links[2]);
+      expect(screen.getByTestId('address')).toHaveTextContent(/^\/admin\/labs$/);
+      fireEvent.click(links[0]);
+      expect(screen.getByText('Dashboard page')).toBeInTheDocument();
+    });
+
+    it('points the Blade at the first Page the role can open', () => {
+      const { container } = renderAdmin('/admin/health', 'viewer');
+      const links = topBar(container).getAllByRole('link');
+      expect(links.map((link) => link.getAttribute('href'))).toEqual([
+        '/admin',
+        '/admin/health',
+        '/admin/health',
+      ]);
+    });
+
     it('switches between the light and the dark theme, and names what the button will do', () => {
       const { container } = renderAdmin('/admin/labs');
       const html = document.documentElement;

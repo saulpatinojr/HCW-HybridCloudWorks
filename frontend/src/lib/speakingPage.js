@@ -7,8 +7,8 @@
  * WHAT IS SHOWN. The page reads the published speaking snapshot (the list the
  * admin's "Publish snapshot" writes). A row is shown only when it is ticked
  * for display, has a name and a date, and is a talk that was accepted or
- * given. A row whose stored status is `idea`, `proposed` or `declined` is
- * never shown, whatever its date: an idea, a proposal still waiting for an
+ * given. A row whose stored status is `idea`, `proposed`, `declined` or
+ * `not_going` is never shown, whatever its date: an idea, a proposal still waiting for an
  * answer and a declined proposal are not talks, and a proposal does not turn
  * into a talk because its date went by. A row with no status stored gets the
  * status the admin page would show for it. Then:
@@ -19,7 +19,7 @@
  *
  * A SESSION CAN HAVE ITS OWN STATUS. One event can hold several sessions,
  * and each may be answered on its own: two proposed, one accepted. A session
- * whose own status is `idea`, `proposed` or `declined` is not listed, even
+ * whose own status is one of those four is not listed, even
  * when its talk is shown. A session with no status of its own follows its
  * talk, so it is listed as before. A talk whose every session is hidden is
  * still shown, without sessions: the talk itself was accepted or given.
@@ -92,7 +92,7 @@ export function formatTalkDate(day) {
 const text = (value) => (typeof value === 'string' ? value.trim() : '');
 
 /** A session's own statuses that keep it off the page, whatever its talk's status is. */
-const HIDDEN_SESSION_STATUSES = ['idea', 'proposed', 'declined'];
+const HIDDEN_SESSION_STATUSES = ['idea', 'proposed', 'declined', 'not_going'];
 
 /**
  * Whether a session may be listed under a talk that is shown. Only its own

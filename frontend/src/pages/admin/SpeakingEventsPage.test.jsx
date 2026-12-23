@@ -536,6 +536,34 @@ describe('Upcoming when Sessionize is down, search, and the delete dialog', () =
     expect(panel().getByText('No sessions match these filters.')).toBeTruthy();
   });
 
+  it('leaves out an entry declined over 30 days ago, says so, and shows it by its status', async () => {
+    const entry = (over) => ({ date: isoDaysFromToday(10), status: 'declined', ...over });
+    getJSON.mockImplementation(async (route) => {
+      if (route === 'cms/speakerevents')
+        return {
+          items: [
+            entry({
+              id: 'manual-2',
+              eventName: 'Long Gone Conf',
+              updatedAt: '2020-01-05T10:00:00Z',
+            }),
+            entry({
+              id: 'manual-3',
+              eventName: 'Just Declined Conf',
+              updatedAt: isoDaysFromToday(0),
+            }),
+          ],
+        };
+      return { success: true, items: [], senders: [] };
+    });
+    render(<SpeakingEventsPage />);
+    expect(await panel().findByText('Just Declined Conf')).toBeTruthy();
+    expect(panel().queryByText('Long Gone Conf')).toBeNull();
+    expect(panel().getByText(/1 declined or not going entry is not listed/)).toBeTruthy();
+    fireEvent.change(panel().getByLabelText('Status'), { target: { value: 'declined' } });
+    expect(panel().getByText('Long Gone Conf')).toBeTruthy();
+  });
+
   it('asks before a delete, through a dialog rather than window.confirm', async () => {
     searchParams = 'tab=past';
     render(<SpeakingEventsPage />);

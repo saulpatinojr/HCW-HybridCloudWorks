@@ -17,6 +17,12 @@ This project has not cut a tagged release; entries are grouped under
 
 ## [Unreleased]
 
+### Changed
+
+- **Speaking → Future Events: a status can always be changed, and Declined and Not going have their own section.** An event the owner added by hand was listed only while its status was Idea, so choosing any other status made the row and its Edit button disappear. Every such event now stays listed with a **Your status** pull-down on its row, and **Edit** opens the form inside the row instead of at the top of the tab. **Not going** is a new status for these events, never shown on the public site. Declined and Not going events move to a section of their own and come off the list 30 days after the call for speakers closed (or after the last change to the event, when that is later). They are hidden, not deleted: **Show → Taken off after 30 days** lists them, and changing the status puts one back. The Upcoming and Past tabs leave the same entries out and say how many. Until the next run of `deploy-functions.yml` the live server refuses **Not going** on an event added by hand, and the row says so; everything else works with the server that is live. How it works is in the [Future Events runbook](docs/runbooks/community-days-events.md).
+
+- **The path in the admin top bar is now links.** In "ContentForge / Spotlight / Speaking", ContentForge opens the Dashboard, the group name opens its first page the signed-in role can open, and the page name goes back to that page without the open tab or record.
+
 ### Security
 
 - **parse5 8.1.1 in the server code, through an npm override** ([Dependabot alert 195](https://github.com/saulpatinojr/HCW-HybridCloudWorks/security/dependabot/195), [GHSA-wp8c-jm64-5g84](https://github.com/advisories/GHSA-wp8c-jm64-5g84), high: a denial of service from badly paired characters in parsed HTML). `parse5` is the HTML parser that `cheerio` uses in `functions/` (page scraping, draft-from-URL, feeds and HTML cleaning). The fix is only in parse5 8.1.1, and the newest `cheerio` (1.2.0) still asks for parse5 7.x, so `functions/package.json` now forces 8.1.1 with an `overrides` entry, beside the three already there. The two parse5 helper packages cheerio also uses stay on 7.x; they accept any parse5 7 or later API and are not affected. All 12,197 functions tests pass, and `npm audit --omit=dev` reports nothing. Remove the override once a cheerio release asks for parse5 8 by itself. Takes effect on the live server at the next run of `deploy-functions.yml`.

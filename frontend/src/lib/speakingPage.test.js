@@ -44,7 +44,7 @@ describe('speakingLists: past talks', () => {
     expect(upcoming).toEqual([]);
   });
 
-  it.each(['idea', 'proposed', 'declined'])(
+  it.each(['idea', 'proposed', 'declined', 'not_going'])(
     'leaves out a row whose status is %s even after its date has passed',
     (status) => {
       expect(speakingLists([row({ status })], TODAY)).toEqual({ upcoming: [], past: [] });
@@ -83,7 +83,7 @@ describe('speakingLists: coming up', () => {
     expect(past).toEqual([]);
   });
 
-  it.each(['idea', 'proposed', 'declined'])(
+  it.each(['idea', 'proposed', 'declined', 'not_going'])(
     'never shows a future row whose status is %s',
     (status) => {
       const lists = speakingLists([row({ date: '2026-10-01', status })], TODAY);

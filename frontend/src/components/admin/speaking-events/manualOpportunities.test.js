@@ -11,7 +11,7 @@ import {
   withManualRows,
 } from './manualOpportunities';
 import { allOverlaps, marksForMonth } from './applyCalendarModel';
-import { callCloseInfo, filterEvents, locationLine } from './applyModel';
+import { callCloseInfo, filterEvents, locationLine, ownTalks } from './applyModel';
 import { mergeEvents } from './eventModel';
 
 // Local noon, as `todayDay` reads local time: the same day in every time zone.
@@ -74,7 +74,7 @@ describe('a manual entry as a row', () => {
 });
 
 describe('which entries are listed', () => {
-  it('lists an Idea, and leaves out Proposed, Accepted, Declined and Delivered', () => {
+  it('lists an entry whatever its stored status, so its status can always be changed again', () => {
     const rows = manualOpportunities(
       [
         entry(),
@@ -86,7 +86,13 @@ describe('which entries are listed', () => {
       {},
       NOW
     );
-    expect(rows.map((row) => row.title)).toEqual(['Example Conf 2099']);
+    expect(rows.map((row) => row.talkStatus)).toEqual([
+      'idea',
+      'proposed',
+      'accepted',
+      'declined',
+      'delivered',
+    ]);
   });
 
   it('lists an entry saved with the status Idea, in any case', () => {
@@ -125,6 +131,16 @@ describe('which entries are listed', () => {
     expect(manualEntries.map((row) => row._docId)).toContain('by-name');
     const rows = manualOpportunities(manualEntries, {}, NOW);
     expect(rows.map((row) => row.title)).toEqual(['Only Mine']);
+  });
+
+  it('keeps this year’s entry when the event of that name is another year’s', () => {
+    const saved = [
+      { eventId: 'event-9', event: { title: 'Example Conf 2099', startDate: '2098-08-02' } },
+    ];
+    const titles = (rows) => rows.map((row) => row.title);
+    expect(titles(manualOpportunities([entry()], { saved }, NOW))).toEqual(['Example Conf 2099']);
+    expect(manualOpportunities([entry({ date: '2098-09-01' })], { saved }, NOW)).toEqual([]);
+    expect(manualOpportunities([entry({ date: '' })], { saved }, NOW)).toEqual([]);
   });
 
   it('leaves out an entry with the same name as a listed or saved directory event', () => {
@@ -237,6 +253,23 @@ describe('the tab’s rules apply to them', () => {
     expect(overlaps.get(manual.id).wouldMeet.map((m) => m.name)).toEqual(['Example Community Day']);
     // And it does not make a clash for the planned directory event.
     expect(overlaps.get('event-1').clashes).toEqual([]);
+  });
+
+  it('counts a Proposed entry once, as a talk: no clash with itself, one with another plan', () => {
+    const own = entry({ _docId: 'p', date: '2099-03-06', status: 'proposed' });
+    const row = manualRow(own);
+    const talks = ownTalks({ manualEntries: [own] }, NOW);
+    const alone = allOverlaps({ events: [row], saved: [], talks });
+    expect(alone.get(row.id)).toEqual({ clashes: [], wouldMeet: [], speakingHere: null });
+
+    const planned = feedEvent({ note: { status: 'applied' } });
+    const both = allOverlaps({ events: [planned, row], saved: [], talks });
+    expect(both.get(row.id).clashes.map((c) => c.name)).toEqual(['Example Community Day']);
+    expect(both.get('event-1').clashes.map((c) => c.kind)).toEqual(['talk']);
+
+    const march = marksForMonth({ year: 2099, monthIndex: 2 }, { events: [row], saved: [], talks });
+    expect(march.get('2099-03-06')).toMatchObject({ events: [], unmarked: [], overlap: false });
+    expect(march.get('2099-03-06').talks).toHaveLength(1);
   });
 
   it('marks its day and its closing day on the calendar', () => {

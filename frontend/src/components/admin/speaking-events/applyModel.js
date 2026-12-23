@@ -106,6 +106,30 @@ export const isPlanned = (status) => PLANNED_APPLY.has(status);
 export const isDropped = (status) => DROPPED_APPLY.has(status);
 const COMMITTED_TALK = new Set(['proposed', 'accepted']);
 
+/**
+ * A manual row's stored talk status in this tab's words, so one filter and
+ * one clash rule read both kinds of row. An Idea is '' (nothing sent yet).
+ */
+const APPLY_STATUS_FROM_TALK = Object.freeze({
+  idea: '',
+  proposed: 'applied',
+  accepted: 'accepted',
+  delivered: 'accepted',
+  declined: 'declined',
+  not_going: 'not_going',
+});
+
+/** What the owner has said about a row, whoever's event it is, in this tab's words. */
+export const ownStatus = (row) =>
+  (row?.manual ? APPLY_STATUS_FROM_TALK[row.talkStatus] : row?.note?.status) ?? '';
+
+/**
+ * Whether a manual row is one of the owner's committed talks (sent or
+ * accepted). `ownTalks` already counts it, so the clash rule and the calendar
+ * must not count the row a second time.
+ */
+export const isCommittedRow = (row) => row?.manual === true && COMMITTED_TALK.has(row.talkStatus);
+
 export const COST_FIELDS = Object.freeze([
   { id: 'travel', label: 'Travel' },
   { id: 'lodging', label: 'Lodging' },
@@ -232,7 +256,7 @@ export function knownEvents(events, saved) {
       id: event.id,
       title: event.title,
       range: eventRange(event),
-      status: event.note?.status ?? '',
+      status: ownStatus(event),
       listed: true,
       offCalendar: isOffCalendar(event),
     });
@@ -344,8 +368,8 @@ export function notePayload(form) {
 export function filterEvents(events, { search = '', status = 'all' } = {}) {
   const query = search.trim().toLowerCase();
   return (events ?? []).filter((event) => {
-    const own = event.note?.status ?? '';
-    if (status === 'open' && (own === 'not_going' || own === 'declined')) return false;
+    const own = ownStatus(event);
+    if (status === 'open' && isDropped(own)) return false;
     if (status !== 'all' && status !== 'open' && own !== status) return false;
     if (!query) return true;
     return [

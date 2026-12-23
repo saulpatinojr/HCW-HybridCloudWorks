@@ -31,9 +31,10 @@ const POSTPONED = {
 /**
  * The title (a link to the event's page when there is one), tagline and
  * badges. `badge` is the row's own status badge: the tab's status for a
- * directory event, "Added by you" for one of the owner's own entries.
+ * directory event, the entry's own for one the owner added, which also
+ * carries `origin` ("Added by you").
  */
-export function RowHeader({ event, badge }) {
+export function RowHeader({ event, badge, origin }) {
   const page = httpUrl(event.url) || httpUrl(event.website);
   return (
     <div className="flex flex-wrap items-start justify-between gap-2">
@@ -61,6 +62,7 @@ export function RowHeader({ event, badge }) {
       <div className="flex flex-wrap items-center gap-1.5">
         {event.cancelled && <StatusBadge status={CANCELLED} />}
         {event.postponed && <StatusBadge status={POSTPONED} />}
+        {origin && <StatusBadge status={origin} />}
         <StatusBadge status={badge} />
       </div>
     </div>
