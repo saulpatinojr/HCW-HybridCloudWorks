@@ -1,9 +1,11 @@
 /**
- * Programs (ADR 0033 §4): the catalogue as cards — provider, window state,
- * one line of what the program is — with Details (eligibility, criteria,
+ * Programs (ADR 0033 §4): the programs on offer as cards (provider, the
+ * program's state, the window, one line of what the program is), filtered
+ * and sorted by the bar above them, with Details (eligibility, criteria,
  * requirements, recommended activities, the application link, and this
  * program's readiness) and Start application. Editing the catalogue is the
- * Settings tab's job; this tab reads it.
+ * Settings tab's job; this tab reads it. A disabled program is not listed
+ * here: it is kept on Settings (programList.js).
  */
 import React, { useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
@@ -13,17 +15,30 @@ import EmptyState from '@/components/admin/shared/EmptyState';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import {
+  AMBASSADOR_STATUS,
   MEMBERSHIP_STATUS,
   ambassadorStatusInfo,
   childProgramsOf,
+  isHeld,
+  isProfile,
   latestApplicationFor,
+  membershipOf,
   programById,
-  programsInPlay,
   todayIso,
   upkeepProgress,
   windowState,
 } from './ambassadorModel';
-import { ReadsStatus, allLanded } from './Parts';
+import {
+  NO_APPLICATION,
+  NO_FILTERS,
+  PROGRAM_SORTS,
+  filterChoices,
+  filterRows,
+  programRows,
+  sortRows,
+} from './programList';
+import LabelledSearch from '@/components/admin/shared/LabelledSearch';
+import { Field, INPUT, ReadsStatus, allLanded } from './Parts';
 import {
   AdditionalPrograms,
   ApplicationButton,
@@ -35,23 +50,45 @@ import { DraftForProgramButton } from './ProgramPipeline';
 import { LINK_PARAMS } from '@/lib/itemLinks';
 import { useToast } from '@/components/ui/use-toast';
 
-const byIdOf = (programs) => programById(programs);
-
-const DISABLED_BADGE = {
-  id: 'disabled',
-  label: 'Disabled',
-  tone: 'off',
-  help: 'Hidden from new applications; re-enable on Settings.',
-};
-
 function membershipBadge(program) {
-  return MEMBERSHIP_STATUS[program.membershipStatus] || MEMBERSHIP_STATUS.none;
+  return MEMBERSHIP_STATUS[membershipOf(program)];
 }
 
-// Upkeep is shown for an active membership with upkeep rules, once the
+// Upkeep is shown for a held membership with upkeep rules, once the
 // evidence read has landed.
 function showsUpkeep(program, evidenceRows) {
-  return program.membershipStatus === 'active' && Boolean(evidenceRows) && Boolean(program.upkeep);
+  return isHeld(program) && Boolean(evidenceRows) && Boolean(program.upkeep);
+}
+
+const days = (n) => `${n} day${n === 1 ? '' : 's'}`;
+
+/** The dates behind a program's state, in one line; '' when it is not a member and nothing is recorded. */
+export function membershipLine(program) {
+  const m = program.membership;
+  if (!m) return '';
+  if (m.state === 'denied') {
+    return m.opens
+      ? `A new application can start on ${m.opens}.`
+      : 'Add the end date in its profile: the day a new application can start.';
+  }
+  if (m.state === 'none') return '';
+  if (m.needsDates) return 'Add the start and end dates in its profile.';
+  if (m.state === 'expired') return `Ended ${m.due}; no new application was submitted.`;
+  if (m.state === 'renewal_due') {
+    return m.daysLeft < 0
+      ? `Ended ${m.due}; the new application is submitted.`
+      : `Renewal due ${m.due}, in ${days(m.daysLeft)}.`;
+  }
+  return `Held since ${m.startDate}, until ${m.due}.`;
+}
+
+/** " · application preparing, 38%", or " · profile repository" once it is Accepted or Denied. */
+function applicationWords(application) {
+  if (!application) return '';
+  const label = ambassadorStatusInfo(application.status).label.toLowerCase();
+  if (isProfile(application)) return ` · ${label} · profile repository`;
+  const percent = application.lifecycle?.completion?.percent;
+  return ` · application ${label}${percent === undefined || percent === null ? '' : `, ${percent}%`}`;
 }
 
 /** One program in the catalogue, with Details and its application. */
@@ -66,30 +103,22 @@ export function ProgramCard({
   onDetails,
   onStart,
 }) {
-  const disabled = program.enabled === false;
   const requirementCount = (program.requirements || []).length;
   return (
-    <Card
-      className={`min-w-0 ${disabled ? 'border-dashed bg-muted/50' : ''}`}
-      data-testid="program-card"
-    >
+    <Card className="min-w-0" data-testid="program-card">
       <CardHeader className="pb-2">
         <CardTitle className="flex flex-wrap items-start justify-between gap-3 text-base">
           <span className="min-w-0 flex-1 basis-40 break-words leading-snug">{program.name}</span>
           <span className="flex flex-wrap gap-2">
             <StatusBadge size="xs" status={membershipBadge(program)} />
-            <StatusBadge
-              size="xs"
-              status={disabled ? DISABLED_BADGE : WINDOW_BADGE[windowState(program, today)]}
-            />
+            <StatusBadge size="xs" status={WINDOW_BADGE[windowState(program, today)]} />
           </span>
         </CardTitle>
         <CardDescription>
           {program.provider} · {program.category}
           {program.parentProgramId &&
             ` · additional to ${byId.get(program.parentProgramId)?.name || 'another program'}`}
-          {application &&
-            ` · application ${ambassadorStatusInfo(application.status).label.toLowerCase()}`}
+          {applicationWords(application)}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -98,6 +127,11 @@ export function ProgramCard({
           {requirementCount === 1 ? 'Requirement' : 'Requirements'} to meet: {requirementCount}
           {program.applicationWindow?.note ? ` · ${program.applicationWindow.note}` : ''}
         </p>
+        {membershipLine(program) && (
+          <p className="text-xs text-muted-foreground" data-testid="program-membership-line">
+            {membershipLine(program)}
+          </p>
+        )}
         {showsUpkeep(program, evidenceRows) && (
           <UpkeepLine
             progress={upkeepProgress(program, evidenceRows, today)}
@@ -124,9 +158,7 @@ export function ProgramCard({
           {/* A held membership starts its next piece from here, whether or not
               its program states an activity rule, and without waiting for the
               evidence list (#1886, review of #1891). */}
-          {program.membershipStatus === 'active' && !disabled && (
-            <DraftForProgramButton program={program} />
-          )}
+          {isHeld(program) && <DraftForProgramButton program={program} />}
         </div>
       </CardContent>
     </Card>
@@ -167,6 +199,105 @@ function useProgramSelection() {
   return [selected, select];
 }
 
+const FILTER_SELECT = `${INPUT} h-9`;
+
+/** One pull-down of the filter bar. */
+function FilterSelect({ id, label, value, onChange, children }) {
+  return (
+    <Field id={id} label={label} className="min-w-40">
+      <select
+        id={id}
+        className={FILTER_SELECT}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        {children}
+      </select>
+    </Field>
+  );
+}
+
+/**
+ * The bar above the cards: search, three filters and the sort. A filter
+ * offers only the values some listed program has.
+ */
+export function ProgramListBar({ filters, sort, choices, shown, total, onFilters, onSort }) {
+  const set = (key) => (value) => onFilters({ ...filters, [key]: value });
+  const filtered = Object.values(filters).some(Boolean);
+  return (
+    <div className="space-y-2" data-testid="program-list-bar">
+      <div className="flex flex-wrap items-end gap-3">
+        <LabelledSearch
+          id="program-search"
+          label="Search programs"
+          value={filters.text}
+          onChange={set('text')}
+          placeholder="Name, provider or category"
+        />
+        <FilterSelect
+          id="program-filter-state"
+          label="Program state"
+          value={filters.membership}
+          onChange={set('membership')}
+        >
+          <option value="">All</option>
+          {choices.memberships.map((state) => (
+            <option key={state} value={state}>
+              {MEMBERSHIP_STATUS[state].label}
+            </option>
+          ))}
+        </FilterSelect>
+        <FilterSelect
+          id="program-filter-application"
+          label="Application state"
+          value={filters.application}
+          onChange={set('application')}
+        >
+          <option value="">All</option>
+          {choices.applications.map((state) => (
+            <option key={state} value={state}>
+              {state === NO_APPLICATION ? 'No application' : AMBASSADOR_STATUS[state].label}
+            </option>
+          ))}
+        </FilterSelect>
+        <FilterSelect
+          id="program-filter-provider"
+          label="Provider"
+          value={filters.provider}
+          onChange={set('provider')}
+        >
+          <option value="">All</option>
+          {choices.providers.map((provider) => (
+            <option key={provider} value={provider}>
+              {provider}
+            </option>
+          ))}
+        </FilterSelect>
+        <FilterSelect id="program-sort" label="Sort by" value={sort} onChange={onSort}>
+          {PROGRAM_SORTS.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.label}
+            </option>
+          ))}
+        </FilterSelect>
+      </div>
+      <p className="mb-0 text-xs text-muted-foreground" role="status">
+        Showing {shown} of {total} programs.
+        {filtered && (
+          <Button
+            size="sm"
+            variant="link"
+            className="h-auto px-1 py-0 text-xs"
+            onClick={() => onFilters(NO_FILTERS)}
+          >
+            Clear filters
+          </Button>
+        )}
+      </p>
+    </div>
+  );
+}
+
 const listOf = (value) => (Array.isArray(value) ? value : []);
 
 /**
@@ -205,14 +336,17 @@ export default function ProgramsTab({ hub, nav }) {
   const { toast } = useToast();
   const today = todayIso();
 
-  // Top-level programs, enabled first; a program additional to another follows
-  // its parent, and only once that membership is Active (programsInPlay).
-  const ordered = useMemo(() => {
-    const inPlay = programsInPlay(programs.data);
-    const rank = (p) =>
-      Number((byIdOf(programs.data).get(p.parentProgramId) || p).enabled !== false);
-    return [...inPlay].sort((a, b) => rank(b) - rank(a));
-  }, [programs.data]);
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const [sort, setSort] = useState('catalogue');
+
+  // The programs on offer: enabled ones, a program additional to another
+  // after its parent and only once that membership is held (programList.js).
+  const rows = useMemo(
+    () => programRows(programs.data, applications.data, today),
+    [programs.data, applications.data, today]
+  );
+  const choices = useMemo(() => filterChoices(rows), [rows]);
+  const ordered = useMemo(() => sortRows(filterRows(rows, filters), sort), [rows, filters, sort]);
   const byId = useMemo(() => programById(programs.data), [programs.data]);
 
   // One application per program: the one there is is opened, never a second made.
@@ -233,7 +367,8 @@ export default function ProgramsTab({ hub, nav }) {
   };
 
   // From the whole list, not just the cards shown: a link may name a program
-  // whose card is hidden (an additional program whose parent is not Active).
+  // whose card is hidden (a disabled program, or an additional program whose
+  // parent membership is not held).
   const details = programs.data.find((p) => p.id === detailsId && !p.softDeletedAt) || null;
   const linkedMissing = Boolean(detailsId) && allLanded(reads) && !details;
 
@@ -270,20 +405,35 @@ export default function ProgramsTab({ hub, nav }) {
           The program that link names is no longer in the catalogue.
         </p>
       )}
-      {allLanded(reads) &&
-        (ordered.length === 0 ? (
-          <EmptyState
-            title="No programs in the catalogue."
-            description="Add one on the Settings tab."
-            action={
-              <Button size="sm" onClick={() => nav.setTab('settings')}>
-                Open Settings
-              </Button>
-            }
+      {allLanded(reads) && rows.length === 0 && (
+        <EmptyState
+          title="No programs on offer."
+          description="Add one, or re-enable a disabled one, on the Settings tab."
+          action={
+            <Button size="sm" onClick={() => nav.setTab('settings')}>
+              Open Settings
+            </Button>
+          }
+        />
+      )}
+      {allLanded(reads) && rows.length > 0 && (
+        <>
+          <ProgramListBar
+            filters={filters}
+            sort={sort}
+            choices={choices}
+            shown={ordered.length}
+            total={rows.length}
+            onFilters={setFilters}
+            onSort={setSort}
           />
-        ) : (
+          {ordered.length === 0 && (
+            <p className="mb-0 text-sm text-muted-foreground" role="status">
+              No program matches these filters.
+            </p>
+          )}
           <div className="grid min-w-0 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
-            {ordered.map((program) => (
+            {ordered.map(({ program, application }) => (
               <ProgramCard
                 key={program.id}
                 program={program}
@@ -291,14 +441,15 @@ export default function ProgramsTab({ hub, nav }) {
                 byId={byId}
                 today={today}
                 evidenceRows={evidenceRows}
-                application={latestApplicationFor(applications.data, program.id)}
+                application={application}
                 starting={starting}
                 onDetails={setDetailsId}
                 onStart={start}
               />
             ))}
           </div>
-        ))}
+        </>
+      )}
       <ProgramDetails
         program={details}
         programs={programs.data}

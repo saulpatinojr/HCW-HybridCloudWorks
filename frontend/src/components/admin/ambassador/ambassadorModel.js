@@ -1,48 +1,98 @@
 /**
- * The Ambassador hub's pure rules (ADR 0033 §4): the status vocabulary and
- * the moves between statuses (mirroring functions/src/lib/ambassador.js,
- * which is the authority — the server refuses a move this table does not
- * list), what the Dashboard surfaces, and the application export. No React,
+ * The Ambassador hub's pure rules (ADR 0033 §4): the state vocabulary (the
+ * API's lifecycle.js works the states out and is the authority), what the
+ * Dashboard surfaces, and the application export. No React,
  * no fetching; tested in ambassadorModel.test.js.
  */
 
 import { statusTable } from '@/lib/status';
 
-/** StatusBadge input per status, built by lib/status.js so the record shape is shared. */
+/**
+ * StatusBadge input per application state (the API's lifecycle.js is the
+ * authority). The first three are set by the platform from a completion
+ * percentage; Submitted, Accepted and Denied are the owner's to confirm.
+ */
 export const AMBASSADOR_STATUS = statusTable({
-  interested: ['Interested', 'muted', 'A program worth pursuing; nothing gathered yet.'],
-  preparing: ['Preparing', 'warn', 'Collecting evidence and writing responses.'],
-  ready: ['Ready', 'ok', 'Every requirement met; waiting for the window.'],
-  submitted: ['Submitted', 'warn', 'Sent to the program; nothing more to do but wait.'],
-  under_review: ['Under review', 'warn', 'The program has acknowledged it and is reviewing.'],
-  accepted: ['Accepted', 'ok', 'Approved; the award has not started yet.'],
-  active: ['Active', 'ok', 'Holding the award now.'],
-  renewal_due: [
-    'Renewal due',
-    'warn',
-    'The renewal window is open or close; gather this cycle’s evidence.',
-  ],
-  renewed: ['Renewed', 'ok', 'Renewed for another cycle.'],
-  denied: ['Denied', 'bad', 'Not selected; a new pursuit can start from here.'],
-  expired: ['Expired', 'off', 'The award lapsed without renewal.'],
-  withdrawn: ['Withdrawn', 'off', 'Pulled before a decision.'],
+  interested: ['Interested', 'muted', 'The starting state: under 25% complete.'],
+  preparing: ['Preparing', 'warn', 'At least 25% complete: evidence on file and answers written.'],
+  ready: ['Ready', 'ok', 'At least 90% complete; confirm it once it is sent.'],
+  submitted: ['Submitted', 'warn', 'Sent to the program and frozen as it was sent.'],
+  accepted: ['Accepted', 'ok', 'Accepted: this record is now the program’s profile repository.'],
+  denied: ['Denied', 'bad', 'Refused: kept as a profile repository until the window opens again.'],
 });
 
-/** The statuses in lifecycle order: the table's key order. */
+/** The states in the order an application meets them: the table's key order. */
 export const APPLICATION_STATUSES = Object.freeze(Object.keys(AMBASSADOR_STATUS));
 
+/** The states the platform sets from the completion percentage. */
+export const OPEN_STATES = Object.freeze(['interested', 'preparing', 'ready']);
+
 /**
- * Where the owner stands with a program, a fact about the program rather
- * than a step of an application (owner request 2026-10-05). Mirrors
- * MEMBERSHIP_STATUSES in functions/src/lib/ambassador/model.js.
+ * How a state from before the current six reads, for a server that has not
+ * been deployed with them yet and for old history rows.
+ */
+const EARLIER_STATES = Object.freeze({
+  under_review: 'submitted',
+  active: 'accepted',
+  renewal_due: 'accepted',
+  renewed: 'accepted',
+  expired: 'accepted',
+  withdrawn: 'interested',
+});
+
+/** A state as one of the current six. */
+export const currentState = (status) =>
+  APPLICATION_STATUSES.includes(status) ? status : EARLIER_STATES[status] || 'interested';
+
+/**
+ * A program's state: where the owner stands with it. Never set by hand; the
+ * API works it out from the application's state and dates and answers it as
+ * `membership` (mirrors PROGRAM_STATES in the API's lifecycle.js).
  */
 export const MEMBERSHIP_STATUS = statusTable({
-  none: ['Not a member', 'muted', 'Not held and not being pursued.'],
-  working: ['Working', 'warn', 'Qualifying or applying.'],
-  active: ['Active', 'ok', 'Holding it now.'],
-  denied: ['Denied', 'bad', 'Refused; a new pursuit can start.'],
+  none: ['Not a member', 'muted', 'Not held: no application has been Accepted.'],
+  active: ['Active', 'ok', 'Held: the application was Accepted.'],
+  renewal_due: ['Renewal due', 'warn', 'Held, and the end or renewal date is within 60 days.'],
+  expired: ['Expired', 'off', 'The end or renewal date passed with no new application submitted.'],
+  denied: ['Denied', 'bad', 'Refused; a new application can start when the window opens again.'],
 });
 export const MEMBERSHIP_STATUSES = Object.freeze(Object.keys(MEMBERSHIP_STATUS));
+
+/** The program states in which the membership is held today. */
+export const HELD_MEMBERSHIPS = Object.freeze(['active', 'renewal_due']);
+
+/**
+ * A program's state. From the API's `membership` when it sends one; from a
+ * server that does not yet, the membership stored on the program, read as
+ * the nearest current state.
+ */
+export function membershipOf(program) {
+  const state = program?.membership?.state ?? program?.membershipStatus;
+  return MEMBERSHIP_STATUSES.includes(state) ? state : 'none';
+}
+
+/** Whether the membership is held today (Active, or Renewal due). */
+export const isHeld = (program) => HELD_MEMBERSHIPS.includes(membershipOf(program));
+
+/**
+ * Whether the server works the states out (it answers `lifecycle` on an
+ * application and `membership` on a program). Until the server deploy that
+ * carries them, the page shows states and offers no state change.
+ */
+export const hasLifecycle = (application) => application?.lifecycle?.model === 2;
+export const serverWorksStates = (programs) =>
+  (programs || []).length > 0 && (programs || []).every((p) => Boolean(p.membership));
+
+/**
+ * The record's mode: an application, or (once Accepted or Denied) the
+ * program's profile repository. Only the server says so: against a server
+ * that does not work the states out yet, every record keeps the full
+ * application workspace it had, so nothing is hidden while the deploy waits.
+ */
+export const isProfile = (application) => application?.lifecycle?.mode === 'profile';
+
+/** A Submitted application is frozen: only its state can change. */
+export const isFrozen = (application) => Boolean(application?.lifecycle?.frozen);
 
 /** The most recently updated application for a program, or null. */
 export function latestApplicationFor(applications, programId) {
@@ -70,39 +120,23 @@ export const VERIFICATION_STATUS = statusTable({
 });
 
 export function ambassadorStatusInfo(status) {
-  return AMBASSADOR_STATUS[status] || AMBASSADOR_STATUS.interested;
+  return AMBASSADOR_STATUS[currentState(status)];
 }
 
-/** Allowed status moves — the same table the API enforces. */
-export const APPLICATION_TRANSITIONS = Object.freeze({
-  interested: ['preparing', 'withdrawn'],
-  preparing: ['ready', 'interested', 'withdrawn'],
-  ready: ['submitted', 'preparing', 'withdrawn'],
-  submitted: ['under_review', 'accepted', 'denied', 'withdrawn'],
-  under_review: ['accepted', 'denied', 'withdrawn'],
-  accepted: ['active', 'expired'],
-  active: ['renewal_due', 'expired', 'withdrawn'],
-  renewal_due: ['renewed', 'expired', 'denied', 'withdrawn'],
-  renewed: ['active', 'renewal_due', 'expired'],
-  denied: ['interested', 'preparing'],
-  expired: ['interested', 'preparing'],
-  withdrawn: ['interested', 'preparing'],
-});
-
-export function allowedTransitions(status) {
-  return APPLICATION_TRANSITIONS[status] || [];
+/** The moves the owner may make from where an application stands (the API lists them). */
+export function allowedTransitions(application) {
+  return application?.lifecycle?.moves || [];
 }
 
-/** Statuses that mean a pursuit is live, for the Dashboard's "pursued" count. */
-export const PURSUING_STATUSES = Object.freeze([
-  'interested',
-  'preparing',
-  'ready',
-  'submitted',
-  'under_review',
-]);
-/** Statuses that mean the award is held. */
-export const HOLDING_STATUSES = Object.freeze(['accepted', 'active', 'renewal_due', 'renewed']);
+/** Moves that only correct a decision; a super admin makes them from Settings. */
+export function allowedCorrections(application) {
+  return application?.lifecycle?.corrections || [];
+}
+
+/** States that mean an application is being worked on or is waiting for an answer. */
+export const PURSUING_STATUSES = Object.freeze([...OPEN_STATES, 'submitted']);
+/** The state that means the membership was won. */
+export const HOLDING_STATUSES = Object.freeze(['accepted']);
 
 export const EVIDENCE_SOURCES = Object.freeze([
   'speaking',
@@ -250,7 +284,7 @@ export function recentEvidence(evidence, count = 6) {
 export function statusCounts(applications) {
   const counts = Object.fromEntries(APPLICATION_STATUSES.map((s) => [s, 0]));
   for (const app of applications || []) {
-    if (counts[app.status] !== undefined) counts[app.status] += 1;
+    counts[currentState(app.status)] += 1;
   }
   return counts;
 }
@@ -278,7 +312,7 @@ const APPLICATION_ACTIONS = Object.freeze([
     say: ({ name }) => `${name}: attach evidence from the Evidence tab.`,
   },
   {
-    when: ({ app, daysLeft }) => closingSoon(daysLeft) && app.status !== 'submitted',
+    when: ({ app, daysLeft }) => closingSoon(daysLeft) && currentState(app.status) !== 'submitted',
     say: ({ name, daysLeft }) => `${name}: submission closes in ${plural(daysLeft, 'day')}.`,
   },
 ]);
@@ -303,7 +337,7 @@ const isUnverified = (item) => (item.verificationStatus || 'unverified') !== 've
 export function recommendedActions({ applications, programs, evidence, readinessById, today }) {
   const context = { byId: programById(programs), readinessById, now: today || todayIso() };
   const actions = (applications || [])
-    .filter((app) => PURSUING_STATUSES.includes(app.status))
+    .filter((app) => PURSUING_STATUSES.includes(currentState(app.status)))
     .map((app) => applicationFacts(app, context))
     .flatMap((facts) =>
       APPLICATION_ACTIONS.filter((rule) => rule.when(facts)).map((rule) => rule.say(facts))
@@ -379,23 +413,21 @@ export function evidenceCountsToward(item, requirement, unit = 'items') {
 /**
  * A program additional to another (`parentProgramId`; a role open only to
  * the parent's members, owner request 2026-10-05) is shown, and may start
- * an application, only while the parent's membership is this status. The
+ * an application, only while the parent's membership is held. The
  * API refuses the application otherwise (409 PARENT_NOT_ACTIVE); the tabs
  * hide the card and disable the controls so the refusal is never the first
  * thing seen.
  */
-export const UNLOCKING_MEMBERSHIP = 'active';
+export const UNLOCKING_MEMBERSHIPS = HELD_MEMBERSHIPS;
 
 /** `{ gated, unlocked, parent }` for a program, given the catalogue as `programById` holds it. */
 export function programGate(program, byId) {
   if (!program?.parentProgramId) return { gated: false, unlocked: true, parent: null };
   const parent = byId?.get?.(program.parentProgramId) || null;
-  const membershipStatus = MEMBERSHIP_STATUSES.includes(parent?.membershipStatus)
-    ? parent.membershipStatus
-    : 'none';
+  const membershipStatus = membershipOf(parent);
   return {
     gated: true,
-    unlocked: Boolean(parent) && membershipStatus === UNLOCKING_MEMBERSHIP,
+    unlocked: Boolean(parent) && UNLOCKING_MEMBERSHIPS.includes(membershipStatus),
     parent: { id: program.parentProgramId, name: parent?.name || null, membershipStatus },
   };
 }
@@ -410,7 +442,7 @@ export function childProgramsOf(programs, parentId) {
 /**
  * The programs in play: every top-level program, each followed by the
  * additional programs its membership has unlocked. A locked child is not
- * listed — it appears the day the parent goes Active.
+ * listed — it appears the day the parent membership is held.
  */
 export function programsInPlay(programs) {
   const byId = programById(programs);

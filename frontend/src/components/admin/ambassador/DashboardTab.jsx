@@ -15,6 +15,7 @@ import { TabLoading } from '@/components/admin/integrations/TabNotice';
 import {
   APPLICATION_STATUSES,
   HOLDING_STATUSES,
+  currentState,
   PURSUING_STATUSES,
   ambassadorStatusInfo,
   expiringEvidence,
@@ -112,11 +113,11 @@ export default function DashboardTab({ hub, nav }) {
   const today = todayIso();
 
   const pursued = useMemo(
-    () => applications.data.filter((a) => PURSUING_STATUSES.includes(a.status)),
+    () => applications.data.filter((a) => PURSUING_STATUSES.includes(currentState(a.status))),
     [applications.data]
   );
   const held = useMemo(
-    () => applications.data.filter((a) => HOLDING_STATUSES.includes(a.status)),
+    () => applications.data.filter((a) => HOLDING_STATUSES.includes(currentState(a.status))),
     [applications.data]
   );
   const byId = useMemo(() => programById(programs.data), [programs.data]);

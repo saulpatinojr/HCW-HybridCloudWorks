@@ -25,7 +25,16 @@ import {
   windowState,
   MEMBERSHIP_STATUS,
   MEMBERSHIP_STATUSES,
-  UNLOCKING_MEMBERSHIP,
+  UNLOCKING_MEMBERSHIPS,
+  allowedCorrections,
+  ambassadorStatusInfo,
+  currentState,
+  hasLifecycle,
+  isFrozen,
+  isHeld,
+  isProfile,
+  membershipOf,
+  serverWorksStates,
   childProgramsOf,
   latestApplicationFor,
   programById,
@@ -41,13 +50,62 @@ import {
 const TODAY = '2026-10-03';
 
 describe('statuses', () => {
-  it('has a badge for every status and a transition row for each', () => {
+  it('has a badge for each of the six states, and reads an earlier state as the nearest one', () => {
+    expect(APPLICATION_STATUSES).toEqual([
+      'interested',
+      'preparing',
+      'ready',
+      'submitted',
+      'accepted',
+      'denied',
+    ]);
     for (const status of APPLICATION_STATUSES) {
       expect(AMBASSADOR_STATUS[status].label).toBeTruthy();
-      expect(Array.isArray(allowedTransitions(status))).toBe(true);
+      expect(currentState(status)).toBe(status);
     }
-    expect(allowedTransitions('interested')).toEqual(['preparing', 'withdrawn']);
-    expect(allowedTransitions('nope')).toEqual([]);
+    expect(['under_review', 'active', 'renewed', 'withdrawn', 'nope'].map(currentState)).toEqual([
+      'submitted',
+      'accepted',
+      'accepted',
+      'interested',
+      'interested',
+    ]);
+    expect(ambassadorStatusInfo('active').label).toBe('Accepted');
+  });
+
+  it('offers the moves the server lists for an application, and none without them', () => {
+    const submitted = {
+      status: 'submitted',
+      lifecycle: {
+        model: 2,
+        mode: 'application',
+        frozen: true,
+        moves: ['preparing', 'accepted', 'denied'],
+        corrections: [],
+      },
+    };
+    expect(allowedTransitions(submitted)).toEqual(['preparing', 'accepted', 'denied']);
+    expect(isFrozen(submitted)).toBe(true);
+    expect(isProfile(submitted)).toBe(false);
+    const accepted = {
+      status: 'accepted',
+      lifecycle: {
+        model: 2,
+        mode: 'profile',
+        frozen: false,
+        moves: [],
+        corrections: ['submitted', 'denied'],
+      },
+    };
+    expect(isProfile(accepted)).toBe(true);
+    expect(allowedCorrections(accepted)).toEqual(['submitted', 'denied']);
+    // A server from before the states were worked out sends no lifecycle: nothing is offered.
+    const older = { status: 'active' };
+    expect(hasLifecycle(older)).toBe(false);
+    expect(allowedTransitions(older)).toEqual([]);
+    expect(isProfile(older)).toBe(false);
+    expect(serverWorksStates([{ id: 'p', membership: { state: 'none' } }])).toBe(true);
+    expect(serverWorksStates([{ id: 'p', membershipStatus: 'active' }])).toBe(false);
   });
 });
 
@@ -113,7 +171,8 @@ describe('dates on the dashboard', () => {
   });
 
   it('counts statuses and recommends the next actions in words', () => {
-    expect(statusCounts(applications)).toMatchObject({ preparing: 1, active: 1, denied: 0 });
+    // A state from before the six is counted as the nearest one.
+    expect(statusCounts(applications)).toMatchObject({ preparing: 1, accepted: 1, denied: 0 });
     const actions = recommendedActions({
       applications,
       programs,
@@ -290,17 +349,25 @@ describe('additional programs (owner request 2026-10-05)', () => {
   const other = { id: 'other', name: 'Example Program', order: 1 };
 
   it('programGate is shut until the parent membership is Active, and names the parent', () => {
-    expect(UNLOCKING_MEMBERSHIP).toBe('active');
+    expect(UNLOCKING_MEMBERSHIPS).toEqual(['active', 'renewal_due']);
     const byId = programById([other, base, child]);
     expect(programGate(other, byId)).toEqual({ gated: false, unlocked: true, parent: null });
     expect(programGate(child, byId)).toEqual({
       gated: true,
       unlocked: false,
-      parent: { id: 'base', name: 'Base Program', membershipStatus: 'working' },
+      parent: { id: 'base', name: 'Base Program', membershipStatus: 'none' },
     });
     expect(
       programGate(child, programById([other, { ...base, membershipStatus: 'active' }, child]))
     ).toMatchObject({ unlocked: true });
+    // What the server worked out wins over the stored word, and Renewal due is still held.
+    const due = { ...base, membershipStatus: 'none', membership: { state: 'renewal_due' } };
+    expect(programGate(child, programById([other, due, child]))).toMatchObject({
+      unlocked: true,
+      parent: { membershipStatus: 'renewal_due' },
+    });
+    const lapsed = { ...base, membershipStatus: 'active', membership: { state: 'expired' } };
+    expect(programGate(child, programById([other, lapsed, child])).unlocked).toBe(false);
     // A parent that is gone keeps the gate shut rather than opening it.
     expect(programGate(child, programById([other, child]))).toMatchObject({
       unlocked: false,
@@ -393,15 +460,22 @@ describe('program form', () => {
 });
 
 describe('membership status (owner request 2026-10-05)', () => {
-  it('is a four-word vocabulary with none first, carried through the program form both ways', () => {
-    expect(MEMBERSHIP_STATUSES).toEqual(['none', 'working', 'active', 'denied']);
-    expect(MEMBERSHIP_STATUS.active.label).toBe('Active');
-    expect(programForm({ name: 'X', membershipStatus: 'working' }).membershipStatus).toBe(
-      'working'
+  it('is five program states with none first, and is never part of the program form', () => {
+    expect(MEMBERSHIP_STATUSES).toEqual(['none', 'active', 'renewal_due', 'expired', 'denied']);
+    expect(MEMBERSHIP_STATUS.renewal_due.label).toBe('Renewal due');
+    expect(membershipOf({ membership: { state: 'expired' }, membershipStatus: 'active' })).toBe(
+      'expired'
     );
-    expect(programForm({ name: 'X', membershipStatus: 'bogus' }).membershipStatus).toBe('none');
+    // A word from before the states were worked out reads as not a member.
+    expect(membershipOf({ membershipStatus: 'working' })).toBe('none');
+    expect(isHeld({ membership: { state: 'renewal_due' } })).toBe(true);
+    expect(isHeld({ membership: { state: 'expired' } })).toBe(false);
+    // The platform works the state out, so the form neither shows nor sends it.
+    expect(programForm({ name: 'X', membershipStatus: 'active' })).not.toHaveProperty(
+      'membershipStatus'
+    );
     const payload = programPayload({ ...programForm({ name: 'X' }), membershipStatus: 'denied' });
-    expect(payload.value.membershipStatus).toBe('denied');
+    expect(payload.value).not.toHaveProperty('membershipStatus');
   });
 
   it('latestApplicationFor picks the most recently updated application of a program', () => {

@@ -40,12 +40,11 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, Printer } from 'lucide-react';
+import { Printer } from 'lucide-react';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { TabLoading } from '@/components/admin/integrations/TabNotice';
 import {
-  allowedTransitions,
   ambassadorStatusInfo,
   applicationExport,
   downloadJson,
@@ -53,6 +52,8 @@ import {
   readinessUnit,
   evidenceForApplication,
   evidenceRelevant,
+  isFrozen,
+  isProfile,
   sourceLabel,
   readinessPeriodFor,
   todayIso,
@@ -72,10 +73,11 @@ import {
 } from './applicationForm';
 import { groupByType, fileKey } from './applicationFiles';
 import { ATTACH_WORDS, notOnChecklist, withToggled } from './attachRecords';
-import { ReadinessPanel, SelectField, TextField } from './Parts';
+import { ReadinessPanel } from './Parts';
 import useReadiness from './useReadiness';
 import useApplicationUpload from './useApplicationUpload';
 import useAttachRecords from './useAttachRecords';
+import StateControls, { PastCycles } from './StateControls';
 import {
   DatesSection,
   FilesSection,
@@ -85,50 +87,6 @@ import {
   SaveRow,
   WorkspaceHeader,
 } from './WorkspaceSections';
-
-function StatusChange({ application, onChange, busy }) {
-  const [next, setNext] = useState('');
-  const [note, setNote] = useState('');
-  const options = allowedTransitions(application.status);
-  return (
-    <form
-      className="flex flex-wrap items-end gap-2"
-      aria-label="Change status"
-      onSubmit={async (event) => {
-        event.preventDefault();
-        if (!next) return;
-        const ok = await onChange({ status: next, statusNote: note.trim() });
-        if (ok) {
-          setNext('');
-          setNote('');
-        }
-      }}
-    >
-      <SelectField
-        id="application-next-status"
-        label="Move to"
-        value={next}
-        onChange={setNext}
-        options={[
-          { value: '', label: 'Choose…' },
-          ...options.map((s) => ({ value: s, label: ambassadorStatusInfo(s).label })),
-        ]}
-      />
-      <TextField
-        id="application-status-note"
-        label="Note for the history"
-        value={note}
-        onChange={setNote}
-        placeholder="What happened"
-        className="w-full min-w-0 sm:min-w-56 sm:flex-1"
-      />
-      <Button type="submit" size="sm" disabled={!next || busy}>
-        {busy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : null}
-        Apply
-      </Button>
-    </form>
-  );
-}
 
 function RequirementChecklist({ program, application, evidence, readiness, onToggle, busy }) {
   const attached = new Set(application.evidenceIds || []);
@@ -412,16 +370,24 @@ function Section({ id, children }) {
 
 const withCount = (label, count) => (count ? `${label} (${count})` : label);
 
-/** The sections, each with what it holds counted beside its name. */
-function sectionList({ application, attached, form, program }) {
+/**
+ * The sections, each with what it holds counted beside its name. A profile
+ * repository has no evidence checklist and no responses: it is not an
+ * application to submit, only the program's dates, documents and history.
+ */
+function sectionList({ application, attached, form, program, profile }) {
   const answered = form.responses.filter((r) => r.questionId.trim() && r.text.trim()).length;
   const asked = program?.applicationQuestions?.length || 0;
+  const past = (application.pastCycles || []).length;
   return [
-    ['evidence', withCount('Evidence', attached.length)],
+    ...(profile ? [] : [['evidence', withCount('Evidence', attached.length)]]),
     ['documents', withCount('Documents', (application.files || []).length)],
-    ['responses', withCount('Responses', asked ? `${answered} of ${asked}` : answered)],
+    ...(profile
+      ? []
+      : [['responses', withCount('Responses', asked ? `${answered} of ${asked}` : answered)]]),
     ['dates', 'Dates and notes'],
     ['history', 'History'],
+    ...(profile || past ? [['past', withCount('Past applications', past)]] : []),
   ];
 }
 
@@ -443,6 +409,9 @@ export default function ApplicationWorkspace({ application, program, evidence, h
   const files = useApplicationUpload(application, hub, { program });
   const busy = hub.busyIds.has(application.id);
   const today = todayIso();
+  const profile = isProfile(application);
+  // A Submitted application is frozen: its boxes and ticks are switched off, and the API refuses a save.
+  const frozen = isFrozen(application);
 
   // A different application selected: the form follows it (adjusted during render, React's rule for prop-driven state).
   if (formFor !== application.id) {
@@ -486,7 +455,13 @@ export default function ApplicationWorkspace({ application, program, evidence, h
     return saved;
   };
 
-  const changeStatus = async (body) => Boolean(await patch(body));
+  // A move, or a new application in this record. The form then follows what is stored:
+  // a new application clears the boxes, so nothing typed before is kept over it.
+  const changeStatus = async (body) => {
+    const saved = await patch(body);
+    if (saved && body.newCycle) setDraft(freshDraft(saved));
+    return Boolean(saved);
+  };
 
   // A tick attaches a row and an untick detaches it. A tick that would pass
   // the most an application keeps attached is refused here, with the reason.
@@ -536,73 +511,95 @@ export default function ApplicationWorkspace({ application, program, evidence, h
         busy={busy}
         actions={headerActions}
       >
-        <StatusChange application={application} onChange={changeStatus} busy={busy} />
+        <StateControls
+          application={application}
+          program={program}
+          busy={busy}
+          dirty={dirty}
+          onSave={changeStatus}
+        />
       </WorkspaceHeader>
       <CardContent>
-        <Tabs defaultValue="evidence">
+        {/* Keyed by mode: when the record becomes a profile repository (or an
+            application again) the sections change, and the first one opens. */}
+        <Tabs
+          key={profile ? 'profile' : 'application'}
+          defaultValue={profile ? 'documents' : 'evidence'}
+        >
           <TabsList
             aria-label="Application sections"
             className="flex h-auto w-full flex-wrap justify-start"
           >
-            {sectionList({ application, attached, form, program }).map(([id, label]) => (
+            {sectionList({ application, attached, form, program, profile }).map(([id, label]) => (
               <TabsTrigger key={id} value={id}>
                 {label}
               </TabsTrigger>
             ))}
           </TabsList>
 
-          <Section id="evidence">
-            <ChecklistSection
-              program={program}
-              application={application}
-              evidence={evidence}
-              readiness={readiness}
-              onToggle={toggleEvidence}
-              busy={busy}
-              attach={attach}
-            />
-          </Section>
+          {!profile && (
+            <Section id="evidence">
+              <fieldset disabled={frozen} className="m-0 min-w-0 border-0 p-0">
+                <ChecklistSection
+                  program={program}
+                  application={application}
+                  evidence={evidence}
+                  readiness={readiness}
+                  onToggle={toggleEvidence}
+                  busy={busy || frozen}
+                  attach={attach}
+                />
+              </fieldset>
+            </Section>
+          )}
 
-          <form onSubmit={save} aria-label="Application details">
-            <Section id="documents">
-              <FilesSection
-                application={application}
-                files={files}
-                form={form}
-                set={set}
+          <form onSubmit={save} aria-label={profile ? 'Profile details' : 'Application details'}>
+            <fieldset disabled={frozen} className="m-0 min-w-0 border-0 p-0">
+              <Section id="documents">
+                <FilesSection
+                  application={application}
+                  files={files}
+                  form={form}
+                  set={set}
+                  busy={busy}
+                  technology={attach.technology}
+                />
+              </Section>
+              {!profile && (
+                <Section id="responses">
+                  <ResponsesSection
+                    responses={form.responses}
+                    onChange={set('responses')}
+                    program={program}
+                    evidence={attached}
+                    title={
+                      program ? `${program.name} — ${form.title || application.title}` : form.title
+                    }
+                  />
+                </Section>
+              )}
+              <Section id="dates">
+                <div className="space-y-6">
+                  <DatesSection form={form} set={set} setForm={setForm} />
+                  <NotesSection form={form} set={set} />
+                </div>
+              </Section>
+              <Section id="history">
+                <HistorySection history={application.history} />
+              </Section>
+              <Section id="past">
+                <PastCycles cycles={application.pastCycles} />
+              </Section>
+              <SaveRow
                 busy={busy}
-                technology={attach.technology}
-              />
-            </Section>
-            <Section id="responses">
-              <ResponsesSection
-                responses={form.responses}
-                onChange={set('responses')}
-                program={program}
-                evidence={attached}
-                title={
-                  program ? `${program.name} — ${form.title || application.title}` : form.title
+                dirty={dirty}
+                clashing={clashing.map(fieldLabel)}
+                onSettle={(keepMine) =>
+                  setDraft((d) => settle(d, application, clashing, { keepMine }))
                 }
+                onDiscard={() => setDraft(freshDraft(application))}
               />
-            </Section>
-            <Section id="dates">
-              <div className="space-y-6">
-                <DatesSection form={form} set={set} setForm={setForm} />
-                <NotesSection form={form} set={set} />
-              </div>
-            </Section>
-            <Section id="history">
-              <HistorySection history={application.history} />
-            </Section>
-            <SaveRow
-              busy={busy}
-              dirty={dirty}
-              clashing={clashing.map(fieldLabel)}
-              onSettle={(keepMine) =>
-                setDraft((d) => settle(d, application, clashing, { keepMine }))
-              }
-              onDiscard={() => setDraft(freshDraft(application))}
-            />
+            </fieldset>
           </form>
         </Tabs>
       </CardContent>

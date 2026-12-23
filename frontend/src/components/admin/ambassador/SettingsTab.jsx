@@ -26,15 +26,20 @@ import {
   APPLICATION_STATUSES,
   EVIDENCE_SOURCES,
   MEMBERSHIP_STATUS,
-  MEMBERSHIP_STATUSES,
   PROGRAM_STATE,
+  allowedCorrections,
+  allowedTransitions,
+  currentState,
+  hasLifecycle,
   latestApplicationFor,
+  membershipOf,
   programById,
   programGate,
   sourceLabel,
 } from './ambassadorModel';
 import { EMPTY_REQUIREMENT, programForm, programPayload } from './programFormModel';
 import DataTable from './DataTable';
+import { DecisionDialog } from './StateControls';
 import {
   Field,
   ReadsStatus,
@@ -321,17 +326,6 @@ export function ProgramEditor({ program, programs = [], onClose, onSave, saving 
               hint="Leave the dates empty for a rolling program."
             />
             <SelectField
-              id="program-membership"
-              label="Membership status"
-              hint="Where you stand with the program; separate from an application's state."
-              value={form.membershipStatus}
-              onChange={set('membershipStatus')}
-              options={MEMBERSHIP_STATUSES.map((s) => ({
-                value: s,
-                label: MEMBERSHIP_STATUS[s].label,
-              }))}
-            />
-            <SelectField
               id="program-parent"
               label="Additional to"
               hint="Its card, questions and application open only while that program's membership is Active; that program's evidence counts here too."
@@ -445,59 +439,64 @@ const COLUMNS = [
   'Program',
   'Requirements',
   'Reminders',
-  'State',
-  'Membership',
+  'Offered',
+  'Program state',
   'Application state',
   '',
 ];
 
-const NO_APPLICATION = '';
-
 const ROW_SELECT = 'h-8 rounded-md border border-input bg-background px-2 text-xs';
 
-/** The row's Membership select: where the owner stands with the program. */
-function MembershipSelect({ program, busy, onChange }) {
+/** The date a program's state is waiting on, in a few words; '' when there is none. */
+function programStateNote(membership) {
+  if (!membership) return '';
+  if (membership.needsDates) return 'dates missing';
+  if (membership.state === 'denied') return `opens ${membership.opens}`;
+  return membership.due ? `until ${membership.due}` : '';
+}
+
+/**
+ * The row's program state: worked out by the platform from the application's
+ * state and dates, never set here. Under it, the date it is waiting on.
+ */
+function ProgramStateCell({ program }) {
+  const note = programStateNote(program.membership);
   return (
-    <select
-      className={ROW_SELECT}
-      aria-label={`Membership status for ${program.name}`}
-      value={
-        MEMBERSHIP_STATUSES.includes(program.membershipStatus) ? program.membershipStatus : 'none'
-      }
-      disabled={busy}
-      onChange={(e) => onChange(e.target.value)}
-    >
-      {MEMBERSHIP_STATUSES.map((s) => (
-        <option key={s} value={s}>
-          {MEMBERSHIP_STATUS[s].label}
-        </option>
-      ))}
-    </select>
+    <div data-testid="program-state">
+      <StatusBadge size="xs" status={MEMBERSHIP_STATUS[membershipOf(program)]} />
+      {note && <div className="mt-1 text-xs text-muted-foreground">{note}</div>}
+    </div>
   );
 }
 
 /**
- * The row's Application state select. A program additional to another is
- * disabled until that membership is Active, and the tooltip says so — the
- * API would answer 409 PARENT_NOT_ACTIVE to the same request.
+ * The row's Application state select. Interested, Preparing and Ready are
+ * set by the platform from the completion percentage, so they can be read
+ * here and not chosen; the states that can be chosen are the moves the API
+ * lists for where the application stands (and, for a decision, the
+ * corrections). A program with no application has nothing to set.
  */
-function ApplicationStateSelect({ program, gate, busy, value, onChange }) {
+function ApplicationStateSelect({ program, application, busy, onChange }) {
+  if (!application) {
+    return <span className="text-xs text-muted-foreground">No application</span>;
+  }
+  const value = currentState(application.status);
+  const allowed = new Set([...allowedTransitions(application), ...allowedCorrections(application)]);
   return (
     <select
       className={ROW_SELECT}
       aria-label={`Application state for ${program.name}`}
       title={
-        gate.unlocked
+        hasLifecycle(application)
           ? undefined
-          : `Opens when the ${gate.parent.name || 'parent'} membership is Active`
+          : 'The state can be changed here once the server update that works states out is deployed'
       }
       value={value}
-      disabled={busy || !gate.unlocked}
+      disabled={busy || allowed.size === 0}
       onChange={(e) => onChange(e.target.value)}
     >
-      <option value={NO_APPLICATION}>— no application —</option>
       {APPLICATION_STATUSES.map((s) => (
-        <option key={s} value={s}>
+        <option key={s} value={s} disabled={s !== value && !allowed.has(s)}>
           {AMBASSADOR_STATUS[s].label}
         </option>
       ))}
@@ -516,10 +515,10 @@ function evidenceSummary(program) {
   );
 }
 
-/** " · additional to X", with "(opens when Active)" until the parent is held. */
+/** " · additional to X", with "(opens when held)" until the parent membership is held. */
 function gateNote(gate) {
   if (!gate.gated) return false;
-  const opens = gate.unlocked ? '' : ' (opens when Active)';
+  const opens = gate.unlocked ? '' : ' (opens when held)';
   return ` · additional to ${gate.parent.name || gate.parent.id}${opens}`;
 }
 
@@ -539,7 +538,7 @@ export function ProgramSettingsRow({
   count,
   busy,
   gate,
-  applicationStatus,
+  application,
   onMove,
   onEdit,
   onDelete,
@@ -591,18 +590,13 @@ export function ProgramSettingsRow({
         {disabled ? <StatusBadge size="xs" status={PROGRAM_STATE.disabled} /> : <EnabledChip />}
       </td>
       <td className="px-4 py-3">
-        <MembershipSelect
-          program={program}
-          busy={busy}
-          onChange={(value) => onPatch({ membershipStatus: value })}
-        />
+        <ProgramStateCell program={program} />
       </td>
       <td className="px-4 py-3">
         <ApplicationStateSelect
           program={program}
-          gate={gate}
+          application={application}
           busy={busy}
-          value={applicationStatus}
           onChange={onApplicationState}
         />
       </td>
@@ -643,22 +637,25 @@ export default function SettingsTab({ hub }) {
   const ordered = [...programs.data].sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
   const byId = programById(programs.data);
 
-  // The Application state select (owner request 2026-10-05): sets the
-  // program's latest application to ANY status, outside the funnel, recorded
-  // as an override in its history (super_admin); with no application yet it
-  // starts one at that status.
+  const [decision, setDecision] = useState(null); // { program, application, status, extra }
+
+  // The Application state select: one of the moves the API lists for the
+  // application. A move that corrects a decision is sent as an override,
+  // which needs super_admin and is marked in the history. Accepted and
+  // Denied are recorded with their dates, so they open the dates dialog.
   const setApplicationState = async (program, status) => {
-    if (!status) return;
-    const latest = latestApplicationFor(applications?.data, program.id);
-    if (latest) {
-      await hub.writes.patchApplication(latest.id, {
-        status,
-        statusNote: 'Set from Settings',
-        statusOverride: true,
-      });
-    } else {
-      await hub.writes.createApplication({ programId: program.id, status });
+    const application = latestApplicationFor(applications?.data, program.id);
+    if (!application || status === currentState(application.status)) return;
+    const extra = allowedCorrections(application).includes(status) ? { statusOverride: true } : {};
+    if (status === 'accepted' || status === 'denied') {
+      setDecision({ program, application, status, extra });
+      return;
     }
+    await hub.writes.patchApplication(application.id, {
+      status,
+      statusNote: 'Set from Settings',
+      ...extra,
+    });
   };
 
   const save = async (payload) => {
@@ -686,7 +683,8 @@ export default function SettingsTab({ hub }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SectionHeading as="h2" className="text-base" title="Program catalogue">
           The catalogue, its requirements and evidence types, reminder lead times and custom fields.
-          Membership is where you stand with the program.
+          Program state is where you stand with the program; the platform works it out from the
+          application.
         </SectionHeading>
         {allLanded([programs, applications]) && (
           <Button size="sm" onClick={() => setEditing({})}>
@@ -695,9 +693,12 @@ export default function SettingsTab({ hub }) {
         )}
       </div>
       <p className="text-sm text-muted-foreground" data-testid="settings-consequences">
-        Disabling a program hides it from new applications and keeps its history; nothing here
-        deletes an application. Application state sets the latest application directly, outside the
-        funnel, and the record says it was set here.
+        Disabling a program takes it off the Programs tab and keeps its history; nothing here
+        deletes an application. Program state is not set by hand: it becomes Active when the
+        application is Accepted, Renewal due within 60 days of the end (or renewal) date, and
+        Expired the day after it if no new application was submitted. Interested, Preparing and
+        Ready follow the application&apos;s completion (25% and 90%); Submitted, Accepted and Denied
+        are yours to confirm.
       </p>
       <ReadsStatus reads={[programs, applications]} label="programs and applications" />
       {allLanded([programs, applications]) && (
@@ -711,9 +712,7 @@ export default function SettingsTab({ hub }) {
                 count={ordered.length}
                 busy={hub.busyIds.has(program.id)}
                 gate={programGate(program, byId)}
-                applicationStatus={
-                  latestApplicationFor(applications?.data, program.id)?.status || NO_APPLICATION
-                }
+                application={latestApplicationFor(applications?.data, program.id)}
                 onMove={move}
                 onEdit={setEditing}
                 onDelete={setConfirmDelete}
@@ -731,6 +730,20 @@ export default function SettingsTab({ hub }) {
           onClose={() => setEditing(null)}
           onSave={save}
           saving={editing.id ? hub.busyIds.has(editing.id) : hub.busyIds.has('program:new')}
+        />
+      )}
+      {decision && (
+        <DecisionDialog
+          decision={decision.status}
+          application={decision.application}
+          programName={decision.program.name}
+          busy={hub.busyIds.has(decision.application.id)}
+          extra={decision.extra}
+          onCancel={() => setDecision(null)}
+          onConfirm={async (body) => {
+            const saved = await hub.writes.patchApplication(decision.application.id, body);
+            if (saved) setDecision(null);
+          }}
         />
       )}
       <ConfirmModal
