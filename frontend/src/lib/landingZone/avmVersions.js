@@ -94,7 +94,8 @@ export function isAvmSource(source) {
  *
  * So the floor of 1.12 comes from avm-ptn-alz and connectivity, and each
  * line of PROVIDER_PINS below is the tightest lower bound across the four
- * files above, with one exception: random. The modules these four call in
+ * files above, with two exceptions: modtm, kept for those `removed`
+ * blocks alone, and random. The modules these four call in
  * turn (the children the lab image vendors, AVM_CHILD_MODULES in
  * lab-image/versions.env) take their providers from the root by
  * inheritance and declare bounds of their own, read from the same tags on
@@ -152,18 +153,21 @@ export const AVM_UPGRADE_NOTES = Object.freeze([
       'still plan a replacement. A new deployment is not affected.',
     url: 'https://github.com/Azure/terraform-azurerm-avm-ptn-alz-connectivity-hub-and-spoke-vnet/releases/tag/v0.18.1',
   }),
-  // Read from the READMEs of the child modules 0.18.6 calls (azurefirewall
-  // 0.5.0, publicipaddress 0.3.0, dnsresolver 0.9.0); its own notes do not say it.
+  // Read from the READMEs of the child modules 0.18.6 calls: azurefirewall
+  // 0.5.0, firewallpolicy 0.4.0, publicipaddress 0.3.0, ddosprotectionplan
+  // 0.4.0 and dnsresolver 0.9.0.
   Object.freeze({
     module: 'avm-ptn-alz-connectivity-hub-and-spoke-vnet',
     since: '0.18.6',
     note:
       'Azure Firewall, its policy, public IP addresses, the DDoS plan and the private DNS resolver ' +
       'move from the azurerm provider to azapi. Terraform moves their state records itself, so a ' +
-      'plan over a landing zone deployed with a version below 0.18.6 should show in-place updates, ' +
-      'with none of these resources replaced or destroyed; stop if it does. Before applying, remove ' +
-      'any ReadOnly lock on them (it blocks the updates) or change it to CanNotDelete, and do not ' +
-      'plan with -refresh=false. A new deployment is not affected.',
+      'plan over a landing zone deployed with a version below 0.18.6 should show in-place updates and ' +
+      'a few added helper records, with none of these resources replaced or destroyed; stop if any ' +
+      'is. The private IP address of the firewall can show as known after apply; it stays the same. ' +
+      'Before applying, remove any ReadOnly lock on them, on their resource group or on the ' +
+      'subscription (it blocks the updates), or change it to CanNotDelete, and do not plan with ' +
+      '-refresh=false. A new deployment is not affected.',
     url: 'https://github.com/Azure/terraform-azurerm-avm-ptn-alz-connectivity-hub-and-spoke-vnet/releases/tag/v0.18.6',
   }),
 ]);
