@@ -39,6 +39,10 @@
  * editor, useEventEditor) on this tab. "Add an event" opens the same form
  * for a new entry with the status Idea and Show on site off, and saves
  * through the same `upsertSpeakerEvent` write as Sources → Manual Entry.
+ *
+ * TWO ENTRIES FOR ONE EVENT are asked about above the list (owner request
+ * 2026-12-23): which pairs is eventDuplicates.js, the question is
+ * DuplicatePrompts.jsx and the writes are useEventMerge.js.
  */
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router';
@@ -57,7 +61,11 @@ import { Dismissible, ReadsStatus, RefreshButton } from './TabParts';
 import { SectionHeading as InfoHeading } from '@/components/admin/shared/CardHeading';
 import { httpUrl } from './eventModel';
 import useApplyEvents from './useApplyEvents';
-import { manualOpportunities, withManualRows } from './manualOpportunities';
+import useEventMerge from './useEventMerge';
+import DuplicatePrompts from './DuplicatePrompts';
+import { duplicatePairs } from './eventDuplicates';
+import { separateFrom } from './eventMerge';
+import { manualOpportunities, withManualRows, withoutMerged } from './manualOpportunities';
 import { CLOSE_TONES, Overlap, RowHeader } from './ApplyRowParts';
 import { AddEventButton, ManualEditor, ManualRow, manualEditAction } from './ManualRows';
 import {
@@ -67,6 +75,7 @@ import {
   attendanceCost,
   callCloseInfo,
   costTotal,
+  costsLine,
   eventRange,
   filterEvents,
   formatDay,
@@ -285,16 +294,6 @@ function NoteEditor({ event, note, busy, onSave, onClose, onClear }) {
       </div>
     </form>
   );
-}
-
-/** The owner's cost boxes that hold a number, and their total, in words. */
-function costsLine(note) {
-  const total = costTotal(note?.costs);
-  if (total === null) return 'None entered';
-  const parts = COST_FIELDS.filter((field) => typeof note.costs[field.id] === 'number').map(
-    (field) => `${field.label} ${note.costs[field.id]}`
-  );
-  return `${parts.join(', ')} · total ${total}`;
 }
 
 /** Where, when, the call's closing day, costs, notes and the estimate. */
@@ -660,7 +659,14 @@ export default function ApplyTab({ data, editor = null }) {
   const { authReady } = useAuthReady();
   const apply = useApplyEvents(authReady);
   const { read } = apply;
-  const list = read.data;
+  const merge = useEventMerge(data.stored, { isOwner: editor?.isOwner });
+  // The directory's lists as read, and without the events an entry of the
+  // owner's stands for (merged, eventDuplicates.js): those show as that entry.
+  const { data: answer } = read;
+  const list = useMemo(
+    () => ({ ...answer, ...withoutMerged(answer, data.stored.data) }),
+    [answer, data.stored.data]
+  );
   const today = todayDay();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('open');
@@ -675,10 +681,10 @@ export default function ApplyTab({ data, editor = null }) {
     () =>
       manualOpportunities(
         data.rows?.manualEntries,
-        { events: list.events, saved: list.saved },
+        { events: answer.events, saved: answer.saved },
         today
       ),
-    [data.rows, list.events, list.saved, today]
+    [data.rows, answer, today]
   );
   const events = useMemo(() => withManualRows(list.events, manual), [list.events, manual]);
   const overlaps = useMemo(
@@ -689,6 +695,31 @@ export default function ApplyTab({ data, editor = null }) {
   const marks = marksForMonth(shownMonth, { events, saved: list.saved, talks });
   const shown = filterEvents(events, { search, status });
   const canEstimate = list.topics.count > 0 || list.topics.hasBio;
+  // Waits for both reads: a pair is only certain once both lists are in.
+  const pairs = useMemo(
+    () =>
+      read.loaded && data.stored.loaded
+        ? duplicatePairs({
+            talks: data.rows?.manualEntries,
+            events: list.events,
+            saved: list.saved,
+            keptApart: merge.keptApart,
+            today,
+          })
+        : [],
+    [read.loaded, data.stored.loaded, data.rows, list, merge.keptApart, today]
+  );
+  const separate = (row, directoryId) => {
+    const entry = data.rows?.manualEntries.find((stored) => stored._docId === row.docId);
+    if (entry) editor.quick.change(entry, separateFrom(entry, directoryId));
+  };
+  /** Marks a directory event Not going, keeping the notes and costs saved for it. */
+  const markNotGoing = (event) =>
+    apply.save(
+      event.id,
+      notePayload({ ...noteForm(event.note), status: 'not_going' }).payload,
+      event.note?.etag ?? ''
+    );
   const editManual = manualEditAction(editor, data.rows?.manualEntries);
   // The owner's own rows come from the stored events, not from the
   // directory read, so they show while that read is loading or has failed.
@@ -735,6 +766,9 @@ export default function ApplyTab({ data, editor = null }) {
 
       {read.loaded && !list.keySet && <NoKey />}
       {read.loaded && <ListNotices list={list} />}
+      {editor && (
+        <DuplicatePrompts pairs={pairs} merge={merge} editor={editor} onNotGoing={markNotGoing} />
+      )}
 
       {showList && (
         <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
@@ -761,6 +795,8 @@ export default function ApplyTab({ data, editor = null }) {
                         overlap={overlaps.get(event.id)}
                         today={today}
                         onEdit={editManual(event)}
+                        busy={merge.busy || Boolean(editor?.quick.busyIds.has(event.docId))}
+                        onSeparate={editor ? (id) => separate(event, id) : undefined}
                       />
                     ) : (
                       <EventRow

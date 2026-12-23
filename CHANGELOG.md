@@ -40,6 +40,14 @@ This project has not cut a tagged release; entries are grouped under
   Responses, Dates and notes, History). Documents are grouped by what they are, chosen from the Doc Vault or uploaded
   into it, and can be viewed there. Text that is not saved is kept when you move to another tab of the page. An
   evidence item can hold vault files too, and editing one no longer drops the private files it holds.
+- **Speaking: two entries for one event can be merged, and Status and Display change from the row.** On
+  [Future Events](https://hybridcloudworks.com/admin/speaking?tab=apply) and Sources, two entries whose names are at
+  least 60% alike and whose dates are within a week raise the question "Are these the same event?". **Merge** shows
+  them side by side and asks which details to keep; the result is the owner's own entry, which remembers the Community
+  Days event it came from (`mergedFrom`), so that event is not listed twice. **Don't merge** offers to delete one or to
+  keep both (`notDuplicateOf`), and does not ask about that pair again. In the manual entries table, **Status** is a
+  pull-down and **Display** a button; either saves at once, and goes back to the stored value with the reason when the
+  save is refused. Merging needs the server deploy that carries the two new fields; until then it saves nothing and says so.
 
 - **Second Brain map: a recency view in the style of an agent-memory graph** ([#2292](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2292)). The map (`/admin/second-brain` → Map) gains a **Colour nodes by** control beside the search box: **Type**, the classic view, or **Recency**, which paints each node by when its item was last touched — `updatedAt`, else `datedAt` for references, else `createdAt` — on a blue → violet → rose → orange scale from the oldest to the newest loaded item; items with no trusted date stay neutral grey. The choice is stored with the rest of the map's Appearance and validated the same bounded way. In Recency mode an in-canvas legend names the scale's real date ends and the **Links few → many** size key; every node now grows with its connection count (topics and projects keep a small head start), edges draw as shallow arcs instead of straight lines, and the selected item's panel becomes a fact card: an uppercase type label in the node's colour, a link count, the excerpt, an **Updated** stamp, tag chips and the item's monospace id. The four palettes, the relationship filters, keyboard support and the full-screen dialog are unchanged, and no API changed: the graph route already returned the timestamps.
 
