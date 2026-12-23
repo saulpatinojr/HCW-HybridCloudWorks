@@ -87,8 +87,8 @@ function ActiveView({ view, page }) {
       <MapView
         filter={graph.mapFilter}
         onFilter={graph.setMapFilter}
-        nodes={graph.mapNodes}
-        edges={graph.mapEdges}
+        nodes={graph.nodes}
+        edges={graph.edges}
         onSelect={open}
         cursor={graph.graphCursor}
         busy={busy}

@@ -1,352 +1,391 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { TransformWrapper, TransformComponent } from 'react-zoom-pan-pinch';
-import { ZoomIn, ZoomOut, Scan, Focus } from 'lucide-react';
+import { ZoomIn, ZoomOut, Focus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useForceGraph } from './useForceGraph';
+import { FURTHEST, cameraFor, subjectNamePlaces } from './graphLayout';
 import { graphLabels } from './graphLabels';
-import { UNDATED_COLOR, nodeRecency, recencyColor } from './recencyScale';
+import { NEAR, movingParts, paintGraph } from './paintGraph';
+import { GraphLink, GraphNode, SubjectAreas, SubjectNames } from './GraphParts';
+import { OTHER, linkLabel } from './subjects';
 
-/** Where a pointer event falls, in the map's own coordinates. */
-function svgPoint(event, node) {
-  const matrix = event.currentTarget.ownerSVGElement.getScreenCTM();
-  return matrix
-    ? new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse())
-    : { x: node.x, y: node.y };
-}
+const MOVE_MS = 260;
+const ZOOM_STEP = 0.5;
+
+// Either key, given as a function: the library reads a list as "all of these
+// held together", which is why Ctrl + scroll used to do nothing.
+const ZOOM_KEYS = (pressed) => pressed.includes('Control') || pressed.includes('Meta');
 
 /**
- * A node's pointer and keyboard handling: a press without movement (or Enter
- * or Space) focuses the node; a press that moves more than 4 pixels drags it.
+ * Pointer and keyboard handling shared by every node: a press without
+ * movement (or Enter or Space) selects the node; a press that moves more
+ * than 4 pixels drags it.
  */
-function useNodeGesture(node, drag, onFocus) {
+function useNodeHandlers(engine, onFocus) {
   const gesture = useRef(null);
-  return {
-    onMouseDown: (event) => event.stopPropagation(),
-    onKeyDown: (event) => {
-      if (event.key === 'Enter' || event.key === ' ') {
+  return useMemo(() => {
+    const idOf = (event) => event.currentTarget.getAttribute('data-node');
+    return {
+      onMouseDown: (event) => event.stopPropagation(),
+      onTouchStart: (event) => event.stopPropagation(),
+      onKeyDown: (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
         event.preventDefault();
-        onFocus(node.id);
-      }
-    },
-    onClick: () => {
-      if (!gesture.current?.moved) onFocus(node.id);
-    },
-    onPointerDown: (event) => {
-      event.stopPropagation();
-      event.preventDefault();
-      gesture.current = { x: event.clientX, y: event.clientY, moved: false };
-      event.currentTarget.setPointerCapture(event.pointerId);
-    },
-    onPointerMove: (event) => {
-      if (!event.currentTarget.hasPointerCapture(event.pointerId) || !gesture.current) return;
-      if (Math.hypot(event.clientX - gesture.current.x, event.clientY - gesture.current.y) > 4)
-        gesture.current.moved = true;
-      if (gesture.current.moved) drag(node.id, svgPoint(event, node));
-    },
-    onPointerUp: (event) => {
-      if (gesture.current?.moved) drag(node.id, svgPoint(event, node), true);
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    },
-    onPointerCancel: (event) => {
-      drag(node.id, svgPoint(event, node), true);
-      gesture.current = null;
-    },
-  };
+        onFocus(idOf(event));
+      },
+      onClick: (event) => {
+        // A click with no press before it (detail 0) comes from a screen reader
+        // or voice control, and has nothing to do with an earlier drag.
+        if (event.detail === 0 || !gesture.current?.moved) onFocus(idOf(event));
+      },
+      onPointerDown: (event) => {
+        event.stopPropagation();
+        // One node at a time: a second finger does not start another drag.
+        if (!event.isPrimary) return;
+        gesture.current = {
+          id: event.pointerId,
+          x: event.clientX,
+          y: event.clientY,
+          moved: false,
+          // Asked for once: the camera is still during a drag, and asking on
+          // every move would make the browser lay the page out each time.
+          toMap: event.currentTarget.ownerSVGElement?.getScreenCTM?.()?.inverse(),
+        };
+        event.currentTarget.setPointerCapture(event.pointerId);
+      },
+      onPointerMove: (event) => {
+        const start = gesture.current;
+        if (start?.id !== event.pointerId) return;
+        if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+        if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 4) start.moved = true;
+        if (!start.moved || !start.toMap) return;
+        const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(start.toMap);
+        engine.drag(idOf(event), point);
+      },
+      onPointerUp: (event) => {
+        if (gesture.current?.id !== event.pointerId) return;
+        if (gesture.current.moved) engine.drop();
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      },
+      onPointerCancel: (event) => {
+        if (gesture.current?.id !== event.pointerId) return;
+        gesture.current = null;
+        engine.drop();
+      },
+    };
+  }, [engine, onFocus]);
 }
 
-/**
- * Every node grows with its connections, the way a memory graph sizes an
- * item by how many facts back it (#2292). Topics and projects keep a small
- * head start so collections still read as hubs.
- */
-function nodeRadius(node) {
-  const headStart = node.type === 'topic' || node.type === 'project' ? 2 : 0;
-  return 5.5 + headStart + Math.min(node.degree || 0, 14) * 0.5;
-}
-
-/**
- * The node's fill. In recency mode it is the scale colour for when the item
- * was last touched, neutral when nothing is dated; otherwise the item type's
- * palette colour. Exported so the inspector and legend paint the same
- * colours the canvas does (#2292).
- */
-export function nodeFill(node, theme, colors, colourBy, range) {
-  if (colourBy !== 'recency') return colors[node.type] || theme.nodes.reference;
-  const position = nodeRecency(node, range);
-  return position === null ? UNDATED_COLOR : recencyColor(position);
-}
-
-/** The node's title beside it, in one or more lines. */
-function NodeLabel({ label, theme }) {
-  return (
-    <text
-      x={label.dx}
-      y={label.dy}
-      textAnchor={label.anchor}
-      fill={theme.text}
-      stroke={theme.background}
-      strokeWidth={label.fontSize * 0.25}
-      paintOrder="stroke"
-      className="pointer-events-none font-medium"
-      style={{ fontSize: label.fontSize }}
-    >
-      {label.lines.map((line, i) => (
-        <tspan key={i} x={label.dx} dy={i ? label.lineHeight : 0}>
-          {line}
-        </tspan>
-      ))}
-    </text>
-  );
-}
-
-function GraphNode({ node, active, neighbor, dim, label, onFocus, drag, theme, colors }) {
-  const handlers = useNodeGesture(node, drag, onFocus);
-  const color = nodeFill(node, theme, colors, node.colourBy, node.range);
-  return (
-    <g
-      className="brain-node cursor-grab outline-none focus-visible:[&>circle]:stroke-[var(--brain-focus)] active:cursor-grabbing"
-      style={{ '--brain-focus': theme.text }}
-      role="button"
-      tabIndex={0}
-      aria-label={`Explore ${node.title}`}
-      aria-pressed={active}
-      transform={`translate(${node.x},${node.y})`}
-      {...handlers}
-      opacity={dim ? 0.2 : 1}
-    >
-      <title>{node.title}</title>
-      <circle r="24" fill="transparent" />
-      {(active || neighbor) && (
-        <circle
-          r={active ? 24 : 19}
-          fill={color}
-          fillOpacity="0.1"
-          stroke={color}
-          strokeOpacity={active ? 1 : 0.35}
-        />
-      )}
-      <circle r={nodeRadius(node)} fill={color} stroke={theme.background} strokeWidth="2" />
-      {label && <NodeLabel label={label} theme={theme} />}
-    </g>
-  );
-}
-
-function GraphLinks({ links, byId, focusId, theme, colors }) {
-  return (
-    <g>
-      {links.map((edge) => {
-        const a = byId.get(edge.from),
-          b = byId.get(edge.to);
-        if (!a || !b) return null;
-        const connected = edge.from === focusId || edge.to === focusId;
-        let opacity = edge.kind === 'suggested' ? 0.35 : 0.65;
-        if (focusId && !connected) opacity = 0.09;
-        // A shallow arc instead of a straight line, in the style of the
-        // memory graph this map follows (#2292). The bend leans on the pair
-        // so two edges between the same nodes never overlap exactly.
-        const midX = (a.x + b.x) / 2;
-        const midY = (a.y + b.y) / 2;
-        const bend = edge.from < edge.to ? 1 : -1;
-        const curveX = midX - (b.y - a.y) * 0.12 * bend;
-        const curveY = midY + (b.x - a.x) * 0.12 * bend;
-        return (
-          <path
-            key={`${edge.from}/${edge.to}/${edge.kind}`}
-            d={`M ${a.x} ${a.y} Q ${curveX} ${curveY} ${b.x} ${b.y}`}
-            fill="none"
-            stroke={
-              { explicit: colors.note, membership: colors.topic, suggested: theme.edge }[edge.kind]
-            }
-            strokeWidth={connected ? 2.5 : 1}
-            strokeOpacity={opacity}
-            strokeDasharray={edge.kind === 'suggested' ? '4 7' : undefined}
-          />
-        );
-      })}
-    </g>
-  );
-}
 function useCanvasSize() {
   const canvasRef = useRef(null);
-  const [size, setSize] = useState({ width: 720, height: 640 });
-  useEffect(() => {
-    let alive = true;
+  const [size, setSize] = useState(null);
+  useLayoutEffect(() => {
+    const canvas = canvasRef.current;
     const measure = () => {
-      const box = canvasRef.current?.getBoundingClientRect();
-      if (alive && box?.width && box.height)
-        setSize((old) => {
-          const next = { width: Math.round(box.width), height: Math.round(box.height) };
-          return old.width === next.width && old.height === next.height ? old : next;
-        });
+      const { width, height } = canvas.getBoundingClientRect();
+      // A test page has no layout; a plausible size keeps the maths finite.
+      const next = { width: Math.round(width) || 720, height: Math.round(height) || 560 };
+      setSize((old) => (old?.width === next.width && old.height === next.height ? old : next));
     };
+    measure();
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
-    if (canvasRef.current) observer?.observe(canvasRef.current);
-    window.addEventListener('resize', measure);
-    Promise.resolve().then(measure);
-    return () => {
-      alive = false;
-      observer?.disconnect();
-      window.removeEventListener('resize', measure);
-    };
+    observer?.observe(canvas);
+    return () => observer?.disconnect();
   }, []);
   return { canvasRef, size };
 }
+
+/** How far the filter panel reaches over the canvas, right and down. */
+function coveredCorner(svg) {
+  const canvas = svg.closest('[data-map-canvas]').getBoundingClientRect();
+  const panel = document.querySelector('[data-map-filters]')?.getBoundingClientRect();
+  if (!panel || panel.bottom <= canvas.top) return undefined;
+  return { right: panel.right - canvas.left + 8, bottom: panel.bottom - canvas.top + 8 };
+}
+
+/**
+ * The camera. Moving it touches no React state: the library moves the
+ * drawing, and one CSS variable keeps the text at its size. `scale` is state
+ * and catches up when a zoom comes to rest, to choose the titles again.
+ */
+function useCamera(svgRef, size, layout, glide) {
+  const api = useRef(null);
+  const timer = useRef(null);
+  const [scale, setScale] = useState(1);
+  const onTransform = useCallback(
+    (_, state) => {
+      const svg = svgRef.current;
+      if (!svg) return;
+      svg.style.setProperty('--map-inverse', 1 / state.scale);
+      svg.toggleAttribute('data-near', state.scale >= NEAR);
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => setScale(state.scale), 120);
+    },
+    [svgRef]
+  );
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const fit = useCallback(
+    (ids, duration = glide) => {
+      const bodies = ids.map((id) => layout.byId.get(id)).filter(Boolean);
+      if (!bodies.length || !size || !api.current) return;
+      const camera = cameraFor(bodies, size, coveredCorner(svgRef.current));
+      api.current.setTransform(camera.x, camera.y, camera.scale, duration);
+    },
+    [layout, size, svgRef, glide]
+  );
+  // Brings a node to the middle, no further out than the owner already is.
+  const show = useCallback(
+    (id) => {
+      const body = layout.byId.get(id);
+      if (!body || !size || !api.current) return;
+      const zoom = Math.max(api.current.state?.scale || 1, 0.9);
+      api.current.setTransform(
+        size.width / 2 - body.x * zoom,
+        size.height / 2 - body.y * zoom,
+        zoom,
+        glide
+      );
+    },
+    [layout, size, glide]
+  );
+  return { cameraRef: api, scale, onTransform, fit, show };
+}
+
+function MapTools({ api, onFit, glide, theme }) {
+  const tools = [
+    ['Zoom in', ZoomIn, () => api.current?.zoomIn(ZOOM_STEP, glide)],
+    ['Zoom out', ZoomOut, () => api.current?.zoomOut(ZOOM_STEP, glide)],
+    ['Fit graph', Focus, onFit],
+  ];
+  return (
+    <div
+      className="absolute bottom-3 right-3 z-10 flex flex-col rounded-md border"
+      style={{ background: theme.glow, borderColor: theme.border, color: theme.text }}
+    >
+      {tools.map(([label, Icon, action]) => (
+        <Button
+          key={label}
+          size="icon"
+          variant="ghost"
+          className="text-inherit hover:bg-current/10 hover:text-inherit"
+          aria-label={label}
+          title={label}
+          onClick={action}
+        >
+          <Icon className="h-4 w-4" />
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+const linkState = (edge, focusId) => {
+  if (!focusId) return 'plain';
+  return edge.from === focusId || edge.to === focusId ? 'active' : 'faded';
+};
+
+const nodeState = (id, focusId, neighbors) => {
+  if (!focusId) return 'plain';
+  if (id === focusId) return 'active';
+  return neighbors.get(focusId)?.has(id) ? 'near' : 'faded';
+};
+
+/** The titles that fit under their nodes without covering each other. */
+function useTitles({
+  graph,
+  layout,
+  settled,
+  focusId,
+  neighbors,
+  showAll,
+  fontSize,
+  scale,
+  bySubject,
+}) {
+  return useMemo(() => {
+    // Read again each time the nodes come to rest after being moved.
+    void settled;
+    const placed = graph.nodes.map((node) => {
+      const { x, y, r, subject } = layout.byId.get(node.id);
+      return { ...node, x, y, r, subject };
+    });
+    const names = bySubject && !focusId ? subjectNamePlaces(placed) : new Map();
+    names.delete(OTHER);
+    return graphLabels(placed, {
+      focusId,
+      neighbors,
+      showAll,
+      fontSize,
+      scale,
+      taken: [...names].map(([subject, { x, y }]) => {
+        // The name and its count, at the size SubjectNames writes them.
+        const half = (subject.length + 1) * 4;
+        return {
+          left: x * scale - half,
+          right: x * scale + half,
+          top: y * scale - 14,
+          bottom: y * scale + 4,
+        };
+      }),
+    });
+  }, [graph, layout, settled, focusId, neighbors, showAll, fontSize, scale, bySubject]);
+}
+
+/**
+ * The drawing. `layout` and `engine` come from useMapEngine; `graph` is what
+ * the filters leave visible; `ref` offers `show(id)` to bring a node to the
+ * middle. Positions are never in React's hands: see paintGraph.js.
+ */
 export default function GraphCanvas({
+  ref,
   graph,
   model,
+  layout,
+  engine,
+  settled,
+  subjects,
   focusId,
   onFocus,
   labels,
-  animate,
-  height = 560,
   appearance,
   theme,
-  recencyRange: range = null,
+  fillFor,
+  wheelZooms,
+  animate,
+  className,
 }) {
+  const svgRef = useRef(null);
   const { canvasRef, size } = useCanvasSize();
-  const { positions, drag } = useForceGraph(graph, animate, size.width, size.height);
-  const [camera, setCamera] = useState({ scale: 1, positionX: 0, positionY: 0 });
-  const colors = { ...theme.nodes, ...appearance.colors };
-  const byId = new Map(positions.map((n) => [n.id, n]));
-  const visibleIds = new Set(graph.nodes.map((n) => n.id));
-  const visible = positions
-    .filter((node) => visibleIds.has(node.id))
-    .map((node) => ({ ...node, colourBy: appearance.colourBy, range }));
-  const placements = graphLabels(visible, {
+  // With reduced motion the camera jumps instead of gliding.
+  const glide = animate ? MOVE_MS : 0;
+  const { cameraRef, scale, onTransform, fit, show } = useCamera(svgRef, size, layout, glide);
+  const handlers = useNodeHandlers(engine, onFocus);
+  useImperativeHandle(ref, () => ({ show }), [show]);
+
+  // After every React render: find the parts again and put them in place.
+  useLayoutEffect(() => {
+    const parts = movingParts(svgRef.current);
+    return engine.connect(() => paintGraph(parts, layout.byId, scale));
+  });
+
+  // Fit when the canvas or the set of visible items changes, and only then.
+  const visibleKey = graph.nodes.map((node) => node.id).join('\n');
+  const fitted = useRef(false);
+  useEffect(() => {
+    if (!size || !visibleKey) return;
+    fit(visibleKey.split('\n'), fitted.current ? glide : 0);
+    fitted.current = true;
+  }, [fit, glide, size, visibleKey]);
+
+  const bySubject = appearance.colourBy === 'subject';
+  const titles = useTitles({
+    graph,
+    layout,
+    settled,
     focusId,
     neighbors: model.neighbors,
     showAll: labels,
-    ...size,
-    fontSize: appearance.fontSize / camera.scale,
-    viewport: {
-      left: -camera.positionX / camera.scale,
-      top: -camera.positionY / camera.scale,
-      right: (size.width - camera.positionX) / camera.scale,
-      bottom: (size.height - camera.positionY) / camera.scale,
-    },
+    fontSize: appearance.fontSize,
+    scale,
+    bySubject,
   });
+
+  const focused = model.byId.get(focusId);
+  const focusFill = focused && fillFor(focused);
   return (
     <div
       ref={canvasRef}
-      className="relative shrink-0"
+      data-map-canvas=""
+      className={`relative ${className}`}
       role="region"
       aria-label="Knowledge canvas"
-      style={{ height }}
     >
       <TransformWrapper
-        minScale={0.35}
+        ref={cameraRef}
+        minScale={FURTHEST}
         maxScale={5}
         limitToBounds={false}
-        centerOnInit
-        wheel={{ activationKeys: ['Control', 'Meta'] }}
+        wheel={{ activationKeys: wheelZooms ? [] : ZOOM_KEYS }}
         doubleClick={{ disabled: true }}
         panning={{ excluded: ['brain-node'], velocityDisabled: true }}
-        onTransform={(_, state) =>
-          setCamera((old) =>
-            old.scale === state.scale &&
-            old.positionX === state.positionX &&
-            old.positionY === state.positionY
-              ? old
-              : state
-          )
-        }
+        onTransform={onTransform}
       >
-        {({ zoomIn, zoomOut, resetTransform, setTransform }) => (
-          <>
-            <div
-              className="absolute left-3 top-3 z-10 flex gap-1 rounded-lg border p-1 shadow-sm"
-              style={{ background: theme.glow, borderColor: theme.border, color: theme.text }}
-            >
-              {[
-                ['Zoom in', ZoomIn, zoomIn],
-                ['Zoom out', ZoomOut, zoomOut],
-                ['Reset map view', Scan, resetTransform],
-                [
-                  'Fit graph',
-                  Focus,
-                  () => {
-                    if (!visible.length) return;
-                    const xs = visible.map((n) => n.x),
-                      ys = visible.map((n) => n.y);
-                    const left = Math.min(...xs),
-                      right = Math.max(...xs),
-                      top = Math.min(...ys),
-                      bottom = Math.max(...ys);
-                    const scale = Math.max(
-                      0.35,
-                      Math.min(
-                        2,
-                        (size.width - 100) / Math.max(right - left, 100),
-                        (size.height - 100) / Math.max(bottom - top, 100)
-                      )
-                    );
-                    setTransform(
-                      size.width / 2 - ((left + right) / 2) * scale,
-                      size.height / 2 - ((top + bottom) / 2) * scale,
-                      scale,
-                      0
-                    );
-                  },
-                ],
-              ].map(([label, Icon, action]) => (
-                <Button
-                  key={label}
-                  size="icon"
-                  variant="ghost"
-                  className="text-inherit hover:bg-current/10 hover:text-inherit"
-                  aria-label={label}
-                  onClick={() => action()}
-                >
-                  <Icon className="h-4 w-4" />
-                </Button>
-              ))}
-            </div>
-            <TransformComponent
-              wrapperStyle={{ width: '100%', height: '100%', cursor: 'grab' }}
-              contentStyle={{ width: '100%', height: '100%' }}
-            >
-              <svg
-                viewBox={`0 0 ${size.width} ${size.height}`}
-                className="h-full w-full"
-                role="group"
-                aria-label="Interactive knowledge graph"
-              >
-                <GraphLinks
-                  links={graph.links}
-                  byId={byId}
-                  focusId={focusId}
-                  theme={theme}
-                  colors={colors}
-                />
-                {visible.map((node) => (
-                  <GraphNode
-                    key={node.id}
-                    node={{ ...node, degree: model.neighbors.get(node.id)?.size }}
-                    active={node.id === focusId}
-                    neighbor={model.neighbors.get(focusId)?.has(node.id)}
-                    dim={Boolean(
-                      focusId && node.id !== focusId && !model.neighbors.get(focusId)?.has(node.id)
-                    )}
-                    label={placements.get(node.id)}
-                    onFocus={onFocus}
-                    drag={drag}
-                    theme={theme}
-                    colors={colors}
-                  />
-                ))}
-              </svg>
-            </TransformComponent>
-            {!graph.nodes.length && (
-              <div
-                className="pointer-events-none absolute inset-0 flex items-center justify-center p-8 text-center"
-                style={{ color: theme.muted }}
-              >
-                No items match these filters. Clear your search or show more relationships.
-              </div>
+        <TransformComponent
+          wrapperStyle={{ width: '100%', height: '100%', cursor: 'grab' }}
+          contentStyle={{ width: '100%', height: '100%' }}
+        >
+          <svg
+            ref={svgRef}
+            className="brain-map h-full w-full overflow-visible"
+            role="group"
+            aria-label="Interactive knowledge graph"
+          >
+            {bySubject && (
+              <SubjectAreas
+                subjects={subjects}
+                nodes={graph.nodes}
+                theme={theme}
+                faded={Boolean(focusId)}
+              />
             )}
-          </>
-        )}
+            <g>
+              {graph.links.map((edge) => (
+                <GraphLink
+                  key={`${edge.from}/${edge.to}/${edge.kind}`}
+                  edge={edge}
+                  state={linkState(edge, focusId)}
+                  label={linkLabel(edge, model.byId)}
+                  fill={focusFill}
+                  back={edge.kind === 'suggested' && edge.to === focusId}
+                  theme={theme}
+                />
+              ))}
+            </g>
+            {bySubject && (
+              <SubjectNames
+                subjects={subjects}
+                nodes={graph.nodes}
+                theme={theme}
+                faded={Boolean(focusId)}
+              />
+            )}
+            {graph.nodes.map((node) => (
+              <GraphNode
+                key={node.id}
+                node={node}
+                radius={layout.byId.get(node.id).r}
+                fill={fillFor(node)}
+                state={nodeState(node.id, focusId, model.neighbors)}
+                lines={titles.get(node.id)?.lines}
+                fontSize={appearance.fontSize}
+                theme={theme}
+                handlers={handlers}
+              />
+            ))}
+          </svg>
+        </TransformComponent>
       </TransformWrapper>
+      <MapTools
+        api={cameraRef}
+        glide={glide}
+        onFit={() => fit(graph.nodes.map((node) => node.id))}
+        theme={theme}
+      />
+      {!graph.nodes.length && (
+        <div
+          className="pointer-events-none absolute inset-0 flex items-center justify-center p-8 text-center"
+          style={{ color: theme.muted }}
+        >
+          No items match these filters. Clear your search or show more relationships.
+        </div>
+      )}
     </div>
   );
 }

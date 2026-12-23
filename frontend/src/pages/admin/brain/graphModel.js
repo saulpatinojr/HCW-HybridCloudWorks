@@ -36,19 +36,26 @@ export function graphModel(nodes, edges, kinds) {
   }
   return { nodes, links, byId, neighbors };
 }
+/** The items a search finds. "#docker" means that tag and nothing else. */
+function searchHits(nodes, needle) {
+  if (needle.startsWith('#')) {
+    const tag = needle.slice(1);
+    const has = (test) => nodes.filter((n) => (n.tags || []).some((t) => test(t.toLowerCase())));
+    const exact = has((t) => t === tag);
+    return exact.length ? exact : has((t) => t.startsWith(tag));
+  }
+  return nodes.filter((n) =>
+    `${n.title} ${n.properties?.heading || ''} ${(n.tags || []).join(' ')}`
+      .toLowerCase()
+      .includes(needle)
+  );
+}
 export function visibleGraph(model, { query, focusId, localOnly, hideIsolated }) {
   const needle = query.trim().toLowerCase();
-  const matches = new Set(
-    model.nodes
-      .filter((n) =>
-        `${n.title} ${n.properties?.heading || ''} ${(n.tags || []).join(' ')}`
-          .toLowerCase()
-          .includes(needle)
-      )
-      .map((n) => n.id)
-  );
+  const matches = new Set(searchHits(model.nodes, needle).map((n) => n.id));
   const allowed = new Set(matches);
-  if (needle)
+  // Words also bring what they link to; a tag is asked for by itself.
+  if (needle && !needle.startsWith('#'))
     for (const id of matches) for (const linked of model.neighbors.get(id)) allowed.add(linked);
   const nodes = model.nodes.filter((node) => {
     if (needle && !allowed.has(node.id)) return false;
