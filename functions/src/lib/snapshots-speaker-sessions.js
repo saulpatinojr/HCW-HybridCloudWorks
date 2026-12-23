@@ -20,7 +20,7 @@ const isWithheld = (session) => isRecord(session) && Boolean(session.title) && !
 
 /**
  * True when at least one session of the talk that has a title is kept out
- * of the public list by its own status (idea, proposed or declined).
+ * of the public list by its own status (idea, proposed, declined or not_going).
  *
  * The talk is then published without its own slides link. The public page
  * shows that link only as a stand-in when a talk lists no sessions, and it
@@ -37,7 +37,7 @@ export function sanitizeSessions(value) {
   if (!Array.isArray(value)) return undefined;
   const out = value
     .filter(isRecord)
-    // A session marked idea, proposed or declined is not published at all:
+    // A session marked idea, proposed, declined or not_going is not published at all:
     // this snapshot is read by anyone, so leaving only its status out would
     // still hand out its title, abstract and links.
     .filter(isPublicSession)

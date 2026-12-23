@@ -1,17 +1,25 @@
 /**
- * The application workspace (ADR 0033 §4): one pursuit of one program, with
- * everything a credible application needs in one place — the status and its
- * history, the dates, the requirement checklist with the evidence attached
- * to each, the written responses with character counts, files and images,
- * links, notes, reviewer feedback, a print-friendly packet and a JSON export.
+ * The application window (ADR 0033 §4): the one application a program has,
+ * with everything it needs in five sections, one on screen at a time:
  *
- * Every save is a PATCH of the fields on screen; a status change is a PATCH
- * with `status` and a note, which the API checks against its transition
- * table and appends to `history[]`. The record is private by default and is
- * never published anywhere.
+ *   Evidence         the requirement checklist and what is attached to each
+ *   Documents        agreements, certificates, invoices and pictures, kept in
+ *                    the Doc Vault and pointed at from here; links; the badge
+ *   Responses        the written answers, with character counts
+ *   Dates and notes  the title, every dated field, notes and feedback
+ *   History          every status move
  *
- * The panels are WorkspaceSections.jsx; uploads are useApplicationUpload.js
- * (images only, stored privately under `ambassador/{id}/`).
+ * The status, the print-friendly packet and the JSON export are above them.
+ *
+ * Attaching evidence, adding a file and changing the status save at once.
+ * What is typed (answers, links, dates, notes) is one form across the
+ * sections: moving between them keeps it, the Save row stays in view, and
+ * leaving for another tab of the page keeps it too (useUnsavedApplications.js).
+ * A status change is checked against the API's transition table and appended
+ * to `history[]`. The record is private and is never published anywhere.
+ *
+ * The panels are WorkspaceSections.jsx; the papers are useApplicationUpload.js
+ * and FileShelf.jsx.
  *
  * Two places offer what other Pages already hold instead of having it
  * retyped (#1951). "Attach from Pages" on the checklist attaches talks,
@@ -26,10 +34,11 @@
  * requirement lists is shown under the checklist as "Also attached"
  * (AlsoAttached.jsx), with a tick, so it can always be seen and detached.
  */
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2, Printer } from 'lucide-react';
 import ConfirmModal from '@/components/admin/ConfirmModal';
@@ -51,8 +60,19 @@ import {
 import { answerText, questionSections, responsesMap } from './applicationQuestions';
 import AlsoAttached from './AlsoAttached';
 import AttachRecordsButton from './AttachRecordsButton';
+import {
+  afterSave,
+  conflicts,
+  fieldLabel,
+  followStored,
+  freshDraft,
+  settle,
+  touched,
+  workspacePayload,
+} from './applicationForm';
+import { groupByType, fileKey } from './applicationFiles';
 import { ATTACH_WORDS, notOnChecklist, withToggled } from './attachRecords';
-import { INPUT, ReadinessPanel, SelectField, TextField } from './Parts';
+import { ReadinessPanel, SelectField, TextField } from './Parts';
 import useReadiness from './useReadiness';
 import useApplicationUpload from './useApplicationUpload';
 import useAttachRecords from './useAttachRecords';
@@ -65,61 +85,6 @@ import {
   SaveRow,
   WorkspaceHeader,
 } from './WorkspaceSections';
-
-/** The editable fields of an application, as the form holds them. */
-export function workspaceForm(application) {
-  const a = application || {};
-  return {
-    title: a.title || '',
-    qualificationPeriod: {
-      start: a.qualificationPeriod?.start || '',
-      end: a.qualificationPeriod?.end || '',
-    },
-    applicationDate: a.applicationDate || '',
-    submissionDeadline: a.submissionDeadline || '',
-    decisionDate: a.decisionDate || '',
-    startDate: a.startDate || '',
-    expirationDate: a.expirationDate || '',
-    renewalDate: a.renewalDate || '',
-    notes: a.notes || '',
-    reviewerFeedback: a.reviewerFeedback || '',
-    responses: (a.responses || []).map((r) => ({
-      questionId: r.questionId || '',
-      text: r.text || '',
-    })),
-    links: (a.links || []).map((l) => ({ label: l.label || '', url: l.url || '' })),
-    badgeImageUrl: a.badgeImageUrl || '',
-    private: a.private !== false,
-  };
-}
-
-/** What a save sends: dates as plain days or null, empties as null, lists cleaned. */
-export function workspacePayload(form) {
-  const day = (v) => (v ? v : null);
-  return {
-    title: form.title.trim(),
-    qualificationPeriod:
-      form.qualificationPeriod.start || form.qualificationPeriod.end
-        ? { start: day(form.qualificationPeriod.start), end: day(form.qualificationPeriod.end) }
-        : null,
-    applicationDate: day(form.applicationDate),
-    submissionDeadline: day(form.submissionDeadline),
-    decisionDate: day(form.decisionDate),
-    startDate: day(form.startDate),
-    expirationDate: day(form.expirationDate),
-    renewalDate: day(form.renewalDate),
-    notes: form.notes,
-    reviewerFeedback: form.reviewerFeedback,
-    responses: form.responses
-      .filter((r) => r.questionId.trim())
-      .map((r) => ({ questionId: r.questionId.trim(), text: r.text })),
-    links: form.links
-      .filter((l) => /^https?:\/\//i.test(l.url.trim()))
-      .map((l) => ({ label: l.label.trim() || l.url.trim(), url: l.url.trim() })),
-    badgeImageUrl: form.badgeImageUrl.trim() || null,
-    private: form.private,
-  };
-}
 
 function StatusChange({ application, onChange, busy }) {
   const [next, setNext] = useState('');
@@ -382,6 +347,20 @@ function Packet({ application, program, evidence, onClose }) {
               ))}
             </ul>
           </section>
+          {(application.files || []).length > 0 && (
+            <section>
+              <h3 className="font-semibold">Documents ({application.files.length})</h3>
+              <ul className="mt-1 list-disc space-y-0.5 pl-5">
+                {groupByType(application.files).flatMap(({ type, files }) =>
+                  files.map((file) => (
+                    <li key={fileKey(file)}>
+                      {type.label}: {file.name}
+                    </li>
+                  ))
+                )}
+              </ul>
+            </section>
+          )}
           {(application.links || []).length > 0 && (
             <section>
               <h3 className="font-semibold">Links</h3>
@@ -418,9 +397,40 @@ function Packet({ application, program, evidence, onClose }) {
 const exportName = (program, application) =>
   `${(program?.name || 'application').replace(/\s+/g, '-').toLowerCase()}-${application.id}.json`;
 
+/** Why a save of the typed fields was refused, and what to do. */
+const CHANGED_WORDS =
+  'This application was changed in another tab or on another device, so nothing was saved. What you typed is still here: press Save details again.';
+
+/** A section: always there, so nothing typed or opened in it is lost, and hidden unless chosen. */
+function Section({ id, children }) {
+  return (
+    <TabsContent value={id} forceMount className="mt-4 data-[state=inactive]:hidden">
+      {children}
+    </TabsContent>
+  );
+}
+
+const withCount = (label, count) => (count ? `${label} (${count})` : label);
+
+/** The sections, each with what it holds counted beside its name. */
+function sectionList({ application, attached, form, program }) {
+  const answered = form.responses.filter((r) => r.questionId.trim() && r.text.trim()).length;
+  const asked = program?.applicationQuestions?.length || 0;
+  return [
+    ['evidence', withCount('Evidence', attached.length)],
+    ['documents', withCount('Documents', (application.files || []).length)],
+    ['responses', withCount('Responses', asked ? `${answered} of ${asked}` : answered)],
+    ['dates', 'Dates and notes'],
+    ['history', 'History'],
+  ];
+}
+
 export default function ApplicationWorkspace({ application, program, evidence, hub, onClose }) {
   const { toast } = useToast();
-  const [form, setForm] = useState(() => workspaceForm(application));
+  const startingDraft = () =>
+    followStored(hub.drafts?.read(application.id) ?? freshDraft(application), application);
+  const [draft, setDraft] = useState(startingDraft);
+  const { form } = draft;
   const [formFor, setFormFor] = useState(application.id);
   const [packet, setPacket] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -430,33 +440,50 @@ export default function ApplicationWorkspace({ application, program, evidence, h
     enabled: Boolean(program),
     refreshKey: hub.evidence?.loadedAt,
   });
-  const files = useApplicationUpload(application, hub);
+  const files = useApplicationUpload(application, hub, { program });
   const busy = hub.busyIds.has(application.id);
   const today = todayIso();
 
   // A different application selected: the form follows it (adjusted during render, React's rule for prop-driven state).
   if (formFor !== application.id) {
     setFormFor(application.id);
-    setForm(workspaceForm(application));
+    setDraft(startingDraft());
+  } else {
+    // The stored copy changed: boxes nobody touched here follow it.
+    const followed = followStored(draft, application);
+    if (followed !== draft) setDraft(followed);
   }
 
+  const setForm = (change) => setDraft((d) => ({ ...d, form: change(d.form) }));
   const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
   const attached = useMemo(
     () => evidenceForApplication(application, evidence),
     [application, evidence]
   );
-  const dirty = useMemo(
-    () =>
-      JSON.stringify(workspacePayload(form)) !==
-      JSON.stringify(workspacePayload(workspaceForm(application))),
-    [form, application]
-  );
+  const dirty = useMemo(() => touched(draft).length > 0, [draft]);
+  const clashing = useMemo(() => conflicts(draft, application), [draft, application]);
+
+  // Kept by the page while it differs from what is stored, dropped once saved.
+  const keepDraft = hub.drafts?.keep;
+  useEffect(() => {
+    keepDraft?.(application.id, dirty ? draft : null);
+  }, [keepDraft, application.id, dirty, draft]);
 
   const patch = (body, options) => hub.writes.patchApplication(application.id, body, options);
 
   const save = async (event) => {
     event?.preventDefault?.();
-    return Boolean(await patch(workspacePayload(form)));
+    const keys = touched(draft);
+    if (keys.length === 0 || clashing.length > 0) return false;
+    // Only what was touched is sent, and the save names the copy on screen: one
+    // stored since is refused, read again, and shown as a conflict if it is one.
+    const payload = workspacePayload(form);
+    const body = Object.fromEntries(keys.map((key) => [key, payload[key]]));
+    const saved = Boolean(
+      await patch(body, { etag: application._etag || null, changedWords: CHANGED_WORDS })
+    );
+    if (saved) setDraft((d) => afterSave(d, form, keys));
+    return saved;
   };
 
   const changeStatus = async (body) => Boolean(await patch(body));
@@ -511,39 +538,73 @@ export default function ApplicationWorkspace({ application, program, evidence, h
       >
         <StatusChange application={application} onChange={changeStatus} busy={busy} />
       </WorkspaceHeader>
-      <CardContent className="space-y-6">
-        <ChecklistSection
-          program={program}
-          application={application}
-          evidence={evidence}
-          readiness={readiness}
-          onToggle={toggleEvidence}
-          busy={busy}
-          attach={attach}
-        />
+      <CardContent>
+        <Tabs defaultValue="evidence">
+          <TabsList
+            aria-label="Application sections"
+            className="flex h-auto w-full flex-wrap justify-start"
+          >
+            {sectionList({ application, attached, form, program }).map(([id, label]) => (
+              <TabsTrigger key={id} value={id}>
+                {label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
 
-        <form className="space-y-6" onSubmit={save} aria-label="Application details">
-          <DatesSection form={form} set={set} setForm={setForm} />
-          <ResponsesSection
-            responses={form.responses}
-            onChange={set('responses')}
-            program={program}
-            evidence={attached}
-            title={program ? `${program.name} — ${form.title || application.title}` : form.title}
-          />
-          <FilesSection
-            application={application}
-            files={files}
-            form={form}
-            set={set}
-            busy={busy}
-            technology={attach.technology}
-          />
-          <NotesSection form={form} set={set} />
-          <SaveRow busy={busy} dirty={dirty} />
-        </form>
+          <Section id="evidence">
+            <ChecklistSection
+              program={program}
+              application={application}
+              evidence={evidence}
+              readiness={readiness}
+              onToggle={toggleEvidence}
+              busy={busy}
+              attach={attach}
+            />
+          </Section>
 
-        <HistorySection history={application.history} />
+          <form onSubmit={save} aria-label="Application details">
+            <Section id="documents">
+              <FilesSection
+                application={application}
+                files={files}
+                form={form}
+                set={set}
+                busy={busy}
+                technology={attach.technology}
+              />
+            </Section>
+            <Section id="responses">
+              <ResponsesSection
+                responses={form.responses}
+                onChange={set('responses')}
+                program={program}
+                evidence={attached}
+                title={
+                  program ? `${program.name} — ${form.title || application.title}` : form.title
+                }
+              />
+            </Section>
+            <Section id="dates">
+              <div className="space-y-6">
+                <DatesSection form={form} set={set} setForm={setForm} />
+                <NotesSection form={form} set={set} />
+              </div>
+            </Section>
+            <Section id="history">
+              <HistorySection history={application.history} />
+            </Section>
+            <SaveRow
+              busy={busy}
+              dirty={dirty}
+              clashing={clashing.map(fieldLabel)}
+              onSettle={(keepMine) =>
+                setDraft((d) => settle(d, application, clashing, { keepMine }))
+              }
+              onDiscard={() => setDraft(freshDraft(application))}
+            />
+          </form>
+        </Tabs>
       </CardContent>
 
       {packet && (
@@ -557,15 +618,17 @@ export default function ApplicationWorkspace({ application, program, evidence, h
       <ConfirmModal
         open={confirmDelete}
         title="Delete this application?"
-        description="It is kept in the store with a deletion stamp and disappears from every list. Deleting needs the publisher role."
+        description="It is kept in the store with a deletion stamp and disappears from every list. Its documents stay in the Doc Vault. Deleting needs the publisher role."
         confirmLabel="Delete"
         onCancel={() => setConfirmDelete(false)}
         onConfirm={async () => {
           setConfirmDelete(false);
-          if (await hub.writes.deleteApplication(application.id)) onClose();
+          if (await hub.writes.deleteApplication(application.id)) {
+            hub.drafts?.keep(application.id, null);
+            onClose();
+          }
         }}
       />
-      <span className="hidden">{INPUT}</span>
     </Card>
   );
 }

@@ -37,6 +37,7 @@ vi.mock('@/lib/publicApi', () => ({
 }));
 vi.mock('@/lib/adminSettings', () => ({
   getIntegrationSettings: async () => ({ sessionizeSpeakerId: 'speaker-42' }),
+  readIntegrationSettings: async () => ({}),
   saveIntegrationSettings: vi.fn(),
   getSessionizeSpeakerId: async () => 'speaker-42',
   DEFAULT_SESSIONIZE_SPEAKER_ID: 'default-speaker',
@@ -455,6 +456,40 @@ describe('a talk’s technologies', () => {
 });
 
 describe('Sources', () => {
+  it('asks about two manual entries that look like one event, past ones too', async () => {
+    searchParams = 'tab=sources';
+    const twin = (id, eventName) => ({ id, eventName, date: isoDaysFromToday(-20) });
+    const items = [...STORED.items, twin('a', 'Example Meetup'), twin('b', 'Example Meetup Night')];
+    getJSON.mockImplementation(async () => ({ items }));
+    render(<SpeakingEventsPage />);
+    const asked = within(await panel().findByRole('region', { name: 'Possible duplicates' }));
+    expect(asked.getAllByText('Are these the same event?')).toHaveLength(1);
+  });
+
+  it('names the entry in the question before a delete', async () => {
+    searchParams = 'tab=sources';
+    render(<SpeakingEventsPage />);
+    fireEvent.click(
+      await panel().findByRole('button', { name: 'Delete manual entry Local Meetup' })
+    );
+    expect(screen.getByText(/^“Local Meetup”, /)).toBeInTheDocument();
+  });
+
+  it('saves a manual entry’s status from its row, without opening the form', async () => {
+    searchParams = 'tab=sources';
+    render(<SpeakingEventsPage />);
+    fireEvent.change(await panel().findByRole('combobox', { name: 'Status of Local Meetup' }), {
+      target: { value: 'proposed' },
+    });
+    await waitFor(() =>
+      expect(postJSON).toHaveBeenCalledWith(
+        'upsertSpeakerEvent',
+        expect.objectContaining({ docId: 'manual-1', data: { status: 'proposed' } })
+      )
+    );
+    expect(panel().queryByText('Edit Event')).toBeNull();
+  });
+
   it('says what a sync would create before it runs', async () => {
     searchParams = 'tab=sources';
     render(<SpeakingEventsPage />);
@@ -510,7 +545,12 @@ describe('per-tab loading and error isolation', () => {
     searchParams = 'tab=settings';
     render(<SpeakingEventsPage />);
     expect(await panel().findByText('speaker-42')).toBeTruthy();
-    expect(panel().queryByRole('alert')).toBeNull();
+    // Only the list made from those reads says so; every other card works.
+    for (const alert of await panel().findAllByRole('alert')) {
+      expect(alert.textContent).toMatch(/could not be loaded|Failed to load stored event data/);
+    }
+    expect(panel().getByLabelText('Default view')).toBeEnabled();
+    expect(panel().getByRole('button', { name: 'Save profile' })).toBeEnabled();
   });
 });
 
@@ -534,6 +574,34 @@ describe('Upcoming when Sessionize is down, search, and the delete dialog', () =
     expect(panel().queryByText('Local Meetup')).toBeNull();
     fireEvent.change(panel().getByLabelText('Status'), { target: { value: 'declined' } });
     expect(panel().getByText('No sessions match these filters.')).toBeTruthy();
+  });
+
+  it('leaves out an entry declined over 30 days ago, says so, and shows it by its status', async () => {
+    const entry = (over) => ({ date: isoDaysFromToday(10), status: 'declined', ...over });
+    getJSON.mockImplementation(async (route) => {
+      if (route === 'cms/speakerevents')
+        return {
+          items: [
+            entry({
+              id: 'manual-2',
+              eventName: 'Long Gone Conf',
+              updatedAt: '2020-01-05T10:00:00Z',
+            }),
+            entry({
+              id: 'manual-3',
+              eventName: 'Just Declined Conf',
+              updatedAt: isoDaysFromToday(0),
+            }),
+          ],
+        };
+      return { success: true, items: [], senders: [] };
+    });
+    render(<SpeakingEventsPage />);
+    expect(await panel().findByText('Just Declined Conf')).toBeTruthy();
+    expect(panel().queryByText('Long Gone Conf')).toBeNull();
+    expect(panel().getByText(/1 declined or not going entry is not listed/)).toBeTruthy();
+    fireEvent.change(panel().getByLabelText('Status'), { target: { value: 'declined' } });
+    expect(panel().getByText('Long Gone Conf')).toBeTruthy();
   });
 
   it('asks before a delete, through a dialog rather than window.confirm', async () => {

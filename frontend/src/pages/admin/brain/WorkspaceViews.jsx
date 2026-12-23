@@ -284,7 +284,7 @@ export function MapView({ filter, onFilter, nodes, edges, onSelect, cursor, busy
           </select>
         </label>
       </div>
-      <BrainMap nodes={nodes} edges={edges} onSelect={onSelect} />
+      <BrainMap nodes={nodes} edges={edges} type={filter} onSelect={onSelect} />
       {cursor && (
         <Button variant="outline" disabled={busy} onClick={() => onExpand(cursor)}>
           Expand map

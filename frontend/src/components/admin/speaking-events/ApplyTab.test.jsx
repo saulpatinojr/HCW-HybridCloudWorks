@@ -9,14 +9,16 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 
+import { FUTURE_EVENTS_DEFAULTS } from '@/lib/futureEventsSettings';
 import ApplyTab, {
   AI_SWITCHES_HREF,
   CHANGED_ELSEWHERE,
-  ESTIMATE_LABEL,
   KEYS_HREF,
   SWITCHED_OFF_CODE,
 } from './ApplyTab';
 import { MANUAL_NO_ESTIMATE } from './ManualRows';
+import { NOT_GOING_NEEDS_SERVER, STATUS_CHANGED_ELSEWHERE } from './useManualStatus';
+import { ESTIMATE_LABEL } from './applyModel';
 import ApplyCalendar, { UNMARKED_SHOWN, describeDay } from './ApplyCalendar';
 import { marksForMonth } from './applyCalendarModel';
 import { EVENTS_ROUTE, REFRESH_ROUTE } from './useApplyEvents';
@@ -82,6 +84,22 @@ const answer = (over = {}) => ({
   ...over,
 });
 
+/** The tab with the page's settings, held here the way the page holds them. */
+const setSetting = vi.fn();
+function Tab({ given = {}, problem = '', ...props }) {
+  const [values, setValues] = React.useState({ ...FUTURE_EVENTS_DEFAULTS, ...given });
+  const set = (key, value) => {
+    setSetting(key, value);
+    setValues((all) => ({ ...all, [key]: value }));
+  };
+  return (
+    <ApplyTab
+      {...props}
+      settings={{ values, set, saving: false, problem, read: read({}), retry: vi.fn() }}
+    />
+  );
+}
+
 const read = (data, error = '') => ({ data, loaded: true, error, pending: false });
 const hubData = (talks = []) => ({
   sessionize: read([]),
@@ -108,7 +126,7 @@ const savedNote = (status, over = {}) => ({
 });
 
 const show = async (data = hubData()) => {
-  render(<ApplyTab data={data} />);
+  render(<Tab data={data} />);
   await waitFor(() => expect(getJSON).toHaveBeenCalledWith(EVENTS_ROUTE));
 };
 
@@ -373,7 +391,7 @@ describe('the list', () => {
 
   it('shows the read’s own error with a way to try again', async () => {
     getJSON.mockRejectedValueOnce(new Error('HTTP 500'));
-    render(<ApplyTab data={hubData()} />);
+    render(<Tab data={hubData()} />);
     expect(
       await screen.findByText('The Community Days events could not be loaded: HTTP 500')
     ).toBeInTheDocument();
@@ -746,7 +764,7 @@ describe('saving and clearing', () => {
 });
 
 describe('the list’s filters', () => {
-  it('hides Declined and Not going by default, and finds by search', async () => {
+  it('keeps Declined and Not going apart, can hide them, and finds by search', async () => {
     getJSON.mockResolvedValue(
       answer({
         events: [
@@ -768,9 +786,22 @@ describe('the list’s filters', () => {
     );
     await show();
     await screen.findByText('Example Community Day');
+    const main = screen.getByRole('list', { name: 'Future Events' });
+    expect(within(main).queryByText('Skipped Fest')).toBeNull();
+    const closed = screen.getByRole('list', { name: 'Declined and not going' });
+    expect(within(closed).getByText('Skipped Fest')).toBeInTheDocument();
+    expect(
+      within(closed).getByRole('button', { name: 'Edit status, costs and notes for Skipped Fest' })
+    ).toBeEnabled();
+    const showOnly = (value) =>
+      fireEvent.change(screen.getByLabelText('Show'), { target: { value } });
+    showOnly('open');
     expect(screen.queryByText('Skipped Fest')).toBeNull();
-    fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'all' } });
+    showOnly('not_going');
     expect(screen.getByText('Skipped Fest')).toBeInTheDocument();
+    expect(screen.queryByText('Example Community Day')).toBeNull();
+    expect(screen.queryByText('No events match these filters.')).toBeNull();
+    showOnly('all');
     fireEvent.change(screen.getByLabelText('Search events'), {
       target: { value: 'nothing like this' },
     });
@@ -849,16 +880,18 @@ describe('the owner’s own ideas', () => {
   });
 
   it('shows an entry with the same name as a directory event once, as the directory row', async () => {
-    await show(hubData([idea({ eventName: 'Example Community Day' })]));
+    await show(hubData([idea({ eventName: 'Example Community Day', date: '2099-03-06' })]));
     const list = await screen.findByRole('list', { name: 'Future Events' });
     expect(within(list).getAllByRole('listitem')).toHaveLength(1);
     expect(within(list).queryByText('Added by you')).toBeNull();
   });
 
-  it('leaves out a Proposed entry: it is one of the owner’s talks already', async () => {
+  it('keeps a Proposed entry in the list, with its status and a way to change it', async () => {
     await show(hubData([idea({ status: 'proposed' })]));
-    const list = await screen.findByRole('list', { name: 'Future Events' });
-    expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+    const row = (await screen.findByText('Example Conf 2099')).closest('li');
+    expect(within(row).getByLabelText('Your status for Example Conf 2099')).toHaveValue('proposed');
+    expect(within(row).queryByTestId('clash')).toBeNull();
+    expect(within(row).queryByText(/You already have a talk/)).toBeNull();
   });
 
   it('lists the owner’s ideas even before the Community Days key is set', async () => {
@@ -896,12 +929,129 @@ describe('the owner’s own ideas', () => {
   });
 });
 
+describe('changing the status of your own event on its row', () => {
+  const mine = (over = {}) => ({
+    _docId: 'example-conf-2099',
+    _etag: '"v1"',
+    eventName: 'Example Conf 2099',
+    date: '2099-08-02',
+    status: 'idea',
+    cfpDeadline: '2099-01-14',
+    ...over,
+  });
+  const withStored = (entries) => {
+    const data = hubData(entries);
+    data.stored.refresh = vi.fn().mockResolvedValue(true);
+    return data;
+  };
+  const statusBox = () => screen.findByLabelText('Your status for Example Conf 2099');
+
+  beforeEach(() => {
+    postJSON.mockReset().mockResolvedValue({ success: true });
+  });
+
+  it('sends the status alone, names the version it read, and reads the events again', async () => {
+    const data = withStored([mine()]);
+    await show(data);
+    fireEvent.change(await statusBox(), { target: { value: 'not_going' } });
+    expect(postJSON).toHaveBeenCalledExactlyOnceWith('upsertSpeakerEvent', {
+      docId: 'example-conf-2099',
+      data: { status: 'not_going' },
+      merge: true,
+      ifMatch: '"v1"',
+    });
+    expect(await screen.findByText('Example Conf 2099 is now Not going.')).toBeInTheDocument();
+    expect(data.stored.refresh).toHaveBeenCalledTimes(1);
+    await waitFor(async () => expect(await statusBox()).toBeEnabled());
+  });
+
+  it('offers every status on a row already Declined, in its own section with its last day', async () => {
+    await show(withStored([mine({ status: 'declined' })]));
+    const closed = await screen.findByRole('list', { name: 'Declined and not going' });
+    const box = within(closed).getByLabelText('Your status for Example Conf 2099');
+    expect([...box.options].map((option) => option.value)).toEqual([
+      'idea',
+      'proposed',
+      'accepted',
+      'declined',
+      'not_going',
+      'delivered',
+    ]);
+    expect(within(closed).getByTestId('leaves-line')).toHaveTextContent(
+      'Comes off your list on Feb 13, 2099.'
+    );
+    fireEvent.change(box, { target: { value: 'idea' } });
+    expect(postJSON.mock.calls[0][1]).toMatchObject({ data: { status: 'idea' } });
+    await screen.findByText('Example Conf 2099 is now Idea.');
+  });
+
+  it('waits for Save when the choice is made with the keyboard', async () => {
+    await show(withStored([mine()]));
+    const box = await statusBox();
+    fireEvent.keyDown(box, { key: 'ArrowDown' });
+    fireEvent.change(box, { target: { value: 'proposed' } });
+    fireEvent.change(box, { target: { value: 'accepted' } });
+    expect(postJSON).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Save the status of Example Conf 2099' }));
+    expect(postJSON).toHaveBeenCalledTimes(1);
+    expect(postJSON.mock.calls[0][1]).toMatchObject({ data: { status: 'accepted' } });
+    await screen.findByText('Example Conf 2099 is now Accepted.');
+  });
+
+  it('shows a failed read of the owner’s own events, with a way to try again', async () => {
+    const data = withStored([]);
+    data.stored.error = 'The stored events could not be read.';
+    await show(data);
+    expect(await screen.findByText('The stored events could not be read.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /try again/i }));
+    expect(data.stored.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes it off the list after 30 days, says so, and links the Settings tab', async () => {
+    await show(
+      withStored([
+        mine({ status: 'declined', cfpDeadline: '2020-01-01', updatedAt: '2020-01-05T10:00:00Z' }),
+      ])
+    );
+    await screen.findByText('Example Community Day');
+    expect(screen.queryByText('Example Conf 2099')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'declined' } });
+    expect(screen.getByText('Example Conf 2099')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'all' } });
+    expect(screen.getByText(/1 declined or not going event was taken off/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'See it on Settings' })).toHaveAttribute(
+      'href',
+      '/admin/speaking?tab=settings'
+    );
+  });
+
+  it('keeps it for as long as the setting says', async () => {
+    const old = mine({ status: 'declined', cfpDeadline: '2020-01-01', updatedAt: null });
+    render(<Tab data={withStored([old])} given={{ daysKept: 0 }} />);
+    const closed = await screen.findByRole('list', { name: 'Declined and not going' });
+    expect(within(closed).getByText('Example Conf 2099')).toBeInTheDocument();
+    expect(screen.queryByTestId('leaves-line')).toBeNull();
+  });
+
+  it.each([
+    [412, 'declined', STATUS_CHANGED_ELSEWHERE],
+    [400, 'not_going', NOT_GOING_NEEDS_SERVER],
+    [500, 'declined', 'The status was not saved: Refused'],
+  ])('says why on the row when the server answers %i', async (code, status, sentence) => {
+    postJSON.mockRejectedValue(Object.assign(new Error('Refused'), { status: code }));
+    await show(withStored([mine()]));
+    fireEvent.change(await statusBox(), { target: { value: status } });
+    expect(await screen.findByRole('alert')).toHaveTextContent(sentence);
+    await waitFor(async () => expect(await statusBox()).toHaveValue('idea'));
+  });
+});
+
 describe('adding and editing your own events from the tab', () => {
   const stored = { refresh: vi.fn() };
   /** The tab with the hub's real editor, as the page passes it. */
   function WithEditor({ data }) {
     const editor = useEventEditor(stored);
-    return <ApplyTab data={data} editor={editor} />;
+    return <Tab data={data} editor={editor} />;
   }
   const idea = {
     _docId: 'example-conf-2099',
@@ -947,13 +1097,127 @@ describe('adding and editing your own events from the tab', () => {
     expect(sendJSON).not.toHaveBeenCalled();
   });
 
+  it('does not open the form while a change is on its way', async () => {
+    let answerSave;
+    postJSON.mockReturnValue(
+      new Promise((resolve) => {
+        answerSave = resolve;
+      })
+    );
+    const data = hubData([idea]);
+    data.stored.refresh = vi.fn().mockResolvedValue(true);
+    render(<WithEditor data={data} />);
+    fireEvent.change(await screen.findByLabelText('Your status for Example Conf 2099'), {
+      target: { value: 'accepted' },
+    });
+    expect(await screen.findByLabelText('Your status for Example Conf 2099')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Edit Example Conf 2099' })).toBeDisabled();
+    answerSave({ success: true });
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Edit Example Conf 2099' })).toBeEnabled()
+    );
+  });
+
+  it('asks about a duplicate only while the entry is on the list', async () => {
+    const twin = { ...idea, eventName: 'Example Community Day 2099', date: '2099-03-06' };
+    const { unmount } = render(<WithEditor data={hubData([twin])} />);
+    expect(await screen.findByText('Are these the same event?')).toBeInTheDocument();
+    unmount();
+    const gone = {
+      ...twin,
+      status: 'declined',
+      cfpDeadline: '2020-01-01',
+      updatedAt: '2020-01-05T10:00:00Z',
+    };
+    render(<WithEditor data={hubData([gone])} />);
+    expect(await screen.findByText(/1 declined or not going event was taken off/)).toBeVisible();
+    expect(screen.queryByText('Are these the same event?')).toBeNull();
+  });
+
   it('opens an entry’s own form from its row', async () => {
     render(<WithEditor data={hubData([idea])} />);
     const row = (await screen.findByText('Example Conf 2099')).closest('li');
     fireEvent.click(within(row).getByRole('button', { name: 'Edit Example Conf 2099' }));
-    const form = screen.getByRole('form', { name: 'Edit Event' });
+    // In the row itself, not at the top of the tab out of sight.
+    const form = within(row).getByRole('form', { name: 'Edit Event' });
+    expect(screen.getAllByRole('form')).toHaveLength(1);
+    expect(document.activeElement).toContainElement(form);
     expect(within(form).getByDisplayValue('Example Conf 2099')).toBeInTheDocument();
     expect(within(form).getByDisplayValue('2099-01-14')).toBeInTheDocument();
+  });
+});
+
+describe('two entries for one event', () => {
+  const stored = (talks) => ({ ...read(talks), refresh: vi.fn().mockResolvedValue(true) });
+  function WithEditor({ talks }) {
+    const store = React.useMemo(() => stored(talks), [talks]);
+    const editor = useEventEditor(store);
+    return <Tab data={{ ...hubData(talks), stored: store }} editor={editor} />;
+  }
+  const idea = (over = {}) => ({
+    _docId: 'own-1',
+    _etag: '"o1"',
+    eventName: 'Example Community Day 2099',
+    date: '2099-03-06',
+    status: 'idea',
+    display: false,
+    ...over,
+  });
+  const mergedFrom = [{ source: 'community-days', id: 'event-1', title: 'Example Community Day' }];
+  const rowIds = () =>
+    within(screen.getByRole('list', { name: 'Future Events' }))
+      .getAllByRole('listitem')
+      .map((row) => row.getAttribute('data-event'))
+      .filter(Boolean);
+
+  beforeEach(() => {
+    postJSON.mockReset().mockResolvedValue({ ok: true });
+  });
+
+  it('asks about the owner’s entry and the directory’s, and saves the merge', async () => {
+    const talks = [idea()];
+    render(<WithEditor talks={talks} />);
+    const asked = within(await screen.findByRole('region', { name: 'Possible duplicates' }));
+    fireEvent.click(asked.getByRole('button', { name: 'Merge' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Merge' }));
+    await waitFor(() => expect(postJSON).toHaveBeenCalledTimes(1));
+    expect(postJSON.mock.calls[0][1].data.mergedFrom).toEqual([
+      expect.objectContaining({ source: 'community-days', id: 'event-1' }),
+    ]);
+  });
+
+  it('lists a merged event once, with its link to apply, and separates it again', async () => {
+    const talks = [idea({ mergedFrom })];
+    render(<WithEditor talks={talks} />);
+    expect(
+      await screen.findByRole('link', {
+        name: 'Apply to Example Community Day 2099 (opens in a new tab)',
+      })
+    ).toHaveAttribute('href', 'https://example.org/speak');
+    expect(rowIds()).toEqual(['manual-own-1']);
+    expect(screen.queryByRole('region', { name: 'Possible duplicates' })).toBeNull();
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Separate Example Community Day 2099 from its Community Days event',
+      })
+    );
+    await waitFor(() => expect(postJSON).toHaveBeenCalledTimes(1));
+    expect(postJSON.mock.calls[0][1]).toMatchObject({ ifMatch: '"o1"', data: { mergedFrom: [] } });
+  });
+
+  it('marks a directory event Not going without losing its notes and costs', async () => {
+    const note = savedNote('interested', {
+      notes: 'Keep me',
+      costs: { travel: 100, lodging: null, other: null },
+    });
+    getJSON.mockResolvedValue(answer({ events: [event({ note }), event({ id: 'event-2' })] }));
+    const talks = [];
+    render(<WithEditor talks={talks} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Don’t merge' }));
+    fireEvent.click(screen.getAllByRole('button', { name: /^Stop listing/ })[0]);
+    await waitFor(() => expect(sendJSON).toHaveBeenCalled());
+    const sent = JSON.stringify(sendJSON.mock.calls[0]);
+    for (const part of ['not_going', 'Keep me', '100']) expect(sent).toContain(part);
   });
 });
 
@@ -1030,5 +1294,46 @@ describe('ApplyCalendar', () => {
 
   it('describes a day with nothing on it by its date alone', () => {
     expect(describeDay('2099-03-10', undefined)).toBe('Mar 10, 2099');
+  });
+});
+
+describe('the tab’s settings', () => {
+  beforeEach(() => {
+    setSetting.mockReset();
+    getJSON.mockReset().mockResolvedValue(answer());
+  });
+
+  it('opens on the view last chosen, and remembers the next choice', async () => {
+    render(<Tab data={hubData()} given={{ view: 'open' }} />);
+    const box = await screen.findByLabelText('Show');
+    expect(box).toHaveValue('open');
+    expect(within(box).getByRole('option', { selected: true })).toHaveTextContent('Current');
+    expect(within(box).queryByRole('option', { name: /Taken off/ })).toBeNull();
+    fireEvent.change(box, { target: { value: '' } });
+    expect(setSetting).toHaveBeenCalledWith('view', '');
+    expect(box).toHaveValue('');
+  });
+
+  it('says when a choice could not be stored', async () => {
+    render(<Tab data={hubData()} problem="This choice was not saved: down" />);
+    expect(await screen.findByText('This choice was not saved: down')).toBeInTheDocument();
+  });
+
+  it('offers to delete a declined event of the owner’s at once, through the hub’s question', async () => {
+    const editor = {
+      isOpen: false,
+      quick: { busyIds: new Set() },
+      requestRemove: vi.fn(),
+    };
+    const talk = {
+      _docId: 'm1',
+      eventName: 'Example Conf',
+      date: '2099-05-01',
+      status: 'declined',
+      cfpDeadline: '2099-01-01',
+    };
+    render(<Tab data={hubData([talk])} editor={editor} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete Example Conf for good' }));
+    expect(editor.requestRemove).toHaveBeenCalledWith('m1');
   });
 });

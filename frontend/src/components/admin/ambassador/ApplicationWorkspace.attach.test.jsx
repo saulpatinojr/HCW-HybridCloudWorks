@@ -467,6 +467,9 @@ describe('an attach that stops short', () => {
     await waitFor(() => expect(server.record).toHaveBeenCalledTimes(1));
 
     // A save of the application starts while the import is out.
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Notes', hidden: true }), {
+      target: { value: 'Typed' },
+    });
     fireEvent.submit(screen.getByRole('form', { name: 'Application details', hidden: true }));
     await waitFor(() => expect(server.save).toHaveBeenCalledTimes(1));
     recording.answer({ created: [], existing: ['evidence-2'], missing: [] });
@@ -550,13 +553,40 @@ describe('a save made from an older copy of the application (#1983)', () => {
     expect(ifMatchOf(api.sendJSON.mock.calls[0])).toBe('"v1"');
   });
 
-  it('a save of the details names no version, as before', async () => {
+  it('a save of the details names the version, and sends only what was typed', async () => {
     server.applications = [{ ...APPLICATION, _etag: '"v1"' }];
     render(<Page />);
-    fireEvent.submit(
-      await screen.findByRole('form', { name: 'Application details', hidden: true })
-    );
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Notes', hidden: true }), {
+      target: { value: 'Typed' },
+    });
+    fireEvent.submit(screen.getByRole('form', { name: 'Application details', hidden: true }));
     await waitFor(() => expect(api.sendJSON).toHaveBeenCalledTimes(1));
-    expect(api.sendJSON.mock.calls[0]).toHaveLength(3);
+    expect(saves()[0]).toEqual([APPLICATION_PATH, 'PATCH', { notes: 'Typed' }]);
+    expect(ifMatchOf(api.sendJSON.mock.calls[0])).toBe('"v1"');
+  });
+
+  it('a field changed elsewhere is asked about, and saved over only when told to', async () => {
+    server.applications = [{ ...APPLICATION, _etag: '"v1"' }];
+    server.save.mockImplementationOnce(async () => {
+      server.applications = [{ ...APPLICATION, notes: 'From the phone', _etag: '"v2"' }];
+      throw stale();
+    });
+    render(<Page />);
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Notes', hidden: true }), {
+      target: { value: 'Typed' },
+    });
+    const form = screen.getByRole('form', { name: 'Application details', hidden: true });
+    fireEvent.submit(form);
+    expect(await screen.findByText(/Changed somewhere else since you started/)).toHaveTextContent(
+      'Notes'
+    );
+    // Not saved while the question is open.
+    fireEvent.submit(form);
+    expect(api.sendJSON).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Keep what I typed' }));
+    fireEvent.submit(form);
+    await waitFor(() => expect(api.sendJSON).toHaveBeenCalledTimes(2));
+    expect(saves()[1]).toEqual([APPLICATION_PATH, 'PATCH', { notes: 'Typed' }]);
+    expect(ifMatchOf(api.sendJSON.mock.calls[1])).toBe('"v2"');
   });
 });

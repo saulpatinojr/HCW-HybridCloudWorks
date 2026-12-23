@@ -15,9 +15,14 @@
  * Enrich on that row would write a second record.
  *
  * Search and the status filter are the tab's own (ADR 0033 §4).
+ *
+ * An entry the owner added and marked Declined or Not going comes off these
+ * lists on the same day as on Future Events (closedEvents.js), and the tab
+ * says how many. Choosing a status shows every entry that has it.
  */
 
 import React, { useState } from 'react';
+import { Link } from 'react-router';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Search } from 'lucide-react';
@@ -25,6 +30,10 @@ import EmptyState from '@/components/admin/shared/EmptyState';
 import EventForm from './EventForm';
 import { ManualEntriesTable, TableGroupHeading, SessionizeEventsTable } from './EventTables';
 import { EditorNotices, ReadsStatus, RefreshButton, refreshAll } from './TabParts';
+import { todayDay } from './applyModel';
+import { hasLeft } from './closedEvents';
+import { manualRow } from './manualOpportunities';
+import { tabHref } from './tabs';
 import { SPEAKING_STATUSES, filterRows, speakingStatusInfo, splitByDate } from './eventModel';
 
 const COPY = {
@@ -120,14 +129,22 @@ function SessionLists({ when, rows, editor, filtered }) {
   );
 }
 
-function SessionsTab({ when, data, editor }) {
+function SessionsTab({ when, data, editor, settings }) {
+  const { daysKept } = settings.values;
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const reads = [data.sessionize, data.stored];
   const busy = reads.some((read) => read.pending);
   const listable = canListRows(data.sessionize, data.stored);
   const filtered = Boolean(search.trim() || status);
-  const rows = listable ? filterRows(data.rows, { search, status }) : data.rows;
+  const matched = listable ? filterRows(data.rows, { search, status }) : data.rows;
+  const today = todayDay();
+  const kept = status
+    ? matched.manualEntries
+    : matched.manualEntries.filter((entry) => !hasLeft(manualRow(entry), today, daysKept));
+  const rows = { ...matched, manualEntries: kept };
+  const leftCount =
+    splitByDate(matched.manualEntries)[when].length - splitByDate(kept)[when].length;
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
@@ -144,6 +161,16 @@ function SessionsTab({ when, data, editor }) {
       {editor.isOpen && <EventForm editor={editor} />}
       <ReadsStatus reads={reads} label={COPY[when].label} />
       {listable && <SessionLists when={when} rows={rows} editor={editor} filtered={filtered} />}
+      {listable && leftCount > 0 && (
+        <p className="mb-0 text-xs text-muted-foreground">
+          {leftCount} declined or not going {leftCount === 1 ? 'entry is' : 'entries are'} not
+          listed: {daysKept} days have passed.{' '}
+          <Link to={tabHref('settings')} className="underline">
+            See {leftCount === 1 ? 'it' : 'them'} on Settings
+          </Link>
+          , or choose Declined or Not going under Status.
+        </p>
+      )}
     </div>
   );
 }

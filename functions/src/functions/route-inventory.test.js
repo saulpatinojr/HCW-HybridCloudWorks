@@ -1003,6 +1003,7 @@ describe("the Doc Vault routes", () => {
   const VERBS = {
     "cms/doc-vault": ["GET", "POST"],
     "cms/doc-vault/upload": ["POST"],
+    "cms/doc-vault/files": ["GET", "POST"],
     "cms/doc-vault/{id}": ["GET", "PUT", "DELETE"],
     "cms/doc-vault/{id}/untrash": ["POST"],
     "cms/doc-vault/{id}/versions/{version}": ["GET"],

@@ -1940,3 +1940,27 @@ html[data-theme='light'] .blog-detail-article .prose blockquote {
     animation: none;
   }
 }
+
+/* The Second Brain map (pages/admin/brain/GraphParts.jsx). The words on the
+   links show once the map is zoomed in far enough to hold them. */
+.brain-map:not([data-near]) .brain-near-only {
+  display: none;
+}
+
+/* The arrows on the selected item's links run for under five seconds, then
+   rest where they are, still pointing the way. */
+.brain-flow {
+  animation: brain-flow 0.9s linear 5;
+}
+
+@keyframes brain-flow {
+  from {
+    transform: translateX(calc(var(--flow-length) * -0.1));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brain-flow {
+    animation: none;
+  }
+}

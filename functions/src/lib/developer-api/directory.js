@@ -82,8 +82,8 @@ const isListedRow = (item) => isShownRow(item) && Boolean(str(item.name)) && isP
 /** The published rows of a snapshot: shown on the site, with a name. Tombstones are skipped. */
 function publishedRows(snapshot) {
   const items = Array.isArray(snapshot?.items) ? snapshot.items : [];
-  // isPublicTalk: the sanitizer already keeps a talk marked idea, proposed or
-  // declined out of the snapshot; a row that somehow carried one is not listed.
+  // isPublicTalk: the sanitizer already keeps a talk marked idea, proposed,
+  // declined or not_going out of the snapshot; a row that somehow carried one is not listed.
   return items.filter(isListedRow);
 }
 
@@ -93,7 +93,7 @@ export function presentEvent(item) {
     ? item.sessions
         .filter((s) => s && str(s.title))
         // The snapshot's sanitizer already leaves out a session marked idea,
-        // proposed or declined; this holds the same rule here, so a snapshot
+        // proposed, declined or not_going; this holds the same rule here, so a snapshot
         // that somehow carried one would still not be listed.
         .filter(isPublicSession)
         .map((s) => ({ title: str(s.title), slidesUrl: httpUrl(s.slidesUrl), videoUrl: httpUrl(s.videoUrl) }))

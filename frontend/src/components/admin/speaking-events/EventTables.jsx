@@ -32,6 +32,9 @@ import {
   sessionizeRowStatus,
   speakingStatusInfo,
 } from './eventModel';
+import { DIRECTORY } from './eventDuplicates';
+import { separateFrom } from './eventMerge';
+import { QuickDisplay, QuickStatus } from './TalkQuickEdit';
 import { hasHiddenSession, sessionIsListed } from '@/lib/speakingPage';
 
 const TH = 'text-left px-4 py-2.5 font-medium text-muted-foreground';
@@ -255,6 +258,84 @@ export function SessionizeEventsTable({ rows, editor, showLinks = false }) {
   );
 }
 
+/**
+ * Status and Display of a manual entry: controls that save at once when the
+ * table is given the hub's editor (`editor.quick`), else plain badges.
+ */
+function StateCells({ fd: stored, editor }) {
+  const { quick } = editor;
+  const fd = quick ? quick.withPending(stored) : stored;
+  const status = manualRowStatus(fd);
+  const shown = Boolean(fd.display);
+  const display = <DisplayBadge shown={shown} />;
+  const controls = quick && {
+    name: safeString(fd.eventName) || safeString(fd.name) || fd._docId,
+    busy: quick.busyIds.has(fd._docId),
+    locked: editor.editingId === fd._docId,
+  };
+  return (
+    <>
+      <td className="px-4 py-3">
+        {controls ? (
+          <QuickStatus
+            {...controls}
+            status={status}
+            onChange={(next) => quick.change(stored, { status: next })}
+          />
+        ) : (
+          <StatusBadge size="xs" status={speakingStatusInfo(status)} />
+        )}
+      </td>
+      <td className="px-4 py-3">
+        {controls ? (
+          <QuickDisplay
+            {...controls}
+            shown={shown}
+            onChange={(next) => quick.change(stored, { display: next })}
+          >
+            {display}
+          </QuickDisplay>
+        ) : (
+          display
+        )}
+      </td>
+    </>
+  );
+}
+
+/**
+ * The entries a manual entry was merged with (eventMerge.js), by name. One
+ * from the directory can be separated again here, whatever the entry's status.
+ */
+function MergedNames({ fd, editor }) {
+  const refs = Array.isArray(fd.mergedFrom) ? fd.mergedFrom : [];
+  const { quick } = editor;
+  const busy = Boolean(quick?.busyIds.has(fd._docId)) || editor.editingId === fd._docId;
+  return refs.map((ref) => {
+    const name = safeString(ref?.title) || 'another entry';
+    return (
+      <div key={`${ref?.source}:${ref?.id}`} className="mt-0.5 text-xs text-muted-foreground">
+        Merged with {name}
+        {quick && ref?.source === DIRECTORY && (
+          <>
+            {' · '}
+            <button
+              type="button"
+              className="underline disabled:opacity-60"
+              disabled={busy}
+              onClick={() => quick.change(fd, separateFrom(fd, ref.id))}
+              title="List the Community Days event on its own again. Your entry keeps its details."
+              aria-label={`Separate ${safeString(fd.eventName) || safeString(fd.name) || fd._docId} from ${name}`}
+            >
+              Separate
+            </button>
+          </>
+        )}
+      </div>
+    );
+  });
+}
+
 function ManualRow({ fd, editor, showLinks }) {
   return (
     <tr className="hover:bg-muted/30 transition-colors">
@@ -268,14 +349,10 @@ function ManualRow({ fd, editor, showLinks }) {
             CFP closes {formatShortDate(fd.cfpDeadline)}
           </div>
         )}
+        <MergedNames fd={fd} editor={editor} />
         <TechnologyChips values={fd.technologies} />
       </td>
-      <td className="px-4 py-3">
-        <StatusBadge size="xs" status={speakingStatusInfo(manualRowStatus(fd))} />
-      </td>
-      <td className="px-4 py-3">
-        <DisplayBadge shown={Boolean(fd.display)} />
-      </td>
+      <StateCells fd={fd} editor={editor} />
       {showLinks && (
         <td className="px-4 py-3">
           <LinksCell fd={fd} />

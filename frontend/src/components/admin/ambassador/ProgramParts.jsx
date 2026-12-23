@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { ExternalLink, Loader2, Play } from 'lucide-react';
+import { ArrowRight, ExternalLink, Loader2, Play } from 'lucide-react';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { TabLoading } from '@/components/admin/integrations/TabNotice';
 import {
@@ -217,6 +217,32 @@ function UpkeepSection({ program, progress }) {
 }
 
 /**
+ * Start application, or Open application once the program has its one. The
+ * application of a disabled program can still be opened.
+ */
+export function ApplicationButton({
+  program,
+  application,
+  starting,
+  locked = false,
+  onStart,
+  ...props
+}) {
+  return (
+    <Button
+      onClick={() => onStart(program.id)}
+      disabled={starting || (!application && (program.enabled === false || locked))}
+      {...props}
+    >
+      {starting && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
+      {!starting && !application && <Play className="mr-1 h-3.5 w-3.5" />}
+      {application ? 'Open application' : 'Start application'}
+      {application && <ArrowRight className="ml-1 h-3.5 w-3.5" />}
+    </Button>
+  );
+}
+
+/**
  * One program's details dialog: its rules, requirements, upkeep, the programs
  * additional to it, and the readiness from the evidence on file, with Start
  * application. `evidence` is the hub's evidence once it has landed, or null.
@@ -228,7 +254,7 @@ export function ProgramDetails({
   onClose,
   onStart,
   starting,
-  pursuing,
+  application = null,
   onFileEvidence,
   filing = null,
 }) {
@@ -318,17 +344,13 @@ export function ProgramDetails({
             <Button variant="outline" onClick={onClose}>
               Close
             </Button>
-            <Button
-              onClick={() => onStart(program.id)}
-              disabled={starting || program.enabled === false || !gate.unlocked}
-            >
-              {starting ? (
-                <Loader2 className="mr-1 h-4 w-4 animate-spin" />
-              ) : (
-                <Play className="mr-1 h-4 w-4" />
-              )}
-              {pursuing ? 'Start another application' : 'Start application'}
-            </Button>
+            <ApplicationButton
+              program={program}
+              application={application}
+              starting={starting}
+              locked={!gate.unlocked}
+              onStart={onStart}
+            />
           </div>
         </div>
       </DialogContent>

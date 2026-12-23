@@ -13,7 +13,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import {
-  CATEGORIES,
   KEPT_VERSIONS,
   MAX_BODY_BYTES,
   MAX_TAGS,
@@ -50,6 +49,7 @@ function Field({ id, label, hint, children }) {
  *   busy: boolean,
  *   dirty: boolean,
  *   problem: string|null,
+ *   categories: readonly string[],
  * }} props
  */
 export default function DocForm({
@@ -61,6 +61,7 @@ export default function DocForm({
   busy,
   dirty,
   problem,
+  categories,
 }) {
   const editing = mode === 'edit';
   const bytes = byteLength(form.body);
@@ -105,7 +106,7 @@ export default function DocForm({
                 value={form.category}
                 onChange={field('category')}
               >
-                {CATEGORIES.map((category) => (
+                {categories.map((category) => (
                   <option key={category} value={category}>
                     {category}
                   </option>
@@ -144,7 +145,7 @@ export default function DocForm({
           </div>
           <Field
             id="doc-form-body"
-            label="Text"
+            label={form.fileRecord ? 'Notes about this file (optional)' : 'Text'}
             hint="Plain text or markdown. It is shown exactly as written, never turned into a web page."
           >
             <Textarea

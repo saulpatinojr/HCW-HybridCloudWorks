@@ -25,6 +25,7 @@ export const SPEAKING_STATUS_INFO = statusTable({
   proposed: ['Proposed', 'warn', 'Submitted to a call for papers; waiting on the organiser.'],
   accepted: ['Accepted', 'ok', 'On the agenda. Sessionize events start here.'],
   declined: ['Declined', 'bad', 'Not selected this time.'],
+  not_going: ['Not going', 'off', 'Decided against this one; nothing sent, or withdrawn.'],
   delivered: ['Delivered', 'ok', 'Given. Add slides, a recording and attendance as evidence.'],
 });
 

@@ -113,6 +113,8 @@ describe('the guard', () => {
     'uploadAttachment',
     'downloadAttachment',
     'deleteAttachment',
+    'listFiles',
+    'createFile',
   ];
 
   it.each(NAMES)('%s needs the publisher role, and a refusal is the answer', async (name) => {
@@ -126,7 +128,7 @@ describe('the guard', () => {
     }
   });
 
-  it('has exactly the thirteen routes', () => {
+  it('has exactly the fifteen routes', () => {
     expect(Object.keys(setup().handlers).sort()).toEqual([...NAMES].sort());
   });
 });

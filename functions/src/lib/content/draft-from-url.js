@@ -18,7 +18,7 @@
  * `sourceUrl` is recorded on the document for admin provenance and is never
  * rendered publicly (owner decision, docs/content/blog-machine.md).
  */
-import { load as loadHtml } from 'cheerio';
+import { loadHtml } from '../html.js';
 import { scrapeArticle } from './scrape.js';
 import { normalizeSupportingDocuments, MAX_SUPPORTING_DOCUMENTS } from './drafting.js';
 import { generateSlug } from '../rss/feeds.js';

@@ -80,6 +80,9 @@ const FUNCTION_TIMEOUT_MS = {
   // again writes nothing new. Routes with an id stay on the default.
   'cms/doc-vault': 45000,
   'cms/doc-vault/upload': 45000,
+  // A file stored in the vault as a document of its own: up to 20 MB, sent as
+  // about 26.7 MB of base64. Not retried, like an attached file below.
+  'cms/doc-vault/files': 120000,
   // The Calendar Alerts list, read by the sign-in pop-up after the portal has
   // drawn (and the page's Add, which shares the route): one document read, and
   // at most five conditional writes. Under the default so a slow store becomes
@@ -133,7 +136,7 @@ const PATTERN_TIMEOUT_MS = [
   [/^cms\/cloudflare\/settings\/[^/]+$/, 50000],
   [/^cms\/cloudflare\/dns\/[^/]+$/, 50000],
   [/^cms\/cloudflare\/rulesets\/phases\/[^/]+$/, 50000],
-  // A Doc Vault attached file: up to 10 MB each way (about 13.4 MB as the
+  // A Doc Vault attached file: up to 20 MB each way (about 26.7 MB as the
   // base64 an upload sends), over a slow uplink. Not retried: an upload sent
   // twice would attach the file twice.
   [/^cms\/doc-vault\/[^/]+\/attachments(\/[^/]+)?$/, 120000],
@@ -234,6 +237,8 @@ function attachRefusalHints(error, errData) {
     error.retryAfterSeconds = errData.retryAfterSeconds;
   }
   if (typeof errData?.code === 'string') error.code = errData.code;
+  // Which application a program has already (APPLICATION_EXISTS), so the page opens it.
+  if (typeof errData?.applicationId === 'string') error.applicationId = errData.applicationId;
   // Why a chosen newsletter template cannot be used (TEMPLATE_UNUSABLE): the
   // refusal's sentence points at this field instead of repeating it (#2049).
   if (typeof errData?.templateProblem?.message === 'string') {

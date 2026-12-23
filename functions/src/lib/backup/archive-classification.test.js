@@ -838,6 +838,7 @@ describe('admin_settings: one document at a time', () => {
       id: 'integrations',
       sessionizeSpeakerId: 'made-up-speaker-id',
       speakerProfile: { name: 'Owner', bio: 'A bio', links: [{ label: 'Site', url: 'https://example.com' }], apiToken: 'made-up-profile-token' },
+      futureEvents: { view: 'open', daysKept: 30 },
       publerApiKey: 'made-up-legacy-key',
       updatedAt: '2026-01-01T00:00:00.000Z',
     });
@@ -845,6 +846,7 @@ describe('admin_settings: one document at a time', () => {
       id: 'integrations',
       sessionizeSpeakerId: 'made-up-speaker-id',
       speakerProfile: { name: 'Owner', bio: 'A bio', links: [{ label: 'Site', url: 'https://example.com' }] },
+      futureEvents: { view: 'open', daysKept: 30 },
       updatedAt: '2026-01-01T00:00:00.000Z',
     });
     expect(result.removed).toEqual([OTHER_REMOVED, PART_REMOVED]);

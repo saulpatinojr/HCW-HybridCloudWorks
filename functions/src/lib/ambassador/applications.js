@@ -8,28 +8,10 @@ import { actorName } from '../auth/actor-name.js';
 import { satisfiesRole } from '../auth/roles.js';
 import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { parseIfMatch, satisfiesIfMatch } from '../platform-setting-versions.js';
-import { APPLICATION_TRANSITIONS, canTransition, CONTAINER, programGate } from './model.js';
+import { APPLICATION_TRANSITIONS, canTransition, CONTAINER } from './model.js';
 import { KINDS, byUpdatedDesc, json, loadCreate, loadPatch, stamped } from './steps.js';
 import { str } from './fields.js';
-
-/**
- * An application for a program additional to another (a role open only to
- * the parent's members) may start only while the parent's membership is
- * Active: the 409 to answer otherwise, naming the Settings step that opens
- * it, or null.
- */
-async function parentLocked(ctx, program) {
-  if (!program.parentProgramId) return null;
-  const parent = await ctx.readKind('program', program.parentProgramId);
-  const gate = programGate(program, parent);
-  if (gate.unlocked) return null;
-  const parentName = gate.parent.name || program.parentProgramId;
-  return json(409, {
-    code: 'PARENT_NOT_ACTIVE',
-    error: `${program.name} is additional to ${parentName}: set that membership to Active on Settings before starting this application.`,
-    parentProgramId: program.parentProgramId,
-  });
-}
+import { applicationExists, createOnce, openProgram } from './one-application.js';
 
 /** GET cms/ambassador/applications?programId=&status= */
 export async function listApplications(ctx, request) {
@@ -61,19 +43,17 @@ const applicationDefaults = () => ({
   private: true,
 });
 
-/** POST cms/ambassador/applications — starts as `interested` unless told otherwise. */
+/** POST cms/ambassador/applications — starts as `interested` unless told otherwise; 409 when the program has one. */
 export async function createApplication(ctx, request, auth) {
   const loaded = await loadCreate(ctx, request, KINDS.application);
   if (loaded.error) return loaded.error;
   // A control field for PATCH (patchApplication checks the role); on a
-  // create it would be stored as data by the spread below.
+  // create it would be stored as data.
   if ('statusOverride' in loaded.value) {
     return json(400, { error: 'statusOverride is accepted only when updating an application' });
   }
-  const program = await ctx.readKind('program', loaded.value.programId);
-  if (!program) return json(400, { error: `Unknown programId ${loaded.value.programId}` });
-  const locked = await parentLocked(ctx, program);
-  if (locked) return locked;
+  const { refusal, program } = await openProgram(ctx, loaded.value.programId);
+  if (refusal) return refusal;
   const stamp = ctx.nowIso();
   const status = loaded.value.status || 'interested';
   const doc = stamped(
@@ -81,7 +61,7 @@ export async function createApplication(ctx, request, auth) {
     KINDS.application,
     {
       ...applicationDefaults(),
-      title: `${program.name} ${stamp.slice(0, 4)}`,
+      title: program.name,
       submissionDeadline: program.applicationWindow?.closes || null,
       ...loaded.value,
       status,
@@ -98,7 +78,8 @@ export async function createApplication(ctx, request, auth) {
     auth
   );
   delete doc.statusNote;
-  await ctx.store.upsertDoc(CONTAINER, doc);
+  const first = await createOnce(ctx, doc);
+  if (first) return applicationExists(program.name, first);
   await ctx.audit('ambassador_application_created', auth, request, {
     applicationId: doc.id,
     programId: doc.programId,
@@ -151,17 +132,15 @@ function applyTransition(updates, { existing, statusNote, stamp, actor, today, o
 
 /**
  * What refuses a patch before anything is written: a status override from
- * below super_admin, or a move to a program that does not exist or is
- * locked. The response, or null.
+ * below super_admin, or a move to a program that does not exist, is locked
+ * or has an application already. The response, or null.
  */
 async function patchRefusal(ctx, { auth, updates, existing, statusOverride }) {
   if (statusOverride && !satisfiesRole(auth.role, 'super_admin')) {
     return json(403, { error: 'Setting a status outside the transition table needs super_admin' });
   }
   if (!updates.programId || updates.programId === existing.programId) return null;
-  const program = await ctx.readKind('program', updates.programId);
-  if (!program) return json(400, { error: `Unknown programId ${updates.programId}` });
-  return parentLocked(ctx, program);
+  return (await openProgram(ctx, updates.programId, existing.id)).refusal ?? null;
 }
 
 /** The 409 for a save made from a copy of the application that is no longer the stored one. Nothing was written. */

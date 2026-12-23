@@ -6,6 +6,8 @@
  *   GET    cms/doc-vault                                   the list (no text); ?view=trash, ?q=, ?category=, ?tag=
  *   POST   cms/doc-vault                                   a pasted document { fields }
  *   POST   cms/doc-vault/upload                            one text or markdown file { filename, text, defaultCategory? }
+ *   GET    cms/doc-vault/files                             every stored file, whichever document holds it (files.js)
+ *   POST   cms/doc-vault/files                             one file as a document of its own { filename, dataBase64, title?, category?, tags? }
  *   GET    cms/doc-vault/{id}                              one document, with its text and its earlier versions
  *   PUT    cms/doc-vault/{id}                              edit { fields, etag } (a new version)
  *   DELETE cms/doc-vault/{id}                              to Trash { etag }; { etag, permanent: true } from Trash
@@ -13,7 +15,7 @@
  *   GET    cms/doc-vault/{id}/versions/{version}           one earlier version, with its text
  *   POST   cms/doc-vault/{id}/restore-version              make an earlier version the newest { version, etag }
  *   GET    cms/doc-vault/{id}/attachments                  the files kept with a document (attachments.js)
- *   POST   cms/doc-vault/{id}/attachments                  attach one .docx or .pdf { filename, dataBase64 }
+ *   POST   cms/doc-vault/{id}/attachments                  attach one file { filename, dataBase64 }
  *   GET    cms/doc-vault/{id}/attachments/{attachmentId}   one attached file, as a download
  *   DELETE cms/doc-vault/{id}/attachments/{attachmentId}   remove one attached file
  *
@@ -119,10 +121,12 @@ import {
 } from './vault-store.js';
 import { addVersion, refuseIfKeyTaken, saveDocument } from './vault-save.js';
 import { ATTACHMENT_ROUTES } from './attachments.js';
+import { FILE_ROUTES } from './files.js';
 
 export {
   EXPIRED_TRASH_QUERY,
   FIND_BY_KEY_QUERY,
+  LIBRARY_DOCUMENTS_QUERY,
   LIST_ACTIVE_QUERY,
   LIST_TRASH_QUERY,
   MAX_LISTED_DOCUMENTS,
@@ -374,7 +378,7 @@ async function getDocument(deps, { request, context, user }) {
 async function updateDocument(deps, { request, context, user }) {
   const { id, body, current } = await loadForWrite(deps, request);
   refuseIf(current.deletedAt && IN_TRASH);
-  const fields = validateFields(body.fields);
+  const fields = validateFields(body.fields, { allowEmptyBody: current.fileRecord === true });
   await refuseIfKeyTaken(deps, fields, current);
   const saved = await addVersion(deps, {
     current,
@@ -420,7 +424,9 @@ async function restoreVersion(deps, { request, context, user }) {
   refuseIf(!withinWindow(current, number) && VERSION_NOT_FOUND);
   const archived = await readStored(deps, versionDocId(id, number), DOC_TYPES.version);
   refuseIf(!(archived && archived.documentId === id) && VERSION_NOT_FOUND);
-  const fields = validateFields(fieldsOfVersion(archived));
+  const fields = validateFields(fieldsOfVersion(archived), {
+    allowEmptyBody: current.fileRecord === true,
+  });
   await refuseIfKeyTaken(deps, fields, current);
   const saved = await addVersion(deps, {
     current,
@@ -489,6 +495,7 @@ const ROUTES = Object.freeze({
   getVersion: ['read the version', getVersion],
   restoreVersion: ['restore the version', restoreVersion],
   ...ATTACHMENT_ROUTES,
+  ...FILE_ROUTES,
 });
 
 /**
@@ -498,7 +505,7 @@ const ROUTES = Object.freeze({
  *   replaceDocIfMatch: Function, patchDoc: Function, deleteDoc: Function,
  *   deleteDocIfMatch: Function }} deps.store
  *   `createDoc` is create-only (409 when the id exists); `upsertDoc` writes the archived versions and the audit rows.
- * @param {{ uploadBlob: Function, readBlobForDelivery: Function, deleteBlob: Function }} [deps.blobs]
+ * @param {{ uploadBlob: Function, readBlobForDelivery: Function, headBlobForDelivery: Function, deleteBlob: Function }} [deps.blobs]
  *   private blob storage for attached files (blob-storage.js); deleting a document for good removes its files there too.
  * @param {() => Date} [deps.now]
  * @param {() => string} [deps.uuid]

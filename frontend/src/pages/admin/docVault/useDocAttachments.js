@@ -172,6 +172,18 @@ function useDownload(documentId, work) {
   );
 }
 
+/** Fetch one file's bytes, to show it on the page. */
+const useRead = (documentId) =>
+  useCallback(
+    async (attachment) => {
+      const response = await authedFetch(attachmentRoute(documentId, attachment.id), {
+        method: 'GET',
+      });
+      return response.blob();
+    },
+    [documentId]
+  );
+
 /** Remove one file. Resolves to true when it is gone. */
 function useRemove(documentId, { setState, toast, work }) {
   return useCallback(
@@ -214,6 +226,7 @@ export function useDocAttachments(documentId, { toast } = {}) {
     clearProblem: () => setProblem(null),
     reload,
     attach: useAttach(documentId, { state, setState, toast, work }),
+    read: useRead(documentId),
     download: useDownload(documentId, work),
     remove: useRemove(documentId, { setState, toast, work }),
   };

@@ -4,7 +4,7 @@
  * was written inline in SecondBrainPage.jsx until the page grew too long to
  * follow.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { brainApi } from '@/lib/brainApi';
 
 export const blank = (type = 'note', fields = {}) => ({
@@ -116,7 +116,10 @@ export function useLibrary(whileBusy) {
   return { results, cursor, query, setQuery, search };
 }
 
-/** The map's nodes and edges, filtered by type, and the key to expand it. */
+/**
+ * The map's nodes and edges, the chosen type and the key to expand it. The
+ * map gets every item and the type, so that filtering moves nothing.
+ */
 export function useGraph(whileBusy) {
   const [graph, setGraph] = useState({ nodes: [], edges: [] });
   const [graphCursor, setGraphCursor] = useState(null);
@@ -130,15 +133,14 @@ export function useGraph(whileBusy) {
       setGraphCursor(page.cursor);
     });
   }
-  const mapNodes = useMemo(
-    () => graph.nodes.filter((n) => !mapFilter || n.type === mapFilter),
-    [graph.nodes, mapFilter]
-  );
-  const mapEdges = useMemo(() => {
-    const ids = new Set(mapNodes.map((n) => n.id));
-    return graph.edges.filter((edge) => ids.has(edge.from) && ids.has(edge.to));
-  }, [graph.edges, mapNodes]);
-  return { graphCursor, mapFilter, setMapFilter, loadGraph, mapNodes, mapEdges };
+  return {
+    graphCursor,
+    mapFilter,
+    setMapFilter,
+    loadGraph,
+    nodes: graph.nodes,
+    edges: graph.edges,
+  };
 }
 
 /**

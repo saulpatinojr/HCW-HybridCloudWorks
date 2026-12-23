@@ -96,6 +96,45 @@ Days are compared as calendar days, in each event's own local time, exactly
 as written. "About N days left" uses your computer's date for today, so for
 an event on the other side of the world it can be a day out.
 
+### Two entries for one event
+
+The same event can be on the page twice: once from Community Days and once
+added by you, or twice added by you. When two names are at least 60% alike
+and the dates are within a week of each other, the page asks **Are these the
+same event?** above the list. The date rule is there because the directory
+holds many events with nearly the same name in different cities. An entry
+with no date is asked about only when the names are at least 70% alike, and
+only against the closest name, and not again once you have kept it apart
+from one. Two Community Days events are asked about only
+when they share a day and a city. Talks that come from Sessionize are left
+out.
+
+1. **Merge** shows the two side by side. For each detail, choose which side
+   to keep (for descriptions, technologies, sessions and links you can keep both),
+   then press **Merge**. The result is your own entry. It remembers the
+   Community Days event it came from, so that event is not listed a second
+   time; the row says **Merged with**, keeps the link to apply, and still
+   says when Community Days marks the event cancelled or postponed.
+   **Separate** undoes it: it is on that row, and on the entry's row in the
+   manual entries table whatever its status. Your private notes and costs for
+   the Community Days event are never copied into your entry, because an
+   entry's description can be published; they stay with the event and show on
+   the merged row.
+2. **Don't merge** asks which one to delete. Deleting your own entry asks
+   once more first. A Community Days event cannot be deleted, because the
+   site only reads that directory, so its button says **Stop listing**
+   and hides it behind your entry, or, when both are Community Days events,
+   marks that one **Not going**.
+3. **Keep both** says they are different events, and the page does not ask
+   about that pair again.
+
+Merging two entries that are both yours updates the first (the one a calendar
+file made, when there is one) and **deletes the
+second, which cannot be undone**. Links to the second one from other pages
+are not moved. The same question, for two entries of your own, is also on the
+[Sources tab](https://hybridcloudworks.com/admin/speaking?tab=sources), past
+talks included.
+
 ### Events whose call has closed
 
 Community Days lists an event here only while its call is open. Once it
@@ -104,6 +143,84 @@ closes, the event leaves the list. Anything you saved for it stays, under
 usually when the answer arrives, so each row there has **Edit status, costs
 and notes**: change Applied to Accepted or Declined, and add what it cost.
 Use **Clear** there to remove what you saved.
+
+### Changing a status, and what happens to Declined and Not going
+
+A status is never final. Every row can be changed at any time, whatever it
+says now:
+
+- **A Community Days event:** press **Edit status, costs and notes** on its
+  row.
+- **An event you added yourself:** choose the new status in the row's own
+  **Your status** pull-down (it saves at once; if you choose with the
+  keyboard, press **Save** beside it), or press **Edit** to open the
+  whole form inside the row.
+
+An event you mark **Declined** (they said no) or **Not going** (you decided
+against it) moves out of the main list into its own section below it,
+**Declined and not going**. Each row there says the day it comes off your
+list. That day is **30 days after the call for speakers closed**, or 30 days
+after you last changed the event when that is later. The second date is there
+because organizers often answer long after the call closes; without it, an
+event marked Declined that day would vanish at once.
+
+**Nothing is deleted.** An event that came off the list keeps its status,
+costs and notes, and is listed on the
+[Settings tab](https://hybridcloudworks.com/admin/speaking?tab=settings) under
+**Off your list**. An event with neither date on record stays in the section.
+While any are off the list, a line at the bottom of the tab says how many, with
+a link to that list. Each event there has two buttons:
+
+- **Put back** returns it to Future Events. Its status becomes Not decided (or
+  Idea, for an event you added); its costs and notes are kept. An event you
+  added whose date has passed has no such button, because Future Events lists
+  only what is still to come; change its status on the Past tab instead.
+- **The trash button deletes it for good, which cannot be undone.** It asks
+  first. For an event you added, the whole entry goes. For a Community Days
+  event, what you saved about it goes; in the rare case that Community Days
+  still lists it, the question says so, and it returns to Future Events with no
+  status. Deleting an entry you had merged with a Community Days event also
+  ends the merge, so what you had saved for that event shows again; the
+  question says that too.
+
+The list stays empty, with the reason, until your settings, your events, the
+Community Days list and Sessionize have all been read, so that nothing is
+offered for deletion by mistake.
+
+You do not have to wait for the day to come: an event you added has the same
+trash button in the **Declined and not going** section, and a saved Community
+Days event has **Clear**.
+
+The **Show** pull-down has these choices. **The one you pick is remembered**:
+the tab opens on it next time, after signing out and on your other devices too.
+
+| Choice | What you see |
+| --- | --- |
+| All events | The main list, with the Declined and not going section below it |
+| Current | The main list only, without Declined and Not going |
+| One status (Interested, Applied, Declined and so on) | Only the events with that status. Declined and Not going include the ones taken off |
+
+An entry you added yourself also comes off the Speaking page's Upcoming and
+Past tabs on the same day. Those tabs say how many are left out, and choosing
+Declined or Not going under **Status** shows them.
+
+### The Future Events settings
+
+They are on the
+[Settings tab](https://hybridcloudworks.com/admin/speaking?tab=settings), in the
+**Future Events** card. Each saves as soon as you pick it.
+
+| Setting | What it does | Starts as |
+| --- | --- | --- |
+| Default view | What **Show** is set to when the tab opens. It is the same value as the pull-down: changing either changes both | All events |
+| Keep declined events for | How many days a Declined or Not going event stays before it comes off the list, or Always. Where this page says 30 days, read the number you picked | 30 days |
+| Highlight a closing call | How long before a call for speakers closes its date turns to the warning colour | 7 days before |
+| Ask about duplicates | How alike two names must be before the page asks whether they are one event, or Never. An entry with no date is always held to at least 70% | Names 60% alike or more |
+
+The settings belong to the site, not to one sign-in: a second administrator
+would see, and change, the same ones. Changes are in Platform Settings → Change
+history, except the view, which would add a line each time you use the
+pull-down.
 
 ## The estimate, and its limits
 
@@ -303,6 +420,11 @@ value is useless.
 | "The answer from Community Days could not be read" | It answered, but not in the documented form | Try later; if it persists, the API may have changed: open an issue |
 | "Showing the last copy that was read." before one of the above | The refresh failed and the list on screen is the older copy | As for the message that follows it |
 | "This event was changed somewhere else since the page read it" | You, in another tab, or an estimate, saved this event after the page loaded it | Nothing was saved. The page has read the event again and the open form now shows the saved values (it says so). Make your change again, then press Save |
+| "Kept in this browser only until the next server deploy" | The website is newer than the server code. The choice works, but only in this browser | Run the server deploy ([deploy-functions.yml](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml)), then open the Speaking page in this browser once: the choice is saved by itself |
+| "Your last choice is not saved yet" or "The saved Future Events settings could not be read" | The server did not answer, or refused | Press **Try again**. The choice is kept in this browser meanwhile |
+| "The server has not been updated for merging yet" | The website is newer than the server code. Nothing was saved | Run the server deploy ([deploy-functions.yml](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml)), then answer again |
+| "One of these entries was changed or deleted somewhere else" | An entry changed after the page loaded it | Nothing was saved. The page has read both again; answer once more |
+| "The merged entry was saved, but the other entry ... could not be deleted" | The merge worked and only the last step failed | Delete the other entry from the list |
 | "The acceptance estimate is switched off" | The **Speaking acceptance estimate** switch is off. No model was asked | Switch it on at [AI Engine → AI Services](https://hybridcloudworks.com/admin/ai-engine?tab=services), then press Estimate again |
 | "The list was read from Community Days, but this site could not save its copy of it" | The site's own database refused the write | Wait five minutes and press Refresh. If it repeats, tell a session what the tab shows |
 | "There are no talk topics to compare the event with" | The estimate found no topics, sessions or bio | Add them as "If Estimate is greyed out" says |
@@ -327,6 +449,16 @@ container was added):
   something for: status, costs, notes, the estimate, and a small copy of the
   event (title, days, place) so it still means something after the event
   leaves the list.
+
+The Future Events settings are one field, `futureEvents`, on the
+`integrations` document of the `admin_settings` container, beside the speaker
+profile. Your browser keeps a copy so the tab opens on the right view at once.
+
+A merge is stored on your own entry, in the `speakerevents` container:
+`mergedFrom` names what it was merged with, and `notDuplicateOf` names the
+entries you said are different. Neither is published to the site. "Keep both"
+for two Community Days events, which have no entry of yours to store it on,
+is remembered only in the browser you answered in.
 
 Notes and costs are yours and are never written to a log. Each save, clear
 and estimate leaves one row in the admin audit log with the event's id, and

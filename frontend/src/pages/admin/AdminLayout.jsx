@@ -358,7 +358,7 @@ function AdminShell() {
           either side. A page that is prose narrows itself. Side padding
           steps down on phones. */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <TopBar bladeLabel={blade?.label} pageLabel={page?.label} role={role} />
+        <TopBar blade={visibleBlade} page={page} onPageChosen={pageChosen} role={role} />
         <div id="admin-main" className="relative min-h-0 flex-1 overflow-y-auto">
           <div className="mx-auto max-w-6xl p-4 md:p-6">
             <CommandPalette />

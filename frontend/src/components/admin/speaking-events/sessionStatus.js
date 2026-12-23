@@ -14,10 +14,16 @@
  */
 import { SPEAKING_STATUSES, SPEAKING_STATUS_INFO } from '@/lib/speakingEvents';
 
-/** The pull-down's choices: "Same as the talk", then the talk statuses in their own order. */
+/**
+ * The pull-down's choices: "Same as the talk", then the talk statuses in their
+ * own order. "Not going" is about a whole event, so it is not offered for one
+ * session. It would also be unsafe: a server that does not know a session
+ * status drops it and answers 200, so a Declined session changed to Not going
+ * would follow its talk again and could be published.
+ */
 export const SESSION_STATUS_OPTIONS = Object.freeze([
   { value: '', label: 'Same as the talk' },
-  ...SPEAKING_STATUSES.map((status) => ({
+  ...SPEAKING_STATUSES.filter((status) => status !== 'not_going').map((status) => ({
     value: status,
     label: SPEAKING_STATUS_INFO[status].label,
   })),

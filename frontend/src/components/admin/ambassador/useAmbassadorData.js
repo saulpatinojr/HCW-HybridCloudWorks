@@ -50,9 +50,11 @@ const describeEvidence = describe('evidence');
  * sentence is not enough to say what to do next. With `refreshOnStale`, a
  * refusal because the page's copy is older than what is stored re-reads the
  * list too, so the page shows what is stored before the owner tries again.
+ * `recover` may answer a refusal with a value of its own, and the write then
+ * resolves to that, after a re-read and with no failure said.
  */
 async function guardedWrite({ claim, release, toast }, key, send, options) {
-  const { refresh, success, failure, explain, refreshOnStale = false } = options;
+  const { refresh, success, failure, explain, recover, refreshOnStale = false } = options;
   const { pick = (body) => body.item ?? body } = options;
   if (!claim(key)) return null;
   try {
@@ -60,6 +62,11 @@ async function guardedWrite({ claim, release, toast }, key, send, options) {
     if (success) toast?.({ title: success });
     return pick(body, await refresh());
   } catch (err) {
+    const recovered = recover?.(err);
+    if (recovered) {
+      await refresh();
+      return recovered;
+    }
     if (refreshOnStale && isStaleCopy(err)) await refresh();
     toast?.({
       title: failure,
@@ -88,16 +95,16 @@ const importRecords = (write, { sourceModule, ids, programIds }, options) =>
  * attached. The list is then read again and the refusal says so. A server
  * that does not read If-Match yet saves as it always has.
  */
-const saveApplication = (write, id, body, { etag = null, ...options }) => {
+const saveApplication = (write, id, body, options) => {
+  const { etag, changedWords = ATTACH_WORDS.changed } = options;
   const path = `${BASE}/applications/${encodeURIComponent(id)}`;
   if (!etag) return write(id, () => sendJSON(path, 'PATCH', body), options);
-  const { explain } = options;
   return write(id, () => sendJSON(path, 'PATCH', body, { headers: { 'If-Match': etag } }), {
     ...options,
     refreshOnStale: true,
     explain: (err) => {
-      if (isStaleCopy(err)) return ATTACH_WORDS.changed;
-      return explain ? explain(err) : err?.message;
+      if (isStaleCopy(err)) return changedWords;
+      return options.explain ? options.explain(err) : err?.message;
     },
   });
 };
@@ -132,6 +139,7 @@ export default function useAmbassadorData(authReady, { toast } = {}) {
     [claim, release, toast]
   );
 
+  const refreshApplications = applications.refresh;
   const writes = useMemo(
     () => ({
       createProgram: (body) =>
@@ -157,10 +165,36 @@ export default function useAmbassadorData(authReady, { toast } = {}) {
           refresh: applications.refresh,
           success: 'Application started',
           failure: 'Could not start the application',
+          // A program has one application. Another tab may have started it
+          // since this page read the list, so the answer is the one there is.
+          recover: (err) => {
+            if (err?.code !== 'APPLICATION_EXISTS' || !err.applicationId) return null;
+            toast?.({
+              title: 'This program already has its application',
+              description: 'It is open now. A program has one, and it carries on through renewals.',
+            });
+            return { id: err.applicationId };
+          },
         }),
-      patchApplication: (id, body, { quiet = false, etag = null } = {}) =>
+      /**
+       * Are these applications stored just as this page holds them? Asked
+       * before a merge deletes some. When not, or when it cannot be known, the
+       * list is read again and the answer is false.
+       */
+      applicationsUnchanged: async (held) => {
+        try {
+          const stored = new Map((await loadApplications()).map((a) => [a.id, JSON.stringify(a)]));
+          if (held.every((a) => stored.get(a.id) === JSON.stringify(a))) return true;
+        } catch {
+          // Not known: treated as changed.
+        }
+        await refreshApplications();
+        return false;
+      },
+      patchApplication: (id, body, { quiet = false, etag = null, changedWords } = {}) =>
         saveApplication(write, id, body, {
           etag,
+          changedWords,
           refresh: applications.refresh,
           success: quiet ? null : 'Application saved',
           failure: 'Could not save the application',
@@ -240,11 +274,18 @@ export default function useAmbassadorData(authReady, { toast } = {}) {
           }
         ),
     }),
-    [write, programs.refresh, applications.refresh, evidence.refresh, ownEvidenceRows]
+    [
+      write,
+      toast,
+      programs.refresh,
+      applications.refresh,
+      refreshApplications,
+      evidence.refresh,
+      ownEvidenceRows,
+    ]
   );
 
   const refreshPrograms = programs.refresh;
-  const refreshApplications = applications.refresh;
   const refreshEvidence = evidence.refresh;
   const refreshAll = useCallback(
     () => Promise.all([refreshPrograms(), refreshApplications(), refreshEvidence()]),

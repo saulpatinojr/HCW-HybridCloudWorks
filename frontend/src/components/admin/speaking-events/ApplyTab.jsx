@@ -26,21 +26,30 @@
  * dates would meet. Days are compared as calendar days in each event's own
  * local time.
  *
- * THE OWNER'S OWN IDEAS ARE LISTED TOO (owner request 2026-11-25). A
- * speaking event the owner added by hand with the status Idea, and that the
+ * THE OWNER'S OWN EVENTS ARE LISTED TOO (owner request 2026-11-25). A
+ * speaking event the owner added by hand, whatever its status, and that the
  * directory does not already list by the same name, is a row here as well
  * (manualOpportunities.js; the row is drawn by ManualRows.jsx). It comes
  * from the hub's existing read of the stored events, not from a second
  * read on this tab. Only events still to come are listed, and never a
- * stored Sessionize record. Its row has the same
- * dates, days left and clash words; its notes are the entry's own
- * description, it has no estimate (the estimate reads the directory's copy
- * of an event), and Edit opens the entry's own form (the hub's shared
- * editor, useEventEditor) on this tab. "Add an event" opens the same form
- * for a new entry with the status Idea and Show on site off, and saves
+ * stored Sessionize record. Its status is changed on the row, and Edit opens
+ * the hub's own form for the entry in the row. "Add an event" opens the same
+ * form for a new entry with the status Idea and Show on site off, and saves
  * through the same `upsertSpeakerEvent` write as Sources → Manual Entry.
+ *
+ * DECLINED AND NOT GOING HAVE A SECTION OF THEIR OWN (owner request
+ * 2026-12-23), for directory rows, saved ones and the owner's own alike.
+ * They come off the list some days after the call closed (closedEvents.js) and
+ * are then listed on the Settings tab (OffListCard.jsx).
+ *
+ * THE VIEW CHOSEN UNDER SHOW IS REMEMBERED, with the tab's other settings
+ * (useFutureEventsSettings.js); the Settings tab shows the same choices.
+ *
+ * TWO ENTRIES FOR ONE EVENT are asked about above the list (owner request
+ * 2026-12-23): which pairs is eventDuplicates.js, the question is
+ * DuplicatePrompts.jsx and the writes are useEventMerge.js.
  */
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { CalendarClock, KeyRound, Loader2, Pencil, Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -48,7 +57,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import ConfirmModal from '@/components/admin/ConfirmModal';
-import EmptyState from '@/components/admin/shared/EmptyState';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { tabHref as integrationsTabHref } from '@/components/admin/integrations/tabs';
 import { tabHref as aiEngineTabHref } from '@/components/admin/ai-engine/tabs';
@@ -57,18 +65,39 @@ import { Dismissible, ReadsStatus, RefreshButton } from './TabParts';
 import { SectionHeading as InfoHeading } from '@/components/admin/shared/CardHeading';
 import { httpUrl } from './eventModel';
 import useApplyEvents from './useApplyEvents';
-import { manualOpportunities, withManualRows } from './manualOpportunities';
+import useEventMerge from './useEventMerge';
+import DuplicatePrompts from './DuplicatePrompts';
+import { duplicatePairs } from './eventDuplicates';
+import { separateFrom } from './eventMerge';
+import { hasLeft } from './closedEvents';
+import { LeavesLine } from './ClosedSection';
+import {
+  manualOpportunities,
+  manualRow,
+  withManualRows,
+  withoutMerged,
+} from './manualOpportunities';
 import { CLOSE_TONES, Overlap, RowHeader } from './ApplyRowParts';
-import { AddEventButton, ManualEditor, ManualRow, manualEditAction } from './ManualRows';
+import {
+  AddEventButton,
+  ManualEditor,
+  ManualRow,
+  isEditing,
+  manualEditAction,
+  statusFieldId,
+} from './ManualRows';
+import Lists, { sectionsFor } from './ApplyLists';
+import useManualStatus from './useManualStatus';
 import {
   APPLY_STATUSES,
+  ESTIMATE_LABEL,
   COST_FIELDS,
   applyStatusInfo,
   attendanceCost,
   callCloseInfo,
   costTotal,
+  costsLine,
   eventRange,
-  filterEvents,
   formatDay,
   formatRange,
   locationLine,
@@ -81,7 +110,6 @@ import { allOverlaps, firstMonth, marksForMonth } from './applyCalendarModel';
 
 export const KEYS_HREF = integrationsTabHref('keys');
 export const CARD_HREF = `${integrationsTabHref('services')}&group=content`;
-export const ESTIMATE_LABEL = 'Rough estimate, not a measurement';
 /** Where the estimate's switch is: the AI Engine page's AI Services tab, under its feature switches. */
 export const AI_SWITCHES_HREF = aiEngineTabHref('services');
 /** The server's code for "the estimate is switched off" (functions community-days/handlers.js). */
@@ -94,12 +122,6 @@ const CLEAR_CONFIRM = {
   description:
     'Its status, costs, notes and estimate are removed. The event itself stays in the list while its call is open.',
 };
-
-const FILTERS = [
-  { id: 'open', label: 'Hide Declined and Not going' },
-  { id: 'all', label: 'All events' },
-  ...APPLY_STATUSES.map((status) => ({ id: status, label: applyStatusInfo(status).label })),
-];
 
 function NoKey() {
   return (
@@ -287,20 +309,10 @@ function NoteEditor({ event, note, busy, onSave, onClose, onClear }) {
   );
 }
 
-/** The owner's cost boxes that hold a number, and their total, in words. */
-function costsLine(note) {
-  const total = costTotal(note?.costs);
-  if (total === null) return 'None entered';
-  const parts = COST_FIELDS.filter((field) => typeof note.costs[field.id] === 'number').map(
-    (field) => `${field.label} ${note.costs[field.id]}`
-  );
-  return `${parts.join(', ')} · total ${total}`;
-}
-
 /** Where, when, the call's closing day, costs, notes and the estimate. */
-function RowFacts({ event, today }) {
+function RowFacts({ event, today, warnDays }) {
   const { note } = event;
-  const close = callCloseInfo(event.callCloses, today);
+  const close = callCloseInfo(event.callCloses, today, warnDays);
   const callUrl = httpUrl(event.callUrl);
   const off = event.cancelled || event.postponed;
   return (
@@ -391,14 +403,26 @@ function RowActions({ event, busy, estimating, canEstimate, onEdit, onEstimate }
   );
 }
 
-function EventRow({ event, overlap, today, apply, canEstimate, editing, setEditing, askClear }) {
+function EventRow({
+  event,
+  overlap,
+  today,
+  warnDays,
+  apply,
+  canEstimate,
+  editing,
+  setEditing,
+  askClear,
+  children,
+}) {
   const { note } = event;
   const busy = apply.busyIds.has(event.id);
   return (
     <li className="space-y-2 rounded-xl border border-border p-4" data-event={event.id}>
       <RowHeader event={event} badge={applyStatusInfo(note?.status)} />
-      <RowFacts event={event} today={today} />
+      <RowFacts event={event} today={today} warnDays={warnDays} />
       <Overlap overlap={overlap} />
+      {children}
       {editing ? (
         <NoteEditor
           event={event}
@@ -461,7 +485,7 @@ function SavedList({ saved, overlaps, apply, editing, setEditing, askClear }) {
   );
 }
 
-function SavedRow({ note, overlap, apply, editing, setEditing, askClear }) {
+function SavedRow({ note, overlap, apply, editing, setEditing, askClear, children }) {
   const page = httpUrl(note.event?.url);
   const { title } = note.event;
   const busy = apply.busyIds.has(note.eventId);
@@ -488,6 +512,7 @@ function SavedRow({ note, overlap, apply, editing, setEditing, askClear }) {
       </p>
       {note.notes && <p className="whitespace-pre-wrap break-words">{note.notes}</p>}
       <Overlap overlap={overlap} />
+      {children}
       {editing ? (
         <NoteEditor
           event={{ id: note.eventId, title }}
@@ -552,82 +577,6 @@ function ListNotices({ list }) {
   );
 }
 
-/** The search box and the Show filter. */
-function Filters({ search, setSearch, status, setStatus }) {
-  return (
-    <div className="flex flex-wrap items-end gap-2">
-      <div className="min-w-48 flex-1">
-        <Label className="text-xs" htmlFor="apply-search">
-          Search events
-        </Label>
-        <Input
-          id="apply-search"
-          className="mt-1 h-8 text-xs"
-          placeholder="Name, city, country, kind…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-      </div>
-      <div>
-        <Label className="text-xs" htmlFor="apply-status">
-          Show
-        </Label>
-        <select
-          id="apply-status"
-          className="mt-1 block h-8 w-56 rounded-md border border-input bg-background px-2 text-xs"
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-        >
-          {FILTERS.map((filter) => (
-            <option key={filter.id || 'none'} value={filter.id}>
-              {filter.label}
-            </option>
-          ))}
-        </select>
-      </div>
-    </div>
-  );
-}
-
-/** What an estimate is compared with, or why the button is off. */
-function TopicsLine({ topics, canEstimate }) {
-  const count = `${topics.count} talk topic${topics.count === 1 ? '' : 's'}`;
-  return (
-    <p className="text-xs text-muted-foreground" data-testid="topics-line">
-      {canEstimate
-        ? `An estimate compares an event’s page with your ${count}${topics.hasBio ? ' and your bio' : ''} (from: ${topics.from.join('; ')}). ${ESTIMATE_LABEL}; it is made only when you press Estimate.`
-        : 'No talk topics were found, so Estimate is off. Add a topic or session titles to an event on the Upcoming tab (Enrich), or a bio on the Settings tab.'}
-    </p>
-  );
-}
-
-/** The rows, or what to do when there are none. */
-function EventList({ list, shown, children }) {
-  // `list.events` here is every row the tab could show: the directory's and
-  // the owner's own ideas (ApplyTab passes the merged list).
-  if (shown.length > 0) {
-    return (
-      <ul className="space-y-3" aria-label="Future Events">
-        {children}
-      </ul>
-    );
-  }
-  if (list.status === 'error') return null;
-  const filtered = list.events.length > 0;
-  return (
-    <EmptyState
-      compact
-      variant={filtered ? 'filtered' : 'empty'}
-      title={filtered ? 'No events match these filters.' : 'No open calls for speakers right now.'}
-      description={
-        filtered
-          ? 'Clear the search or choose another option under Show.'
-          : 'Events appear here while their call for speakers is open. Press Refresh to read the list again.'
-      }
-    />
-  );
-}
-
 /**
  * The tab's heading, with what the list is behind its question mark (#1951),
  * and when the copy was read, which is a state and stays on the page.
@@ -638,8 +587,8 @@ function Intro({ fetchedAt }) {
       <InfoHeading as="h2" className="text-base text-foreground" title="Future Events">
         Community events with an open call for speakers, read from the Community Days directory.
         Record a status, your costs and notes for each, and see where its dates meet talks you
-        already have. Speaking events you added yourself with the status Idea are listed here too,
-        marked “Added by you”.
+        already have. Speaking events you added yourself are listed here too, marked “Added by you”.
+        Those you mark Declined or Not going move to a section of their own.
       </InfoHeading>
       {fetchedAt && (
         <p className="text-xs last:mb-0">
@@ -656,14 +605,22 @@ function Intro({ fetchedAt }) {
 const talksNotReady = (data) =>
   !(data.stored.loaded && (data.sessionize.loaded || Boolean(data.sessionize.error)));
 
-export default function ApplyTab({ data, editor = null }) {
+export default function ApplyTab({ data, editor = null, settings }) {
   const { authReady } = useAuthReady();
   const apply = useApplyEvents(authReady);
   const { read } = apply;
-  const list = read.data;
+  const merge = useEventMerge(data.stored, { isOwner: editor?.isOwner });
+  // The directory's lists as read, and without the events an entry of the
+  // owner's stands for (merged, eventDuplicates.js): those show as that entry.
+  const { data: answer } = read;
+  const list = useMemo(
+    () => ({ ...answer, ...withoutMerged(answer, data.stored.data) }),
+    [answer, data.stored.data]
+  );
   const today = todayDay();
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('open');
+  // The view last chosen, kept on the server (useFutureEventsSettings.js).
+  const { view: status, daysKept, warnDays, match } = settings.values;
   const [editing, setEditing] = useState(null);
   const [pendingClear, setPendingClear] = useState(null);
   const [month, setMonth] = useState(null);
@@ -675,10 +632,10 @@ export default function ApplyTab({ data, editor = null }) {
     () =>
       manualOpportunities(
         data.rows?.manualEntries,
-        { events: list.events, saved: list.saved },
+        { events: answer.events, saved: answer.saved },
         today
       ),
-    [data.rows, list.events, list.saved, today]
+    [data.rows, answer, today]
   );
   const events = useMemo(() => withManualRows(list.events, manual), [list.events, manual]);
   const overlaps = useMemo(
@@ -687,8 +644,53 @@ export default function ApplyTab({ data, editor = null }) {
   );
   const shownMonth = month ?? firstMonth(events, today);
   const marks = marksForMonth(shownMonth, { events, saved: list.saved, talks });
-  const shown = filterEvents(events, { search, status });
+  const parts = sectionsFor({ events, saved: list.saved, today, search, status, daysKept });
+  const formInRow = [...parts.shown, ...parts.closed].some((row) => isEditing(editor, row));
   const canEstimate = list.topics.count > 0 || list.topics.hasBio;
+  const statuses = useManualStatus(data.stored);
+  // A row that changed section is a new element, so focus would be lost with the old one.
+  useEffect(() => {
+    if (statuses.done && document.activeElement === document.body)
+      document.getElementById(statusFieldId(statuses.done.id))?.focus({ preventScroll: true });
+  }, [statuses.done]);
+  // The same for a row deleted with its trash button: its list takes the focus.
+  const listsRef = useRef(null);
+  const wasDeleting = useRef(false);
+  const deleting = Boolean(editor?.deleting);
+  useEffect(() => {
+    if (wasDeleting.current && !deleting && document.activeElement === document.body)
+      listsRef.current?.focus({ preventScroll: true });
+    wasDeleting.current = deleting;
+  }, [deleting]);
+  // Waits for both reads: a pair is only certain once both lists are in.
+  const pairs = useMemo(
+    () =>
+      read.loaded && data.stored.loaded
+        ? duplicatePairs({
+            percent: match,
+            // One that has been taken off the list is not asked about.
+            talks: data.rows?.manualEntries?.filter(
+              (entry) => !hasLeft(manualRow(entry), today, daysKept)
+            ),
+            events: list.events,
+            saved: list.saved,
+            keptApart: merge.keptApart,
+            today,
+          })
+        : [],
+    [read.loaded, data.stored.loaded, data.rows, list, merge.keptApart, today, match, daysKept]
+  );
+  const separate = (row, directoryId) => {
+    const entry = data.rows?.manualEntries.find((stored) => stored._docId === row.docId);
+    if (entry) editor.quick.change(entry, separateFrom(entry, directoryId));
+  };
+  /** Marks a directory event Not going, keeping the notes and costs saved for it. */
+  const markNotGoing = (event) =>
+    apply.save(
+      event.id,
+      notePayload({ ...noteForm(event.note), status: 'not_going' }).payload,
+      event.note?.etag ?? ''
+    );
   const editManual = manualEditAction(editor, data.rows?.manualEntries);
   // The owner's own rows come from the stored events, not from the
   // directory read, so they show while that read is loading or has failed.
@@ -705,6 +707,61 @@ export default function ApplyTab({ data, editor = null }) {
     }
   };
 
+  /** One row, drawn for what it is; `extra` goes above its buttons. */
+  const renderRow = (row, extra = null) => {
+    const overlap = overlaps.get(row.id);
+    if (row.manual) {
+      return (
+        <ManualRow
+          key={row.id}
+          event={row}
+          overlap={overlap}
+          today={today}
+          onEdit={editManual(row)}
+          busy={merge.busy || Boolean(editor?.quick.busyIds.has(row.docId))}
+          onSeparate={editor ? (id) => separate(row, id) : undefined}
+          statuses={statuses}
+          editor={editor}
+          warnDays={warnDays}
+        >
+          {extra}
+        </ManualRow>
+      );
+    }
+    const shared = { overlap, apply, editing: editing === row.id, setEditing, askClear };
+    if (row.saved) {
+      return (
+        <SavedRow key={row.id} note={row.note} {...shared}>
+          {extra}
+        </SavedRow>
+      );
+    }
+    return (
+      <EventRow
+        key={row.id}
+        event={row}
+        today={today}
+        warnDays={warnDays}
+        canEstimate={canEstimate}
+        {...shared}
+      >
+        {extra}
+      </EventRow>
+    );
+  };
+  /** A Declined or Not going row: the day it leaves, and the trash button on the owner's own. */
+  const renderClosed = (row) =>
+    renderRow(
+      row,
+      <LeavesLine
+        row={row}
+        today={today}
+        daysKept={daysKept}
+        busy={statuses.pending[row.id] !== undefined || editor?.deleting === row.docId}
+        onDelete={row.manual && editor ? () => editor.requestRemove(row.docId) : null}
+      />
+    );
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
@@ -716,7 +773,7 @@ export default function ApplyTab({ data, editor = null }) {
           <AddEventButton editor={editor} />
         </div>
       </div>
-      <ManualEditor editor={editor} />
+      <ManualEditor editor={editor} inRow={formInRow} />
 
       {apply.writeError && (
         <Dismissible onDismiss={apply.clearWriteError}>
@@ -732,60 +789,52 @@ export default function ApplyTab({ data, editor = null }) {
         </Dismissible>
       )}
       <ReadsStatus reads={[read]} label="Community Days events" />
+      {/* Without this a failed read of the owner's own events looks like having none. */}
+      {data.stored.error && <ReadsStatus reads={[data.stored]} label="your own events" />}
 
       {read.loaded && !list.keySet && <NoKey />}
       {read.loaded && <ListNotices list={list} />}
+      {editor && (
+        <DuplicatePrompts pairs={pairs} merge={merge} editor={editor} onNotGoing={markNotGoing} />
+      )}
 
       {showList && (
         <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
           {/* `min-w-0` on both columns: without it a title that is one long
               word sized the column and the Page ran 225px past a phone's
               edge (#1951). */}
-          <div className="order-2 min-w-0 space-y-4 lg:order-1">
-            {(list.keySet || manual.length > 0) && (
-              <>
-                <Filters
-                  search={search}
-                  setSearch={setSearch}
-                  status={status}
-                  setStatus={setStatus}
+          <div
+            ref={listsRef}
+            role="group"
+            aria-label="Your events"
+            tabIndex={-1}
+            className="order-2 min-w-0 space-y-4 outline-none lg:order-1"
+          >
+            <Lists
+              list={list}
+              events={events}
+              parts={parts}
+              filters={{
+                search,
+                setSearch,
+                status,
+                setStatus: (view) => settings.set('view', view),
+              }}
+              canEstimate={canEstimate}
+              doneText={statuses.done?.text}
+              settings={settings}
+              renderRow={renderRow}
+              renderClosed={renderClosed}
+              savedList={
+                <SavedList
+                  saved={parts.saved.map((row) => row.note)}
+                  overlaps={overlaps}
+                  apply={apply}
+                  editing={editing}
+                  setEditing={setEditing}
+                  askClear={askClear}
                 />
-                {/* About the estimate, which only directory events have. */}
-                {list.keySet && <TopicsLine topics={list.topics} canEstimate={canEstimate} />}
-                <EventList list={{ ...list, events }} shown={shown}>
-                  {shown.map((event) =>
-                    event.manual ? (
-                      <ManualRow
-                        key={event.id}
-                        event={event}
-                        overlap={overlaps.get(event.id)}
-                        today={today}
-                        onEdit={editManual(event)}
-                      />
-                    ) : (
-                      <EventRow
-                        key={event.id}
-                        event={event}
-                        overlap={overlaps.get(event.id)}
-                        today={today}
-                        apply={apply}
-                        canEstimate={canEstimate}
-                        editing={editing === event.id}
-                        setEditing={setEditing}
-                        askClear={askClear}
-                      />
-                    )
-                  )}
-                </EventList>
-              </>
-            )}
-            <SavedList
-              saved={list.saved}
-              overlaps={overlaps}
-              apply={apply}
-              editing={editing}
-              setEditing={setEditing}
-              askClear={askClear}
+              }
             />
           </div>
 

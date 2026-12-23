@@ -25,7 +25,7 @@
  * plain text, a number or true/false: an object stored in a field by an
  * older version is never copied. A session is written with its title and
  * its two links. A session can also carry a status of its own (a field the
- * server is gaining): one that is an idea, proposed or declined is left out,
+ * server is gaining): one that is an idea, proposed, declined or not going is left out,
  * and any other status is written so the page can apply the same rule.
  *
  * The build runs the list through the page's rule again, with the day of
@@ -39,7 +39,7 @@
 export const SPEAKING_KEY = 'speaking:snapshot';
 
 const SHOWN_STATUSES = new Set(['accepted', 'delivered']);
-const HIDDEN_SESSION_STATUSES = new Set(['idea', 'proposed', 'declined']);
+const HIDDEN_SESSION_STATUSES = new Set(['idea', 'proposed', 'declined', 'not_going']);
 const KNOWN_STATUSES = new Set([...SHOWN_STATUSES, ...HIDDEN_SESSION_STATUSES]);
 
 /** The fields of a row the page reads; nothing else is written. */

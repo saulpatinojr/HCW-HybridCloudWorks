@@ -191,6 +191,19 @@ describe('lock 1: nothing outside the Doc Vault names its container or its code'
     'frontend/src/lib/api.js',
     'frontend/src/config/adminNav.js',
     'frontend/src/App.jsx',
+    // Choosing a stored file from inside the Ambassador page (owner request
+    // 2026-12-23). These run in the signed-in admin only and reach the vault
+    // through its own publisher-only routes; what the Ambassador record keeps
+    // is the two ids of a file, with the name it is shown under. Listed one by
+    // one, so the next page that wants this is a decision too.
+    'frontend/src/components/admin/shared/vault-files/vaultFiles.js',
+    'frontend/src/components/admin/shared/vault-files/useVaultFiles.js',
+    'frontend/src/components/admin/shared/vault-files/VaultFilePicker.jsx',
+    'frontend/src/components/admin/shared/vault-files/FilePreview.jsx',
+    'frontend/src/components/admin/ambassador/applicationFiles.js',
+    'frontend/src/components/admin/ambassador/useFileShelf.js',
+    'frontend/src/components/admin/ambassador/useApplicationUpload.js',
+    'frontend/src/components/admin/ambassador/FileShelf.jsx',
   ]);
   const NEEDLES = [/doc_vault/, /doc-vault/, /docVault/, /DocVault/];
 
@@ -380,7 +393,7 @@ describe('lock 3: no public route serves a vault document, whatever store it rea
 
   it('serves the vault routes to no anonymous caller', () => {
     const vaultRoutes = [...httpRegistrations.values()].filter((o) => o.route.startsWith('cms/doc-vault'));
-    expect(vaultRoutes.length).toBe(8);
+    expect(vaultRoutes.length).toBe(9);
     expect(vaultRoutes.every((o) => !o.route.startsWith('public/'))).toBe(true);
   });
 });

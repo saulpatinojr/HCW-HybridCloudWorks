@@ -10,6 +10,7 @@ import {
   SUBMISSION_TYPES,
   SUBMISSIONS_PER_HOUR,
   MAX_CONTENT_LENGTH,
+  MAX_RAW_OVERVIEW_LENGTH,
 } from './submissions.js';
 
 const blogBody = (over = {}) => ({
@@ -61,6 +62,14 @@ describe('validateSubmission', () => {
       overviewHtml: '<p>overview</p>',
     });
     expect(res.error).toMatch(/AWS, Azure, GCP/);
+  });
+
+  it('refuses a very long overview before cleaning it, whatever would be left', () => {
+    const overview = (length) => blogBody({ overviewHtml: '<x>'.padEnd(length, '<x>') });
+    expect(validateSubmission(overview(MAX_RAW_OVERVIEW_LENGTH + 1)).error).toBe(
+      'Overview is too long'
+    );
+    expect(validateSubmission(overview(MAX_RAW_OVERVIEW_LENGTH)).error).toBeUndefined();
   });
 
   it('requires language for coder_corner', () => {

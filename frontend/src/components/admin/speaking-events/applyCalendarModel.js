@@ -12,11 +12,13 @@ import {
   dayFromUtc,
   formatDay,
   formatRange,
+  isCommittedRow,
   isDay,
   isDropped,
   isOffCalendar,
   isPlanned,
   knownEvents,
+  ownStatus,
   pad,
   rangesOverlap,
 } from './applyModel';
@@ -90,10 +92,23 @@ function eventsMet(event, known) {
   return meets;
 }
 
-/** `overlapsFor` for every known event, by id. */
+/** The rows that are not already counted as one of the owner's committed talks. */
+const notCommitted = (events) => (events ?? []).filter((event) => !isCommittedRow(event));
+
+/**
+ * `overlapsFor` for every known event, by id. A manual row that is also one
+ * of the owner's committed talks is held against everything but itself, and
+ * every other row meets it once, as a talk.
+ */
 export function allOverlaps({ events, saved, talks }) {
-  const known = knownEvents(events, saved);
-  return new Map(known.map((event) => [event.id, overlapsFor(event, { talks, known })]));
+  const known = knownEvents(notCommitted(events), saved);
+  const overlaps = new Map(known.map((event) => [event.id, overlapsFor(event, { talks, known })]));
+  for (const row of (events ?? []).filter(isCommittedRow)) {
+    const others = talks.filter((talk) => talk.key !== `stored-${row.docId}`);
+    const [event] = knownEvents([row], []);
+    overlaps.set(row.id, overlapsFor(event, { talks: others, known }));
+  }
+  return overlaps;
 }
 
 /**
@@ -134,9 +149,7 @@ export const monthOf = (day) => {
  * going or Declined.
  */
 const closesWithin = (event, first, last) =>
-  closesBetween(event.callCloses, first, last) &&
-  !event.cancelled &&
-  !isDropped(event.note?.status);
+  closesBetween(event.callCloses, first, last) && !event.cancelled && !isDropped(ownStatus(event));
 
 const closesBetween = (day, first, last) => isDay(day) && day >= first && day <= last;
 
@@ -163,9 +176,10 @@ export function marksForMonth({ year, monthIndex }, { events, saved, talks }) {
   const last = dayFromUtc(new Date(Date.UTC(year, monthIndex + 1, 0)));
   const marks = new Map();
   const month = { first, last };
-  markEventDays(marks, knownEvents(events, saved), month);
+  const counted = notCommitted(events);
+  markEventDays(marks, knownEvents(counted, saved), month);
   markTalks(marks, committedTalks(talks), month);
-  markDeadlines(marks, events, month);
+  markDeadlines(marks, counted, month);
   markClashes(marks);
   return marks;
 }

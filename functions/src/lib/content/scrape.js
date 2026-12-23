@@ -9,7 +9,7 @@
  * behind the same environment switches, and the same strict TLS — a
  * certificate failure fails the scrape, it is never bypassed.
  */
-import { load as loadHtml } from 'cheerio';
+import { loadHtml } from '../html.js';
 import { AuthoredError, authoredMessage, errorCode, errorFacts } from '../http/error-response.js';
 import { guardedFetch } from '../http/guarded-fetch.js';
 import { fetchWithTimeout } from '../http/fetch-with-timeout.js';

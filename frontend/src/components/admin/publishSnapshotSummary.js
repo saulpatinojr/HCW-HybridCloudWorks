@@ -3,7 +3,7 @@
  * certifications and events were written, what happened to old badges, and,
  * once the server says so, how many talks were held back.
  *
- * A talk ticked for display whose own status is idea, proposed or declined
+ * A talk ticked for display whose own status is idea, proposed, declined or not going
  * is not published. The server names the number as
  * `heldBackByStatus.speakerevents`, and only when it is above zero; an older
  * server does not send the field, and the line then reads as it always did.
@@ -24,7 +24,7 @@ function heldBackPart(result) {
   const held = countOf(result.heldBackByStatus?.speakerevents);
   if (!held) return '';
   const talks = held === 1 ? '1 talk' : `${held} talks`;
-  return ` · Not published (marked idea, proposed or declined): ${talks}`;
+  return ` · Not published (marked idea, proposed, declined or not going): ${talks}`;
 }
 
 /** @param {object} result the publish route's answer */

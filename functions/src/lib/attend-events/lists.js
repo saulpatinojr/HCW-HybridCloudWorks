@@ -48,6 +48,7 @@ export const EVENT_STATUS_FROM_TALK = Object.freeze({
   accepted: 'accepted',
   delivered: 'attended',
   declined: 'declined',
+  not_going: 'declined',
 });
 
 /** An event's status as a talk's status, used when a talk is made from an event. */

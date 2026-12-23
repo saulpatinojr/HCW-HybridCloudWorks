@@ -22,10 +22,10 @@ const form = (sessions) => ({ ...EMPTY_FORM, _manualName: 'Example Conf', sessio
 const sentSessions = (sessions) => buildSpeakingEventPayload(null, form(sessions)).sessions;
 
 describe('the session status choices', () => {
-  it('start with "Same as the talk" and then list the talk statuses, with the talk’s own labels', () => {
+  it('start with "Same as the talk" and then list the talk statuses but Not going, with the talk’s own labels', () => {
     expect(SESSION_STATUS_OPTIONS[0]).toEqual({ value: '', label: 'Same as the talk' });
     expect(SESSION_STATUS_OPTIONS.slice(1)).toEqual(
-      SPEAKING_STATUSES.map((status) => ({
+      SPEAKING_STATUSES.filter((status) => status !== 'not_going').map((status) => ({
         value: status,
         label: SPEAKING_STATUS_INFO[status].label,
       }))

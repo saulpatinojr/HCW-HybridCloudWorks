@@ -49,6 +49,7 @@ import SourcesTab from '@/components/admin/speaking-events/SourcesTab';
 import SpeakingSettingsTab from '@/components/admin/speaking-events/SettingsTab';
 import SpeakingPublishingTab from '@/components/admin/speaking-events/PublishingTab';
 import ApplyTab from '@/components/admin/speaking-events/ApplyTab';
+import { FUTURE_EVENTS_DEFAULTS } from '@/lib/futureEventsSettings';
 import CatalogTab from '@/components/admin/certifications/CatalogTab';
 import FeaturedTab from '@/components/admin/certifications/FeaturedTab';
 import RenewalsTab from '@/components/admin/certifications/RenewalsTab';
@@ -56,6 +57,16 @@ import CertPublishingTab from '@/components/admin/certifications/PublishingTab';
 import CertSettingsTab from '@/components/admin/certifications/SettingsTab';
 import CertificationsPage from './CertificationsPage';
 import AmbassadorPage from './AmbassadorPage';
+
+/** The Speaking page's settings, as its tabs are given them. */
+const speakingSettings = {
+  values: FUTURE_EVENTS_DEFAULTS,
+  set: () => {},
+  saving: false,
+  problem: '',
+  read: { loaded: true, error: '', pending: false },
+  retry: () => {},
+};
 
 /**
  * What the question mark beside a heading says. The explanation is not on the
@@ -96,6 +107,7 @@ describe('Speaking: what each card is, one press away', () => {
   it('Sources names its stored-only list in three words, with what that means behind it', () => {
     render(
       <SourcesTab
+        settings={speakingSettings}
         data={{
           sessionize: read([]),
           stored: read([manualRow]),
@@ -110,9 +122,20 @@ describe('Speaking: what each card is, one press away', () => {
   });
 
   it('Settings: the speaker profile, and the display rules under a short heading', () => {
-    render(<SpeakingSettingsTab />);
+    render(
+      <SpeakingSettingsTab
+        data={{
+          sessionize: read([]),
+          stored: read([]),
+          rows: { mergedEvents: [], manualEntries: [] },
+        }}
+        settings={speakingSettings}
+      />
+    );
     expect(screen.getByRole('heading', { name: 'Display rules' })).toBeInTheDocument();
     movedBehind('Speaker profile', /Reused by every event/);
+    movedBehind('Future Events', /saved as soon as you pick it/);
+    movedBehind('Off your list', /until you put one back/);
   });
 
   it('Publishing keeps what Publish snapshot writes beside the button, with no press', () => {
@@ -146,6 +169,7 @@ describe('Speaking: what each card is, one press away', () => {
     });
     render(
       <ApplyTab
+        settings={speakingSettings}
         data={{
           sessionize: read([]),
           stored: read([]),
@@ -283,7 +307,7 @@ describe('Ambassador: each tab opens on its heading', () => {
   it('Applications', async () => {
     mountAmbassador('applications');
     expect(await panel().findByText('No applications yet.')).toBeInTheDocument();
-    movedBehind('Applications', /One application per pursuit/);
+    movedBehind('Applications', /One application per program/);
   });
 
   it('Evidence', async () => {

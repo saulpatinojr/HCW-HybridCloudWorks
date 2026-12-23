@@ -7,6 +7,7 @@ import { SPEAKER_EVENT_COORD_KEYS, cleanSpeakerEventCoords } from './speaker-eve
 import { normalizeSpeakerEventDate } from './speaker-event-dates.js';
 import { cleanSpeakerEventIds } from './speaker-event-ids.js';
 import { checkListUrls, cleanEvidence, cleanSessions, isHttpUrl } from './speaker-event-lists.js';
+import { cleanSpeakerEventMerges } from './speaker-event-merges.js';
 import { SPEAKER_EVENT_STATUSES } from './speaker-event-statuses.js';
 import { SPEAKER_EVENT_SYNC_FIELDS, syncFillFor } from './speaker-event-sync.js';
 import {
@@ -48,6 +49,8 @@ export const SPEAKER_EVENT_FIELDS = Object.freeze([
   'evidence',
   'feedback',
   'attendance',
+  'mergedFrom',
+  'notDuplicateOf',
 ]);
 
 const SPEAKER_EVENT_FIELD_SET = new Set(SPEAKER_EVENT_FIELDS);
@@ -180,6 +183,7 @@ const SPEAKER_EVENT_STEPS = [
   cleanSpeakerEventCoords,
   checkSpeakerEventStatus,
   cleanSpeakerEventTechnologies,
+  cleanSpeakerEventMerges,
   cleanSpeakerEventShapes,
 ];
 

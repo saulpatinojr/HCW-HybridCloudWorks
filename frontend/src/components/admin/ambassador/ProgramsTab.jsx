@@ -9,14 +9,14 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, Play } from 'lucide-react';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import {
   MEMBERSHIP_STATUS,
-  PURSUING_STATUSES,
+  ambassadorStatusInfo,
   childProgramsOf,
+  latestApplicationFor,
   programById,
   programsInPlay,
   todayIso,
@@ -24,7 +24,13 @@ import {
   windowState,
 } from './ambassadorModel';
 import { ReadsStatus, allLanded } from './Parts';
-import { AdditionalPrograms, ProgramDetails, UpkeepLine, WINDOW_BADGE } from './ProgramParts';
+import {
+  AdditionalPrograms,
+  ApplicationButton,
+  ProgramDetails,
+  UpkeepLine,
+  WINDOW_BADGE,
+} from './ProgramParts';
 import { DraftForProgramButton } from './ProgramPipeline';
 import { LINK_PARAMS } from '@/lib/itemLinks';
 import { useToast } from '@/components/ui/use-toast';
@@ -48,14 +54,14 @@ function showsUpkeep(program, evidenceRows) {
   return program.membershipStatus === 'active' && Boolean(evidenceRows) && Boolean(program.upkeep);
 }
 
-/** One program in the catalogue, with Details and Start application. */
+/** One program in the catalogue, with Details and its application. */
 export function ProgramCard({
   program,
   programs,
   byId,
   today,
   evidenceRows,
-  pursued,
+  application,
   starting,
   onDetails,
   onStart,
@@ -82,7 +88,8 @@ export function ProgramCard({
           {program.provider} · {program.category}
           {program.parentProgramId &&
             ` · additional to ${byId.get(program.parentProgramId)?.name || 'another program'}`}
-          {pursued && ' · in progress'}
+          {application &&
+            ` · application ${ambassadorStatusInfo(application.status).label.toLowerCase()}`}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -107,18 +114,13 @@ export function ProgramCard({
           <Button size="sm" variant="outline" onClick={() => onDetails(program.id)}>
             Details
           </Button>
-          <Button
+          <ApplicationButton
             size="sm"
-            onClick={() => onStart(program.id)}
-            disabled={disabled || starting === program.id}
-          >
-            {starting === program.id ? (
-              <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Play className="mr-1 h-3.5 w-3.5" />
-            )}
-            Start application
-          </Button>
+            program={program}
+            application={application}
+            starting={starting === program.id}
+            onStart={onStart}
+          />
           {/* A held membership starts its next piece from here, whether or not
               its program states an activity rule, and without waiting for the
               evidence list (#1886, review of #1891). */}
@@ -203,15 +205,6 @@ export default function ProgramsTab({ hub, nav }) {
   const { toast } = useToast();
   const today = todayIso();
 
-  const pursuedPrograms = useMemo(
-    () =>
-      new Set(
-        applications.data
-          .filter((a) => PURSUING_STATUSES.includes(a.status))
-          .map((a) => a.programId)
-      ),
-    [applications.data]
-  );
   // Top-level programs, enabled first; a program additional to another follows
   // its parent, and only once that membership is Active (programsInPlay).
   const ordered = useMemo(() => {
@@ -222,7 +215,14 @@ export default function ProgramsTab({ hub, nav }) {
   }, [programs.data]);
   const byId = useMemo(() => programById(programs.data), [programs.data]);
 
+  // One application per program: the one there is is opened, never a second made.
   const start = async (programId) => {
+    const held = latestApplicationFor(applications.data, programId);
+    if (held) {
+      setDetailsId(null);
+      nav.openApplication(held.id);
+      return;
+    }
     setStarting(programId);
     const created = await hub.writes.createApplication({ programId });
     setStarting(null);
@@ -291,7 +291,7 @@ export default function ProgramsTab({ hub, nav }) {
                 byId={byId}
                 today={today}
                 evidenceRows={evidenceRows}
-                pursued={pursuedPrograms.has(program.id)}
+                application={latestApplicationFor(applications.data, program.id)}
                 starting={starting}
                 onDetails={setDetailsId}
                 onStart={start}
@@ -306,7 +306,7 @@ export default function ProgramsTab({ hub, nav }) {
         onClose={() => setDetailsId(null)}
         onStart={start}
         starting={Boolean(starting)}
-        pursuing={details ? pursuedPrograms.has(details.id) : false}
+        application={details ? latestApplicationFor(applications.data, details.id) : null}
         onFileEvidence={fileEvidence}
         filing={filing}
       />

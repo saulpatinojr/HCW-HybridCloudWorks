@@ -1,15 +1,17 @@
 /**
  * /admin/doc-vault — the Doc Vault (owner request 2026-10-26): the owner's
- * own templates, applications written out in full, letters and notes, kept in
- * the site and shown to nobody else. Paste a document or upload text and
- * markdown files; open one to read it, copy it (as saved, or as plain text for
+ * own templates, applications, letters, agreements, certificates, invoices,
+ * pictures and notes, kept in the site and shown to nobody else. Paste a
+ * document or upload files of any of these kinds; open one to look at it, copy it (as saved, or as plain text for
  * a form or an email), edit it, see its history and restore an earlier
  * version, or move it to Trash.
  *
- * NOT THE AMBASSADOR EVIDENCE TAB. Evidence is proof of a contribution to a
- * programme (a talk, a certification, an article), linked to that programme's
- * requirements. The Doc Vault is the owner's own writing, for reuse. They share
- * no container, no route and no code.
+ * WHERE THE PAPERS ARE KEPT (owner instruction 2026-12-23). The vault is the one
+ * place a file is stored. An Ambassador application, or an evidence item, picks
+ * from it and keeps a reference to the file (components/admin/shared/
+ * vault-files/), so a certificate is stored once however many records use it.
+ * The Evidence tab still holds the RECORD of a contribution: what it was, when,
+ * and which requirement it meets.
  *
  * PRIVATE, AND IT SAYS SO. The banner under the title stays on screen in every
  * state. The routes need the publisher role (functions/src/lib/doc-vault/
@@ -52,8 +54,8 @@ import { useDocVault } from './docVault/useDocVault';
  * line under the title, which stays on the page.
  */
 const HELP = [
-  'What goes here: your own templates, applications you have written out, letters and notes, to keep, find again and copy from.',
-  'What does not: proof of a contribution to a program (a talk, a certification, an article). That belongs on the Evidence tab of the Ambassador Page.',
+  'What goes here: agreements, certificates, invoices, pictures, letters, templates and notes. A PDF, picture or Office file is kept exactly as it is; text can be read and copied.',
+  'An Ambassador application or evidence item can use any file kept here: press Choose from the vault there. The record of a contribution itself stays on the Evidence tab.',
   `Adding a document with the same title and category as one already here does not make a copy: it becomes the newest version. The newest ${KEPT_VERSIONS} versions are kept, and any of them can be restored.`,
   `Deleting moves a document to Trash for ${TRASH_DAYS} days. Put it back, or delete it for good, from the Trash list.`,
 ];
@@ -62,7 +64,7 @@ const HELP = [
 const QUESTIONS = {
   trash: {
     title: 'Move this document to Trash?',
-    description: `It leaves the vault list and waits in Trash for ${TRASH_DAYS} days, with its history. You can put it back until then.`,
+    description: `It leaves the vault list and waits in Trash for ${TRASH_DAYS} days, with its history. You can put it back until then. While it is there, an Ambassador application or evidence item that uses its file cannot open it.`,
     confirmLabel: 'Move to Trash',
     destructive: true,
   },

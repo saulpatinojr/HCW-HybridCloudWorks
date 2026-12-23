@@ -17,10 +17,10 @@ describe('publishSummary', () => {
 
   it('says how many talks were held back by their status, once the server sends it', () => {
     expect(publishSummary({ ...base, heldBackByStatus: { speakerevents: 2 } })).toBe(
-      'Certifications: 12 · Events: 18 · Not published (marked idea, proposed or declined): 2 talks'
+      'Certifications: 12 · Events: 18 · Not published (marked idea, proposed, declined or not going): 2 talks'
     );
     expect(publishSummary({ ...base, heldBackByStatus: { speakerevents: 1 } })).toContain(
-      'declined): 1 talk'
+      'not going): 1 talk'
     );
   });
 

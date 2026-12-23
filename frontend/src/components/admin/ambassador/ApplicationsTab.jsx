@@ -1,7 +1,7 @@
 /**
- * Applications (ADR 0033 §4): every pursuit, filtered by status and program,
- * with Start application, and the workspace for the one selected. The
- * selection is the page's (so the Dashboard and Programs can open one).
+ * Applications (ADR 0033 §4): one per program, filtered by status and
+ * program, with Start application for a program that has none; or, once one is
+ * chosen, its window alone, with the way back to the list. The selection is the page's (so the Dashboard and Programs can open one).
  */
 import React, { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -12,38 +12,46 @@ import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import {
   APPLICATION_STATUSES,
   ambassadorStatusInfo,
+  latestApplicationFor,
   programById,
   todayIso,
 } from './ambassadorModel';
 import ApplicationWorkspace from './ApplicationWorkspace';
 import DataTable from './DataTable';
+import DuplicateApplications from './DuplicateApplications';
+import { duplicatePrograms } from './mergeApplications';
 import { ReadsStatus, SelectField, allLanded, whenText } from './Parts';
 
-function StartForm({ programs, onStart, starting }) {
+/** Offers the programs that have no application yet; the others are in the list to open. */
+function StartForm({ programs, applications, onStart, starting }) {
   const [programId, setProgramId] = useState('');
-  const enabled = programs.filter((p) => p.enabled !== false);
+  const open = programs.filter(
+    (p) => p.enabled !== false && !latestApplicationFor(applications, p.id)
+  );
+  // The one chosen may have been started since, here or in another tab.
+  const chosen = open.some((p) => p.id === programId) ? programId : '';
   return (
     <form
       className="flex flex-wrap items-end gap-2"
       aria-label="Start an application"
       onSubmit={async (event) => {
         event.preventDefault();
-        if (!programId) return;
-        if (await onStart(programId)) setProgramId('');
+        if (!chosen) return;
+        if (await onStart(chosen)) setProgramId('');
       }}
     >
       <SelectField
         id="start-application-program"
         label="Program"
-        value={programId}
+        value={chosen}
         onChange={setProgramId}
         options={[
           { value: '', label: 'Choose a program…' },
-          ...enabled.map((p) => ({ value: p.id, label: p.name })),
+          ...open.map((p) => ({ value: p.id, label: p.name })),
         ]}
         className="min-w-56"
       />
-      <Button type="submit" size="sm" disabled={!programId || starting}>
+      <Button type="submit" size="sm" disabled={!chosen || starting}>
         {starting ? (
           <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
         ) : (
@@ -86,9 +94,9 @@ function ApplicationFilters({ status, setStatus, programFilter, setProgramFilter
   );
 }
 
-function ApplicationRow({ application: a, program, selected, today, onOpen }) {
+function ApplicationRow({ application: a, program, today, onOpen }) {
   return (
-    <tr className={selected ? 'bg-primary/5' : 'hover:bg-muted/30'}>
+    <tr className="hover:bg-muted/30">
       <td className="px-4 py-3">
         <div className="font-medium">{program?.name || a.title}</div>
         {a.title && program && <div className="text-xs text-muted-foreground">{a.title}</div>}
@@ -102,8 +110,8 @@ function ApplicationRow({ application: a, program, selected, today, onOpen }) {
       <td className="px-4 py-3 text-xs tabular-nums">{(a.evidenceIds || []).length} attached</td>
       <td className="px-4 py-3 text-xs text-muted-foreground">{a.updatedAt?.slice(0, 10)}</td>
       <td className="px-4 py-3 text-right">
-        <Button size="sm" variant={selected ? 'default' : 'outline'} onClick={onOpen}>
-          {selected ? 'Open' : 'Work on it'}
+        <Button size="sm" variant="outline" onClick={onOpen}>
+          Open
         </Button>
       </td>
     </tr>
@@ -113,7 +121,7 @@ function ApplicationRow({ application: a, program, selected, today, onOpen }) {
 const COLUMNS = ['Program', 'Status', 'Deadline', 'Evidence', 'Updated', ''];
 
 /** The matching applications, or the honest empty state. */
-function ApplicationsList({ rows, filtered, byId, selection, nav, today }) {
+function ApplicationsList({ rows, filtered, byId, nav, today }) {
   if (rows.length === 0) {
     return (
       <EmptyState
@@ -135,7 +143,6 @@ function ApplicationsList({ rows, filtered, byId, selection, nav, today }) {
           key={a.id}
           application={a}
           program={byId.get(a.programId)}
-          selected={a.id === selection.applicationId}
           today={today}
           onOpen={() => nav.openApplication(a.id)}
         />
@@ -173,12 +180,27 @@ export default function ApplicationsTab({ hub, nav, selection }) {
   return (
     <div className="space-y-4">
       <SectionHeading as="h2" className="text-base" title="Applications">
-        One application per pursuit. Open one to work its checklist, write responses, attach
-        evidence and record the decision; everything here is private until you export it.
+        One application per program. It carries on through every renewal. Open it to work its
+        checklist, keep its documents, write responses and record the decision; everything here is
+        private until you export it.
       </SectionHeading>
       <ReadsStatus reads={reads} label="applications" />
-      {allLanded(reads) && (
+      {allLanded(reads) && selected && (
+        <ApplicationWorkspace
+          application={selected}
+          program={byId.get(selected.programId) || null}
+          evidence={evidence.data}
+          hub={hub}
+          onClose={() => nav.openApplication(null)}
+        />
+      )}
+      {allLanded(reads) && !selected && (
         <>
+          <DuplicateApplications
+            groups={duplicatePrograms(applications.data, programs.data)}
+            hub={hub}
+            onMerged={nav.openApplication}
+          />
           <div className="flex flex-wrap items-end justify-between gap-3">
             <ApplicationFilters
               status={status}
@@ -187,24 +209,18 @@ export default function ApplicationsTab({ hub, nav, selection }) {
               setProgramFilter={setProgramFilter}
               programs={programs.data}
             />
-            <StartForm programs={programs.data} onStart={start} starting={starting} />
-          </div>
-
-          {selected && (
-            <ApplicationWorkspace
-              application={selected}
-              program={byId.get(selected.programId) || null}
-              evidence={evidence.data}
-              hub={hub}
-              onClose={() => nav.openApplication(null)}
+            <StartForm
+              programs={programs.data}
+              applications={applications.data}
+              onStart={start}
+              starting={starting}
             />
-          )}
+          </div>
 
           <ApplicationsList
             rows={rows}
             filtered={Boolean(status || programFilter)}
             byId={byId}
-            selection={selection}
             nav={nav}
             today={today}
           />

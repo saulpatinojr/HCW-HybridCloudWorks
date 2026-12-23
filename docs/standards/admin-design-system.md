@@ -59,6 +59,10 @@ open.
 
 - **A Page** is one row in `ITEMS` in `adminNav.js`. The rail, the drawer and
   the top bar pick it up.
+- **The path in the top bar** (ContentForge / Blade / Page) is made of links.
+  ContentForge opens the Dashboard. The Blade opens its first Page the signed-in
+  role can open, because a Blade has no screen of its own. The Page opens
+  itself without a Tab or an open record, which is the way back from one.
 - **A Blade** is one row in `GROUPS`, with an icon for the rail. One of its
   Pages also goes on the contrast scan's list (see [Contrast](#contrast)); a
   test fails until it does.
@@ -639,15 +643,16 @@ a decision, not a way round the rule:
   The colour is on the mark only: the card, the chip and the words beside it
   are grey, and a chosen account is shown by a dark edge and a tick.
 - The Second Brain map keeps its four colour schemes (Cloud, Paper, Warm and
-  Night) and a colour for each kind of note. They are a setting the owner
-  picks under Appearance, and can change kind by kind, so the map is a
-  drawing with its own look and not part of the portal's frame. The map is
-  the one place in the portal where a kind is told apart by colour alone: a
-  dot on the map has no word beside it. The word is in the legend under the
-  map and in the panel that opens when a dot is chosen. The map also keeps
-  its scheme when the portal's theme changes, so a light scheme stays light
-  in the dark theme. The buttons and panels around the map are grey like
-  every other Page.
+  Night), a colour for each subject and a colour for each kind of note. They
+  are a setting the owner picks under Appearance, so the map is a drawing
+  with its own look and not part of the portal's frame. A note's kind is
+  never told by colour alone: each dot carries a small picture of its kind,
+  and the legend under the map, the details panel and the list beside it say
+  the word. A subject's name stands above its area. Until the
+  owner picks a scheme the map follows the portal's theme; a picked scheme
+  stays when the theme changes, so a light one stays light in the dark
+  theme. The buttons and panels around the map are grey like every
+  other Page.
 - The frame a newsletter's email is shown in (`newsletter/EmailFrame.jsx`,
   used for an issue's preview and for a sent issue on the Published tab) is
   white in both themes. The email carries its own colours and is written for

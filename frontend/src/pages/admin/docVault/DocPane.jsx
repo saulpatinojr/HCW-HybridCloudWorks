@@ -5,6 +5,7 @@
  */
 import React from 'react';
 import { Loader2 } from 'lucide-react';
+import { categoriesOf } from './docVaultModel';
 import DocForm from './DocForm';
 import DocViewer from './DocViewer';
 import UploadPanel from './UploadPanel';
@@ -51,10 +52,13 @@ export default function DocPane({
         busy={vault.busy === 'save'}
         dirty={editor.dirty}
         problem={editor.problem}
+        categories={categoriesOf(vault.list?.counts)}
       />
     );
   }
-  if (kind === 'upload') return <UploadPanel uploads={uploads} onClose={onCloseUpload} />;
+  if (kind === 'upload') {
+    return <UploadPanel uploads={uploads} counts={vault.list?.counts} onClose={onCloseUpload} />;
+  }
   if (kind === 'opening') {
     return (
       <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -83,8 +87,8 @@ export default function DocPane({
   }
   return (
     <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-      Pick a document on the left to read and copy it, or add one with{' '}
-      <strong>Paste a document</strong> or <strong>Upload files</strong>.
+      Pick a document on the left to open it, or add one with <strong>Paste a document</strong> or{' '}
+      <strong>Upload files</strong>.
     </div>
   );
 }

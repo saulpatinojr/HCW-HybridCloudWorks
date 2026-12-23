@@ -25,11 +25,27 @@ export const CATEGORIES = Object.freeze([
   'Template',
   'Application',
   'Letter',
+  'Agreement',
+  'Certificate',
+  'Invoice',
+  'Evidence',
+  'Image',
   'Notes',
   'Reference',
   'Other',
 ]);
 export const DEFAULT_CATEGORY = 'Other';
+
+/**
+ * The categories a select may offer: the ones the live server counts in its
+ * list answer, in this page's order, so one it does not know yet is never
+ * sent to it. Before a list has been read, all of them.
+ * @param {Record<string, number>} [counts]
+ */
+export function categoriesOf(counts) {
+  const known = CATEGORIES.filter((name) => Object.hasOwn(counts ?? {}, name));
+  return known.length > 0 ? known : CATEGORIES;
+}
 
 export const MAX_TITLE_CHARS = 200;
 export const MAX_TAGS = 12;
@@ -43,8 +59,8 @@ export const KEPT_VERSIONS = 10;
 export const LIST_LIMIT = 500;
 export const TRASH_DAYS = 30;
 
-/** What the file picker offers: the four endings the API reads. */
-export const UPLOAD_ACCEPT = '.md,.markdown,.txt,.text,text/markdown,text/plain';
+/** The four endings whose text becomes a document to read and copy; any other file is kept as it is. */
+export const isTextUpload = (name) => /\.(md|markdown|txt|text)$/i.test(String(name ?? ''));
 
 // ── sizes and dates ────────────────────────────────────────────────────────
 
@@ -111,6 +127,7 @@ export const emptyForm = (category = DEFAULT_CATEGORY) => ({
   tags: '',
   body: '',
   relatedLink: '',
+  fileRecord: false,
 });
 
 /** A stored document as the form shows it: tags on one comma-separated line. */
@@ -120,6 +137,8 @@ export const formFromDocument = (doc) => ({
   tags: (doc.tags ?? []).join(', '),
   body: doc.body ?? '',
   relatedLink: doc.relatedLink ?? '',
+  // A stored file: its text is optional (formProblem). Never sent.
+  fileRecord: doc.fileRecord === true,
 });
 
 /** The comma-separated tag line as a list: trimmed, no leading #, no repeats. */
@@ -157,7 +176,7 @@ const FORM_CHECKS = [
     form.title.trim().length > MAX_TITLE_CHARS &&
     `The title can be at most ${MAX_TITLE_CHARS} characters.`,
   (form) => !CATEGORIES.includes(form.category) && 'Choose a category.',
-  (form) => !form.body.trim() && 'The document has no text yet.',
+  (form) => !form.fileRecord && !form.body.trim() && 'The document has no text yet.',
   (form) =>
     byteLength(form.body) > MAX_BODY_BYTES &&
     `The text is over ${MAX_BODY_BYTES / 1024} KB, the most a document can hold.`,

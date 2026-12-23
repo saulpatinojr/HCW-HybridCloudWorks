@@ -307,6 +307,8 @@ export const POLICY = Object.freeze(
     ['GET', 'cms/doc-vault', S, { role: 'publisher' }],
     ['POST', 'cms/doc-vault', S, { role: 'publisher' }],
     ['POST', 'cms/doc-vault/upload', S, { role: 'publisher' }],
+    ['GET', 'cms/doc-vault/files', S, { role: 'publisher' }],
+    ['POST', 'cms/doc-vault/files', S, { role: 'publisher' }],
     ['GET', 'cms/doc-vault/{id}', S, { role: 'publisher' }],
     ['PUT', 'cms/doc-vault/{id}', S, { role: 'publisher' }],
     ['POST', 'cms/doc-vault/{id}/untrash', S, { role: 'publisher' }],
