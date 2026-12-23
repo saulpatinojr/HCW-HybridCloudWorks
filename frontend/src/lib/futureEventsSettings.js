@@ -15,6 +15,7 @@ export const FUTURE_EVENTS_CHOICES = Object.freeze({
     'declined',
     'not_going',
   ]),
+  sort: Object.freeze(['event', 'close']),
   daysKept: Object.freeze([7, 14, 30, 60, 90, 0]),
   warnDays: Object.freeze([3, 7, 14, 30]),
   match: Object.freeze([60, 70, 80, 90, 0]),
@@ -22,6 +23,7 @@ export const FUTURE_EVENTS_CHOICES = Object.freeze({
 
 export const FUTURE_EVENTS_DEFAULTS = Object.freeze({
   view: 'all',
+  sort: 'event',
   daysKept: 30,
   warnDays: 7,
   match: 60,

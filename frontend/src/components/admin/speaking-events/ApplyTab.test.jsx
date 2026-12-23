@@ -1314,6 +1314,24 @@ describe('the tab’s settings', () => {
     expect(box).toHaveValue('');
   });
 
+  it('puts the call that closes soonest first when asked, and remembers it', async () => {
+    getJSON.mockResolvedValue(
+      answer({
+        events: [
+          event({ id: 'e1', title: 'Early Event, Late Call', callCloses: '2099-02-20' }),
+          event({ id: 'e2', title: 'Late Event, Early Call', callCloses: '2099-01-05' }),
+        ],
+      })
+    );
+    render(<Tab data={hubData()} />);
+    const list = await screen.findByRole('list', { name: 'Future Events' });
+    const order = () => [...list.querySelectorAll('li[data-event]')].map((li) => li.dataset.event);
+    expect(order()).toEqual(['e1', 'e2']);
+    fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'close' } });
+    expect(setSetting).toHaveBeenCalledWith('sort', 'close');
+    expect(order()).toEqual(['e2', 'e1']);
+  });
+
   it('says when a choice could not be stored', async () => {
     render(<Tab data={hubData()} problem="This choice was not saved: down" />);
     expect(await screen.findByText('This choice was not saved: down')).toBeInTheDocument();

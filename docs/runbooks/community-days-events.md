@@ -200,6 +200,11 @@ the tab opens on it next time, after signing out and on your other devices too.
 | Current | The main list only, without Declined and Not going |
 | One status (Interested, Applied, Declined and so on) | Only the events with that status. Declined and Not going include the ones taken off |
 
+**Sort by**, beside it, is remembered the same way. **Event date** puts the
+soonest event first. **Call closing first** puts the call for speakers that
+closes soonest on top; events with no closing date follow, and calls that have
+already closed, or belong to a cancelled event, come last. Each section of the tab is sorted on its own.
+
 An entry you added yourself also comes off the Speaking page's Upcoming and
 Past tabs on the same day. Those tabs say how many are left out, and choosing
 Declined or Not going under **Status** shows them.
@@ -213,14 +218,15 @@ They are on the
 | Setting | What it does | Starts as |
 | --- | --- | --- |
 | Default view | What **Show** is set to when the tab opens. It is the same value as the pull-down: changing either changes both | All events |
+| Default order | What **Sort by** is set to, the same value as the pull-down | Event date |
 | Keep declined events for | How many days a Declined or Not going event stays before it comes off the list, or Always. Where this page says 30 days, read the number you picked | 30 days |
 | Highlight a closing call | How long before a call for speakers closes its date turns to the warning colour | 7 days before |
 | Ask about duplicates | How alike two names must be before the page asks whether they are one event, or Never. An entry with no date is always held to at least 70% | Names 60% alike or more |
 
 The settings belong to the site, not to one sign-in: a second administrator
 would see, and change, the same ones. Changes are in Platform Settings → Change
-history, except the view, which would add a line each time you use the
-pull-down.
+history, except the view and the order, which would add a line each time you
+use a pull-down.
 
 ## The estimate, and its limits
 

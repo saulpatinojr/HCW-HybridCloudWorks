@@ -13,6 +13,8 @@ import { NOTE_STATUSES } from '../community-days/note-fields.js';
 export const FUTURE_EVENTS_CHOICES = Object.freeze({
   // What the list shows: everything, everything but Declined and Not going, or one status ('' is Not decided).
   view: Object.freeze(['all', 'open', '', ...NOTE_STATUSES]),
+  // The order of the list: by the event's day, or by the day its call for speakers closes.
+  sort: Object.freeze(['event', 'close']),
   // Days a Declined or Not going event stays listed; 0 keeps it for good.
   daysKept: Object.freeze([7, 14, 30, 60, 90, 0]),
   // From how many days before a call for speakers closes its date is a warning.
@@ -40,7 +42,10 @@ export function cleanFutureEvents(raw) {
   return { value };
 }
 
-/** Whether a save only remembers the view last picked, which is not a change to log. */
-export const isViewOnly = (updates) =>
+/** The settings that have a pull-down on the list itself. */
+const ON_THE_LIST = new Set(['view', 'sort']);
+
+/** Whether a save only remembers how the list was last looked at, which is not a change to log. */
+export const isListChoice = (updates) =>
   Object.keys(updates).join() === 'futureEvents' &&
-  Object.keys(updates.futureEvents).join() === 'view';
+  Object.keys(updates.futureEvents).every((key) => ON_THE_LIST.has(key));
