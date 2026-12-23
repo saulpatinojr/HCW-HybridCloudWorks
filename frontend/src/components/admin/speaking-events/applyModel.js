@@ -317,6 +317,18 @@ export function costTotal(costs) {
   return Math.round(amounts.reduce((sum, amount) => sum + amount, 0) * 100) / 100;
 }
 
+export const NO_COSTS = 'None entered';
+
+/** The owner's cost boxes that hold a number, and their total, in words. */
+export function costsLine(note) {
+  const total = costTotal(note?.costs);
+  if (total === null) return NO_COSTS;
+  const parts = COST_FIELDS.filter((field) => typeof note.costs[field.id] === 'number').map(
+    (field) => `${field.label} ${note.costs[field.id]}`
+  );
+  return `${parts.join(', ')} · total ${total}`;
+}
+
 /** The form for one event's note: text boxes, so an empty cost stays empty. */
 export function noteForm(note) {
   const costs = {};

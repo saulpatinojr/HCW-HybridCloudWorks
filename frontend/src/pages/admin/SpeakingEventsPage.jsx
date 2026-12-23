@@ -59,12 +59,13 @@ import useEventEditor, {
   DELETE_CONFIRM,
   DISCARD_CONFIRM,
 } from '@/components/admin/speaking-events/useEventEditor';
+import { talkEntry } from '@/components/admin/speaking-events/eventDuplicates';
 import useSessionizeSync from '@/components/admin/speaking-events/useSessionizeSync';
 import {
   useSessionizeEvents,
   useStoredEvents,
 } from '@/components/admin/speaking-events/useSpeakingData';
-import { mergeEvents } from '@/components/admin/speaking-events/eventModel';
+import { formatShortDate, mergeEvents } from '@/components/admin/speaking-events/eventModel';
 import useLinkedTalk from '@/components/admin/speaking-events/linkedTalk';
 import { LINK_PARAMS } from '@/lib/itemLinks';
 
@@ -132,6 +133,8 @@ export default function SpeakingEventsPage() {
     showTab: showTalkTab,
   });
   const ActivePanel = PANELS[activeTab];
+  // Named in the question, because two rows can look alike (duplicate entries).
+  const deleting = stored.data?.find((row) => row._docId === editor.pendingDelete);
 
   return (
     <div className="space-y-6">
@@ -159,7 +162,11 @@ export default function SpeakingEventsPage() {
       <ConfirmModal
         open={Boolean(editor.pendingDelete)}
         title={DELETE_CONFIRM.title}
-        description={DELETE_CONFIRM.description}
+        description={
+          deleting
+            ? `“${talkEntry(deleting).title}”${deleting.date ? `, ${formatShortDate(deleting.date)}` : ''}. ${DELETE_CONFIRM.description}`
+            : DELETE_CONFIRM.description
+        }
         confirmLabel="Delete"
         onConfirm={editor.confirmRemove}
         onCancel={editor.cancelConfirm}
