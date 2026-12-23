@@ -34,12 +34,19 @@
  * status says: this tab is for events still to come. An entry with no date stays listed (the owner has not set one yet).
  *
  * NO DOUBLES. An entry with the same name as a Community Days event (listed,
- * or saved and no longer listed) in the same year is left out: the directory's
- * row already shows that event, with its notes and estimate. The year matters
- * because an event often keeps its name: last year's saved note must not hide
- * this year's entry. With no date on either side the name decides. Names are compared the way
+ * or saved and no longer listed) is left out while their dates could be one
+ * event's: the directory's row already shows it, and the page asks whether to
+ * merge the two (eventDuplicates.js, the same date rule). Last year's saved
+ * event, or one marked Declined or Not going, never hides an entry. Names are compared the way
  * the rest of the hub compares them (`normalizeName`), the same rule as
- * "you are already speaking here".
+ * "you are already speaking here". An entry the owner said is a different
+ * event (`notDuplicateOf`) is listed whatever it is called.
+ *
+ * MERGED ENTRIES. An entry the owner merged with a directory event names it
+ * (`mergedFrom`, eventDuplicates.js). The tab then leaves the directory's row
+ * out and lists the entry, whatever the two are called; `mergedWith` on the
+ * row is the directory's copy while the tab still has it, for the facts only
+ * the directory knows: its link to apply, a cancellation, the last day.
  */
 import {
   SPEAKING_STATUSES,
@@ -49,7 +56,8 @@ import {
   toInputDate,
 } from '@/lib/speakingEvents';
 import { cleanTechnologies, httpUrl, safeString } from './eventModel';
-import { isDay, todayDay } from './applyModel';
+import { eventRange, isDay, isDropped, todayDay } from './applyModel';
+import { DIRECTORY, datesCouldMatch, directoryEvents, mergedDirectoryIds } from './eventDuplicates';
 
 /** The prefix that keeps a manual row's id apart from a Community Days id. */
 export const MANUAL_ID_PREFIX = 'manual-';
@@ -102,24 +110,48 @@ export function manualRow(entry) {
   };
 }
 
-const yearOf = (row) => (isDay(row?.startDate) ? row.startDate.slice(0, 4) : '');
-
-/** The years each Community Days name is shown for, listed or saved; '' is "no date". */
-function feedYears(events, saved) {
-  const years = new Map();
-  for (const event of [...(events ?? []), ...(saved ?? []).map((note) => note.event)]) {
-    const name = normalizeName(event?.title);
-    if (name) years.set(name, (years.get(name) ?? new Set()).add(yearOf(event)));
-  }
-  return years;
+/** A row with what only the directory knows about the event it was merged with. */
+function withDirectory(row, refs, byId) {
+  if (refs.length === 0) return row;
+  const mergedWith = refs.map((ref) => ({ ref, event: byId.get(ref.id) ?? null }));
+  const events = mergedWith.map(({ event }) => event).filter(Boolean);
+  const sameStart = events.find((event) => event.startDate && event.startDate === row.startDate);
+  return {
+    ...row,
+    mergedWith,
+    // A stored entry holds one day; the directory knows the last one too.
+    endDate: sameStart?.endDate > row.endDate ? sameStart.endDate : row.endDate,
+    cancelled: events.some((event) => event.cancelled === true),
+    postponed: events.some((event) => event.postponed === true),
+  };
 }
 
-/** Whether the directory's rows already show this entry's event. */
-function isShownByFeed(row, years) {
-  const shown = years.get(normalizeName(row.title));
-  if (!shown) return false;
-  const year = yearOf(row);
-  return year === '' || shown.has('') || shown.has(year);
+/** The directory's lists without the events a stored talk stands for. */
+export function withoutMerged({ events, saved }, storedTalks) {
+  const merged = mergedDirectoryIds(storedTalks);
+  if (merged.size === 0) return { events, saved };
+  return {
+    events: events.filter((event) => !merged.has(event.id)),
+    saved: saved.filter((note) => !merged.has(note.eventId)),
+  };
+}
+
+/**
+ * Whether one of the directory's rows already shows this entry's event: the
+ * same name, dates that could be one event's, and not marked Declined or Not
+ * going (that row is on its way off the list, and must not hide this one).
+ */
+function isShownByFeed(row, feed) {
+  const name = normalizeName(row.title);
+  return (
+    name !== '' &&
+    feed.some(
+      (event) =>
+        normalizeName(event.title) === name &&
+        !isDropped(event.note?.status) &&
+        datesCouldMatch(eventRange(event), eventRange(row))
+    )
+  );
 }
 
 /** Whether a row's last day is before today. An undated row is never over. */
@@ -134,15 +166,28 @@ const isOver = (row, today) => Boolean(row.endDate) && row.endDate < today;
  *   the day it renders for, so its memo reruns when the day turns.
  */
 export function manualOpportunities(manualEntries, { events, saved } = {}, when = new Date()) {
-  const taken = feedYears(events, saved);
+  // A merged entry is the row to show, so the directory's copy takes no name.
+  const rest = withoutMerged({ events: events ?? [], saved: saved ?? [] }, manualEntries);
+  const feed = directoryEvents(rest.events, rest.saved);
+  const byId = new Map(directoryEvents(events, saved).map((event) => [event.id, event]));
+  const saidDifferent = (entry) =>
+    Array.isArray(entry.notDuplicateOf) &&
+    entry.notDuplicateOf.some((key) => String(key).startsWith(`${DIRECTORY}:`));
+  const refsOf = (entry) =>
+    (Array.isArray(entry.mergedFrom) ? entry.mergedFrom : []).filter(
+      (ref) => ref?.source === DIRECTORY
+    );
   const now = parseDateValue(when) ?? new Date();
   const today = todayDay(now);
   return (manualEntries ?? [])
     .filter((entry) => storedSessionizeId(entry) === null)
     .filter((entry) => storedStatus(entry) !== '')
-    .map(manualRow)
-    .filter((row) => !isOver(row, today))
-    .filter((row) => !isShownByFeed(row, taken));
+    .filter(
+      (entry) =>
+        refsOf(entry).length > 0 || saidDifferent(entry) || !isShownByFeed(manualRow(entry), feed)
+    )
+    .map((entry) => withDirectory(manualRow(entry), refsOf(entry), byId))
+    .filter((row) => !isOver(row, today));
 }
 
 /**

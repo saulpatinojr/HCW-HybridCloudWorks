@@ -22,8 +22,16 @@ import TechnologyChips from '@/components/admin/shared/TechnologyChips';
 import EventForm from './EventForm';
 import { EditorNotices } from './TabParts';
 import { CLOSE_TONES, Overlap, RowHeader } from './ApplyRowParts';
-import { SPEAKING_STATUSES, speakingStatusInfo } from './eventModel';
-import { callCloseInfo, eventRange, formatRange, locationLine } from './applyModel';
+import { SPEAKING_STATUSES, httpUrl, speakingStatusInfo } from './eventModel';
+import {
+  NO_COSTS,
+  attendanceCost,
+  callCloseInfo,
+  costsLine,
+  eventRange,
+  formatRange,
+  locationLine,
+} from './applyModel';
 
 /** Where Edit on a manual row links when the tab has no editor: the entry's form on the hub. */
 export const manualEditHref = (row) => ORIGIN_RECORD_PATHS.speaking({ id: row.docId });
@@ -78,7 +86,7 @@ export const statusFieldId = (rowId) => `status-${rowId}`;
  * step through the choices, and each step counts as a change, so there the
  * choice waits for Save.
  */
-function ManualStatus({ event, statuses }) {
+function ManualStatus({ event, statuses, busy }) {
   const id = statusFieldId(event.id);
   const byKeyboard = useRef(false);
   const [choice, setChoice] = useState(null);
@@ -99,7 +107,7 @@ function ManualStatus({ event, statuses }) {
           aria-label={`Your status for ${event.title}`}
           className="block h-7 w-32 rounded-md border border-input bg-background px-2 text-xs"
           value={sending ?? choice ?? event.talkStatus}
-          disabled={sending !== undefined}
+          disabled={busy}
           onKeyDown={() => {
             byKeyboard.current = true;
           }}
@@ -138,12 +146,96 @@ function ManualStatus({ event, statuses }) {
 }
 
 /**
+ * The directory event an entry was merged with: its page, its link to apply,
+ * what it costs to attend, the costs and notes saved for it, and the way back. When
+ * the directory no longer lists it, only its name and page are known.
+ */
+function MergedWith({ merged: { ref, event }, title, busy, onSeparate }) {
+  const page = httpUrl(ref.url);
+  const callUrl = httpUrl(event?.callUrl);
+  const costs = costsLine(event?.note);
+  return (
+    <>
+      <dt className="text-muted-foreground">Merged with</dt>
+      <dd className="break-words">
+        {page ? (
+          <a href={page} target="_blank" rel="noopener noreferrer" className="underline">
+            {ref.title || 'Community Days event'}
+          </a>
+        ) : (
+          ref.title || 'Community Days event'
+        )}{' '}
+        on Community Days
+        {callUrl && (
+          <>
+            {' · '}
+            <a
+              href={callUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline"
+              aria-label={`Apply to ${title} (opens in a new tab)`}
+            >
+              Apply
+            </a>
+          </>
+        )}
+        {onSeparate && (
+          <>
+            {' · '}
+            <button
+              type="button"
+              className="underline disabled:opacity-60"
+              disabled={busy}
+              onClick={onSeparate}
+              title="List the Community Days event on its own again. Your entry keeps its details."
+              aria-label={`Separate ${title} from its Community Days event`}
+            >
+              Separate
+            </button>
+          </>
+        )}
+      </dd>
+      {event?.costTiers?.length > 0 && (
+        <>
+          <dt className="text-muted-foreground">Cost to attend</dt>
+          <dd>{attendanceCost(event.costTiers)}</dd>
+        </>
+      )}
+      {costs !== NO_COSTS && (
+        <>
+          <dt className="text-muted-foreground">Your costs</dt>
+          <dd>{costs}</dd>
+        </>
+      )}
+      {event?.note?.notes && (
+        <>
+          <dt className="text-muted-foreground">Your notes for it</dt>
+          <dd className="whitespace-pre-wrap break-words">{event.note.notes}</dd>
+        </>
+      )}
+    </>
+  );
+}
+
+/**
  * A speaking event the owner added by hand. The same dates,
  * days left and clash words as a directory row; its notes and its form are
  * the stored entry's own, so Edit opens that entry rather than this tab's
  * status and costs (those belong to directory events).
  */
-export function ManualRow({ event, overlap, today, onEdit, statuses, editor, children }) {
+export function ManualRow({
+  event,
+  overlap,
+  today,
+  onEdit,
+  onSeparate,
+  statuses,
+  editor,
+  busy = false,
+  children,
+}) {
+  const sending = busy || statuses?.pending[event.id] !== undefined;
   const close = callCloseInfo(event.callCloses, today);
   const open = isEditing(editor, event);
   const formRef = useRef(null);
@@ -172,6 +264,15 @@ export function ManualRow({ event, overlap, today, onEdit, statuses, editor, chi
             <dd className="whitespace-pre-wrap break-words">{event.entryNotes}</dd>
           </>
         )}
+        {(event.mergedWith ?? []).map((merged) => (
+          <MergedWith
+            key={merged.ref.id}
+            merged={merged}
+            title={event.title}
+            busy={sending}
+            onSeparate={onSeparate && (() => onSeparate(merged.ref.id))}
+          />
+        ))}
         <dt className="text-muted-foreground">Estimate</dt>
         <dd className="text-muted-foreground">{MANUAL_NO_ESTIMATE}</dd>
       </dl>
@@ -184,13 +285,8 @@ export function ManualRow({ event, overlap, today, onEdit, statuses, editor, chi
         </div>
       ) : (
         <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
-          {statuses && <ManualStatus event={event} statuses={statuses} />}
-          <ManualEdit
-            event={event}
-            onEdit={onEdit}
-            busy={statuses?.pending[event.id] !== undefined}
-            buttonRef={editRef}
-          />
+          {statuses && <ManualStatus event={event} statuses={statuses} busy={sending} />}
+          <ManualEdit event={event} onEdit={onEdit} busy={sending} buttonRef={editRef} />
         </div>
       )}
     </li>

@@ -152,8 +152,10 @@ treatment" above.
   the version the row was read at, so a change made elsewhere is never
   overwritten (`useManualStatus.js`).
 - **Edit opens in the row,** not at the top of the tab.
-- **Doubles are compared by name and year.** An event often keeps its name, so
-  last year's saved note no longer hides this year's entry.
+- **Doubles need matching dates too.** An event often keeps its name, so a
+  directory event only stands in for an entry of the same name when their
+  dates are within a week, the same rule as "Are these the same event?". One
+  marked Declined or Not going never hides your entry.
 - **Not going** is a new status for the owner's own entries, beside Declined.
   It is never public. The server must be deployed before it can be saved;
   until then the row says so. It is not offered for one session of a talk:

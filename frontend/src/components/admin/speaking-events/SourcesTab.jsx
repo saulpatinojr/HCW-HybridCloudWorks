@@ -10,7 +10,7 @@
  * here rather than only after the button is pressed.
  */
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Download, Loader2, Plus } from 'lucide-react';
 import EventForm from './EventForm';
@@ -26,6 +26,9 @@ import {
 } from './TabParts';
 import { canListRows } from './SessionsTab';
 import { syncDifferences } from './eventModel';
+import DuplicatePrompts from './DuplicatePrompts';
+import { duplicatePairs } from './eventDuplicates';
+import useEventMerge from './useEventMerge';
 import { IcsImportButton, IcsImportNotices } from './IcsImport';
 import useIcsImport from './useIcsImport';
 
@@ -99,7 +102,14 @@ function SessionizeSource({ sessionize, stored }) {
   );
 }
 
-function ManualSource({ rows, editor, sessionizeDown }) {
+/** The question about entries that look like one event, over the table they are in. */
+function ManualDuplicates({ entries, stored, editor }) {
+  const merge = useEventMerge(stored, { isOwner: editor.isOwner });
+  const pairs = useMemo(() => duplicatePairs({ talks: entries }), [entries]);
+  return <DuplicatePrompts pairs={pairs} merge={merge} editor={editor} />;
+}
+
+function ManualSource({ rows, stored, editor, sessionizeDown }) {
   const title = sessionizeDown ? 'Stored rows' : 'Manual entries';
   return (
     <section className="space-y-3">
@@ -115,6 +125,7 @@ function ManualSource({ rows, editor, sessionizeDown }) {
           ? 'Every stored row, listed here while Sessionize cannot be read.'
           : 'Stored rows that no Sessionize event matches: talks you added yourself with Manual Entry. They are kept only on this site.'}
       </SectionHeading>
+      <ManualDuplicates entries={rows.manualEntries} stored={stored} editor={editor} />
       {rows.manualEntries.length > 0 ? (
         <ManualEntriesTable rows={rows.manualEntries} editor={editor} />
       ) : (
@@ -174,6 +185,7 @@ export default function SourcesTab({ data, editor, sync }) {
           <SessionizeSource sessionize={sessionize} stored={stored} />
           <ManualSource
             rows={data.rows}
+            stored={stored}
             editor={editor}
             sessionizeDown={Boolean(sessionize.error)}
           />

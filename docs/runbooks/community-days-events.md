@@ -96,6 +96,45 @@ Days are compared as calendar days, in each event's own local time, exactly
 as written. "About N days left" uses your computer's date for today, so for
 an event on the other side of the world it can be a day out.
 
+### Two entries for one event
+
+The same event can be on the page twice: once from Community Days and once
+added by you, or twice added by you. When two names are at least 60% alike
+and the dates are within a week of each other, the page asks **Are these the
+same event?** above the list. The date rule is there because the directory
+holds many events with nearly the same name in different cities. An entry
+with no date is asked about only when the names are at least 70% alike, and
+only against the closest name, and not again once you have kept it apart
+from one. Two Community Days events are asked about only
+when they share a day and a city. Talks that come from Sessionize are left
+out.
+
+1. **Merge** shows the two side by side. For each detail, choose which side
+   to keep (for descriptions, technologies, sessions and links you can keep both),
+   then press **Merge**. The result is your own entry. It remembers the
+   Community Days event it came from, so that event is not listed a second
+   time; the row says **Merged with**, keeps the link to apply, and still
+   says when Community Days marks the event cancelled or postponed.
+   **Separate** undoes it: it is on that row, and on the entry's row in the
+   manual entries table whatever its status. Your private notes and costs for
+   the Community Days event are never copied into your entry, because an
+   entry's description can be published; they stay with the event and show on
+   the merged row.
+2. **Don't merge** asks which one to delete. Deleting your own entry asks
+   once more first. A Community Days event cannot be deleted, because the
+   site only reads that directory, so its button says **Stop listing**
+   and hides it behind your entry, or, when both are Community Days events,
+   marks that one **Not going**.
+3. **Keep both** says they are different events, and the page does not ask
+   about that pair again.
+
+Merging two entries that are both yours updates the first (the one a calendar
+file made, when there is one) and **deletes the
+second, which cannot be undone**. Links to the second one from other pages
+are not moved. The same question, for two entries of your own, is also on the
+[Sources tab](https://hybridcloudworks.com/admin/speaking?tab=sources), past
+talks included.
+
 ### Events whose call has closed
 
 Community Days lists an event here only while its call is open. Once it
@@ -342,6 +381,9 @@ value is useless.
 | "The answer from Community Days could not be read" | It answered, but not in the documented form | Try later; if it persists, the API may have changed: open an issue |
 | "Showing the last copy that was read." before one of the above | The refresh failed and the list on screen is the older copy | As for the message that follows it |
 | "This event was changed somewhere else since the page read it" | You, in another tab, or an estimate, saved this event after the page loaded it | Nothing was saved. The page has read the event again and the open form now shows the saved values (it says so). Make your change again, then press Save |
+| "The server has not been updated for merging yet" | The website is newer than the server code. Nothing was saved | Run the server deploy ([deploy-functions.yml](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml)), then answer again |
+| "One of these entries was changed or deleted somewhere else" | An entry changed after the page loaded it | Nothing was saved. The page has read both again; answer once more |
+| "The merged entry was saved, but the other entry ... could not be deleted" | The merge worked and only the last step failed | Delete the other entry from the list |
 | "The acceptance estimate is switched off" | The **Speaking acceptance estimate** switch is off. No model was asked | Switch it on at [AI Engine → AI Services](https://hybridcloudworks.com/admin/ai-engine?tab=services), then press Estimate again |
 | "The list was read from Community Days, but this site could not save its copy of it" | The site's own database refused the write | Wait five minutes and press Refresh. If it repeats, tell a session what the tab shows |
 | "There are no talk topics to compare the event with" | The estimate found no topics, sessions or bio | Add them as "If Estimate is greyed out" says |
@@ -366,6 +408,12 @@ container was added):
   something for: status, costs, notes, the estimate, and a small copy of the
   event (title, days, place) so it still means something after the event
   leaves the list.
+
+A merge is stored on your own entry, in the `speakerevents` container:
+`mergedFrom` names what it was merged with, and `notDuplicateOf` names the
+entries you said are different. Neither is published to the site. "Keep both"
+for two Community Days events, which have no entry of yours to store it on,
+is remembered only in the browser you answered in.
 
 Notes and costs are yours and are never written to a log. Each save, clear
 and estimate leaves one row in the admin audit log with the event's id, and

@@ -9,6 +9,7 @@ import {
   manualOpportunities,
   manualRow,
   withManualRows,
+  withoutMerged,
 } from './manualOpportunities';
 import { allOverlaps, marksForMonth } from './applyCalendarModel';
 import { callCloseInfo, filterEvents, locationLine, ownTalks } from './applyModel';
@@ -133,19 +134,19 @@ describe('which entries are listed', () => {
     expect(rows.map((row) => row.title)).toEqual(['Only Mine']);
   });
 
-  it('keeps this year’s entry when the event of that name is another year’s', () => {
-    const saved = [
-      { eventId: 'event-9', event: { title: 'Example Conf 2099', startDate: '2098-08-02' } },
-    ];
-    const titles = (rows) => rows.map((row) => row.title);
-    expect(titles(manualOpportunities([entry()], { saved }, NOW))).toEqual(['Example Conf 2099']);
-    expect(manualOpportunities([entry({ date: '2098-09-01' })], { saved }, NOW)).toEqual([]);
-    expect(manualOpportunities([entry({ date: '' })], { saved }, NOW)).toEqual([]);
+  it('is never hidden by an event of the same name at another time, or one marked Declined', () => {
+    const list = (event, over) =>
+      manualOpportunities([entry(over)], { saved: [{ eventId: 'event-9', ...event }] }, NOW);
+    const dated = (startDate) => ({ event: { title: 'Example Conf 2099', startDate } });
+    expect(list(dated('2098-08-02'))).toHaveLength(1);
+    expect(list(dated('2099-08-05'))).toEqual([]);
+    expect(list(dated('2099-08-05'), { date: '' })).toEqual([]);
+    expect(list({ ...dated('2099-08-05'), status: 'declined' })).toHaveLength(1);
   });
 
   it('leaves out an entry with the same name as a listed or saved directory event', () => {
     const entries = [
-      entry({ eventName: 'example community day ' }),
+      entry({ eventName: 'example community day ', date: '2099-03-06' }),
       entry({ _docId: 'gone', eventName: 'Closed Call Day' }),
       entry({ _docId: 'own', eventName: 'Only Mine' }),
     ];
@@ -291,5 +292,36 @@ describe('the tab’s rules apply to them', () => {
     expect(filterEvents([manual], { search: 'exampleton' })).toEqual([manual]);
     expect(filterEvents([manual], { status: 'open' })).toEqual([manual]);
     expect(filterEvents([manual], { status: 'applied' })).toEqual([]);
+  });
+});
+
+describe('an entry merged with a directory event', () => {
+  const mergedFrom = [{ source: 'community-days', id: 'event-1', title: 'Example Community Day' }];
+  const merged = entry({ eventName: 'Example Community Day', date: '2099-03-06', mergedFrom });
+  const feed = { events: [feedEvent({ cancelled: true })], saved: [] };
+
+  it('is the row shown, with what only the directory knows', () => {
+    expect(withoutMerged(feed, [merged])).toEqual({ events: [], saved: [] });
+    const [row] = manualOpportunities([merged], feed, NOW);
+    expect(row).toMatchObject({ endDate: '2099-03-07', cancelled: true, postponed: false });
+    expect(row.mergedWith[0].event.id).toBe('event-1');
+  });
+
+  it('is listed even when another directory event has the same name', () => {
+    const two = { events: [feedEvent(), feedEvent({ id: 'event-2' })], saved: [] };
+    expect(manualOpportunities([merged], two, NOW)).toHaveLength(1);
+  });
+
+  it('still shows when the directory no longer lists the event', () => {
+    const [row] = manualOpportunities([merged], { events: [], saved: [] }, NOW);
+    expect(row).toMatchObject({ endDate: '2099-03-06', cancelled: false });
+    expect(row.mergedWith).toEqual([{ ref: mergedFrom[0], event: null }]);
+  });
+
+  it('is listed beside a directory event of the same name once the owner kept both', () => {
+    const same = entry({ eventName: 'Example Community Day', date: '2099-03-06' });
+    expect(manualOpportunities([same], feed, NOW)).toEqual([]);
+    const kept = { ...same, notDuplicateOf: ['community-days:event-1'] };
+    expect(manualOpportunities([kept], feed, NOW)).toHaveLength(1);
   });
 });

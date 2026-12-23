@@ -863,7 +863,7 @@ describe('the owner’s own ideas', () => {
   });
 
   it('shows an entry with the same name as a directory event once, as the directory row', async () => {
-    await show(hubData([idea({ eventName: 'Example Community Day' })]));
+    await show(hubData([idea({ eventName: 'Example Community Day', date: '2099-03-06' })]));
     const list = await screen.findByRole('list', { name: 'Future Events' });
     expect(within(list).getAllByRole('listitem')).toHaveLength(1);
     expect(within(list).queryByText('Added by you')).toBeNull();
@@ -1094,6 +1094,22 @@ describe('adding and editing your own events from the tab', () => {
     );
   });
 
+  it('asks about a duplicate only while the entry is on the list', async () => {
+    const twin = { ...idea, eventName: 'Example Community Day 2099', date: '2099-03-06' };
+    const { unmount } = render(<WithEditor data={hubData([twin])} />);
+    expect(await screen.findByText('Are these the same event?')).toBeInTheDocument();
+    unmount();
+    const gone = {
+      ...twin,
+      status: 'declined',
+      cfpDeadline: '2020-01-01',
+      updatedAt: '2020-01-05T10:00:00Z',
+    };
+    render(<WithEditor data={hubData([gone])} />);
+    expect(await screen.findByText(/1 declined or not going event was taken off/)).toBeVisible();
+    expect(screen.queryByText('Are these the same event?')).toBeNull();
+  });
+
   it('opens an entry’s own form from its row', async () => {
     render(<WithEditor data={hubData([idea])} />);
     const row = (await screen.findByText('Example Conf 2099')).closest('li');
@@ -1104,6 +1120,80 @@ describe('adding and editing your own events from the tab', () => {
     expect(document.activeElement).toContainElement(form);
     expect(within(form).getByDisplayValue('Example Conf 2099')).toBeInTheDocument();
     expect(within(form).getByDisplayValue('2099-01-14')).toBeInTheDocument();
+  });
+});
+
+describe('two entries for one event', () => {
+  const stored = (talks) => ({ ...read(talks), refresh: vi.fn().mockResolvedValue(true) });
+  function WithEditor({ talks }) {
+    const store = React.useMemo(() => stored(talks), [talks]);
+    const editor = useEventEditor(store);
+    return <ApplyTab data={{ ...hubData(talks), stored: store }} editor={editor} />;
+  }
+  const idea = (over = {}) => ({
+    _docId: 'own-1',
+    _etag: '"o1"',
+    eventName: 'Example Community Day 2099',
+    date: '2099-03-06',
+    status: 'idea',
+    display: false,
+    ...over,
+  });
+  const mergedFrom = [{ source: 'community-days', id: 'event-1', title: 'Example Community Day' }];
+  const rowIds = () =>
+    within(screen.getByRole('list', { name: 'Future Events' }))
+      .getAllByRole('listitem')
+      .map((row) => row.getAttribute('data-event'))
+      .filter(Boolean);
+
+  beforeEach(() => {
+    postJSON.mockReset().mockResolvedValue({ ok: true });
+  });
+
+  it('asks about the owner’s entry and the directory’s, and saves the merge', async () => {
+    const talks = [idea()];
+    render(<WithEditor talks={talks} />);
+    const asked = within(await screen.findByRole('region', { name: 'Possible duplicates' }));
+    fireEvent.click(asked.getByRole('button', { name: 'Merge' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Merge' }));
+    await waitFor(() => expect(postJSON).toHaveBeenCalledTimes(1));
+    expect(postJSON.mock.calls[0][1].data.mergedFrom).toEqual([
+      expect.objectContaining({ source: 'community-days', id: 'event-1' }),
+    ]);
+  });
+
+  it('lists a merged event once, with its link to apply, and separates it again', async () => {
+    const talks = [idea({ mergedFrom })];
+    render(<WithEditor talks={talks} />);
+    expect(
+      await screen.findByRole('link', {
+        name: 'Apply to Example Community Day 2099 (opens in a new tab)',
+      })
+    ).toHaveAttribute('href', 'https://example.org/speak');
+    expect(rowIds()).toEqual(['manual-own-1']);
+    expect(screen.queryByRole('region', { name: 'Possible duplicates' })).toBeNull();
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Separate Example Community Day 2099 from its Community Days event',
+      })
+    );
+    await waitFor(() => expect(postJSON).toHaveBeenCalledTimes(1));
+    expect(postJSON.mock.calls[0][1]).toMatchObject({ ifMatch: '"o1"', data: { mergedFrom: [] } });
+  });
+
+  it('marks a directory event Not going without losing its notes and costs', async () => {
+    const note = savedNote('interested', {
+      notes: 'Keep me',
+      costs: { travel: 100, lodging: null, other: null },
+    });
+    getJSON.mockResolvedValue(answer({ events: [event({ note }), event({ id: 'event-2' })] }));
+    const talks = [];
+    render(<WithEditor talks={talks} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Don’t merge' }));
+    fireEvent.click(screen.getAllByRole('button', { name: /^Stop listing/ })[0]);
+    await waitFor(() => expect(sendJSON).toHaveBeenCalled());
+    const sent = JSON.stringify(sendJSON.mock.calls[0]);
+    for (const part of ['not_going', 'Keep me', '100']) expect(sent).toContain(part);
   });
 });
 
