@@ -221,6 +221,32 @@ describe('the workbench', () => {
     fireEvent.change(screen.getByLabelText('Find in map'), { target: { value: 'docker' } });
     expect(transformOf('Explore Docker release')).toBe(before);
   });
+  it('keeps nodes and colours in place when the page shows one type, and drops a hidden selection', async () => {
+    const props = { nodes, edges, onSelect: vi.fn() };
+    const { rerender } = render(<BrainMap {...props} />);
+    const before = transformOf('Explore Pipeline research');
+    fireEvent.click(screen.getByRole('button', { name: 'Explore Docker release' }));
+    rerender(<BrainMap {...props} type="reference" />);
+    expect(transformOf('Explore Pipeline research')).toBe(before);
+    expect(
+      within(graph0()).queryByRole('button', { name: 'Explore Docker release' })
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Follow an idea' })).toBeInTheDocument();
+    rerender(<BrainMap {...props} />);
+    expect(transformOf('Explore Pipeline research')).toBe(before);
+  });
+  it('shows a subject by its exact tag, without look-alikes or linked items', () => {
+    const list = [
+      { id: '1', title: 'Agents', type: 'note', tags: ['ai'] },
+      { id: '2', title: 'Models', type: 'note', tags: ['ai'] },
+      { id: '3', title: 'Email setup', type: 'note', tags: ['mail'] },
+    ];
+    const links = [{ from: '1', to: '3', kind: 'explicit' }];
+    render(<BrainMap nodes={list} edges={links} onSelect={vi.fn()} />);
+    const subjects = screen.getByRole('list', { name: 'Subjects on the map' });
+    fireEvent.click(within(subjects).getByRole('button', { name: /ai/ }));
+    expect(within(graph0()).getAllByRole('button')).toHaveLength(2);
+  });
   it('lists the most connected item first; a row selects it and its arrow opens it', () => {
     const open = vi.fn();
     render(<BrainMap nodes={nodes} edges={edges} onSelect={open} />);

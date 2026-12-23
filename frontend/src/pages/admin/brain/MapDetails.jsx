@@ -90,7 +90,7 @@ function Overview({ subjects, theme, onSubject }) {
             <button
               type="button"
               disabled={subject.index === null}
-              onClick={() => onSubject(subject.label)}
+              onClick={() => onSubject(`#${subject.label}`)}
               className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted disabled:hover:bg-transparent"
             >
               <span

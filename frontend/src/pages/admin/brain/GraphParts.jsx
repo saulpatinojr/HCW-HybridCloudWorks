@@ -68,7 +68,7 @@ const GraphNodeView = ({ node, radius, fill, state, lines, fontSize, theme, hand
   return (
     <g
       data-node={node.id}
-      className="brain-node group cursor-grab outline-none active:cursor-grabbing"
+      className="brain-node group cursor-grab outline-none active:cursor-grabbing focus-visible:opacity-100"
       role="button"
       tabIndex={0}
       aria-label={`Explore ${node.title}`}

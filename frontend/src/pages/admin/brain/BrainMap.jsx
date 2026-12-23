@@ -26,8 +26,8 @@ const ALL_KINDS = Object.keys(EDGE_TYPES);
 const MODE_LABELS = { subject: 'Subject', type: 'Type', recency: 'Recency' };
 
 /** What is drawn and how: the filters, the appearance and what follows from them. */
-function useMapView(nodes, edges) {
-  const [focusId, setFocusId] = useState(null);
+function useMapView(nodes, edges, type) {
+  const [chosenId, setFocusId] = useState(null);
   const [query, setQuery] = useState('');
   const [kinds, setKinds] = useState(ALL_KINDS);
   const [localOnly, setLocalOnly] = useState(false);
@@ -43,7 +43,10 @@ function useMapView(nodes, edges) {
   );
   // Everything loaded decides where nodes sit; the filters only what is shown.
   const whole = useMemo(() => graphModel(nodes, edges, ALL_KINDS), [nodes, edges]);
-  const model = useMemo(() => graphModel(nodes, edges, kinds), [nodes, edges, kinds]);
+  const shown = useMemo(() => nodes.filter((n) => !type || n.type === type), [nodes, type]);
+  const model = useMemo(() => graphModel(shown, edges, kinds), [shown, edges, kinds]);
+  // An item the type filter hides cannot stay selected: nothing could clear it.
+  const focusId = model.byId.has(chosenId) ? chosenId : null;
   const subjects = useMemo(() => subjectsOf(nodes), [nodes]);
   const range = useMemo(() => recencyRange(nodes), [nodes]);
   const { colourBy } = appearance;
@@ -56,16 +59,15 @@ function useMapView(nodes, edges) {
     () => visibleGraph(model, { query, focusId: neighborhoodId, localOnly, hideIsolated }),
     [model, query, neighborhoodId, localOnly, hideIsolated]
   );
-  const counts = useMemo(
-    () =>
-      Object.fromEntries(
-        ALL_KINDS.map((kind) => [kind, whole.links.filter((e) => e.kind === kind).length])
-      ),
-    [whole]
-  );
+  const counts = useMemo(() => {
+    const { links } = graphModel(shown, edges, ALL_KINDS);
+    return Object.fromEntries(
+      ALL_KINDS.map((kind) => [kind, links.filter((e) => e.kind === kind).length])
+    );
+  }, [shown, edges]);
   const types = useMemo(
-    () => Object.keys(NODE_TYPES).filter((type) => nodes.some((node) => node.type === type)),
-    [nodes]
+    () => Object.keys(NODE_TYPES).filter((kind) => shown.some((node) => node.type === kind)),
+    [shown]
   );
   return {
     focusId,
@@ -195,12 +197,12 @@ function MapPanels({ view, onPick, onSelect }) {
   );
 }
 
-export default function BrainMap({ nodes, edges, onSelect }) {
+export default function BrainMap({ nodes, edges, type = '', onSelect }) {
   const [expanded, setExpanded] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const fullScreenButton = useRef(null);
   const canvas = useRef(null);
-  const view = useMapView(nodes, edges);
+  const view = useMapView(nodes, edges, type);
   const { theme, setFocusId } = view;
   const reducedMotion = Boolean(useReducedMotion());
   const { layout, engine, settled } = useMapEngine(view.whole, view.subjects, !reducedMotion);
@@ -260,6 +262,7 @@ export default function BrainMap({ nodes, edges, onSelect }) {
             theme={theme}
             fillFor={view.fillFor}
             wheelZooms={fullscreen}
+            animate={!reducedMotion}
             className={canvasHeight(fullscreen, expanded)}
           />
           <MapLegend

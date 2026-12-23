@@ -10,13 +10,14 @@ import React, {
 import { TransformWrapper, TransformComponent } from 'react-zoom-pan-pinch';
 import { ZoomIn, ZoomOut, Focus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { cameraFor, subjectNamePlaces } from './graphLayout';
+import { FURTHEST, cameraFor, subjectNamePlaces } from './graphLayout';
 import { graphLabels } from './graphLabels';
 import { NEAR, movingParts, paintGraph } from './paintGraph';
 import { GraphLink, GraphNode, SubjectAreas, SubjectNames } from './GraphParts';
 import { OTHER, linkLabel } from './subjects';
 
 const MOVE_MS = 260;
+const ZOOM_STEP = 0.5;
 
 // Either key, given as a function: the library reads a list as "all of these
 // held together", which is why Ctrl + scroll used to do nothing.
@@ -40,11 +41,16 @@ function useNodeHandlers(engine, onFocus) {
         onFocus(idOf(event));
       },
       onClick: (event) => {
-        if (!gesture.current?.moved) onFocus(idOf(event));
+        // A click with no press before it (detail 0) comes from a screen reader
+        // or voice control, and has nothing to do with an earlier drag.
+        if (event.detail === 0 || !gesture.current?.moved) onFocus(idOf(event));
       },
       onPointerDown: (event) => {
         event.stopPropagation();
+        // One node at a time: a second finger does not start another drag.
+        if (!event.isPrimary) return;
         gesture.current = {
+          id: event.pointerId,
           x: event.clientX,
           y: event.clientY,
           moved: false,
@@ -56,17 +62,20 @@ function useNodeHandlers(engine, onFocus) {
       },
       onPointerMove: (event) => {
         const start = gesture.current;
-        if (!start || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
+        if (start?.id !== event.pointerId) return;
+        if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
         if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 4) start.moved = true;
         if (!start.moved || !start.toMap) return;
         const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(start.toMap);
         engine.drag(idOf(event), point);
       },
       onPointerUp: (event) => {
-        if (gesture.current?.moved) engine.drop();
+        if (gesture.current?.id !== event.pointerId) return;
+        if (gesture.current.moved) engine.drop();
         event.currentTarget.releasePointerCapture(event.pointerId);
       },
-      onPointerCancel: () => {
+      onPointerCancel: (event) => {
+        if (gesture.current?.id !== event.pointerId) return;
         gesture.current = null;
         engine.drop();
       },
@@ -106,7 +115,7 @@ function coveredCorner(svg) {
  * drawing, and one CSS variable keeps the text at its size. `scale` is state
  * and catches up when a zoom comes to rest, to choose the titles again.
  */
-function useCamera(svgRef, size, layout) {
+function useCamera(svgRef, size, layout, glide) {
   const api = useRef(null);
   const timer = useRef(null);
   const [scale, setScale] = useState(1);
@@ -123,13 +132,13 @@ function useCamera(svgRef, size, layout) {
   );
   useEffect(() => () => clearTimeout(timer.current), []);
   const fit = useCallback(
-    (ids, duration = MOVE_MS) => {
+    (ids, duration = glide) => {
       const bodies = ids.map((id) => layout.byId.get(id)).filter(Boolean);
       if (!bodies.length || !size || !api.current) return;
       const camera = cameraFor(bodies, size, coveredCorner(svgRef.current));
       api.current.setTransform(camera.x, camera.y, camera.scale, duration);
     },
-    [layout, size, svgRef]
+    [layout, size, svgRef, glide]
   );
   // Brings a node to the middle, no further out than the owner already is.
   const show = useCallback(
@@ -141,18 +150,18 @@ function useCamera(svgRef, size, layout) {
         size.width / 2 - body.x * zoom,
         size.height / 2 - body.y * zoom,
         zoom,
-        MOVE_MS
+        glide
       );
     },
-    [layout, size]
+    [layout, size, glide]
   );
   return { cameraRef: api, scale, onTransform, fit, show };
 }
 
-function MapTools({ api, onFit, theme }) {
+function MapTools({ api, onFit, glide, theme }) {
   const tools = [
-    ['Zoom in', ZoomIn, () => api.current?.zoomIn()],
-    ['Zoom out', ZoomOut, () => api.current?.zoomOut()],
+    ['Zoom in', ZoomIn, () => api.current?.zoomIn(ZOOM_STEP, glide)],
+    ['Zoom out', ZoomOut, () => api.current?.zoomOut(ZOOM_STEP, glide)],
     ['Fit graph', Focus, onFit],
   ];
   return (
@@ -202,11 +211,14 @@ export default function GraphCanvas({
   theme,
   fillFor,
   wheelZooms,
+  animate,
   className,
 }) {
   const svgRef = useRef(null);
   const { canvasRef, size } = useCanvasSize();
-  const { cameraRef, scale, onTransform, fit, show } = useCamera(svgRef, size, layout);
+  // With reduced motion the camera jumps instead of gliding.
+  const glide = animate ? MOVE_MS : 0;
+  const { cameraRef, scale, onTransform, fit, show } = useCamera(svgRef, size, layout, glide);
   const handlers = useNodeHandlers(engine, onFocus);
   useImperativeHandle(ref, () => ({ show }), [show]);
 
@@ -221,9 +233,9 @@ export default function GraphCanvas({
   const fitted = useRef(false);
   useEffect(() => {
     if (!size || !visibleKey) return;
-    fit(visibleKey.split('\n'), fitted.current ? MOVE_MS : 0);
+    fit(visibleKey.split('\n'), fitted.current ? glide : 0);
     fitted.current = true;
-  }, [fit, size, visibleKey]);
+  }, [fit, glide, size, visibleKey]);
 
   const bySubject = appearance.colourBy === 'subject';
   const titles = useMemo(() => {
@@ -272,7 +284,7 @@ export default function GraphCanvas({
     >
       <TransformWrapper
         ref={cameraRef}
-        minScale={0.2}
+        minScale={FURTHEST}
         maxScale={5}
         limitToBounds={false}
         wheel={{ activationKeys: wheelZooms ? [] : ZOOM_KEYS }}
@@ -337,6 +349,7 @@ export default function GraphCanvas({
       </TransformWrapper>
       <MapTools
         api={cameraRef}
+        glide={glide}
         onFit={() => fit(graph.nodes.map((node) => node.id))}
         theme={theme}
       />

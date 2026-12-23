@@ -644,9 +644,10 @@ a decision, not a way round the rule:
   with its own look and not part of the portal's frame. A note's kind is
   never told by colour alone: each dot carries a small picture of its kind,
   and the legend under the map, the details panel and the list beside it say
-  the word. A subject's name stands above its area. The map also keeps its
-  scheme when the portal's theme changes, so a light scheme stays light in
-  the dark theme. The buttons and panels around the map are grey like every
+  the word. A subject's name stands above its area. Until the
+  owner picks a scheme the map follows the portal's theme; a picked scheme
+  stays when the theme changes, so a light one stays light in the dark
+  theme. The buttons and panels around the map are grey like every
   other Page.
 - The frame a newsletter's email is shown in (`newsletter/EmailFrame.jsx`,
   used for an issue's preview and for a sent issue on the Published tab) is

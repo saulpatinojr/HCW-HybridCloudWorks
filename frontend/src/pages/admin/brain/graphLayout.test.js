@@ -30,6 +30,18 @@ describe('the map layout', () => {
     expect([body.x, body.y]).toEqual([500, 400]);
   });
 });
+describe('loading more of the map', () => {
+  it('keeps what is on it about where it was', () => {
+    const first = settle(nodes.slice(0, 40)).byId;
+    const before = new Map([...first].map(([id, { x, y }]) => [id, { x, y }]));
+    const next = settle(nodes, first).byId;
+    const moves = [...before].map(([id, p]) =>
+      Math.hypot(next.get(id).x - p.x, next.get(id).y - p.y)
+    );
+    // About two nodes' width, on a map several hundred units across.
+    expect(moves.reduce((sum, move) => sum + move, 0) / moves.length).toBeLessThan(70);
+  });
+});
 describe('the camera that fits the map', () => {
   const bodies = [
     { x: -200, y: -150, r: 15 },

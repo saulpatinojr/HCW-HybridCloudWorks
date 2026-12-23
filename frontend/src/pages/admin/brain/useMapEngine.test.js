@@ -34,10 +34,13 @@ describe('dragging a node on the map', () => {
     for (let i = 2; i < 12; i += 1) expect(after.get(`n${i}`)).toEqual(before.get(`n${i}`));
   });
 
-  it('keeps it where it was dropped and frees the others', () => {
+  it('keeps it where it was dropped, moves nothing else, then frees the others', async () => {
     map = start(true);
+    const before = map.places();
     map.engine.drag('n0', { x: 400, y: 300 });
     map.engine.drop();
+    await vi.waitFor(() => expect(map.settled).toHaveBeenCalled(), { timeout: 4000 });
+    for (let i = 2; i < 12; i += 1) expect(map.places().get(`n${i}`)).toEqual(before.get(`n${i}`));
     const placed = [...map.byId.values()].filter((body) => body.fx !== null);
     expect(placed.map((body) => body.id)).toEqual(['n0']);
   });

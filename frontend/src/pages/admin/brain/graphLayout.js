@@ -4,6 +4,8 @@ import { forceSimulation, forceLink, forceManyBody, forceCollide, forceX, forceY
 // the map is first drawn, in the map's own units (not screen pixels), so the
 // map opens settled and a filter hides items without moving the others.
 
+// The furthest out the map can be zoomed: far enough for a few thousand items.
+export const FURTHEST = 0.05;
 const SETTLE_TICKS = 160;
 const RESETTLE_TICKS = 90;
 
@@ -13,13 +15,34 @@ export function nodeRadius(type, degree = 0) {
   return 13 + headStart + Math.min(degree, 14) * 0.6;
 }
 
+/** The middle of a subject's nodes that are already placed, if it has any. */
+function middleOf(key, subjects, known) {
+  const placed = [...known.values()].filter((body) => subjects.of.get(body.id) === key);
+  if (!placed.length) return {};
+  const mean = (axis) => placed.reduce((sum, body) => sum + body[axis], 0) / placed.length;
+  return { x: mean('x'), y: mean('y') };
+}
+
 /**
  * A centre for each subject, far enough apart that their areas stay clear.
  * One extra, empty area is pinned at the top left, where the filter panel
  * lies over the canvas, so the subjects settle around it.
  */
-function subjectCentres(subjects) {
-  const areas = subjects.list.map(({ key, count }) => ({ key, r: 40 * Math.sqrt(count) + 34 }));
+function subjectCentres(subjects, known) {
+  const areas = subjects.list.map(({ key, count }) => ({
+    key,
+    r: 40 * Math.sqrt(count) + 34,
+    ...middleOf(key, subjects, known),
+  }));
+  // More items loaded: every subject stays where the owner last saw it, and
+  // is only pushed as far as its neighbours have grown.
+  if (known.size) {
+    forceSimulation(areas)
+      .force('collide', forceCollide((area) => area.r).strength(0.5))
+      .stop()
+      .tick(60);
+    return new Map(areas.map((area) => [area.key, area]));
+  }
   const ground = areas.reduce((sum, area) => sum + (2 * area.r) ** 2, 0);
   const side = Math.sqrt(ground * 1.25);
   const panel = { r: side * 0.24, fx: -side * 0.44, fy: -side * 0.4 };
@@ -38,7 +61,7 @@ function subjectCentres(subjects) {
  * bodies by id and the stopped simulation, which a drag wakes up.
  */
 export function settleLayout({ nodes, links, neighbors }, subjects, known = new Map()) {
-  const centres = subjectCentres(subjects);
+  const centres = subjectCentres(subjects, known);
   const bodies = nodes.map((node, index) => {
     const subject = subjects.of.get(node.id);
     const centre = centres.get(subject);
@@ -78,6 +101,8 @@ export function settleLayout({ nodes, links, neighbors }, subjects, known = new 
     // Cools fully within the steps below, so the map opens at rest.
     .alphaDecay(0.042)
     .stop();
+  // Already placed items need only make room, so they start cooler.
+  if (known.size) simulation.alpha(0.2);
   simulation.tick(known.size ? RESETTLE_TICKS : SETTLE_TICKS);
   return { byId, simulation };
 }
@@ -146,8 +171,8 @@ export function cameraFor(bodies, { width, height }, panel = { right: 0, bottom:
   for (const shrink of SHRINKS)
     for (const down of PLACES)
       for (const across of PLACES) {
-        const camera = cameraAt(Math.max(closest * shrink, 0.2), across, down);
+        const camera = cameraAt(Math.max(closest * shrink, FURTHEST), across, down);
         if (clear(camera)) return camera;
       }
-  return cameraAt(Math.max(closest, 0.2), 0.5, 0.5);
+  return cameraAt(Math.max(closest, FURTHEST), 0.5, 0.5);
 }

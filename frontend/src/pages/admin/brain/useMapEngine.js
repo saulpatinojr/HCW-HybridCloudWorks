@@ -31,8 +31,16 @@ function holdOthers(byId, neighbors, id) {
  */
 export function createEngine({ byId, simulation }, neighbors, animate, onSettled) {
   let paint = () => {};
-  let release = null;
-  simulation.on('tick', () => paint()).on('end', onSettled);
+  let release = () => {};
+  let dragged = null;
+  // The others are let go only once everything is at rest; freed any sooner,
+  // they would drift after the drop.
+  simulation
+    .on('tick', () => paint())
+    .on('end', () => {
+      release();
+      onSettled();
+    });
   const finish = () => {
     if (animate) return;
     paint();
@@ -50,7 +58,9 @@ export function createEngine({ byId, simulation }, neighbors, animate, onSettled
     drag(id, point) {
       const body = byId.get(id);
       if (!body) return;
-      if (animate && !release) {
+      if (animate && dragged !== id) {
+        release();
+        dragged = id;
         release = holdOthers(byId, neighbors, id);
         simulation.alphaTarget(0.08).restart();
       }
@@ -63,12 +73,12 @@ export function createEngine({ byId, simulation }, neighbors, animate, onSettled
       paint();
     },
     drop() {
-      release?.();
-      release = null;
+      dragged = null;
       simulation.alphaTarget(0);
       finish();
     },
     tidy() {
+      release();
       for (const body of byId.values()) {
         body.fx = null;
         body.fy = null;
@@ -78,7 +88,10 @@ export function createEngine({ byId, simulation }, neighbors, animate, onSettled
       else simulation.tick(200);
       finish();
     },
-    stop: () => simulation.stop(),
+    stop() {
+      simulation.stop();
+      release();
+    },
   };
 }
 
@@ -94,7 +107,7 @@ function createSettler() {
 
 /**
  * The layout of everything loaded, and the engine that moves it. It depends
- * on the items and links alone, never on a filter, so switching a filter
+ * on every item and link loaded, never on a filter, so switching a filter
  * leaves every node where it was.
  */
 export function useMapEngine(model, subjects, animate) {
