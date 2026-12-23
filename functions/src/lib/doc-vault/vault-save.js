@@ -104,8 +104,8 @@ async function idSalt(deps) {
 }
 
 /** Create the document under its derived id; when that id is taken, say who holds it. */
-async function createNew(deps, { key, fields, source, adminId }) {
-  const build = (id) => buildNewDocument({ id, fields, source, adminId, now: deps.now() });
+export async function createNew(deps, { key, fields, source, adminId, fileRecord = false }) {
+  const build = (id) => buildNewDocument({ id, fields, source, adminId, now: deps.now(), fileRecord });
   const derivedId = vaultDocumentId(key, await idSalt(deps));
   const first = build(derivedId);
   try {

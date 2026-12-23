@@ -12,6 +12,10 @@
  * browser (DownloadButtons.jsx). Attached files, the Word and PDF files kept
  * with the document, are listed under it (AttachmentsPanel.jsx).
  *
+ * A STORED FILE (`fileRecord`) is a document that is its file: the file comes
+ * first, and the copy and download of a text it does not have are left out.
+ * Notes typed about it are shown as any document's text is.
+ *
  * History lists the newest ten versions, this one included. An earlier version
  * can be read first (View), then made the newest (Restore). Restoring never
  * deletes: the text it replaces becomes the next entry in History.
@@ -77,12 +81,48 @@ function Facts({ shown, isPreview, newest }) {
   const parts = [
     isPreview ? `Version ${shown.version} (an earlier one)` : `Version ${shown.version} (newest)`,
     shown.source === 'uploaded' ? 'from an uploaded file' : 'pasted or typed',
-    formatBytes(shown.bodyBytes),
+    newest?.fileRecord && !shown.body ? '' : formatBytes(shown.bodyBytes),
     saved ? `saved ${formatWhen(saved, { withTime: true })}` : '',
     !isPreview && newest?.createdAt ? `first added ${formatWhen(newest.createdAt)}` : '',
     shown.restoredFromVersion ? `restored from version ${shown.restoredFromVersion}` : '',
   ].filter(Boolean);
   return <p className="text-xs text-muted-foreground">{parts.join(' · ')}</p>;
+}
+
+/** The text with its two Copy buttons and its two downloads. `version` is set for an earlier one. */
+function TextOf({ shown, version }) {
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <CopyButton getText={() => shown.body} label="Copy the text" variant="default" size="lg">
+          Copy
+        </CopyButton>
+        <CopyButton
+          getText={() => markdownToPlainText(shown.body)}
+          label="Copy as plain text"
+          variant="outline"
+          size="lg"
+        >
+          Copy as plain text
+        </CopyButton>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Copy gives the text exactly as saved. Copy as plain text drops the markdown marks (headings,
+        bold, link syntax) for a form or an email.
+      </p>
+
+      <DownloadButtons title={shown.title} body={shown.body} version={version} />
+
+      <Textarea
+        readOnly
+        aria-label="Document text"
+        value={shown.body}
+        rows={textRows(shown.body)}
+        spellCheck={false}
+        className="w-full resize-y bg-muted/30 text-sm leading-relaxed"
+      />
+    </div>
+  );
 }
 
 // The version being read: its View button gets a dark edge, a grey fill and
@@ -218,6 +258,8 @@ export default function DocViewer({
   const shown = preview ?? doc;
   const isPreview = Boolean(preview);
   const working = (name) => busy === name;
+  const isFile = doc.fileRecord === true;
+  const showsText = !isFile || Boolean(shown.body);
 
   return (
     <div className="space-y-4">
@@ -286,43 +328,7 @@ export default function DocViewer({
             </div>
           )}
 
-          <div className="flex flex-wrap items-center gap-2">
-            <CopyButton
-              getText={() => shown.body}
-              label="Copy the text"
-              variant="default"
-              size="lg"
-            >
-              Copy
-            </CopyButton>
-            <CopyButton
-              getText={() => markdownToPlainText(shown.body)}
-              label="Copy as plain text"
-              variant="outline"
-              size="lg"
-            >
-              Copy as plain text
-            </CopyButton>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Copy gives the text exactly as saved. Copy as plain text drops the markdown marks
-            (headings, bold, link syntax) for a form or an email.
-          </p>
-
-          <DownloadButtons
-            title={shown.title}
-            body={shown.body}
-            version={isPreview ? preview.version : null}
-          />
-
-          <Textarea
-            readOnly
-            aria-label="Document text"
-            value={shown.body}
-            rows={textRows(shown.body)}
-            spellCheck={false}
-            className="w-full resize-y bg-muted/30 text-sm leading-relaxed"
-          />
+          {showsText && <TextOf shown={shown} version={isPreview ? preview.version : null} />}
 
           <div className="flex flex-wrap gap-2 border-t pt-3">
             {!inTrash && !isPreview && (
@@ -384,7 +390,13 @@ export default function DocViewer({
         </CardContent>
       </Card>
 
-      <AttachmentsPanel key={doc.id} documentId={doc.id} inTrash={inTrash} toast={toast} />
+      <AttachmentsPanel
+        key={doc.id}
+        documentId={doc.id}
+        inTrash={inTrash}
+        isFile={isFile}
+        toast={toast}
+      />
 
       <HistoryList
         doc={doc}

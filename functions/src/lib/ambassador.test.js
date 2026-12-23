@@ -1152,6 +1152,70 @@ describe('applications', () => {
     expect((await h.downloadFile(makeRequest({ params: { container: 'speakerevents', blobPath: 'ambassador/a/b.pdf' } }), context)).status).toBe(503);
   });
 
+  it('keeps one application per program: a second is refused and names the first', async () => {
+    const { h, store } = await seeded('publisher');
+    const create = async (body) => {
+      const res = await h.createApplication(makeRequest({ body }), context);
+      return { status: res.status, ...parse(res) };
+    };
+    const first = await create({ programId: SEED_A });
+    expect(await create({ programId: SEED_A, status: 'preparing' })).toMatchObject({
+      status: 409,
+      code: 'APPLICATION_EXISTS',
+      applicationId: first.id,
+    });
+    // Two requests at one instant: neither sees the other in the list, and the create decides.
+    store.queryDocs.mockImplementationOnce(async () => []);
+    expect(await create({ programId: SEED_A })).toMatchObject({
+      status: 409,
+      applicationId: first.id,
+    });
+    // Another program's application cannot be moved onto it; saving its own program id is fine.
+    const other = await create({ programId: SEED_B });
+    const move = (id, programId) =>
+      h.patchApplication(makeRequest({ params: { id }, body: { programId } }), context);
+    expect((await move(other.id, SEED_A)).status).toBe(409);
+    expect((await move(other.id, SEED_B)).status).toBe(200);
+    // A deleted application frees the program, and its record is not overwritten.
+    await h.deleteApplication(makeRequest({ params: { id: first.id } }), context);
+    const next = await create({ programId: SEED_A });
+    expect(next.status).toBe(200);
+    expect(next.id).not.toBe(first.id);
+    expect(store.data.get('ambassador').get(first.id).softDeletedAt).toBeTruthy();
+  });
+
+  it('keeps a reference to a Doc Vault file, with what the paper is, and drops one that is malformed', async () => {
+    const { h } = await seeded();
+    const vault = { documentId: 'doc-1', attachmentId: '0_file-1' };
+    const { item } = parse(
+      await h.createApplication(
+        makeRequest({
+          body: {
+            programId: SEED_A,
+            files: [
+              { name: 'agreement.pdf', vault: { ...vault, extra: 1 }, documentType: 'Agreement', bytes: 9 },
+              { name: 'bad', vault: { documentId: '../x', attachmentId: 'a' } },
+              { name: 'half', vault: { documentId: 'doc-1' } },
+            ],
+          },
+        }),
+        context
+      )
+    );
+    expect(item.files).toEqual([
+      {
+        name: 'agreement.pdf',
+        url: null,
+        container: null,
+        path: null,
+        bytes: 9,
+        uploadedAt: null,
+        vault,
+        documentType: 'Agreement',
+      },
+    ]);
+  });
+
   it('deletes softly and only as publisher', async () => {
     const { h, store } = await seeded();
     const id = parse(

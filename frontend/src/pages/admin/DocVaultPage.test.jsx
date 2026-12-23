@@ -249,10 +249,10 @@ describe('the page', () => {
     expect(await screen.findByText(/The vault is empty/)).toBeTruthy();
   });
 
-  it('keeps the Ambassador Evidence tab out of it, in words', async () => {
+  it('says what is kept here and what stays on the Evidence tab', async () => {
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: /How this works/ }));
-    expect(screen.getByText(/belongs on the Evidence tab of the Ambassador Page/)).toBeTruthy();
+    expect(screen.getByText(/agreements, certificates, invoices/)).toBeTruthy();
   });
 });
 
@@ -618,6 +618,42 @@ describe('upload files', () => {
     );
   });
 
+  it('stores a PDF as it is, and says when the live server cannot yet', async () => {
+    const pdf = (name) => new File(['%PDF-1.7\n%stub'], name, { type: 'application/pdf' });
+    postJSON.mockResolvedValueOnce({
+      ok: true,
+      outcome: 'created',
+      file: { id: 'a1', documentId: 'doc-9', category: 'Other' },
+      document: { id: 'doc-9', category: 'Other', version: 1 },
+    });
+    postJSON.mockRejectedValueOnce(refusal(405, undefined, 'failed'));
+    await choose([pdf('Agreement.pdf'), pdf('Receipt.pdf')]);
+    // This server counts six categories, so the newer ones are not offered.
+    const category = screen.getByLabelText('Category for files that do not name one');
+    expect(within(category).queryByRole('option', { name: 'Invoice' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Upload 2 files' }));
+    await screen.findByText('2 files: 1 added, 0 new versions, 0 already here, 1 not added.');
+    expect(postJSON.mock.calls[0]).toEqual([
+      'cms/doc-vault/files',
+      {
+        filename: 'Agreement.pdf',
+        dataBase64: btoa('%PDF-1.7\n%stub'),
+        category: 'Other',
+        tags: [],
+      },
+    ]);
+    expect(screen.getByText(/server has not been updated/)).toBeTruthy();
+  });
+
+  it('opens a stored file with the file first, and no empty text to copy', async () => {
+    vault.documents = [makeDoc({ body: '', bodyBytes: 0, fileRecord: true, title: 'Agreement' })];
+    renderPage();
+    fireEvent.click(within(await list()).getByRole('button', { name: /Agreement/ }));
+    expect(await screen.findByRole('region', { name: 'The file' })).toBeTruthy();
+    expect(screen.queryByLabelText('Document text')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Copy the text' })).toBeNull();
+  });
+
   it('reloads the list once at the end, not after every file', async () => {
     postJSON.mockResolvedValue({
       ok: true,
@@ -673,7 +709,7 @@ describe('upload files', () => {
     expect(postJSON).toHaveBeenCalledTimes(1);
   });
 
-  it('offers only text files in the picker, and can be dismissed and closed', async () => {
+  it('offers every kind the vault keeps, and can be dismissed and closed', async () => {
     postJSON.mockResolvedValue({
       ok: true,
       outcome: 'unchanged',
@@ -681,7 +717,8 @@ describe('upload files', () => {
       warnings: [],
     });
     const picker = await choose([file('a.md')]);
-    expect(picker.getAttribute('accept')).toBe('.md,.markdown,.txt,.text,text/markdown,text/plain');
+    const accept = picker.getAttribute('accept').split(',');
+    expect(accept).toEqual(expect.arrayContaining(['.pdf', '.docx', '.png', '.md', '.text']));
     expect(picker.multiple).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Upload 1 file' }));
     await screen.findByText('1 file: 0 added, 0 new versions, 1 already here, 0 not added.');

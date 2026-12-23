@@ -1,7 +1,8 @@
 /**
  * doc-vault/attachments.js — the files kept with a Doc Vault document (owner
- * decision 2026-12-05): uploaded Word (.docx) and PDF (.pdf) files, beside
- * the document's own text. handlers.js registers these four beside the
+ * decision 2026-12-05): uploaded files of the kinds in
+ * file-kinds.js, beside the document's own text. A file sent on its own, as a
+ * document of its own, is files.js. handlers.js registers these four beside the
  * vault's other routes, behind the same publisher role:
  *
  *   GET    cms/doc-vault/{id}/attachments                  the list: name, kind, size, when
@@ -24,9 +25,11 @@
  * a file does not change the document's etag: a tab with the document open
  * can still save its text.
  */
+import { createHash } from 'node:crypto';
 import { recordMutationAudit } from '../audit.js';
 import { isAlreadyExists } from '../cosmos-precondition.js';
 import { readJsonBodyWithin } from '../http/bounded-body.js';
+import { isTextKind } from './file-kinds.js';
 import {
   ATTACHMENT_CONTAINER,
   ATTACHMENT_ID_PATTERN,
@@ -37,10 +40,10 @@ import {
   attachmentDocId,
   attachmentSlot,
   buildAttachment,
+  bytesAreKind,
   contentDisposition,
   isVaultBlobPath,
   readAttachmentName,
-  sniffAttachmentKind,
   toAttachmentView,
 } from './attachment-file.js';
 import { listAttachmentItems, removeAttachment } from './attachment-store.js';
@@ -53,6 +56,7 @@ import {
   EMPTY_FILE,
   IN_TRASH,
   NOT_A_DOCUMENT_FILE,
+  NOT_PLAIN_TEXT,
   NOT_FOUND,
   TOO_MANY_ATTACHMENTS,
   json,
@@ -71,7 +75,7 @@ const readIds = (request) => {
 };
 
 /** One audit row from ids, the kind and the size: never the file's name. */
-const audit = (deps, action, { user, context, doc, item }) =>
+export const auditFile = (deps, action, { user, context, doc, item }) =>
   recordMutationAudit(deps.store, {
     action,
     actor: { oid: user.oid, sub: user.sub },
@@ -112,7 +116,8 @@ function readFileBytes(body, kind) {
   const bytes = Buffer.from(data, 'base64');
   refuseIf(bytes.length === 0 && EMPTY_FILE);
   refuseIf(bytes.length > MAX_ATTACHMENT_BYTES && ATTACHMENT_TOO_LARGE);
-  refuseIf(sniffAttachmentKind(bytes) !== kind && NOT_A_DOCUMENT_FILE);
+  const wrongKind = isTextKind(kind) ? NOT_PLAIN_TEXT : NOT_A_DOCUMENT_FILE;
+  refuseIf(!bytesAreKind(bytes, kind) && wrongKind);
   return bytes;
 }
 
@@ -180,7 +185,7 @@ async function storeAttachment(deps, { taken, build, bytes }) {
  * that went: the error goes up and the request fails as 500, and the file
  * stays, named by its item (Remove takes it out once the store answers again).
  */
-async function refuseIfDocumentWent(deps, doc, item) {
+export async function refuseIfDocumentWent(deps, doc, item) {
   const now = await readStored(deps, doc.id, DOC_TYPES.document);
   const same = now && now.createdAt === doc.createdAt;
   if (same && !now.deletedAt) return;
@@ -190,42 +195,57 @@ async function refuseIfDocumentWent(deps, doc, item) {
 }
 
 /**
- * POST cms/doc-vault/{id}/attachments — { filename, dataBase64 }. 201 with the
- * new attachment; 400 for a name or id that cannot be right; 404 no such
- * document; 409 the document is in Trash or already holds the most files;
- * 413 too large; 415 not a real .docx or .pdf.
+ * The file an upload request carries, checked: its name, its kind and its
+ * bytes, with their fingerprint; `body` is the rest of what was sent.
  */
-async function uploadAttachment(deps, { request, context, user }) {
-  const { id } = readIds(request);
+export async function readUploadedFile(request) {
   const read = await readJsonBodyWithin(request, MAX_ATTACHMENT_REQUEST_BYTES);
   refuseIf(read.tooLarge && ATTACHMENT_TOO_LARGE);
   const body = read.body && typeof read.body === 'object' ? read.body : {};
   const named = readAttachmentName(body.filename);
   refuseIf(named.error && { status: 400, code: 'BAD_FILENAME', error: named.error });
   const bytes = readFileBytes(body, named.kind);
+  return { ...named, bytes, sha256: createHash('sha256').update(bytes).digest('hex'), body };
+}
+
+/** Keep a checked file with `doc`, in the first slot not in `listed`. Answers its item. */
+export function storeFile(deps, { doc, file, listed = [], user }) {
+  const fileId = deps.uuid();
+  const now = deps.now();
+  const build = (slot) =>
+    buildAttachment({
+      documentId: doc.id,
+      slot,
+      fileId,
+      name: file.name,
+      kind: file.kind,
+      bytes: file.bytes.length,
+      sha256: file.sha256,
+      adminId: adminIdOf(user),
+      now,
+    });
+  const taken = new Set(listed.map((row) => attachmentSlot(row.attachmentId)));
+  return storeAttachment(deps, { taken, build, bytes: file.bytes });
+}
+
+/**
+ * POST cms/doc-vault/{id}/attachments — { filename, dataBase64 }. 201 with the
+ * new attachment; 400 for a name or id that cannot be right; 404 no such
+ * document; 409 the document is in Trash or already holds the most files;
+ * 413 too large; 415 the contents are not the kind the name says.
+ */
+async function uploadAttachment(deps, { request, context, user }) {
+  const { id } = readIds(request);
+  const file = await readUploadedFile(request);
   const doc = await readDocument(deps, id);
   refuseIf(doc.deletedAt && IN_TRASH);
   const listed = await listAttachmentItems(deps, id);
   // Checked before the upload, so the usual refusal stores nothing; the slot
   // write in storeAttachment is what holds the limit when uploads race.
   refuseIf(listed.length >= MAX_ATTACHMENTS && TOO_MANY_ATTACHMENTS);
-  const fileId = deps.uuid();
-  const now = deps.now();
-  const build = (slot) =>
-    buildAttachment({
-      documentId: id,
-      slot,
-      fileId,
-      name: named.name,
-      kind: named.kind,
-      bytes: bytes.length,
-      adminId: adminIdOf(user),
-      now,
-    });
-  const taken = new Set(listed.map((row) => attachmentSlot(row.attachmentId)));
-  const item = await storeAttachment(deps, { taken, build, bytes });
+  const item = await storeFile(deps, { doc, file, listed, user });
   await refuseIfDocumentWent(deps, doc, item);
-  await audit(deps, 'doc_vault_attachment_added', { user, context, doc, item });
+  await auditFile(deps, 'doc_vault_attachment_added', { user, context, doc, item });
   return json(201, { ok: true, attachment: toAttachmentView(item) });
 }
 
@@ -237,7 +257,7 @@ async function downloadAttachment(deps, { request, context, user }) {
   const blob = await deps.blobs.readBlobForDelivery(ATTACHMENT_CONTAINER, item.blobPath);
   refuseIf(!blob && ATTACHMENT_NOT_FOUND);
   // A read of a private file is recorded: who and when, never what.
-  await audit(deps, 'doc_vault_read', { user, context, doc, item });
+  await auditFile(deps, 'doc_vault_read', { user, context, doc, item });
   return {
     status: 200,
     headers: {
@@ -257,7 +277,7 @@ async function deleteAttachment(deps, { request, context, user }) {
   refuseIf(doc.deletedAt && IN_TRASH);
   const item = await readAttachment(deps, id, attachmentId);
   await removeAttachment(deps, item);
-  await audit(deps, 'doc_vault_attachment_removed', {
+  await auditFile(deps, 'doc_vault_attachment_removed', {
     user,
     context,
     doc,

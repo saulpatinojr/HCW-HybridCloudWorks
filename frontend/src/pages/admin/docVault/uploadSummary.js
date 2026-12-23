@@ -17,6 +17,10 @@ const OUTCOME_LINES = {
       `Saved as version ${doc?.version ?? 'next'} of a document already here${where}`,
   },
   unchanged: { tone: 'skip', text: () => 'Already here with exactly this text; nothing changed' },
+  already_stored: {
+    tone: 'skip',
+    text: () => 'This exact file is already in the vault; nothing changed',
+  },
   restored: { tone: 'ok', text: () => 'Brought back from Trash; the text was the same' },
 };
 
@@ -26,7 +30,7 @@ const OUTCOME_LINES = {
  *
  * @param {string} name
  * @param {{ answer?: object, error?: Error }} outcome
- * @returns {{ name: string, kind: 'created'|'versioned'|'unchanged'|'restored'|'failed',
+ * @returns {{ name: string, kind: 'created'|'versioned'|'unchanged'|'already_stored'|'restored'|'failed',
  *   tone: 'ok'|'skip'|'bad', text: string, warnings: string[] }}
  */
 export function describeUploadResult(name, { answer, error } = {}) {
@@ -68,7 +72,7 @@ export function summarizeBatch(lines, noun = 'file') {
   const count = (kind) => lines.filter((line) => line.kind === kind).length;
   const added = count('created') + count('restored');
   const versions = count('versioned');
-  const unchanged = count('unchanged');
+  const unchanged = count('unchanged') + count('already_stored');
   const failed = count('failed');
   const parts = [
     `${added} added`,

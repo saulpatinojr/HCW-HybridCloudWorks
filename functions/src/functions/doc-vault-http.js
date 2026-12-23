@@ -2,10 +2,10 @@
  * doc-vault-http.js — the Doc Vault, /admin/doc-vault (owner request
  * 2026-10-26). Registration only; semantics in lib/doc-vault/handlers.js.
  *
- * Eight templates, so eight registrations, each through httpRouteByMethod so a
+ * Nine templates, so nine registrations, each through httpRouteByMethod so a
  * later verb on any of them is a new key in `handlers`, never a second
  * function on the same template (T-510, route-inventory property 4).
- * `cms/doc-vault/upload` is a literal segment beside the `cms/doc-vault/{id}`
+ * `cms/doc-vault/upload` and `cms/doc-vault/files` are literal segments beside the `cms/doc-vault/{id}`
  * template, the arrangement `cms/drafts/from-markdown` already uses.
  *
  * Every route needs the publisher role (lib/doc-vault/model.js says why), and
@@ -24,7 +24,7 @@ import {
   upsertDoc,
 } from '../lib/cosmos-client.js';
 import { createDocVaultHandlers } from '../lib/doc-vault/handlers.js';
-import { deleteBlob, readBlobForDelivery, uploadBlob } from '../lib/blob-storage.js';
+import { deleteBlob, headBlobForDelivery, readBlobForDelivery, uploadBlob } from '../lib/blob-storage.js';
 
 const handlers = () =>
   createDocVaultHandlers({
@@ -39,7 +39,7 @@ const handlers = () =>
       deleteDoc,
       deleteDocIfMatch,
     },
-    blobs: { uploadBlob, readBlobForDelivery, deleteBlob },
+    blobs: { uploadBlob, readBlobForDelivery, headBlobForDelivery, deleteBlob },
   });
 
 httpRouteByMethod('cmsDocVault', {
@@ -56,6 +56,16 @@ httpRouteByMethod('cmsDocVaultUpload', {
   route: 'cms/doc-vault/upload',
   handlers: {
     POST: (request, context) => handlers().upload(request, context),
+  },
+});
+
+// Files kept as documents of their own, and the list other Pages pick from (lib/doc-vault/files.js).
+httpRouteByMethod('cmsDocVaultFiles', {
+  authLevel: 'anonymous',
+  route: 'cms/doc-vault/files',
+  handlers: {
+    GET: (request, context) => handlers().listFiles(request, context),
+    POST: (request, context) => handlers().createFile(request, context),
   },
 });
 
@@ -93,7 +103,7 @@ httpRouteByMethod('cmsDocVaultRestoreVersion', {
   },
 });
 
-// The .docx and .pdf files kept with a document (lib/doc-vault/attachments.js).
+// The files kept with a document (lib/doc-vault/attachments.js).
 httpRouteByMethod('cmsDocVaultAttachments', {
   authLevel: 'anonymous',
   route: 'cms/doc-vault/{id}/attachments',

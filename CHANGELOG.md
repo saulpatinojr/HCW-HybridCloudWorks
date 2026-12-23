@@ -23,6 +23,26 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Doc Vault: store any file, and choose it from an application (owner request 2026-12-23).** The Doc Vault
+  (`/admin/doc-vault`) now keeps PDF, Word, Excel, PowerPoint, picture and text files of up to 20 MB as entries of
+  their own, with a title, category and tags. It used to take text, plus Word and PDF files attached to a text
+  document. The contents are checked against the name, a file with macros is refused, and the same file twice is kept
+  once. There are five new categories (Agreement, Certificate, Invoice, Evidence, Image), and PDFs, pictures and text
+  open on the page. Two new routes, `GET` and `POST /api/cms/doc-vault/files`, list and store files, and a shared
+  picker (`frontend/src/components/admin/shared/vault-files/`) lets any admin page choose one. The site's security
+  header gains `blob:` for frames, which the PDF preview needs. Until the server is deployed, uploads on the
+  Ambassador page go where they went before, and the vault page says stored files are not available yet.
+
+- **Ambassador: one application per program, and a redesigned application window (owner request 2026-12-23).** A
+  program has one application, which carries on through renewals: the server refuses a second one, and the buttons say
+  **Open application** when there is one. A program that already has two shows a **Merge into one** notice that copies
+  everything into the one you keep before it deletes the others. The window has five sections (Evidence, Documents,
+  Responses, Dates and notes, History). Documents are grouped by what they are, chosen from the Doc Vault or uploaded
+  into it, and can be viewed there. Text that is not saved is kept when you move to another tab of the page. An
+  evidence item can hold vault files too, and editing one no longer drops the private files it holds. A save of the typed
+  fields sends only what you changed, and asks when the same field was changed elsewhere in the meantime. Until the
+  server is deployed, a document's type (Agreement, Invoice and so on) is not kept.
+
 - **Second Brain map: a new layout that is easier to read and quicker to use** ([#2292](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2292)). The map (`/admin/second-brain` → Map) is now a workbench: the drawing on the left with its filters folded into a **Links and view** panel over it, and on the right the details of the chosen item above a list of everything on the map. Notes gather into named, tinted areas by subject (worked out from the tags they share, at most six and **Other**), each dot carries a small picture of its kind, and the links of a chosen item say what they are ("links to", "part of", or the shared tag) with arrows that run for a few seconds and then rest. **Colour nodes by** gains **Subject**, now the first choice, beside Type and Recency; a saved Recency is kept, and a saved Type (the old starting value, which every save wrote) starts on Subject once. The page's **Show** filter now hides items without moving the rest, and **Expand map** keeps what is already there about where it was. Choosing a subject searches for its exact tag, written `#docker`, which works in the search box too. The map opens already settled instead of drifting into place, and it no longer redraws every item for every small movement: in a test with 100 items, opening it takes about a quarter of the browser's work it took before. While a node is dragged only the items linked to it follow, and it stays where it is dropped until **Tidy layout** is pressed, which replaces Pause layout; **Fit graph** replaces Reset map view. Fixed on the way: Ctrl (or Cmd) and scroll now zooms the map, which it never did because the map was waiting for both keys at once.
 
 - **Speaking: two entries for one event can be merged, and Status and Display change from the row.** On

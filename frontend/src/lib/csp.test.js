@@ -217,7 +217,18 @@ describe('Content-Security-Policy', () => {
       'https://challenges.cloudflare.com',
       ...LAB_SOURCES,
       ...ADDON_SOURCES,
+      // A stored PDF, drawn from bytes this page fetched with the admin's
+      // sign-in (components/admin/shared/vault-files/FilePreview.jsx). Only
+      // this site's own scripts can make a blob: address of this site.
+      'blob:',
     ]);
+    // blob: is for a frame and nothing else: never a script or a plug-in.
+    expect(
+      CSP.split(';')
+        .map((part) => part.trim().split(/\s+/))
+        .filter(([, ...sources]) => sources.includes('blob:'))
+        .map(([name]) => name)
+    ).toEqual(['frame-src']);
     // Every directive that lists any of those sources, compared token by
     // token with ===, like the Turnstile check above.
     const PANE_SOURCES = [...LAB_SOURCES, ...ADDON_SOURCES];

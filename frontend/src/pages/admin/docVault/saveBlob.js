@@ -5,6 +5,8 @@
  * The file is given an address inside this browser tab only (a blob: URL),
  * clicked, and the address let go a moment later; nothing is sent anywhere.
  */
+import { FILE_KINDS } from './attachmentsModel';
+
 const MAX_NAME_CHARS = 100;
 /** A name Windows keeps for a device (CON, NUL, COM1 and the like), before any dot: it gets a `_`. */
 const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?=\.|$)/i;
@@ -17,7 +19,7 @@ const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?=\.|$)/i;
  * `_` (`CON` becomes `CON_`), and an empty result is "document". The
  * extension is added after the cleaning, so it is always the one asked for.
  * @param {string} base the name without its extension
- * @param {'docx'|'pdf'} extension
+ * @param {string} extension the one it is saved with, without its dot
  */
 export function safeFileName(base, extension) {
   const clean = String(base ?? '')
@@ -41,12 +43,12 @@ export function safeFileName(base, extension) {
  * @param {{ name?: string, kind?: string }} attachment
  */
 export function attachmentFileName(attachment) {
-  const extension = attachment?.kind === 'pdf' ? 'pdf' : 'docx';
   const name = String(attachment?.name ?? '');
-  const base = name.toLowerCase().endsWith(`.${extension}`)
-    ? name.slice(0, -(extension.length + 1))
-    : name;
-  return safeFileName(base, extension);
+  // The spelling the file came with (.jpeg) is kept when it is one of its kind's.
+  const extensions = FILE_KINDS[attachment?.kind]?.extensions ?? ['bin'];
+  const given = extensions.find((extension) => name.toLowerCase().endsWith(`.${extension}`));
+  const base = given ? name.slice(0, -(given.length + 1)) : name;
+  return safeFileName(base, given ?? extensions[0]);
 }
 
 export function saveBlob(blob, name) {

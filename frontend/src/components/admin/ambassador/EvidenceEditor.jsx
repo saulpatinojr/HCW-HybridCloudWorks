@@ -15,6 +15,9 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Loader2 } from 'lucide-react';
+import FileShelf from './FileShelf';
+import { fileKey, withFiles } from './applicationFiles';
+import useFileShelf from './useFileShelf';
 import { EVIDENCE_SOURCES, sourceLabel } from './ambassadorModel';
 import { Field, LinkList, SelectField, TextAreaField, TextField } from './Parts';
 import RequirementField from './RequirementField';
@@ -35,6 +38,8 @@ const metricsForm = (metrics) => ({
   credits: metrics?.credits ?? '',
 });
 
+const isStored = (file) => Boolean(file.vault || file.path);
+
 export function evidenceForm(item) {
   const e = item || {};
   return {
@@ -49,7 +54,12 @@ export function evidenceForm(item) {
     requirementId: formRequirementId(e),
     verificationStatus: e.verificationStatus || 'unverified',
     metrics: metricsForm(e.metrics),
-    links: (e.files || []).map((f) => ({ label: f.name || '', url: f.url || '' })),
+    // A file kept in storage (the Doc Vault, or an older private upload) goes
+    // through a save as it is; only a plain link is a row that can be typed in.
+    files: (e.files || []).filter(isStored),
+    links: (e.files || [])
+      .filter((f) => !isStored(f))
+      .map((f) => ({ label: f.name || '', url: f.url || '' })),
     notes: e.notes || '',
   };
 }
@@ -98,14 +108,17 @@ export function evidencePayload(form) {
       views: num(form.metrics.views),
       credits: num(form.metrics.credits),
     },
-    files: form.links
-      .filter((l) => isHttpUrl(l.url))
-      .map((l) => ({
-        name: l.label.trim() || l.url.trim(),
-        url: l.url.trim(),
-        bytes: null,
-        uploadedAt: null,
-      })),
+    files: [
+      ...form.files,
+      ...form.links
+        .filter((l) => isHttpUrl(l.url))
+        .map((l) => ({
+          name: l.label.trim() || l.url.trim(),
+          url: l.url.trim(),
+          bytes: null,
+          uploadedAt: null,
+        })),
+    ],
     notes: form.notes.trim(),
   };
 }
@@ -127,6 +140,17 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
   const imported = Boolean(item?.sourceId);
   // Whether a requirement must be picked, may be, or is not asked for, as the form stands now.
   const requirement = requirementState(form, programs, imported);
+
+  const counted = programs.filter((p) => form.programIds.includes(p.id));
+  const shelf = useFileShelf({
+    files: form.files,
+    tags: counted.slice(0, 5).map((p) => p.name),
+    onAdd: (entries) => {
+      setForm((f) => ({ ...f, files: withFiles(f.files, entries) }));
+      return true;
+    },
+  });
+  const changeFiles = (change) => setForm((f) => ({ ...f, files: change(f.files) }));
 
   const submit = async (event) => {
     event.preventDefault();
@@ -298,11 +322,28 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
               error={errors.requirementId}
               onChange={set('requirementId')}
             />
+            <section aria-labelledby="evidence-files" className="space-y-2 md:col-span-2">
+              <h3 id="evidence-files" className="text-sm font-medium">
+                Files
+              </h3>
+              <FileShelf
+                files={form.files}
+                shelf={shelf}
+                busy={saving}
+                onType={(key, documentType) =>
+                  changeFiles((files) =>
+                    files.map((f) => (fileKey(f) === key ? { ...f, documentType } : f))
+                  )
+                }
+                onRemove={(key) => changeFiles((files) => files.filter((f) => fileKey(f) !== key))}
+                empty="Certificates, photos, slides: choose one from the vault, or upload it here."
+              />
+            </section>
             <div className="md:col-span-2">
               <LinkList
                 idPrefix="evidence-link"
-                title="Files"
-                hint="Links to recordings, photos, decks."
+                title="Links"
+                hint="Recordings, photos or decks that live on the web."
                 rows={form.links}
                 onChange={set('links')}
                 errors={errors}
@@ -320,7 +361,7 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
             <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
               Cancel
             </Button>
-            <Button type="submit" disabled={saving}>
+            <Button type="submit" disabled={saving || shelf.uploading}>
               {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {isNew ? 'Add' : 'Save'}
             </Button>

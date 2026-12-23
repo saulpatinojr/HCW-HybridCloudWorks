@@ -1,26 +1,22 @@
 /**
- * "Upload files": choose one or more text or markdown files (all of a vault
- * folder at once is fine). They are sent one at a time, each answer appears in
- * the list as it arrives, and a file that fails does not stop the rest. A file
- * may open with a front-matter block (title, category, tags, link), as an
+ * "Upload files": choose one or more files of any kind the vault keeps. A PDF,
+ * a picture or an Office file is stored exactly as it is; a text or markdown
+ * file becomes a document whose text can be read and copied. They are sent one
+ * at a time, each answer appears in the list as it arrives, and a file that
+ * fails does not stop the rest. A text file may open with a front-matter block (title, category, tags, link), as an
  * Obsidian note does; without one the title is its first heading or its file
  * name, and the category is the one chosen here.
  *
- * Not the Ambassador hub's Evidence upload: that attaches proof of a
- * contribution to a programme. This puts your own writing in the vault.
+ * A file stored here can be picked from an Ambassador application or an
+ * evidence item (shared/vault-files/VaultFilePicker.jsx).
  */
 import React, { useId, useState } from 'react';
 import { FileUp, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import {
-  CATEGORIES,
-  DEFAULT_CATEGORY,
-  MAX_BODY_BYTES,
-  MAX_FILE_BYTES,
-  UPLOAD_ACCEPT,
-} from './docVaultModel';
+import { DEFAULT_CATEGORY, MAX_BODY_BYTES, MAX_FILE_BYTES, categoriesOf } from './docVaultModel';
+import { ATTACHMENT_ACCEPT, MAX_ATTACHMENT_BYTES, formatFileSize } from './attachmentsModel';
 
 const SELECT_CLASS =
   'h-10 w-full rounded-md border border-input bg-background px-3 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
@@ -63,10 +59,11 @@ function ResultList({ lines, summary, onDismiss }) {
 /**
  * @param {{
  *   uploads: ReturnType<typeof import('./useDocUploads').useDocUploads>,
+ *   counts?: Record<string, number>,
  *   onClose: () => void,
  * }} props
  */
-export default function UploadPanel({ uploads, onClose }) {
+export default function UploadPanel({ uploads, counts, onClose }) {
   const ids = useId();
   const fileId = `${ids}-files`;
   const categoryId = `${ids}-category`;
@@ -90,10 +87,15 @@ export default function UploadPanel({ uploads, onClose }) {
           <FileUp className="h-4 w-4" aria-hidden="true" /> Upload files
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          Text and markdown files only (.md, .markdown, .txt). A file may open with a block between
-          two <code>---</code> lines giving a title, category, tags and link; the other lines in it
-          are not kept, and the result below says which. A document with the same title and category
-          as one already here becomes its newest version.
+          PDF, Word, Excel, PowerPoint, pictures and CSV files are stored exactly as they are. The
+          same file twice is kept once.
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Text and markdown files (.md, .markdown, .txt) become documents you can read, search and
+          copy from. One may open with a block between two <code>---</code> lines giving a title,
+          category, tags and link; the other lines in it are not kept, and the result below says
+          which. One with the same title and category as a document already here becomes its newest
+          version.
         </p>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -103,14 +105,15 @@ export default function UploadPanel({ uploads, onClose }) {
             key={pickerKey}
             id={fileId}
             type="file"
-            accept={UPLOAD_ACCEPT}
+            accept={`${ATTACHMENT_ACCEPT},.text`}
             multiple
             disabled={running}
             onChange={(event) => setFiles(Array.from(event.target.files || []))}
             className="block w-full text-sm file:mr-3 file:rounded-md file:border file:bg-background file:px-3 file:py-1.5 file:text-sm"
           />
           <p className="text-xs text-muted-foreground">
-            Files go in one at a time, each at most {MAX_FILE_BYTES / 1024} KB (the text can be{' '}
+            Files go in one at a time, each at most {formatFileSize(MAX_ATTACHMENT_BYTES)}; a text
+            or markdown file at most {MAX_FILE_BYTES / 1024} KB (its text can be{' '}
             {MAX_BODY_BYTES / 1024} KB). A file with a problem does not stop the others.
           </p>
         </div>
@@ -123,7 +126,7 @@ export default function UploadPanel({ uploads, onClose }) {
             disabled={running}
             onChange={(event) => setCategory(event.target.value)}
           >
-            {CATEGORIES.map((name) => (
+            {categoriesOf(counts).map((name) => (
               <option key={name} value={name}>
                 {name}
               </option>

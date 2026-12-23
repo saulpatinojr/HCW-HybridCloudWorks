@@ -67,10 +67,11 @@ export function normalizeText(text) {
  * request's own object (and any `__proto__` key in it) is never copied.
  *
  * @param {unknown} input
+ * @param {{ allowEmptyBody?: boolean }} [options] a file record (files.js) may have no text
  * @returns {{ title: string, category: string, tags: string[], body: string, relatedLink: string|null }}
  * @throws {DocVaultInputError}
  */
-export function validateFields(input) {
+export function validateFields(input, { allowEmptyBody = false } = {}) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     fail('fields is required: the title, category, tags, body and link of the document.');
   }
@@ -94,7 +95,7 @@ export function validateFields(input) {
 
   if (typeof input.body !== 'string') fail('body is required: the text of the document.');
   const body = normalizeText(input.body);
-  if (!body.trim()) fail('body is required: the text of the document.');
+  if (!body.trim() && !allowEmptyBody) fail('body is required: the text of the document.');
   if (hasControlCharacter(body, { allowLayout: true })) {
     fail('The text holds control characters, so it is not plain text or markdown.');
   }

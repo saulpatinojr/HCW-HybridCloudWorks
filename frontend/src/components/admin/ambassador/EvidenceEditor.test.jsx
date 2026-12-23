@@ -6,6 +6,14 @@
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+
+// The vault's list is another test's subject; here it does not answer.
+vi.mock('@/lib/api', () => ({
+  getJSON: () => new Promise(() => {}),
+  postJSON: vi.fn(),
+  authedFetch: vi.fn(),
+}));
+
 import EvidenceEditor, { evidenceForm, validateEvidenceForm } from './EvidenceEditor';
 import { REQUIREMENT_REQUIRED, guidePrefill } from './evidenceRequirement';
 
@@ -298,5 +306,40 @@ describe('an imported row', () => {
 describe('validateEvidenceForm', () => {
   it('checks as before when it is given nothing about requirements', () => {
     expect(validateEvidenceForm(evidenceForm({ title: 'T', date: '2026-01-01' }))).toEqual({});
+  });
+});
+
+describe('the files of an evidence item', () => {
+  const VAULT = {
+    name: 'Example certificate.pdf',
+    vault: { documentId: 'doc-1', attachmentId: '0_att-1' },
+    documentType: 'certificate',
+  };
+  const PRIVATE = {
+    name: 'photo.png',
+    url: null,
+    container: 'speakerevents',
+    path: 'ambassador/a/photo.png',
+  };
+  const LINK = { name: 'Slides', url: 'https://example.com/slides' };
+
+  it('keeps every stored file through a save, beside the links', async () => {
+    const { onSave } = draw({ item: { ...IMPORTED, files: [LINK, VAULT, PRIVATE] } });
+    fill('Title *', 'Example Talk, again');
+    press('Save');
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(onSave.mock.calls[0][0].files).toEqual([
+      VAULT,
+      PRIVATE,
+      { ...LINK, bytes: null, uploadedAt: null },
+    ]);
+  });
+
+  it('takes one off when asked', async () => {
+    const { onSave } = draw({ item: { ...IMPORTED, files: [VAULT, PRIVATE] } });
+    press('Remove file photo.png');
+    press('Save');
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(onSave.mock.calls[0][0].files).toEqual([VAULT]);
   });
 });

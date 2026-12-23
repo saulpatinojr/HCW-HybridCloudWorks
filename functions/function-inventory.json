@@ -122,6 +122,7 @@
     "cmsDocVault",
     "cmsDocVaultAttachment",
     "cmsDocVaultAttachments",
+    "cmsDocVaultFiles",
     "cmsDocVaultItem",
     "cmsDocVaultRestoreVersion",
     "cmsDocVaultUntrash",

@@ -249,7 +249,7 @@ describe('Dashboard', () => {
 });
 
 describe('Programs', () => {
-  it('lists the catalogue with disabled programs marked, and starts an application', async () => {
+  it('lists the catalogue with disabled programs marked, and opens the application a program has', async () => {
     searchParams = 'tab=programs';
     render(<AmbassadorPage />);
     const cards = await panel().findAllByTestId('program-card');
@@ -261,6 +261,22 @@ describe('Programs', () => {
       'Additional requirements — Leadership Role — open when this membership is Active.'
     );
     expect(panel().getByText('Disabled')).toBeInTheDocument();
+    const first = within(cards.find((c) => c.textContent.includes('First Program')));
+    expect(first.getByText(/application preparing/)).toBeInTheDocument();
+    // It has its one application, so the card opens that and starts none.
+    fireEvent.click(first.getByRole('button', { name: /Open application/ }));
+    expect(setSearchParams).toHaveBeenCalledWith({
+      tab: 'applications',
+      application: 'application-1',
+    });
+    expect(postJSON).not.toHaveBeenCalled();
+  });
+
+  it('starts an application for a program that has none', async () => {
+    searchParams = 'tab=programs';
+    getJSON.mockImplementation(routes({ 'cms/ambassador/applications': { items: [] } }));
+    render(<AmbassadorPage />);
+    const cards = await panel().findAllByTestId('program-card');
     const first = within(cards.find((c) => c.textContent.includes('First Program')));
     await act(async () => {
       fireEvent.click(first.getByRole('button', { name: /Start application/ }));
@@ -274,6 +290,28 @@ describe('Programs', () => {
         application: 'application-new',
       })
     );
+  });
+
+  it('opens the one application when another tab started it first', async () => {
+    searchParams = 'tab=programs';
+    getJSON.mockImplementation(routes({ 'cms/ambassador/applications': { items: [] } }));
+    postJSON.mockRejectedValue(
+      Object.assign(new Error('First Program already has an application.'), {
+        status: 409,
+        code: 'APPLICATION_EXISTS',
+        applicationId: 'application-1',
+      })
+    );
+    render(<AmbassadorPage />);
+    const cards = await panel().findAllByTestId('program-card');
+    fireEvent.click(within(cards[0]).getByRole('button', { name: /Start application/ }));
+    await waitFor(() =>
+      expect(setSearchParams).toHaveBeenCalledWith({
+        tab: 'applications',
+        application: 'application-1',
+      })
+    );
+    expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive' }));
   });
 
   it('shows the program additional to the first program as its own card once its membership is Active', async () => {
@@ -688,6 +726,113 @@ describe('Applications', () => {
       statusNote: 'Two talks in',
     });
     expect(workspace.getByText(/— Created/)).toBeInTheDocument(); // the history row
+  });
+});
+
+describe('One application per program', () => {
+  const SECOND = {
+    ...APPLICATIONS[0],
+    id: 'application-2',
+    title: 'Second try',
+    status: 'interested',
+    evidenceIds: ['evidence-1'],
+    links: [{ label: 'Form', url: 'https://example.com/form' }],
+    updatedAt: '2026-10-01T10:00:00.000Z',
+  };
+
+  it('offers only the programs that have none', async () => {
+    searchParams = 'tab=applications';
+    render(<AmbassadorPage />);
+    const select = await panel().findByLabelText('Program', {
+      selector: '#start-application-program',
+    });
+    expect(
+      within(select)
+        .getAllByRole('option')
+        .map((o) => o.textContent)
+    ).toEqual(['Choose a program…', 'Leadership Role']);
+  });
+
+  it('merges two into the one kept, saving before it deletes', async () => {
+    searchParams = 'tab=applications';
+    getJSON.mockImplementation(
+      routes({ 'cms/ambassador/applications': { items: [SECOND, APPLICATIONS[0]] } })
+    );
+    render(<AmbassadorPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Merge into one' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.getByLabelText(/First Program 2026/).checked).toBe(true);
+    await act(async () => {
+      fireEvent.click(dialog.getByRole('button', { name: 'Merge and delete the others' }));
+    });
+    expect(sendJSON.mock.calls.map(([route, method]) => `${method} ${route}`)).toEqual([
+      'PATCH cms/ambassador/applications/application-1',
+      'DELETE cms/ambassador/applications/application-2',
+    ]);
+    expect(sendJSON.mock.calls[0][2]).toMatchObject({
+      evidenceIds: ['evidence-1'],
+      links: SECOND.links,
+    });
+  });
+
+  it('deletes nothing when the merged application could not be saved', async () => {
+    searchParams = 'tab=applications';
+    getJSON.mockImplementation(
+      routes({ 'cms/ambassador/applications': { items: [SECOND, APPLICATIONS[0]] } })
+    );
+    sendJSON.mockRejectedValue(new Error('refused'));
+    render(<AmbassadorPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Merge into one' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Merge and delete the others' }));
+    });
+    expect(sendJSON).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not merge while one of them has text that is not saved', async () => {
+    searchParams = 'tab=applications&application=application-2';
+    getJSON.mockImplementation(
+      routes({ 'cms/ambassador/applications': { items: [SECOND, APPLICATIONS[0]] } })
+    );
+    render(<AmbassadorPage />);
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Notes', hidden: true }), {
+      target: { value: 'Not saved yet' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'All applications' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Merge into one' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.getByRole('alert')).toHaveTextContent(/"Second try" and save or discard/);
+    expect(dialog.getByRole('button', { name: 'Merge and delete the others' })).toBeDisabled();
+  });
+
+  it('merges nothing when one was changed elsewhere since the page read it', async () => {
+    searchParams = 'tab=applications';
+    let items = [SECOND, APPLICATIONS[0]];
+    getJSON.mockImplementation((route) =>
+      routes({ 'cms/ambassador/applications': { items } })(route)
+    );
+    render(<AmbassadorPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Merge into one' }));
+    items = [{ ...SECOND, notes: 'Added on the phone' }, APPLICATIONS[0]];
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Merge and delete the others' }));
+    });
+    expect(sendJSON).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Nothing was merged' }));
+  });
+
+  it('keeps what is typed when the window is left for the list and opened again', async () => {
+    searchParams = 'tab=applications&application=application-1';
+    render(<AmbassadorPage />);
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Notes', hidden: true }), {
+      target: { value: 'Half a thought' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'All applications' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Open' }));
+    expect((await screen.findByRole('textbox', { name: 'Notes', hidden: true })).value).toBe(
+      'Half a thought'
+    );
+    expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
   });
 });
 

@@ -67,7 +67,7 @@ function sameTabLink(event) {
 }
 
 /** Does following this link leave the page for another route of this app? */
-function leavesThisPage(anchor) {
+function leavesThisPage(anchor, { keptOnPath }) {
   const here = window.location;
   let url;
   try {
@@ -75,16 +75,17 @@ function leavesThisPage(anchor) {
   } catch {
     return false;
   }
+  if (keptOnPath && url.pathname === here.pathname) return false;
   return (
     url.origin === here.origin && (url.pathname !== here.pathname || url.search !== here.search)
   );
 }
 
 /** The link a click would follow to another route of this app, or null. */
-export function inAppNavigationTarget(event) {
+export function inAppNavigationTarget(event, { keptOnPath = false } = {}) {
   if (!isPlainLeftClick(event)) return null;
   const anchor = sameTabLink(event);
-  return anchor && leavesThisPage(anchor) ? anchor : null;
+  return anchor && leavesThisPage(anchor, { keptOnPath }) ? anchor : null;
 }
 
 /** Whether a click would leave for another route of this app: the yes-or-no form of the above. */
@@ -123,7 +124,7 @@ function routeOf(anchor) {
  * The two listeners a dirty draft needs, added now; returns their removal.
  * `answeredUnloadUntilRef` and `standDownRef` are the hook's refs below.
  */
-function listenWhileDirty({ answeredUnloadUntilRef, standDownRef, setPending }) {
+function listenWhileDirty({ answeredUnloadUntilRef, standDownRef, setPending, keptOnPath }) {
   /** Ask before a reload, a tab close or a typed address drops the edits — once per answer. */
   const onBeforeUnload = (event) => {
     if (Date.now() <= answeredUnloadUntilRef.current) {
@@ -140,7 +141,7 @@ function listenWhileDirty({ answeredUnloadUntilRef, standDownRef, setPending }) 
   /** Hold an in-app link click before the router sees it, so the owner can be asked first. */
   const onClick = (event) => {
     if (standDownRef.current) return;
-    const anchor = inAppNavigationTarget(event);
+    const anchor = inAppNavigationTarget(event, { keptOnPath });
     if (!anchor) return;
     event.preventDefault();
     event.stopPropagation();
@@ -183,10 +184,12 @@ function replayHeldClick(anchor, { answeredUnloadUntilRef, standDownRef }) {
  * browser ask on reload or tab close, so no exit drops unsaved edits unasked.
  *
  * @param {boolean} dirty
+ * @param {{ keptOnPath?: boolean }} [options] `keptOnPath` when the page keeps the edits
+ *   while its own address stays the same, so a link to another of its tabs is not asked about
  * @returns {{ leaving: boolean, confirmLeave: () => void, cancelLeave: () => void }}
  *   `leaving` while a cancelled click waits on the owner's answer.
  */
-export function useUnsavedGuard(dirty) {
+export function useUnsavedGuard(dirty, { keptOnPath = false } = {}) {
   const navigate = useNavigate();
   // The cancelled click, while the owner is asked: the route it was going to
   // and its link, so the click can be replayed on confirm.
@@ -212,8 +215,8 @@ export function useUnsavedGuard(dirty) {
 
   useEffect(() => {
     if (!dirty) return undefined;
-    return listenWhileDirty({ answeredUnloadUntilRef, standDownRef, setPending });
-  }, [dirty]);
+    return listenWhileDirty({ answeredUnloadUntilRef, standDownRef, setPending, keptOnPath });
+  }, [dirty, keptOnPath]);
 
   /** Keep the page and its edits: the held click is dropped, not replayed. */
   const cancelLeave = useCallback(() => setPending(null), []);

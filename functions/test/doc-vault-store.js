@@ -16,11 +16,12 @@ import {
   EXPIRED_TRASH_QUERY,
   FIND_BY_KEY_QUERY,
   LIST_ACTIVE_QUERY,
+  LIBRARY_DOCUMENTS_QUERY,
   LIST_TRASH_QUERY,
   VERSIONS_QUERY,
   VERSION_IDS_QUERY,
 } from '../src/lib/doc-vault/handlers.js';
-import { ATTACHMENTS_QUERY } from '../src/lib/doc-vault/attachment-store.js';
+import { ALL_ATTACHMENTS_QUERY, ATTACHMENTS_QUERY } from '../src/lib/doc-vault/attachment-store.js';
 
 const AUDIT = 'admin_audit_logs';
 const VAULT = 'doc_vault';
@@ -81,6 +82,10 @@ export function vaultStore(seed = []) {
     if (sql === ATTACHMENTS_QUERY) {
       return ofType.filter((doc) => doc.documentId === param(parameters, '@id'));
     }
+    if (sql === ALL_ATTACHMENTS_QUERY) {
+      return ofType.sort((a, b) => String(b.addedAt).localeCompare(String(a.addedAt)));
+    }
+    if (sql === LIBRARY_DOCUMENTS_QUERY) return ofType.filter((doc) => !isTrashed(doc));
     if (sql === EXPIRED_TRASH_QUERY) {
       return ofType
         .filter((doc) => isTrashed(doc) && doc.deletedAt < param(parameters, '@cutoff'))
@@ -183,6 +188,11 @@ export function vaultBlobs() {
       check(container, path);
       const blob = blobs.get(path);
       return blob ? { body: blob.body, contentType: blob.contentType, etag: '"b1"', contentLength: blob.body.length } : null;
+    }),
+    headBlobForDelivery: vi.fn(async (container, path) => {
+      check(container, path);
+      const blob = blobs.get(path);
+      return blob ? { contentType: blob.contentType, etag: '"b1"', contentLength: blob.body.length } : null;
     }),
     deleteBlob: vi.fn(async (container, path) => {
       check(container, path);

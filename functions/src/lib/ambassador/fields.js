@@ -51,17 +51,34 @@ export function cleanLinks(value) {
     .slice(0, 50);
 }
 
+/** The two ids that name a file in the Doc Vault, in the shapes its own routes accept. */
+const VAULT_ID = /^[A-Za-z0-9_-]{1,128}$/;
+
 /**
- * A stored file is either a URL (a public container's delivery URL, or a
- * link) or a PRIVATE reference `{ container, path }` that only the
+ * A reference to a file kept in the Doc Vault, `{ documentId, attachmentId }`,
+ * or null. Only the shape is checked: the vault's own routes decide who may
+ * read the file, and answer 404 for one that is gone.
+ */
+function cleanVaultRef(value) {
+  if (!isRecord(value)) return null;
+  const documentId = str(value.documentId, 200);
+  const attachmentId = str(value.attachmentId, 200);
+  if (!VAULT_ID.test(documentId) || !VAULT_ID.test(attachmentId)) return null;
+  return { documentId, attachmentId };
+}
+
+/**
+ * A stored file is one of three things: a reference to a file in the Doc
+ * Vault (`vault`, since 2026-12-23), a URL (a public container's delivery URL,
+ * or a link), or a PRIVATE reference `{ container, path }` that only the
  * editor-guarded download route serves (ambassador/files.js). An entry with
- * neither is nothing to keep. Until 2026-10-05 only the URL form existed,
+ * none of them is nothing to keep. Until 2026-10-05 only the URL form existed,
  * and a private upload — which answers no URL — was dropped here.
  *
  * The URL is held to isLinkOrSitePath, as a badge's is (#2061). One that
  * fails is left out, not refused: the page saves the whole list with every
  * upload, so a refusal would block each new upload behind an old entry. An
- * entry left with neither a URL nor a path is left out with it.
+ * entry left with none of the three is left out with it.
  */
 export function cleanFiles(value) {
   if (!Array.isArray(value)) return [];
@@ -72,14 +89,19 @@ export function cleanFiles(value) {
       const url = isLinkOrSitePath(rawUrl) ? rawUrl : '';
       const rawPath = str(item.path, 300);
       const path = rawPath && isValidBlobPath(rawPath) ? rawPath : '';
-      if (!url && !path) return null;
+      const vault = cleanVaultRef(item.vault);
+      if (!url && !path && !vault) return null;
+      const documentType = str(item.documentType, 40);
       return {
-        name: str(item.name, 300) || (path || url).split('/').pop(),
+        name: str(item.name, 300) || (path || url).split('/').pop() || 'File',
         url: url || null,
         container: path ? str(item.container, 80) || 'speakerevents' : null,
         path: path || null,
         bytes: Number.isFinite(Number(item.bytes)) ? Number(item.bytes) : null,
         uploadedAt: item.uploadedAt ? String(item.uploadedAt) : null,
+        ...(vault ? { vault } : {}),
+        // What the paper is (agreement, certificate ...): the page groups by it.
+        ...(documentType ? { documentType } : {}),
       };
     })
     .filter(Boolean)
