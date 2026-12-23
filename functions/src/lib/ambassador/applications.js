@@ -131,6 +131,8 @@ const DECISION_DATES = ['decisionDate', 'startDate', 'expirationDate', 'renewalD
 
 /** What a finished cycle keeps when a new application starts in the same record. */
 const CYCLE_FIELDS = [
+  'customValues',
+  'badgeImageUrl',
   'submittedAt',
   'applicationDate',
   'submissionDeadline',
@@ -192,12 +194,17 @@ function newCycleUpdates(existing, state, program, stamp) {
   const past = Array.isArray(existing.pastCycles) ? existing.pastCycles : [];
   return {
     pastCycles: [...past, cycle].slice(-PAST_CYCLES_MAX),
-    standing: {
-      state,
-      startDate: existing.startDate || null,
-      expirationDate: existing.expirationDate || null,
-      renewalDate: existing.renewalDate || null,
-    },
+    // The membership's dates. A refused renewal does not replace an accepted
+    // cycle's dates: that membership runs to its own end (lifecycle.js).
+    standing:
+      state === 'denied' && existing.standing?.state === 'accepted'
+        ? existing.standing
+        : {
+            state,
+            startDate: existing.startDate || null,
+            expirationDate: existing.expirationDate || null,
+            renewalDate: existing.renewalDate || null,
+          },
     status: 'interested',
     submittedAt: null,
     applicationDate: null,
@@ -214,6 +221,7 @@ function newCycleUpdates(existing, state, program, stamp) {
     links: [],
     notes: '',
     reviewerFeedback: '',
+    customValues: {},
   };
 }
 
@@ -229,6 +237,23 @@ function moveUpdates(move, existing, updates, { stamp, today }) {
     };
   }
   return { status: move, ...(unset('decisionDate') ? { decisionDate: today } : {}) };
+}
+
+/**
+ * History held to HISTORY_MAX rows. The oldest "saved into the repository"
+ * events go first, so a move (Submitted, Accepted) is never pushed out by them.
+ */
+function trimmedHistory(rows) {
+  let extra = rows.length - HISTORY_MAX;
+  if (extra <= 0) return rows;
+  const kept = rows.filter((row) => {
+    if (extra > 0 && row.event === 'saved') {
+      extra -= 1;
+      return false;
+    }
+    return true;
+  });
+  return kept.slice(-HISTORY_MAX);
 }
 
 /**
@@ -252,7 +277,13 @@ export function planSave({ existing, program, shown, sent, override, stamp, toda
     rows.push({ at: stamp, by: actor, from: shown, to, note, ...extra });
 
   if (newCycle) {
-    if (move) return refusal(400, 'ONE_CHANGE', 'Start a new application, or change the state: not both in one save');
+    if (move || Object.keys(updates).length > 0) {
+      return refusal(
+        400,
+        'ONE_CHANGE',
+        'Starting a new application is a save of its own: send it with no other change'
+      );
+    }
     const gate = newCycleGate(existing, state, today);
     if (!DECIDED_STATES.includes(state)) {
       return refusal(400, 'NOT_DECIDED', 'A new application starts only after this one is Accepted or Denied');
@@ -291,13 +322,15 @@ export function planSave({ existing, program, shown, sent, override, stamp, toda
   if (existing.stateModel !== STATE_MODEL) {
     updates.stateModel = STATE_MODEL;
     if (!('status' in updates)) updates.status = state === 'open' ? 'interested' : state;
+    // What the record said before, kept so the carry-over can be checked or undone by hand.
+    if (existing.status) updates.statusBefore = existing.status;
     if (existing.status !== updates.status && rows.length === 0) {
       row(shown, 'Carried over to the current states', { event: 'converted' });
     }
   }
   if (rows.length) {
     const history = Array.isArray(existing.history) ? existing.history : [];
-    updates.history = [...history, ...rows].slice(-HISTORY_MAX);
+    updates.history = trimmedHistory([...history, ...rows]);
   }
   return { updates, moved: move || (newCycle ? 'new-cycle' : null) };
 }

@@ -554,35 +554,44 @@ export default function ApplicationWorkspace({ application, program, evidence, h
           )}
 
           <form onSubmit={save} aria-label={profile ? 'Profile details' : 'Application details'}>
-            <fieldset disabled={frozen} className="m-0 min-w-0 border-0 p-0">
+            {/* Frozen: the boxes are switched off section by section, so a
+                stored document can still be viewed and downloaded, and a
+                kept draft can still be discarded. */}
+            <>
               <Section id="documents">
                 <FilesSection
                   application={application}
                   files={files}
                   form={form}
                   set={set}
-                  busy={busy}
+                  busy={busy || frozen}
                   technology={attach.technology}
                 />
               </Section>
               {!profile && (
                 <Section id="responses">
-                  <ResponsesSection
-                    responses={form.responses}
-                    onChange={set('responses')}
-                    program={program}
-                    evidence={attached}
-                    title={
-                      program ? `${program.name} — ${form.title || application.title}` : form.title
-                    }
-                  />
+                  <fieldset disabled={frozen} className="m-0 min-w-0 border-0 p-0">
+                    <ResponsesSection
+                      responses={form.responses}
+                      onChange={set('responses')}
+                      program={program}
+                      evidence={attached}
+                      title={
+                        program
+                          ? `${program.name} — ${form.title || application.title}`
+                          : form.title
+                      }
+                    />
+                  </fieldset>
                 </Section>
               )}
               <Section id="dates">
-                <div className="space-y-6">
-                  <DatesSection form={form} set={set} setForm={setForm} />
-                  <NotesSection form={form} set={set} />
-                </div>
+                <fieldset disabled={frozen} className="m-0 min-w-0 border-0 p-0">
+                  <div className="space-y-6">
+                    <DatesSection form={form} set={set} setForm={setForm} />
+                    <NotesSection form={form} set={set} />
+                  </div>
+                </fieldset>
               </Section>
               <Section id="history">
                 <HistorySection history={application.history} />
@@ -599,7 +608,7 @@ export default function ApplicationWorkspace({ application, program, evidence, h
                 }
                 onDiscard={() => setDraft(freshDraft(application))}
               />
-            </fieldset>
+            </>
           </form>
         </Tabs>
       </CardContent>

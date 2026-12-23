@@ -139,6 +139,15 @@ describe('the program state', () => {
     expect(stateOf(open({ status: 'accepted' }))).toMatchObject({ state: 'active', needsDates: true });
   });
 
+  it('keeps a running membership when its renewal is refused, until its own date has passed', () => {
+    const standing = { state: 'accepted', startDate: '2026-01-01', expirationDate: '2027-06-01' };
+    const refused = open({ status: 'denied', expirationDate: '2027-03-01', standing });
+    expect(stateOf(refused)).toMatchObject({ state: 'active', endDate: '2027-06-01' });
+    // Once the accepted cycle has ended, the refusal is what stands.
+    expect(stateOf(refused, '2027-06-02')).toMatchObject({ state: 'none' });
+    expect(stateOf({ ...refused, expirationDate: '2027-09-01' }, '2027-06-02').state).toBe('denied');
+  });
+
   it('is Denied until the end date, when the window opens again', () => {
     const denied = (end) => open({ status: 'denied', expirationDate: end });
     expect(stateOf(denied('2027-03-01'))).toMatchObject({ state: 'denied', opens: '2027-03-01' });
@@ -155,7 +164,11 @@ describe('records from before these states', () => {
     const held = { ...PROGRAM, membershipStatus: 'active' };
     expect(storedState({ status: 'active' }, held)).toBe('accepted');
     expect(storedState({ status: 'preparing' }, held)).toBe('accepted');
-    expect(storedState({ status: 'active' }, { ...PROGRAM, membershipStatus: 'none' })).toBe('open');
+    // The application's own earlier status counts too: nothing that was held reads as open.
+    for (const status of ['accepted', 'active', 'renewal_due', 'renewed']) {
+      expect(storedState({ status }, { ...PROGRAM, membershipStatus: 'none' })).toBe('accepted');
+    }
+    expect(storedState({ status: 'expired' }, PROGRAM)).toBe('open');
     expect(storedState({ status: 'under_review' }, PROGRAM)).toBe('submitted');
     expect(storedState({ status: 'withdrawn' }, PROGRAM)).toBe('open');
     expect(storedState({ status: 'denied' }, PROGRAM)).toBe('denied');
@@ -169,6 +182,10 @@ describe('records from before these states', () => {
     const [answered] = programsWithState([held], [old], TODAY);
     expect(answered).toMatchObject({ membershipStatus: 'expired', legacyMembership: 'active' });
     expect(storedState(old, answered)).toBe('accepted');
+    // Answered a second time, the worked-out state is never read back as the old word.
+    const [bare] = programsWithState([PROGRAM], [], TODAY);
+    const [again] = programsWithState([{ ...bare, membershipStatus: 'active' }], [], TODAY);
+    expect(again.membershipStatus).toBe('none');
     // With no application at all, the membership set by hand still reads as held.
     expect(programsWithState([held], [], TODAY)[0].membershipStatus).toBe('active');
   });

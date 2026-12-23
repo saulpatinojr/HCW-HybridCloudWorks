@@ -19,6 +19,14 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Ambassador: the platform works out the states, and the Programs tab sorts and filters (owner request 2026-12-23).** Three things change together.
+  - **Programs tab.** A bar above the cards searches by name, filters by program state, application state and provider, and sorts by catalogue order, name, program state, application progress or next date. A disabled program is no longer listed there; it stays on the Settings tab, where it can be re-enabled.
+  - **Application state.** There are six: Interested, Preparing and Ready are set by the platform from a completion percentage (the evidence on file and the answers written; Preparing from 25%, Ready from 90%). Submitted, Accepted and Denied are confirmed by the owner. Confirming Submitted freezes the application with the time of the confirmation: after that only its state can change, back to Preparing or on to Accepted or Denied. Accepted and Denied turn the record into the program's **profile repository**, a place for its dates and documents that keeps the time of each save and is not something to submit. **Start a new application** files the finished one inside the same record and reopens it; after Denied that waits for the end date.
+  - **Program state.** It is no longer set by hand. It becomes Active when the application is Accepted, Renewal due within 60 days of the end date (or the renewal date, when there is one), Expired the day after that date if no new application was submitted, and Denied until the end date of a refusal. The Membership pull-down on Settings is now a read-only state.
+  - **What happens to existing records.** A program whose membership was set to Active by hand, or whose application said Accepted, Active, Renewed or Renewal due, reads as Accepted: a profile repository, with its start and end dates to fill in where they are missing. "Under review" reads as Submitted; "Withdrawn" and "Expired" read as an open application. Nothing is rewritten until a record is next saved, and that save keeps the earlier state beside the new one.
+  - **The Calendar, the Dashboard's waiting list and the Telegram reminders follow the same rules.** A submission deadline is listed while the application is open; a renewal or end date is listed for a held membership, and stays listed while a new application is prepared.
+  - **Until the server deploy that carries this**, the Programs tab's sort, filter and hiding work at once; states are shown, and the page says a state can be changed once the deploy is done.
+
 - **Landing Zone Builder: the hub network module moves from 0.18.4 to 0.18.6 (#2301).** The new release no longer uses
   the `modtm` and `random` providers (the plug-ins Terraform uses to talk to a service), so the generated code stops
   passing them; with them, `terraform validate` failed. The generated README gains an upgrade note for anyone who

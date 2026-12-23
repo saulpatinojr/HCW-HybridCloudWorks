@@ -266,7 +266,7 @@ describe("deadlines on applications", () => {
     });
   });
 
-  it("stops asking about a membership's dates once it has expired or was refused", () => {
+  it("keeps an expired membership listed as overdue, and asks nothing about a refusal's dates", () => {
     const application = (extra) => ({
       id: "app-1",
       programId: "program-second",
@@ -281,7 +281,9 @@ describe("deadlines on applications", () => {
       });
     expect(
       itemsFor({ status: "accepted", expirationDate: "2026-11-01" }),
-    ).toEqual([]);
+    ).toMatchObject([
+      { key: "app-1:expirationDate", due: "2026-11-01", daysLeft: -24 },
+    ]);
     expect(
       itemsFor({ status: "denied", expirationDate: "2027-03-01" }),
     ).toEqual([]);

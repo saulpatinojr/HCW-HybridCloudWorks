@@ -452,7 +452,8 @@ function programStateNote(membership) {
   if (!membership) return '';
   if (membership.needsDates) return 'dates missing';
   if (membership.state === 'denied') return `opens ${membership.opens}`;
-  return membership.due ? `until ${membership.due}` : '';
+  if (!membership.due) return '';
+  return membership.state === 'expired' ? `ended ${membership.due}` : `until ${membership.due}`;
 }
 
 /**
@@ -489,7 +490,7 @@ function ApplicationStateSelect({ program, application, busy, onChange }) {
       title={
         hasLifecycle(application)
           ? undefined
-          : 'The state can be changed here once the server update that works states out is deployed'
+          : 'The state can be changed here once the server is updated'
       }
       value={value}
       disabled={busy || allowed.size === 0}
@@ -638,6 +639,7 @@ export default function SettingsTab({ hub }) {
   const byId = programById(programs.data);
 
   const [decision, setDecision] = useState(null); // { program, application, status, extra }
+  const [asking, setAsking] = useState(null); // the same, for a move that carries no dates
 
   // The Application state select: one of the moves the API lists for the
   // application. A move that corrects a decision is sent as an override,
@@ -651,11 +653,15 @@ export default function SettingsTab({ hub }) {
       setDecision({ program, application, status, extra });
       return;
     }
-    await hub.writes.patchApplication(application.id, {
-      status,
-      statusNote: 'Set from Settings',
-      ...extra,
-    });
+    // Asked first, as the application's own page asks: Submitted freezes it.
+    setAsking({ program, application, status, extra });
+  };
+
+  const MOVE_WORDS = {
+    submitted:
+      'The application is frozen as it stands, with the time of this confirmation. After that only its state can change: back to Preparing, or on to Accepted or Denied. Anything typed in the application and not saved yet is not part of it.',
+    preparing:
+      'The application is unfrozen and can be changed again. Its state then follows the completion percentage.',
   };
 
   const save = async (payload) => {
@@ -710,7 +716,10 @@ export default function SettingsTab({ hub }) {
                 program={program}
                 index={index}
                 count={ordered.length}
-                busy={hub.busyIds.has(program.id)}
+                busy={
+                  hub.busyIds.has(program.id) ||
+                  hub.busyIds.has(latestApplicationFor(applications?.data, program.id)?.id)
+                }
                 gate={programGate(program, byId)}
                 application={latestApplicationFor(applications?.data, program.id)}
                 onMove={move}
@@ -746,6 +755,27 @@ export default function SettingsTab({ hub }) {
           }}
         />
       )}
+      <ConfirmModal
+        open={Boolean(asking)}
+        title={
+          asking?.status === 'submitted'
+            ? `Confirm ${asking.program.name} was submitted?`
+            : `Set ${asking?.program.name || 'it'} back to Preparing?`
+        }
+        description={MOVE_WORDS[asking?.status] || ''}
+        confirmLabel={asking?.status === 'submitted' ? 'Confirm submitted' : 'Back to Preparing'}
+        destructive={false}
+        onCancel={() => setAsking(null)}
+        onConfirm={async () => {
+          const asked = asking;
+          setAsking(null);
+          await hub.writes.patchApplication(asked.application.id, {
+            status: asked.status,
+            statusNote: 'Set from Settings',
+            ...asked.extra,
+          });
+        }}
+      />
       <ConfirmModal
         open={Boolean(confirmDelete)}
         title="Delete this program?"

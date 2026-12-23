@@ -887,7 +887,7 @@ describe('Applications', () => {
     render(<AmbassadorPage />);
     const workspace = within(await screen.findByTestId('application-workspace'));
     expect(workspace.getByTestId('state-waiting')).toHaveTextContent(
-      'once the server update that works states out is deployed'
+      'The state can be changed here once the server is updated.'
     );
     // The earlier state is shown as the nearest current one.
     expect(workspace.getByText('Submitted')).toBeInTheDocument();
@@ -1093,8 +1093,13 @@ describe('Settings', () => {
         .filter((option) => !option.disabled)
         .map((option) => option.textContent)
     ).toEqual(['Preparing', 'Submitted']);
+    // Submitted freezes the application, so it is asked first, as on the application's own page.
+    fireEvent.change(state, { target: { value: 'submitted' } });
+    expect(sendJSON).not.toHaveBeenCalled();
+    const asked = within(await screen.findByRole('dialog'));
+    expect(asked.getByText(/frozen as it stands/)).toBeInTheDocument();
     await act(async () => {
-      fireEvent.change(state, { target: { value: 'submitted' } });
+      fireEvent.click(asked.getByRole('button', { name: 'Confirm submitted' }));
     });
     expect(sendJSON).toHaveBeenCalledWith('cms/ambassador/applications/application-1', 'PATCH', {
       status: 'submitted',
@@ -1122,9 +1127,13 @@ describe('Settings', () => {
       target: { value: 'accepted' },
     });
     const dialog = within(await screen.findByRole('dialog'));
-    fireEvent.change(dialog.getByLabelText('Start date'), { target: { value: '2027-01-01' } });
     // The end date already recorded is offered, and can be changed.
     expect(dialog.getByLabelText('End date')).toHaveValue('2027-03-01');
+    // An end date before the start date is refused, in words.
+    fireEvent.change(dialog.getByLabelText('Start date'), { target: { value: '2027-06-01' } });
+    expect(dialog.getByRole('alert')).toHaveTextContent('The end date is before the start date.');
+    expect(dialog.getByRole('button', { name: 'Record Accepted' })).toBeDisabled();
+    fireEvent.change(dialog.getByLabelText('Start date'), { target: { value: '2027-01-01' } });
     await act(async () => {
       fireEvent.click(dialog.getByRole('button', { name: 'Record Accepted' }));
     });

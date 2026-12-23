@@ -74,11 +74,18 @@ export function DecisionDialog({
   extra = {},
 }) {
   const fields = DECISION_FIELDS[decision] || [];
+  // The dates already on the record are offered, unless they meant something
+  // else: an accepted membership's end date is not the day a refusal's window
+  // opens, so a correction to Denied starts with the box empty.
+  const carries = decision !== 'denied' || application?.status === 'denied';
+  const stored = (key) => (carries && application?.[key]) || '';
   const [dates, setDates] = useState(() =>
-    Object.fromEntries(fields.map(({ key }) => [key, application?.[key] || '']))
+    Object.fromEntries(fields.map(({ key }) => [key, stored(key)]))
   );
   const [note, setNote] = useState('');
   const missing = fields.filter(({ key, required }) => required && !dates[key]);
+  const backwards =
+    Boolean(dates.startDate && dates.expirationDate) && dates.expirationDate < dates.startDate;
   const { label } = ambassadorStatusInfo(decision);
   return (
     <Dialog
@@ -99,8 +106,13 @@ export function DecisionDialog({
           aria-label={`Record ${label}`}
           onSubmit={(event) => {
             event.preventDefault();
-            if (missing.length > 0) return;
-            const sent = Object.fromEntries(Object.entries(dates).filter(([, value]) => value));
+            if (missing.length > 0 || backwards) return;
+            // An emptied box clears a date the record held; one that was never set is not sent.
+            const sent = Object.fromEntries(
+              Object.entries(dates)
+                .filter(([key, value]) => value || application?.[key])
+                .map(([key, value]) => [key, value || null])
+            );
             onConfirm({ status: decision, ...sent, statusNote: note.trim(), ...extra });
           }}
         >
@@ -115,6 +127,11 @@ export function DecisionDialog({
               onChange={(value) => setDates((d) => ({ ...d, [key]: value }))}
             />
           ))}
+          {backwards && (
+            <p className="mb-0 text-xs text-destructive" role="alert">
+              The end date is before the start date.
+            </p>
+          )}
           <TextField
             id="decision-note"
             label="Note for the history"
@@ -126,7 +143,7 @@ export function DecisionDialog({
             <Button type="button" variant="outline" onClick={onCancel}>
               Cancel
             </Button>
-            <Button type="submit" disabled={busy || missing.length > 0}>
+            <Button type="submit" disabled={busy || missing.length > 0 || backwards}>
               {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Record {label}
             </Button>
@@ -186,7 +203,7 @@ function startNewWords({ canStartNew, startNewOpens }) {
 }
 
 /** A profile repository's strip: what the record is now, and Start a new application. */
-function ProfileStrip({ lifecycle, busy, onStartNew }) {
+function ProfileStrip({ lifecycle, busy, dirty, onStartNew }) {
   return (
     <div className={STRIP}>
       <Archive className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -195,9 +212,12 @@ function ProfileStrip({ lifecycle, busy, onStartNew }) {
         to submit: it keeps the program&apos;s dates and documents, and the time of each save.
         {startNewWords(lifecycle)}
       </p>
-      <Button size="sm" disabled={busy || !lifecycle.canStartNew} onClick={onStartNew}>
-        Start a new application
-      </Button>
+      <div className="space-y-1 text-right">
+        <Button size="sm" disabled={busy || dirty || !lifecycle.canStartNew} onClick={onStartNew}>
+          Start a new application
+        </Button>
+        {dirty && <p className="mb-0 text-xs text-muted-foreground">Save your changes first.</p>}
+      </div>
     </div>
   );
 }
@@ -275,7 +295,7 @@ export default function StateControls({ application, program, busy, dirty, onSav
   if (!hasLifecycle(application)) {
     return (
       <p className="mb-0 text-xs text-muted-foreground" role="status" data-testid="state-waiting">
-        The state can be changed here once the server update that works states out is deployed.
+        The state can be changed here once the server is updated.
       </p>
     );
   }
@@ -294,7 +314,12 @@ export default function StateControls({ application, program, busy, dirty, onSav
   return (
     <div className="space-y-2" data-testid="state-controls">
       {isProfile(application) && (
-        <ProfileStrip lifecycle={lifecycle} busy={busy} onStartNew={() => setConfirm('new')} />
+        <ProfileStrip
+          lifecycle={lifecycle}
+          busy={busy}
+          dirty={dirty}
+          onStartNew={() => setConfirm('new')}
+        />
       )}
       {isFrozen(application) && (
         <FrozenStrip

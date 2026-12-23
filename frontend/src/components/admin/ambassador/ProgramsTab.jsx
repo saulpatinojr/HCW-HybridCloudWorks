@@ -207,6 +207,7 @@ function FilterSelect({ id, label, value, onChange, children }) {
     <Field id={id} label={label} className="min-w-40">
       <select
         id={id}
+        aria-label={label}
         className={FILTER_SELECT}
         value={value}
         onChange={(e) => onChange(e.target.value)}

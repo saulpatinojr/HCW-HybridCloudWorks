@@ -32,8 +32,10 @@
  * `standing`, and reopens the same record as an application again.
  *
  * RECORDS FROM BEFORE THIS MODEL carry no `stateModel`. They are read by
- * the membership the owner had set on the program (Active reads as Accepted,
- * Denied as Denied), and written in the current shape on their next save.
+ * the membership the owner had set on the program and by their own earlier
+ * status (Active on either reads as Accepted, Denied as Denied), and written
+ * in the current shape on their next save, which keeps the earlier status
+ * as `statusBefore`.
  */
 import { toCalendarDate } from './model.js';
 import { computeReadiness } from './readiness.js';
@@ -60,6 +62,8 @@ export const HISTORY_MAX = 500;
 
 const DAY_MS = 86_400_000;
 const LEGACY_SUBMITTED = ['submitted', 'under_review'];
+/** The earlier statuses that meant the membership was won. */
+const LEGACY_HELD = ['accepted', 'active', 'renewal_due', 'renewed'];
 
 const listOf = (value) => (Array.isArray(value) ? value : []);
 
@@ -77,7 +81,13 @@ function daysBetween(today, day) {
  * `membershipStatus` with the state worked out, so both a stored program
  * and an answered one read the same here.
  */
-const legacyMembership = (program) => program?.legacyMembership ?? program?.membershipStatus ?? null;
+const legacyMembership = (program) => {
+  if (!program) return null;
+  // Once a program has been answered with its state worked out, `membershipStatus` is that state: never read it as the old word.
+  return Object.hasOwn(program, 'legacyMembership')
+    ? program.legacyMembership
+    : (program.membershipStatus ?? null);
+};
 
 /**
  * What is stored about an application's state: `submitted`, `accepted`,
@@ -90,7 +100,7 @@ export function storedState(application, program = null) {
     return status === 'submitted' || DECIDED_STATES.includes(status) ? status : 'open';
   }
   const legacy = legacyMembership(program);
-  if (legacy === 'active') return 'accepted';
+  if (legacy === 'active' || LEGACY_HELD.includes(status)) return 'accepted';
   if (legacy === 'denied' || status === 'denied') return 'denied';
   return LEGACY_SUBMITTED.includes(status) ? 'submitted' : 'open';
 }
@@ -148,18 +158,31 @@ const cycleDates = (source) => ({
  * (`standing`); for a program with no application, the membership stored
  * before this model, with no dates. Null when there is none.
  */
-function standingCycle(program, application, state) {
+function standingCycle(program, application, state, today) {
   if (application) {
-    if (DECIDED_STATES.includes(state)) return { state, ...cycleDates(application) };
-    const standing = application.standing;
-    return DECIDED_STATES.includes(standing?.state)
-      ? { state: standing.state, ...cycleDates(standing) }
+    const kept = DECIDED_STATES.includes(application.standing?.state)
+      ? { state: application.standing.state, ...cycleDates(application.standing) }
       : null;
+    if (state === 'accepted') return { state, ...cycleDates(application) };
+    // A refused renewal does not end a membership that is still running: the
+    // accepted cycle stays the standing one until its own date has passed.
+    if (state === 'denied') {
+      return kept?.state === 'accepted' && stillRunning(kept, today)
+        ? kept
+        : { state, ...cycleDates(application) };
+    }
+    return kept;
   }
   const legacy = legacyMembership(program);
   if (legacy === 'active') return { state: 'accepted', ...cycleDates(null) };
   if (legacy === 'denied') return { state: 'denied', ...cycleDates(null) };
   return null;
+}
+
+/** Whether an accepted cycle's renewal or end date is today or later (or it has none). */
+function stillRunning(cycle, today) {
+  const left = daysBetween(today, cycle.renewalDate || cycle.expirationDate);
+  return left === null || left >= 0;
 }
 
 /** The program state an Accepted cycle means on `today`. */
@@ -183,7 +206,7 @@ function heldState(due, today, submitted) {
  */
 export function programState({ program = null, application = null, today }) {
   const state = application ? storedState(application, program) : null;
-  const cycle = standingCycle(program, application, state);
+  const cycle = standingCycle(program, application, state, today);
   const none = {
     state: 'none',
     startDate: null,
@@ -266,7 +289,9 @@ export function applicationView(application, { program = null, evidence = null, 
       model: STATE_MODEL,
       mode: DECIDED_STATES.includes(state) ? 'profile' : 'application',
       frozen: state === 'submitted',
-      submittedAt: state === 'submitted' ? application.submittedAt || null : null,
+      // A record submitted before the time was kept has only its application date.
+      submittedAt:
+        state === 'submitted' ? application.submittedAt || application.applicationDate || null : null,
       completion: progress,
       moves: movesFrom(state),
       corrections: correctionsFrom(state),

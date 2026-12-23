@@ -43,7 +43,7 @@ export const DEFAULT_LEAD_DAYS = Object.freeze({ deadline: 14, renewal: 30 });
  * time it uses, and when it still matters. A submission deadline matters
  * while the application is open (Interested, Preparing or Ready). A renewal
  * or expiry date matters while the membership is held (Active or Renewal
- * due), and is read from the cycle that was Accepted, which stays the
+ * due) and after it has expired, and is read from the cycle that was Accepted, which stays the
  * membership's dates while a new application is being prepared.
  */
 export const APPLICATION_DATES = Object.freeze([
@@ -57,7 +57,8 @@ function dueDate(date, application, state, membership) {
   if (date.when === "open") {
     return state === "open" ? application[date.field] : null;
   }
-  if (!HELD_PROGRAM_STATES.includes(membership.state)) return null;
+  // Expired stays listed, overdue, until a new application is accepted.
+  if (![...HELD_PROGRAM_STATES, "expired"].includes(membership.state)) return null;
   return date.field === "renewalDate" ? membership.renewalDate : membership.endDate;
 }
 

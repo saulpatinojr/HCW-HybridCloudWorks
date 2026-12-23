@@ -36,7 +36,7 @@ const EARLIER_STATES = Object.freeze({
   active: 'accepted',
   renewal_due: 'accepted',
   renewed: 'accepted',
-  expired: 'accepted',
+  expired: 'interested',
   withdrawn: 'interested',
 });
 
@@ -135,8 +135,6 @@ export function allowedCorrections(application) {
 
 /** States that mean an application is being worked on or is waiting for an answer. */
 export const PURSUING_STATUSES = Object.freeze([...OPEN_STATES, 'submitted']);
-/** The state that means the membership was won. */
-export const HOLDING_STATUSES = Object.freeze(['accepted']);
 
 export const EVIDENCE_SOURCES = Object.freeze([
   'speaking',

@@ -1072,6 +1072,8 @@ describe('applications', () => {
     await save({ status: 'accepted', startDate: '2026-10-01', expirationDate: '2026-11-15' });
 
     expect(await save({ newCycle: true, status: 'submitted' })).toMatchObject({ status: 400 });
+    // It is a save of its own: a field sent with it would be cleared, so it is refused.
+    expect(await save({ newCycle: true, notes: 'x' })).toMatchObject({ status: 400, code: 'ONE_CHANGE' });
     const renewed = (await save({ newCycle: true })).item;
     expect(renewed).toMatchObject({
       id,
@@ -1187,7 +1189,12 @@ describe('applications', () => {
         context
       )
     ).item;
-    expect(saved).toMatchObject({ status: 'accepted', stateModel: 2, startDate: '2025-07-01' });
+    expect(saved).toMatchObject({
+      status: 'accepted',
+      stateModel: 2,
+      startDate: '2025-07-01',
+      statusBefore: 'active',
+    });
     expect(table.get('application-old')).toMatchObject({ status: 'accepted', stateModel: 2 });
   });
 

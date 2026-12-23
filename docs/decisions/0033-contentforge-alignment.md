@@ -178,7 +178,8 @@ existing documents plus new `admin_config` documents (constant partition).
   Evidence items link by `{sourceModule, sourceId}` and keep a `snapshot`.
   Amended 2026-10-05: a program may be additional to another
   (`parentProgramId`, one level); its card, questions and application open
-  only while the parent's membership is Active, and the parent's evidence
+  only while the parent's membership is held (Active, or Renewal due since
+  2026-12-23), and the parent's evidence
   counts for it. The first such pair seeded is a leadership role open
   only to members of its parent program.
 - **Labs** catalogue rows gain `providers[]`, `objectives[]`,

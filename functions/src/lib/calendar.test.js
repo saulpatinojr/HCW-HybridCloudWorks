@@ -331,6 +331,49 @@ describe('collectors', () => {
     ]);
   });
 
+  it("ambassador: shows a deadline only while the application is open, and a membership's dates from the cycle that was accepted", async () => {
+    const row = (id, extra) => ({
+      id,
+      title: "Example Program",
+      stateModel: 2,
+      ...extra,
+    });
+    const items = await collectAmbassadorDeadlines({
+      store: storeOf({
+        ambassador: [
+          // Submitted: the deadline no longer matters.
+          row("sent", { status: "submitted", submissionDeadline: "2026-10-20" }),
+          // Accepted: its own end date is the membership's.
+          row("held", { status: "accepted", expirationDate: "2026-10-21" }),
+          // A new application in the same record: the accepted cycle's dates are kept as `standing`.
+          row("renewing", {
+            status: "interested",
+            submissionDeadline: "2026-10-22",
+            expirationDate: null,
+            standing: {
+              state: "accepted",
+              expirationDate: "2026-10-23",
+              renewalDate: null,
+            },
+          }),
+          // Denied: the end date is the day the window reopens, not an expiry.
+          row("refused", { status: "denied", expirationDate: "2026-10-24" }),
+        ],
+      }),
+      from: FROM,
+      to: TO,
+    });
+    expect(
+      items
+        .map((i) => `${i.sourceId} ${i.meta.deadline} ${i.start.slice(0, 10)}`)
+        .sort(),
+    ).toEqual([
+      "held expirationDate 2026-10-21",
+      "renewing expirationDate 2026-10-23",
+      "renewing submissionDeadline 2026-10-22",
+    ]);
+  });
+
   it('audio: episodes by approvedAt', async () => {
     const store = storeOf({
       listen_and_learn_episodes: [
