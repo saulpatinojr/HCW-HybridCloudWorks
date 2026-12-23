@@ -19,7 +19,8 @@ const HEADER = [
   '# of the HCP Terraform workspace. The aliases below point each module at the',
   '# subscription it deploys into, which is how a landing zone keeps management,',
   '# connectivity, identity and every application apart. random, modtm and time have',
-  '# no subscription; the modules that require them are given these defaults.',
+  '# no subscription, so they keep these defaults. modtm is here only so Terraform can',
+  '# drop the telemetry records an earlier build may have left in the state.',
 ];
 
 /** Providers with no subscription: one default block each, so the module maps have a target. */

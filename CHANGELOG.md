@@ -19,6 +19,11 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Landing Zone Builder: the hub network module moves from 0.18.4 to 0.18.6 (#2301).** The new release no longer uses
+  the `modtm` and `random` providers (the plug-ins Terraform uses to talk to a service), so the generated code stops
+  passing them; with them, `terraform validate` failed. The generated README gains an upgrade note for anyone who
+  deployed an earlier build, because the firewall, public IP addresses, DDoS plan and DNS resolver change provider.
+
 - **Speaking → Future Events: sort by when the call for speakers closes (owner request 2026-12-23).** A **Sort by** pull-down beside **Show** puts the call that closes soonest on top, then events with no closing date, then calls that have closed. The choice is remembered like the view, and is also **Default order** on the Settings tab. Event date stays the starting order.
 
 - **Speaking → Future Events: the view you pick is remembered, and events off the list have their own place (owner request 2026-12-23).** The choice under **Show** is now saved on the server, so the tab opens on it after signing out and on another device. "Hide Declined and Not going" is called **Current**. "Taken off after 30 days" left the pull-down: those events are listed under **Off your list** on the Settings tab, each with **Put back** and a trash button that deletes it for good after asking. A new **Future Events** card on Settings holds the default view, how many days a declined event is kept (or always), how early a closing call is highlighted, and how alike two names must be before the page asks about a duplicate (or never). Until the server deploy that carries this, a choice is kept in the browser, the page says so, and it is saved by itself after the deploy. Steps: [the runbook](docs/runbooks/community-days-events.md).

@@ -22,7 +22,7 @@
  * that module requires, because once a block carries a `providers` argument
  * Terraform stops inheriting defaults for the providers it leaves out.
  */
-export const AVM_VERIFIED_ON = '2026-12-08';
+export const AVM_VERIFIED_ON = '2026-12-23';
 
 const registryUrl = (name) => `https://registry.terraform.io/modules/Azure/${name}/azurerm`;
 const repositoryUrl = (name) => `https://github.com/Azure/terraform-azurerm-${name}`;
@@ -44,8 +44,8 @@ export const AVM_MODULES = Object.freeze({
   'avm-ptn-alz-management': avm('avm-ptn-alz-management', '0.10.0', ['azapi', 'azurerm']),
   'avm-ptn-alz-connectivity-hub-and-spoke-vnet': avm(
     'avm-ptn-alz-connectivity-hub-and-spoke-vnet',
-    '0.18.4',
-    ['azapi', 'azurerm', 'modtm', 'random']
+    '0.18.6',
+    ['azapi', 'azurerm']
   ),
   'avm-res-network-virtualnetwork': avm('avm-res-network-virtualnetwork', '0.23.0', ['azapi']),
 });
@@ -71,15 +71,15 @@ export function isAvmSource(source) {
  * PROVIDER_PINS below and the shared Terraform rule in terraformVersion.js
  * must both satisfy. The Terraform rule lives there, not here, because the
  * AWS and Google Cloud packs write the same line (#1860).
- * Each module's own `terraform.tf` at its pinned tag, read on 2026-12-01
+ * Each module's own `terraform.tf` at its pinned tag, read on 2026-12-23
  * (https://raw.githubusercontent.com/Azure/terraform-azurerm-<module>/v<version>/terraform.tf):
  *
- *   avm-ptn-alz 0.23.0        terraform >= 1.12, < 2.0; alz ~> 0.21,
+ *   avm-ptn-alz 0.24.0        terraform >= 1.12, < 2.0; alz ~> 0.21,
  *                             azapi ~> 2.12, time ~> 0.9
  *   management 0.10.0         terraform >= 1.9, < 2.0; azapi ~> 2.12,
  *                             azurerm ~> 4.35
- *   connectivity 0.18.4       terraform ~> 1.12; azapi ~> 2.12,
- *                             azurerm ~> 4.0, modtm ~> 0.3, random ~> 3.5
+ *   connectivity 0.18.6       terraform ~> 1.12; azapi ~> 2.12,
+ *                             azurerm ~> 4.0
  *   virtual network 0.23.0    terraform >= 1.9, < 2.0; azapi ~> 2.12
  *
  * avm-ptn-alz 0.23.0 dropped modtm and random from its own file (0.22.0
@@ -87,25 +87,31 @@ export function isAvmSource(source) {
  * Terraform refuses a map entry for a provider the module does not declare
  * ("Reference to undefined provider"), and `terraform init` of the build
  * failed on `modtm = modtm` until the row above was corrected (#2005).
+ * connectivity 0.18.6 dropped the same two, and `terraform validate` failed
+ * with "Provider type mismatch" until its row was corrected (#2301). No
+ * module above declares them now. The root still does: these modules carry
+ * `removed` blocks for the `modtm` record an older build put in the state.
  *
  * So the floor of 1.12 comes from avm-ptn-alz and connectivity, and each
  * line of PROVIDER_PINS below is the tightest lower bound across the four
- * files above, with one exception: random. The modules these four call in
+ * files above, with two exceptions: modtm, kept for those `removed`
+ * blocks alone, and random. The modules these four call in
  * turn (the children the lab image vendors, AVM_CHILD_MODULES in
  * lab-image/versions.env) take their providers from the root by
  * inheritance and declare bounds of their own, read from the same tags on
- * 2026-12-01:
+ * 2026-12-23:
  *
  *   random ~> 3.6         avm-utl-interfaces, which avm-ptn-alz and the
  *                         virtual network module both call. This is why
- *                         random stays pinned at `~> 3.6` although no file
- *                         above asks for more than `~> 3.5`, and why the
- *                         root still needs random at all for avm-ptn-alz.
+ *                         random stays pinned at `~> 3.6`, and why the root
+ *                         still needs random although no file above asks
+ *                         for it.
  *   time ~> 0.13          avm-res-network-privatednszone 0.6.0, new in the
- *                         connectivity tree at 0.18.4. The root's
+ *                         connectivity tree at 0.18.4, and two more in
+ *                         its tree at 0.18.6. The root's
  *                         `~> 0.9` admits it.
  *   azurerm >= 4.62.0     connectivity's own virtual-network-gateway
- *                         submodule at 0.18.4 (it was `~> 4.0` at 0.18.1).
+ *                         submodule since 0.18.4 (it was `~> 4.0` at 0.18.1).
  *                         The root's `~> 4.35` admits it.
  *
  * Terraform takes the newest release every constraint in the tree accepts,
@@ -146,6 +152,23 @@ export const AVM_UPGRADE_NOTES = Object.freeze([
       'interrupts connectivity. Read the plan before applying either way: a known AzAPI issue can ' +
       'still plan a replacement. A new deployment is not affected.',
     url: 'https://github.com/Azure/terraform-azurerm-avm-ptn-alz-connectivity-hub-and-spoke-vnet/releases/tag/v0.18.1',
+  }),
+  // Read from the READMEs of the child modules 0.18.6 calls: azurefirewall
+  // 0.5.0, firewallpolicy 0.4.0, publicipaddress 0.3.0, ddosprotectionplan
+  // 0.4.0 and dnsresolver 0.9.0.
+  Object.freeze({
+    module: 'avm-ptn-alz-connectivity-hub-and-spoke-vnet',
+    since: '0.18.6',
+    note:
+      'Azure Firewall, its policy, public IP addresses, the DDoS plan and the private DNS resolver ' +
+      'move from the azurerm provider to azapi. Terraform moves their state records itself, so a ' +
+      'plan over a landing zone deployed with a version below 0.18.6 should show in-place updates and ' +
+      'a few added helper records, with none of these resources replaced or destroyed; stop if any ' +
+      'is. The private IP address of the firewall can show as known after apply; it stays the same. ' +
+      'Before applying, remove any ReadOnly lock on them, on their resource group or on the ' +
+      'subscription (it blocks the updates), or change it to CanNotDelete, and do not plan with ' +
+      '-refresh=false. A new deployment is not affected.',
+    url: 'https://github.com/Azure/terraform-azurerm-avm-ptn-alz-connectivity-hub-and-spoke-vnet/releases/tag/v0.18.6',
   }),
 ]);
 
