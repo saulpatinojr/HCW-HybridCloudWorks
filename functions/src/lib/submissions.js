@@ -22,6 +22,10 @@ import { isLostWriteRace, isPreconditionFailed } from './cosmos-precondition.js'
 
 /** Mirrors MAX_CONTENT_LENGTH in the submission pages. */
 export const MAX_CONTENT_LENGTH = 50000;
+/** Longest overview taken in, markup included; more is refused before it is cleaned. */
+export const MAX_RAW_OVERVIEW_LENGTH = 4 * MAX_CONTENT_LENGTH;
+/** Largest request read. The cleaning below is slow on megabytes, and anyone may send one. */
+export const MAX_SUBMISSION_BYTES = 1024 * 1024;
 export const MAX_TITLE_LENGTH = 200;
 export const MAX_SUMMARY_LENGTH = 2000;
 export const MAX_URL_LENGTH = 2048;
@@ -172,7 +176,11 @@ export function validateSubmission(body) {
   // The length check below therefore measures the SANITIZED value: the cap
   // exists to bound what is stored, and measuring the input would let a
   // payload of stripped markup pass a check the stored string never met.
-  const overviewHtml = sanitizeSubmittedHtml(str(body.overviewHtml));
+  // The far looser check before it keeps that from being a way to make the
+  // server clean megabytes: the hourly quota is only counted after this.
+  const rawOverview = str(body.overviewHtml);
+  if (rawOverview.length > MAX_RAW_OVERVIEW_LENGTH) return { error: 'Overview is too long' };
+  const overviewHtml = sanitizeSubmittedHtml(rawOverview);
 
   // Checked in this order, and the first broken rule is the answer.
   const error =

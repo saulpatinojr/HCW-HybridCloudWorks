@@ -13,7 +13,7 @@
  *   - a new content document carries `id` (Cosmos has no auto-id) — the
  *     caller supplies the uuid, the same way content-create.js does.
  */
-import { load as loadHtml } from 'cheerio';
+import { loadHtml } from '../html.js';
 
 /** One entry per provider key the public news pages know (NewsPage.jsx). */
 export const PROVIDER_FEEDS = Object.freeze({

@@ -66,6 +66,17 @@ describe('sanitizeSubmittedHtml', () => {
     expect(sanitizeSubmittedHtml('<custom-el><p>inner</p></custom-el>')).toBe('<p>inner</p>');
   });
 
+  it('cleans what is inside an unknown tag, however deep', () => {
+    const wrap = (html) => `<x-a><x-b>${html}</x-b></x-a>`;
+    expect(sanitizeSubmittedHtml(wrap('<script>x()</script>t'))).toBe('t');
+    expect(sanitizeSubmittedHtml(wrap('<p onclick="x()">t</p>'))).toBe('<p>t</p>');
+    expect(sanitizeSubmittedHtml(wrap('<a href="javascript:x()">t</a>'))).toBe('<a>t</a>');
+    expect(sanitizeSubmittedHtml(wrap('<img src="/a.png" onerror="x()">'))).toBe(
+      '<img src="/a.png">'
+    );
+    expect(sanitizeSubmittedHtml(`a${wrap('b<i>c</i>')}d`)).toBe('ab<i>c</i>d');
+  });
+
   it('survives nested and malformed markup', () => {
     const out = sanitizeSubmittedHtml('<div><p>a<script>alert(1)</script></div><p>b');
     expect(out).not.toContain('alert');
