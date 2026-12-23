@@ -204,7 +204,7 @@ describe('sanitizeSpeakerEvent', () => {
   });
 
   describe('the talk’s own slides link, when a session is withheld', () => {
-    it.each(['idea', 'proposed', 'declined'])(
+    it.each(['idea', 'proposed', 'declined', 'not_going'])(
       'is left out when one session is withheld (%s) and another is published',
       (status) => {
         const out = sanitizeSpeakerEvent(
@@ -252,7 +252,7 @@ describe('sanitizeSpeakerEvent', () => {
     const marked = (status, over = {}) =>
       full({ status, sessions: [{ title: 'Hidden session', abstract: 'Hidden session abstract' }], ...over });
 
-    it.each(['idea', 'proposed', 'declined'])(
+    it.each(['idea', 'proposed', 'declined', 'not_going'])(
       'publishes only the hide marker for a %s talk that has a schedule-feed id',
       (status) => {
         const out = sanitizeSpeakerEvent(marked(status));
@@ -263,7 +263,7 @@ describe('sanitizeSpeakerEvent', () => {
       }
     );
 
-    it.each(['idea', 'proposed', 'declined'])(
+    it.each(['idea', 'proposed', 'declined', 'not_going'])(
       'publishes nothing at all for a %s talk that has no schedule-feed id',
       (status) => {
         const out = sanitizeSpeakerEvent(marked(status, { sessionizeId: undefined }));

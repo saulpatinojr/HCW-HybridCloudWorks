@@ -1,7 +1,7 @@
 # Future Events: manual entries alongside the Community Days feed
 
 Date: 2026-11-25
-Status: Implemented 2026-11-26 (#1898)
+Status: Implemented 2026-11-26 (#1898); which entries are listed, and how they are edited, changed 2026-12-23 (see [the last section](#changed-2026-12-23-every-status-is-listed))
 
 ## Context
 
@@ -135,3 +135,31 @@ Code, in `frontend/src/components/admin/speaking-events/`:
 the "the owner's own ideas" block of `ApplyTab.test.jsx`, which also holds
 the acceptance line: the made-up `example-conf-2027` entry shows
 next to the directory row with "Closes Dec 14, 2026" and its days left.
+
+## Changed 2026-12-23: every status is listed
+
+Listing only **Idea** entries had a side effect: choosing any other status
+made the row, and its Edit button, disappear from the tab, so a choice looked
+final. This section replaces "Which entries" and the Edit part of "Same row
+treatment" above.
+
+- **Which entries.** Every stored entry with a status of its own is listed,
+  whatever that status is. An entry marked Proposed or Accepted still counts
+  once in the clash rule, as one of the owner's talks; its row is held
+  against everything except itself (`allOverlaps` in `applyCalendarModel.js`).
+- **Changing the status.** The row has a **Your status** pull-down that is
+  always there. It sends the status alone through `upsertSpeakerEvent`, with
+  the version the row was read at, so a change made elsewhere is never
+  overwritten (`useManualStatus.js`).
+- **Edit opens in the row,** not at the top of the tab.
+- **Doubles need matching dates too.** An event often keeps its name, so a
+  directory event only stands in for an entry of the same name when their
+  dates are within a week, the same rule as "Are these the same event?". One
+  marked Declined or Not going never hides your entry.
+- **Not going** is a new status for the owner's own entries, beside Declined.
+  It is never public. The server must be deployed before it can be saved;
+  until then the row says so. It is not offered for one session of a talk:
+  Declined already keeps a session off the public site.
+- **Declined and Not going** move to their own section and come off the list
+  after 30 days; nothing is deleted (`closedEvents.js`). The rule is explained
+  in the [Future Events runbook](community-days-events.md#changing-a-status-and-what-happens-to-declined-and-not-going).

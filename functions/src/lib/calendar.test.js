@@ -235,6 +235,7 @@ describe('collectors', () => {
         talk('b', 'proposed'),
         talk('c', 'accepted'),
         talk('d', 'declined'),
+        talk('n', 'not_going'),
         talk('e', undefined),
       ],
     });
@@ -244,6 +245,7 @@ describe('collectors', () => {
       ['b', 'pending', 'PENDING'],
       ['c', 'approved', 'APPROVED'],
       ['d', 'declined', 'DECLINED'],
+      ['n', 'declined', 'NOT GOING'],
       ['e', 'pending', 'PENDING'],
     ]);
     expect(items.every((it) => it.end === null)).toBe(true);

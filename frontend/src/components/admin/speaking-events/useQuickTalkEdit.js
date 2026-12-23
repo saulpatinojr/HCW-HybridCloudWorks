@@ -12,9 +12,16 @@
 import { useCallback, useState } from 'react';
 import { postJSON } from '@/lib/api';
 import useWriteGuard from '@/components/admin/shared/useWriteGuard';
+import { NOT_GOING_NEEDS_SERVER } from './useManualStatus';
 
 export const QUICK_EDIT_CHANGED =
   'This talk was changed or deleted somewhere else, so nothing was saved. The list now shows it as it is stored; make the change again if it is still needed.';
+
+function refusal(err, patch) {
+  if (err?.status === 412) return QUICK_EDIT_CHANGED;
+  if (err?.status === 400 && patch.status === 'not_going') return NOT_GOING_NEEDS_SERVER;
+  return `The change was not saved: ${err?.message || 'the request failed'}`;
+}
 
 const NONE = Object.freeze({});
 
@@ -38,11 +45,7 @@ export default function useQuickTalkEdit(stored) {
           ...(talk._etag ? { ifMatch: talk._etag } : {}),
         });
       } catch (err) {
-        setError(
-          err?.status === 412
-            ? QUICK_EDIT_CHANGED
-            : `The change was not saved: ${err?.message || 'the request failed'}`
-        );
+        setError(refusal(err, patch));
       }
       // Read again either way, and only then drop the row's own value, so it
       // never flickers back to the old one after a save that worked.

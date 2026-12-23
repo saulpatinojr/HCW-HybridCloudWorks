@@ -1,5 +1,5 @@
 /**
- * The owner's own speaking ideas, as rows of the "Future Events" tab
+ * The owner's own speaking events, as rows of the "Future Events" tab
  * (owner request 2026-11-25, docs/runbooks/future-events-manual-entries-2026-11-25.md).
  *
  * WHERE THEY COME FROM. Not a new read. The Speaking hub already reads every
@@ -10,34 +10,34 @@
  * box) apply to them unchanged. The Community Days read stays one route
  * (useApplyEvents.js, ADR 0045) and is not touched.
  *
- * WHICH ENTRIES. Only those saved with the status Idea: an event worth
- * proposing to, nothing sent yet. The check reads the status stored on the
- * row itself (the hub passes stored rows through unchanged), never the
- * hub's derived default, which calls a row with no status an Idea. A row
- * with no status is never listed: it may be a Sessionize talk that was
- * paired by name, with no id, and while Sessionize cannot be reached it
- * lands among the manual entries. "Add an event" saves the status Idea, so
- * a new idea is listed. That is the same question the Community
- * Days rows answer. A Proposed entry is left out on purpose: a proposal has
- * been sent, so it is already one of the owner's own talks (applyModel's
- * `ownTalks`), and the clash rule counts it there. Listing it here as well
- * would show it twice and let it clash with itself.
+ * WHICH ENTRIES. Every one with a status stored on the row itself, whatever
+ * the status. Until 2026-12-23 only an Idea was listed, so choosing any other
+ * status made the row, and its Edit button, vanish from the tab; the owner
+ * must always be able to change a status again. A Declined or Not going entry
+ * is listed in its own section (closedEvents.js). A row with NO status is
+ * still never listed: it may be a Sessionize talk that was paired by name,
+ * with no id, and while Sessionize cannot be reached it lands among the
+ * manual entries.
+ *
+ * A Proposed or Accepted entry is also one of the owner's own talks
+ * (applyModel's `ownTalks`). The clash rule and the calendar count it there
+ * and only there (`isCommittedRow`), so it never clashes with itself.
  *
  * NOT A SESSIONIZE RECORD. The hub's `manualEntries` are the stored rows
  * no live Sessionize event matched, and while Sessionize cannot be reached
  * that is every stored row, Sessionize overrides included. A row that
  * carries a Sessionize id is one of the owner's Sessionize talks, not an
- * idea: with no status of its own the Idea rule would wrongly call it one,
- * and its Edit would open the manual-entry form, whose save rewrites the
- * record's name and date. So it is never listed here.
+ * entry the owner typed in, and its Edit would open the manual-entry form,
+ * whose save rewrites the record's name and date. So it is never listed here.
  *
- * STILL TO COME. An entry whose last day has passed is left out even when
- * its status still says Idea: this tab is for events still worth applying
- * to. An entry with no date stays listed (the owner has not set one yet).
+ * STILL TO COME. An entry whose last day has passed is left out whatever its
+ * status says: this tab is for events still to come. An entry with no date stays listed (the owner has not set one yet).
  *
  * NO DOUBLES. An entry with the same name as a Community Days event (listed,
- * or saved and no longer listed) is left out: the directory's row already
- * shows that event, with its notes and estimate. Names are compared the way
+ * or saved and no longer listed) is left out while their dates could be one
+ * event's: the directory's row already shows it, and the page asks whether to
+ * merge the two (eventDuplicates.js, the same date rule). Last year's saved
+ * event, or one marked Declined or Not going, never hides an entry. Names are compared the way
  * the rest of the hub compares them (`normalizeName`), the same rule as
  * "you are already speaking here". An entry the owner said is a different
  * event (`notDuplicateOf`) is listed whatever it is called.
@@ -49,14 +49,15 @@
  * the directory knows: its link to apply, a cancellation, the last day.
  */
 import {
+  SPEAKING_STATUSES,
   normalizeName,
   parseDateValue,
   storedSessionizeId,
   toInputDate,
 } from '@/lib/speakingEvents';
 import { cleanTechnologies, httpUrl, safeString } from './eventModel';
-import { isDay, todayDay } from './applyModel';
-import { DIRECTORY, directoryEvents, mergedDirectoryIds } from './eventDuplicates';
+import { eventRange, isDay, isDropped, todayDay } from './applyModel';
+import { DIRECTORY, datesCouldMatch, directoryEvents, mergedDirectoryIds } from './eventDuplicates';
 
 /** The prefix that keeps a manual row's id apart from a Community Days id. */
 export const MANUAL_ID_PREFIX = 'manual-';
@@ -65,6 +66,12 @@ const dayOrNull = (value) => {
   const day = toInputDate(value);
   return isDay(day) ? day : null;
 };
+
+/** The status stored on the row itself (any case), or '' for none or one the hub does not know. */
+function storedStatus(entry) {
+  const status = typeof entry?.status === 'string' ? entry.status.trim().toLowerCase() : '';
+  return SPEAKING_STATUSES.includes(status) ? status : '';
+}
 
 /** One stored entry as a Future Events row. */
 export function manualRow(entry) {
@@ -93,6 +100,10 @@ export function manualRow(entry) {
     cancelled: false,
     postponed: false,
     note: null,
+    talkStatus: storedStatus(entry),
+    changedAt: entry.updatedAt || entry.createdAt || null,
+    // The version a status change names, so it never overwrites another tab's save (#2016).
+    etag: entry._etag || null,
     entryNotes: safeString(entry.description) || '',
     // Shown as chips under the title (#1967), in the form's words.
     technologies: cleanTechnologies(entry.technologies),
@@ -125,18 +136,23 @@ export function withoutMerged({ events, saved }, storedTalks) {
   };
 }
 
-/** The names the Community Days rows already show, listed or saved. */
-function feedNames(events, saved) {
-  const names = new Set();
-  for (const event of events ?? []) names.add(normalizeName(event.title));
-  for (const note of saved ?? []) names.add(normalizeName(note.event?.title));
-  names.delete('');
-  return names;
+/**
+ * Whether one of the directory's rows already shows this entry's event: the
+ * same name, dates that could be one event's, and not marked Declined or Not
+ * going (that row is on its way off the list, and must not hide this one).
+ */
+function isShownByFeed(row, feed) {
+  const name = normalizeName(row.title);
+  return (
+    name !== '' &&
+    feed.some(
+      (event) =>
+        normalizeName(event.title) === name &&
+        !isDropped(event.note?.status) &&
+        datesCouldMatch(eventRange(event), eventRange(row))
+    )
+  );
 }
-
-/** Whether the stored row itself says Idea (any case). No status is not Idea here. */
-const savedAsIdea = (entry) =>
-  typeof entry?.status === 'string' && entry.status.trim().toLowerCase() === 'idea';
 
 /** Whether a row's last day is before today. An undated row is never over. */
 const isOver = (row, today) => Boolean(row.endDate) && row.endDate < today;
@@ -152,7 +168,7 @@ const isOver = (row, today) => Boolean(row.endDate) && row.endDate < today;
 export function manualOpportunities(manualEntries, { events, saved } = {}, when = new Date()) {
   // A merged entry is the row to show, so the directory's copy takes no name.
   const rest = withoutMerged({ events: events ?? [], saved: saved ?? [] }, manualEntries);
-  const taken = feedNames(rest.events, rest.saved);
+  const feed = directoryEvents(rest.events, rest.saved);
   const byId = new Map(directoryEvents(events, saved).map((event) => [event.id, event]));
   const saidDifferent = (entry) =>
     Array.isArray(entry.notDuplicateOf) &&
@@ -165,12 +181,10 @@ export function manualOpportunities(manualEntries, { events, saved } = {}, when 
   const today = todayDay(now);
   return (manualEntries ?? [])
     .filter((entry) => storedSessionizeId(entry) === null)
-    .filter(savedAsIdea)
+    .filter((entry) => storedStatus(entry) !== '')
     .filter(
       (entry) =>
-        refsOf(entry).length > 0 ||
-        saidDifferent(entry) ||
-        !taken.has(normalizeName(manualRow(entry).title))
+        refsOf(entry).length > 0 || saidDifferent(entry) || !isShownByFeed(manualRow(entry), feed)
     )
     .map((entry) => withDirectory(manualRow(entry), refsOf(entry), byId))
     .filter((row) => !isOver(row, today));

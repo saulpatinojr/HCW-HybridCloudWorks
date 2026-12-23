@@ -3,6 +3,7 @@ import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ManualEntriesTable } from './EventTables';
+import { NOT_GOING_NEEDS_SERVER } from './useManualStatus';
 import useQuickTalkEdit, { QUICK_EDIT_CHANGED } from './useQuickTalkEdit';
 
 const postJSON = vi.fn();
@@ -77,6 +78,14 @@ describe('the row’s own controls', () => {
     render(<Harness />);
     fireEvent.change(status(), { target: { value: 'declined' } });
     expect(await screen.findByRole('alert')).toHaveTextContent(QUICK_EDIT_CHANGED);
+    await waitFor(() => expect(status()).toHaveValue('idea'));
+  });
+
+  it('says Not going needs the server deploy when an older server refuses it', async () => {
+    postJSON.mockRejectedValue(Object.assign(new Error('x'), { status: 400 }));
+    render(<Harness />);
+    fireEvent.change(status(), { target: { value: 'not_going' } });
+    expect(await screen.findByRole('alert')).toHaveTextContent(NOT_GOING_NEEDS_SERVER);
     await waitFor(() => expect(status()).toHaveValue('idea'));
   });
 

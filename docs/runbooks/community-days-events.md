@@ -144,6 +144,45 @@ usually when the answer arrives, so each row there has **Edit status, costs
 and notes**: change Applied to Accepted or Declined, and add what it cost.
 Use **Clear** there to remove what you saved.
 
+### Changing a status, and what happens to Declined and Not going
+
+A status is never final. Every row can be changed at any time, whatever it
+says now:
+
+- **A Community Days event:** press **Edit status, costs and notes** on its
+  row.
+- **An event you added yourself:** choose the new status in the row's own
+  **Your status** pull-down (it saves at once; if you choose with the
+  keyboard, press **Save** beside it), or press **Edit** to open the
+  whole form inside the row.
+
+An event you mark **Declined** (they said no) or **Not going** (you decided
+against it) moves out of the main list into its own section below it,
+**Declined and not going**. Each row there says the day it comes off your
+list. That day is **30 days after the call for speakers closed**, or 30 days
+after you last changed the event when that is later. The second date is there
+because organizers often answer long after the call closes; without it, an
+event marked Declined that day would vanish at once.
+
+**Nothing is deleted.** An event that came off the list keeps its status,
+costs and notes. To see it, set **Show** to **Taken off after 30 days**;
+change its status there and it goes back to the main list. An event with
+neither date on record stays in the section. While any are off the list, a line
+at the bottom of the tab says how many, with a link that shows them.
+
+The **Show** pull-down has these choices:
+
+| Choice | What you see |
+| --- | --- |
+| All events | The main list, with the Declined and not going section below it |
+| Hide Declined and Not going | The main list only |
+| One status (Interested, Applied, Declined and so on) | Only the events with that status. Declined and Not going include the ones taken off |
+| Taken off after 30 days | Only the ones that came off the list |
+
+An entry you added yourself also comes off the Speaking page's Upcoming and
+Past tabs on the same day. Those tabs say how many are left out, and choosing
+Declined or Not going under **Status** shows them.
+
 ## The estimate, and its limits
 
 **It is a rough guess, not a measurement.** When you press **Estimate** on a

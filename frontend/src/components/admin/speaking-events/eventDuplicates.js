@@ -123,7 +123,7 @@ export function mergedDirectoryIds(storedTalks) {
 }
 
 /** Whether two ranges could be one event's: within DAYS_APART, or either has no date. */
-function datesCouldMatch(a, b) {
+export function datesCouldMatch(a, b) {
   if (!a || !b) return true;
   return rangesOverlap(
     { start: addDays(a.start, -DAYS_APART), end: addDays(a.end, DAYS_APART) },

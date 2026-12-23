@@ -59,6 +59,10 @@ open.
 
 - **A Page** is one row in `ITEMS` in `adminNav.js`. The rail, the drawer and
   the top bar pick it up.
+- **The path in the top bar** (ContentForge / Blade / Page) is made of links.
+  ContentForge opens the Dashboard. The Blade opens its first Page the signed-in
+  role can open, because a Blade has no screen of its own. The Page opens
+  itself without a Tab or an open record, which is the way back from one.
 - **A Blade** is one row in `GROUPS`, with an icon for the rail. One of its
   Pages also goes on the contrast scan's list (see [Contrast](#contrast)); a
   test fails until it does.
