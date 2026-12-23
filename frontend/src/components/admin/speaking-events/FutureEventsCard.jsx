@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
 import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { FUTURE_EVENTS_CHOICES } from '@/lib/futureEventsSettings';
-import { viewLabel } from './applyModel';
+import { sortLabel, viewLabel } from './applyModel';
 
 const FIELDS = [
   {
@@ -17,6 +17,12 @@ const FIELDS = [
     label: 'Default view',
     help: 'The same choice as Show on that tab.',
     words: viewLabel,
+  },
+  {
+    key: 'sort',
+    label: 'Default order',
+    help: 'The same choice as Sort by on that tab.',
+    words: sortLabel,
   },
   {
     key: 'daysKept',

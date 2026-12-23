@@ -281,6 +281,15 @@ describe('the Future Events settings', () => {
     expect(audits(store)).toHaveLength(1);
   });
 
+  it('writes no Change history row for the order either, but does for a rule sent with it', async () => {
+    const { store, h } = setUp(stored);
+    const put = (futureEvents) => h.putSettings(makeRequest({ body: { futureEvents } }), context);
+    expect((await put({ sort: 'close', view: 'open' })).status).toBe(200);
+    expect(audits(store)).toHaveLength(0);
+    expect((await put({ sort: 'event', daysKept: 7 })).status).toBe(200);
+    expect(audits(store)).toHaveLength(1);
+  });
+
   it('writes no Change history row for the view alone', async () => {
     const { store, h } = setUp(null);
     const res = await h.putSettings(makeRequest({ body: { futureEvents: { view: '' } } }), context);
@@ -299,6 +308,7 @@ describe('the Future Events settings', () => {
     [{}],
     [{ view: 'left' }],
     [{ daysKept: 31 }],
+    [{ sort: 'name' }],
     [{ daysKept: '30' }],
     [{ constructor: 1 }],
     [{ 'view.x': 'all' }],

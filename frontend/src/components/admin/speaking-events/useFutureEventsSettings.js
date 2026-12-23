@@ -54,8 +54,10 @@ const NONE = Object.freeze({});
 const loadSettings = async () => knownSettings((await readIntegrationSettings())?.futureEvents);
 const describeRead = (err) => `The saved Future Events settings could not be read: ${err?.message}`;
 
-/** A server from before this setting refuses the field by name. */
-const isOldServer = (err) => err?.status === 400 && /Unknown field/.test(err?.message ?? '');
+/** A server from before these settings, or before the newest of them, refuses what it does not know. */
+const isOldServer = (err) =>
+  err?.status === 400 &&
+  /Unknown field|a setting this server does not have/.test(err?.message ?? '');
 
 const whyNotSaved = (err) =>
   isOldServer(err)

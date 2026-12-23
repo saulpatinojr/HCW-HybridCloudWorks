@@ -37,11 +37,13 @@ describe('the Future Events card', () => {
     const pick = (label, value) =>
       fireEvent.change(screen.getByLabelText(label), { target: { value } });
     pick('Default view', 'open');
+    pick('Default order', 'close');
     pick('Keep declined events for', '0');
     pick('Highlight a closing call', '14');
     pick('Ask about duplicates', '80');
     expect(mine.set.mock.calls).toEqual([
       ['view', 'open'],
+      ['sort', 'close'],
       ['daysKept', 0],
       ['warnDays', 14],
       ['match', 80],

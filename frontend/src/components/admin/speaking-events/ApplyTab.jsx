@@ -620,7 +620,7 @@ export default function ApplyTab({ data, editor = null, settings }) {
   const today = todayDay();
   const [search, setSearch] = useState('');
   // The view last chosen, kept on the server (useFutureEventsSettings.js).
-  const { view: status, daysKept, warnDays, match } = settings.values;
+  const { view: status, sort, daysKept, warnDays, match } = settings.values;
   const [editing, setEditing] = useState(null);
   const [pendingClear, setPendingClear] = useState(null);
   const [month, setMonth] = useState(null);
@@ -644,7 +644,7 @@ export default function ApplyTab({ data, editor = null, settings }) {
   );
   const shownMonth = month ?? firstMonth(events, today);
   const marks = marksForMonth(shownMonth, { events, saved: list.saved, talks });
-  const parts = sectionsFor({ events, saved: list.saved, today, search, status, daysKept });
+  const parts = sectionsFor({ events, saved: list.saved, today, search, status, sort, daysKept });
   const formInRow = [...parts.shown, ...parts.closed].some((row) => isEditing(editor, row));
   const canEstimate = list.topics.count > 0 || list.topics.hasBio;
   const statuses = useManualStatus(data.stored);
@@ -819,6 +819,8 @@ export default function ApplyTab({ data, editor = null, settings }) {
                 setSearch,
                 status,
                 setStatus: (view) => settings.set('view', view),
+                sort,
+                setSort: (order) => settings.set('sort', order),
               }}
               canEstimate={canEstimate}
               doneText={statuses.done?.text}
