@@ -46,9 +46,10 @@ monitors, and manual release workflows — all on GitHub-hosted runners.
   A new `write` scope is a finding unless justified.
 - **Pinning**: third-party actions pinned per repository policy
   (dependency-review and repository-policy workflows enforce).
-- **Runtime versions**: `node-version:` is `'26'`, except where the job
-  builds, tests, deploys or runs `functions/` code, which is `'24'` (the
-  Flex Consumption ceiling). `scripts/version-floors.test.mjs` fails a pin
+- **Runtime versions**: `node-version:` is `'26'`. A job that builds,
+  tests, deploys or runs `functions/` code follows the Flex Consumption
+  ceiling in `scripts/version-floors.json` instead: `'26'` today too, but it
+  can lag behind. `scripts/version-floors.test.mjs` fails a pin
   below its floor in `scripts/version-floors.json`; a new functions pin also
   needs its selector added to `platformCeilings.functions.appliesTo`.
 - **Runner image**: every job's `runs-on` names the Ubuntu release

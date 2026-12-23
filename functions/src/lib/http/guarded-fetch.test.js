@@ -314,11 +314,13 @@ describe('guardedFetch', () => {
  * `undici` package to `globalThis.fetch`, which is the undici Node bundles.
  * The two must speak the same dispatcher interface. On 2026-10-08 Dependabot
  * proposed undici 8 (#902) with every check green; on Node 24, the line the
- * Function App runs (bundled undici 7.29.1), an undici 8 Agent makes the
+ * Function App ran then (bundled undici 7.29.1), an undici 8 Agent makes the
  * built-in fetch throw `fetch failed` (UND_ERR_INVALID_ARG), which would have
  * failed every guarded fetch in production. This case sends one request
  * through pinnedDispatcher to a local server, so it fails in CI (which runs
- * this package on Node 24) the moment the two disagree.
+ * this package on the line the Function App runs) the moment the two
+ * disagree. An older package works: Node 26 bundles undici 8 and takes an
+ * undici 7 Agent.
  */
 describe('pinnedDispatcher with the built-in fetch', () => {
   it('carries a request to the pinned address through globalThis.fetch', async () => {
@@ -338,7 +340,7 @@ describe('pinnedDispatcher with the built-in fetch', () => {
       throw new Error(
         `globalThis.fetch (Node ${process.version}, bundled undici ${process.versions.undici}) refused an Agent from the ` +
           `npm undici ${installed}: ${error.message}${error.cause?.code ? ` (${error.cause.code})` : ''}. Keep the npm ` +
-          `undici on the bundled major (functions/package.json, .github/dependabot.yml).`,
+          `undici no newer than the bundled major (functions/package.json, .github/dependabot.yml).`,
         { cause: error }
       );
     } finally {

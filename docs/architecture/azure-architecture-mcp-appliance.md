@@ -43,7 +43,7 @@
 | --- | --- | --- | --- |
 | A1 | The new App and AddOn repositories follow the `HCW-CloudAssessor_App` / `_AddOn` skeleton: Python 3.14, FastAPI, pydantic, uv workspace, one engine package that moves downstream unchanged, hardened Dockerfile, SHA-pinned workflows. | The owner's brief says the attached repositories are the example; ADR 0002 names one shared skeleton. | A different stack re-opens the engine-package and Docker decisions; nothing in the architecture depends on Python. |
 | A2 | The Azure MCP Server is consumed as a **separate process or container**, never linked as a library. | 3.0 is a .NET 10 ahead-of-time-compiled binary with its own release cadence (twice weekly). A library embedding would couple the appliance to that cadence. | None; this is the only sensible option. |
-| A3 | The website's chat orchestration runs in the existing Function App (Node 24), which already holds an MCP client over streamable HTTP with OAuth (`functions/src/lib/ai/mcp.js`) and an AI proxy to the Foundry model. | Confirmed in the website repository review (section 4). | If the owner wants the chat loop outside the site, the AddOn would host it and the website contract would grow a message channel. Section 12 records the trade-off. |
+| A3 | The website's chat orchestration runs in the existing Function App (Node 26), which already holds an MCP client over streamable HTTP with OAuth (`functions/src/lib/ai/mcp.js`) and an AI proxy to the Foundry model. | Confirmed in the website repository review (section 4). | If the owner wants the chat loop outside the site, the AddOn would host it and the website contract would grow a message channel. Section 12 records the trade-off. |
 | A4 | Users of the lab sign in with a work account in a tenant where they hold at least Reader on the subscriptions they select. | OBO cannot grant permissions a user lacks. | Visitors without Azure use the upload path, which needs no sign-in. |
 | A5 | The Azure MCP container image for 3.0.0 is `mcr.microsoft.com/azure-sdk/azure-mcp:3.0.0`. | README and command reference name that registry path; the 3.0.0 changelog prints `mcr.microsoft.com/azure-mcp:3.0.0`, which contradicts them. | Resolve at implementation by `docker manifest inspect` on both names and pin the digest that resolves. The discrepancy is recorded in section 5. |
 | A6 | The MCP Python SDK (`mcp` 2.3.0, 2026-10-02) or `fastmcp` (4.1.3, 2026-10-20) will be the appliance's server and client library. | Current releases on PyPI as of 2026-10-21. | Pin at implementation time after a contract test proves streamable HTTP and the 2026-07-28 stateless semantics interoperate with Azure MCP 3.0. |
@@ -196,7 +196,7 @@ Legend: **Exists** (verified in source and docs at the pin), **Partial** (exists
 ### 7.1 One picture
 
 ```text
-                 user's browser (site)                         website Function App (Node 24)
+                 user's browser (site)                         website Function App (Node 26)
  ┌───────────────────────────────────────────┐     ┌──────────────────────────────────────────────┐
  │ MSAL sign-in (existing SPA registration)  │     │ chat orchestrator  (LLM via Foundry proxy)   │
  │ token A: site API audience                │────▶│ validates token A; forwards token B per call │

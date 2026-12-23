@@ -19,6 +19,15 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **The server code moves from Node.js 24 to Node.js 26 (#2294).** Node.js is the program that runs the server's
+  JavaScript. Azure now offers 26 for production on our hosting plan, supported until April 2029, so the whole
+  repository is on one line. The setting changes in place at the next Terraform apply, and the server deploy after it
+  builds on 26 too. The library behind outside web requests, `undici`, stays on version 7 for now, because version 7
+  works on both lines and version 8 fails on 24; that keeps a return to 24 possible. On 26 the server's other outgoing
+  requests use HTTP/2 (a newer way to carry web requests) where the far end offers it. HTTP/2 sends no status text, so
+  a refused HCP Terraform call without a reason now ends in "unknown error" and not in nothing. The weekly study-guide
+  job needs one Node.js set-up, not four.
+
 - **Landing Zone Builder: the hub network module moves from 0.18.4 to 0.18.6 (#2301).** The new release no longer uses
   the `modtm` and `random` providers (the plug-ins Terraform uses to talk to a service), so the generated code stops
   passing them; with them, `terraform validate` failed. The generated README gains an upgrade note for anyone who

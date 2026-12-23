@@ -42,12 +42,19 @@ updates:
       semver-major-days: 7
     # undici's major follows the runtime, not the calendar. guarded-fetch.js
     # passes an Agent from this package to the built-in fetch, which is the
-    # undici Node bundles, and the two must share a major: on Node 24 (the
-    # Function App's line, bundled undici 7) an undici 8 Agent makes fetch
-    # throw UND_ERR_INVALID_ARG. #902 proposed exactly that with every check
-    # green. Lift this when functions/package.json's engines move to a Node
-    # line that bundles undici 8 (Node 26 does); the end-to-end case in
-    # src/lib/http/guarded-fetch.test.js fails until the two agree.
+    # undici Node bundles, and the package must not be newer than that: on
+    # Node 24 (bundled undici 7) an undici 8 Agent makes fetch throw
+    # UND_ERR_INVALID_ARG. #902 proposed exactly that with every check green.
+    # An older package is fine: on Node 26 (bundled undici 8) an undici 7
+    # Agent and an undici 8 one both work (run on 2026-12-23). So undici
+    # stays on 7 while the Function App moves from Node 24 to 26, and the same
+    # code runs before the move, after it and after a rollback. Lift this,
+    # and move to undici 8, once the app has run on 26 for a week or so; from
+    # then on a return to Node 24 has to bring undici 7 back with it, and
+    # guarded fetches use HTTP/2 where the far end offers it, as the built-in
+    # fetch on Node 26 already does. The
+    # end-to-end case in src/lib/http/guarded-fetch.test.js fails when the two
+    # disagree.
     ignore:
       - dependency-name: undici
         update-types:

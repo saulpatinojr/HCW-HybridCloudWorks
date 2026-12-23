@@ -94,23 +94,20 @@ jobs:
         with:
           persist-credentials: false
 
-      # Node.js 24, not the newest line: the study-guide step below imports
-      # functions/src/lib/listen-and-learn/studyguide.js and resolves its
-      # dependencies from functions/node_modules, so this job runs functions
-      # code, and functions code runs on the line Azure Functions Flex
-      # Consumption supports. scripts/version-floors.json holds it there with
-      # every other functions pin (#715).
-      # Two Node set-ups, because the two trees this job installs pin two
-      # lines and both are engine-strict: functions/ is ^24.19 (the Flex
-      # Consumption runtime) and frontend/ has been >=26.9 since the version
-      # floors moved on 2026-10-14 (#1161). One Node 24 for both failed
-      # `npm ci` in frontend/ with EBADENGINE on 2026-10-19; the install-time
-      # pin is the only thing Node 24 is needed for, so functions/ is
-      # installed first under it and everything after runs under 26.
-      - name: Setup Node.js 24 for the functions install
+      # One Node.js line for the whole job. The study-guide step below runs
+      # functions/ code (it imports functions/src/lib/listen-and-learn/
+      # studyguide.js and resolves its dependencies from
+      # functions/node_modules), so this must be the line Azure Functions Flex
+      # Consumption runs, which scripts/version-floors.json holds with every
+      # other functions pin (#715). frontend/ asks for the newest line. Both
+      # are 26 today. Both folders refuse to install on a line they do not
+      # name (engine-strict), so if a later line reaches frontend/ first, this
+      # job needs one set-up for each again, as it had until Azure offered 26:
+      # one Node 24 for both failed `npm ci` in frontend/ on 2026-10-19.
+      - name: Setup Node.js 26 for the functions code, the frontend and the updater
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: '24'
+          node-version: '26'
           cache: 'npm'
           # Both lockfiles, because #499 made this job install both trees. A
           # cache keyed on the frontend lockfile alone would go on being
@@ -128,15 +125,6 @@ jobs:
       - name: Install functions dependencies (the study-guide parser)
         working-directory: functions
         run: npm ci --ignore-scripts
-
-      - name: Setup Node.js 26 for the frontend and the updater
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: '26'
-          cache: 'npm'
-          cache-dependency-path: |
-            frontend/package-lock.json
-            functions/package-lock.json
 
       # `--ignore-scripts`: the updater needs pdf-parse and prettier, neither
       # of which has an install-time script; nothing else in the tree is used.
@@ -161,33 +149,9 @@ jobs:
       # So a single retitled Learn page cannot block the catalogue refresh —
       # but it must not vanish either, which is why the summary is carried into
       # the pull request body below.
-      #
-      # Under Node 24 again: this script runs functions/ code (the Listen &
-      # Learn parser), and the functions ceiling in scripts/version-floors.json
-      # names 24 for every pin that builds, tests, deploys or runs that code,
-      # because Flex Consumption runs 24. The frontend's own scripts run under
-      # 26, so the job switches here and back.
-      - name: Setup Node.js 24 for the study-guide refresh (functions code)
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: '24'
-          cache: 'npm'
-          cache-dependency-path: |
-            frontend/package-lock.json
-            functions/package-lock.json
-
       - name: Refresh the study-guide outlines
         working-directory: frontend
         run: node scripts/update-study-guides.mjs --summary "${RUNNER_TEMP}/study-guides-summary.md"
-
-      - name: Setup Node.js 26 for the frontend checks
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: '26'
-          cache: 'npm'
-          cache-dependency-path: |
-            frontend/package-lock.json
-            functions/package-lock.json
 
       # The data tests fail the day a stored status contradicts its dates; a
       # refresh that would open a pull request destined to go red stops here
