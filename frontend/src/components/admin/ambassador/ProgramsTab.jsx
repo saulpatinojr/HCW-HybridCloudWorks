@@ -62,24 +62,28 @@ function showsUpkeep(program, evidenceRows) {
 
 const days = (n) => `${n} day${n === 1 ? '' : 's'}`;
 
+/** What each program state says about its dates. */
+const MEMBERSHIP_WORDS = {
+  none: () => '',
+  denied: (m) =>
+    m.opens
+      ? `A new application can start on ${m.opens}.`
+      : 'Add the end date in its profile: the day a new application can start.',
+  expired: (m) => `Ended ${m.due}; no new application was submitted.`,
+  renewal_due: (m) =>
+    m.daysLeft < 0
+      ? `Ended ${m.due}; the new application is submitted.`
+      : `Renewal due ${m.due}, in ${days(m.daysLeft)}.`,
+  active: (m) => `Held since ${m.startDate}, until ${m.due}.`,
+};
+
 /** The dates behind a program's state, in one line; '' when it is not a member and nothing is recorded. */
 export function membershipLine(program) {
   const m = program.membership;
   if (!m) return '';
-  if (m.state === 'denied') {
-    return m.opens
-      ? `A new application can start on ${m.opens}.`
-      : 'Add the end date in its profile: the day a new application can start.';
-  }
-  if (m.state === 'none') return '';
-  if (m.needsDates) return 'Add the start and end dates in its profile.';
-  if (m.state === 'expired') return `Ended ${m.due}; no new application was submitted.`;
-  if (m.state === 'renewal_due') {
-    return m.daysLeft < 0
-      ? `Ended ${m.due}; the new application is submitted.`
-      : `Renewal due ${m.due}, in ${days(m.daysLeft)}.`;
-  }
-  return `Held since ${m.startDate}, until ${m.due}.`;
+  const held = m.state !== 'none' && m.state !== 'denied';
+  if (held && m.needsDates) return 'Add the start and end dates in its profile.';
+  return (MEMBERSHIP_WORDS[m.state] || MEMBERSHIP_WORDS.none)(m);
 }
 
 /** " · application preparing, 38%", or " · profile repository" once it is Accepted or Denied. */

@@ -109,6 +109,9 @@ const saveApplication = (write, id, body, options) => {
   });
 };
 
+/** Two reads at once; resolves to what the first answered. */
+const bothRead = (first, second) => () => Promise.all([first(), second()]).then(([rows]) => rows);
+
 export default function useAmbassadorData(authReady, { toast } = {}) {
   const programs = useGuardedLoad(loadPrograms, {
     enabled: authReady,
@@ -143,17 +146,17 @@ export default function useAmbassadorData(authReady, { toast } = {}) {
   const refreshPrograms = programs.refresh;
   // A program's state is worked out from its application, so a save of one
   // reads both lists again; it resolves to the applications, as before.
-  const refreshStates = useCallback(async () => {
-    const [rows] = await Promise.all([refreshApplications(), refreshPrograms()]);
-    return rows;
-  }, [refreshApplications, refreshPrograms]);
+  const refreshStates = useMemo(
+    () => bothRead(refreshApplications, refreshPrograms),
+    [refreshApplications, refreshPrograms]
+  );
   const refreshEvidence = evidence.refresh;
   // An application's completion percentage counts the evidence on file, so a
   // change to the evidence reads the applications again too.
-  const refreshEvidenceAndStates = useCallback(async () => {
-    const [rows] = await Promise.all([refreshEvidence(), refreshApplications()]);
-    return rows;
-  }, [refreshEvidence, refreshApplications]);
+  const refreshEvidenceAndStates = useMemo(
+    () => bothRead(refreshEvidence, refreshApplications),
+    [refreshEvidence, refreshApplications]
+  );
   const writes = useMemo(
     () => ({
       createProgram: (body) =>
