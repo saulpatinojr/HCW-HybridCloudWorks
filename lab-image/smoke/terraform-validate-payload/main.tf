@@ -80,7 +80,7 @@ module "alz" {
 
 module "connectivity" {
   source  = "Azure/avm-ptn-alz-connectivity-hub-and-spoke-vnet/azurerm"
-  version = "0.18.4"
+  version = "0.18.6"
 
   location = "centralus"
 }
