@@ -19,8 +19,8 @@ const DATE_FIELDS = [
   ['applicationDate', 'Application date'],
   ['submissionDeadline', 'Submission deadline'],
   ['decisionDate', 'Decision date'],
-  ['startDate', 'Award start'],
-  ['expirationDate', 'Award expires'],
+  ['startDate', 'Start date'],
+  ['expirationDate', 'End date'],
   ['renewalDate', 'Renewal date'],
 ];
 
@@ -341,7 +341,7 @@ export function SaveRow({ busy, dirty, clashing, onSettle, onDiscard }) {
   );
 }
 
-/** Every status move, newest first, with who made it and the note. */
+/** Every move and every save into the profile repository, newest first, with its time, who made it and the note. */
 export function HistorySection({ history }) {
   return (
     <section aria-labelledby="workspace-history">
@@ -354,10 +354,13 @@ export function HistorySection({ history }) {
             <span className="text-xs text-muted-foreground tabular-nums">
               {row.at?.slice(0, 16).replace('T', ' ')}
             </span>
-            <span>
-              {row.from ? `${ambassadorStatusInfo(row.from).label} → ` : ''}
-              {ambassadorStatusInfo(row.to).label}
-            </span>
+            {/* A save into the profile repository is an event, not a move: its note says what was saved. */}
+            {row.event !== 'saved' && (
+              <span>
+                {row.from ? `${ambassadorStatusInfo(row.from).label} → ` : ''}
+                {ambassadorStatusInfo(row.to).label}
+              </span>
+            )}
             {row.note && <span className="text-muted-foreground">— {row.note}</span>}
             <span className="text-xs text-muted-foreground">by {row.by}</span>
           </li>

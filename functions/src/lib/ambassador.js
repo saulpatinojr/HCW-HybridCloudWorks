@@ -33,15 +33,14 @@
  */
 export {
   APPLICATION_STATUSES,
-  APPLICATION_TRANSITIONS,
   CONTAINER,
   EVIDENCE_SOURCES,
   NOT_PROVISIONED,
   QUESTION_KINDS,
   SCORING_UNITS,
-  UNLOCKING_MEMBERSHIP,
+  MEMBERSHIP_STATUSES,
+  UNLOCKING_MEMBERSHIPS,
   VERIFICATION_STATUSES,
-  canTransition,
   isHttpUrl,
   programGate,
   toCalendarDate,
@@ -65,6 +64,23 @@ export {
   readinessUnit,
   trailingYear,
 } from './ambassador/readiness.js';
+export {
+  APPLICATION_STATES,
+  DECIDED_STATES,
+  HELD_PROGRAM_STATES,
+  OPEN_STATES,
+  PREPARING_AT,
+  PROGRAM_STATES,
+  READY_AT,
+  RENEWAL_DUE_DAYS,
+  STATE_MODEL,
+  applicationView,
+  completion,
+  openStateFor,
+  programState,
+  programsWithState,
+  storedState,
+} from './ambassador/lifecycle.js';
 export {
   CSV_IMPORT_MAX_CHARS,
   CSV_READERS,

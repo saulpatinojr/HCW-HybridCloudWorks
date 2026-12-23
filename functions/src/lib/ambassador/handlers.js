@@ -15,6 +15,7 @@ import { createFileDownload } from './files.js';
 import { createApplication, listApplications, patchApplication } from './applications.js';
 import { createEvidence, importEvidence, listEvidence, listImportSources } from './evidence.js';
 import { CONTAINER } from './model.js';
+import { programsWithState, readProgramWithState } from './lifecycle.js';
 import { programAnswer } from './program-technologies.js';
 import { computeReadiness, readinessPeriod } from './readiness.js';
 import {
@@ -37,11 +38,23 @@ export { isNotProvisioned } from './steps.js';
 /**
  * GET cms/ambassador/programs — every program (disabled included), seeded on
  * first read. Each is answered with its `technologies` as a list, empty for a
- * program that names none (programAnswer).
+ * program that names none (programAnswer), and with its state worked out
+ * from its application: `membership`, and `membershipStatus` for the state
+ * alone (lifecycle.js).
  */
 async function listPrograms(ctx) {
-  const items = (await ctx.listPrograms()).map(programAnswer);
+  const [programs, applications] = await Promise.all([
+    ctx.listPrograms(),
+    ctx.listKind('application'),
+  ]);
+  const items = programsWithState(programs, applications, ctx.today()).map(programAnswer);
   return json(200, { success: true, items, total: items.length });
+}
+
+/** One saved program as the routes answer it: its technologies as a list, its state worked out. */
+async function savedProgramAnswer(program, ctx) {
+  const applications = await ctx.listKind('application');
+  return programAnswer(programsWithState([program], applications, ctx.today())[0]);
 }
 
 const programDefaults = () => ({
@@ -73,7 +86,7 @@ async function createProgram(ctx, request, auth) {
     programId: doc.id,
     name: doc.name,
   });
-  return json(200, { success: true, id: doc.id, item: programAnswer(doc) });
+  return json(200, { success: true, id: doc.id, item: await savedProgramAnswer(doc, ctx) });
 }
 
 // ── readiness ─────────────────────────────────────────────────────────────────
@@ -92,9 +105,7 @@ async function readiness(ctx, request) {
   if (!program) return json(404, { error: `Program ${programId} not found` });
   const period = readinessPeriod(request.query?.get?.('period'));
   const evidence = await ctx.listKind('evidence');
-  const parent = program.parentProgramId
-    ? await ctx.readKind('program', program.parentProgramId)
-    : null;
+  const parent = await readProgramWithState(ctx, program.parentProgramId);
   return json(200, {
     success: true,
     readiness: computeReadiness(program, evidence, { period, today: ctx.today(), parent }),
@@ -137,7 +148,7 @@ export function createAmbassadorHandlers({
         action: 'ambassador_program_updated',
         details: ({ id, updates }) => ({ programId: id, fields: Object.keys(updates) }),
         check: (ctx, { id, updates }) => checkParentProgram(ctx, updates, id),
-        answer: programAnswer,
+        answer: savedProgramAnswer,
       })
     ),
     /** Soft; disable is the usual path. */

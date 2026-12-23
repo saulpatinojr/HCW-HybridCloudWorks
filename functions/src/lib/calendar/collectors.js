@@ -353,20 +353,60 @@ function ambassadorItem(row, when, field) {
   });
 }
 
+/**
+ * The dates of one application that belong on the calendar, by the rules the
+ * Dashboard and the reminders use (ambassador/attention.js): a submission
+ * deadline while the application is open, and a membership's renewal and
+ * end dates from the cycle that was accepted, which stays the membership's
+ * dates (`standing`) while a new application is prepared in the same record.
+ * A refusal's end date is the day the window reopens, not an expiry, and is
+ * left out. A record from before the states were worked out (no
+ * `stateModel`) keeps every date it has, as it always did.
+ */
+export function ambassadorCalendarDates(row) {
+  if (row.stateModel !== 2) return row;
+  const decided = row.status === 'accepted' || row.status === 'denied';
+  const open = !decided && row.status !== 'submitted';
+  const standing = !decided && row.standing?.state === 'accepted' ? row.standing : null;
+  const held = row.status === 'accepted' ? row : standing;
+  return {
+    ...row,
+    submissionDeadline: open ? row.submissionDeadline : null,
+    renewalDate: held?.renewalDate ?? null,
+    expirationDate: held?.expirationDate ?? null,
+  };
+}
+
+const dayWithin = (field) => `(IS_STRING(${field}) AND ${field} >= @fromDay AND ${field} < @toDay)`;
+const AMBASSADOR_DAYS = [
+  'c.submissionDeadline',
+  'c.renewalDate',
+  'c.expirationDate',
+  'c.standing.renewalDate',
+  'c.standing.expirationDate',
+]
+  .map(dayWithin)
+  .join(' OR ');
+
 /** Ambassador application deadlines; nothing until the container is provisioned. */
 export async function collectAmbassadorDeadlines({ store, from, to }) {
   let rows;
   try {
     rows = await store.queryDocs(
       'ambassador',
-      `SELECT TOP ${PER_SOURCE_LIMIT} c.id, c.programId, c.title, c.status, c.submissionDeadline, c.renewalDate, c.expirationDate FROM c WHERE c.docType = 'application' AND (NOT IS_DEFINED(c.softDeletedAt) OR IS_NULL(c.softDeletedAt)) AND ((IS_STRING(c.submissionDeadline) AND c.submissionDeadline >= @fromDay AND c.submissionDeadline < @toDay) OR (IS_STRING(c.renewalDate) AND c.renewalDate >= @fromDay AND c.renewalDate < @toDay) OR (IS_STRING(c.expirationDate) AND c.expirationDate >= @fromDay AND c.expirationDate < @toDay))`,
+      `SELECT TOP ${PER_SOURCE_LIMIT} c.id, c.programId, c.title, c.status, c.stateModel, c.standing, c.submissionDeadline, c.renewalDate, c.expirationDate FROM c WHERE c.docType = 'application' AND (NOT IS_DEFINED(c.softDeletedAt) OR IS_NULL(c.softDeletedAt)) AND (${AMBASSADOR_DAYS})`,
       dayParams(from, to)
     );
   } catch (error) {
     if (isContainerMissing(error)) return [];
     throw error;
   }
-  return itemsPerDate(rows, { from, to }, Object.keys(AMBASSADOR_DEADLINES), ambassadorItem);
+  return itemsPerDate(
+    rows.map(ambassadorCalendarDates),
+    { from, to },
+    Object.keys(AMBASSADOR_DEADLINES),
+    ambassadorItem
+  );
 }
 
 // ── audio ────────────────────────────────────────────────────────────────────

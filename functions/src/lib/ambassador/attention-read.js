@@ -1,6 +1,6 @@
 /**
- * The reads behind ambassadorAttention (attention.js): the programs, the
- * applications whose dates still matter, and this year's evidence. Bounded
+ * The reads behind ambassadorAttention (attention.js): the programs, their
+ * applications (a program's state is worked out from its application), and this year's evidence. Bounded
  * and projected; deleted rows are left out by the query and again by the
  * pure step, so either alone is enough.
  *
@@ -10,7 +10,7 @@
  * read, or it would remove every Ambassador row (review of #1894).
  */
 import { CONTAINER } from "./model.js";
-import { OPEN_APPLICATION_STATUSES, ambassadorAttention } from "./attention.js";
+import { ambassadorAttention } from "./attention.js";
 import { isContainerMissing } from "../calendar/collectors.js";
 
 /**
@@ -49,8 +49,8 @@ export async function readAmbassadorAttention(store, today) {
     ),
     rows(
       store,
-      `SELECT TOP ${limit} c.id, c.programId, c.title, c.status, c.submissionDeadline, c.renewalDate, c.expirationDate, c.softDeletedAt FROM c WHERE c.docType = 'application' AND ARRAY_CONTAINS(@open, c.status) AND ${NOT_DELETED} ORDER BY c._ts DESC`,
-      [{ name: "@open", value: OPEN_APPLICATION_STATUSES }],
+      `SELECT TOP ${limit} c.id, c.programId, c.title, c.status, c.stateModel, c.standing, c.updatedAt, c.submissionDeadline, c.startDate, c.renewalDate, c.expirationDate, c.softDeletedAt FROM c WHERE c.docType = 'application' AND ${NOT_DELETED} ORDER BY c._ts DESC`,
+      [],
     ),
     // Upkeep counts the current quarter or year; both start on or after 1 January.
     rows(

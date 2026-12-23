@@ -14,7 +14,8 @@ import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { TabLoading } from '@/components/admin/integrations/TabNotice';
 import {
   APPLICATION_STATUSES,
-  HOLDING_STATUSES,
+  isHeld,
+  currentState,
   PURSUING_STATUSES,
   ambassadorStatusInfo,
   expiringEvidence,
@@ -112,12 +113,14 @@ export default function DashboardTab({ hub, nav }) {
   const today = todayIso();
 
   const pursued = useMemo(
-    () => applications.data.filter((a) => PURSUING_STATUSES.includes(a.status)),
+    () => applications.data.filter((a) => PURSUING_STATUSES.includes(currentState(a.status))),
     [applications.data]
   );
   const held = useMemo(
-    () => applications.data.filter((a) => HOLDING_STATUSES.includes(a.status)),
-    [applications.data]
+    // A membership is held by the program's state, not by where its application stands:
+    // it stays held while a renewal is prepared, and stops when it has expired.
+    () => programs.data.filter((p) => p.enabled !== false && isHeld(p)),
+    [programs.data]
   );
   const byId = useMemo(() => programById(programs.data), [programs.data]);
   const deadlines = useMemo(
@@ -154,7 +157,7 @@ export default function DashboardTab({ hub, nav }) {
               hint={`${programs.data.length} in the catalogue`}
             />
             <Stat label="Pursued" value={pursued.length} hint="applications in progress" />
-            <Stat label="Held" value={held.length} hint="awards active or renewing" />
+            <Stat label="Held" value={held.length} hint="memberships active or due for renewal" />
             <Stat
               label="Evidence"
               value={evidence.data.length}

@@ -109,6 +109,9 @@ const saveApplication = (write, id, body, options) => {
   });
 };
 
+/** Two reads at once; resolves to what the first answered. */
+const bothRead = (first, second) => () => Promise.all([first(), second()]).then(([rows]) => rows);
+
 export default function useAmbassadorData(authReady, { toast } = {}) {
   const programs = useGuardedLoad(loadPrograms, {
     enabled: authReady,
@@ -140,6 +143,20 @@ export default function useAmbassadorData(authReady, { toast } = {}) {
   );
 
   const refreshApplications = applications.refresh;
+  const refreshPrograms = programs.refresh;
+  // A program's state is worked out from its application, so a save of one
+  // reads both lists again; it resolves to the applications, as before.
+  const refreshStates = useMemo(
+    () => bothRead(refreshApplications, refreshPrograms),
+    [refreshApplications, refreshPrograms]
+  );
+  const refreshEvidence = evidence.refresh;
+  // An application's completion percentage counts the evidence on file, so a
+  // change to the evidence reads the applications again too.
+  const refreshEvidenceAndStates = useMemo(
+    () => bothRead(refreshEvidence, refreshApplications),
+    [refreshEvidence, refreshApplications]
+  );
   const writes = useMemo(
     () => ({
       createProgram: (body) =>
@@ -162,7 +179,7 @@ export default function useAmbassadorData(authReady, { toast } = {}) {
         }),
       createApplication: (body) =>
         write('application:new', () => postJSON(`${BASE}/applications`, body), {
-          refresh: applications.refresh,
+          refresh: refreshStates,
           success: 'Application started',
           failure: 'Could not start the application',
           // A program has one application. Another tab may have started it
@@ -195,31 +212,31 @@ export default function useAmbassadorData(authReady, { toast } = {}) {
         saveApplication(write, id, body, {
           etag,
           changedWords,
-          refresh: applications.refresh,
+          refresh: refreshStates,
           success: quiet ? null : 'Application saved',
           failure: 'Could not save the application',
         }),
       deleteApplication: (id) =>
         write(id, () => sendJSON(`${BASE}/applications/${encodeURIComponent(id)}`, 'DELETE'), {
-          refresh: applications.refresh,
+          refresh: refreshStates,
           success: 'Application deleted',
           failure: 'Could not delete the application',
         }),
       createEvidence: (body) =>
         write('evidence:new', () => postJSON(`${BASE}/evidence`, body), {
-          refresh: evidence.refresh,
+          refresh: refreshEvidenceAndStates,
           success: 'Evidence added',
           failure: 'Could not add the evidence',
         }),
       patchEvidence: (id, body) =>
         write(id, () => sendJSON(`${BASE}/evidence/${encodeURIComponent(id)}`, 'PATCH', body), {
-          refresh: evidence.refresh,
+          refresh: refreshEvidenceAndStates,
           success: 'Evidence saved',
           failure: 'Could not save the evidence',
         }),
       deleteEvidence: (id) =>
         write(id, () => sendJSON(`${BASE}/evidence/${encodeURIComponent(id)}`, 'DELETE'), {
-          refresh: evidence.refresh,
+          refresh: refreshEvidenceAndStates,
           success: 'Evidence deleted',
           failure: 'Could not delete the evidence',
         }),
@@ -228,7 +245,7 @@ export default function useAmbassadorData(authReady, { toast } = {}) {
           write,
           { sourceModule, ids, programIds },
           {
-            refresh: evidence.refresh,
+            refresh: refreshEvidenceAndStates,
             failure: 'Import failed',
             pick: (body) => body,
           }
@@ -257,7 +274,7 @@ export default function useAmbassadorData(authReady, { toast } = {}) {
           { evidenceIds },
           {
             etag,
-            refresh: applications.refresh,
+            refresh: refreshStates,
             failure: ATTACH_WORDS.notAttached,
             explain: (err) => attachAgainWords(err?.message),
           }
@@ -268,7 +285,7 @@ export default function useAmbassadorData(authReady, { toast } = {}) {
           `import:${reader}`,
           () => postJSON(`${BASE}/evidence/import`, { reader, text, programIds }),
           {
-            refresh: evidence.refresh,
+            refresh: refreshEvidenceAndStates,
             failure: 'Import failed',
             pick: (body) => body,
           }
@@ -278,15 +295,14 @@ export default function useAmbassadorData(authReady, { toast } = {}) {
       write,
       toast,
       programs.refresh,
-      applications.refresh,
+      refreshStates,
+      refreshEvidenceAndStates,
       refreshApplications,
       evidence.refresh,
       ownEvidenceRows,
     ]
   );
 
-  const refreshPrograms = programs.refresh;
-  const refreshEvidence = evidence.refresh;
   const refreshAll = useCallback(
     () => Promise.all([refreshPrograms(), refreshApplications(), refreshEvidence()]),
     [refreshPrograms, refreshApplications, refreshEvidence]

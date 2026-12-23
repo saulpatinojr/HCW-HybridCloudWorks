@@ -94,9 +94,33 @@ const PROGRAMS = [
 ];
 
 /** The catalogue with the first program's membership Active, which opens the program additional to it. */
+const HELD = {
+  state: 'active',
+  startDate: '2026-01-01',
+  endDate: '2027-12-31',
+  renewalDate: null,
+  due: '2027-12-31',
+  daysLeft: 400,
+  needsDates: false,
+  opens: null,
+};
 const PROGRAMS_FIRST_ACTIVE = PROGRAMS.map((p) =>
-  p.id === 'program-first' ? { ...p, membershipStatus: 'active' } : p
+  p.id === 'program-first' ? { ...p, membershipStatus: 'active', membership: HELD } : p
 );
+
+/** What the API answers beside an application: its mode, and the moves the owner may make. */
+const lifecycleOf = (extra = {}) => ({
+  model: 2,
+  mode: 'application',
+  frozen: false,
+  submittedAt: null,
+  completion: null,
+  moves: [],
+  corrections: [],
+  canStartNew: false,
+  startNewOpens: null,
+  ...extra,
+});
 
 const inDays = (n) => {
   const d = new Date();
@@ -129,6 +153,11 @@ const APPLICATIONS = [
     private: true,
     createdAt: '2026-10-01T10:00:00.000Z',
     updatedAt: '2026-10-02T10:00:00.000Z',
+    // An open application: the platform worked out Preparing from 38%.
+    lifecycle: lifecycleOf({
+      completion: { percent: 38, evidence: 50, answers: 25, answered: 1, questions: 4 },
+      moves: ['submitted'],
+    }),
   },
 ];
 
@@ -249,20 +278,23 @@ describe('Dashboard', () => {
 });
 
 describe('Programs', () => {
-  it('lists the catalogue with disabled programs marked, and opens the application a program has', async () => {
+  it('lists the programs on offer, never a disabled one, and opens the application a program has', async () => {
     searchParams = 'tab=programs';
     render(<AmbassadorPage />);
     const cards = await panel().findAllByTestId('program-card');
-    // The program additional to the first program is not a card while that
-    // membership is not Active.
-    expect(cards).toHaveLength(2);
+    // A disabled program is kept on Settings and is not a card here. The
+    // program additional to the first program is not a card while that
+    // membership is not held.
+    expect(cards).toHaveLength(1);
+    expect(panel().queryByText('Another Program')).not.toBeInTheDocument();
+    expect(panel().queryByText('Disabled')).not.toBeInTheDocument();
     expect(panel().queryByText('Leadership Role')).not.toBeInTheDocument();
     expect(panel().getByTestId('additional-programs')).toHaveTextContent(
       'Additional requirements — Leadership Role — open when this membership is Active.'
     );
-    expect(panel().getByText('Disabled')).toBeInTheDocument();
+    expect(panel().getByText('Showing 1 of 1 programs.')).toBeInTheDocument();
     const first = within(cards.find((c) => c.textContent.includes('First Program')));
-    expect(first.getByText(/application preparing/)).toBeInTheDocument();
+    expect(first.getByText(/application preparing, 38%/)).toBeInTheDocument();
     // It has its one application, so the card opens that and starts none.
     fireEvent.click(first.getByRole('button', { name: /Open application/ }));
     expect(setSearchParams).toHaveBeenCalledWith({
@@ -321,9 +353,12 @@ describe('Programs', () => {
     );
     render(<AmbassadorPage />);
     const cards = await panel().findAllByTestId('program-card');
-    // The additional program follows its parent, ahead of the disabled one.
-    const names = ['First Program', 'Leadership Role', 'Another Program'];
+    // The additional program follows its parent; the disabled one is not listed.
+    const names = ['First Program', 'Leadership Role'];
     expect(cards.map((c) => names.find((n) => c.textContent.startsWith(n)))).toEqual(names);
+    expect(within(cards[0]).getByTestId('program-membership-line')).toHaveTextContent(
+      'Held since 2026-01-01, until 2027-12-31.'
+    );
     const lead = within(cards[1]);
     expect(lead.getByText(/additional to First Program/)).toBeInTheDocument();
     expect(panel().getByTestId('additional-programs')).toHaveTextContent(
@@ -335,6 +370,46 @@ describe('Programs', () => {
     expect(postJSON).toHaveBeenCalledWith('cms/ambassador/applications', {
       programId: 'program-lead',
     });
+  });
+
+  it('filters and sorts the cards from the bar above them', async () => {
+    searchParams = 'tab=programs';
+    const extra = {
+      ...PROGRAMS[0],
+      id: 'program-extra',
+      name: 'A Third Program',
+      provider: 'Docker',
+      order: 4,
+    };
+    getJSON.mockImplementation(
+      routes({ 'cms/ambassador/programs': { items: [...PROGRAMS_FIRST_ACTIVE, extra] } })
+    );
+    render(<AmbassadorPage />);
+    const names = async () =>
+      (await panel().findAllByTestId('program-card')).map(
+        (card) => card.querySelector('span').textContent
+      );
+    expect(await names()).toEqual(['First Program', 'Leadership Role', 'A Third Program']);
+
+    fireEvent.change(panel().getByLabelText('Sort by'), { target: { value: 'name' } });
+    expect(await names()).toEqual(['A Third Program', 'First Program', 'Leadership Role']);
+
+    // A filter offers only what some listed program has.
+    const state = panel().getByLabelText('Program state');
+    expect(
+      within(state)
+        .getAllByRole('option')
+        .map((o) => o.textContent)
+    ).toEqual(['All', 'Active', 'Not a member']);
+    fireEvent.change(state, { target: { value: 'active' } });
+    expect(await names()).toEqual(['First Program']);
+    expect(panel().getByText(/Showing 1 of 3 programs\./)).toBeInTheDocument();
+
+    fireEvent.click(panel().getByRole('button', { name: 'Clear filters' }));
+    fireEvent.change(panel().getByLabelText('Application state'), { target: { value: 'none' } });
+    expect(await names()).toEqual(['A Third Program', 'Leadership Role']);
+    fireEvent.change(panel().getByLabelText('Provider'), { target: { value: 'Docker' } });
+    expect(await names()).toEqual(['A Third Program']);
   });
 });
 
@@ -698,14 +773,15 @@ describe('Programs: into the Pipeline and back (#1886)', () => {
 });
 
 describe('Applications', () => {
-  it('opens the workspace with the allowed moves only, attaches evidence from the checklist, and records a status change with its note', async () => {
+  it('shows the completion the state follows, attaches evidence from the checklist, and confirms the application as submitted', async () => {
     searchParams = 'tab=applications&application=application-1';
     render(<AmbassadorPage />);
     const workspace = within(await screen.findByTestId('application-workspace'));
-    const moves = within(workspace.getByLabelText('Move to'))
-      .getAllByRole('option')
-      .map((o) => o.textContent);
-    expect(moves).toEqual(['Choose…', 'Ready', 'Interested', 'Withdrawn']);
+    // Interested, Preparing and Ready are the platform's: there is no state to pick.
+    expect(workspace.queryByLabelText('Move to')).not.toBeInTheDocument();
+    expect(workspace.getByTestId('application-completion')).toHaveTextContent(
+      '38% complete: evidence 50%, answers 25% (1 of 4). The state follows this number: Preparing from 25%, Ready from 90%.'
+    );
 
     await act(async () => {
       fireEvent.click(await workspace.findByLabelText(/KCDC talk/));
@@ -714,18 +790,108 @@ describe('Applications', () => {
       evidenceIds: ['evidence-1'],
     });
 
-    fireEvent.change(workspace.getByLabelText('Move to'), { target: { value: 'ready' } });
-    fireEvent.change(workspace.getByLabelText('Note for the history'), {
-      target: { value: 'Two talks in' },
-    });
+    fireEvent.click(workspace.getByRole('button', { name: 'Confirm submitted' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.getByText(/frozen as it stands/)).toBeInTheDocument();
     await act(async () => {
-      fireEvent.click(workspace.getByRole('button', { name: 'Apply' }));
+      fireEvent.click(dialog.getByRole('button', { name: 'Confirm submitted' }));
     });
     expect(sendJSON).toHaveBeenCalledWith('cms/ambassador/applications/application-1', 'PATCH', {
-      status: 'ready',
-      statusNote: 'Two talks in',
+      status: 'submitted',
     });
     expect(workspace.getByText(/— Created/)).toBeInTheDocument(); // the history row
+  });
+
+  it('freezes a submitted application and records Accepted with its dates', async () => {
+    searchParams = 'tab=applications&application=application-1';
+    const submitted = {
+      ...APPLICATIONS[0],
+      status: 'submitted',
+      submittedAt: '2026-12-01T09:30:00.000Z',
+      lifecycle: lifecycleOf({
+        frozen: true,
+        submittedAt: '2026-12-01T09:30:00.000Z',
+        moves: ['preparing', 'accepted', 'denied'],
+      }),
+    };
+    getJSON.mockImplementation(routes({ 'cms/ambassador/applications': { items: [submitted] } }));
+    render(<AmbassadorPage />);
+    const workspace = within(await screen.findByTestId('application-workspace'));
+    expect(workspace.getByTestId('state-controls')).toHaveTextContent(
+      'Submitted and frozen on 2026-12-01 09:30 UTC. Nothing here can change except the state.'
+    );
+    // The boxes and ticks are switched off while it is frozen.
+    expect(await workspace.findByLabelText(/KCDC talk/)).toBeDisabled();
+    expect(workspace.queryByRole('button', { name: 'Confirm submitted' })).not.toBeInTheDocument();
+
+    fireEvent.click(workspace.getByRole('button', { name: 'Accepted…' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    const record = dialog.getByRole('button', { name: 'Record Accepted' });
+    // The start and end dates are required; the renewal date is not.
+    expect(record).toBeDisabled();
+    fireEvent.change(dialog.getByLabelText('Start date'), { target: { value: '2027-01-01' } });
+    fireEvent.change(dialog.getByLabelText('End date'), { target: { value: '2027-12-31' } });
+    await act(async () => {
+      fireEvent.click(record);
+    });
+    expect(sendJSON).toHaveBeenCalledWith('cms/ambassador/applications/application-1', 'PATCH', {
+      status: 'accepted',
+      startDate: '2027-01-01',
+      expirationDate: '2027-12-31',
+      statusNote: '',
+    });
+  });
+
+  it('opens an accepted record as a profile repository, and starts a new application in it', async () => {
+    searchParams = 'tab=applications&application=application-1';
+    const accepted = {
+      ...APPLICATIONS[0],
+      status: 'accepted',
+      startDate: '2026-01-01',
+      expirationDate: '2026-12-31',
+      pastCycles: [],
+      lifecycle: lifecycleOf({
+        mode: 'profile',
+        corrections: ['submitted', 'denied'],
+        canStartNew: true,
+      }),
+    };
+    getJSON.mockImplementation(routes({ 'cms/ambassador/applications': { items: [accepted] } }));
+    render(<AmbassadorPage />);
+    const workspace = within(await screen.findByTestId('application-workspace'));
+    expect(workspace.getByTestId('state-controls')).toHaveTextContent(
+      'Profile repository. This record is not an application to submit'
+    );
+    // A vault for dates and documents: no checklist, no responses, no percentage.
+    expect(
+      within(workspace.getByRole('tablist', { name: 'Application sections' }))
+        .getAllByRole('tab')
+        .map((tab) => tab.textContent)
+    ).toEqual(['Documents', 'Dates and notes', 'History', 'Past applications']);
+    expect(workspace.queryByTestId('application-completion')).not.toBeInTheDocument();
+
+    fireEvent.click(workspace.getByRole('button', { name: 'Start a new application' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    await act(async () => {
+      fireEvent.click(dialog.getByRole('button', { name: 'Start a new application' }));
+    });
+    expect(sendJSON).toHaveBeenCalledWith('cms/ambassador/applications/application-1', 'PATCH', {
+      newCycle: true,
+    });
+  });
+
+  it('offers no state change against a server that does not work the states out yet', async () => {
+    searchParams = 'tab=applications&application=application-1';
+    const older = { ...APPLICATIONS[0], status: 'under_review', lifecycle: undefined };
+    getJSON.mockImplementation(routes({ 'cms/ambassador/applications': { items: [older] } }));
+    render(<AmbassadorPage />);
+    const workspace = within(await screen.findByTestId('application-workspace'));
+    expect(workspace.getByTestId('state-waiting')).toHaveTextContent(
+      'The state can be changed here once the server is updated.'
+    );
+    // The earlier state is shown as the nearest current one.
+    expect(workspace.getByText('Submitted')).toBeInTheDocument();
+    expect(workspace.queryByRole('button', { name: 'Confirm submitted' })).not.toBeInTheDocument();
   });
 });
 
@@ -907,47 +1073,86 @@ describe('Settings', () => {
     expect(sendJSON).not.toHaveBeenCalledWith(expect.anything(), 'DELETE');
   });
 
-  it('sets membership on the program and the application state as an override, from the row', async () => {
+  it('shows the program state without a control, and offers only the moves the application allows', async () => {
     searchParams = 'tab=settings';
+    getJSON.mockImplementation(
+      routes({ 'cms/ambassador/programs': { items: PROGRAMS_FIRST_ACTIVE } })
+    );
     render(<AmbassadorPage />);
     const row = (await panel().findByText('First Program')).closest('tr');
-    await act(async () => {
-      fireEvent.change(within(row).getByLabelText('Membership status for First Program'), {
-        target: { value: 'working' },
-      });
-    });
-    expect(sendJSON).toHaveBeenCalledWith('cms/ambassador/programs/program-first', 'PATCH', {
-      membershipStatus: 'working',
-    });
-    // The latest application for the program is the one set, outside the funnel.
+    // The platform works the program state out: it is read here, never set.
+    expect(within(row).queryByLabelText('Membership status for First Program')).toBeNull();
+    expect(within(row).getByTestId('program-state')).toHaveTextContent('Activeuntil 2027-12-31');
+
     const state = within(row).getByLabelText('Application state for First Program');
     expect(state).toHaveValue('preparing');
+    // Interested, Preparing and Ready follow the completion; only Submitted can be chosen.
+    expect(
+      within(state)
+        .getAllByRole('option')
+        .filter((option) => !option.disabled)
+        .map((option) => option.textContent)
+    ).toEqual(['Preparing', 'Submitted']);
+    // Submitted freezes the application, so it is asked first, as on the application's own page.
+    fireEvent.change(state, { target: { value: 'submitted' } });
+    expect(sendJSON).not.toHaveBeenCalled();
+    const asked = within(await screen.findByRole('dialog'));
+    expect(asked.getByText(/frozen as it stands/)).toBeInTheDocument();
     await act(async () => {
-      fireEvent.change(state, { target: { value: 'active' } });
+      fireEvent.click(asked.getByRole('button', { name: 'Confirm submitted' }));
     });
     expect(sendJSON).toHaveBeenCalledWith('cms/ambassador/applications/application-1', 'PATCH', {
-      status: 'active',
+      status: 'submitted',
       statusNote: 'Set from Settings',
+    });
+    // A program with no application has no state to set; it is started on the Programs tab.
+    const another = (await panel().findByText('Another Program')).closest('tr');
+    expect(within(another).getByText('No application')).toBeInTheDocument();
+    expect(within(another).queryByLabelText('Application state for Another Program')).toBeNull();
+    expect(postJSON).not.toHaveBeenCalled();
+  });
+
+  it('records a decision with its dates, and marks a correction as one', async () => {
+    searchParams = 'tab=settings';
+    const denied = {
+      ...APPLICATIONS[0],
+      status: 'denied',
+      expirationDate: '2027-03-01',
+      lifecycle: lifecycleOf({ mode: 'profile', corrections: ['submitted', 'accepted'] }),
+    };
+    getJSON.mockImplementation(routes({ 'cms/ambassador/applications': { items: [denied] } }));
+    render(<AmbassadorPage />);
+    const row = (await panel().findByText('First Program')).closest('tr');
+    fireEvent.change(within(row).getByLabelText('Application state for First Program'), {
+      target: { value: 'accepted' },
+    });
+    const dialog = within(await screen.findByRole('dialog'));
+    // The end date already recorded is offered, and can be changed.
+    expect(dialog.getByLabelText('End date')).toHaveValue('2027-03-01');
+    // An end date before the start date is refused, in words.
+    fireEvent.change(dialog.getByLabelText('Start date'), { target: { value: '2027-06-01' } });
+    expect(dialog.getByRole('alert')).toHaveTextContent('The end date is before the start date.');
+    expect(dialog.getByRole('button', { name: 'Record Accepted' })).toBeDisabled();
+    fireEvent.change(dialog.getByLabelText('Start date'), { target: { value: '2027-01-01' } });
+    await act(async () => {
+      fireEvent.click(dialog.getByRole('button', { name: 'Record Accepted' }));
+    });
+    expect(sendJSON).toHaveBeenCalledWith('cms/ambassador/applications/application-1', 'PATCH', {
+      status: 'accepted',
+      startDate: '2027-01-01',
+      expirationDate: '2027-03-01',
+      statusNote: '',
       statusOverride: true,
     });
-    // A program additional to another cannot be given an application state until
-    // that membership is Active; the row says so and the API would refuse it.
+  });
+
+  it('says a program additional to another opens when that membership is held', async () => {
+    searchParams = 'tab=settings';
+    render(<AmbassadorPage />);
     const lead = (await panel().findByText('Leadership Role')).closest('tr');
     expect(
-      within(lead).getByText(/additional to First Program \(opens when Active\)/)
+      within(lead).getByText(/additional to First Program \(opens when held\)/)
     ).toBeInTheDocument();
-    expect(within(lead).getByLabelText('Application state for Leadership Role')).toBeDisabled();
-    // A program with no application starts one at the chosen state.
-    const another = (await panel().findByText('Another Program')).closest('tr');
-    await act(async () => {
-      fireEvent.change(within(another).getByLabelText('Application state for Another Program'), {
-        target: { value: 'denied' },
-      });
-    });
-    expect(postJSON).toHaveBeenCalledWith('cms/ambassador/applications', {
-      programId: 'program-another',
-      status: 'denied',
-    });
   });
 });
 

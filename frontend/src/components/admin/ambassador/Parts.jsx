@@ -375,7 +375,7 @@ export function ReadinessPanel({ readiness, compact = false }) {
       {readiness.gate?.gated && !readiness.gate.unlocked && (
         <p className="text-xs text-warn" data-testid="readiness-gate">
           Additional to {readiness.gate.parent?.name || 'another program'}: opens when that
-          membership is Active (now{' '}
+          membership is held (now{' '}
           {MEMBERSHIP_STATUS[readiness.gate.parent?.membershipStatus]?.label || 'None'}).
         </p>
       )}

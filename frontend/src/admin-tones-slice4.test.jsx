@@ -723,22 +723,16 @@ describe('Ambassador: a program that is switched off is dashed, and its state st
     />
   );
 
-  it('marks a disabled program with a dashed edge and the word, never by fading it', () => {
-    const { unmount } = inRouter(card(program({ enabled: false })));
-    const off = screen.getByTestId('program-card');
-    expect(off).toHaveClass('border-dashed');
-    expect(classesIn(off)).not.toMatch(OPACITY);
-    expect(within(off).getByText('Disabled')).toBeInTheDocument();
-    expect(within(off).getByText('Disabled').closest('[class]').className).not.toMatch(
-      STATUS_CLASS
-    );
-    expect(classesIn(off)).not.toMatch(PALETTE);
-    unmount();
-
+  it('draws a program card with its state readable, never dashed, faded or in a raw colour', () => {
+    // A disabled program is not a card at all (it is kept on Settings), so a
+    // card has no switched-off look to draw.
     inRouter(card(program()));
     const on = screen.getByTestId('program-card');
     expect(on).not.toHaveClass('border-dashed');
     expect(within(on).queryByText('Disabled')).toBeNull();
+    expect(within(on).getByText('Active')).toBeInTheDocument();
+    expect(classesIn(on)).not.toMatch(OPACITY);
+    expect(classesIn(on)).not.toMatch(PALETTE);
   });
 
   it('draws Enabled and Disabled on Settings as two grey chips with different icons', () => {
@@ -752,7 +746,7 @@ describe('Ambassador: a program that is switched off is dashed, and its state st
             count={1}
             busy={false}
             gate={{ gated: false, unlocked: true }}
-            applicationStatus=""
+            application={null}
             onMove={noop}
             onEdit={noop}
             onDelete={noop}

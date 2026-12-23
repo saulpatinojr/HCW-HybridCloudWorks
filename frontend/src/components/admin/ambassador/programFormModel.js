@@ -13,12 +13,12 @@
  *     (`technologiesChange` says why): the server is put live separately
  *     from the website, and one from before the field refuses a save that
  *     names it. An untouched save is the request it always was.
- *   - The small saves from the Settings table (the order, the membership,
+ *   - The small saves from the Settings table (the order,
  *     enabled or disabled) are built in SettingsTab.jsx from one field each
  *     and never come through here, so they never carry the list.
  */
 import { cleanTechnologies, technologiesChange } from '@/lib/technologies';
-import { EVIDENCE_SOURCES, MEMBERSHIP_STATUSES, UPKEEP_PERIODS } from './ambassadorModel';
+import { EVIDENCE_SOURCES, UPKEEP_PERIODS } from './ambassadorModel';
 
 export const EMPTY_PROGRAM_FORM = Object.freeze({
   name: '',
@@ -37,7 +37,6 @@ export const EMPTY_PROGRAM_FORM = Object.freeze({
   evidenceTypes: [],
   reminders: { daysBeforeDeadline: 14, daysBeforeRenewal: 30 },
   customFields: [],
-  membershipStatus: 'none',
   parentProgramId: '',
   contributionTrackerUrl: '',
   upkeep: { period: '', minCount: 2, note: '', evidenceTypes: [] },
@@ -87,9 +86,6 @@ export function programForm(program) {
     },
     renewalCadence: textOf(program.renewalCadence, EMPTY_PROGRAM_FORM.renewalCadence),
     expirationRule: textOf(program.expirationRule),
-    membershipStatus: MEMBERSHIP_STATUSES.includes(program.membershipStatus)
-      ? program.membershipStatus
-      : 'none',
     parentProgramId: textOf(program.parentProgramId),
     requirements: (program.requirements || []).map((r) => ({ ...EMPTY_REQUIREMENT, ...r })),
     evidenceTypes: program.evidenceTypes || [],
@@ -188,9 +184,6 @@ export function programPayload(form, program) {
       // Only when the owner changed it (the header says why).
       ...technologiesChange(form, program),
       category: form.category.trim(),
-      membershipStatus: MEMBERSHIP_STATUSES.includes(form.membershipStatus)
-        ? form.membershipStatus
-        : 'none',
       parentProgramId: String(form.parentProgramId || '').trim() || null,
       description: form.description.trim(),
       applicationUrl: form.applicationUrl.trim() || null,

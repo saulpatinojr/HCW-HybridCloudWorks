@@ -16,10 +16,12 @@ import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { TabLoading } from '@/components/admin/integrations/TabNotice';
 import {
   childProgramsOf,
+  isHeld,
+  isProfile,
   programById,
   programGate,
-  sourceLabel,
   readinessPeriodFor,
+  sourceLabel,
   todayIso,
   upkeepProgress,
 } from './ambassadorModel';
@@ -182,7 +184,7 @@ export function UpkeepLine({ progress, trackerUrl }) {
  */
 function UpkeepSection({ program, progress }) {
   if (!program.upkeep) return null;
-  const held = program.membershipStatus === 'active';
+  const held = isHeld(program);
   return (
     <div className="rounded-md border border-border p-3" data-testid="program-upkeep-details">
       <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -217,8 +219,9 @@ function UpkeepSection({ program, progress }) {
 }
 
 /**
- * Start application, or Open application once the program has its one. The
- * application of a disabled program can still be opened.
+ * Start application, or Open application once the program has its one
+ * (Open profile once that one is Accepted or Denied and is the program's
+ * profile repository). The application of a disabled program can still be opened.
  */
 export function ApplicationButton({
   program,
@@ -236,7 +239,8 @@ export function ApplicationButton({
     >
       {starting && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
       {!starting && !application && <Play className="mr-1 h-3.5 w-3.5" />}
-      {application ? 'Open application' : 'Start application'}
+      {!application && 'Start application'}
+      {application && (isProfile(application) ? 'Open profile' : 'Open application')}
       {application && <ArrowRight className="ml-1 h-3.5 w-3.5" />}
     </Button>
   );

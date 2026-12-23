@@ -316,12 +316,12 @@ describe('Ambassador: each tab opens on its heading', () => {
     movedBehind('Evidence', /Everything that can be shown to a program/);
   });
 
-  it('Settings, with what Disable and Application state do left on the page', async () => {
+  it('Settings, with what Disable does and how the states are set left on the page', async () => {
     mountAmbassador('settings');
     expect(await panel().findByRole('button', { name: /Add program/ })).toBeInTheDocument();
     expect(screen.getByTestId('settings-consequences')).toHaveTextContent(
-      /Disabling a program hides it from new applications.*Application state sets the latest application directly/
+      /Disabling a program takes it off the Programs tab.*Program state is not set by hand.*Submitted, Accepted and Denied are yours to confirm/
     );
-    movedBehind('Program catalogue', /Membership is where you stand with the program/);
+    movedBehind('Program catalogue', /Program state is where you stand with the program/);
   });
 });

@@ -12,14 +12,13 @@ import { InvocationContext } from '@azure/functions';
 import { MAX_PATCH_OPERATIONS } from './cosmos-client.js';
 import {
   APPLICATION_STATUSES,
-  APPLICATION_TRANSITIONS,
+  OPEN_STATES,
   CSV_IMPORT_MAX_CHARS,
   CSV_READERS,
   DEFAULT_PROGRAMS,
   IMPORT_IDS_MAX,
   IMPORT_READERS,
-  UNLOCKING_MEMBERSHIP,
-  canTransition,
+  UNLOCKING_MEMBERSHIPS,
   computeReadiness,
   createAmbassadorHandlers,
   evidenceCountsToward,
@@ -238,17 +237,16 @@ describe('validation', () => {
   });
 });
 
-describe('status machine', () => {
-  it('lists every status and allows only the moves in the table', () => {
-    expect(APPLICATION_STATUSES).toHaveLength(12);
-    for (const status of APPLICATION_STATUSES)
-      expect(APPLICATION_TRANSITIONS[status]).toBeDefined();
-    expect(canTransition('interested', 'preparing')).toBe(true);
-    expect(canTransition('interested', 'accepted')).toBe(false);
-    expect(canTransition('submitted', 'under_review')).toBe(true);
-    expect(canTransition('renewal_due', 'renewed')).toBe(true);
-    expect(canTransition('denied', 'preparing')).toBe(true);
-    expect(canTransition('nope', 'preparing')).toBe(false);
+describe('the states', () => {
+  it('lists the six application states, in the order an application meets them', () => {
+    expect(APPLICATION_STATUSES).toEqual([
+      'interested',
+      'preparing',
+      'ready',
+      'submitted',
+      'accepted',
+      'denied',
+    ]);
   });
 });
 
@@ -716,7 +714,9 @@ describe('programs', () => {
       description: 'My own words.',
       requirements: [firstSeed.requirements[0]],
       enabled: false,
-      membershipStatus: 'working',
+      // The membership set by hand before the platform worked it out is not a
+      // state any more: with no application, the program reads as not a member.
+      membershipStatus: 'none',
       order: 1,
       updatedAt: stamp,
     });
@@ -976,91 +976,226 @@ describe('applications', () => {
     ).toBe(400);
   });
 
-  it('refuses a transition the table does not list and records one it does, with its note', async () => {
+  /** A new application of `programId`, and a save of it that answers the parsed body with its status. */
+  async function opened(h, programId) {
+    const { id } = parse(await h.createApplication(makeRequest({ body: { programId } }), context));
+    const save = async (body, headers) => {
+      const res = await h.patchApplication(makeRequest({ params: { id }, body, headers }), context);
+      return { status: res.status, ...parse(res) };
+    };
+    return { id, save };
+  }
+
+  it('takes Submitted from the owner, never a state the platform sets, and records the move with its note', async () => {
     const { h, store } = await seeded();
-    const id = parse(
-      await h.createApplication(
-        makeRequest({ body: { programId: SEED_B } }),
-        context
-      )
-    ).id;
+    const { id, save } = await opened(h, SEED_B);
 
-    const refused = await h.patchApplication(
-      makeRequest({ params: { id }, body: { status: 'accepted' } }),
-      context
-    );
-    expect(refused.status).toBe(400);
-    expect(parse(refused).allowed).toEqual(['preparing', 'withdrawn']);
+    // Accepted is reached from Submitted only.
+    const refused = await save({ status: 'accepted' });
+    expect(refused).toMatchObject({ status: 400, code: 'MOVE_NOT_ALLOWED', allowed: ['submitted'] });
+    // Interested, Preparing and Ready are the platform's: asking for one changes nothing.
+    const asked = await save({ status: 'ready', notes: 'Still writing' });
+    expect(asked.item).toMatchObject({ status: 'interested', notes: 'Still writing' });
+    expect(asked.item.history).toHaveLength(1);
 
-    await h.patchApplication(
-      makeRequest({
-        params: { id },
-        body: { status: 'preparing', statusNote: 'Collecting talks' },
-      }),
-      context
-    );
-    await h.patchApplication(makeRequest({ params: { id }, body: { status: 'ready' } }), context);
-    const submitted = parse(
-      await h.patchApplication(
-        makeRequest({ params: { id }, body: { status: 'submitted' } }),
-        context
-      )
-    ).item;
-    expect(submitted.history.map((row) => row.to)).toEqual([
-      'interested',
-      'preparing',
-      'ready',
-      'submitted',
-    ]);
-    expect(submitted.history[1].note).toBe('Collecting talks');
-    expect(submitted.applicationDate).toBe('2026-10-03');
+    const submitted = (await save({ status: 'submitted', statusNote: 'Sent by the form' })).item;
+    expect(submitted.history.map((row) => row.to)).toEqual(['interested', 'submitted']);
+    expect(submitted.history[1]).toMatchObject({ from: 'interested', note: 'Sent by the form' });
+    expect(submitted).toMatchObject({
+      status: 'submitted',
+      applicationDate: '2026-10-03',
+      submittedAt: NOW.toISOString(),
+      lifecycle: { mode: 'application', frozen: true, submittedAt: NOW.toISOString() },
+    });
+    expect(submitted.lifecycle.moves).toEqual(['preparing', 'accepted', 'denied']);
     expect(store.data.get('ambassador').get(id).statusNote).toBeUndefined();
   });
 
-  it('lets a super_admin set any status from Settings, recorded as an override; an editor is refused', async () => {
+  it('freezes a submitted application: only its state changes, and Preparing reopens it', async () => {
+    const { h } = await seeded();
+    const { save } = await opened(h, SEED_B);
+    await save({ status: 'submitted' });
+
+    expect(await save({ notes: 'One more thing' })).toMatchObject({ status: 409, code: 'FROZEN' });
+    expect(await save({ status: 'preparing', notes: 'Slipped in' })).toMatchObject({
+      status: 409,
+      code: 'FROZEN',
+    });
+    // A decision may carry its dates, and nothing else.
+    expect(await save({ status: 'accepted', notes: 'Slipped in' })).toMatchObject({ status: 409 });
+
+    const reopened = (await save({ status: 'preparing' })).item;
+    expect(reopened.lifecycle).toMatchObject({ mode: 'application', frozen: false, submittedAt: null });
+    expect(reopened.submittedAt).toBeNull();
+    expect(reopened.history.at(-1)).toMatchObject({ from: 'submitted', to: 'preparing' });
+    expect((await save({ notes: 'Editable again' })).item.notes).toBe('Editable again');
+  });
+
+  it('turns the record into a profile repository on Accepted, with the dates the decision carried', async () => {
+    const { h } = await seeded();
+    const { save } = await opened(h, SEED_B);
+    await save({ status: 'submitted' });
+    const accepted = (
+      await save({ status: 'accepted', startDate: '2026-10-01', expirationDate: '2027-09-30' })
+    ).item;
+    expect(accepted).toMatchObject({
+      status: 'accepted',
+      decisionDate: '2026-10-03',
+      startDate: '2026-10-01',
+      expirationDate: '2027-09-30',
+      lifecycle: { mode: 'profile', frozen: false, completion: null, moves: [], canStartNew: true },
+    });
+    const programs = parse(await h.listPrograms(makeRequest(), context)).items;
+    expect(programs.find((p) => p.id === SEED_B)).toMatchObject({
+      membershipStatus: 'active',
+      membership: { state: 'active', startDate: '2026-10-01', endDate: '2027-09-30', needsDates: false },
+    });
+
+    // The vault takes dates and documents, and keeps the time of each save.
+    const saved = (await save({ renewalDate: '2027-08-01', notes: 'Welcome call booked' })).item;
+    expect(saved.status).toBe('accepted');
+    expect(saved.history.at(-1)).toMatchObject({
+      from: 'accepted',
+      to: 'accepted',
+      event: 'saved',
+      note: 'Saved: renewalDate',
+    });
+    // No state shifts in profile mode: an open state is not a move from here.
+    expect(await save({ status: 'preparing' })).toMatchObject({ status: 400, code: 'MOVE_NOT_ALLOWED' });
+  });
+
+  it('starts a new application in the same record, filing the finished cycle inside it', async () => {
+    const { h, store } = await seeded();
+    const { id, save } = await opened(h, SEED_B);
+    await save({ responses: [{ questionId: 'q1', text: 'First answer' }], notes: 'Cycle one' });
+    await save({ status: 'submitted' });
+    await save({ status: 'accepted', startDate: '2026-10-01', expirationDate: '2026-11-15' });
+
+    expect(await save({ newCycle: true, status: 'submitted' })).toMatchObject({ status: 400 });
+    // It is a save of its own: a field sent with it would be cleared, so it is refused.
+    expect(await save({ newCycle: true, notes: 'x' })).toMatchObject({ status: 400, code: 'ONE_CHANGE' });
+    const renewed = (await save({ newCycle: true })).item;
+    expect(renewed).toMatchObject({
+      id,
+      responses: [],
+      notes: '',
+      startDate: null,
+      expirationDate: null,
+      standing: { state: 'accepted', startDate: '2026-10-01', expirationDate: '2026-11-15' },
+      lifecycle: { mode: 'application', frozen: false },
+    });
+    expect(OPEN_STATES).toContain(renewed.status);
+    expect(renewed.pastCycles).toHaveLength(1);
+    expect(renewed.pastCycles[0]).toMatchObject({
+      state: 'accepted',
+      closedAt: NOW.toISOString(),
+      notes: 'Cycle one',
+      responses: [{ questionId: 'q1', text: 'First answer' }],
+      expirationDate: '2026-11-15',
+    });
+    // The membership keeps the dates of the cycle that was accepted: 43 days left reads as Renewal due.
+    const membershipOf = async () =>
+      parse(await h.listPrograms(makeRequest(), context)).items.find((p) => p.id === SEED_B).membership;
+    expect(await membershipOf()).toMatchObject({ state: 'renewal_due', due: '2026-11-15', daysLeft: 43 });
+    expect(store.data.get('ambassador').get(id).newCycle).toBeUndefined();
+    // An open application is not a profile: nothing to file yet.
+    expect(await save({ newCycle: true })).toMatchObject({ status: 400, code: 'NOT_DECIDED' });
+  });
+
+  it('holds a new application after Denied until the end date, when the window opens', async () => {
+    const { h } = await seeded();
+    const { save } = await opened(h, SEED_B);
+    await save({ status: 'submitted' });
+    const denied = (await save({ status: 'denied', expirationDate: '2027-01-01' })).item;
+    expect(denied.lifecycle).toMatchObject({ mode: 'profile', canStartNew: false, startNewOpens: '2027-01-01' });
+    expect(await save({ newCycle: true })).toMatchObject({
+      status: 409,
+      code: 'WINDOW_CLOSED',
+      opens: '2027-01-01',
+    });
+    // The end date is the vault's to correct; once it has passed, the window is open.
+    await save({ expirationDate: '2026-10-01' });
+    const again = (await save({ newCycle: true })).item;
+    expect(again.pastCycles[0]).toMatchObject({ state: 'denied', expirationDate: '2026-10-01' });
+    expect(again.lifecycle.mode).toBe('application');
+  });
+
+  it('lets a super_admin correct a decision from Settings, recorded as an override; an editor is refused', async () => {
     const { h: editor } = await seeded('editor');
-    const id = parse(
-      await editor.createApplication(
-        makeRequest({ body: { programId: SEED_C } }),
-        context
-      )
-    ).id;
-    const refused = await editor.patchApplication(
-      makeRequest({ params: { id }, body: { status: 'active', statusOverride: true } }),
-      context
-    );
-    expect(refused.status).toBe(403);
+    const mine = await opened(editor, SEED_C);
+    expect((await mine.save({ status: 'denied', statusOverride: true })).status).toBe(403);
 
     const { h: admin, store } = await seeded('super_admin');
-    const adminId = parse(
-      await admin.createApplication(
-        makeRequest({ body: { programId: SEED_C } }),
-        context
-      )
-    ).id;
-    const set = parse(
-      await admin.patchApplication(
-        makeRequest({
-          params: { id: adminId },
-          body: { status: 'active', statusOverride: true, statusNote: 'Set from Settings' },
-        }),
-        context
-      )
+    const { id, save } = await opened(admin, SEED_C);
+    await save({ status: 'submitted' });
+    await save({ status: 'denied' });
+    // Without the override, a decision is not changed.
+    expect((await save({ status: 'accepted' })).status).toBe(400);
+    const set = (
+      await save({ status: 'accepted', statusOverride: true, statusNote: 'Set from Settings' })
     ).item;
-    expect(set.status).toBe('active');
+    expect(set.status).toBe('accepted');
     expect(set.history.at(-1)).toMatchObject({
-      from: 'interested',
-      to: 'active',
+      from: 'denied',
+      to: 'accepted',
       note: 'Set from Settings',
       override: true,
     });
-    expect(store.data.get('ambassador').get(adminId).statusOverride).toBeUndefined();
-    // A plain move still obeys the table.
-    const plain = await admin.patchApplication(
-      makeRequest({ params: { id: adminId }, body: { status: 'interested' } }),
-      context
-    );
-    expect(plain.status).toBe(400);
+    expect(store.data.get('ambassador').get(id).statusOverride).toBeUndefined();
+    // The override corrects a decision; it does not open any other move.
+    expect((await save({ status: 'accepted', statusOverride: true })).item.history).toHaveLength(4);
+    const { save: fresh } = await opened(admin, SEED_A);
+    expect((await fresh({ status: 'accepted', statusOverride: true })).status).toBe(400);
+  });
+
+  it('reads a record from before these states by the membership set on its program, and writes it in the current shape on its next save', async () => {
+    const { h, store } = await seeded();
+    const table = store.data.get('ambassador');
+    table.set(SEED_A, { ...table.get(SEED_A), membershipStatus: 'active' });
+    table.set('application-old', {
+      id: 'application-old',
+      docType: 'application',
+      programId: SEED_A,
+      status: 'active',
+      history: [],
+      updatedAt: '2026-01-01',
+    });
+    table.set('application-waiting', {
+      id: 'application-waiting',
+      docType: 'application',
+      programId: SEED_B,
+      status: 'under_review',
+      history: [],
+      updatedAt: '2026-01-01',
+    });
+    const items = parse(await h.listApplications(makeRequest(), context)).items;
+    expect(items.find((a) => a.id === 'application-old')).toMatchObject({
+      status: 'accepted',
+      lifecycle: { mode: 'profile' },
+    });
+    expect(items.find((a) => a.id === 'application-waiting')).toMatchObject({
+      status: 'submitted',
+      lifecycle: { frozen: true },
+    });
+    const programs = parse(await h.listPrograms(makeRequest(), context)).items;
+    expect(programs.find((p) => p.id === SEED_A).membership).toMatchObject({
+      state: 'active',
+      needsDates: true,
+    });
+
+    const saved = parse(
+      await h.patchApplication(
+        makeRequest({ params: { id: 'application-old' }, body: { startDate: '2025-07-01' } }),
+        context
+      )
+    ).item;
+    expect(saved).toMatchObject({
+      status: 'accepted',
+      stateModel: 2,
+      startDate: '2025-07-01',
+      statusBefore: 'active',
+    });
+    expect(table.get('application-old')).toMatchObject({ status: 'accepted', stateModel: 2 });
   });
 
   it('refuses statusOverride on a create, and answers 409 when the record changed under a patch', async () => {
@@ -1897,6 +2032,15 @@ describe('additional programs (owner request 2026-10-05): the seeded child under
     }
   });
 
+  /** The parent's own application, taken to Accepted; answers its id. */
+  async function acceptParent(h) {
+    const { id } = parse(await h.createApplication(makeRequest({ body: { programId: PARENT_ID } }), context));
+    const save = (body) => h.patchApplication(makeRequest({ params: { id }, body }), context);
+    await save({ status: 'submitted' });
+    await save({ status: 'accepted', startDate: '2026-01-01', expirationDate: '2027-12-31' });
+    return id;
+  }
+
   it('programGate: shut without a parent or while the parent is not Active, open when it is', () => {
     const child = { id: CHILD_ID, parentProgramId: PARENT_ID };
     expect(programGate({ id: PARENT_ID }, null)).toEqual({ gated: false, unlocked: true, parent: null });
@@ -1905,13 +2049,17 @@ describe('additional programs (owner request 2026-10-05): the seeded child under
       unlocked: false,
       parent: { id: PARENT_ID, name: null, membershipStatus: 'none' },
     });
-    expect(programGate(child, { id: PARENT_ID, name: 'Parent', membershipStatus: 'working' })).toMatchObject(
-      { gated: true, unlocked: false, parent: { name: 'Parent', membershipStatus: 'working' } }
+    expect(programGate(child, { id: PARENT_ID, name: 'Parent', membershipStatus: 'expired' })).toMatchObject(
+      { gated: true, unlocked: false, parent: { name: 'Parent', membershipStatus: 'expired' } }
     );
+    // Renewal due is still held.
+    expect(
+      programGate(child, { id: PARENT_ID, name: 'Parent', membershipStatus: 'renewal_due' }).unlocked
+    ).toBe(true);
     expect(programGate(child, { id: PARENT_ID, name: 'Parent', membershipStatus: 'active' }).unlocked).toBe(
       true
     );
-    expect(UNLOCKING_MEMBERSHIP).toBe('active');
+    expect(UNLOCKING_MEMBERSHIPS).toEqual(['active', 'renewal_due']);
   });
 
   it('refuses an application to the child until the parent membership is Active, then takes it', async () => {
@@ -1920,7 +2068,7 @@ describe('additional programs (owner request 2026-10-05): the seeded child under
     expect(refused.status).toBe(409);
     expect(parse(refused)).toMatchObject({ code: 'PARENT_NOT_ACTIVE', parentProgramId: PARENT_ID });
     expect(parse(refused).error).toContain(`additional to ${PARENT.name}`);
-    expect(parse(refused).error).toMatch(/Active on Settings/);
+    expect(parse(refused).error).toMatch(/set to Accepted/);
 
     // The Settings row's "Application state" starts an application the same way: refused too.
     const fromSettings = await h.createApplication(
@@ -1929,17 +2077,24 @@ describe('additional programs (owner request 2026-10-05): the seeded child under
     );
     expect(fromSettings.status).toBe(409);
 
+    // A membership is not set by hand: the name is taken and dropped, and the child stays locked.
     await h.patchProgram(
-      makeRequest({ params: { id: PARENT_ID }, body: { membershipStatus: 'active' } }),
+      makeRequest({ params: { id: PARENT_ID }, body: { membershipStatus: 'active', order: 1 } }),
       context
     );
+    expect(
+      (await h.createApplication(makeRequest({ body: { programId: CHILD_ID } }), context)).status
+    ).toBe(409);
+    // It is held once the parent's own application is Accepted.
+    const parentApplication = await acceptParent(h);
     const taken = await h.createApplication(makeRequest({ body: { programId: CHILD_ID } }), context);
     expect(taken.status).toBe(200);
     expect(parse(taken).item.programId).toBe(CHILD_ID);
 
     // Moving an existing application onto a locked child is refused the same way.
-    await h.patchProgram(
-      makeRequest({ params: { id: PARENT_ID }, body: { membershipStatus: 'working' } }),
+    // An end date that has passed with nothing new submitted reads as Expired: locked again.
+    await h.patchApplication(
+      makeRequest({ params: { id: parentApplication }, body: { expirationDate: '2026-10-01' } }),
       context
     );
     const other = parse(
@@ -1984,10 +2139,7 @@ describe('additional programs (owner request 2026-10-05): the seeded child under
       parent: { id: PARENT_ID, name: PARENT.name, membershipStatus: 'none' },
     });
 
-    await h.patchProgram(
-      makeRequest({ params: { id: PARENT_ID }, body: { membershipStatus: 'active' } }),
-      context
-    );
+    await acceptParent(h);
     const open = parse(await h.readiness(makeRequest({ params: { programId: CHILD_ID } }), context));
     expect(open.readiness.gate.unlocked).toBe(true);
     // The parent's own readiness is ungated and does not read the child's evidence.

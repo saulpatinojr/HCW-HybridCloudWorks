@@ -35,29 +35,24 @@
  * (AlsoAttached.jsx), with a tick, so it can always be seen and detached.
  */
 import React, { useEffect, useMemo, useState } from 'react';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, Printer } from 'lucide-react';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { TabLoading } from '@/components/admin/integrations/TabNotice';
 import {
-  allowedTransitions,
-  ambassadorStatusInfo,
   applicationExport,
   downloadJson,
   evidenceCountsToward,
   readinessUnit,
   evidenceForApplication,
   evidenceRelevant,
+  isFrozen,
+  isProfile,
   sourceLabel,
   readinessPeriodFor,
   todayIso,
 } from './ambassadorModel';
-import { answerText, questionSections, responsesMap } from './applicationQuestions';
 import AlsoAttached from './AlsoAttached';
 import AttachRecordsButton from './AttachRecordsButton';
 import {
@@ -70,65 +65,18 @@ import {
   touched,
   workspacePayload,
 } from './applicationForm';
-import { groupByType, fileKey } from './applicationFiles';
 import { ATTACH_WORDS, notOnChecklist, withToggled } from './attachRecords';
-import { ReadinessPanel, SelectField, TextField } from './Parts';
+import { ReadinessPanel } from './Parts';
 import useReadiness from './useReadiness';
 import useApplicationUpload from './useApplicationUpload';
 import useAttachRecords from './useAttachRecords';
-import {
-  DatesSection,
-  FilesSection,
-  HistorySection,
-  NotesSection,
-  ResponsesSection,
-  SaveRow,
-  WorkspaceHeader,
-} from './WorkspaceSections';
+import StateControls from './StateControls';
+import Packet, { PacketResponses } from './Packet';
+import WorkspaceBody from './WorkspaceBody';
 
-function StatusChange({ application, onChange, busy }) {
-  const [next, setNext] = useState('');
-  const [note, setNote] = useState('');
-  const options = allowedTransitions(application.status);
-  return (
-    <form
-      className="flex flex-wrap items-end gap-2"
-      aria-label="Change status"
-      onSubmit={async (event) => {
-        event.preventDefault();
-        if (!next) return;
-        const ok = await onChange({ status: next, statusNote: note.trim() });
-        if (ok) {
-          setNext('');
-          setNote('');
-        }
-      }}
-    >
-      <SelectField
-        id="application-next-status"
-        label="Move to"
-        value={next}
-        onChange={setNext}
-        options={[
-          { value: '', label: 'Choose…' },
-          ...options.map((s) => ({ value: s, label: ambassadorStatusInfo(s).label })),
-        ]}
-      />
-      <TextField
-        id="application-status-note"
-        label="Note for the history"
-        value={note}
-        onChange={setNote}
-        placeholder="What happened"
-        className="w-full min-w-0 sm:min-w-56 sm:flex-1"
-      />
-      <Button type="submit" size="sm" disabled={!next || busy}>
-        {busy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : null}
-        Apply
-      </Button>
-    </form>
-  );
-}
+// Kept importable from here, where it was before the packet had a file of its own.
+export { PacketResponses };
+import { SaveRow, WorkspaceHeader } from './WorkspaceSections';
 
 function RequirementChecklist({ program, application, evidence, readiness, onToggle, busy }) {
   const attached = new Set(application.evidenceIds || []);
@@ -256,143 +204,6 @@ function ChecklistSection({ program, application, evidence, readiness, onToggle,
   );
 }
 
-/** Free-list responses as the packet prints them: the question id, then the answer. */
-function FreeResponseList({ responses }) {
-  return responses.map((r) => (
-    <div key={r.questionId} className="mt-2">
-      <p className="font-medium">{r.questionId}</p>
-      <p className="whitespace-pre-wrap">{r.text}</p>
-    </div>
-  ));
-}
-
-/**
- * The packet's responses: the program's sections and questions when it has
- * them, with any answer written before the program had its question list
- * kept after them under "Other responses"; the free list otherwise.
- */
-export function PacketResponses({ application, program, attached }) {
-  const responses = application.responses || [];
-  const questions = program?.applicationQuestions;
-  if (Array.isArray(questions) && questions.length > 0) {
-    const by = responsesMap(responses);
-    const known = new Set(questions.map((q) => q.id));
-    const leftovers = responses.filter((r) => !known.has(r.questionId));
-    const evidenceById = new Map(attached.map((e) => [e.id, e]));
-    return (
-      <>
-        {questionSections(questions).map(({ section, questions: list }) => (
-          <section key={section}>
-            <h3 className="font-semibold">{section}</h3>
-            {list.map((question) => {
-              const answer = answerText(question, by.get(question.id) || '', { evidenceById });
-              return (
-                <div key={question.id} className="mt-2">
-                  <p className="font-medium">{question.prompt}</p>
-                  <p className={`whitespace-pre-wrap${answer ? '' : ' text-muted-foreground'}`}>
-                    {answer || '(not answered)'}
-                  </p>
-                </div>
-              );
-            })}
-          </section>
-        ))}
-        {leftovers.length > 0 && (
-          <section>
-            <h3 className="font-semibold">Other responses</h3>
-            <FreeResponseList responses={leftovers} />
-          </section>
-        )}
-      </>
-    );
-  }
-  return (
-    <section>
-      <h3 className="font-semibold">Responses</h3>
-      {responses.length === 0 && <p className="text-muted-foreground">None written yet.</p>}
-      <FreeResponseList responses={responses} />
-    </section>
-  );
-}
-
-function Packet({ application, program, evidence, onClose }) {
-  const attached = evidenceForApplication(application, evidence);
-  return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-    >
-      <DialogContent className="w-[calc(100%-2rem)] min-w-0 [&>*]:min-w-0 max-h-[90vh] overflow-y-auto sm:max-w-3xl print:max-h-none print:shadow-none">
-        <DialogHeader>
-          <DialogTitle>{program?.name || 'Application'} — application packet</DialogTitle>
-        </DialogHeader>
-        <article className="space-y-4 text-sm" aria-label="Application packet">
-          <p className="text-muted-foreground">
-            Status {ambassadorStatusInfo(application.status).label}
-            {application.qualificationPeriod?.start || application.qualificationPeriod?.end
-              ? ` · qualification period ${application.qualificationPeriod.start || '…'} to ${application.qualificationPeriod.end || '…'}`
-              : ''}
-          </p>
-          <PacketResponses application={application} program={program} attached={attached} />
-          <section>
-            <h3 className="font-semibold">Evidence ({attached.length})</h3>
-            <ul className="mt-1 list-disc space-y-0.5 pl-5">
-              {attached.map((e) => (
-                <li key={e.id}>
-                  {e.title} — {e.date || 'undated'} · {sourceLabel(e.sourceModule)}
-                  {e.url ? ` · ${e.url}` : ''}
-                </li>
-              ))}
-            </ul>
-          </section>
-          {(application.files || []).length > 0 && (
-            <section>
-              <h3 className="font-semibold">Documents ({application.files.length})</h3>
-              <ul className="mt-1 list-disc space-y-0.5 pl-5">
-                {groupByType(application.files).flatMap(({ type, files }) =>
-                  files.map((file) => (
-                    <li key={fileKey(file)}>
-                      {type.label}: {file.name}
-                    </li>
-                  ))
-                )}
-              </ul>
-            </section>
-          )}
-          {(application.links || []).length > 0 && (
-            <section>
-              <h3 className="font-semibold">Links</h3>
-              <ul className="mt-1 list-disc space-y-0.5 pl-5">
-                {application.links.map((l) => (
-                  <li key={l.url}>
-                    {l.label} — {l.url}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-          {application.notes && (
-            <section>
-              <h3 className="font-semibold">Notes</h3>
-              <p className="whitespace-pre-wrap">{application.notes}</p>
-            </section>
-          )}
-        </article>
-        <div className="flex justify-end gap-2 print:hidden">
-          <Button variant="outline" onClick={onClose}>
-            Close
-          </Button>
-          <Button onClick={() => window.print()}>
-            <Printer className="mr-1 h-4 w-4" /> Print
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 /** The export's file name: the program, kebab-cased, and the application id. */
 const exportName = (program, application) =>
   `${(program?.name || 'application').replace(/\s+/g, '-').toLowerCase()}-${application.id}.json`;
@@ -400,30 +211,6 @@ const exportName = (program, application) =>
 /** Why a save of the typed fields was refused, and what to do. */
 const CHANGED_WORDS =
   'This application was changed in another tab or on another device, so nothing was saved. What you typed is still here: press Save details again.';
-
-/** A section: always there, so nothing typed or opened in it is lost, and hidden unless chosen. */
-function Section({ id, children }) {
-  return (
-    <TabsContent value={id} forceMount className="mt-4 data-[state=inactive]:hidden">
-      {children}
-    </TabsContent>
-  );
-}
-
-const withCount = (label, count) => (count ? `${label} (${count})` : label);
-
-/** The sections, each with what it holds counted beside its name. */
-function sectionList({ application, attached, form, program }) {
-  const answered = form.responses.filter((r) => r.questionId.trim() && r.text.trim()).length;
-  const asked = program?.applicationQuestions?.length || 0;
-  return [
-    ['evidence', withCount('Evidence', attached.length)],
-    ['documents', withCount('Documents', (application.files || []).length)],
-    ['responses', withCount('Responses', asked ? `${answered} of ${asked}` : answered)],
-    ['dates', 'Dates and notes'],
-    ['history', 'History'],
-  ];
-}
 
 export default function ApplicationWorkspace({ application, program, evidence, hub, onClose }) {
   const { toast } = useToast();
@@ -443,6 +230,9 @@ export default function ApplicationWorkspace({ application, program, evidence, h
   const files = useApplicationUpload(application, hub, { program });
   const busy = hub.busyIds.has(application.id);
   const today = todayIso();
+  const profile = isProfile(application);
+  // A Submitted application is frozen: its boxes and ticks are switched off, and the API refuses a save.
+  const frozen = isFrozen(application);
 
   // A different application selected: the form follows it (adjusted during render, React's rule for prop-driven state).
   if (formFor !== application.id) {
@@ -486,7 +276,13 @@ export default function ApplicationWorkspace({ application, program, evidence, h
     return saved;
   };
 
-  const changeStatus = async (body) => Boolean(await patch(body));
+  // A move, or a new application in this record. The form then follows what is stored:
+  // a new application clears the boxes, so nothing typed before is kept over it.
+  const changeStatus = async (body) => {
+    const saved = await patch(body);
+    if (saved && body.newCycle) setDraft(freshDraft(saved));
+    return Boolean(saved);
+  };
 
   // A tick attaches a row and an untick detaches it. A tick that would pass
   // the most an application keeps attached is refused here, with the reason.
@@ -536,64 +332,40 @@ export default function ApplicationWorkspace({ application, program, evidence, h
         busy={busy}
         actions={headerActions}
       >
-        <StatusChange application={application} onChange={changeStatus} busy={busy} />
+        <StateControls
+          application={application}
+          program={program}
+          busy={busy}
+          dirty={dirty}
+          onSave={changeStatus}
+        />
       </WorkspaceHeader>
       <CardContent>
-        <Tabs defaultValue="evidence">
-          <TabsList
-            aria-label="Application sections"
-            className="flex h-auto w-full flex-wrap justify-start"
-          >
-            {sectionList({ application, attached, form, program }).map(([id, label]) => (
-              <TabsTrigger key={id} value={id}>
-                {label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-
-          <Section id="evidence">
+        <WorkspaceBody
+          application={application}
+          program={program}
+          profile={profile}
+          frozen={frozen}
+          busy={busy}
+          attached={attached}
+          form={form}
+          set={set}
+          setForm={setForm}
+          files={files}
+          technology={attach.technology}
+          onSave={save}
+          checklist={
             <ChecklistSection
               program={program}
               application={application}
               evidence={evidence}
               readiness={readiness}
               onToggle={toggleEvidence}
-              busy={busy}
+              busy={busy || frozen}
               attach={attach}
             />
-          </Section>
-
-          <form onSubmit={save} aria-label="Application details">
-            <Section id="documents">
-              <FilesSection
-                application={application}
-                files={files}
-                form={form}
-                set={set}
-                busy={busy}
-                technology={attach.technology}
-              />
-            </Section>
-            <Section id="responses">
-              <ResponsesSection
-                responses={form.responses}
-                onChange={set('responses')}
-                program={program}
-                evidence={attached}
-                title={
-                  program ? `${program.name} — ${form.title || application.title}` : form.title
-                }
-              />
-            </Section>
-            <Section id="dates">
-              <div className="space-y-6">
-                <DatesSection form={form} set={set} setForm={setForm} />
-                <NotesSection form={form} set={set} />
-              </div>
-            </Section>
-            <Section id="history">
-              <HistorySection history={application.history} />
-            </Section>
+          }
+          saveRow={
             <SaveRow
               busy={busy}
               dirty={dirty}
@@ -603,8 +375,8 @@ export default function ApplicationWorkspace({ application, program, evidence, h
               }
               onDiscard={() => setDraft(freshDraft(application))}
             />
-          </form>
-        </Tabs>
+          }
+        />
       </CardContent>
 
       {packet && (

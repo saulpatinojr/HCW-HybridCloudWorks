@@ -12,6 +12,7 @@ import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import {
   APPLICATION_STATUSES,
   ambassadorStatusInfo,
+  currentState,
   latestApplicationFor,
   programById,
   todayIso,
@@ -163,7 +164,9 @@ export default function ApplicationsTab({ hub, nav, selection }) {
   const rows = useMemo(
     () =>
       applications.data.filter(
-        (a) => (!status || a.status === status) && (!programFilter || a.programId === programFilter)
+        (a) =>
+          (!status || currentState(a.status) === status) &&
+          (!programFilter || a.programId === programFilter)
       ),
     [applications.data, status, programFilter]
   );

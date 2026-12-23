@@ -25,7 +25,6 @@ import {
 } from './fields.js';
 import {
   APPLICATION_STATUSES,
-  MEMBERSHIP_STATUSES,
   EVIDENCE_SOURCES,
   QUESTION_KINDS,
   UPKEEP_PERIODS,
@@ -233,7 +232,10 @@ const PROGRAM = {
     order: field(wholeNumber),
     reminders: field(cleanReminders),
     customFields: field(cleanCustomFields),
-    membershipStatus: field(oneOf(MEMBERSHIP_STATUSES, 'membershipStatus')),
+    // No longer a setting: the platform works a program's state out from its
+    // application (lifecycle.js). The name is still accepted, and dropped, so
+    // a caller that sends a whole program back is not refused for it.
+    membershipStatus: field(() => undefined),
     parentProgramId: field(bounded(200)),
     applicationQuestions: field(cleanApplicationQuestions),
     scoring: field(checkedBy(checkScoring, refuse)),
@@ -311,9 +313,12 @@ const APPLICATION = {
     programId: field(requiredText(120, 'programId'), { required: true }),
     title: field(bounded(300)),
     status: field(oneOf(APPLICATION_STATUSES, 'status')),
-    // `true` lets a super_admin set any status from Settings, outside the
-    // transition table; applications.js checks the role and records it.
+    // `true` lets a super_admin correct a state from Settings (Accepted to
+    // Denied, say); applications.js checks the role and records it.
     statusOverride: field((value) => value === true),
+    // `true` starts a new application in a record that is Accepted or
+    // Denied: the finished cycle is filed inside it (applications.js).
+    newCycle: field((value) => value === true),
     statusNote: field(bounded(2000)),
     qualificationPeriod: field(cleanPeriod),
     ...Object.fromEntries(APPLICATION_DATE_FIELDS.map((key) => [key, field(dayOrNull)])),

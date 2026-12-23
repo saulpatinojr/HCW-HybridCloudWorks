@@ -1,48 +1,20 @@
 /**
- * The Ambassador hub's pure rules (ADR 0033 §4): the status vocabulary and
- * the moves between statuses (mirroring functions/src/lib/ambassador.js,
- * which is the authority — the server refuses a move this table does not
- * list), what the Dashboard surfaces, and the application export. No React,
+ * The Ambassador hub's pure rules (ADR 0033 §4): the state vocabulary (the
+ * API's lifecycle.js works the states out and is the authority), what the
+ * Dashboard surfaces, and the application export. No React,
  * no fetching; tested in ambassadorModel.test.js.
  */
 
 import { statusTable } from '@/lib/status';
+import {
+  APPLICATION_STATUSES,
+  HELD_MEMBERSHIPS,
+  PURSUING_STATUSES,
+  currentState,
+  membershipOf,
+} from './states';
 
-/** StatusBadge input per status, built by lib/status.js so the record shape is shared. */
-export const AMBASSADOR_STATUS = statusTable({
-  interested: ['Interested', 'muted', 'A program worth pursuing; nothing gathered yet.'],
-  preparing: ['Preparing', 'warn', 'Collecting evidence and writing responses.'],
-  ready: ['Ready', 'ok', 'Every requirement met; waiting for the window.'],
-  submitted: ['Submitted', 'warn', 'Sent to the program; nothing more to do but wait.'],
-  under_review: ['Under review', 'warn', 'The program has acknowledged it and is reviewing.'],
-  accepted: ['Accepted', 'ok', 'Approved; the award has not started yet.'],
-  active: ['Active', 'ok', 'Holding the award now.'],
-  renewal_due: [
-    'Renewal due',
-    'warn',
-    'The renewal window is open or close; gather this cycle’s evidence.',
-  ],
-  renewed: ['Renewed', 'ok', 'Renewed for another cycle.'],
-  denied: ['Denied', 'bad', 'Not selected; a new pursuit can start from here.'],
-  expired: ['Expired', 'off', 'The award lapsed without renewal.'],
-  withdrawn: ['Withdrawn', 'off', 'Pulled before a decision.'],
-});
-
-/** The statuses in lifecycle order: the table's key order. */
-export const APPLICATION_STATUSES = Object.freeze(Object.keys(AMBASSADOR_STATUS));
-
-/**
- * Where the owner stands with a program, a fact about the program rather
- * than a step of an application (owner request 2026-10-05). Mirrors
- * MEMBERSHIP_STATUSES in functions/src/lib/ambassador/model.js.
- */
-export const MEMBERSHIP_STATUS = statusTable({
-  none: ['Not a member', 'muted', 'Not held and not being pursued.'],
-  working: ['Working', 'warn', 'Qualifying or applying.'],
-  active: ['Active', 'ok', 'Holding it now.'],
-  denied: ['Denied', 'bad', 'Refused; a new pursuit can start.'],
-});
-export const MEMBERSHIP_STATUSES = Object.freeze(Object.keys(MEMBERSHIP_STATUS));
+export * from './states';
 
 /** The most recently updated application for a program, or null. */
 export function latestApplicationFor(applications, programId) {
@@ -68,41 +40,6 @@ export const VERIFICATION_STATUS = statusTable({
   verified: ['Verified', 'ok', 'A reviewer could confirm it from the URL or files.'],
   unverified: ['Unverified', 'muted', 'Recorded, not yet confirmed.'],
 });
-
-export function ambassadorStatusInfo(status) {
-  return AMBASSADOR_STATUS[status] || AMBASSADOR_STATUS.interested;
-}
-
-/** Allowed status moves — the same table the API enforces. */
-export const APPLICATION_TRANSITIONS = Object.freeze({
-  interested: ['preparing', 'withdrawn'],
-  preparing: ['ready', 'interested', 'withdrawn'],
-  ready: ['submitted', 'preparing', 'withdrawn'],
-  submitted: ['under_review', 'accepted', 'denied', 'withdrawn'],
-  under_review: ['accepted', 'denied', 'withdrawn'],
-  accepted: ['active', 'expired'],
-  active: ['renewal_due', 'expired', 'withdrawn'],
-  renewal_due: ['renewed', 'expired', 'denied', 'withdrawn'],
-  renewed: ['active', 'renewal_due', 'expired'],
-  denied: ['interested', 'preparing'],
-  expired: ['interested', 'preparing'],
-  withdrawn: ['interested', 'preparing'],
-});
-
-export function allowedTransitions(status) {
-  return APPLICATION_TRANSITIONS[status] || [];
-}
-
-/** Statuses that mean a pursuit is live, for the Dashboard's "pursued" count. */
-export const PURSUING_STATUSES = Object.freeze([
-  'interested',
-  'preparing',
-  'ready',
-  'submitted',
-  'under_review',
-]);
-/** Statuses that mean the award is held. */
-export const HOLDING_STATUSES = Object.freeze(['accepted', 'active', 'renewal_due', 'renewed']);
 
 export const EVIDENCE_SOURCES = Object.freeze([
   'speaking',
@@ -250,7 +187,7 @@ export function recentEvidence(evidence, count = 6) {
 export function statusCounts(applications) {
   const counts = Object.fromEntries(APPLICATION_STATUSES.map((s) => [s, 0]));
   for (const app of applications || []) {
-    if (counts[app.status] !== undefined) counts[app.status] += 1;
+    counts[currentState(app.status)] += 1;
   }
   return counts;
 }
@@ -278,7 +215,7 @@ const APPLICATION_ACTIONS = Object.freeze([
     say: ({ name }) => `${name}: attach evidence from the Evidence tab.`,
   },
   {
-    when: ({ app, daysLeft }) => closingSoon(daysLeft) && app.status !== 'submitted',
+    when: ({ app, daysLeft }) => closingSoon(daysLeft) && currentState(app.status) !== 'submitted',
     say: ({ name, daysLeft }) => `${name}: submission closes in ${plural(daysLeft, 'day')}.`,
   },
 ]);
@@ -303,7 +240,7 @@ const isUnverified = (item) => (item.verificationStatus || 'unverified') !== 've
 export function recommendedActions({ applications, programs, evidence, readinessById, today }) {
   const context = { byId: programById(programs), readinessById, now: today || todayIso() };
   const actions = (applications || [])
-    .filter((app) => PURSUING_STATUSES.includes(app.status))
+    .filter((app) => PURSUING_STATUSES.includes(currentState(app.status)))
     .map((app) => applicationFacts(app, context))
     .flatMap((facts) =>
       APPLICATION_ACTIONS.filter((rule) => rule.when(facts)).map((rule) => rule.say(facts))
@@ -379,23 +316,21 @@ export function evidenceCountsToward(item, requirement, unit = 'items') {
 /**
  * A program additional to another (`parentProgramId`; a role open only to
  * the parent's members, owner request 2026-10-05) is shown, and may start
- * an application, only while the parent's membership is this status. The
+ * an application, only while the parent's membership is held. The
  * API refuses the application otherwise (409 PARENT_NOT_ACTIVE); the tabs
  * hide the card and disable the controls so the refusal is never the first
  * thing seen.
  */
-export const UNLOCKING_MEMBERSHIP = 'active';
+export const UNLOCKING_MEMBERSHIPS = HELD_MEMBERSHIPS;
 
 /** `{ gated, unlocked, parent }` for a program, given the catalogue as `programById` holds it. */
 export function programGate(program, byId) {
   if (!program?.parentProgramId) return { gated: false, unlocked: true, parent: null };
   const parent = byId?.get?.(program.parentProgramId) || null;
-  const membershipStatus = MEMBERSHIP_STATUSES.includes(parent?.membershipStatus)
-    ? parent.membershipStatus
-    : 'none';
+  const membershipStatus = membershipOf(parent);
   return {
     gated: true,
-    unlocked: Boolean(parent) && membershipStatus === UNLOCKING_MEMBERSHIP,
+    unlocked: Boolean(parent) && UNLOCKING_MEMBERSHIPS.includes(membershipStatus),
     parent: { id: program.parentProgramId, name: parent?.name || null, membershipStatus },
   };
 }
@@ -410,7 +345,7 @@ export function childProgramsOf(programs, parentId) {
 /**
  * The programs in play: every top-level program, each followed by the
  * additional programs its membership has unlocked. A locked child is not
- * listed — it appears the day the parent goes Active.
+ * listed — it appears the day the parent membership is held.
  */
 export function programsInPlay(programs) {
   const byId = programById(programs);

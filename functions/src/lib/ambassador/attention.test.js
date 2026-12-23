@@ -6,7 +6,6 @@ import { MAX_LEAD_DAYS } from "../reminders/settings.js";
 import { describe, it, expect } from "vitest";
 import {
   DEFAULT_LEAD_DAYS,
-  OPEN_APPLICATION_STATUSES,
   ambassadorAttention,
   isDueSoon,
 } from "./attention.js";
@@ -131,12 +130,16 @@ describe("deadlines on applications", () => {
 
   it("falls back to the default lead times when the program states none", () => {
     const items = ambassadorAttention({
-      programs: [{ ...SECOND, reminders: undefined }],
+      programs: [
+        { ...SECOND, reminders: undefined },
+        { ...SECOND, id: "program-third", reminders: undefined },
+      ],
       applications: [
         {
           id: "a",
-          programId: "program-second",
-          status: "active",
+          programId: "program-third",
+          stateModel: 2,
+          status: "accepted",
           renewalDate: "2027-01-31",
         },
         {
@@ -229,16 +232,60 @@ describe("deadlines on applications", () => {
     expect(isDueSoon(past)).toBe(true);
   });
 
-  it("lists every status in which some date still matters", () => {
-    expect([...OPEN_APPLICATION_STATUSES].sort()).toEqual(
-      [
-        "accepted",
-        "active",
-        "interested",
-        "preparing",
-        "ready",
-        "renewal_due",
-      ].sort(),
+  it("keeps a held membership's renewal and expiry while a new application is prepared in the same record", () => {
+    const items = byKey(
+      ambassadorAttention({
+        programs: [SECOND],
+        applications: [
+          {
+            id: "app-1",
+            programId: "program-second",
+            stateModel: 2,
+            status: "interested",
+            submissionDeadline: "2026-12-10",
+            // The dates of the cycle that was accepted, kept when the new application started.
+            standing: {
+              state: "accepted",
+              startDate: "2026-01-01",
+              expirationDate: "2026-12-31",
+              renewalDate: null,
+            },
+          },
+        ],
+        today: TODAY,
+      }),
     );
+    expect(Object.keys(items).sort()).toEqual([
+      "app-1:expirationDate",
+      "app-1:submissionDeadline",
+    ]);
+    expect(items["app-1:expirationDate"]).toMatchObject({
+      title: "Expires: Second Program",
+      due: "2026-12-31",
+      daysLeft: 36,
+    });
+  });
+
+  it("keeps an expired membership listed as overdue, and asks nothing about a refusal's dates", () => {
+    const application = (extra) => ({
+      id: "app-1",
+      programId: "program-second",
+      stateModel: 2,
+      ...extra,
+    });
+    const itemsFor = (extra) =>
+      ambassadorAttention({
+        programs: [SECOND],
+        applications: [application(extra)],
+        today: TODAY,
+      });
+    expect(
+      itemsFor({ status: "accepted", expirationDate: "2026-11-01" }),
+    ).toMatchObject([
+      { key: "app-1:expirationDate", due: "2026-11-01", daysLeft: -24 },
+    ]);
+    expect(
+      itemsFor({ status: "denied", expirationDate: "2027-03-01" }),
+    ).toEqual([]);
   });
 });

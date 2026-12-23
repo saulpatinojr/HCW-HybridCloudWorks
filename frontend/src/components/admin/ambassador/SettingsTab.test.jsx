@@ -194,21 +194,17 @@ describe('the small saves from the table', () => {
   it('carry one field each and never the list, for a program that names technologies', async () => {
     render(<Page />);
     const first = within(await waitFor(() => row(NAMING)));
-    fireEvent.change(
-      first.getByRole('combobox', { name: `Membership status for ${NAMING.name}` }),
-      {
-        target: { value: 'active' },
-      }
-    );
+    // The program state is worked out by the platform: the row has no control for it.
+    expect(
+      first.queryByRole('combobox', { name: `Membership status for ${NAMING.name}` })
+    ).toBeNull();
+    fireEvent.click(first.getByRole('button', { name: 'Disable' }));
     await waitFor(() => expect(saves()).toHaveLength(1));
-    fireEvent.click(within(row(NAMING)).getByRole('button', { name: 'Disable' }));
-    await waitFor(() => expect(saves()).toHaveLength(2));
     fireEvent.click(within(row(NAMING)).getByRole('button', { name: `Move ${NAMING.name} down` }));
-    await waitFor(() => expect(saves()).toHaveLength(4));
+    await waitFor(() => expect(saves()).toHaveLength(3));
 
     const path = `cms/ambassador/programs/${NAMING.id}`;
     expect(saves()).toEqual([
-      [path, 'PATCH', { membershipStatus: 'active' }],
       [path, 'PATCH', { enabled: false }],
       [path, 'PATCH', { order: 2 }],
       [`cms/ambassador/programs/${OLDER.id}`, 'PATCH', { order: 1 }],
