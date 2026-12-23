@@ -70,7 +70,13 @@ export const PALETTES = {
  * the owner picks under Appearance is kept in both themes.
  */
 export const THEME_PALETTES = Object.freeze({ light: 'cloud', dark: 'night' });
-export const DEFAULT_APPEARANCE = { palette: null, fontSize: 11, colors: {} };
+/**
+ * What a node's fill means: `type` paints the item type (the classic view),
+ * `recency` paints when the item was last touched on a blue → violet → rose
+ * → orange scale, in the style of an agent-memory graph (#2292).
+ */
+export const COLOUR_MODES = Object.freeze(['type', 'recency']);
+export const DEFAULT_APPEARANCE = { palette: null, fontSize: 11, colourBy: 'type', colors: {} };
 const KEY = 'hcw.brain.map.appearance.v1';
 /** The scheme to draw: the owner's choice, or the one for the theme in use. */
 export function paletteFor(appearance, dark) {
@@ -81,12 +87,13 @@ export function normalizeAppearance(value) {
   const fontSize = Number.isFinite(value?.fontSize)
     ? Math.max(9, Math.min(14, value.fontSize))
     : 11;
+  const colourBy = COLOUR_MODES.includes(value?.colourBy) ? value.colourBy : 'type';
   const colors = Object.fromEntries(
     Object.entries(value?.colors || {}).filter(
       ([key, color]) => Object.hasOwn(PALETTES.cloud.nodes, key) && /^#[\da-f]{6}$/i.test(color)
     )
   );
-  return { palette, fontSize, colors };
+  return { palette, fontSize, colourBy, colors };
 }
 export function loadAppearance() {
   try {

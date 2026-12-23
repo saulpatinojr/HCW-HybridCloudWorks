@@ -119,3 +119,77 @@ describe('interactive map', () => {
     ).toBeInTheDocument();
   });
 });
+
+function graph0() {
+  return screen.getByRole('group', { name: 'Interactive knowledge graph' });
+}
+
+describe('the recency view (#2292)', () => {
+  const dated = [
+    {
+      id: 'note-old-1',
+      title: 'Old note',
+      type: 'note',
+      tags: [],
+      updatedAt: '2026-01-05T00:00:00Z',
+    },
+    {
+      id: 'note-new-1',
+      title: 'Fresh note',
+      type: 'note',
+      tags: [],
+      updatedAt: '2026-09-16T00:00:00Z',
+    },
+    { id: 'note-plain-1', title: 'Undated note', type: 'note', tags: [] },
+  ];
+  const datedEdges = [{ from: 'note-old-1', to: 'note-new-1', kind: 'explicit' }];
+  // The fill of the node's painted circle (the first circle is the
+  // transparent hit area; a focused node grows a halo before it).
+  const fillOf = (name) => {
+    const node = within(graph0()).getByRole('button', { name });
+    return [...node.querySelectorAll('circle')]
+      .map((circle) => circle.getAttribute('fill'))
+      .find((fill) => fill && fill !== 'transparent');
+  };
+
+  it('paints the type colours until Recency is chosen, then the scale, with undated items neutral', async () => {
+    render(<BrainMap nodes={dated} edges={datedEdges} onSelect={vi.fn()} />);
+    await screen.findByRole('button', { name: 'Explore Old note' });
+    expect(fillOf('Explore Old note')).toBe('#0369a1');
+    expect(screen.queryByText('Recency · updated')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Recency' }));
+    expect(fillOf('Explore Old note')).toBe('#2563eb');
+    expect(fillOf('Explore Fresh note')).toBe('#ea580c');
+    expect(fillOf('Explore Undated note')).toBe('#94a3b8');
+    expect(
+      screen.getByRole('img', { name: 'Recency scale, oldest 2026-01-05 to newest 2026-09-16' })
+    ).toBeInTheDocument();
+    expect(screen.getByText('undated')).toBeInTheDocument();
+    expect(screen.getByText(/Nodes coloured by when they were last updated/)).toBeInTheDocument();
+  });
+
+  it('keeps the chosen mode across a remount, like the rest of the appearance', async () => {
+    const first = render(<BrainMap nodes={dated} edges={datedEdges} onSelect={vi.fn()} />);
+    await screen.findByRole('button', { name: 'Explore Old note' });
+    fireEvent.click(screen.getByRole('button', { name: 'Recency' }));
+    first.unmount();
+    render(<BrainMap nodes={dated} edges={datedEdges} onSelect={vi.fn()} />);
+    await screen.findByRole('button', { name: 'Explore Old note' });
+    expect(screen.getByRole('button', { name: 'Recency' })).toHaveAttribute('aria-pressed', 'true');
+    expect(fillOf('Explore Old note')).toBe('#2563eb');
+    fireEvent.click(screen.getByRole('button', { name: 'Type' }));
+    expect(fillOf('Explore Old note')).toBe('#0369a1');
+  });
+
+  it('shows the fact card: link count, updated stamp and the item id', async () => {
+    render(<BrainMap nodes={dated} edges={datedEdges} onSelect={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Explore Old note' }));
+    expect(screen.getByRole('heading', { name: 'Old note' })).toBeInTheDocument();
+    expect(screen.getByText('1 link')).toBeInTheDocument();
+    expect(screen.getByText(/Updated · 2026-01-05 00:00/)).toBeInTheDocument();
+    expect(screen.getByText('note-old-1')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Explore Undated note' }));
+    expect(screen.getByText(/Updated · no trusted date/)).toBeInTheDocument();
+    expect(screen.getByText('0 links')).toBeInTheDocument();
+  });
+});
