@@ -50,6 +50,9 @@ export function EditorNotices({ editor }) {
   return (
     <>
       {editor.error && <Dismissible onDismiss={editor.clearError}>{editor.error}</Dismissible>}
+      {editor.quick?.error && (
+        <Dismissible onDismiss={editor.quick.clearError}>{editor.quick.error}</Dismissible>
+      )}
       {editor.notice && <Dismissible onDismiss={editor.clearNotice}>{editor.notice}</Dismissible>}
       {editor.eventNotice && (
         <Dismissible tone="ok" onDismiss={editor.clearEventNotice}>
