@@ -1,27 +1,27 @@
 /**
  * Which program an application may belong to: one that exists, whose parent
- * membership (if it has one) is Active, and that has no application yet.
+ * membership (if it has one) is held, and that has no application yet.
  * The application routes (applications.js) ask here before they write.
  */
 import { isAlreadyExists } from '../cosmos-precondition.js';
 import { CONTAINER, programGate } from './model.js';
+import { readProgramWithState } from './lifecycle.js';
 import { byUpdatedDesc, json } from './steps.js';
 
 /**
  * An application for a program additional to another (a role open only to
  * the parent's members) may start only while the parent's membership is
- * Active: the 409 to answer otherwise, naming the Settings step that opens
- * it, or null.
+ * held: the 409 to answer otherwise, saying what opens it, or null.
  */
 async function parentLocked(ctx, program) {
   if (!program.parentProgramId) return null;
-  const parent = await ctx.readKind('program', program.parentProgramId);
+  const parent = await readProgramWithState(ctx, program.parentProgramId);
   const gate = programGate(program, parent);
   if (gate.unlocked) return null;
   const parentName = gate.parent.name || program.parentProgramId;
   return json(409, {
     code: 'PARENT_NOT_ACTIVE',
-    error: `${program.name} is additional to ${parentName}: set that membership to Active on Settings before starting this application.`,
+    error: `${program.name} is additional to ${parentName}: that membership has to be held first. It becomes Active when its own application is set to Accepted.`,
     parentProgramId: program.parentProgramId,
   });
 }

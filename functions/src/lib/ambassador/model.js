@@ -11,69 +11,48 @@ export const NOT_PROVISIONED = Object.freeze({
   message: 'Run terraform apply for the ambassador container',
 });
 
+/**
+ * The states an application can be in (lifecycle.js says how each is
+ * reached). The first three are set by the platform from a completion
+ * percentage; Submitted, Accepted and Denied are the owner's to confirm.
+ */
 export const APPLICATION_STATUSES = Object.freeze([
   'interested',
   'preparing',
   'ready',
   'submitted',
-  'under_review',
   'accepted',
-  'active',
-  'renewal_due',
-  'renewed',
   'denied',
-  'expired',
-  'withdrawn',
 ]);
 
 /**
- * Allowed status moves. Forward through the funnel, back one step while
- * still preparing, out to withdrawn from anywhere before a decision, and a
- * terminal state can start over as a fresh pursuit for the next cycle.
- */
-export const APPLICATION_TRANSITIONS = Object.freeze({
-  interested: ['preparing', 'withdrawn'],
-  preparing: ['ready', 'interested', 'withdrawn'],
-  ready: ['submitted', 'preparing', 'withdrawn'],
-  submitted: ['under_review', 'accepted', 'denied', 'withdrawn'],
-  under_review: ['accepted', 'denied', 'withdrawn'],
-  accepted: ['active', 'expired'],
-  active: ['renewal_due', 'expired', 'withdrawn'],
-  renewal_due: ['renewed', 'expired', 'denied', 'withdrawn'],
-  renewed: ['active', 'renewal_due', 'expired'],
-  denied: ['interested', 'preparing'],
-  expired: ['interested', 'preparing'],
-  withdrawn: ['interested', 'preparing'],
-});
-
-export function canTransition(from, to) {
-  return Array.isArray(APPLICATION_TRANSITIONS[from]) && APPLICATION_TRANSITIONS[from].includes(to);
-}
-
-/**
  * Where the owner stands with a program, as a fact about the PROGRAM rather
- * than a step of an application (owner request 2026-10-05): `working` while
- * qualifying or applying, `active` while holding it, `denied` after a
- * refusal, `none` otherwise. Separate from the application status machine
- * above, which tracks one pursuit; this is the one-word answer the Programs
- * tab and the Dashboard show.
+ * than a step of an application. Never set by hand: lifecycle.js works it
+ * out from the application's state and dates, and the routes answer it as
+ * `membershipStatus`. `none` is "not a member".
  */
-export const MEMBERSHIP_STATUSES = Object.freeze(['none', 'working', 'active', 'denied']);
+export const MEMBERSHIP_STATUSES = Object.freeze([
+  'none',
+  'active',
+  'renewal_due',
+  'expired',
+  'denied',
+]);
 
 /**
  * A program may be additional to another (`parentProgramId`): a role open
  * only to the parent program's members (owner request 2026-10-05). The
- * child's requirements and questions are the extra ones, and they apply —
- * its card shows, its application may start — only while the parent's
- * membership is this status. The role needs the parent membership first;
- * nothing about it makes sense before that.
+ * child's requirements and questions are the extra ones, and they apply
+ * (its card shows, its application may start) only while the parent's
+ * membership is held: Active, or Renewal due, which is still held.
  */
-export const UNLOCKING_MEMBERSHIP = 'active';
+export const UNLOCKING_MEMBERSHIPS = Object.freeze(['active', 'renewal_due']);
 
 /**
  * Whether `program` is gated behind a parent and, if so, whether the parent
- * unlocks it today. `parent` is the stored parent program, or null when the
- * id names nothing (the gate then stays shut and says why).
+ * unlocks it today. `parent` is the parent program with its state worked
+ * out (lifecycle.js, programsWithState), or null when the id names nothing
+ * (the gate then stays shut and says why).
  */
 export function programGate(program, parent) {
   if (!program?.parentProgramId) return { gated: false, unlocked: true, parent: null };
@@ -82,7 +61,7 @@ export function programGate(program, parent) {
     : 'none';
   return {
     gated: true,
-    unlocked: Boolean(parent) && membershipStatus === UNLOCKING_MEMBERSHIP,
+    unlocked: Boolean(parent) && UNLOCKING_MEMBERSHIPS.includes(membershipStatus),
     parent: {
       id: program.parentProgramId,
       name: parent?.name || null,

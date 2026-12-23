@@ -1,23 +1,59 @@
 /**
- * Application routes (ADR 0033 §4): one pursuit of one program, with the
- * status machine. A status in a patch is a transition, checked against
- * APPLICATION_TRANSITIONS and appended to history[]; every other field is a
- * plain patch.
+ * Application routes (ADR 0033 §4): the one application record of a
+ * program. lifecycle.js says how its state is worked out; this file is where
+ * a save is checked against those rules and written.
  */
 import { actorName } from '../auth/actor-name.js';
 import { satisfiesRole } from '../auth/roles.js';
 import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { parseIfMatch, satisfiesIfMatch } from '../platform-setting-versions.js';
-import { APPLICATION_TRANSITIONS, canTransition, CONTAINER } from './model.js';
+import { CONTAINER } from './model.js';
+import {
+  DECIDED_STATES,
+  HISTORY_MAX,
+  OPEN_STATES,
+  PAST_CYCLES_MAX,
+  STATE_MODEL,
+  applicationView,
+  correctionsFrom,
+  movesFrom,
+  newCycleGate,
+  programsWithState,
+  storedState,
+} from './lifecycle.js';
 import { KINDS, byUpdatedDesc, json, loadCreate, loadPatch, stamped } from './steps.js';
 import { str } from './fields.js';
 import { applicationExists, createOnce, openProgram } from './one-application.js';
+
+/**
+ * What an application's state is worked out from: every program with its
+ * own state (a program additional to another reads its parent's), and the
+ * evidence on file.
+ */
+async function readSurroundings(ctx) {
+  const [programs, applications, evidence] = await Promise.all([
+    ctx.listPrograms(),
+    ctx.listKind('application'),
+    ctx.listKind('evidence'),
+  ]);
+  const today = ctx.today();
+  const byId = new Map(programsWithState(programs, applications, today).map((p) => [p.id, p]));
+  return { byId, applications, evidence, today };
+}
+
+/** One application as the routes answer it (lifecycle.js, applicationView). */
+function viewOf(application, { byId, evidence, today }) {
+  const program = byId.get(application.programId) || null;
+  const parent = program?.parentProgramId ? byId.get(program.parentProgramId) || null : null;
+  return applicationView(application, { program, evidence, today, parent });
+}
 
 /** GET cms/ambassador/applications?programId=&status= */
 export async function listApplications(ctx, request) {
   const programId = str(request.query?.get?.('programId'), 200);
   const status = str(request.query?.get?.('status'), 40);
-  let items = await ctx.listKind('application');
+  const around = await readSurroundings(ctx);
+  let items = around.applications.map((application) => viewOf(application, around));
   if (programId) items = items.filter((a) => a.programId === programId);
   if (status) items = items.filter((a) => a.status === status);
   items.sort(byUpdatedDesc);
@@ -43,19 +79,27 @@ const applicationDefaults = () => ({
   private: true,
 });
 
-/** POST cms/ambassador/applications — starts as `interested` unless told otherwise; 409 when the program has one. */
+/**
+ * POST cms/ambassador/applications: the program's one application; 409 when
+ * the program has one. It starts open (the platform works out Interested,
+ * Preparing or Ready), or, for a program whose membership was set by hand
+ * before the platform worked it out, in the state that membership meant.
+ */
 export async function createApplication(ctx, request, auth) {
   const loaded = await loadCreate(ctx, request, KINDS.application);
   if (loaded.error) return loaded.error;
-  // A control field for PATCH (patchApplication checks the role); on a
-  // create it would be stored as data.
-  if ('statusOverride' in loaded.value) {
-    return json(400, { error: 'statusOverride is accepted only when updating an application' });
+  // Control fields for PATCH; on a create they would be stored as data.
+  for (const control of ['statusOverride', 'newCycle']) {
+    if (control in loaded.value) {
+      return json(400, { error: `${control} is accepted only when updating an application` });
+    }
   }
   const { refusal, program } = await openProgram(ctx, loaded.value.programId);
   if (refusal) return refusal;
   const stamp = ctx.nowIso();
-  const status = loaded.value.status || 'interested';
+  const carried = storedState({ status: 'interested' }, program);
+  const status = carried === 'open' ? 'interested' : carried;
+  const { statusNote, ...fields } = loaded.value;
   const doc = stamped(
     ctx,
     KINDS.application,
@@ -63,21 +107,15 @@ export async function createApplication(ctx, request, auth) {
       ...applicationDefaults(),
       title: program.name,
       submissionDeadline: program.applicationWindow?.closes || null,
-      ...loaded.value,
+      ...fields,
       status,
+      stateModel: STATE_MODEL,
       history: [
-        {
-          at: stamp,
-          by: actorName(auth.user),
-          from: null,
-          to: status,
-          note: loaded.value.statusNote || 'Created',
-        },
+        { at: stamp, by: actorName(auth.user), from: null, to: status, note: statusNote || 'Created' },
       ],
     },
     auth
   );
-  delete doc.statusNote;
   const first = await createOnce(ctx, doc);
   if (first) return applicationExists(program.name, first);
   await ctx.audit('ambassador_application_created', auth, request, {
@@ -85,59 +123,193 @@ export async function createApplication(ctx, request, auth) {
     programId: doc.programId,
     status,
   });
-  return json(200, { success: true, id: doc.id, item: doc });
+  return json(200, { success: true, id: doc.id, item: viewOf(doc, await readSurroundings(ctx)) });
 }
 
-const TRANSITION_DATES = [
-  ['applicationDate', ['submitted']],
-  ['decisionDate', ['accepted', 'denied']],
+/** The dates a decision carries; the only fields a frozen application takes, and only with the decision. */
+const DECISION_DATES = ['decisionDate', 'startDate', 'expirationDate', 'renewalDate'];
+
+/** What a finished cycle keeps when a new application starts in the same record. */
+const CYCLE_FIELDS = [
+  'submittedAt',
+  'applicationDate',
+  'submissionDeadline',
+  ...DECISION_DATES,
+  'qualificationPeriod',
+  'responses',
+  'evidenceIds',
+  'files',
+  'images',
+  'links',
+  'notes',
+  'reviewerFeedback',
 ];
 
-/**
- * A status in a patch is a transition: refused when APPLICATION_TRANSITIONS
- * does not list it, otherwise appended to history[] with its note and, for
- * the moves that imply a date, the date defaulted to today. A patch that
- * repeats the current status is a plain patch with the status dropped.
- * Mutates `updates`; answers the refusal to send, or null.
- */
-function applyTransition(updates, { existing, statusNote, stamp, actor, today, override }) {
-  if (!updates.status || updates.status === existing.status) {
-    delete updates.status;
-    return null;
-  }
-  if (!override && !canTransition(existing.status, updates.status)) {
-    return json(400, {
-      error: `Cannot move an application from ${existing.status} to ${updates.status}`,
-      allowed: APPLICATION_TRANSITIONS[existing.status] || [],
-    });
-  }
-  const history = Array.isArray(existing.history) ? existing.history : [];
-  updates.history = [
-    ...history,
-    {
-      at: stamp,
-      by: actor,
-      from: existing.status,
-      to: updates.status,
-      note: statusNote || '',
-      ...(override ? { override: true } : {}),
+/** The changes in profile mode that are written down as an event with its time. */
+const PROFILE_EVENT_FIELDS = [...DECISION_DATES, 'files', 'images', 'links', 'badgeImageUrl'];
+
+const refusal = (status, code, error, extra = {}) => ({ refusal: json(status, { code, error, ...extra }) });
+
+/** The state a save asks for, or null when it asks for none (an open state is the platform's to set, so it is not a move). */
+function askedMove(status, state) {
+  if (!status || status === state) return null;
+  if (!OPEN_STATES.includes(status)) return status;
+  // From Submitted, Preparing reopens the application; any open state asked of an open application is not a move.
+  return state === 'submitted' && status === 'preparing' ? 'open' : state === 'open' ? null : status;
+}
+
+/** Why a move is refused, or null. `override` is a super admin's correction from Settings. */
+function moveRefusal(state, move, override) {
+  const target = move === 'open' ? 'preparing' : move;
+  if (movesFrom(state).includes(target)) return null;
+  if (override && correctionsFrom(state).includes(target)) return null;
+  return refusal(
+    400,
+    'MOVE_NOT_ALLOWED',
+    DECIDED_STATES.includes(state)
+      ? 'This record is a profile repository. Start a new application in it to apply again.'
+      : `An application cannot go from ${state === 'open' ? 'its current state' : state} to ${target}`,
+    { allowed: movesFrom(state) }
+  );
+}
+
+/** A Submitted application is frozen: the only save it takes is a move, and a decision may carry its dates. */
+function frozenRefusal(move, fields) {
+  const allowed = DECIDED_STATES.includes(move) ? DECISION_DATES : [];
+  const others = fields.filter((field) => field !== 'status' && !allowed.includes(field));
+  if (move && others.length === 0) return null;
+  return refusal(
+    409,
+    'FROZEN',
+    'This application is submitted and frozen. Set it back to Preparing to change it, or record Accepted or Denied.'
+  );
+}
+
+/** The updates that file the finished cycle inside the record and reopen it as an application. */
+function newCycleUpdates(existing, state, program, stamp) {
+  const cycle = { state, closedAt: stamp };
+  for (const field of CYCLE_FIELDS) cycle[field] = existing[field] ?? null;
+  const past = Array.isArray(existing.pastCycles) ? existing.pastCycles : [];
+  return {
+    pastCycles: [...past, cycle].slice(-PAST_CYCLES_MAX),
+    standing: {
+      state,
+      startDate: existing.startDate || null,
+      expirationDate: existing.expirationDate || null,
+      renewalDate: existing.renewalDate || null,
     },
-  ];
-  for (const [field, statuses] of TRANSITION_DATES) {
-    const unset = !updates[field] && !existing[field];
-    if (statuses.includes(updates.status) && unset) updates[field] = today;
+    status: 'interested',
+    submittedAt: null,
+    applicationDate: null,
+    submissionDeadline: program?.applicationWindow?.closes || null,
+    decisionDate: null,
+    startDate: null,
+    expirationDate: null,
+    renewalDate: null,
+    qualificationPeriod: null,
+    responses: [],
+    evidenceIds: [],
+    files: [],
+    images: [],
+    links: [],
+    notes: '',
+    reviewerFeedback: '',
+  };
+}
+
+/** What a move writes besides the state itself. */
+function moveUpdates(move, existing, updates, { stamp, today }) {
+  if (move === 'open') return { status: 'interested', submittedAt: null };
+  const unset = (field) => !updates[field] && !existing[field];
+  if (move === 'submitted') {
+    return {
+      status: 'submitted',
+      submittedAt: stamp,
+      ...(unset('applicationDate') ? { applicationDate: today } : {}),
+    };
   }
-  return null;
+  return { status: move, ...(unset('decisionDate') ? { decisionDate: today } : {}) };
 }
 
 /**
- * What refuses a patch before anything is written: a status override from
- * below super_admin, or a move to a program that does not exist, is locked
- * or has an application already. The response, or null.
+ * A save checked against the rules of lifecycle.js. `{ refusal }`, or
+ * `{ updates }` to write: the fields sent, what the move or the new cycle
+ * adds, and the history rows that record it.
+ *
+ * @param {object} input
+ * @param {object} input.existing the stored application
+ * @param {object|null} input.program its program, with its state worked out
+ * @param {string} input.shown the state the application reads as today
+ * @param {object} input.sent the cleaned body, control fields included
  */
-async function patchRefusal(ctx, { auth, updates, existing, statusOverride }) {
-  if (statusOverride && !satisfiesRole(auth.role, 'super_admin')) {
-    return json(403, { error: 'Setting a status outside the transition table needs super_admin' });
+export function planSave({ existing, program, shown, sent, override, stamp, today, actor }) {
+  const { statusNote, statusOverride: _override, newCycle, ...updates } = sent;
+  const state = storedState(existing, program);
+  const move = askedMove(updates.status, state);
+  delete updates.status;
+  const rows = [];
+  const row = (to, note, extra = {}) =>
+    rows.push({ at: stamp, by: actor, from: shown, to, note, ...extra });
+
+  if (newCycle) {
+    if (move) return refusal(400, 'ONE_CHANGE', 'Start a new application, or change the state: not both in one save');
+    const gate = newCycleGate(existing, state, today);
+    if (!DECIDED_STATES.includes(state)) {
+      return refusal(400, 'NOT_DECIDED', 'A new application starts only after this one is Accepted or Denied');
+    }
+    if (!gate.allowed && !override) {
+      return refusal(
+        409,
+        'WINDOW_CLOSED',
+        gate.opens
+          ? `A new application can start on ${gate.opens}, the end date recorded with the refusal.`
+          : 'Record the end date of the refusal first: it is the day a new application can start.',
+        { opens: gate.opens }
+      );
+    }
+    Object.assign(updates, newCycleUpdates(existing, state, program, stamp));
+    row('interested', statusNote || 'Started a new application; the finished one was filed in this record');
+  } else if (move) {
+    const refused = moveRefusal(state, move, override);
+    if (refused) return refused;
+    if (state === 'submitted') {
+      const frozen = frozenRefusal(move, Object.keys(updates));
+      if (frozen) return frozen;
+    }
+    Object.assign(updates, moveUpdates(move, existing, updates, { stamp, today }));
+    const corrected = !movesFrom(state).includes(move === 'open' ? 'preparing' : move);
+    row(move === 'open' ? 'preparing' : move, statusNote || '', corrected ? { override: true } : {});
+  } else if (state === 'submitted' && Object.keys(updates).length > 0) {
+    return frozenRefusal(null, Object.keys(updates));
+  } else if (DECIDED_STATES.includes(state)) {
+    // A profile repository keeps the time of what is saved into it.
+    const saved = PROFILE_EVENT_FIELDS.filter((field) => field in updates);
+    if (saved.length) row(state, `Saved: ${saved.join(', ')}`, { event: 'saved' });
+  }
+
+  // A record from before this model is written in the current shape on its first save.
+  if (existing.stateModel !== STATE_MODEL) {
+    updates.stateModel = STATE_MODEL;
+    if (!('status' in updates)) updates.status = state === 'open' ? 'interested' : state;
+    if (existing.status !== updates.status && rows.length === 0) {
+      row(shown, 'Carried over to the current states', { event: 'converted' });
+    }
+  }
+  if (rows.length) {
+    const history = Array.isArray(existing.history) ? existing.history : [];
+    updates.history = [...history, ...rows].slice(-HISTORY_MAX);
+  }
+  return { updates, moved: move || (newCycle ? 'new-cycle' : null) };
+}
+
+/**
+ * What refuses a patch before anything is written: an override from below
+ * super_admin, or a move to a program that does not exist, is locked or has
+ * an application already. The response, or null.
+ */
+async function patchRefusal(ctx, { auth, updates, existing }) {
+  if (updates.statusOverride && !satisfiesRole(auth.role, 'super_admin')) {
+    return json(403, { error: 'Correcting a state outside the usual moves needs super_admin' });
   }
   if (!updates.programId || updates.programId === existing.programId) return null;
   return (await openProgram(ctx, updates.programId, existing.id)).refusal ?? null;
@@ -165,43 +337,47 @@ function olderCopyRefusal(request, existing) {
 }
 
 /**
- * PATCH cms/ambassador/applications/{id} — a status in the body is a
- * transition, checked against APPLICATION_TRANSITIONS and appended to
- * history[] with its note; every other field is a plain patch. With
- * `statusOverride: true` (super_admin only — the Settings tab's state
- * select, owner request 2026-10-05) any status is accepted and the history
- * row says so, so a record can be corrected without walking the funnel.
- * With an If-Match header naming a version that is no longer stored, the
- * save is a 409 and nothing is written (olderCopyRefusal).
+ * PATCH cms/ambassador/applications/{id}: a save, checked by planSave.
+ *
+ * `status` in the body is a move the owner confirms: Submitted (which
+ * freezes the application), from Submitted back to Preparing or on to
+ * Accepted or Denied, each written to history[] with its note. Interested,
+ * Preparing and Ready are the platform's and are never set here. With
+ * `statusOverride: true` (super_admin only, the Settings tab) a decision can
+ * be corrected. `newCycle: true` starts a new application in a record that
+ * is Accepted or Denied. With an If-Match header naming a version that is
+ * no longer stored, the save is a 409 and nothing is written.
  */
 export async function patchApplication(ctx, request, auth) {
   const loaded = await loadPatch(ctx, request, KINDS.application);
   if (loaded.error) return loaded.error;
   const { id, existing } = loaded;
-  const { statusNote, statusOverride, ...updates } = loaded.updates;
-  const refusal =
+  const refused =
     olderCopyRefusal(request, existing) ||
-    (await patchRefusal(ctx, { auth, updates, existing, statusOverride }));
-  if (refusal) return refusal;
-  const stamp = ctx.nowIso();
-  const refused = applyTransition(updates, {
-    existing,
-    statusNote,
-    stamp,
-    actor: actorName(auth.user),
-    today: ctx.today(),
-    override: Boolean(statusOverride),
-  });
+    (await patchRefusal(ctx, { auth, updates: loaded.updates, existing }));
   if (refused) return refused;
-  // The history row above was derived from `existing`: write only if that
-  // is still what is stored, so two Settings changes at once cannot each
-  // append to the same old history and the later one erase the first.
+  const around = await readSurroundings(ctx);
+  const stamp = ctx.nowIso();
+  const plan = planSave({
+    existing,
+    program: around.byId.get(existing.programId) || null,
+    shown: viewOf(existing, around).status,
+    sent: loaded.updates,
+    override: Boolean(loaded.updates.statusOverride),
+    stamp,
+    today: around.today,
+    actor: actorName(auth.user),
+  });
+  if (plan.refusal) return plan.refusal;
+  // The history rows were derived from `existing`: write only if that is
+  // still what is stored, so two saves at once cannot each append to the
+  // same old history and the later one erase the first.
   let updated;
   try {
     updated = await ctx.store.patchDoc(
       CONTAINER,
       id,
-      { ...updates, updatedAt: stamp },
+      { ...plan.updates, updatedAt: stamp },
       existing._etag ? { ifMatch: existing._etag } : {}
     );
   } catch (error) {
@@ -210,8 +386,13 @@ export async function patchApplication(ctx, request, auth) {
   }
   await ctx.audit('ambassador_application_updated', auth, request, {
     applicationId: id,
-    fields: Object.keys(updates),
-    transition: updates.status ? { from: existing.status, to: updates.status } : null,
+    fields: Object.keys(plan.updates),
+    transition: plan.moved ? { from: existing.status, to: plan.moved } : null,
   });
-  return json(200, { success: true, item: updated });
+  // The saved record's state is read with itself in place of the copy the surroundings held.
+  const applications = around.applications.map((a) => (a.id === id ? updated : a));
+  const byId = new Map(
+    programsWithState([...around.byId.values()], applications, around.today).map((p) => [p.id, p])
+  );
+  return json(200, { success: true, item: viewOf(updated, { ...around, byId }) });
 }

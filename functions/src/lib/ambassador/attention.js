@@ -6,9 +6,8 @@
  *
  * Two kinds of item:
  *
- *   deadline  an application's submission deadline, renewal date or expiry,
- *             while the application is in a status where the date still
- *             matters. Said from the program's own lead time:
+ *   deadline  an application's submission deadline while it is open, and a
+ *             held membership's renewal date or expiry. Said from the program's own lead time:
  *             `reminders.daysBeforeDeadline` for a submission,
  *             `reminders.daysBeforeRenewal` for a renewal or expiry
  *             (Settings tab; defaults 14 and 30).
@@ -24,6 +23,12 @@
  * caller cannot forget to.
  */
 import { upkeepProgress, daysUntil } from "./upkeep.js";
+import {
+  HELD_PROGRAM_STATES,
+  programState,
+  programsWithState,
+  storedState,
+} from "./lifecycle.js";
 import { MAX_LEAD_DAYS } from "../reminders/settings.js";
 import {
   ambassadorHref,
@@ -33,32 +38,28 @@ import {
 /** The lead times a program gets when its Settings name none (model defaults). */
 export const DEFAULT_LEAD_DAYS = Object.freeze({ deadline: 14, renewal: 30 });
 
-/** Each application date, the statuses it still matters in, its verb, and which lead time it uses. */
+/**
+ * Each dated thing an application can need: the field, its verb, which lead
+ * time it uses, and when it still matters. A submission deadline matters
+ * while the application is open (Interested, Preparing or Ready). A renewal
+ * or expiry date matters while the membership is held (Active or Renewal
+ * due), and is read from the cycle that was Accepted, which stays the
+ * membership's dates while a new application is being prepared.
+ */
 export const APPLICATION_DATES = Object.freeze([
-  {
-    field: "submissionDeadline",
-    verb: "Submit",
-    lead: "deadline",
-    statuses: ["interested", "preparing", "ready"],
-  },
-  {
-    field: "renewalDate",
-    verb: "Renew",
-    lead: "renewal",
-    statuses: ["accepted", "active", "renewal_due"],
-  },
-  {
-    field: "expirationDate",
-    verb: "Expires",
-    lead: "renewal",
-    statuses: ["accepted", "active", "renewal_due"],
-  },
+  { field: "submissionDeadline", verb: "Submit", lead: "deadline", when: "open" },
+  { field: "renewalDate", verb: "Renew", lead: "renewal", when: "held" },
+  { field: "expirationDate", verb: "Expires", lead: "renewal", when: "held" },
 ]);
 
-/** Every status in which some application date still matters. */
-export const OPEN_APPLICATION_STATUSES = Object.freeze([
-  ...new Set(APPLICATION_DATES.flatMap((date) => date.statuses)),
-]);
+/** The date an item is due on, or null when it does not matter today. */
+function dueDate(date, application, state, membership) {
+  if (date.when === "open") {
+    return state === "open" ? application[date.field] : null;
+  }
+  if (!HELD_PROGRAM_STATES.includes(membership.state)) return null;
+  return date.field === "renewalDate" ? membership.renewalDate : membership.endDate;
+}
 
 const isLive = (record) => record && !record.softDeletedAt;
 
@@ -74,39 +75,42 @@ const leadDays = (program, kind) => {
     : DEFAULT_LEAD_DAYS[kind];
 };
 
-/** The dated items of one application: one per date that still matters in its status. */
-function applicationItems(application, program) {
+/** The dated items of one application: one per date that still matters today. */
+function applicationItems(application, program, today) {
   const name =
     program?.name ||
     application.title ||
     application.programId ||
     "Ambassador application";
-  return APPLICATION_DATES.filter(
-    (date) =>
-      date.statuses.includes(application.status) &&
-      typeof application[date.field] === "string",
-  ).map((date) => {
-    const due = application[date.field].slice(0, 10);
-    return {
+  const state = storedState(application, program);
+  const membership = programState({ program, application, today });
+  return APPLICATION_DATES.map((date) => ({
+    date,
+    due: dueDate(date, application, state, membership),
+  }))
+    .filter(({ due }) => typeof due === "string" && due)
+    .map(({ date, due }) => ({
       key: `${application.id}:${date.field}`,
       kind: "deadline",
       programId: application.programId,
       recordId: application.id,
       title: `${date.verb}: ${name}`,
-      due,
+      due: due.slice(0, 10),
       leadDays: leadDays(program, date.lead),
       daysLeft: null,
       href: ambassadorHref(application.id),
       detail: "",
-      status: application.status,
+      status: state === "open" ? "interested" : state,
       field: date.field,
-    };
-  });
+    }));
 }
 
 /** A held membership's activity requirement, or null when it is met or there is none. */
 function upkeepItem(program, evidence, today) {
-  if (program.enabled === false || program.membershipStatus !== "active")
+  if (
+    program.enabled === false ||
+    !HELD_PROGRAM_STATES.includes(program.membershipStatus)
+  )
     return null;
   const progress = upkeepProgress(program, evidence, today);
   if (!progress || progress.current.met) return null;
@@ -140,13 +144,21 @@ export function ambassadorAttention({
   evidence = [],
   today,
 }) {
+  const live = applications.filter(isLive);
+  // Each program with its state worked out from its application (lifecycle.js).
   const byId = new Map(
-    programs.filter(isLive).map((program) => [program.id, program]),
+    programsWithState(programs.filter(isLive), live, today).map((program) => [
+      program.id,
+      program,
+    ]),
   );
-  const deadlines = applications
-    .filter(isLive)
+  const deadlines = live
     .flatMap((application) =>
-      applicationItems(application, byId.get(application.programId) || null),
+      applicationItems(
+        application,
+        byId.get(application.programId) || null,
+        today,
+      ),
     )
     .map((item) => ({ ...item, daysLeft: daysUntil(item.due, today) }));
   const upkeep = [...byId.values()]
