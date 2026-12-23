@@ -73,7 +73,7 @@ The same picture in words:
 | --- | --- |
 | Website | React 19, Vite, Tailwind CSS and React Router, pre-rendered at build time |
 | Hosting | Azure Static Web Apps |
-| API and background jobs | Azure Functions (Flex Consumption) on Node.js 24 |
+| API and background jobs | Azure Functions (Flex Consumption) on Node.js 26 |
 | Data | Azure Cosmos DB (serverless), Azure Blob and Queue Storage |
 | Identity and secrets | Microsoft Entra ID, managed identities, Azure Key Vault |
 | Edge | Cloudflare DNS, proxy and a Worker probe |
@@ -115,7 +115,7 @@ and on the [HCW Work Board](https://github.com/users/saulpatinojr/projects/6).
 ## Run it locally
 
 You need Git and Node.js 26 with npm 10 or later. The API in `functions/`
-runs on Node.js 24, the newest line Azure Functions Flex Consumption
+runs on Node.js 26, the newest line Azure Functions Flex Consumption
 supports. This docs site needs Python 3.15, infrastructure work needs Terraform
 1.17, and the lab image needs Docker. The oldest release of each that the
 repository accepts is in `scripts/version-floors.json`, which a weekly

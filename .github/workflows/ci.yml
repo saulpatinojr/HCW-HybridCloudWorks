@@ -858,7 +858,7 @@ jobs:
       # The verify job's matrix, built from the six answers above. ROWS is the
       # row list, written as YAML so that it reads like the matrix it replaces
       # and so that scripts/version-floors.json can still hold the functions
-      # row's Node line to 24 (the floors check reads `node-version:` lines).
+      # row to its own Node line (the floors check reads `node-version:` lines).
       # Each row's `id` names the step above that answers for it. A row is
       # put in the matrix when that answer is yes, or always when the row says
       # `always: true`, and the answer travels with the row as `relevant`,
@@ -885,15 +885,16 @@ jobs:
               # joined result (#1545). Until the fourth pull request of #1545 the
               # suite ran here, with coverage, and its 192 s set the time of a
               # frontend pull request.
-            # Node.js 24, not 26: 24 is the newest line Azure Functions Flex
-            # Consumption runs as GA (26 is preview only, #1707), so the tests
-            # run on the line production runs. Every other row takes the
-            # step's default, the newest line. Both are held there by
+            # This row names its own Node.js line, because it must be the line
+            # production runs: the newest one Azure Functions Flex Consumption
+            # supports as GA. Every other row takes the step's default, the
+            # newest line. Today both are 26, but Azure adopts a new line
+            # months later, so they can differ again. Both are held there by
             # scripts/version-floors.json (#715).
             - name: functions (azure)
               id: functions
               dir: functions
-              node-version: '24'
+              node-version: '26'
               lint: npm run lint
               # With coverage, for the same reasons as the frontend row (#1545).
               test: npm run test:coverage

@@ -205,9 +205,9 @@ async function tfcCall(fetchImpl, url, init) {
   return { response, data };
 }
 
-/** The error for a refused HCP Terraform call: `sentence`, then the API's own error details or the status text. */
+/** The error for a refused HCP Terraform call: `sentence`, then the API's own error details or the status text (which HTTP/2 does not send). */
 function tfcFailure({ response, data }, sentence) {
-  const err = data?.errors?.map((e) => e.detail || e.title).join('; ') || response.statusText;
+  const err = data?.errors?.map((e) => e.detail || e.title).join('; ') || response.statusText || 'unknown error';
   return withStatus(new Error(`${sentence}: ${err}`), response.status);
 }
 

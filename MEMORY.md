@@ -347,7 +347,7 @@ research pages, and temporary review/approval payloads. Keep source, tracked tes
 fixtures (including `.log` fixtures), credentials, runtime control directories,
 installed dependencies, and toolchains. Git recovery history is retained.
 
-- Frontend and operations scripts use Node 26; Azure Functions uses Node 24.
+- Frontend, operations scripts and Azure Functions all use Node 26.
   Check each package's `engines` and lockfile before changing versions.
 - This cloud workspace retains the installed toolchains and documentation venv
   in the sibling `.hcw-tools` directory. They are not repository files.

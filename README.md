@@ -108,7 +108,7 @@ served by GitHub Pages.
 flowchart TB
     U["Browser"] --> CF["Cloudflare<br/>DNS and proxy"]
     CF --> SWA["Azure Static Web Apps<br/>pre-rendered React site"]
-    CF --> FN["Azure Functions, Flex Consumption<br/>Node.js 24: routes, timers, queue worker"]
+    CF --> FN["Azure Functions, Flex Consumption<br/>Node.js 26: routes, timers, queue worker"]
     FN --> COS[("Cosmos DB<br/>serverless")]
     FN --> ST[("Storage<br/>blobs and queues")]
     FN --> KV["Key Vault"]
@@ -132,7 +132,7 @@ reasons behind each choice are in the
 | --- | --- |
 | Website | React 19, Vite, Tailwind CSS, React Router, pre-rendered at build time |
 | Hosting | Azure Static Web Apps |
-| API and background jobs | Azure Functions (Flex Consumption) on Node.js 24 |
+| API and background jobs | Azure Functions (Flex Consumption) on Node.js 26 |
 | Data | Azure Cosmos DB (serverless), Azure Blob and Queue Storage |
 | Identity and secrets | Microsoft Entra ID, managed identities, Azure Key Vault |
 | Edge | Cloudflare DNS and proxy, and a Worker that probes the API's health |
@@ -156,7 +156,7 @@ npm run dev
 ```
 
 Vite prints the local address to open. The API in `functions/` runs on
-Node.js 24: `npm ci`, then `npm test`, and `npm start` (which runs
+Node.js 26: `npm ci`, then `npm test`, and `npm start` (which runs
 `func start` and needs Azure Functions Core Tools and a
 `local.settings.json` copied from `local.settings.json.example`). Every other
 part of the repository, and what each needs, is in
