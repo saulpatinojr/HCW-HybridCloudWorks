@@ -2104,7 +2104,7 @@ describe('DECLARED', () => {
     expect(checkPlan(again).unexpected).toEqual([`${address}: create`]);
   });
 
-  it('prunes what applied by 2026-11-28, keeps the three arming plans and #1929 steps 1 and 4 both ways, and nothing else', () => {
+  it('prunes what applied by 2026-11-28, keeps Node.js 26 (#2294), the three arming plans and #1929 steps 1 and 4 both ways, and nothing else', () => {
     // The plan check on run-su7kVbxufZn3LPdW matched #1923's nine entries as DECLARED (they applied in that
     // run) and printed every other entry pruned that day as "declared, not in this plan"; run-uBChZAdiYBb1Rma1's
     // plan (commit a7aa1077) matched no declaration. Each pruned change is unconditional in infra/ or was read
@@ -2119,6 +2119,7 @@ describe('DECLARED', () => {
     const values = (entry) =>
       entry.after === KNOWN_AFTER_APPLY ? '(known after apply)' : `${entry.before} -> ${entry.after}`;
     expect(DECLARED.map((entry) => `${entry.address} ${entry.action ?? `${entry.path}: ${values(entry)}`}`)).toEqual([
+      `${FUNCTION_APP} runtime_version: 24 -> 26`,
       `${FUNCTION_APP} app_settings.FEATURE_FLAG_PROBE_AI_PROVIDERS: false -> true`,
       'cloudflare_dns_record.site_www proxied: false -> true',
       'cloudflare_dns_record.site_www ttl: 60 -> 1',

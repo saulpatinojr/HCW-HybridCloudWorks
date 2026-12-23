@@ -96,10 +96,10 @@ jobs:
         with:
           persist-credentials: false
 
-      # Node.js 24: the line the Function App runs (runtime_version in
+      # Node.js 26: the line the Function App runs (runtime_version in
       # infra/functionapp.tf), the newest Flex Consumption supports as GA. The
       # package is built and its dependencies installed here, so the two
-      # must agree; scripts/version-floors.json holds both at 24 (#715).
+      # must agree; scripts/version-floors.json holds both at 26 (#715).
       - name: Setup Node.js
         # !cancelled(), like "Assert the origin lock is enforcing" near the end of this job, which
         # runs node even after an earlier step failed.
@@ -107,7 +107,7 @@ jobs:
         timeout-minutes: 2 # slowest 8 s
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: '24'
+          node-version: '26'
           # No npm cache here (#563). A production deploy must build from a clean
           # npm install, not restore a cache another workflow run could have
           # written: a poisoned cache would ship straight to production.

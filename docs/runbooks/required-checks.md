@@ -299,7 +299,7 @@ works is on
 [Running variations of jobs in a workflow, "Using an output to define two matrices"](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/run-job-variations#using-an-output-to-define-two-matrices)
 (GitHub Docs, read 2026-11-04). The rows themselves (folder, Node line, commands) are the
 `ROWS` list in that step, written as YAML so that
-`scripts/version-floors.json` can still hold the functions row to Node.js 24;
+`scripts/version-floors.json` can still hold the functions row to its own Node.js line;
 `yq` (on the runner image) turns the list into JSON and `jq` picks the rows.
 
 Two things to know when editing it:

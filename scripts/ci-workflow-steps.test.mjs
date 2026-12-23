@@ -616,11 +616,11 @@ describe.skipIf(!TOOLS.ready)(`ci.yml change-detection steps: run with bash${SKI
       for (const row of matrix.include) expect(Object.keys(row)).not.toContain('id');
     });
 
-    it.skipIf(!toolsReady)('a push to main builds every row, each relevant, with the functions row on Node.js 24', () => {
+    it.skipIf(!toolsReady)('a push to main builds every row, each relevant, with the functions row on Node.js 26', () => {
       const { matrix } = buildMatrix('unrelated', 'push');
       expect(matrix).toEqual(verifyMatrix([], { event: 'push', rows: ROWS }));
       expect(matrix.include.map((row) => [row.name, row.relevant])).toEqual(ROWS.map((row) => [row.name, 'true']));
-      expect(matrix.include.find((row) => row.name === 'functions (azure)')['node-version']).toBe('24');
+      expect(matrix.include.find((row) => row.name === 'functions (azure)')['node-version']).toBe('26');
     });
 
     it.skipIf(!toolsReady)('a row whose detect step wrote no answer fails the build step and names the row', () => {
@@ -690,7 +690,7 @@ describe('the verify matrix holds only the rows whose files changed (#1545)', ()
       expect(Object.keys(row)).not.toContain('always');
       expect(Object.keys(row)).not.toContain('filter');
     }
-    expect(include.find((row) => row.name === 'functions (azure)')['node-version']).toBe('24');
+    expect(include.find((row) => row.name === 'functions (azure)')['node-version']).toBe('26');
     const frontend = include.find((row) => row.name === 'frontend');
     expect(frontend).toMatchObject({ lint: 'npm run lint', format: 'npm run format:check', validate: 'npm run validate:routes', build: 'npm run build' });
     // Since #1545's fourth pull request the unit suite is the two shards of

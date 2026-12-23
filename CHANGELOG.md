@@ -19,6 +19,15 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **The server code moves from Node.js 24 to Node.js 26 (#2294).** Node.js is the program that runs the server's
+  JavaScript. Azure now offers 26 for production on our hosting plan, supported until April 2029, so the whole
+  repository is on one line. The setting changes in place at the next Terraform apply, and the server deploy after it
+  builds on 26 too. The library behind outside web requests, `undici`, stays on version 7 for now, because version 7
+  works on both lines and version 8 fails on 24; that keeps a return to 24 possible. On 26 the server's other outgoing
+  requests use HTTP/2 (a newer way to carry web requests) where the far end offers it. HTTP/2 sends no status text, so
+  a refused HCP Terraform call without a reason now ends in "unknown error" and not in nothing. The weekly study-guide
+  job needs one Node.js set-up, not four.
+
 - **Ambassador: the platform works out the states, and the Programs tab sorts and filters (owner request 2026-12-23).** Three things change together.
   - **Programs tab.** A bar above the cards searches by name, filters by program state, application state and provider, and sorts by catalogue order, name, program state, application progress or next date. A disabled program is no longer listed there; it stays on the Settings tab, where it can be re-enabled.
   - **Application state.** There are six: Interested, Preparing and Ready are set by the platform from a completion percentage (the evidence on file and the answers written; Preparing from 25%, Ready from 90%). Submitted, Accepted and Denied are confirmed by the owner. Confirming Submitted freezes the application with the time of the confirmation: after that only its state can change, back to Preparing or on to Accepted or Denied. Accepted and Denied turn the record into the program's **profile repository**, a place for its dates and documents that keeps the time of each save and is not something to submit. **Start a new application** files the finished one inside the same record and reopens it; after Denied that waits for the end date.

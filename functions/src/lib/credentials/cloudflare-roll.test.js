@@ -543,6 +543,22 @@ describe('updateTfcVariable', () => {
     ).rejects.toThrow(/HCP Terraform workspace hcw\/missing-ws lookup failed \(404\): Workspace not found/);
   });
 
+  it('still names a reason when a refused HCP Terraform call gives none, as over HTTP/2', async () => {
+    // HTTP/2 has no status text, and Node 26's fetch uses it where the far end offers it.
+    const mockFetch = vi.fn().mockResolvedValueOnce({ ok: false, status: 502, statusText: '', json: async () => null });
+
+    await expect(
+      updateTfcVariable({
+        tfcToken: 'tok',
+        organization: 'hcw',
+        workspace: 'missing-ws',
+        key: 'cloudflare_api_token',
+        value: 'val',
+        fetchImpl: mockFetch,
+      })
+    ).rejects.toThrow(/HCP Terraform workspace hcw\/missing-ws lookup failed \(502\): unknown error$/);
+  });
+
   it('throws error when HCP Terraform list vars fails', async () => {
     const mockFetch = vi.fn(async (url) => {
       if (url.includes('/organizations/hcw/workspaces/hcw-azure')) {
