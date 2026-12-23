@@ -130,6 +130,9 @@ export const ownStatus = (row) =>
  */
 export const isCommittedRow = (row) => row?.manual === true && COMMITTED_TALK.has(row.talkStatus);
 
+/** The words beside every estimate. */
+export const ESTIMATE_LABEL = 'Rough estimate, not a measurement';
+
 export const COST_FIELDS = Object.freeze([
   { id: 'travel', label: 'Travel' },
   { id: 'lodging', label: 'Lodging' },

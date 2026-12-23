@@ -12,12 +12,12 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import ApplyTab, {
   AI_SWITCHES_HREF,
   CHANGED_ELSEWHERE,
-  ESTIMATE_LABEL,
   KEYS_HREF,
   SWITCHED_OFF_CODE,
 } from './ApplyTab';
 import { MANUAL_NO_ESTIMATE } from './ManualRows';
 import { NOT_GOING_NEEDS_SERVER, STATUS_CHANGED_ELSEWHERE } from './useManualStatus';
+import { ESTIMATE_LABEL } from './applyModel';
 import ApplyCalendar, { UNMARKED_SHOWN, describeDay } from './ApplyCalendar';
 import { marksForMonth } from './applyCalendarModel';
 import { EVENTS_ROUTE, REFRESH_ROUTE } from './useApplyEvents';
