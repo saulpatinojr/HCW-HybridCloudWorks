@@ -73,12 +73,18 @@ describe('the lab image vendors what the Landing Zone Builder emits', () => {
   // The case #737 found, named so a reader can find it: the spokes' version
   // and the connectivity module's child are two directories, and a spoke's
   // exact pin resolves to its own.
-  it("carries the spokes' virtual network module beside the connectivity module's older copy", () => {
+  // The connectivity module may call that same version, and then one directory
+  // serves both, as after the bump the weekly job tried on 2026-12-15 (#2290).
+  // So the count is not checked: any extra copy must be a recorded child.
+  it("resolves the spokes' virtual network pin to its own copy, whatever the connectivity module calls", () => {
     const { name, version } = AVM_MODULES['avm-res-network-virtualnetwork'];
     const vendored = vendoredModules(vendoredEntries(ENV));
     const versions = vendored[name].map((v) => v.text);
     expect(versions).toContain(version);
-    expect(versions.length).toBeGreaterThan(1);
+    const recorded = new Set([...childPins(ENV).keys()]);
+    for (const extra of versions.filter((v) => v !== version)) {
+      expect(recorded.has(`${name}@${extra}`), `${name}@${extra} in AVM_CHILD_MODULES`).toBe(true);
+    }
     expect(chooseVendored(vendored, name, version)).toBe(version);
     expect(chooseVendored(vendored, name, `>= ${versions[0]}`)).toBe(version);
   });
