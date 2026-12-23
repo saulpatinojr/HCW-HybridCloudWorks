@@ -89,6 +89,23 @@ describe('storing a file as a document of its own', () => {
     expect(JSON.stringify(files)).not.toMatch(/blobPath|sha256/);
   });
 
+  it('stores the bytes again when a removal cut short left only the name', async () => {
+    const { blobs, send } = setup();
+    const first = await send('a.pdf', pdf());
+    blobs.blobs.clear();
+    const again = await send('a.pdf', pdf());
+    expect(again.status).toBe(201);
+    expect(again.body.file.documentId).not.toBe(first.body.file.documentId);
+    expect(blobs.blobs.size).toBe(1);
+  });
+
+  it('says how to save a text file that is not UTF-8', async () => {
+    const { send } = setup();
+    const refused = await send('list.csv', Buffer.from([0x63, 0x61, 0x66, 0xe9, 0x0a]));
+    expect(refused.status).toBe(415);
+    expect(refused.body.error).toMatch(/CSV UTF-8/);
+  });
+
   it('answers the stored file when the same bytes come again, whatever they are called', async () => {
     const { store, blobs, send } = setup();
     const first = await send('a.pdf', pdf());

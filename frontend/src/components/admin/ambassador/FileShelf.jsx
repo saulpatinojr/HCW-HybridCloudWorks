@@ -176,6 +176,22 @@ export default function FileShelf({ files, shelf, busy = false, onType, onRemove
           setChoosing(true);
         }}
       />
+      {shelf.waiting?.length > 0 && (
+        <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-warn">
+          <span className="min-w-0 break-words">
+            Stored, but not added here yet: {shelf.waiting.map((file) => file.name).join(', ')}.
+          </span>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={busy || shelf.uploading}
+            onClick={shelf.addWaiting}
+          >
+            Add now
+          </Button>
+        </div>
+      )}
       {groups.length === 0 && <p className="mb-0 text-sm text-muted-foreground">{empty}</p>}
       {groups.map(({ type, files: rows }) => (
         <div key={type.id} className="space-y-1">

@@ -39,7 +39,9 @@ This project has not cut a tagged release; entries are grouped under
   everything into the one you keep before it deletes the others. The window has five sections (Evidence, Documents,
   Responses, Dates and notes, History). Documents are grouped by what they are, chosen from the Doc Vault or uploaded
   into it, and can be viewed there. Text that is not saved is kept when you move to another tab of the page. An
-  evidence item can hold vault files too, and editing one no longer drops the private files it holds.
+  evidence item can hold vault files too, and editing one no longer drops the private files it holds. A save of the typed
+  fields sends only what you changed, and asks when the same field was changed elsewhere in the meantime. Until the
+  server is deployed, a document's type (Agreement, Invoice and so on) is not kept.
 
 - **Speaking: two entries for one event can be merged, and Status and Display change from the row.** On
   [Future Events](https://hybridcloudworks.com/admin/speaking?tab=apply) and Sources, two entries whose names are at

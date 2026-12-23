@@ -190,6 +190,36 @@ describe('uploading', () => {
   );
 });
 
+describe('a file stored and then not added', () => {
+  it('waits on the page, and Add now adds it without a second upload', async () => {
+    patchApplication.mockResolvedValueOnce(null);
+    api.postJSON.mockResolvedValueOnce({ outcome: 'created', file: listed(3) });
+    draw();
+    uploadFiles([pdf('Paper 3.pdf')]);
+    expect(await screen.findByText(/Stored, but not added here yet: Paper 3\.pdf/)).toBeVisible();
+    expect(toast).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Add now' }));
+    });
+    expect(patchApplication).toHaveBeenCalledTimes(2);
+    expect(patchApplication.mock.calls[1][1].files).toHaveLength(1);
+    expect(api.postJSON).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/not added here yet/)).toBeNull();
+  });
+
+  it('says so when an older server saves a file and drops its type', async () => {
+    const file = { name: 'old.pdf', container: 'speakerevents', path: 'ambassador/a/old.pdf' };
+    patchApplication.mockResolvedValueOnce({ id: 'application-1', files: [file] });
+    draw([file]);
+    fireEvent.change(screen.getByLabelText('What old.pdf is'), { target: { value: 'letter' } });
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'The type was not kept' })
+      )
+    );
+  });
+});
+
 describe('the files kept', () => {
   const OLD = {
     name: 'old.pdf',

@@ -505,7 +505,7 @@ const ROUTES = Object.freeze({
  *   replaceDocIfMatch: Function, patchDoc: Function, deleteDoc: Function,
  *   deleteDocIfMatch: Function }} deps.store
  *   `createDoc` is create-only (409 when the id exists); `upsertDoc` writes the archived versions and the audit rows.
- * @param {{ uploadBlob: Function, readBlobForDelivery: Function, deleteBlob: Function }} [deps.blobs]
+ * @param {{ uploadBlob: Function, readBlobForDelivery: Function, headBlobForDelivery: Function, deleteBlob: Function }} [deps.blobs]
  *   private blob storage for attached files (blob-storage.js); deleting a document for good removes its files there too.
  * @param {() => Date} [deps.now]
  * @param {() => string} [deps.uuid]

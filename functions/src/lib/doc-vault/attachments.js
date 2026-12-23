@@ -29,6 +29,7 @@ import { createHash } from 'node:crypto';
 import { recordMutationAudit } from '../audit.js';
 import { isAlreadyExists } from '../cosmos-precondition.js';
 import { readJsonBodyWithin } from '../http/bounded-body.js';
+import { isTextKind } from './file-kinds.js';
 import {
   ATTACHMENT_CONTAINER,
   ATTACHMENT_ID_PATTERN,
@@ -55,6 +56,7 @@ import {
   EMPTY_FILE,
   IN_TRASH,
   NOT_A_DOCUMENT_FILE,
+  NOT_PLAIN_TEXT,
   NOT_FOUND,
   TOO_MANY_ATTACHMENTS,
   json,
@@ -114,7 +116,8 @@ function readFileBytes(body, kind) {
   const bytes = Buffer.from(data, 'base64');
   refuseIf(bytes.length === 0 && EMPTY_FILE);
   refuseIf(bytes.length > MAX_ATTACHMENT_BYTES && ATTACHMENT_TOO_LARGE);
-  refuseIf(!bytesAreKind(bytes, kind) && NOT_A_DOCUMENT_FILE);
+  const wrongKind = isTextKind(kind) ? NOT_PLAIN_TEXT : NOT_A_DOCUMENT_FILE;
+  refuseIf(!bytesAreKind(bytes, kind) && wrongKind);
   return bytes;
 }
 

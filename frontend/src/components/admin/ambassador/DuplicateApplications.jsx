@@ -4,8 +4,13 @@
  * instruction 2026-12-23). The owner chooses which to keep; everything in the
  * others is copied into it (mergeApplications.js), and only when that has
  * been saved are the others deleted.
+ *
+ * Two things stop a merge, because either would lose something: text typed in
+ * one of them and not saved, and one that was changed elsewhere since this
+ * page read it.
  */
 import React, { useState } from 'react';
+import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import { ambassadorStatusInfo } from './ambassadorModel';
@@ -53,15 +58,31 @@ function KeepChoice({ applications, keepId, onKeep, problem }) {
 
 function DuplicateNotice({ group, hub, onMerged }) {
   const { program, applications } = group;
+  const { toast } = useToast();
   const [asking, setAsking] = useState(false);
   const [working, setWorking] = useState(false);
   const [keepId, setKeepId] = useState(applications[0].id);
   const keep = applications.find((a) => a.id === keepId) ?? applications[0];
   const others = applications.filter((a) => a.id !== keep.id);
-  const { body, problem } = mergeApplications(keep, others);
+  const { body, problem: tooMuch } = mergeApplications(keep, others);
+  const unsaved = applications.filter((a) => hub.drafts?.read(a.id));
+  const problem =
+    unsaved.length > 0
+      ? `Open ${unsaved.map((a) => `"${a.title || 'Untitled'}"`).join(' and ')} and save or discard the unsaved changes first.`
+      : tooMuch;
 
   const merge = async () => {
     setWorking(true);
+    if (!(await hub.writes.applicationsUnchanged(applications))) {
+      setWorking(false);
+      toast({
+        title: 'Nothing was merged',
+        description:
+          'One of these applications was changed somewhere else, or could not be read again. The list is up to date now; look at them and try again.',
+        variant: 'destructive',
+      });
+      return;
+    }
     // Saved first, against the copy on screen; nothing is deleted unless it landed.
     const saved = await hub.writes.patchApplication(keep.id, body, {
       quiet: true,

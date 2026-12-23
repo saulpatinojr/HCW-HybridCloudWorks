@@ -85,6 +85,7 @@ const MARKS = [
 ];
 
 const TEXT_KINDS = ['txt', 'md', 'csv'];
+export const isTextKind = (key) => TEXT_KINDS.includes(key);
 
 /** True for UTF-8 text with no control characters but tabs and line breaks. */
 function isPlainText(bytes) {

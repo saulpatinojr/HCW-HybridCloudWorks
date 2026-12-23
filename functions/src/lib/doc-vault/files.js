@@ -14,7 +14,9 @@
  *
  * THE SAME FILE TWICE IS ONE FILE. Its bytes are fingerprinted (SHA-256), and
  * a file already in the vault answers `already_stored` with the one that is
- * there. A different file whose title is taken is numbered, "Title (2)": a
+ * there, once its bytes are seen to be (a removal cut short can leave a name
+ * with no bytes). Two uploads of one file at the same moment can both be kept;
+ * the owner removes one. A different file whose title is taken is numbered, "Title (2)": a
  * second agreement is another paper, not a new version of the first.
  *
  * A Page that uses a file keeps the two ids, never a copy of the bytes. Audit
@@ -22,6 +24,7 @@
  */
 import { recordMutationAudit } from '../audit.js';
 import {
+  ATTACHMENT_CONTAINER,
   MAX_ATTACHMENT_BYTES,
   toAttachmentView,
 } from './attachment-file.js';
@@ -127,6 +130,14 @@ async function createFileRecord(deps, { fields, adminId }) {
 const dropRecord = (deps, doc) =>
   deps.store.deleteDocIfMatch(CONTAINER, doc.id, doc._etag, doc.id).catch(() => {});
 
+/** The first of these rows whose bytes are still in storage, or null. */
+async function firstWithBytes(deps, rows) {
+  for (const row of rows) {
+    if (await deps.blobs.headBlobForDelivery(ATTACHMENT_CONTAINER, row.item.blobPath)) return row;
+  }
+  return null;
+}
+
 /**
  * POST cms/doc-vault/files. 201 `created`, 200 `already_stored`; 400 a name,
  * title, category or tag that cannot be right; 409 the title is taken too many
@@ -146,7 +157,10 @@ async function createFile(deps, { request, context, user }) {
     { allowEmptyBody: true }
   );
   const { rows } = await readLibrary(deps);
-  const held = rows.find(({ item }) => item.sha256 && item.sha256 === file.sha256);
+  const held = await firstWithBytes(
+    deps,
+    rows.filter(({ item }) => item.sha256 && item.sha256 === file.sha256)
+  );
   if (held) {
     return json(200, {
       ok: true,

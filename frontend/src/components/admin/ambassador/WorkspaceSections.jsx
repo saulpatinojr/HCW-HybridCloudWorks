@@ -293,11 +293,35 @@ export function NotesSection({ form, set }) {
   );
 }
 
-/** The Save button and the unsaved-changes note, kept in view while a section scrolls. */
-export function SaveRow({ busy, dirty }) {
+/** Asked when a field typed in here was saved elsewhere since: nothing is saved over unasked. */
+function ClashNotice({ fields, onSettle }) {
   return (
-    <div className="sticky bottom-0 z-10 flex items-center gap-2 border-t border-border bg-card py-3">
-      <Button type="submit" size="sm" disabled={busy || !dirty}>
+    <div role="alert" className="w-full space-y-2 text-sm text-warn">
+      <p className="mb-0">
+        Changed somewhere else since you started typing: {fields.join(', ')}. Which should stay?
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" size="sm" variant="outline" onClick={() => onSettle(true)}>
+          Keep what I typed
+        </Button>
+        <Button type="button" size="sm" variant="outline" onClick={() => onSettle(false)}>
+          Use the saved version
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Save, Discard and the unsaved-changes note, kept in view while a section
+ * scrolls; and the question to answer first when a field was changed elsewhere.
+ */
+export function SaveRow({ busy, dirty, clashing, onSettle, onDiscard }) {
+  const asking = clashing.length > 0;
+  return (
+    <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 border-t border-border bg-card py-3">
+      {asking && <ClashNotice fields={clashing} onSettle={onSettle} />}
+      <Button type="submit" size="sm" disabled={busy || !dirty || asking}>
         {busy ? (
           <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
         ) : (
@@ -305,7 +329,14 @@ export function SaveRow({ busy, dirty }) {
         )}
         Save details
       </Button>
-      {dirty && <span className="text-xs text-muted-foreground">Unsaved changes</span>}
+      {dirty && (
+        <>
+          <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={onDiscard}>
+            Discard changes
+          </Button>
+          <span className="text-xs text-muted-foreground">Unsaved changes</span>
+        </>
+      )}
     </div>
   );
 }

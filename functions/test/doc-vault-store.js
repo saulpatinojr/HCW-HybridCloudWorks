@@ -189,6 +189,11 @@ export function vaultBlobs() {
       const blob = blobs.get(path);
       return blob ? { body: blob.body, contentType: blob.contentType, etag: '"b1"', contentLength: blob.body.length } : null;
     }),
+    headBlobForDelivery: vi.fn(async (container, path) => {
+      check(container, path);
+      const blob = blobs.get(path);
+      return blob ? { contentType: blob.contentType, etag: '"b1"', contentLength: blob.body.length } : null;
+    }),
     deleteBlob: vi.fn(async (container, path) => {
       check(container, path);
       blobs.delete(path);

@@ -24,7 +24,7 @@ import {
   upsertDoc,
 } from '../lib/cosmos-client.js';
 import { createDocVaultHandlers } from '../lib/doc-vault/handlers.js';
-import { deleteBlob, readBlobForDelivery, uploadBlob } from '../lib/blob-storage.js';
+import { deleteBlob, headBlobForDelivery, readBlobForDelivery, uploadBlob } from '../lib/blob-storage.js';
 
 const handlers = () =>
   createDocVaultHandlers({
@@ -39,7 +39,7 @@ const handlers = () =>
       deleteDoc,
       deleteDocIfMatch,
     },
-    blobs: { uploadBlob, readBlobForDelivery, deleteBlob },
+    blobs: { uploadBlob, readBlobForDelivery, headBlobForDelivery, deleteBlob },
   });
 
 httpRouteByMethod('cmsDocVault', {

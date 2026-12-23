@@ -104,6 +104,13 @@ export const NOT_A_DOCUMENT_FILE = {
   error:
     'The contents of that file do not match its name, or it holds macros, so it was not stored. Open it, save a fresh copy and try that one.',
 };
+/** A text file saved in an older encoding (a way of writing letters as bytes), or not text. */
+export const NOT_PLAIN_TEXT = {
+  status: 415,
+  code: 'WRONG_TYPE',
+  error:
+    'That file is not plain UTF-8 text, so it was not stored. In Excel choose Save As, "CSV UTF-8"; in Notepad choose Save As and the encoding UTF-8. Then try that file.',
+};
 /** Fifty documents already carry the title (files.js numbers a repeat). */
 export const TITLE_TAKEN = {
   status: 409,

@@ -95,16 +95,16 @@ const importRecords = (write, { sourceModule, ids, programIds }, options) =>
  * attached. The list is then read again and the refusal says so. A server
  * that does not read If-Match yet saves as it always has.
  */
-const saveApplication = (write, id, body, { etag = null, ...options }) => {
+const saveApplication = (write, id, body, options) => {
+  const { etag, changedWords = ATTACH_WORDS.changed } = options;
   const path = `${BASE}/applications/${encodeURIComponent(id)}`;
   if (!etag) return write(id, () => sendJSON(path, 'PATCH', body), options);
-  const { explain } = options;
   return write(id, () => sendJSON(path, 'PATCH', body, { headers: { 'If-Match': etag } }), {
     ...options,
     refreshOnStale: true,
     explain: (err) => {
-      if (isStaleCopy(err)) return ATTACH_WORDS.changed;
-      return explain ? explain(err) : err?.message;
+      if (isStaleCopy(err)) return changedWords;
+      return options.explain ? options.explain(err) : err?.message;
     },
   });
 };
@@ -139,6 +139,7 @@ export default function useAmbassadorData(authReady, { toast } = {}) {
     [claim, release, toast]
   );
 
+  const refreshApplications = applications.refresh;
   const writes = useMemo(
     () => ({
       createProgram: (body) =>
@@ -175,9 +176,25 @@ export default function useAmbassadorData(authReady, { toast } = {}) {
             return { id: err.applicationId };
           },
         }),
-      patchApplication: (id, body, { quiet = false, etag = null } = {}) =>
+      /**
+       * Are these applications stored just as this page holds them? Asked
+       * before a merge deletes some. When not, or when it cannot be known, the
+       * list is read again and the answer is false.
+       */
+      applicationsUnchanged: async (held) => {
+        try {
+          const stored = new Map((await loadApplications()).map((a) => [a.id, JSON.stringify(a)]));
+          if (held.every((a) => stored.get(a.id) === JSON.stringify(a))) return true;
+        } catch {
+          // Not known: treated as changed.
+        }
+        await refreshApplications();
+        return false;
+      },
+      patchApplication: (id, body, { quiet = false, etag = null, changedWords } = {}) =>
         saveApplication(write, id, body, {
           etag,
+          changedWords,
           refresh: applications.refresh,
           success: quiet ? null : 'Application saved',
           failure: 'Could not save the application',
@@ -257,11 +274,18 @@ export default function useAmbassadorData(authReady, { toast } = {}) {
           }
         ),
     }),
-    [write, toast, programs.refresh, applications.refresh, evidence.refresh, ownEvidenceRows]
+    [
+      write,
+      toast,
+      programs.refresh,
+      applications.refresh,
+      refreshApplications,
+      evidence.refresh,
+      ownEvidenceRows,
+    ]
   );
 
   const refreshPrograms = programs.refresh;
-  const refreshApplications = applications.refresh;
   const refreshEvidence = evidence.refresh;
   const refreshAll = useCallback(
     () => Promise.all([refreshPrograms(), refreshApplications(), refreshEvidence()]),

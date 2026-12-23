@@ -12,7 +12,7 @@
  * or when the record points at a vault file and the row must say whether that
  * file is still there.
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { authedFetch } from '@/lib/api';
 import { useToast } from '@/components/ui/use-toast';
 import useVaultFiles from '@/components/admin/shared/vault-files/useVaultFiles';
@@ -72,21 +72,37 @@ export default function useFileShelf({ files, tags = [], onAdd, storeOtherwise =
   const { toast } = useToast();
   const [wanted, setWanted] = useState(false);
   const [uploading, setUploading] = useState(false);
+  // Stored, but not on the record: the save was refused, or there was no room.
+  // They wait here so the owner can add them without uploading again.
+  const [waiting, setWaiting] = useState([]);
+  // An upload takes a while; it adds to the list held when it ends.
+  const held = useRef(files);
+  useEffect(() => {
+    held.current = files;
+  });
   const library = useVaultFiles({ enabled: wanted || files.some((file) => file.vault) });
 
-  /** Keep the entries that fit. Resolves to how many were kept. */
+  /** Add the entries the record lacks, and say what happened. All of them, or none. */
   const keep = async (entries) => {
-    const fresh = withFiles(files, entries).slice(files.length);
-    if (fresh.length === 0) return 0;
-    if (files.length + fresh.length > FILES_MAX) {
+    const now = held.current;
+    const fresh = withFiles(now, entries).slice(now.length);
+    if (fresh.length === 0) {
+      setWaiting([]);
+      toast({ title: 'Already here', description: 'There was nothing new to add.' });
+      return;
+    }
+    if (now.length + fresh.length > FILES_MAX) {
+      setWaiting(fresh);
       toast({
         title: 'Too many files',
-        description: `One record can keep ${FILES_MAX} files. Remove some first; what was uploaded is in the Doc Vault.`,
+        description: `One record can keep ${FILES_MAX} files. Remove some first.`,
         variant: 'destructive',
       });
-      return 0;
+      return;
     }
-    return (await onAdd(fresh)) === false ? 0 : fresh.length;
+    const kept = (await onAdd(fresh)) !== false;
+    setWaiting(kept ? [] : fresh);
+    if (kept) toast({ title: fresh.length === 1 ? 'File added' : `${fresh.length} files added` });
   };
 
   const storeOne = async (file, documentType) => {
@@ -119,9 +135,7 @@ export default function useFileShelf({ files, tags = [], onAdd, storeOtherwise =
           failed.push(`${file.name}: ${error?.message || 'not stored'}`);
         }
       }
-      const kept = entries.length > 0 ? await keep(entries) : 0;
-      if (kept > 0) toast({ title: kept === 1 ? 'File added' : `${kept} files added` });
-      else if (failed.length === 0) toast({ title: 'Nothing new to add' });
+      if (entries.length > 0) await keep([...waiting, ...entries]);
       if (failed.length > 0) {
         toast({
           title: failed.length === 1 ? 'A file was not stored' : 'Some files were not stored',
@@ -136,7 +150,10 @@ export default function useFileShelf({ files, tags = [], onAdd, storeOtherwise =
 
   /** Keep references to files ticked in the picker. */
   const pick = (chosen) =>
-    keep(chosen.map((file) => entryFor(file, { documentType: typeOfVaultFile(file) })));
+    keep([
+      ...waiting,
+      ...chosen.map((file) => entryFor(file, { documentType: typeOfVaultFile(file) })),
+    ]);
 
   const save = async (name, kind, read) => {
     try {
@@ -150,6 +167,8 @@ export default function useFileShelf({ files, tags = [], onAdd, storeOtherwise =
     library,
     openLibrary: () => setWanted(true),
     uploading,
+    waiting,
+    addWaiting: () => keep(waiting),
     upload,
     pick,
     download: (entry) => save(entry.name, kindFromName(entry.name), () => readEntry(entry)),

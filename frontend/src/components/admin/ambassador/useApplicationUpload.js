@@ -13,6 +13,7 @@
  */
 import { useEffect, useRef } from 'react';
 import { postJSON } from '@/lib/api';
+import { useToast } from '@/components/ui/use-toast';
 import { fileToBase64 } from '@/pages/admin/docVault/attachmentsModel';
 import { fileKey, withFiles } from './applicationFiles';
 import useFileShelf from './useFileShelf';
@@ -62,6 +63,7 @@ async function storePrivately(applicationId, file) {
 }
 
 export default function useApplicationUpload(application, hub, { program = null } = {}) {
+  const { toast } = useToast();
   // The newest stored copy: an upload takes a while, and the list it adds to
   // must be the one held when it ends, not when it began.
   const latest = useRef(application);
@@ -75,13 +77,14 @@ export default function useApplicationUpload(application, hub, { program = null 
    */
   const save = async (change) => {
     const { id, files = [], _etag: etag = null } = latest.current;
-    return Boolean(await hub.writes.patchApplication(id, change(files), { quiet: true, etag }));
+    return hub.writes.patchApplication(id, change(files), { quiet: true, etag });
   };
 
   const shelf = useFileShelf({
     files: application.files || [],
     tags: program ? [program.name] : [],
-    onAdd: (entries) => save((files) => ({ files: withFiles(files, entries) })),
+    onAdd: async (entries) =>
+      Boolean(await save((files) => ({ files: withFiles(files, entries) }))),
     storeOtherwise: (file) => storePrivately(application.id, file),
   });
 
@@ -95,10 +98,20 @@ export default function useApplicationUpload(application, hub, { program = null 
       };
     });
 
-  const setType = (key, documentType) =>
-    save((files) => ({
+  const setType = async (key, documentType) => {
+    const saved = await save((files) => ({
       files: files.map((file) => (fileKey(file) === key ? { ...file, documentType } : file)),
     }));
+    // A live server older than the types saves the file and drops its type.
+    const row = saved?.files?.find((file) => fileKey(file) === key);
+    if (row && row.documentType !== documentType) {
+      toast({
+        title: 'The type was not kept',
+        description: 'The server has not been updated yet. It keeps types after its next deploy.',
+        variant: 'destructive',
+      });
+    }
+  };
 
   return { ...shelf, removeFile, setType };
 }

@@ -405,6 +405,7 @@ browsers and proxies not to keep a copy.
 | "being deleted for good" (409) | A Delete forever was interrupted part-way | Open Trash, open the document and choose **Delete forever** again to finish it (opening the vault list also finishes it once 30 days have passed) |
 | "changed in another tab or on another device" | Someone (you, elsewhere) saved first | Copy your text, press **Reload latest** |
 | A file is refused as a kind the vault does not keep | The file is not one of the kinds under [Attached files](#attached-files) | Save it as a PDF or in the newer Office format, then upload that |
+| "That file is not plain UTF-8 text" | A `.csv` or text file was saved in an older way of writing letters | In Excel choose Save As, "CSV UTF-8"; in Notepad choose Save As with the encoding UTF-8 |
 | "Already in the vault" | A file with exactly the same contents is stored already | Nothing: use the one that is there |
 | A file line says "Not added: the file holds binary data" | The file is not text | Open it in a text editor and paste |
 | The list says "Only the newest 500 documents are listed" | The vault is bigger than one list | Search by title, tag or category |

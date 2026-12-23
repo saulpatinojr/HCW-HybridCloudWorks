@@ -6,8 +6,8 @@
  *
  * Lists are joined. A date or an answer the kept one lacks is filled in. What
  * cannot be joined is written into the kept one's notes in words: a different
- * answer to the same question, the others' notes and feedback, and their
- * status history (the history itself belongs to the server and cannot be
+ * answer to the same question, a different badge or period, the others' notes,
+ * and their status history (the history itself belongs to the server and cannot be
  * written from a page).
  *
  * Pure: DuplicateApplications.jsx does the saving.
@@ -101,6 +101,9 @@ function epitaph(application) {
       `${row.at?.slice(0, 10) || ''} ${row.from ? `${status(row.from)} to ` : ''}${status(row.to)}${row.note ? `: ${row.note}` : ''}`.trim()
     );
   }
+  const { start, end } = application.qualificationPeriod || {};
+  if (start || end) lines.push(`Its qualification period: ${start || '?'} to ${end || '?'}.`);
+  if (application.badgeImageUrl) lines.push(`Its badge image: ${application.badgeImageUrl}`);
   if (application.notes?.trim()) lines.push(`Its notes: ${application.notes.trim()}`);
   return lines.join('\n');
 }
@@ -130,13 +133,22 @@ export function mergeApplications(keep, others) {
       keep.notes,
       ...[...others.map(epitaph), ...differing].filter((part) => !keep.notes?.includes(part)),
     ]),
-    reviewerFeedback: joined([...new Set(everyone.map((a) => a.reviewerFeedback))]),
+    reviewerFeedback: joined([
+      keep.reviewerFeedback,
+      ...others
+        .map((a) => a.reviewerFeedback)
+        .filter((text) => text && !keep.reviewerFeedback?.includes(text.trim())),
+    ]),
   };
   for (const key of [...DATES, 'badgeImageUrl', 'qualificationPeriod']) {
     const filled = !keep[key] && others.find((a) => a[key])?.[key];
     if (filled) body[key] = filled;
   }
-  const customValues = Object.assign({}, ...[...everyone].reverse().map((a) => a.customValues));
+  // The kept one's value wins, unless it is blank.
+  const customValues = {};
+  for (const [key, value] of everyone.flatMap((a) => Object.entries(a.customValues || {}))) {
+    if (!customValues[key]) customValues[key] = value;
+  }
   if (Object.keys(customValues).length > 0) body.customValues = customValues;
   if (everyone.some((a) => a.private !== false)) body.private = true;
   const tooMany = Object.keys(LIST_WORDS).find((key) => body[key].length > MERGE_LIMITS[key]);

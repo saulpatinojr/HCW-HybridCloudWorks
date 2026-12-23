@@ -789,6 +789,38 @@ describe('One application per program', () => {
     expect(sendJSON).toHaveBeenCalledTimes(1);
   });
 
+  it('does not merge while one of them has text that is not saved', async () => {
+    searchParams = 'tab=applications&application=application-2';
+    getJSON.mockImplementation(
+      routes({ 'cms/ambassador/applications': { items: [SECOND, APPLICATIONS[0]] } })
+    );
+    render(<AmbassadorPage />);
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Notes', hidden: true }), {
+      target: { value: 'Not saved yet' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'All applications' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Merge into one' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.getByRole('alert')).toHaveTextContent(/"Second try" and save or discard/);
+    expect(dialog.getByRole('button', { name: 'Merge and delete the others' })).toBeDisabled();
+  });
+
+  it('merges nothing when one was changed elsewhere since the page read it', async () => {
+    searchParams = 'tab=applications';
+    let items = [SECOND, APPLICATIONS[0]];
+    getJSON.mockImplementation((route) =>
+      routes({ 'cms/ambassador/applications': { items } })(route)
+    );
+    render(<AmbassadorPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Merge into one' }));
+    items = [{ ...SECOND, notes: 'Added on the phone' }, APPLICATIONS[0]];
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Merge and delete the others' }));
+    });
+    expect(sendJSON).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Nothing was merged' }));
+  });
+
   it('keeps what is typed when the window is left for the list and opened again', async () => {
     searchParams = 'tab=applications&application=application-1';
     render(<AmbassadorPage />);

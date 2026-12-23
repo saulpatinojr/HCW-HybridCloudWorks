@@ -74,6 +74,33 @@ describe('mergeApplications', () => {
     }
   });
 
+  it('writes a different badge and period into the notes, and fills a blank custom value', () => {
+    const { body } = mergeApplications(
+      { ...KEEP, badgeImageUrl: 'https://example.com/a.png', customValues: { tier: '' } },
+      [
+        {
+          ...OTHER,
+          badgeImageUrl: 'https://example.com/b.png',
+          qualificationPeriod: { start: '2025-01-01', end: '2025-12-31' },
+          customValues: { tier: 'Gold' },
+        },
+      ]
+    );
+    expect(body.badgeImageUrl).toBeUndefined();
+    expect(body.notes).toContain('https://example.com/b.png');
+    expect(body.notes).toContain('2025-01-01 to 2025-12-31');
+    expect(body.customValues).toEqual({ tier: 'Gold' });
+  });
+
+  it('repeats no feedback when it is run again', () => {
+    const keep = { ...KEEP, reviewerFeedback: 'one' };
+    const other = { ...OTHER, reviewerFeedback: 'two' };
+    const { body } = mergeApplications(keep, [other]);
+    expect(body.reviewerFeedback).toBe('one\n\ntwo');
+    const again = mergeApplications({ ...keep, ...body }, [other]).body;
+    expect(again.reviewerFeedback).toBe(body.reviewerFeedback);
+  });
+
   it('adds nothing the second time', () => {
     const { body } = mergeApplications(KEEP, [OTHER]);
     expect(mergeApplications({ ...KEEP, ...body }, [OTHER]).body.notes).toBe(body.notes);
