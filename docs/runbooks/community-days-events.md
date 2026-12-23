@@ -172,13 +172,20 @@ While any are off the list, a line at the bottom of the tab says how many, with
 a link to that list. Each event there has two buttons:
 
 - **Put back** returns it to Future Events. Its status becomes Not decided (or
-  Idea, for an event you added); its costs and notes are kept.
+  Idea, for an event you added); its costs and notes are kept. An event you
+  added whose date has passed has no such button, because Future Events lists
+  only what is still to come; change its status on the Past tab instead.
 - **The trash button deletes it for good, which cannot be undone.** It asks
   first. For an event you added, the whole entry goes. For a Community Days
   event, what you saved about it goes; in the rare case that Community Days
   still lists it, the question says so, and it returns to Future Events with no
   status. Deleting an entry you had merged with a Community Days event also
-  ends the merge, so what you had saved for that event shows again.
+  ends the merge, so what you had saved for that event shows again; the
+  question says that too.
+
+The list stays empty, with the reason, until your settings, your events, the
+Community Days list and Sessionize have all been read, so that nothing is
+offered for deletion by mistake.
 
 You do not have to wait for the day to come: an event you added has the same
 trash button in the **Declined and not going** section, and a saved Community
@@ -413,7 +420,8 @@ value is useless.
 | "The answer from Community Days could not be read" | It answered, but not in the documented form | Try later; if it persists, the API may have changed: open an issue |
 | "Showing the last copy that was read." before one of the above | The refresh failed and the list on screen is the older copy | As for the message that follows it |
 | "This event was changed somewhere else since the page read it" | You, in another tab, or an estimate, saved this event after the page loaded it | Nothing was saved. The page has read the event again and the open form now shows the saved values (it says so). Make your change again, then press Save |
-| "Kept in this browser only: the server cannot store this choice" | The website is newer than the server code. The choice works, but only in this browser | Run the server deploy ([deploy-functions.yml](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml)), then pick it again |
+| "Kept in this browser only until the next server deploy" | The website is newer than the server code. The choice works, but only in this browser | Run the server deploy ([deploy-functions.yml](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml)), then open the Speaking page in this browser once: the choice is saved by itself |
+| "Your last choice is not saved yet" or "The saved Future Events settings could not be read" | The server did not answer, or refused | Press **Try again**. The choice is kept in this browser meanwhile |
 | "The server has not been updated for merging yet" | The website is newer than the server code. Nothing was saved | Run the server deploy ([deploy-functions.yml](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml)), then answer again |
 | "One of these entries was changed or deleted somewhere else" | An entry changed after the page loaded it | Nothing was saved. The page has read both again; answer once more |
 | "The merged entry was saved, but the other entry ... could not be deleted" | The merge worked and only the last step failed | Delete the other entry from the list |

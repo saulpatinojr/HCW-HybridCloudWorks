@@ -20,11 +20,14 @@ vi.mock('@/lib/api', () => ({
 }));
 vi.mock('@/hooks/useAuthReady', () => ({ useAuthReady: () => ({ authReady: true }) }));
 
+const landed = (data) => ({ data, loaded: true, error: '', pending: false, loading: false });
 const settings = (over = {}) => ({
   values: { ...FUTURE_EVENTS_DEFAULTS, ...over },
   set: vi.fn(),
   saving: false,
   problem: '',
+  read: landed({}),
+  retry: vi.fn(),
 });
 
 describe('the Future Events card', () => {
@@ -45,8 +48,11 @@ describe('the Future Events card', () => {
     ]);
   });
 
-  it('says what went wrong with the last choice', () => {
-    render(<FutureEventsCard settings={{ ...settings(), problem: 'Not saved.' }} />);
+  it('says what went wrong with the last choice, with a way to try again', () => {
+    const mine = { ...settings(), problem: 'Not saved.' };
+    render(<FutureEventsCard settings={mine} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(mine.retry).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('status')).toHaveTextContent('Not saved.');
   });
 });
@@ -73,15 +79,27 @@ describe('the Off your list card', () => {
     ...over,
   });
   const editor = () => ({ deleting: null, requestRemove: vi.fn(), quick: {} });
-  const show = async ({ talks = [], saved = [], events = [], over = {}, by = editor() } = {}) => {
-    getJSON.mockResolvedValue({ keySet: true, events, saved });
+  const show = async ({
+    talks = [],
+    saved = [],
+    events = [],
+    over = {},
+    by = editor(),
+    broken = {},
+  } = {}) => {
+    getJSON.mockResolvedValue({ status: 'ok', keySet: true, events, saved });
     const refresh = vi.fn();
-    const stored = { data: talks, loaded: true, error: '', refresh };
+    const failed = { ...landed([]), loaded: false, error: 'Read failed.' };
+    const stored = { ...landed(talks), refresh };
     render(
       <OffListCard
-        data={{ stored, rows: { manualEntries: talks } }}
+        data={{
+          stored: broken.stored ? failed : stored,
+          sessionize: broken.sessionize ? failed : landed([]),
+          rows: { manualEntries: talks },
+        }}
         editor={by}
-        settings={settings(over)}
+        settings={{ ...settings(over), ...(broken.settings ? { read: failed } : {}) }}
       />
     );
     await waitFor(() => expect(getJSON).toHaveBeenCalled());
@@ -111,7 +129,7 @@ describe('the Off your list card', () => {
 
   it('deletes the owner’s own event through the hub’s question', async () => {
     const { by } = await show({ talks: [talk()] });
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Example Conf for good' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete Example Conf for good' }));
     expect(by.requestRemove).toHaveBeenCalledWith('m1');
   });
 
@@ -135,8 +153,41 @@ describe('the Off your list card', () => {
     expect(screen.getByRole('dialog')).toHaveTextContent('still lists this event');
   });
 
+  it.each(['stored', 'sessionize', 'settings'])(
+    'offers nothing to delete while the %s read has failed',
+    async (name) => {
+      await show({ talks: [talk()], saved: [note()], broken: { [name]: true } });
+      expect(await screen.findByText('Read failed.')).toBeInTheDocument();
+      expect(screen.queryByRole('listitem')).toBeNull();
+      expect(screen.queryByText('Nothing is off your list.')).toBeNull();
+    }
+  );
+
+  it('leaves out the directory copy of an event the owner merged', async () => {
+    const mergedFrom = [{ source: 'community-days', id: 'event-9' }];
+    await show({ talks: [talk({ mergedFrom })], saved: [note()] });
+    expect(await screen.findByText('Example Conf')).toBeInTheDocument();
+    expect(screen.queryByText('Example Day')).toBeNull();
+  });
+
+  it('does not offer to put back an event of the owner’s that is over', async () => {
+    await show({ talks: [talk()] });
+    await screen.findByText('Example Conf');
+    expect(screen.queryByRole('button', { name: /Put Example Conf back/ })).toBeNull();
+  });
+
+  it('draws ten, then all', async () => {
+    await show({
+      talks: Array.from({ length: 12 }, (_, i) =>
+        talk({ _docId: `m${i}`, eventName: `Conf ${i}` })
+      ),
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Show all 12' }));
+    expect(screen.getAllByRole('listitem')).toHaveLength(12);
+  });
+
   it('puts either kind back, keeping its notes and costs', async () => {
-    await show({ talks: [talk()], saved: [note()] });
+    await show({ talks: [talk({ date: '2099-03-01' })], saved: [note()] });
     fireEvent.click(
       await screen.findByRole('button', { name: 'Put Example Day back on your list' })
     );

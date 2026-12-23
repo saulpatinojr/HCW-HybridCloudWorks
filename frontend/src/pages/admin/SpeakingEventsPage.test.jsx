@@ -37,6 +37,7 @@ vi.mock('@/lib/publicApi', () => ({
 }));
 vi.mock('@/lib/adminSettings', () => ({
   getIntegrationSettings: async () => ({ sessionizeSpeakerId: 'speaker-42' }),
+  readIntegrationSettings: async () => ({}),
   saveIntegrationSettings: vi.fn(),
   getSessionizeSpeakerId: async () => 'speaker-42',
   DEFAULT_SESSIONIZE_SPEAKER_ID: 'default-speaker',

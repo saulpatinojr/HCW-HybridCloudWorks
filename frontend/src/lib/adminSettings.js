@@ -17,12 +17,18 @@ export const DEFAULT_SESSIONIZE_SPEAKER_ID = 'c6yicoezls';
 
 let cachedSettings = null;
 
-/** Fetch the integrations settings doc (cached per session). */
+/** Read the settings doc now; throws when it cannot be read. */
+export async function readIntegrationSettings() {
+  const res = await getJSON('cms/settings');
+  cachedSettings = res?.settings || {};
+  return cachedSettings;
+}
+
+/** Fetch the integrations settings doc (cached per session); empty when it cannot be read. */
 export async function getIntegrationSettings({ force = false } = {}) {
   if (cachedSettings && !force) return cachedSettings;
   try {
-    const res = await getJSON('cms/settings');
-    cachedSettings = res.settings || {};
+    return await readIntegrationSettings();
   } catch {
     cachedSettings = {};
   }

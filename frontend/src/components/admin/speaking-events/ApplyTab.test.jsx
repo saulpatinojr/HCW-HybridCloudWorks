@@ -92,7 +92,12 @@ function Tab({ given = {}, problem = '', ...props }) {
     setSetting(key, value);
     setValues((all) => ({ ...all, [key]: value }));
   };
-  return <ApplyTab {...props} settings={{ values, set, saving: false, problem }} />;
+  return (
+    <ApplyTab
+      {...props}
+      settings={{ values, set, saving: false, problem, read: read({}), retry: vi.fn() }}
+    />
+  );
 }
 
 const read = (data, error = '') => ({ data, loaded: true, error, pending: false });

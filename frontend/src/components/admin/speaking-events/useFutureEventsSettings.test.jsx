@@ -10,7 +10,7 @@ import useFutureEventsSettings, {
 const getSettings = vi.fn();
 const saveSettings = vi.fn();
 vi.mock('@/lib/adminSettings', () => ({
-  getIntegrationSettings: (...args) => getSettings(...args),
+  readIntegrationSettings: (...args) => getSettings(...args),
   saveIntegrationSettings: (...args) => saveSettings(...args),
 }));
 
@@ -31,7 +31,8 @@ describe('useFutureEventsSettings', () => {
     await waitFor(() => expect(result.current.values.view).toBe('open'));
     expect(result.current.values).toMatchObject({ daysKept: 60, warnDays: 7 });
     // The next visit opens on it at once.
-    expect(browserCopy()).toEqual({ view: 'open', daysKept: 60 });
+    expect(browserCopy()).toEqual({ view: 'open', daysKept: 60, unsent: {} });
+    expect(saveSettings).not.toHaveBeenCalled();
   });
 
   it('saves a choice at once, sending only that setting', async () => {
@@ -69,7 +70,7 @@ describe('useFutureEventsSettings', () => {
     ]);
   });
 
-  it('keeps the choice in this browser when the live server cannot store it yet', async () => {
+  it('keeps a choice the older live server refuses, and stores it by itself after the deploy', async () => {
     saveSettings.mockRejectedValue(
       Object.assign(new Error('Unknown field(s): futureEvents'), { status: 400 })
     );
@@ -77,13 +78,45 @@ describe('useFutureEventsSettings', () => {
     await act(() => first.result.current.set('view', 'open'));
     expect(first.result.current.problem).toBe(KEPT_IN_BROWSER);
     first.unmount();
-    expect(open().result.current.values.view).toBe('open');
+
+    saveSettings.mockReset().mockResolvedValue({});
+    getSettings.mockResolvedValue({ futureEvents: { view: 'all' } });
+    const second = open();
+    expect(second.result.current.values.view).toBe('open');
+    await waitFor(() => expect(browserCopy().unsent).toEqual({}));
+    expect(saveSettings).toHaveBeenCalledExactlyOnceWith({ futureEvents: { view: 'open' } });
+    expect(second.result.current).toMatchObject({ values: { view: 'open' }, problem: '' });
   });
 
-  it('says so when a save fails for another reason', async () => {
-    saveSettings.mockRejectedValue(new Error('No connection.'));
+  it('sends a failed choice again with the next one, so neither is lost', async () => {
     const { result } = open();
+    await waitFor(() => expect(result.current.read.loaded).toBe(true));
+    saveSettings.mockRejectedValueOnce(new Error('No connection.'));
+    await act(() => result.current.set('daysKept', 90));
+    expect(result.current.problem).toMatch(/not saved yet/);
+    await act(() => result.current.set('view', 'open'));
+    expect(saveSettings).toHaveBeenLastCalledWith({ futureEvents: { daysKept: 90, view: 'open' } });
+    expect(result.current.problem).toBe('');
+  });
+
+  it('says when the saved settings could not be read, and tries again', async () => {
+    getSettings.mockRejectedValueOnce(new Error('Down.'));
+    const { result } = open();
+    await waitFor(() => expect(result.current.problem).toMatch(/could not be read: Down\./));
+    expect(result.current.read.loaded).toBe(false);
+    getSettings.mockResolvedValue({ futureEvents: { daysKept: 0 } });
+    await act(() => result.current.retry());
+    expect(result.current).toMatchObject({ problem: '', values: { daysKept: 0 } });
+  });
+
+  it('says so when a save fails for another reason, and Try again sends it', async () => {
+    const { result } = open();
+    await waitFor(() => expect(result.current.read.loaded).toBe(true));
+    saveSettings.mockRejectedValueOnce(new Error('No connection.'));
     await act(() => result.current.set('match', 0));
-    expect(result.current.problem).toMatch(/not saved: No connection\./);
+    expect(result.current.problem).toMatch(/not saved yet: No connection\./);
+    await act(() => result.current.retry());
+    expect(saveSettings).toHaveBeenCalledTimes(2);
+    expect(result.current.problem).toBe('');
   });
 });

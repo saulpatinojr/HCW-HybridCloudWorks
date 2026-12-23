@@ -49,7 +49,7 @@
  * 2026-12-23): which pairs is eventDuplicates.js, the question is
  * DuplicatePrompts.jsx and the writes are useEventMerge.js.
  */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { CalendarClock, KeyRound, Loader2, Pencil, Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -653,6 +653,15 @@ export default function ApplyTab({ data, editor = null, settings }) {
     if (statuses.done && document.activeElement === document.body)
       document.getElementById(statusFieldId(statuses.done.id))?.focus({ preventScroll: true });
   }, [statuses.done]);
+  // The same for a row deleted with its trash button: its list takes the focus.
+  const listsRef = useRef(null);
+  const wasDeleting = useRef(false);
+  const deleting = Boolean(editor?.deleting);
+  useEffect(() => {
+    if (wasDeleting.current && !deleting && document.activeElement === document.body)
+      listsRef.current?.focus({ preventScroll: true });
+    wasDeleting.current = deleting;
+  }, [deleting]);
   // Waits for both reads: a pair is only certain once both lists are in.
   const pairs = useMemo(
     () =>
@@ -748,7 +757,7 @@ export default function ApplyTab({ data, editor = null, settings }) {
         row={row}
         today={today}
         daysKept={daysKept}
-        busy={statuses.pending[row.id] !== undefined}
+        busy={statuses.pending[row.id] !== undefined || editor?.deleting === row.docId}
         onDelete={row.manual && editor ? () => editor.requestRemove(row.docId) : null}
       />
     );
@@ -794,7 +803,13 @@ export default function ApplyTab({ data, editor = null, settings }) {
           {/* `min-w-0` on both columns: without it a title that is one long
               word sized the column and the Page ran 225px past a phone's
               edge (#1951). */}
-          <div className="order-2 min-w-0 space-y-4 lg:order-1">
+          <div
+            ref={listsRef}
+            role="group"
+            aria-label="Your events"
+            tabIndex={-1}
+            className="order-2 min-w-0 space-y-4 outline-none lg:order-1"
+          >
             <Lists
               list={list}
               events={events}

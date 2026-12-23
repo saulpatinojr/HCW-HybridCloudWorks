@@ -64,6 +64,8 @@ const speakingSettings = {
   set: () => {},
   saving: false,
   problem: '',
+  read: { loaded: true, error: '', pending: false },
+  retry: () => {},
 };
 
 /**
@@ -122,7 +124,11 @@ describe('Speaking: what each card is, one press away', () => {
   it('Settings: the speaker profile, and the display rules under a short heading', () => {
     render(
       <SpeakingSettingsTab
-        data={{ stored: read([]), rows: { mergedEvents: [], manualEntries: [] } }}
+        data={{
+          sessionize: read([]),
+          stored: read([]),
+          rows: { mergedEvents: [], manualEntries: [] },
+        }}
         settings={speakingSettings}
       />
     );

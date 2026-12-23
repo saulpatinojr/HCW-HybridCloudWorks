@@ -147,7 +147,7 @@ export default function Lists({
   return (
     <>
       {(list.keySet || hasOwn || list.saved.length > 0) && <Filters {...filters} />}
-      {settings.problem && <SettingsNote settings={settings} />}
+      <SettingsNote settings={settings} />
       {(list.keySet || hasOwn) && (
         <>
           {/* About the estimate, which only directory events have. */}

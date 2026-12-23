@@ -59,7 +59,7 @@ import useEventEditor, {
   DELETE_CONFIRM,
   DISCARD_CONFIRM,
 } from '@/components/admin/speaking-events/useEventEditor';
-import { talkEntry } from '@/components/admin/speaking-events/eventDuplicates';
+import { mergedDirectoryIds, talkEntry } from '@/components/admin/speaking-events/eventDuplicates';
 import useFutureEventsSettings from '@/components/admin/speaking-events/useFutureEventsSettings';
 import useSessionizeSync from '@/components/admin/speaking-events/useSessionizeSync';
 import {
@@ -69,6 +69,10 @@ import {
 import { formatShortDate, mergeEvents } from '@/components/admin/speaking-events/eventModel';
 import useLinkedTalk from '@/components/admin/speaking-events/linkedTalk';
 import { LINK_PARAMS } from '@/lib/itemLinks';
+
+/** Added to the delete question when the entry stands for a directory event. */
+const UNMERGES =
+  'It was merged with a Community Days event, so what is saved for that event shows again.';
 
 const PANELS = {
   upcoming: UpcomingTab,
@@ -171,7 +175,7 @@ export default function SpeakingEventsPage() {
         title={DELETE_CONFIRM.title}
         description={
           deleting
-            ? `“${talkEntry(deleting).title}”${deleting.date ? `, ${formatShortDate(deleting.date)}` : ''}. ${DELETE_CONFIRM.description}`
+            ? `“${talkEntry(deleting).title}”${deleting.date ? `, ${formatShortDate(deleting.date)}` : ''}. ${DELETE_CONFIRM.description}${mergedDirectoryIds([deleting]).size > 0 ? ` ${UNMERGES}` : ''}`
             : DELETE_CONFIRM.description
         }
         confirmLabel="Delete"

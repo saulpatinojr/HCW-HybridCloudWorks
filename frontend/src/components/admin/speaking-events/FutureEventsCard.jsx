@@ -4,6 +4,7 @@
  * pull-down uses (useFutureEventsSettings.js).
  */
 import React from 'react';
+import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
 import { SectionHeading } from '@/components/admin/shared/CardHeading';
@@ -14,25 +15,25 @@ const FIELDS = [
   {
     key: 'view',
     label: 'Default view',
-    help: 'What Show is set to when the tab opens. Choosing another view there changes this too.',
+    help: 'The same choice as Show on that tab.',
     words: viewLabel,
   },
   {
     key: 'daysKept',
     label: 'Keep declined events for',
-    help: 'Counted from the day the call closed, or from your last change when that is later.',
+    help: 'From the day the call closed, or your last change.',
     words: (days) => (days === 0 ? 'Always (never take them off)' : `${days} days`),
   },
   {
     key: 'warnDays',
     label: 'Highlight a closing call',
-    help: 'When the closing date of a call for speakers turns to the warning colour.',
+    help: 'When its closing date gets the warning colour.',
     words: (days) => `${days} days before`,
   },
   {
     key: 'match',
     label: 'Ask about duplicates',
-    help: 'How alike two names must be before the page asks whether they are one event.',
+    help: 'When to ask whether two entries are one event.',
     words: (percent) => (percent === 0 ? 'Never' : `Names ${percent}% alike or more`),
   },
 ];
@@ -66,15 +67,28 @@ function Choice({ field, value, onPick }) {
   );
 }
 
-/** What became of the last choice: on its way, or why it was not stored. */
+/**
+ * Why the choices on screen may not be the saved ones, with a way to try
+ * again. Always drawn: a screen reader reads a status line only when its
+ * words change, not when the line appears with them.
+ */
 export function SettingsNote({ settings }) {
+  const { problem, saving } = settings;
   return (
-    <p
-      role="status"
-      className={settings.problem ? 'mb-0 text-xs text-warn' : 'mb-0 text-xs text-muted-foreground'}
-    >
-      {settings.saving ? 'Saving…' : settings.problem}
-    </p>
+    <div className={problem ? 'flex flex-wrap items-center gap-2 text-xs text-warn' : 'sr-only'}>
+      <span role="status">{problem}</span>
+      {problem && (
+        <Button
+          size="sm"
+          variant="outline"
+          className="h-7 text-xs"
+          disabled={saving || settings.read.pending}
+          onClick={settings.retry}
+        >
+          Try again
+        </Button>
+      )}
+    </div>
   );
 }
 
