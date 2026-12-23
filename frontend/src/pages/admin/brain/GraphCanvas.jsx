@@ -191,6 +191,53 @@ const linkState = (edge, focusId) => {
   return edge.from === focusId || edge.to === focusId ? 'active' : 'faded';
 };
 
+const nodeState = (id, focusId, neighbors) => {
+  if (!focusId) return 'plain';
+  if (id === focusId) return 'active';
+  return neighbors.get(focusId)?.has(id) ? 'near' : 'faded';
+};
+
+/** The titles that fit under their nodes without covering each other. */
+function useTitles({
+  graph,
+  layout,
+  settled,
+  focusId,
+  neighbors,
+  showAll,
+  fontSize,
+  scale,
+  bySubject,
+}) {
+  return useMemo(() => {
+    // Read again each time the nodes come to rest after being moved.
+    void settled;
+    const placed = graph.nodes.map((node) => {
+      const { x, y, r, subject } = layout.byId.get(node.id);
+      return { ...node, x, y, r, subject };
+    });
+    const names = bySubject && !focusId ? subjectNamePlaces(placed) : new Map();
+    names.delete(OTHER);
+    return graphLabels(placed, {
+      focusId,
+      neighbors,
+      showAll,
+      fontSize,
+      scale,
+      taken: [...names].map(([subject, { x, y }]) => {
+        // The name and its count, at the size SubjectNames writes them.
+        const half = (subject.length + 1) * 4;
+        return {
+          left: x * scale - half,
+          right: x * scale + half,
+          top: y * scale - 14,
+          bottom: y * scale + 4,
+        };
+      }),
+    });
+  }, [graph, layout, settled, focusId, neighbors, showAll, fontSize, scale, bySubject]);
+}
+
 /**
  * The drawing. `layout` and `engine` come from useMapEngine; `graph` is what
  * the filters leave visible; `ref` offers `show(id)` to bring a node to the
@@ -238,42 +285,20 @@ export default function GraphCanvas({
   }, [fit, glide, size, visibleKey]);
 
   const bySubject = appearance.colourBy === 'subject';
-  const titles = useMemo(() => {
-    // Read again each time the nodes come to rest after being moved.
-    void settled;
-    const placed = graph.nodes.map((node) => {
-      const { x, y, r, subject } = layout.byId.get(node.id);
-      return { ...node, x, y, r, subject };
-    });
-    const names = bySubject && !focusId ? subjectNamePlaces(placed) : new Map();
-    names.delete(OTHER);
-    return graphLabels(placed, {
-      focusId,
-      neighbors: model.neighbors,
-      showAll: labels,
-      fontSize: appearance.fontSize,
-      scale,
-      taken: [...names].map(([subject, { x, y }]) => {
-        // The name and its count, at the size SubjectNames writes them.
-        const half = (subject.length + 1) * 4;
-        return {
-          left: x * scale - half,
-          right: x * scale + half,
-          top: y * scale - 14,
-          bottom: y * scale + 4,
-        };
-      }),
-    });
-  }, [graph, layout, settled, focusId, model, labels, appearance.fontSize, scale, bySubject]);
+  const titles = useTitles({
+    graph,
+    layout,
+    settled,
+    focusId,
+    neighbors: model.neighbors,
+    showAll: labels,
+    fontSize: appearance.fontSize,
+    scale,
+    bySubject,
+  });
 
-  const near = model.neighbors.get(focusId);
   const focused = model.byId.get(focusId);
   const focusFill = focused && fillFor(focused);
-  const stateOf = (id) => {
-    if (!focusId) return 'plain';
-    if (id === focusId) return 'active';
-    return near?.has(id) ? 'near' : 'faded';
-  };
   return (
     <div
       ref={canvasRef}
@@ -337,7 +362,7 @@ export default function GraphCanvas({
                 node={node}
                 radius={layout.byId.get(node.id).r}
                 fill={fillFor(node)}
-                state={stateOf(node.id)}
+                state={nodeState(node.id, focusId, model.neighbors)}
                 lines={titles.get(node.id)?.lines}
                 fontSize={appearance.fontSize}
                 theme={theme}

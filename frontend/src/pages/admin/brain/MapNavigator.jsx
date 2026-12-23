@@ -3,6 +3,12 @@ import { ArrowUpRight } from 'lucide-react';
 import { NODE_TYPES } from './graphModel';
 import { inkOn } from './mapPreferences';
 
+const COLUMNS = [
+  ['Links', 'w-14 pl-4'],
+  ['Title', ''],
+  ['Type', 'w-20'],
+];
+
 /**
  * The lower panel: every item on the map as a list, the most connected
  * first. Choosing a row selects the item and brings it to the middle of the
@@ -21,15 +27,11 @@ export default function MapNavigator({ nodes, neighbors, focusId, onPick, onOpen
     <table className="w-full table-fixed text-sm" aria-label="Map items">
       <thead className="sticky top-0 z-10 bg-card text-left text-xs text-muted-foreground shadow-[0_1px_0_hsl(var(--border))]">
         <tr>
-          <th scope="col" className="w-14 py-2 pl-4 font-medium">
-            Links
-          </th>
-          <th scope="col" className="py-2 font-medium">
-            Title
-          </th>
-          <th scope="col" className="w-20 py-2 font-medium">
-            Type
-          </th>
+          {COLUMNS.map(([name, width]) => (
+            <th key={name} scope="col" className={`py-2 font-medium ${width}`}>
+              {name}
+            </th>
+          ))}
           <th scope="col" className="w-11 py-2">
             <span className="sr-only">Open</span>
           </th>

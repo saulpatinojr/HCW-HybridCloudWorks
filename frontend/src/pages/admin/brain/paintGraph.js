@@ -89,6 +89,21 @@ function movedSince(written, bodies) {
   return moved;
 }
 
+const moveTo = (element, { x, y }) => element.setAttribute('transform', `translate(${x},${y})`);
+
+/** The tinted ground of each subject, and its name above it. */
+function paintSubjects({ areas, subjects }, bodies, moved) {
+  const placed = areas.filter(({ id }) => bodies.has(id));
+  for (const { element, id } of placed.filter((area) => moved.has(area.id))) {
+    element.setAttribute('cx', bodies.get(id).x);
+    element.setAttribute('cy', bodies.get(id).y);
+  }
+  const places = subjectNamePlaces(placed.map(({ id }) => bodies.get(id)));
+  for (const { element, id } of subjects) {
+    if (places.has(id)) moveTo(element, places.get(id));
+  }
+}
+
 /**
  * Writes the positions that changed. `bodies` is the layout's Map of id to
  * body; `scale` is the zoom.
@@ -97,27 +112,9 @@ export function paintGraph(parts, bodies, scale = 1) {
   const moved = movedSince(parts.written, bodies);
   if (!moved.size) return;
   for (const { element, id } of parts.nodes) {
-    const body = bodies.get(id);
-    if (moved.has(id)) element.setAttribute('transform', `translate(${body.x},${body.y})`);
+    if (moved.has(id)) moveTo(element, bodies.get(id));
   }
-  for (const link of parts.links) {
-    if (!moved.has(link.from) && !moved.has(link.to)) continue;
-    const a = bodies.get(link.from);
-    const b = bodies.get(link.to);
-    if (a && b) paintLink(link, a, b, scale);
-  }
-  const drawn = [];
-  for (const { element, id } of parts.areas) {
-    const body = bodies.get(id);
-    if (!body) continue;
-    drawn.push(body);
-    if (!moved.has(id)) continue;
-    element.setAttribute('cx', body.x);
-    element.setAttribute('cy', body.y);
-  }
-  const places = subjectNamePlaces(drawn);
-  for (const { element, id } of parts.subjects) {
-    const place = places.get(id);
-    if (place) element.setAttribute('transform', `translate(${place.x},${place.y})`);
-  }
+  const pulled = parts.links.filter(({ from, to }) => moved.has(from) || moved.has(to));
+  for (const link of pulled) paintLink(link, bodies.get(link.from), bodies.get(link.to), scale);
+  paintSubjects(parts, bodies, moved);
 }
