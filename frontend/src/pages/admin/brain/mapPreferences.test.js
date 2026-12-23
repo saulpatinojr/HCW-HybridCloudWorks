@@ -6,6 +6,7 @@ import {
   normalizeAppearance,
   nodeHeading,
   paletteFor,
+  inkOn,
 } from './mapPreferences';
 beforeEach(() => localStorage.clear());
 describe('map presentation preferences', () => {
@@ -41,12 +42,21 @@ describe('map presentation preferences', () => {
     localStorage.setItem('hcw.brain.map.appearance.v1', 'invalid json');
     expect(loadAppearance()).toMatchObject({ palette: null, fontSize: 11 });
   });
-  it('keeps the colour mode bounded and defaults to type (#2292)', () => {
-    expect(loadAppearance().colourBy).toBe('type');
+  it('keeps the colour mode bounded and defaults to subject', () => {
+    expect(loadAppearance().colourBy).toBe('subject');
     expect(normalizeAppearance({ colourBy: 'recency' }).colourBy).toBe('recency');
-    expect(normalizeAppearance({ colourBy: 'mood' }).colourBy).toBe('type');
-    expect(normalizeAppearance({}).colourBy).toBe('type');
+    expect(normalizeAppearance({ colourBy: 'mood' }).colourBy).toBe('subject');
+    expect(normalizeAppearance({}).colourBy).toBe('subject');
     saveAppearance({ colourBy: 'nonsense' });
+    expect(loadAppearance().colourBy).toBe('subject');
+  });
+  it('does not take the old default, saved with every change, for a choice', () => {
+    const key = 'hcw.brain.map.appearance.v1';
+    localStorage.setItem(key, JSON.stringify({ palette: 'warm', colourBy: 'type' }));
+    expect(loadAppearance()).toMatchObject({ palette: 'warm', colourBy: 'subject' });
+    localStorage.setItem(key, JSON.stringify({ colourBy: 'recency' }));
+    expect(loadAppearance().colourBy).toBe('recency');
+    saveAppearance({ colourBy: 'type' });
     expect(loadAppearance().colourBy).toBe('type');
   });
   it('uses Night in the dark theme and Cloud in the light one until a scheme is chosen (#1987)', () => {
@@ -81,5 +91,12 @@ describe('the map legend stays readable on every scheme (#1987)', () => {
     expect(contrast(scheme.muted, scheme.background)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(scheme.muted, scheme.glow)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(scheme.text, scheme.background)).toBeGreaterThanOrEqual(4.5);
+  });
+  // An icon or a shape needs 3 to 1 (WCAG non-text contrast).
+  it.each(Object.entries(PALETTES))('%s: nodes and their icons are at least 3 to 1', (_k, s) => {
+    for (const fill of [...s.subjects, ...Object.values(s.nodes)]) {
+      expect(contrast(fill, s.background)).toBeGreaterThanOrEqual(3);
+      expect(contrast(inkOn(fill), fill)).toBeGreaterThanOrEqual(3);
+    }
   });
 });

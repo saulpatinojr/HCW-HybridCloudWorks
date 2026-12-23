@@ -1,100 +1,85 @@
-import { nodeHeading } from './mapPreferences';
+// Which titles are written on the map, and how they break into lines.
+// Everything here is in screen pixels: a title keeps its size at every zoom,
+// so zooming in makes room for more of them.
+
+const LINE_LENGTH = 22;
+export const LABEL_GAP = 5;
+
+/** A title in at most two lines, cut with an ellipsis when it is longer. */
+export function labelLines(title) {
+  const words = (title || '').trim().split(/\s+/).filter(Boolean);
+  const lines = [''];
+  for (const word of words) {
+    const joined = `${lines.at(-1)} ${word}`.trim();
+    if (joined.length <= LINE_LENGTH || !lines.at(-1)) lines[lines.length - 1] = joined;
+    else lines.push(word);
+  }
+  const shown = lines.slice(0, 2);
+  if (lines.length > 2) shown[1] = `${shown[1].replace(/[\s,.:;–-]+$/, '')}…`;
+  return shown.map((line) =>
+    line.length > LINE_LENGTH + 1 ? `${line.slice(0, LINE_LENGTH)}…` : line
+  );
+}
+
+/** The item's own short heading when it has one, else its whole title. */
+export function labelText(item) {
+  const heading = item.properties?.heading;
+  return (typeof heading === 'string' && heading.trim()) || item.title || 'Untitled note';
+}
 
 const overlaps = (a, b) =>
-  a.left < b.right + 4 && a.right + 4 > b.left && a.top < b.bottom + 3 && a.bottom + 3 > b.top;
-export function labelLines(title) {
-  const words = title.trim().split(/\s+/).slice(0, 4);
-  if (words.length < 2) return [title.slice(0, 28)];
-  let split = 1;
-  for (let i = 2; i < words.length; i++) {
-    const cost = (at) =>
-      Math.max(words.slice(0, at).join(' ').length, words.slice(at).join(' ').length);
-    if (cost(i) < cost(split)) split = i;
-  }
-  return [words.slice(0, split).join(' '), words.slice(split).join(' ')].map((line) =>
-    line.length > 28 ? `${line.slice(0, 27)}�` : line
-  );
+  a.left < b.right + 3 && a.right + 3 > b.left && a.top < b.bottom + 2 && a.bottom + 2 > b.top;
+
+function priority({ id, type }, focusId, neighbors) {
+  if (id === focusId) return 10000;
+  const hub = type === 'topic' || type === 'project' ? 500 : 0;
+  return hub + (neighbors.get(id)?.size || 0);
 }
 
-function priority(node, focusId, neighbors) {
-  if (node.id === focusId) return 10000;
-  if (neighbors.get(focusId)?.has(node.id)) return 1000;
-  if (['topic', 'project'].includes(node.type)) return 500;
-  if (['note', 'conflict'].includes(node.type)) return 200;
-  return neighbors.get(node.id)?.size || 0;
-}
-// Lay out a bounded set of labels in canvas pixels, independently of the
-// force engine. Full titles remain available in keyboard navigation/details.
+/**
+ * The titles to write, as a Map from id to `{ lines, box }`. `nodes` carry
+ * `x`, `y` and `r` in map units. The busiest items are placed first and a
+ * title that would touch another title or another node is left out. With an
+ * item selected, only it and its neighbours are named. `taken` are boxes in
+ * screen pixels that something else is already written in.
+ */
 export function graphLabels(
   nodes,
-  {
-    focusId,
-    neighbors,
-    showAll,
-    width,
-    height,
-    fontSize = 11,
-    viewport = { left: 0, top: 0, right: width, bottom: height },
-  }
+  { focusId, neighbors, showAll, fontSize = 11, scale = 1, taken = [] }
 ) {
-  const occupied = [
-    { left: 0, right: 170, top: 0, bottom: 76 },
-    ...nodes.map((node) => ({
-      left: node.x - 12,
-      right: node.x + 12,
-      top: node.y - 12,
-      bottom: node.y + 12,
-    })),
-  ];
-  const placements = new Map();
-  const candidates = [...nodes].sort(
-    (a, b) => priority(b, focusId, neighbors) - priority(a, focusId, neighbors)
+  const near = neighbors.get(focusId);
+  const named = nodes.filter((node) =>
+    focusId ? node.id === focusId || near?.has(node.id) : showAll
   );
-  for (const node of candidates.slice(0, 60)) {
-    if (!showAll && node.id !== focusId && !neighbors.get(focusId)?.has(node.id)) continue;
-    const lines = labelLines(nodeHeading(node));
-    const text = lines.join(' ');
-    const lineHeight = fontSize * 1.25;
-    const extraHeight = (lines.length - 1) * lineHeight;
-    const textWidth = Math.max(...lines.map((line) => line.length)) * fontSize * 0.61;
-    const options = [
-      { dx: 0, dy: -23 - extraHeight, anchor: 'middle' },
-      { dx: 0, dy: 29, anchor: 'middle' },
-      { dx: 22, dy: 4 - extraHeight / 2, anchor: 'start' },
-      { dx: -22, dy: 4 - extraHeight / 2, anchor: 'end' },
-    ]
-      .map((label) => {
-        const x = node.x + label.dx;
-        let left = x;
-        if (label.anchor === 'middle') left -= textWidth / 2;
-        if (label.anchor === 'end') left -= textWidth;
-        return {
-          ...label,
-          text,
-          lines,
-          lineHeight,
-          fontSize,
-          box: {
-            left,
-            right: left + textWidth,
-            top: node.y + label.dy - fontSize,
-            bottom: node.y + label.dy + extraHeight + 3,
-          },
-        };
-      })
-      .filter(
-        ({ box }) =>
-          box.left >= viewport.left + 6 &&
-          box.right <= viewport.right - 6 &&
-          box.top >= viewport.top + 6 &&
-          box.bottom <= viewport.bottom - 6
-      );
-    const choice = options.find(({ box }) => occupied.every((other) => !overlaps(box, other)));
-    const label = choice || (node.id === focusId ? options[0] : null);
-    if (label) {
-      placements.set(node.id, label);
-      occupied.push(label.box);
-    }
+  const discs = nodes
+    // Faded nodes do not hold space from the titles of the selected ones.
+    .filter((node) => !focusId || node.id === focusId || near?.has(node.id))
+    .map((node) => ({
+      id: node.id,
+      left: (node.x - node.r) * scale,
+      right: (node.x + node.r) * scale,
+      top: (node.y - node.r) * scale,
+      bottom: (node.y + node.r) * scale,
+    }));
+  const placed = [...taken];
+  const labels = new Map();
+  named.sort((a, b) => priority(b, focusId, neighbors) - priority(a, focusId, neighbors));
+  for (const node of named) {
+    const lines = labelLines(labelText(node));
+    const width = Math.max(...lines.map((line) => line.length)) * fontSize * 0.56;
+    const top = (node.y + node.r) * scale + LABEL_GAP;
+    const box = {
+      left: node.x * scale - width / 2,
+      right: node.x * scale + width / 2,
+      top,
+      bottom: top + lines.length * fontSize * 1.25,
+    };
+    const blocked =
+      placed.some((other) => overlaps(box, other)) ||
+      discs.some((disc) => disc.id !== node.id && overlaps(box, disc));
+    if (blocked && node.id !== focusId) continue;
+    placed.push(box);
+    labels.set(node.id, { lines, box });
   }
-  return placements;
+  return labels;
 }
