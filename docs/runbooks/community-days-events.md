@@ -165,23 +165,55 @@ because organizers often answer long after the call closes; without it, an
 event marked Declined that day would vanish at once.
 
 **Nothing is deleted.** An event that came off the list keeps its status,
-costs and notes. To see it, set **Show** to **Taken off after 30 days**;
-change its status there and it goes back to the main list. An event with
-neither date on record stays in the section. While any are off the list, a line
-at the bottom of the tab says how many, with a link that shows them.
+costs and notes, and is listed on the
+[Settings tab](https://hybridcloudworks.com/admin/speaking?tab=settings) under
+**Off your list**. An event with neither date on record stays in the section.
+While any are off the list, a line at the bottom of the tab says how many, with
+a link to that list. Each event there has two buttons:
 
-The **Show** pull-down has these choices:
+- **Put back** returns it to Future Events. Its status becomes Not decided (or
+  Idea, for an event you added); its costs and notes are kept.
+- **The trash button deletes it for good, which cannot be undone.** It asks
+  first. For an event you added, the whole entry goes. For a Community Days
+  event, what you saved about it goes; in the rare case that Community Days
+  still lists it, the question says so, and it returns to Future Events with no
+  status. Deleting an entry you had merged with a Community Days event also
+  ends the merge, so what you had saved for that event shows again.
+
+You do not have to wait for the day to come: an event you added has the same
+trash button in the **Declined and not going** section, and a saved Community
+Days event has **Clear**.
+
+The **Show** pull-down has these choices. **The one you pick is remembered**:
+the tab opens on it next time, after signing out and on your other devices too.
 
 | Choice | What you see |
 | --- | --- |
 | All events | The main list, with the Declined and not going section below it |
-| Hide Declined and Not going | The main list only |
+| Current | The main list only, without Declined and Not going |
 | One status (Interested, Applied, Declined and so on) | Only the events with that status. Declined and Not going include the ones taken off |
-| Taken off after 30 days | Only the ones that came off the list |
 
 An entry you added yourself also comes off the Speaking page's Upcoming and
 Past tabs on the same day. Those tabs say how many are left out, and choosing
 Declined or Not going under **Status** shows them.
+
+### The Future Events settings
+
+They are on the
+[Settings tab](https://hybridcloudworks.com/admin/speaking?tab=settings), in the
+**Future Events** card. Each saves as soon as you pick it.
+
+| Setting | What it does | Starts as |
+| --- | --- | --- |
+| Default view | What **Show** is set to when the tab opens. It is the same value as the pull-down: changing either changes both | All events |
+| Keep declined events for | How many days a Declined or Not going event stays before it comes off the list, or Always. Where this page says 30 days, read the number you picked | 30 days |
+| Highlight a closing call | How long before a call for speakers closes its date turns to the warning colour | 7 days before |
+| Ask about duplicates | How alike two names must be before the page asks whether they are one event, or Never. An entry with no date is always held to at least 70% | Names 60% alike or more |
+
+The settings belong to the site, not to one sign-in: a second administrator
+would see, and change, the same ones. Changes are in Platform Settings → Change
+history, except the view, which would add a line each time you use the
+pull-down.
 
 ## The estimate, and its limits
 
@@ -381,6 +413,7 @@ value is useless.
 | "The answer from Community Days could not be read" | It answered, but not in the documented form | Try later; if it persists, the API may have changed: open an issue |
 | "Showing the last copy that was read." before one of the above | The refresh failed and the list on screen is the older copy | As for the message that follows it |
 | "This event was changed somewhere else since the page read it" | You, in another tab, or an estimate, saved this event after the page loaded it | Nothing was saved. The page has read the event again and the open form now shows the saved values (it says so). Make your change again, then press Save |
+| "Kept in this browser only: the server cannot store this choice" | The website is newer than the server code. The choice works, but only in this browser | Run the server deploy ([deploy-functions.yml](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml)), then pick it again |
 | "The server has not been updated for merging yet" | The website is newer than the server code. Nothing was saved | Run the server deploy ([deploy-functions.yml](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml)), then answer again |
 | "One of these entries was changed or deleted somewhere else" | An entry changed after the page loaded it | Nothing was saved. The page has read both again; answer once more |
 | "The merged entry was saved, but the other entry ... could not be deleted" | The merge worked and only the last step failed | Delete the other entry from the list |
@@ -408,6 +441,10 @@ container was added):
   something for: status, costs, notes, the estimate, and a small copy of the
   event (title, days, place) so it still means something after the event
   leaves the list.
+
+The Future Events settings are one field, `futureEvents`, on the
+`integrations` document of the `admin_settings` container, beside the speaker
+profile. Your browser keeps a copy so the tab opens on the right view at once.
 
 A merge is stored on your own entry, in the `speakerevents` container:
 `mergedFrom` names what it was merged with, and `notDuplicateOf` names the

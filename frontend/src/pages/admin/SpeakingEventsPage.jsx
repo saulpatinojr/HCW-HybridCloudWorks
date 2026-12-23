@@ -60,6 +60,7 @@ import useEventEditor, {
   DISCARD_CONFIRM,
 } from '@/components/admin/speaking-events/useEventEditor';
 import { talkEntry } from '@/components/admin/speaking-events/eventDuplicates';
+import useFutureEventsSettings from '@/components/admin/speaking-events/useFutureEventsSettings';
 import useSessionizeSync from '@/components/admin/speaking-events/useSessionizeSync';
 import {
   useSessionizeEvents,
@@ -100,6 +101,7 @@ export default function SpeakingEventsPage() {
   // The owner alone has events; a new talk of theirs gets its event made (#2228).
   const editor = useEventEditor(stored, { isOwner: satisfiesRole(role, EVENTS_MIN_ROLE) });
   const sync = useSessionizeSync(sessionize, stored);
+  const settings = useFutureEventsSettings(authReady);
   const rows = useMemo(
     () => mergeEvents(sessionize.data, stored.data),
     [sessionize.data, stored.data]
@@ -156,7 +158,12 @@ export default function SpeakingEventsPage() {
         idPrefix="speaking-events"
         label={navItemById('speaking').label}
       >
-        <ActivePanel data={{ sessionize, stored, rows }} editor={editor} sync={sync} />
+        <ActivePanel
+          data={{ sessionize, stored, rows }}
+          editor={editor}
+          sync={sync}
+          settings={settings}
+        />
       </HubTabs>
 
       <ConfirmModal

@@ -233,10 +233,11 @@ export function ManualRow({
   statuses,
   editor,
   busy = false,
+  warnDays,
   children,
 }) {
   const sending = busy || statuses?.pending[event.id] !== undefined;
-  const close = callCloseInfo(event.callCloses, today);
+  const close = callCloseInfo(event.callCloses, today, warnDays);
   const open = isEditing(editor, event);
   const formRef = useRef(null);
   const editRef = useRef(null);

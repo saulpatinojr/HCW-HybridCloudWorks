@@ -38,6 +38,14 @@ describe('the 30 days', () => {
     expect(hasLeft(row, '2099-03-01')).toBe(false);
   });
 
+  it('are as many as the owner chose, and 0 keeps the event for good', () => {
+    const row = mine('declined');
+    expect(leavesOn(row, 7)).toBe('2099-01-17');
+    expect(hasLeft(row, '2099-01-17', 7)).toBe(true);
+    expect(leavesOn(row, 0)).toBeNull();
+    expect(splitClosed([row], '2199-01-01', 0)).toEqual({ current: [], closed: [row], left: [] });
+  });
+
   it('never end when no date is known', () => {
     const row = mine('declined', { callCloses: null, changedAt: null });
     expect(leavesOn(row)).toBeNull();

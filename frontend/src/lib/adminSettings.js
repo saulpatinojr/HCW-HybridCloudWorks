@@ -31,8 +31,9 @@ export async function getIntegrationSettings({ force = false } = {}) {
 
 /** Merge-save settings fields. */
 export async function saveIntegrationSettings(updates) {
-  await sendJSON('cms/settings', 'PUT', updates);
-  cachedSettings = { ...(cachedSettings || {}), ...updates };
+  const res = await sendJSON('cms/settings', 'PUT', updates);
+  // The server's own copy when it sent one: it merges a setting saved in parts.
+  cachedSettings = res?.settings ?? { ...(cachedSettings || {}), ...updates };
   return cachedSettings;
 }
 

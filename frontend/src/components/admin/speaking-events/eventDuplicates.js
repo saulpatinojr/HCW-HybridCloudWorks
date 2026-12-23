@@ -3,7 +3,8 @@
  *
  * An event can be listed twice: once by the Community Days directory and
  * once by the owner, or twice by hand. The page asks about a pair when
- * THE NAMES ARE AT LEAST 60% ALIKE (owner request 2026-12-23) and THE DATES
+ * THE NAMES ARE AT LEAST 60% ALIKE (owner request 2026-12-23; the owner can
+ * ask for closer names, or turn the question off, on the Settings tab) and THE DATES
  * COULD BE THE SAME EVENT'S. The dates matter because the directory lists
  * hundreds of events with near-identical names ("Example Day Oslo",
  * "Example Day Rome"); on names alone the page would ask about most of them.
@@ -183,8 +184,9 @@ const isAnswered = (a, b, keptApart) =>
   saidDifferent(b, a) ||
   undatedOf({ a, b }).some(wasKeptApart);
 
-/** How alike two names must be to ask about this pair. */
-const barFor = (pair) => (undatedOf(pair).length > 0 ? UNDATED_MATCH : NAME_MATCH);
+/** How alike two names must be to ask about this pair, when dated ones must be `match` alike. */
+const barFor = (pair, match) =>
+  undatedOf(pair).length > 0 ? Math.max(UNDATED_MATCH, match) : match;
 
 /** The pairs, most alike first, with each undated entry in its first pair only. */
 function onePerUndated(pairs) {
@@ -207,10 +209,12 @@ function onePerUndated(pairs) {
  * holds the pairs of two directory events, which have no stored talk to say
  * it on).
  *
- * @param {{ talks?: object[], events?: object[], saved?: object[], keptApart?: Set<string>, today?: string }} rows
+ * @param {{ talks?: object[], events?: object[], saved?: object[], keptApart?: Set<string>, today?: string, percent?: number }} rows
+ *   `percent` is the owner's setting: how alike the names must be, 0 to ask about none.
  *   `today` leaves out talks that are over; without it, past talks are compared too.
  */
-export function duplicatePairs({ keptApart = new Set(), ...rows }) {
+export function duplicatePairs({ keptApart = new Set(), percent = NAME_MATCH * 100, ...rows }) {
+  if (percent === 0) return [];
   const entries = comparedEntries(rows).map((entry) => ({
     entry,
     letters: letterPairs(entry.title),
@@ -224,7 +228,7 @@ export function duplicatePairs({ keptApart = new Set(), ...rows }) {
         ...inOrder(a, b),
         score: likeness(letters, others),
       }))
-      .filter((pair) => pair.score >= barFor(pair))
+      .filter((pair) => pair.score >= barFor(pair, percent / 100))
   );
   return onePerUndated(found.sort((x, y) => y.score - x.score));
 }

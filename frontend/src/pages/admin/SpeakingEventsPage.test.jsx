@@ -544,7 +544,12 @@ describe('per-tab loading and error isolation', () => {
     searchParams = 'tab=settings';
     render(<SpeakingEventsPage />);
     expect(await panel().findByText('speaker-42')).toBeTruthy();
-    expect(panel().queryByRole('alert')).toBeNull();
+    // Only the list made from those reads says so; every other card works.
+    for (const alert of await panel().findAllByRole('alert')) {
+      expect(alert.textContent).toMatch(/could not be loaded|Failed to load stored event data/);
+    }
+    expect(panel().getByLabelText('Default view')).toBeEnabled();
+    expect(panel().getByRole('button', { name: 'Save profile' })).toBeEnabled();
   });
 });
 
