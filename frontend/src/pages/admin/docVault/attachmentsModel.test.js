@@ -4,13 +4,20 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+  ATTACHMENT_KINDS,
+  KIND_LIST,
+} from '../../../../../functions/src/lib/doc-vault/file-kinds.js';
+import { MAX_ATTACHMENT_BYTES as SERVER_MAX } from '../../../../../functions/src/lib/doc-vault/attachment-file.js';
+import {
+  FILE_KINDS,
+  KINDS_IN_WORDS,
   MAX_ATTACHMENT_BYTES,
   attachmentProblem,
   attachmentRoute,
   attachmentsRoute,
   fileToBase64,
   formatFileSize,
-  kindFromBytes,
+  bytesFitKind,
   kindFromName,
 } from './attachmentsModel';
 
@@ -31,16 +38,28 @@ describe('kinds', () => {
     expect(kindFromName('Form.docx')).toBe('docx');
     expect(kindFromName('Old.doc')).toBeNull();
     expect(kindFromName('notes.pdf.exe')).toBeNull();
-    expect(kindFromBytes(PDF)).toBe('pdf');
-    expect(kindFromBytes(ZIP)).toBe('docx');
-    expect(kindFromBytes(new TextEncoder().encode('<html>'))).toBeNull();
-    expect(kindFromBytes(undefined)).toBeNull();
+    expect(kindFromName('Photo.JPEG')).toBe('jpg');
+    expect(bytesFitKind(PDF, 'pdf')).toBe(true);
+    expect(bytesFitKind(ZIP, 'docx')).toBe(true);
+    expect(bytesFitKind(ZIP, 'xlsx')).toBe(true);
+    expect(bytesFitKind(PDF, 'png')).toBe(false);
+    expect(bytesFitKind(undefined, 'pdf')).toBe(false);
+  });
+
+  it('are the server’s kinds, extensions, types, words and size', () => {
+    const plain = (kinds) =>
+      Object.fromEntries(
+        Object.entries(kinds).map(([key, k]) => [key, [[...k.extensions], k.contentType]])
+      );
+    expect(plain(FILE_KINDS)).toEqual(plain(ATTACHMENT_KINDS));
+    expect(KINDS_IN_WORDS).toBe(KIND_LIST);
+    expect(MAX_ATTACHMENT_BYTES).toBe(SERVER_MAX);
   });
 
   it('writes a size in bytes, KB or MB', () => {
     expect(formatFileSize(1)).toBe('1 byte');
     expect(formatFileSize(2048)).toBe('2.0 KB');
-    expect(formatFileSize(MAX_ATTACHMENT_BYTES)).toBe('10.0 MB');
+    expect(formatFileSize(MAX_ATTACHMENT_BYTES)).toBe('20.0 MB');
     expect(formatFileSize(-1)).toBe('');
   });
 });
@@ -53,7 +72,7 @@ describe('attachmentProblem', () => {
 
   it('refuses another kind, a full document, an empty or too large file and a renamed file', async () => {
     expect(await attachmentProblem(fileOf(PDF, 'Letter.doc'), { count: 0 })).toMatch(
-      /Only Word \(\.docx\) and PDF/
+      /This file is another kind/
     );
     expect(await attachmentProblem(fileOf(PDF, 'Letter.pdf'), { count: 10 })).toMatch(
       /at most 10 files/
@@ -62,12 +81,12 @@ describe('attachmentProblem', () => {
       /empty/
     );
     const big = { name: 'Big.pdf', size: MAX_ATTACHMENT_BYTES + 1, slice: () => new Blob([PDF]) };
-    expect(await attachmentProblem(big, { count: 0 })).toMatch(/at most 10\.0 MB/);
+    expect(await attachmentProblem(big, { count: 0 })).toMatch(/at most 20\.0 MB/);
     expect(
       await attachmentProblem(fileOf(new TextEncoder().encode('<html>'), 'Page.pdf'), { count: 0 })
-    ).toMatch(/not a PDF file inside/);
+    ).toMatch(/says it is a PDF file, but it is not/);
     expect(await attachmentProblem(fileOf(PDF, 'Pdf.docx'), { count: 0 })).toMatch(
-      /not a Word file inside/
+      /says it is a Word file, but it is not/
     );
   });
 
@@ -84,7 +103,7 @@ describe('attachmentProblem', () => {
     // A File's name is made well-formed by the browser, so a lone surrogate is tried on a stand-in.
     const half = { name: 'half\ud83d.pdf', size: PDF.length, slice: () => new Blob([PDF]) };
     expect(await attachmentProblem(half, { count: 0 })).toMatch(/character that is not allowed/);
-    expect(await refused('.pdf')).toMatch(/Only Word \(\.docx\) and PDF/);
+    expect(await refused('.pdf')).toMatch(/This file is another kind/);
     expect(await refused('Letter .pdf')).toBeNull();
   });
 });

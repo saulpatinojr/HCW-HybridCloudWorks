@@ -50,9 +50,11 @@ const describeEvidence = describe('evidence');
  * sentence is not enough to say what to do next. With `refreshOnStale`, a
  * refusal because the page's copy is older than what is stored re-reads the
  * list too, so the page shows what is stored before the owner tries again.
+ * `recover` may answer a refusal with a value of its own, and the write then
+ * resolves to that, after a re-read and with no failure said.
  */
 async function guardedWrite({ claim, release, toast }, key, send, options) {
-  const { refresh, success, failure, explain, refreshOnStale = false } = options;
+  const { refresh, success, failure, explain, recover, refreshOnStale = false } = options;
   const { pick = (body) => body.item ?? body } = options;
   if (!claim(key)) return null;
   try {
@@ -60,6 +62,11 @@ async function guardedWrite({ claim, release, toast }, key, send, options) {
     if (success) toast?.({ title: success });
     return pick(body, await refresh());
   } catch (err) {
+    const recovered = recover?.(err);
+    if (recovered) {
+      await refresh();
+      return recovered;
+    }
     if (refreshOnStale && isStaleCopy(err)) await refresh();
     toast?.({
       title: failure,
@@ -157,6 +164,16 @@ export default function useAmbassadorData(authReady, { toast } = {}) {
           refresh: applications.refresh,
           success: 'Application started',
           failure: 'Could not start the application',
+          // A program has one application. Another tab may have started it
+          // since this page read the list, so the answer is the one there is.
+          recover: (err) => {
+            if (err?.code !== 'APPLICATION_EXISTS' || !err.applicationId) return null;
+            toast?.({
+              title: 'This program already has its application',
+              description: 'It is open now. A program has one, and it carries on through renewals.',
+            });
+            return { id: err.applicationId };
+          },
         }),
       patchApplication: (id, body, { quiet = false, etag = null } = {}) =>
         saveApplication(write, id, body, {
@@ -240,7 +257,7 @@ export default function useAmbassadorData(authReady, { toast } = {}) {
           }
         ),
     }),
-    [write, programs.refresh, applications.refresh, evidence.refresh, ownEvidenceRows]
+    [write, toast, programs.refresh, applications.refresh, evidence.refresh, ownEvidenceRows]
   );
 
   const refreshPrograms = programs.refresh;

@@ -23,6 +23,24 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Doc Vault: store any file, and choose it from an application (owner request 2026-12-23).** The Doc Vault
+  (`/admin/doc-vault`) now keeps PDF, Word, Excel, PowerPoint, picture and text files of up to 20 MB as entries of
+  their own, with a title, category and tags. It used to take text, plus Word and PDF files attached to a text
+  document. The contents are checked against the name, a file with macros is refused, and the same file twice is kept
+  once. There are five new categories (Agreement, Certificate, Invoice, Evidence, Image), and PDFs, pictures and text
+  open on the page. Two new routes, `GET` and `POST /api/cms/doc-vault/files`, list and store files, and a shared
+  picker (`frontend/src/components/admin/shared/vault-files/`) lets any admin page choose one. The site's security
+  header gains `blob:` for frames, which the PDF preview needs. Until the server is deployed, uploads on the
+  Ambassador page go where they went before, and the vault page says stored files are not available yet.
+
+- **Ambassador: one application per program, and a redesigned application window (owner request 2026-12-23).** A
+  program has one application, which carries on through renewals: the server refuses a second one, and the buttons say
+  **Open application** when there is one. A program that already has two shows a **Merge into one** notice that copies
+  everything into the one you keep before it deletes the others. The window has five sections (Evidence, Documents,
+  Responses, Dates and notes, History). Documents are grouped by what they are, chosen from the Doc Vault or uploaded
+  into it, and can be viewed there. Text that is not saved is kept when you move to another tab of the page. An
+  evidence item can hold vault files too, and editing one no longer drops the private files it holds.
+
 - **Second Brain map: a recency view in the style of an agent-memory graph** ([#2292](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2292)). The map (`/admin/second-brain` → Map) gains a **Colour nodes by** control beside the search box: **Type**, the classic view, or **Recency**, which paints each node by when its item was last touched — `updatedAt`, else `datedAt` for references, else `createdAt` — on a blue → violet → rose → orange scale from the oldest to the newest loaded item; items with no trusted date stay neutral grey. The choice is stored with the rest of the map's Appearance and validated the same bounded way. In Recency mode an in-canvas legend names the scale's real date ends and the **Links few → many** size key; every node now grows with its connection count (topics and projects keep a small head start), edges draw as shallow arcs instead of straight lines, and the selected item's panel becomes a fact card: an uppercase type label in the node's colour, a link count, the excerpt, an **Updated** stamp, tag chips and the item's monospace id. The four palettes, the relationship filters, keyboard support and the full-screen dialog are unchanged, and no API changed: the graph route already returned the timestamps.
 
 - **Second Brain plugin 1.3.0: a "Download site references" switch** ([#2281](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2281)). The plugin's settings have a new switch, on by default, that pauses downloading the site's own content as reference notes. When it is off, no sync (the automatic one or **Sync now**) asks the site for references, and no reference note is created, updated or removed; enrolled notes keep syncing both ways. When it is on, nothing changes: **Sync now** includes references and the automatic sync includes them every five minutes. An install saved before this version counts as on. It is a plugin setting only, with no server change, because a site that sent an empty list would make the plugin remove the reference notes already in the vault. The decision is in `obsidian-plugin/src/sync-schedule.js`, tests in `obsidian-plugin/test/sync-schedule.test.mjs`; how to use it is in the [Second Brain runbook](docs/runbooks/second-brain.md).

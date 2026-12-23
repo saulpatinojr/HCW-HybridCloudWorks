@@ -6,26 +6,26 @@
  * called, where its bytes are kept and what the page is shown of it. The
  * routes are ./attachments.js.
  *
- * ONLY TWO KINDS, TOLD BY THEIR BYTES. A file is a PDF when its bytes start
- * with `%PDF-`, and a Word document when they are a ZIP archive (`PK\3\4`)
- * whose index lists `[Content_Types].xml` and `word/document.xml`, the parts
- * every .docx has, and no macro part. The file name's extension must say the same kind; a file whose
- * name and bytes disagree is refused, so a renamed program or web page is
- * never stored as a document. The stored type is the kind's own, never the
- * type the browser declared.
+ * A CLOSED LIST OF KINDS, TOLD BY THEIR BYTES. The vault keeps the papers and
+ * proof the owner gathers: PDFs, Office files, pictures and plain text
+ * (ATTACHMENT_KINDS). Each kind has a check of the file's own bytes
+ * (file-kinds.js), and the file name's extension must say the same kind; a
+ * file whose name and bytes disagree is refused, so a renamed program or web
+ * page is never stored as a document. Office files with macros, SVG and HTML
+ * are not on the list, because each can carry a script. The stored type is the
+ * kind's own, never the type the browser declared.
  *
- * WHY 10 MB AND 10 FILES. A letter or an application with a few pages of
- * pictures is well under 10 MB as a PDF or .docx; the file travels in one JSON
- * request as base64 (a third larger), which keeps the request under 14 MB, the
- * same order as the 15 MB admin image upload (admin-uploads.js). Ten files is
- * room for a letter, its PDF and a few supporting papers per document; more
- * than that is a sign the files belong in documents of their own.
+ * WHY 20 MB AND 10 FILES. A scanned agreement or a phone photograph can pass
+ * 10 MB. The file travels in one JSON request as base64 (a third larger), so
+ * 20 MB keeps the request under 27 MB. Ten files is room for a letter, its PDF
+ * and a few supporting papers per document; more than that is a sign the files
+ * belong in documents of their own.
  */
 
 import { resolveBlobPath } from '../blob-paths.js';
-import { readZipEntryNames } from './zip-entries.js';
+import { ATTACHMENT_KINDS, KIND_LIST, kindOfExtension, sniffKind } from './file-kinds.js';
 
-export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+export const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024;
 export const MAX_ATTACHMENTS = 10;
 /** Four base64 characters for every three bytes, rounded up: checked before the text is decoded. */
 export const MAX_ATTACHMENT_BASE64_CHARS = Math.ceil(MAX_ATTACHMENT_BYTES / 3) * 4;
@@ -42,13 +42,7 @@ export const MAX_ATTACHMENT_NAME_CHARS = 200;
 export const ATTACHMENT_CONTAINER = 'content';
 export const ATTACHMENT_PREFIX = 'doc-vault/';
 
-export const ATTACHMENT_KINDS = Object.freeze({
-  pdf: Object.freeze({ extension: 'pdf', contentType: 'application/pdf' }),
-  docx: Object.freeze({
-    extension: 'docx',
-    contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  }),
-});
+export { ATTACHMENT_KINDS };
 
 /** An attachment id as it arrives in a URL. */
 export const ATTACHMENT_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
@@ -95,33 +89,14 @@ export const isVaultBlobPath = (path) =>
 export const attachmentBlobPath = (documentId, fileId, kind) =>
   `${ATTACHMENT_PREFIX}${documentId}/${fileId}.${ATTACHMENT_KINDS[kind].extension}`;
 
-const PDF_MAGIC = Buffer.from('%PDF-', 'latin1');
-const ZIP_MAGIC = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
-/** The parts every .docx has: the content types and the main document. */
-const DOCX_PARTS = ['[Content_Types].xml', 'word/document.xml'];
-/** The part a macro-enabled Word file (.docm) carries; such a file renamed .docx is refused. */
-const isMacroPart = (name) => name.toLowerCase().endsWith('vbaproject.bin');
-
-/** True when the ZIP's own index lists a Word document's parts and no macros. */
-function isWordArchive(bytes) {
-  const names = readZipEntryNames(bytes);
-  return Boolean(names) && DOCX_PARTS.every((part) => names.includes(part)) && !names.some(isMacroPart);
-}
-
 /**
- * The kind a file's bytes are, or null. A Word file is told by the part names
- * in the ZIP's central directory (zip-entries.js), not by a search of the raw
- * bytes, so a buffer that only contains those names is refused.
+ * True when a file's bytes are the kind its name said. Asked with the kind,
+ * because plain text has no mark of its own to be recognised by.
  *
  * @param {Buffer} bytes
- * @returns {'pdf'|'docx'|null}
+ * @param {string} kind a key of ATTACHMENT_KINDS
  */
-export function sniffAttachmentKind(bytes) {
-  if (!Buffer.isBuffer(bytes) || bytes.length < 8) return null;
-  if (bytes.subarray(0, PDF_MAGIC.length).equals(PDF_MAGIC)) return 'pdf';
-  if (bytes.subarray(0, ZIP_MAGIC.length).equals(ZIP_MAGIC) && isWordArchive(bytes)) return 'docx';
-  return null;
-}
+export const bytesAreKind = (bytes, kind) => sniffKind(bytes, kind) === kind;
 
 /**
  * True when the text holds a control character (C0 or C1), a Unicode format
@@ -136,7 +111,7 @@ const hasBadCharacter = (text) => /[\p{Cc}\p{Cf}<>:"|?*]/u.test(text);
  * never repeats the name. A folder in front of the name is dropped.
  *
  * @param {unknown} filename
- * @returns {{ name: string, kind: 'pdf'|'docx' } | { error: string }}
+ * @returns {{ name: string, kind: string } | { error: string }}
  */
 export function readAttachmentName(filename) {
   const raw = typeof filename === 'string' ? filename : '';
@@ -153,10 +128,8 @@ export function readAttachmentName(filename) {
     return { error: 'The file name holds a character that is not allowed.' };
   const dot = name.lastIndexOf('.');
   const extension = dot > 0 ? name.slice(dot + 1).toLowerCase() : '';
-  const kind = Object.keys(ATTACHMENT_KINDS).find(
-    (key) => ATTACHMENT_KINDS[key].extension === extension
-  );
-  if (!kind) return { error: 'Only .docx and .pdf files can be attached.' };
+  const kind = kindOfExtension(extension);
+  if (!kind) return { error: `That kind of file cannot be stored. The vault keeps ${KIND_LIST}.` };
   return { name, kind };
 }
 
@@ -182,7 +155,7 @@ export function contentDisposition(name) {
 }
 
 /** The stored item for a new attachment. */
-export function buildAttachment({ documentId, slot, fileId, name, kind, bytes, adminId, now }) {
+export function buildAttachment({ documentId, slot, fileId, name, kind, bytes, sha256 = null, adminId, now }) {
   const attachmentId = slottedAttachmentId(slot, fileId);
   return {
     id: attachmentDocId(documentId, attachmentId),
@@ -193,6 +166,8 @@ export function buildAttachment({ documentId, slot, fileId, name, kind, bytes, a
     kind,
     contentType: ATTACHMENT_KINDS[kind].contentType,
     bytes,
+    // The fingerprint of the bytes: the same file sent twice is found by it (files.js).
+    sha256,
     blobPath: attachmentBlobPath(documentId, fileId, kind),
     addedAt: now.toISOString(),
     addedBy: adminId,

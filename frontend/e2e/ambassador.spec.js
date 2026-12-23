@@ -157,3 +157,121 @@ for (const theme of ['light', 'dark']) {
     });
   });
 }
+
+/**
+ * The application window, on made-up data: the program's one application is
+ * opened from its card, a file is previewed and chosen from the Doc Vault,
+ * and what is typed survives a visit to another tab.
+ */
+test('a file is previewed and chosen from the vault inside the application window', async ({
+  page,
+  identity,
+}, testInfo) => {
+  const application = {
+    id: 'application-example',
+    programId: EXAMPLE_PROGRAM.id,
+    title: 'Example Program',
+    status: 'preparing',
+    evidenceIds: [],
+    responses: [],
+    links: [],
+    images: [],
+    history: [],
+    notes: '',
+    files: [
+      {
+        name: 'Example invoice.pdf',
+        bytes: 48_000,
+        uploadedAt: '2026-11-02T09:00:00.000Z',
+        vault: { documentId: 'doc-invoice', attachmentId: '0_att-1' },
+        documentType: 'invoice',
+      },
+    ],
+    createdAt: '2026-11-01T09:00:00.000Z',
+    updatedAt: '2026-12-01T09:00:00.000Z',
+  };
+  const inVault = (documentId, name, category) => ({
+    id: '0_att-1',
+    documentId,
+    name,
+    title: name.replace(/\.[^.]+$/, ''),
+    kind: name.split('.').pop(),
+    category,
+    tags: ['Example Program'],
+    bytes: 48_000,
+    addedAt: '2026-11-02T09:00:00.000Z',
+  });
+  const saves = [];
+  identity.answerApi('cms/calendar-alerts', { alerts: [], today: '2026-10-27' });
+  identity.answerApi('cms/ambassador/programs', { items: [EXAMPLE_PROGRAM] });
+  identity.answerApi('cms/ambassador/applications', () => ({
+    items: [{ ...application, ...Object.assign({}, ...saves) }],
+  }));
+  identity.answerApi('cms/ambassador/evidence', { items: [] });
+  identity.answerApi(`cms/ambassador/readiness/${EXAMPLE_PROGRAM.id}`, {
+    readiness: { programId: EXAMPLE_PROGRAM.id, score: 0, requirements: [], missing: [] },
+  });
+  identity.answerApi(`cms/ambassador/applications/${application.id}`, (request) => {
+    saves.push(request.postDataJSON());
+    return { success: true, item: { ...application, ...request.postDataJSON() } };
+  });
+  identity.answerApi('cms/doc-vault/files', {
+    ok: true,
+    truncated: false,
+    maxBytes: 20 * 1024 * 1024,
+    files: [
+      inVault('doc-agreement', 'Example agreement.pdf', 'Agreement'),
+      inVault('doc-badge', 'Example badge.png', 'Image'),
+      inVault('doc-invoice', 'Example invoice.pdf', 'Invoice'),
+    ],
+  });
+  await identity.signIn('/admin/ambassador');
+  // The one answer that is a file and not JSON.
+  await page.route('**/api/cms/doc-vault/doc-badge/attachments/**', (route) =>
+    route.fulfill({ contentType: 'image/png', path: 'public/icons/providers/azure.png' })
+  );
+
+  await openTab(page, 'Programs');
+  await page.getByRole('button', { name: 'Open application', exact: true }).click();
+  await page.getByRole('tab', { name: /^Dates and notes/ }).click();
+  await page.locator('#application-notes').fill('Ask about the renewal date');
+  await expect(page.getByText('Unsaved changes', { exact: true })).toBeVisible();
+
+  await page.getByRole('tab', { name: 'Documents (1)' }).click();
+  await expect(page.getByRole('list', { name: 'Invoice or receipt' })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('documents.png'), fullPage: true });
+  await page.getByRole('button', { name: 'Choose from the vault' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('checkbox', { name: /Example invoice/ })).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Preview Example badge.png' }).click();
+  // Drawn, not only present: a picture the browser refuses is a broken icon.
+  const picture = dialog.getByRole('img', { name: 'Preview of Example badge.png' });
+  await expect.poll(() => picture.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
+  await dialog.getByRole('checkbox', { name: /Example agreement/ }).check();
+  await expect
+    .poll(async () => {
+      const bounds = await dialog.boundingBox();
+      return bounds.x >= 0 && bounds.x + bounds.width <= page.viewportSize().width;
+    })
+    .toBe(true);
+  await page.screenshot({ path: testInfo.outputPath('picker.png') });
+  await dialog.getByRole('button', { name: 'Add 1 file' }).click();
+  await expect(page.getByRole('list', { name: 'Agreement' })).toContainText(
+    'Example agreement.pdf'
+  );
+  expect(saves[0].files.map((file) => file.vault.documentId)).toEqual([
+    'doc-invoice',
+    'doc-agreement',
+  ]);
+
+  // Another tab and back: the note is still there, still unsaved.
+  await openTab(page, 'Evidence');
+  await openTab(page, 'Programs');
+  await page.getByRole('button', { name: 'Open application', exact: true }).click();
+  await page.getByRole('tab', { name: /^Dates and notes/ }).click();
+  await expect(page.locator('#application-notes')).toHaveValue('Ask about the renewal date');
+  await page.screenshot({ path: testInfo.outputPath('dates.png'), fullPage: true });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true
+  );
+});

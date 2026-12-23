@@ -14,9 +14,9 @@ nothing. Every page and every request behind it needs the **publisher** role.
 
 ## What it is, in two sentences
 
-The Doc Vault is a private shelf in the admin for your own writing that you
-want to keep and reuse: a cover-letter template, an application you wrote out in
-full, a letter, notes. Nothing in it is ever shown on the public site, and each
+The Doc Vault is a private shelf in the admin for what you want to keep: files
+(agreements, certificates, invoices, pictures, slides) and your own writing (a
+cover-letter template, an application you wrote out in full, notes). Nothing in it is ever shown on the public site, and each
 document remembers its last ten versions so a change can be undone.
 
 ## What goes here, and what does not
@@ -26,15 +26,17 @@ They are separate on purpose.
 
 | | **Doc Vault** | **Ambassador → Evidence** |
 |---|---|---|
-| What it holds | Your own templates, applications, letters and notes: text you wrote and want to reuse | Proof of a contribution to a programme: a talk, a certification, an article, with a link and a date |
+| What it holds | The files themselves, and your own templates, applications, letters and notes | Proof of a contribution to a programme: a talk, a certification, an article, with a link and a date |
 | Who it is for | You, as a place to keep and copy from | A programme's review, as a record that you met its requirements |
 | How it is organised | Category, tags and title | By programme, requirement and year |
-| Adding to it | Paste a document, upload text and markdown files, or attach Word and PDF files to a document | Add by hand, or import from Speaking, Certifications and Published content |
+| Adding to it | Upload files of any kind listed below, or paste a document | Add by hand, or import from Speaking, Certifications and Published content |
 | Page | [Admin → Doc Vault](https://hybridcloudworks.com/admin/doc-vault) | [Admin → Ambassador](https://hybridcloudworks.com/admin/ambassador), the Evidence tab |
 
-A rule of thumb: if you would paste it into a form or an email, it goes in the
-Doc Vault. If a programme wants to see that you did something, it goes in
-Evidence. They share no storage and no code.
+A rule of thumb: a paper or a piece of text goes in the Doc Vault. The record
+that you did something, with its date, goes in Evidence. The two work together:
+an application and an evidence item can each point at files in the vault, so a
+file is stored once and used where it is needed (see
+[Use a file from an application](#use-a-file-from-an-application)).
 
 Also keep out of the vault: anything you want visitors to read (that is an
 article: start it on [Admin → Drafts](https://hybridcloudworks.com/admin/drafts)),
@@ -106,7 +108,8 @@ A good plan lists the one container to add.
 
 1. Press **Paste a document**.
 2. Give it a **title**, choose a **category** (Template, Application, Letter,
-   Notes, Reference or Other), add **tags** if you like (separate them with
+   Agreement, Certificate, Invoice, Evidence, Image, Notes, Reference or
+   Other), add **tags** if you like (separate them with
    commas; up to 12, each up to 40 characters) and a **related link** if one
    helps (an https address, or a page of this admin).
 3. Paste the **text**. Plain text or markdown, up to 256 KB. It is stored and
@@ -116,15 +119,24 @@ A good plan lists the one container to add.
 
 ### Upload files
 
-1. Press **Upload files**, choose one or many `.md`, `.markdown`, `.txt` or
-   `.text` files, and choose the category for files that do not name one.
-   A Word or PDF file is not read into text here: paste its text as a
-   document, then keep the file itself with it under
-   [Attached Word and PDF files](#attached-word-and-pdf-files).
+1. Press **Upload files**, choose one or many files, and choose the category
+   for files that do not name one.
 2. Press **Upload**. The files go one at a time and each gets a line saying what
    happened. A file with a problem is reported and the rest carry on.
 
-A file can open with a block between two `---` lines, as an Obsidian note does:
+What happens depends on the kind of file:
+
+- **A text or markdown file** (`.md`, `.markdown`, `.txt`, `.text`) is read, and
+  its text becomes a document you can copy and edit here.
+- **Any other file** (PDF, Word, Excel, PowerPoint, a picture, a `.csv`) is kept
+  exactly as it is, as a **stored file**: an entry with a title, a category and
+  tags, and the file under **Attached files**. What is accepted is under
+  [Attached files](#attached-files) below.
+- **The same file twice is kept once.** The vault compares the contents, not the
+  name, and says "Already in the vault". A different file with a title that is
+  taken is numbered, "Agreement (2)".
+
+A text file can open with a block between two `---` lines, as an Obsidian note does:
 
 ```markdown
 ---
@@ -191,26 +203,26 @@ Open a document from the list on the left.
 - Search the list by title, tag or category, or narrow it with the category and
   tag filters.
 
-## Attached Word and PDF files
+## Attached files
 
-Owner decision 2026-12-05: every letter, application and similar document a
-pull request or an issue produces is kept here privately, as a Word (`.docx`)
-or PDF (`.pdf`) file. So besides its text, a document can hold **attached
-files**: the finished letter as it was sent, a signed PDF, the application form
-you filled in.
+Owner decisions 2026-12-05 (letters and applications are kept here privately,
+as Word or PDF files) and 2026-12-23 (agreements, certificates, invoices,
+pictures and the like too). A document can hold **attached files** beside its
+text, and a **stored file** is a document that is only its file.
 
 What the vault accepts, and why:
 
-- **Only `.docx` and `.pdf`.** The vault checks the file's contents, not just
-  its name: a PDF starts with the characters `%PDF-`, and a Word file is a
-  packed folder (a ZIP) whose own list of contents names Word's parts. A
-  macro-enabled Word file renamed to `.docx` is refused as well. A file whose contents do
-  not match its name is refused with "Only Word (.docx) and PDF (.pdf) files
-  can be attached", so a renamed program or web page is never kept. An older
-  Word file (`.doc`) is refused too: open it in Word and save it as `.docx`.
-- **At most 10 MB per file, and 10 files per document.** A letter or an
-  application with a few pictures is well under 10 MB. If a document needs
-  more than ten files, they probably belong in documents of their own.
+- **PDF, Word (`.docx`), Excel (`.xlsx`), PowerPoint (`.pptx`), pictures
+  (`.png`, `.jpg`, `.gif`, `.webp`, and a phone's `.heic`) and text (`.txt`,
+  `.md`, `.csv`).** The vault checks the file's contents, not just its name: a
+  PDF starts with the characters `%PDF-`, and an Office file is a packed folder
+  (a ZIP) whose own list of contents names its parts. A file whose contents do
+  not match its name is refused, so a renamed program or web page is never
+  kept. An Office file with macros (small programs inside it) is refused, and
+  so is an older one (`.doc`, `.xls`, `.ppt`): open it and save it in the newer
+  format. An `.svg` picture is refused because it can carry a program.
+- **At most 20 MB per file, and 10 files per document.** If a document needs
+  more than ten files, store them as files of their own.
   The limit holds even when two files are attached at the same moment: each
   file takes one of ten numbered places, the database lets only one file
   into each place, and the file that would make eleven is refused and its
@@ -239,13 +251,35 @@ open in another tab, that tab can still save its text.
 On the page, the **Attached files** box sits under an open document:
 
 1. Open the document from the list on the left.
-2. In **Attached files**, press **Attach a file** and choose one `.docx` or
-   `.pdf` file. The page checks it first (its name, its size and its first
+2. In **Attached files**, press **Attach a file** and choose one file. The page checks it first (its name, its size and its first
    bytes) and says why when it cannot be attached; nothing is sent then.
 3. When it is kept, it appears in the list with its kind, size and date, and a
    message says "File attached".
-4. **Download** beside a file saves it under its own name. **Remove** asks
+4. **View** shows a PDF, a picture or a text file on the page. Word, Excel,
+   PowerPoint and `.heic` files are downloaded instead, because a browser
+   cannot show them.
+5. **Download** beside a file saves it under its own name. **Remove** asks
    first, then takes the file off the document.
+
+### Use a file from an application
+
+On [Admin → Ambassador](https://hybridcloudworks.com/admin/ambassador), open a
+program's application and choose **Documents**.
+
+1. **Choose from the vault** lists every file here. Search by name, title or
+   tag, press the eye beside a file to look at it, tick the ones you want and
+   press **Add**.
+2. **Upload files** stores new files here and adds them to the application in
+   one step. Each is filed under a category guessed from its name and tagged
+   with the program's name, so you can find it here too.
+3. The files are grouped by what they are (Agreement, Certificate, Invoice or
+   receipt, and so on). Change a file's type on its row if the guess was wrong.
+4. **Remove** takes the file off the application only. It stays in the vault.
+
+An evidence item has the same two buttons under **Files**.
+
+If you move a file to Trash here while an application points at it, its row
+there says "Not in the vault". **Put back** in Trash brings it back.
 
 The website and the server go live separately: the website when its change
 merges, the server when the owner runs its deploy. Until the server part is
@@ -337,7 +371,7 @@ each have a test (`functions/src/lib/doc-vault/no-leak.test.js`):
 4. **The page is under `/admin`.** It is behind the sign-in, disallowed to
    crawlers, and absent from the sitemap.
 
-Attached Word and PDF files live outside the `doc_vault` container, in blob
+Attached files live outside the `doc_vault` container, in blob
 storage, so they have their own two locks: the `content` blob container they
 are in is not one the public media route serves (`PUBLIC_MEDIA_CONTAINERS` in
 `functions/src/lib/blob-paths.js`), and their `doc-vault/` folder is reserved
@@ -370,11 +404,12 @@ browsers and proxies not to keep a copy.
 | "The Doc Vault is for publishers and above" | You are signed in as a viewer or editor | Ask the owner for the publisher role |
 | "being deleted for good" (409) | A Delete forever was interrupted part-way | Open Trash, open the document and choose **Delete forever** again to finish it (opening the vault list also finishes it once 30 days have passed) |
 | "changed in another tab or on another device" | Someone (you, elsewhere) saved first | Copy your text, press **Reload latest** |
-| A file line says "Only text files are read here" | The file is not `.md`, `.markdown`, `.txt` or `.text` | Paste its text instead |
+| A file is refused as a kind the vault does not keep | The file is not one of the kinds under [Attached files](#attached-files) | Save it as a PDF or in the newer Office format, then upload that |
+| "Already in the vault" | A file with exactly the same contents is stored already | Nothing: use the one that is there |
 | A file line says "Not added: the file holds binary data" | The file is not text | Open it in a text editor and paste |
 | The list says "Only the newest 500 documents are listed" | The vault is bigger than one list | Search by title, tag or category |
 | "Attached files are not available yet" | The website is newer than the server, which has no attached-files routes yet | Nothing to fix on the page: it works once the server is deployed (the owner's run of the server deploy) |
-| "is named .pdf but is not a PDF file inside" (or .docx) | The file was renamed, or saved in another format | Open it in Word or a PDF reader and save it again as `.docx` or `.pdf` |
+| "is named .pdf but is not a PDF file inside" (or another kind) | The file was renamed, or saved in another format | Open it in the program that made it and save it again |
 | "A document can hold at most 10 files" | The document already holds ten | Remove one, or keep the new file with a document of its own |
 | A downloaded PDF shows `?` in place of some letters | The text has characters the standard PDF fonts do not hold | Download the Word file instead, and save it as PDF from Word |
 | "The file could not be made in this browser" | The download code did not load (a lost connection, or the site updated since the page was opened) | Reload the page and press the button again; Copy still works |
@@ -386,6 +421,8 @@ browsers and proxies not to keep a copy.
 | Rules (fields, ids, versions) | [`functions/src/lib/doc-vault/model.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/model.js) |
 | Reading an uploaded file | [`functions/src/lib/doc-vault/markdown.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/markdown.js) |
 | Attached files: what is accepted, where it is kept | [`functions/src/lib/doc-vault/attachment-file.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/attachment-file.js) and the routes in [`attachments.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/attachments.js) |
+| Stored files and the list other pages choose from | [`functions/src/lib/doc-vault/files.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/files.js), and the kinds in [`file-kinds.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/file-kinds.js) |
+| Choosing and previewing a file on any admin page | [`frontend/src/components/admin/shared/vault-files/`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/frontend/src/components/admin/shared/vault-files) |
 | The routes | [`functions/src/lib/doc-vault/handlers.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/handlers.js) and [`functions/src/functions/doc-vault-http.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/functions/doc-vault-http.js) |
 | The page | [`frontend/src/pages/admin/DocVaultPage.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/DocVaultPage.jsx) and the `docVault/` folder beside it |
 | Download .docx and .pdf | [`frontend/src/pages/admin/docVault/docBlocks.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/docVault/docBlocks.js) (reading the text, with `docInline.js` and `docInlineScan.js` for a line's own text) and [`docExport.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/docVault/docExport.js) (making the files: `docxExport.js` with the [docx](https://docx.js.org/) library, `pdfExport.js`, `pdfWriter.js` and `pdfText.js` with [jsPDF](https://github.com/parallax/jsPDF)) |

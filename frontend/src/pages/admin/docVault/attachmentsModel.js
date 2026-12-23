@@ -10,37 +10,82 @@ export const attachmentsRoute = (id) => `${docRoute(id)}/attachments`;
 export const attachmentRoute = (id, attachmentId) =>
   `${attachmentsRoute(id)}/${encodeURIComponent(attachmentId)}`;
 
+/** Every stored file, and where a file is stored as a document of its own (doc-vault/files.js). */
+export const VAULT_FILES_ROUTE = 'cms/doc-vault/files';
+
 /** The most one file may be, and the most files one document may hold (the API's own numbers). */
-export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+export const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024;
 export const MAX_ATTACHMENTS = 10;
 /** The longest file name the API takes, in UTF-16 units as it counts them. */
 export const MAX_ATTACHMENT_NAME_CHARS = 200;
 
+const OPEN_XML = 'application/vnd.openxmlformats-officedocument';
+const kind = (label, extensions, contentType, show = null) =>
+  Object.freeze({ label, extensions: Object.freeze(extensions), contentType, show });
+
+/**
+ * The kinds of file the vault keeps, the server's list
+ * (functions/src/lib/doc-vault/file-kinds.js; attachmentsModel.test.js fails
+ * when the two differ). `show` says how the page can draw one: a picture, a
+ * PDF, or text. A kind without it is downloaded and opened in its own program
+ * (no browser but Safari draws a HEIC picture).
+ */
+export const FILE_KINDS = Object.freeze({
+  pdf: kind('PDF', ['pdf'], 'application/pdf', 'pdf'),
+  docx: kind('Word', ['docx'], `${OPEN_XML}.wordprocessingml.document`),
+  xlsx: kind('Excel', ['xlsx'], `${OPEN_XML}.spreadsheetml.sheet`),
+  pptx: kind('PowerPoint', ['pptx'], `${OPEN_XML}.presentationml.presentation`),
+  png: kind('PNG picture', ['png'], 'image/png', 'image'),
+  jpg: kind('JPEG picture', ['jpg', 'jpeg'], 'image/jpeg', 'image'),
+  gif: kind('GIF picture', ['gif'], 'image/gif', 'image'),
+  webp: kind('WebP picture', ['webp'], 'image/webp', 'image'),
+  heic: kind('HEIC picture', ['heic', 'heif'], 'image/heic'),
+  txt: kind('Text', ['txt'], 'text/plain; charset=utf-8', 'text'),
+  md: kind('Markdown', ['md', 'markdown'], 'text/markdown; charset=utf-8', 'text'),
+  csv: kind('CSV', ['csv'], 'text/csv; charset=utf-8', 'text'),
+});
+
+export const kindLabel = (key) => FILE_KINDS[key]?.label ?? String(key ?? '');
+
+/** The kinds in words, for a hint or a refusal. */
+export const KINDS_IN_WORDS =
+  'PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), pictures (.png, .jpg, .gif, .webp, .heic) and text (.txt, .md, .csv)';
+
 /** What the file picker offers. */
-export const ATTACHMENT_ACCEPT =
-  '.pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+export const ATTACHMENT_ACCEPT = Object.values(FILE_KINDS)
+  .flatMap(({ extensions }) => extensions.map((extension) => `.${extension}`))
+  .join(',');
 
-export const KIND_LABELS = { pdf: 'PDF', docx: 'Word' };
-
-/** 'pdf' or 'docx' from a file's name, or null. */
+/** The kind a file's name says it is ('pdf', 'docx', 'jpg' ...), or null. */
 export function kindFromName(name) {
-  const match = /\.(pdf|docx)$/i.exec(String(name ?? ''));
-  return match ? match[1].toLowerCase() : null;
+  const match = /\.([a-z0-9]+)$/i.exec(String(name ?? ''));
+  const extension = match?.[1].toLowerCase();
+  return (
+    Object.keys(FILE_KINDS).find((key) => FILE_KINDS[key].extensions.includes(extension)) ?? null
+  );
 }
 
-/** The first bytes of each kind: a PDF starts %PDF-, a .docx is a zip (PK, 03, 04). */
-const SIGNATURES = [
-  { kind: 'pdf', bytes: [0x25, 0x50, 0x44, 0x46, 0x2d] },
-  { kind: 'docx', bytes: [0x50, 0x4b, 0x03, 0x04] },
-];
+/** The marks at the start of each kind; the three Office kinds are zips and share one. */
+const ZIP = [0x50, 0x4b, 0x03, 0x04];
+const MARKS = {
+  pdf: [0x25, 0x50, 0x44, 0x46, 0x2d],
+  docx: ZIP,
+  xlsx: ZIP,
+  pptx: ZIP,
+  png: [0x89, 0x50, 0x4e, 0x47],
+  jpg: [0xff, 0xd8, 0xff],
+  gif: [0x47, 0x49, 0x46, 0x38],
+  webp: [0x52, 0x49, 0x46, 0x46],
+};
 
-const startsWith = (bytes, signature) =>
-  bytes.length >= signature.length && signature.every((byte, at) => bytes[at] === byte);
-
-/** 'pdf' or 'docx' from a file's first bytes, or null: a PDF starts %PDF-, a .docx is a zip (PK). */
-export function kindFromBytes(bytes) {
-  const b = bytes ?? new Uint8Array();
-  return SIGNATURES.find((signature) => startsWith(b, signature.bytes))?.kind ?? null;
+/**
+ * Do a file's first bytes fit the kind its name says? Text and HEIC have no
+ * mark checked here and always fit; the API looks at the whole file.
+ */
+export function bytesFitKind(bytes, key) {
+  const mark = MARKS[key];
+  if (!mark) return true;
+  return (bytes?.length ?? 0) >= mark.length && mark.every((byte, at) => bytes[at] === byte);
 }
 
 /** `532 bytes`, `12.3 KB`, `4.2 MB`. */
@@ -96,8 +141,8 @@ const ROOM_CHECKS = [
   },
   {
     // A name before the extension: a bare `.pdf` is refused, as the API does.
-    fails: ({ name, kind }) => !kind || name.lastIndexOf('.') <= 0,
-    says: () => 'Only Word (.docx) and PDF (.pdf) files can be attached.',
+    fails: ({ name, kind: named }) => !named || name.lastIndexOf('.') <= 0,
+    says: () => `The vault keeps ${KINDS_IN_WORDS}. This file is another kind.`,
   },
   {
     fails: ({ count, limit }) => count >= limit,
@@ -115,21 +160,22 @@ const ROOM_CHECKS = [
  * Why this file cannot be attached, as a sentence, or null when it can.
  * Checks the name, the size, the count and the first bytes.
  * @param {File} file
- * @param {{ count: number, limit?: number, maxBytes?: number }} room
+ * @param {{ count?: number, limit?: number, maxBytes?: number }} [room]
  */
 export async function attachmentProblem(
   file,
-  { count, limit = MAX_ATTACHMENTS, maxBytes = MAX_ATTACHMENT_BYTES }
+  { count = 0, limit = MAX_ATTACHMENTS, maxBytes = MAX_ATTACHMENT_BYTES } = {}
 ) {
   const name = nameOf(file);
   const context = { file, name, kind: kindFromName(name), count, limit, maxBytes };
   const failed = ROOM_CHECKS.find((check) => check.fails(context));
   if (failed) return failed.says(context);
-  const { kind } = context;
+  const { kind: named } = context;
   const head = new Uint8Array(await read(file.slice(0, 8)));
-  return kindFromBytes(head) === kind
-    ? null
-    : `That file is named .${kind} but is not a ${KIND_LABELS[kind]} file inside. Save it again as .${kind} and try again.`;
+  if (bytesFitKind(head, named)) return null;
+  const label = kindLabel(named);
+  const article = label.startsWith('E') ? 'an' : 'a';
+  return `That file's name says it is ${article} ${label} file, but it is not one inside. Save it again in that format and try again.`;
 }
 
 /** A file's bytes as base64, read in pieces so a large file does not overflow the call stack. */

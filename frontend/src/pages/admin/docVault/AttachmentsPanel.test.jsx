@@ -54,7 +54,7 @@ const renderPanel = (props = {}) =>
   render(<AttachmentsPanel documentId="doc-1" inTrash={false} toast={vi.fn()} {...props} />);
 
 const choose = (file) =>
-  fireEvent.change(screen.getByLabelText('Choose a Word or PDF file to attach'), {
+  fireEvent.change(screen.getByLabelText('Choose a file to attach'), {
     target: { files: [file] },
   });
 
@@ -98,16 +98,16 @@ describe('AttachmentsPanel', () => {
     });
   });
 
-  it('refuses a file that is not Word or PDF inside before sending it', async () => {
+  it('refuses a file that is not what its name says before sending it', async () => {
     renderPanel();
     await screen.findByText('Signed letter.pdf');
     choose(new File(['<html>'], 'Page.pdf'));
     await waitFor(() =>
-      expect(screen.getByRole('status').textContent).toMatch(/not a PDF file inside/)
+      expect(screen.getByRole('status').textContent).toMatch(/says it is a PDF file, but it is not/)
     );
     choose(new File(['x'], 'Old.doc'));
     await waitFor(() =>
-      expect(screen.getByRole('status').textContent).toMatch(/Only Word \(\.docx\) and PDF/)
+      expect(screen.getByRole('status').textContent).toMatch(/This file is another kind/)
     );
     expect(postJSON).not.toHaveBeenCalled();
   });
@@ -166,6 +166,22 @@ describe('AttachmentsPanel', () => {
       method: 'GET',
     });
     expect(URL.createObjectURL).toHaveBeenCalledWith(blob);
+  });
+
+  it('shows a picture on the page, typed by its kind and not by what the answer says', async () => {
+    getJSON.mockResolvedValue(listed([{ ...LETTER, name: 'Badge.png', kind: 'png' }]));
+    authedFetch.mockResolvedValue({ blob: async () => new Blob(['x'], { type: 'text/html' }) });
+    renderPanel();
+    fireEvent.click(await screen.findByRole('button', { name: 'View Badge.png' }));
+    const picture = await screen.findByRole('img', { name: 'Preview of Badge.png' });
+    expect(picture.getAttribute('src')).toMatch(/^data:image\/png;base64,/);
+  });
+
+  it('offers no View for a kind the page cannot draw', async () => {
+    getJSON.mockResolvedValue(listed([{ ...LETTER, name: 'Form.docx', kind: 'docx' }]));
+    renderPanel();
+    await screen.findByText('Form.docx');
+    expect(screen.queryByRole('button', { name: 'View Form.docx' })).toBeNull();
   });
 
   it('cleans the stored name before saving, and keeps the extension of its kind', async () => {

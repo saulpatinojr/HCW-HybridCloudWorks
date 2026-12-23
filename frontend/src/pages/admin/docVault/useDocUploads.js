@@ -1,6 +1,8 @@
 /**
- * "Upload files" (POST cms/doc-vault/upload): text and markdown files become
- * documents. Files go one request at a time, in the order they were chosen, so
+ * "Upload files". A text or markdown file becomes a document whose text can be
+ * read, searched and copied (POST cms/doc-vault/upload); any other file, a PDF,
+ * a picture, a Word file, is kept exactly as it is as a document of its own
+ * (POST cms/doc-vault/files). Files go one request at a time, in the order they were chosen, so
  * the server sees one file at once and the owner sees each answer as it comes;
  * a file that fails is reported and the rest still go. The list reloads once at
  * the end, not after every file. The same shape as the Drafts page's
@@ -8,10 +10,12 @@
  */
 import { useState } from 'react';
 import { postJSON } from '@/lib/api';
+import { storeVaultFile } from '@/components/admin/shared/vault-files/vaultFiles';
 import {
   MAX_FILE_BYTES,
   UPLOAD_ROUTE,
   describeUploadResult,
+  isTextUpload,
   summarizeBatch,
 } from './docVaultModel';
 
@@ -26,10 +30,19 @@ export function readFileText(file) {
   });
 }
 
+/** Store a file as it is; the answer in the shape the result lines read. */
+async function sendAsFile(file, category) {
+  const answer = await storeVaultFile(file, { category });
+  return { ...answer, document: answer.document ?? answer.file };
+}
+
 /** One file → its result line. Never throws: a failure is a line, not the end of the batch. */
 async function sendOne(file, defaultCategory) {
   const name = file.name || 'Unnamed file';
   try {
+    if (!isTextUpload(name)) {
+      return describeUploadResult(name, { answer: await sendAsFile(file, defaultCategory) });
+    }
     if (file.size > MAX_FILE_BYTES) {
       throw new Error(
         `this file is over ${MAX_FILE_BYTES / 1024} KB, the most a document and its front matter can be. Nothing was sent.`

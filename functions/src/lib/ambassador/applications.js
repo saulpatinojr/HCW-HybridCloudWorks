@@ -6,7 +6,7 @@
  */
 import { actorName } from '../auth/actor-name.js';
 import { satisfiesRole } from '../auth/roles.js';
-import { isPreconditionFailed } from '../cosmos-precondition.js';
+import { isAlreadyExists, isPreconditionFailed } from '../cosmos-precondition.js';
 import { parseIfMatch, satisfiesIfMatch } from '../platform-setting-versions.js';
 import { APPLICATION_TRANSITIONS, canTransition, CONTAINER, programGate } from './model.js';
 import { KINDS, byUpdatedDesc, json, loadCreate, loadPatch, stamped } from './steps.js';
@@ -29,6 +29,54 @@ async function parentLocked(ctx, program) {
     error: `${program.name} is additional to ${parentName}: set that membership to Active on Settings before starting this application.`,
     parentProgramId: program.parentProgramId,
   });
+}
+
+/** How many deleted applications of one program are stepped over to find a free id. */
+const MAX_ID_TRIES = 100;
+
+/**
+ * ONE APPLICATION PER PROGRAM (owner instruction 2026-12-23): the 409 for a
+ * second one, naming the first so the page can open it. One application
+ * carries a program through every cycle (renewal, a refusal and a new try),
+ * so a second would only split its papers and history.
+ */
+const applicationExists = (programName, applicationId) =>
+  json(409, {
+    code: 'APPLICATION_EXISTS',
+    error: `${programName} already has an application. Open that one: a program has one application, and it carries on through every renewal.`,
+    applicationId,
+  });
+
+/** The stored application of a program, other than `exceptId`, or null. */
+async function applicationOf(ctx, programId, exceptId = null) {
+  const rows = await ctx.listKind('application');
+  return (
+    rows.filter((a) => a.programId === programId && a.id !== exceptId).sort(byUpdatedDesc)[0] ??
+    null
+  );
+}
+
+/**
+ * Write a new application under an id made from its program, create-only, so
+ * two requests at the same instant meet at the same id and one is refused by
+ * the database. An id held by a deleted application, or by one since moved to
+ * another program, is passed over for the next number. Answers the id of the
+ * application that was there first, or null when this one was written.
+ */
+async function createOnce(ctx, doc) {
+  const base = `application-for-${doc.programId.replace(/[^A-Za-z0-9_-]/g, '-')}`;
+  for (let n = 1; n <= MAX_ID_TRIES; n += 1) {
+    doc.id = n === 1 ? base : `${base}-${n}`;
+    try {
+      await ctx.store.createDoc(CONTAINER, doc);
+      return null;
+    } catch (error) {
+      if (!isAlreadyExists(error)) throw error;
+    }
+    const holder = await ctx.readKind('application', doc.id);
+    if (holder?.programId === doc.programId) return holder.id;
+  }
+  throw new Error('no free application id');
 }
 
 /** GET cms/ambassador/applications?programId=&status= */
@@ -61,7 +109,7 @@ const applicationDefaults = () => ({
   private: true,
 });
 
-/** POST cms/ambassador/applications — starts as `interested` unless told otherwise. */
+/** POST cms/ambassador/applications — starts as `interested` unless told otherwise; 409 when the program has one. */
 export async function createApplication(ctx, request, auth) {
   const loaded = await loadCreate(ctx, request, KINDS.application);
   if (loaded.error) return loaded.error;
@@ -74,6 +122,8 @@ export async function createApplication(ctx, request, auth) {
   if (!program) return json(400, { error: `Unknown programId ${loaded.value.programId}` });
   const locked = await parentLocked(ctx, program);
   if (locked) return locked;
+  const held = await applicationOf(ctx, program.id);
+  if (held) return applicationExists(program.name, held.id);
   const stamp = ctx.nowIso();
   const status = loaded.value.status || 'interested';
   const doc = stamped(
@@ -81,7 +131,7 @@ export async function createApplication(ctx, request, auth) {
     KINDS.application,
     {
       ...applicationDefaults(),
-      title: `${program.name} ${stamp.slice(0, 4)}`,
+      title: program.name,
       submissionDeadline: program.applicationWindow?.closes || null,
       ...loaded.value,
       status,
@@ -98,7 +148,8 @@ export async function createApplication(ctx, request, auth) {
     auth
   );
   delete doc.statusNote;
-  await ctx.store.upsertDoc(CONTAINER, doc);
+  const first = await createOnce(ctx, doc);
+  if (first) return applicationExists(program.name, first);
   await ctx.audit('ambassador_application_created', auth, request, {
     applicationId: doc.id,
     programId: doc.programId,
@@ -151,8 +202,8 @@ function applyTransition(updates, { existing, statusNote, stamp, actor, today, o
 
 /**
  * What refuses a patch before anything is written: a status override from
- * below super_admin, or a move to a program that does not exist or is
- * locked. The response, or null.
+ * below super_admin, or a move to a program that does not exist, is locked
+ * or has an application already. The response, or null.
  */
 async function patchRefusal(ctx, { auth, updates, existing, statusOverride }) {
   if (statusOverride && !satisfiesRole(auth.role, 'super_admin')) {
@@ -161,7 +212,10 @@ async function patchRefusal(ctx, { auth, updates, existing, statusOverride }) {
   if (!updates.programId || updates.programId === existing.programId) return null;
   const program = await ctx.readKind('program', updates.programId);
   if (!program) return json(400, { error: `Unknown programId ${updates.programId}` });
-  return parentLocked(ctx, program);
+  const locked = await parentLocked(ctx, program);
+  if (locked) return locked;
+  const held = await applicationOf(ctx, program.id, existing.id);
+  return held ? applicationExists(program.name, held.id) : null;
 }
 
 /** The 409 for a save made from a copy of the application that is no longer the stored one. Nothing was written. */

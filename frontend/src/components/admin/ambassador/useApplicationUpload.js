@@ -1,14 +1,26 @@
 /**
- * Files and images on an application (ADR 0033 §4). Uploads land in the
- * private `speakerevents` container under `ambassador/{id}/`, so they are
- * never anonymously reachable; the application records name, URL, size and
- * time. Images and documents (PDF, Word, Excel, PowerPoint, CSV, text) are
- * accepted — the route allows documents into private containers only
- * (admin-uploads.js, owner request 2026-10-05: a program's agreement, role
- * description or export is archived beside the application). Images also
- * join `images[]`, the gallery the packet prints; documents are files only.
+ * The papers of an application (ADR 0033 §4; the Doc Vault since 2026-12-23).
+ * A new file goes into the vault, tagged with the program's name, and the
+ * application keeps a reference to it with what it is (agreement, certificate
+ * and so on). useFileShelf.js does the picking, uploading and reading; this
+ * file saves the result on the application.
+ *
+ * THE WAY BEFORE THE VAULT is still here, for a live server without the
+ * vault's file routes and for an admin whose role may not open the vault: the
+ * file is stored in the private `speakerevents` container under
+ * `ambassador/{id}/`, and the entry holds `{ container, path }`. Entries
+ * stored that way stay where they are and keep working.
  */
-export const DOCUMENT_TYPES = Object.freeze([
+import { useEffect, useRef } from 'react';
+import { postJSON } from '@/lib/api';
+import { fileToBase64 } from '@/pages/admin/docVault/attachmentsModel';
+import { fileKey, withFiles } from './applicationFiles';
+import useFileShelf from './useFileShelf';
+
+const PRIVATE_CONTAINER = 'speakerevents';
+
+/** The types the older route takes into a private container (admin-uploads.js). */
+const PRIVATE_TYPES = [
   'application/pdf',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -16,36 +28,9 @@ export const DOCUMENT_TYPES = Object.freeze([
   'text/csv',
   'text/plain',
   'text/markdown',
-]);
-export const UPLOAD_ACCEPT = 'image/*,.pdf,.docx,.xlsx,.pptx,.csv,.txt,.md';
-export const isUploadable = (file) =>
-  Boolean(file?.type) && (file.type.startsWith('image/') || DOCUMENT_TYPES.includes(file.type));
-import { useState } from 'react';
-import { authedFetch, postJSON } from '@/lib/api';
-import { useToast } from '@/components/ui/use-toast';
-
-const PRIVATE_CONTAINER = 'speakerevents';
-
-/** What identifies a stored file: its private path, else its URL. */
-export const fileKey = (file) => file?.path || file?.url || '';
-
-/** The download route for a private reference, path encoded segment by segment. */
-export function downloadPath(file) {
-  const encoded = String(file.path)
-    .split('/')
-    .map((segment) => encodeURIComponent(segment))
-    .join('/');
-  return `cms/ambassador/files/${encodeURIComponent(file.container || PRIVATE_CONTAINER)}/${encoded}`;
-}
-
-function readAsBase64(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
-    reader.onerror = () => reject(new Error('Could not read file'));
-    reader.readAsDataURL(file);
-  });
-}
+];
+const isUploadable = (file) =>
+  Boolean(file?.type) && (file.type.startsWith('image/') || PRIVATE_TYPES.includes(file.type));
 
 /** The blob path for an upload: under the application, stamped, with a safe name. */
 function uploadPath(applicationId, file) {
@@ -54,86 +39,66 @@ function uploadPath(applicationId, file) {
   return `ambassador/${applicationId}/${Date.now()}-${safeName.replace(/\.[^.]+$/, '')}.${ext}`;
 }
 
-export default function useApplicationUpload(application, hub) {
-  const { toast } = useToast();
-  const [uploading, setUploading] = useState(false);
+/** Store one file the way before the vault; resolves to the entry to keep. */
+async function storePrivately(applicationId, file) {
+  if (!isUploadable(file)) {
+    throw new Error('Images, PDF, Word, Excel, PowerPoint, CSV and text files only.');
+  }
+  const result = await postJSON(`cms/uploads/${PRIVATE_CONTAINER}`, {
+    path: uploadPath(applicationId, file),
+    contentType: file.type,
+    dataBase64: await fileToBase64(file),
+  });
+  // A private container answers no URL; the reference is what is kept,
+  // and the editor-guarded download route serves it (review on #873).
+  return {
+    name: file.name,
+    url: result.url || null,
+    container: result.container || PRIVATE_CONTAINER,
+    path: result.path,
+    bytes: file.size,
+    uploadedAt: new Date().toISOString(),
+  };
+}
 
-  const store = async (file) => {
-    const result = await postJSON(`cms/uploads/${PRIVATE_CONTAINER}`, {
-      path: uploadPath(application.id, file),
-      contentType: file.type,
-      dataBase64: await readAsBase64(file),
-    });
-    // A private container answers no URL; the reference is what is kept,
-    // and the editor-guarded download route serves it (review on #873).
-    const entry = {
-      name: file.name,
-      url: result.url || null,
-      container: result.container || PRIVATE_CONTAINER,
-      path: result.path,
-      bytes: file.size,
-      uploadedAt: new Date().toISOString(),
-    };
-    const isImage = file.type.startsWith('image/');
-    await hub.writes.patchApplication(
-      application.id,
-      {
-        files: [...(application.files || []), entry],
-        ...(isImage ? { images: [...(application.images || []), entry] } : {}),
-      },
-      { quiet: true }
-    );
-    toast({ title: 'File stored privately', description: file.name });
+export default function useApplicationUpload(application, hub, { program = null } = {}) {
+  // The newest stored copy: an upload takes a while, and the list it adds to
+  // must be the one held when it ends, not when it began.
+  const latest = useRef(application);
+  useEffect(() => {
+    latest.current = application;
+  });
+
+  /**
+   * Save a change to the files. It names the copy it was made from, so a
+   * change from a tab holding an older one is refused, not lost.
+   */
+  const save = async (change) => {
+    const { id, files = [], _etag: etag = null } = latest.current;
+    return Boolean(await hub.writes.patchApplication(id, change(files), { quiet: true, etag }));
   };
 
-  const upload = async (file) => {
-    if (!file || uploading) return;
-    if (!isUploadable(file)) {
-      toast({
-        title: 'Not an accepted file type',
-        description:
-          'Images, PDF, Word, Excel, PowerPoint, CSV and text files; anything else as a link.',
-        variant: 'destructive',
-      });
-      return;
-    }
-    setUploading(true);
-    try {
-      await store(file);
-    } catch (err) {
-      toast({ title: 'Upload failed', description: err?.message, variant: 'destructive' });
-    } finally {
-      setUploading(false);
-    }
-  };
+  const shelf = useFileShelf({
+    files: application.files || [],
+    tags: program ? [program.name] : [],
+    onAdd: (entries) => save((files) => ({ files: withFiles(files, entries) })),
+    storeOtherwise: (file) => storePrivately(application.id, file),
+  });
 
   const removeFile = (key) =>
-    hub.writes.patchApplication(
-      application.id,
-      {
-        files: (application.files || []).filter((f) => fileKey(f) !== key),
-        images: (application.images || []).filter((f) => fileKey(f) !== key),
-      },
-      { quiet: true }
-    );
+    save((files) => {
+      const { images = [] } = latest.current;
+      return {
+        files: files.filter((file) => fileKey(file) !== key),
+        // Uploads before 2026-12-23 kept a picture in this second list too.
+        ...(images.length > 0 ? { images: images.filter((file) => fileKey(file) !== key) } : {}),
+      };
+    });
 
-  /** Fetch a private file with the admin token and hand it to the browser as a download. */
-  const download = async (file) => {
-    try {
-      const res = await authedFetch(downloadPath(file), { method: 'GET' });
-      const blob = await res.blob();
-      const href = URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      anchor.href = href;
-      anchor.download = file.name || 'file';
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      URL.revokeObjectURL(href);
-    } catch (err) {
-      toast({ title: 'Download failed', description: err?.message, variant: 'destructive' });
-    }
-  };
+  const setType = (key, documentType) =>
+    save((files) => ({
+      files: files.map((file) => (fileKey(file) === key ? { ...file, documentType } : file)),
+    }));
 
-  return { uploading, upload, removeFile, download };
+  return { ...shelf, removeFile, setType };
 }

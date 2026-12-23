@@ -11,7 +11,7 @@
  * name and its stored bytes must sit before the index, so a truncated or
  * made-up archive answers null. The end record is the one whose comment
  * reaches the end of the file, so the signature inside a comment is passed over.
- * ZIP64 (archives over 4 GB, far above the 10 MB attachment limit) is not
+ * ZIP64 (archives over 4 GB, far above the 20 MB attachment limit) is not
  * read and answers null.
  *
  * The record layouts are those of PKWARE's APPNOTE.TXT, sections 4.3.7
@@ -27,7 +27,7 @@ const CENTRAL_HEADER_BYTES = 46;
 /** The end record may be followed by a comment of at most 65,535 bytes. */
 const MAX_COMMENT_BYTES = 0xffff;
 const ZIP64_MARKER = 0xffffffff;
-/** More entries than any Word document holds; a larger index is refused rather than walked. */
+/** More entries than any Office document holds; a larger index is refused rather than walked. */
 export const MAX_ZIP_ENTRIES = 5000;
 
 /** The offset of the end of central directory record, or -1. */

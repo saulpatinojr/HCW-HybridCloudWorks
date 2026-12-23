@@ -7,16 +7,16 @@
  * typing answers at once.
  */
 import React from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Paperclip } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
-  CATEGORIES,
   EMPTY_FILTERS,
   LIST_LIMIT,
   anyFilter,
+  categoriesOf,
   formatBytes,
   formatWhen,
 } from './docVaultModel';
@@ -50,7 +50,14 @@ function Row({ doc, selected, onSelect, inTrash }) {
           <span className="shrink-0 rounded-full border px-2 py-0.5 text-xs">{doc.category}</span>
         </span>
         <span className="mt-0.5 block text-xs text-muted-foreground">
-          Version {doc.version} · {formatBytes(doc.bodyBytes)}
+          {doc.fileRecord ? (
+            <>
+              <Paperclip className="mr-1 inline h-3 w-3" aria-hidden="true" />
+              Stored file
+            </>
+          ) : (
+            `Version ${doc.version} · ${formatBytes(doc.bodyBytes)}`
+          )}
           {doc.updatedAt ? ` · ${formatWhen(doc.updatedAt)}` : ''}
           {inTrash && doc.purgeAt ? ` · gone for good ${formatWhen(doc.purgeAt)}` : ''}
         </span>
@@ -161,7 +168,7 @@ export default function DocList({
               onChange={set('category')}
             >
               <option value="">All categories</option>
-              {CATEGORIES.map((category) => (
+              {categoriesOf(counts).map((category) => (
                 <option key={category} value={category}>
                   {category} ({counts[category] ?? 0})
                 </option>

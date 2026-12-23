@@ -26,7 +26,9 @@ import {
   summarizeBatch,
   untrashRoute,
   versionRoute,
+  categoriesOf,
 } from './docVaultModel';
+import { CATEGORIES as SERVER_CATEGORIES } from '../../../../../functions/src/lib/doc-vault/limits.js';
 
 describe('routes', () => {
   it('encode an id, so it can only ever be one path segment', () => {
@@ -112,6 +114,7 @@ describe('the form', () => {
       tags: '',
       body: '',
       relatedLink: '',
+      fileRecord: false,
     });
     expect(emptyForm('Letter').category).toBe('Letter');
     expect(formFromDocument(doc)).toEqual({
@@ -120,6 +123,7 @@ describe('the form', () => {
       tags: 'outreach, program',
       body: 'Dear team',
       relatedLink: 'https://example.com/role',
+      fileRecord: false,
     });
     expect(formFromDocument({ title: 'x', body: 'y' })).toMatchObject({
       category: 'Other',
@@ -177,7 +181,21 @@ describe('the form', () => {
     ).toMatch(/at most 12/);
     expect(formProblem({ ...ok, tags: 'x'.repeat(41) })).toMatch(/at most 40/);
     expect(formProblem({ ...ok, relatedLink: 'javascript:alert(1)' })).toMatch(/https address/);
+    // A stored file needs no text of its own.
+    expect(formProblem(formFromDocument({ ...doc, body: '', fileRecord: true }))).toBeNull();
     expect(CATEGORIES.every((category) => formProblem({ ...ok, category }) === null)).toBe(true);
+  });
+});
+
+describe('the categories', () => {
+  it('are the server’s list, in its order', () => {
+    expect([...CATEGORIES]).toEqual([...SERVER_CATEGORIES]);
+  });
+
+  it('offers only the ones the live server counts, and all of them before it has answered', () => {
+    expect(categoriesOf({ Other: 2, Letter: 0 })).toEqual(['Letter', 'Other']);
+    expect(categoriesOf({})).toBe(CATEGORIES);
+    expect(categoriesOf(undefined)).toBe(CATEGORIES);
   });
 });
 

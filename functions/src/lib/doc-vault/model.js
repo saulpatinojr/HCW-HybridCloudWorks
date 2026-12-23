@@ -98,7 +98,7 @@ export const DOC_TYPES = Object.freeze({
   document: 'document',
   version: 'version',
   salt: 'salt',
-  // A .docx or .pdf file kept with a document: the file's name, kind and size
+  // A file kept with a document: the file's name, kind and size
   // here, the bytes in private blob storage (attachments.js).
   attachment: 'attachment',
 });
@@ -193,13 +193,15 @@ const snapshotOf = (doc) => ({
  *
  * @param {{ id: string, fields: object, source: string, adminId: string, now: Date }} args
  */
-export function buildNewDocument({ id, fields, source, adminId, now }) {
+export function buildNewDocument({ id, fields, source, adminId, now, fileRecord = false }) {
   const stamp = now.toISOString();
   return {
     id,
     docType: DOC_TYPES.document,
     ...snapshotOf({ ...fields, bodyBytes: byteLength(fields.body), source }),
     dedupeKey: dedupeKeyOf(fields.category, fields.title),
+    // A document made to hold a file (files.js): it may have no text of its own.
+    ...(fileRecord ? { fileRecord: true } : {}),
     version: 1,
     restoredFromVersion: null,
     createdAt: stamp,
@@ -223,6 +225,7 @@ export function buildNextDocument({ current, fields, source, adminId, now, resto
     docType: DOC_TYPES.document,
     ...snapshotOf({ ...fields, bodyBytes: byteLength(fields.body), source }),
     dedupeKey: dedupeKeyOf(fields.category, fields.title),
+    ...(current.fileRecord === true ? { fileRecord: true } : {}),
     version: current.version + 1,
     restoredFromVersion,
     createdAt: current.createdAt,
@@ -279,6 +282,7 @@ export function toSummary(doc) {
     relatedLink: doc.relatedLink ?? null,
     version: doc.version,
     bodyBytes: doc.bodyBytes ?? 0,
+    fileRecord: doc.fileRecord === true,
     createdAt: doc.createdAt ?? null,
     updatedAt: doc.updatedAt ?? null,
     deletedAt: doc.deletedAt ?? null,

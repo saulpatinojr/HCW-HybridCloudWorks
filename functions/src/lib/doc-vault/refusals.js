@@ -102,7 +102,13 @@ export const NOT_A_DOCUMENT_FILE = {
   status: 415,
   code: 'WRONG_TYPE',
   error:
-    'Only Word (.docx) and PDF (.pdf) files can be attached, and the file must really be one: its contents did not match its name. Nothing was saved.',
+    'The contents of that file do not match its name, or it holds macros, so it was not stored. Open it, save a fresh copy and try that one.',
+};
+/** Fifty documents already carry the title (files.js numbers a repeat). */
+export const TITLE_TAKEN = {
+  status: 409,
+  code: 'DUPLICATE',
+  error: 'Too many files in the vault already have that title. Give this one a different title.',
 };
 export const EMPTY_FILE = {
   status: 400,

@@ -4,16 +4,15 @@
  * dates, the written responses, files and links, notes, and the history.
  * The form state and every write stay in ApplicationWorkspace.jsx.
  */
-import React, { useRef } from 'react';
-import { UPLOAD_ACCEPT, fileKey } from './useApplicationUpload';
+import React from 'react';
 import { Button } from '@/components/ui/button';
 import { CardHeader, CardTitle } from '@/components/ui/card';
-import { Download, FileText, Loader2, Save, Trash2, Upload } from 'lucide-react';
+import { ArrowLeft, Download, FileText, Loader2, Save, Trash2 } from 'lucide-react';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { ambassadorStatusInfo } from './ambassadorModel';
+import FileShelf from './FileShelf';
 import GuidedResponses from './GuidedResponses';
 import { LINK_SOURCES } from './linkRows';
-import { storedFileHref } from './storedFileHref';
 import { Field, LinkList, TextAreaField, TextField, whenText } from './Parts';
 
 const DATE_FIELDS = [
@@ -41,6 +40,11 @@ export function WorkspaceHeader({ application, program, today, busy, actions, ch
     : '';
   return (
     <CardHeader className="space-y-2">
+      <div>
+        <Button size="sm" variant="ghost" onClick={actions.onClose} className="-ml-2">
+          <ArrowLeft className="mr-1 h-3.5 w-3.5" aria-hidden="true" /> All applications
+        </Button>
+      </div>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <CardTitle className="flex flex-wrap items-center gap-2 text-lg">
@@ -68,9 +72,6 @@ export function WorkspaceHeader({ application, program, today, busy, actions, ch
             disabled={busy}
           >
             <Trash2 className="mr-1 h-3.5 w-3.5" /> Delete
-          </Button>
-          <Button size="sm" variant="ghost" onClick={actions.onClose}>
-            Close
           </Button>
         </div>
       </div>
@@ -205,116 +206,38 @@ function FreeResponses({ responses, onChange }) {
   );
 }
 
-/** One stored file: its name, size and date, Download for a private one, and Remove. */
-function FileRow({ file, busy, onRemove, onDownload }) {
-  const size = file.bytes ? `· ${Math.round(file.bytes / 1024)} KB` : '';
-  const when = file.uploadedAt ? `· ${file.uploadedAt.slice(0, 10)}` : '';
-  const href = storedFileHref(file.url);
-  return (
-    <li className="flex items-center justify-between gap-2">
-      <span>
-        {href ? (
-          <a href={href} target="_blank" rel="noreferrer" className="underline">
-            {file.name}
-          </a>
-        ) : (
-          file.name
-        )}{' '}
-        <span className="text-xs text-muted-foreground">
-          {size} {when}
-        </span>
-      </span>
-      {file.path && (
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          aria-label={`Download file ${file.name}`}
-          onClick={onDownload}
-          disabled={busy}
-        >
-          <Download className="h-3.5 w-3.5" />
-        </Button>
-      )}
-      <Button
-        type="button"
-        size="sm"
-        variant="ghost"
-        className="text-destructive"
-        aria-label={`Remove file ${file.name}`}
-        onClick={onRemove}
-        disabled={busy}
-      >
-        <Trash2 className="h-3.5 w-3.5" />
-      </Button>
-    </li>
-  );
-}
-
 /**
- * The image upload, the stored files, the links and the badge URL. A link
+ * The papers of this application, grouped by what they are (FileShelf.jsx),
+ * with the links and the badge under them. A link
  * can be picked from the talks, certifications and published pieces the
  * portal holds (LinkList's Pick button); `technology` is the program's
  * technologies, and that picker's filter starts on the first of them that
  * the chosen source names.
  */
 export function FilesSection({ application, files, form, set, busy, technology }) {
-  const uploadRef = useRef(null);
-  const stored = application.files || [];
   return (
-    <section aria-labelledby="workspace-files" className="space-y-3">
-      <h3 id="workspace-files" className="text-sm font-semibold">
-        Files, images and links
-      </h3>
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          ref={uploadRef}
-          type="file"
-          accept={UPLOAD_ACCEPT}
-          className="hidden"
-          aria-label="Upload a file"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) files.upload(file);
-            e.target.value = '';
-          }}
-        />
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={() => uploadRef.current?.click()}
-          disabled={files.uploading}
-        >
-          {files.uploading ? (
-            <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <Upload className="mr-1 h-3.5 w-3.5" />
-          )}
-          Upload file
-        </Button>
-        <span className="text-xs text-muted-foreground">
-          Stored privately under this application: images, and documents to archive (PDF, Word,
-          Excel, PowerPoint, CSV, text). Anything else as a link below.
-        </span>
+    <section aria-labelledby="workspace-files" className="space-y-4">
+      <div>
+        <h3 id="workspace-files" className="text-sm font-semibold">
+          Documents
+        </h3>
+        <p className="mb-0 text-xs text-muted-foreground">
+          Agreements, certificates, invoices, pictures and anything else worth keeping. New files
+          are stored in the Doc Vault. Removing one here leaves it there.
+        </p>
       </div>
-      {stored.length > 0 && (
-        <ul className="space-y-1 text-sm">
-          {stored.map((f) => (
-            <FileRow
-              key={fileKey(f)}
-              file={f}
-              busy={busy}
-              onRemove={() => files.removeFile(fileKey(f))}
-              onDownload={() => files.download(f)}
-            />
-          ))}
-        </ul>
-      )}
+      <FileShelf
+        files={application.files || []}
+        shelf={files}
+        busy={busy}
+        onType={files.setType}
+        onRemove={files.removeFile}
+        empty="No documents yet. Choose one from the vault, or upload it here."
+      />
       <LinkList
         idPrefix="application-link"
         title="Links"
-        hint="Documents, portfolios, the submitted form."
+        hint="Portfolios, the submitted form, a page to come back to."
         rows={form.links}
         onChange={set('links')}
         pickSources={LINK_SOURCES}
@@ -370,10 +293,10 @@ export function NotesSection({ form, set }) {
   );
 }
 
-/** The Save button and the unsaved-changes note. */
+/** The Save button and the unsaved-changes note, kept in view while a section scrolls. */
 export function SaveRow({ busy, dirty }) {
   return (
-    <div className="flex items-center gap-2">
+    <div className="sticky bottom-0 z-10 flex items-center gap-2 border-t border-border bg-card py-3">
       <Button type="submit" size="sm" disabled={busy || !dirty}>
         {busy ? (
           <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />

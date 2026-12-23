@@ -1,7 +1,7 @@
 /**
  * Ambassador Hub (route `/admin/ambassador`) — Spotlight (ADR 0033 §4).
  * Everything here exists to culminate in a credible application: the
- * programs worth pursuing, one application per pursuit, the evidence that
+ * programs worth pursuing, one application per program, the evidence that
  * backs it (imported from Speaking, Certifications and Published content, or
  * added by hand), the deadlines and renewals around it, and a readiness
  * score that explains itself and never promises acceptance.
@@ -24,6 +24,7 @@ import { useSearchParams } from 'react-router';
 import { BadgeCheck } from 'lucide-react';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import { useToast } from '@/components/ui/use-toast';
+import ConfirmModal from '@/components/admin/ConfirmModal';
 import HubTabs from '@/components/admin/HubTabs';
 import { navItemById } from '@/config/adminNav';
 import PageHeader from '@/components/admin/shared/PageHeader';
@@ -34,6 +35,8 @@ import EvidenceTab from '@/components/admin/ambassador/EvidenceTab';
 import SettingsTab from '@/components/admin/ambassador/SettingsTab';
 import NotProvisioned from '@/components/admin/ambassador/NotProvisioned';
 import useAmbassadorData from '@/components/admin/ambassador/useAmbassadorData';
+import useUnsavedApplications from '@/components/admin/ambassador/useUnsavedApplications';
+import { useUnsavedGuard } from './drafts/useUnsavedGuard';
 import { TABS, resolveTab } from '@/components/admin/ambassador/tabs';
 
 const PANELS = {
@@ -51,6 +54,7 @@ const PANELS = {
 const HELP = [
   'Everything here leads to a credible application: a program, the evidence that meets its requirements, and the written responses, sent inside its window.',
   'Match each program’s requirements to its current published rules on Settings. A program with official questions turns Responses into a guided form.',
+  'A program has one application, which carries on through every renewal. Its agreements, certificates and invoices are kept in the Doc Vault and opened from the application.',
   'Evidence is imported from Speaking, Certifications and Published content, or added by hand, and attached to an application from its checklist.',
   'Readiness is worked out from your own evidence; acceptance is the program’s decision, and this Page never promises it.',
   'Applications are private: nothing here is published. The packet prints, and the export downloads a JSON file you keep.',
@@ -66,7 +70,11 @@ export default function AmbassadorPage() {
   const { toast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = resolveTab(searchParams.get('tab'));
-  const hub = useAmbassadorData(authReady, { toast });
+  // Text typed in an application window and not saved outlives the window, so
+  // only leaving the page itself is asked about.
+  const drafts = useUnsavedApplications();
+  const leave = useUnsavedGuard(drafts.unsaved, { keptOnPath: true });
+  const hub = { ...useAmbassadorData(authReady, { toast }), drafts };
   const [selection, setSelection] = useState({
     applicationId: searchParams.get('application') || null,
   });
@@ -114,6 +122,14 @@ export default function AmbassadorPage() {
           <ActivePanel hub={hub} nav={nav} selection={selection} />
         )}
       </HubTabs>
+      <ConfirmModal
+        open={leave.leaving}
+        title="Leave this page?"
+        description="An application has changes that are not saved. Leave without saving them?"
+        confirmLabel="Leave without saving"
+        onConfirm={leave.confirmLeave}
+        onCancel={leave.cancelLeave}
+      />
     </div>
   );
 }

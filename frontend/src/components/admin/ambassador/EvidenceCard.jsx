@@ -62,6 +62,8 @@ export default function EvidenceCard({ item, byId, busy, onEdit, onVerify, onDel
         <p className="break-words text-xs text-muted-foreground">
           Counts for {countsFor(item, byId)}
           {metricsText(item.metrics)}
+          {item.files?.length > 0 &&
+            ` · ${item.files.length} ${item.files.length === 1 ? 'file' : 'files'}`}
         </p>
         <div className="flex flex-wrap gap-1">
           <Button size="sm" variant="outline" className="h-7 px-2" onClick={onEdit}>

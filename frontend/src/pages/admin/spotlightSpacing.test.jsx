@@ -283,7 +283,7 @@ describe('Ambassador: each tab opens on its heading', () => {
   it('Applications', async () => {
     mountAmbassador('applications');
     expect(await panel().findByText('No applications yet.')).toBeInTheDocument();
-    movedBehind('Applications', /One application per pursuit/);
+    movedBehind('Applications', /One application per program/);
   });
 
   it('Evidence', async () => {

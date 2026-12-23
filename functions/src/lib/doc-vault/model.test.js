@@ -113,8 +113,20 @@ describe('identity', () => {
 });
 
 describe('categories', () => {
-  it('are the six the owner named', () => {
-    expect(CATEGORIES).toEqual(['Template', 'Application', 'Letter', 'Notes', 'Reference', 'Other']);
+  it('are the six the owner named, and the papers and proof the vault keeps as files', () => {
+    expect(CATEGORIES).toEqual([
+      'Template',
+      'Application',
+      'Letter',
+      'Agreement',
+      'Certificate',
+      'Invoice',
+      'Evidence',
+      'Image',
+      'Notes',
+      'Reference',
+      'Other',
+    ]);
   });
 
   it('are matched without regard to case, and only exactly', () => {

@@ -3,7 +3,7 @@
  * 2026-12-05), against the in-memory vault store and an in-memory blob store
  * (test/doc-vault-store.js).
  *
- * Pinned: only a real .docx or .pdf is kept, told by its bytes; the size and
+ * Pinned: only the kinds in file-kinds.js are kept, told by their bytes; the size and
  * count caps; the bytes go to the private `content` container under
  * `doc-vault/` and nowhere else; a download is a private attachment and is
  * recorded; a removal takes the blob first; deleting a document for good takes
@@ -23,8 +23,8 @@ import {
   contentDisposition,
   isVaultBlobPath,
   readAttachmentName,
-  sniffAttachmentKind,
 } from './attachment-file.js';
+import { sniffKind } from './file-kinds.js';
 import { PUBLIC_MEDIA_CONTAINERS, isReservedBlobPath } from '../blob-paths.js';
 import { parseStorageRef } from '../gallery/storage-ref.js';
 import { createAdminUploadHandlers } from '../admin-uploads.js';
@@ -40,8 +40,9 @@ const PDF = Buffer.from(
 );
 /** A Word document as its ZIP index lists it: the content types and the main document. */
 const DOCX = makeZip(['[Content_Types].xml', '_rels/.rels', 'word/document.xml']);
-/** A ZIP that is not a Word document (a spreadsheet's parts instead of word/document.xml). */
+/** A spreadsheet and a slide deck: the same ZIP, with their own main part. */
 const XLSX = makeZip(['[Content_Types].xml', 'xl/workbook.xml']);
+const PPTX = makeZip(['[Content_Types].xml', 'ppt/presentation.xml']);
 /** A macro-enabled Word file (.docm) renamed .docx: it carries word/vbaProject.bin. */
 const DOCM = makeZip(['[Content_Types].xml', 'word/document.xml', 'word/vbaProject.bin']);
 /** Not a ZIP at all, though it starts like one and holds the part names as text. */
@@ -112,17 +113,23 @@ async function setup() {
 }
 
 describe('the file rules', () => {
-  it('tells a PDF and a Word document by their bytes, and nothing else', () => {
-    expect(sniffAttachmentKind(PDF)).toBe('pdf');
-    expect(sniffAttachmentKind(DOCX)).toBe('docx');
-    expect(sniffAttachmentKind(XLSX)).toBeNull();
-    expect(sniffAttachmentKind(DOCM)).toBeNull();
-    expect(sniffAttachmentKind(FAKE_DOCX)).toBeNull();
+  it('tells a PDF and an Office file by their bytes', () => {
+    expect(sniffKind(PDF)).toBe('pdf');
+    expect(sniffKind(DOCX)).toBe('docx');
+    expect(sniffKind(XLSX)).toBe('xlsx');
+    expect(sniffKind(PPTX)).toBe('pptx');
+    expect(sniffKind(makeZip(['[Content_Types].xml', 'a.txt']))).toBeNull();
+    // Two formats' main parts in one archive is neither.
+    expect(
+      sniffKind(makeZip(['[Content_Types].xml', 'word/document.xml', 'xl/workbook.xml']))
+    ).toBeNull();
+    expect(sniffKind(DOCM)).toBeNull();
+    expect(sniffKind(FAKE_DOCX)).toBeNull();
     // A real archive cut short loses its index, so it is not read as Word either.
-    expect(sniffAttachmentKind(DOCX.subarray(0, DOCX.length - 10))).toBeNull();
-    expect(sniffAttachmentKind(EXE)).toBeNull();
-    expect(sniffAttachmentKind(Buffer.from('%PDF'))).toBeNull();
-    expect(sniffAttachmentKind('%PDF-1.7 not a buffer')).toBeNull();
+    expect(sniffKind(DOCX.subarray(0, DOCX.length - 10))).toBeNull();
+    expect(sniffKind(EXE)).toBeNull();
+    expect(sniffKind(Buffer.from('%PDF'))).toBeNull();
+    expect(sniffKind('%PDF-1.7 not a buffer')).toBeNull();
   });
 
   it('reads the kind from the name, drops a folder, and refuses what cannot be a file name', () => {
@@ -141,7 +148,9 @@ describe('the file rules', () => {
     for (const bad of [
       '',
       '   ',
-      'notes.txt',
+      'drawing.svg',
+      'page.html',
+      'letter.docm',
       'archive.zip',
       'pdf',
       '.pdf',
@@ -323,7 +332,7 @@ describe('attaching a file', () => {
     ['a Word file named as a PDF', 'letter.pdf', DOCX, 415, 'WRONG_TYPE'],
     ['a PDF named as a Word file', 'letter.docx', PDF, 415, 'WRONG_TYPE'],
     ['a spreadsheet named as a Word file', 'letter.docx', XLSX, 415, 'WRONG_TYPE'],
-    ['a text file', 'notes.txt', Buffer.from('hello'), 400, 'BAD_FILENAME'],
+    ['a web page', 'notes.html', Buffer.from('hello'), 400, 'BAD_FILENAME'],
     ['an empty file', 'letter.pdf', Buffer.alloc(0), 400, 'EMPTY_FILE'],
   ])('refuses %s and stores nothing', async (_label, filename, bytes, status, code) => {
     const { attach, store, blobs } = await setup();
@@ -334,7 +343,7 @@ describe('attaching a file', () => {
     expect(store.attachments()).toEqual([]);
   });
 
-  it('refuses a file over 10 MB before it decodes it, and one just over once decoded', async () => {
+  it('refuses a file over 20 MB before it decodes it, and one just over once decoded', async () => {
     const { call, doc, blobs } = await setup();
     const tooLong = await call(
       'uploadAttachment',
