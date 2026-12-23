@@ -9,6 +9,7 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 
+import { FUTURE_EVENTS_DEFAULTS } from '@/lib/futureEventsSettings';
 import ApplyTab, {
   AI_SWITCHES_HREF,
   CHANGED_ELSEWHERE,
@@ -83,6 +84,22 @@ const answer = (over = {}) => ({
   ...over,
 });
 
+/** The tab with the page's settings, held here the way the page holds them. */
+const setSetting = vi.fn();
+function Tab({ given = {}, problem = '', ...props }) {
+  const [values, setValues] = React.useState({ ...FUTURE_EVENTS_DEFAULTS, ...given });
+  const set = (key, value) => {
+    setSetting(key, value);
+    setValues((all) => ({ ...all, [key]: value }));
+  };
+  return (
+    <ApplyTab
+      {...props}
+      settings={{ values, set, saving: false, problem, read: read({}), retry: vi.fn() }}
+    />
+  );
+}
+
 const read = (data, error = '') => ({ data, loaded: true, error, pending: false });
 const hubData = (talks = []) => ({
   sessionize: read([]),
@@ -109,7 +126,7 @@ const savedNote = (status, over = {}) => ({
 });
 
 const show = async (data = hubData()) => {
-  render(<ApplyTab data={data} />);
+  render(<Tab data={data} />);
   await waitFor(() => expect(getJSON).toHaveBeenCalledWith(EVENTS_ROUTE));
 };
 
@@ -374,7 +391,7 @@ describe('the list', () => {
 
   it('shows the read’s own error with a way to try again', async () => {
     getJSON.mockRejectedValueOnce(new Error('HTTP 500'));
-    render(<ApplyTab data={hubData()} />);
+    render(<Tab data={hubData()} />);
     expect(
       await screen.findByText('The Community Days events could not be loaded: HTTP 500')
     ).toBeInTheDocument();
@@ -990,7 +1007,7 @@ describe('changing the status of your own event on its row', () => {
     expect(data.stored.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it('takes it off the list after 30 days, says so, and still finds it under Show', async () => {
+  it('takes it off the list after 30 days, says so, and links the Settings tab', async () => {
     await show(
       withStored([
         mine({ status: 'declined', cfpDeadline: '2020-01-01', updatedAt: '2020-01-05T10:00:00Z' }),
@@ -1002,11 +1019,18 @@ describe('changing the status of your own event on its row', () => {
     expect(screen.getByText('Example Conf 2099')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'all' } });
     expect(screen.getByText(/1 declined or not going event was taken off/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Show it' }));
-    expect(screen.getByLabelText('Show')).toHaveValue('left');
-    const left = screen.getByRole('list', { name: 'Taken off your list' });
-    expect(within(left).getByTestId('leaves-line')).toHaveTextContent('Feb 4, 2020');
-    expect(within(left).getByLabelText('Your status for Example Conf 2099')).toBeEnabled();
+    expect(screen.getByRole('link', { name: 'See it on Settings' })).toHaveAttribute(
+      'href',
+      '/admin/speaking?tab=settings'
+    );
+  });
+
+  it('keeps it for as long as the setting says', async () => {
+    const old = mine({ status: 'declined', cfpDeadline: '2020-01-01', updatedAt: null });
+    render(<Tab data={withStored([old])} given={{ daysKept: 0 }} />);
+    const closed = await screen.findByRole('list', { name: 'Declined and not going' });
+    expect(within(closed).getByText('Example Conf 2099')).toBeInTheDocument();
+    expect(screen.queryByTestId('leaves-line')).toBeNull();
   });
 
   it.each([
@@ -1027,7 +1051,7 @@ describe('adding and editing your own events from the tab', () => {
   /** The tab with the hub's real editor, as the page passes it. */
   function WithEditor({ data }) {
     const editor = useEventEditor(stored);
-    return <ApplyTab data={data} editor={editor} />;
+    return <Tab data={data} editor={editor} />;
   }
   const idea = {
     _docId: 'example-conf-2099',
@@ -1128,7 +1152,7 @@ describe('two entries for one event', () => {
   function WithEditor({ talks }) {
     const store = React.useMemo(() => stored(talks), [talks]);
     const editor = useEventEditor(store);
-    return <ApplyTab data={{ ...hubData(talks), stored: store }} editor={editor} />;
+    return <Tab data={{ ...hubData(talks), stored: store }} editor={editor} />;
   }
   const idea = (over = {}) => ({
     _docId: 'own-1',
@@ -1270,5 +1294,46 @@ describe('ApplyCalendar', () => {
 
   it('describes a day with nothing on it by its date alone', () => {
     expect(describeDay('2099-03-10', undefined)).toBe('Mar 10, 2099');
+  });
+});
+
+describe('the tab’s settings', () => {
+  beforeEach(() => {
+    setSetting.mockReset();
+    getJSON.mockReset().mockResolvedValue(answer());
+  });
+
+  it('opens on the view last chosen, and remembers the next choice', async () => {
+    render(<Tab data={hubData()} given={{ view: 'open' }} />);
+    const box = await screen.findByLabelText('Show');
+    expect(box).toHaveValue('open');
+    expect(within(box).getByRole('option', { selected: true })).toHaveTextContent('Current');
+    expect(within(box).queryByRole('option', { name: /Taken off/ })).toBeNull();
+    fireEvent.change(box, { target: { value: '' } });
+    expect(setSetting).toHaveBeenCalledWith('view', '');
+    expect(box).toHaveValue('');
+  });
+
+  it('says when a choice could not be stored', async () => {
+    render(<Tab data={hubData()} problem="This choice was not saved: down" />);
+    expect(await screen.findByText('This choice was not saved: down')).toBeInTheDocument();
+  });
+
+  it('offers to delete a declined event of the owner’s at once, through the hub’s question', async () => {
+    const editor = {
+      isOpen: false,
+      quick: { busyIds: new Set() },
+      requestRemove: vi.fn(),
+    };
+    const talk = {
+      _docId: 'm1',
+      eventName: 'Example Conf',
+      date: '2099-05-01',
+      status: 'declined',
+      cfpDeadline: '2099-01-01',
+    };
+    render(<Tab data={hubData([talk])} editor={editor} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete Example Conf for good' }));
+    expect(editor.requestRemove).toHaveBeenCalledWith('m1');
   });
 });

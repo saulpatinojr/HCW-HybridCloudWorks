@@ -263,6 +263,54 @@ describe('settings', () => {
   });
 });
 
+describe('the Future Events settings', () => {
+  const stored = { id: 'integrations', futureEvents: { view: 'all', daysKept: 60 }, _etag: '"1"' };
+  const setUp = (doc) => {
+    const store = makeStore({ readDoc: vi.fn(async () => doc) });
+    return { store, h: createAdminIntegrationHandlers({ guard: allowGuard, store, ...fixed }) };
+  };
+  const audits = (store) => store.upsertDoc.mock.calls.filter(([c]) => c === 'admin_audit_logs');
+
+  it('saves one setting and keeps the others', async () => {
+    const { store, h } = setUp(stored);
+    const res = await h.putSettings(makeRequest({ body: { futureEvents: { match: 80 } } }), context);
+    expect(res.status).toBe(200);
+    expect(store.patchDoc.mock.calls[0][2]).toMatchObject({
+      futureEvents: { view: 'all', daysKept: 60, match: 80 },
+    });
+    expect(audits(store)).toHaveLength(1);
+  });
+
+  it('writes no Change history row for the view alone', async () => {
+    const { store, h } = setUp(null);
+    const res = await h.putSettings(makeRequest({ body: { futureEvents: { view: '' } } }), context);
+    expect(res.status).toBe(200);
+    expect(store.upsertDoc).toHaveBeenCalledWith(
+      'admin_settings',
+      expect.objectContaining({ futureEvents: { view: '' } })
+    );
+    expect(audits(store)).toHaveLength(0);
+  });
+
+  it.each([
+    ['all'],
+    [[]],
+    [null],
+    [{}],
+    [{ view: 'left' }],
+    [{ daysKept: 31 }],
+    [{ daysKept: '30' }],
+    [{ constructor: 1 }],
+    [{ 'view.x': 'all' }],
+  ])('refuses %j and stores nothing', async (futureEvents) => {
+    const { store, h } = setUp(stored);
+    const res = await h.putSettings(makeRequest({ body: { futureEvents } }), context);
+    expect(res.status).toBe(400);
+    expect(store.patchDoc).not.toHaveBeenCalled();
+    expect(store.upsertDoc).not.toHaveBeenCalled();
+  });
+});
+
 describe('images', () => {
   it('returns both galleries newest first', async () => {
     const store = makeStore({

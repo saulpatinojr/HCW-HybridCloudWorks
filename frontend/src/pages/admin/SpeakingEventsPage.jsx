@@ -59,7 +59,8 @@ import useEventEditor, {
   DELETE_CONFIRM,
   DISCARD_CONFIRM,
 } from '@/components/admin/speaking-events/useEventEditor';
-import { talkEntry } from '@/components/admin/speaking-events/eventDuplicates';
+import { mergedDirectoryIds, talkEntry } from '@/components/admin/speaking-events/eventDuplicates';
+import useFutureEventsSettings from '@/components/admin/speaking-events/useFutureEventsSettings';
 import useSessionizeSync from '@/components/admin/speaking-events/useSessionizeSync';
 import {
   useSessionizeEvents,
@@ -68,6 +69,10 @@ import {
 import { formatShortDate, mergeEvents } from '@/components/admin/speaking-events/eventModel';
 import useLinkedTalk from '@/components/admin/speaking-events/linkedTalk';
 import { LINK_PARAMS } from '@/lib/itemLinks';
+
+/** Added to the delete question when the entry stands for a directory event. */
+const UNMERGES =
+  'It was merged with a Community Days event, so what is saved for that event shows again.';
 
 const PANELS = {
   upcoming: UpcomingTab,
@@ -100,6 +105,7 @@ export default function SpeakingEventsPage() {
   // The owner alone has events; a new talk of theirs gets its event made (#2228).
   const editor = useEventEditor(stored, { isOwner: satisfiesRole(role, EVENTS_MIN_ROLE) });
   const sync = useSessionizeSync(sessionize, stored);
+  const settings = useFutureEventsSettings(authReady);
   const rows = useMemo(
     () => mergeEvents(sessionize.data, stored.data),
     [sessionize.data, stored.data]
@@ -156,7 +162,12 @@ export default function SpeakingEventsPage() {
         idPrefix="speaking-events"
         label={navItemById('speaking').label}
       >
-        <ActivePanel data={{ sessionize, stored, rows }} editor={editor} sync={sync} />
+        <ActivePanel
+          data={{ sessionize, stored, rows }}
+          editor={editor}
+          sync={sync}
+          settings={settings}
+        />
       </HubTabs>
 
       <ConfirmModal
@@ -164,7 +175,7 @@ export default function SpeakingEventsPage() {
         title={DELETE_CONFIRM.title}
         description={
           deleting
-            ? `“${talkEntry(deleting).title}”${deleting.date ? `, ${formatShortDate(deleting.date)}` : ''}. ${DELETE_CONFIRM.description}`
+            ? `“${talkEntry(deleting).title}”${deleting.date ? `, ${formatShortDate(deleting.date)}` : ''}. ${DELETE_CONFIRM.description}${mergedDirectoryIds([deleting]).size > 0 ? ` ${UNMERGES}` : ''}`
             : DELETE_CONFIRM.description
         }
         confirmLabel="Delete"

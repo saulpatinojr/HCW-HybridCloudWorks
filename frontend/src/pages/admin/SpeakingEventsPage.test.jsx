@@ -37,6 +37,7 @@ vi.mock('@/lib/publicApi', () => ({
 }));
 vi.mock('@/lib/adminSettings', () => ({
   getIntegrationSettings: async () => ({ sessionizeSpeakerId: 'speaker-42' }),
+  readIntegrationSettings: async () => ({}),
   saveIntegrationSettings: vi.fn(),
   getSessionizeSpeakerId: async () => 'speaker-42',
   DEFAULT_SESSIONIZE_SPEAKER_ID: 'default-speaker',
@@ -544,7 +545,12 @@ describe('per-tab loading and error isolation', () => {
     searchParams = 'tab=settings';
     render(<SpeakingEventsPage />);
     expect(await panel().findByText('speaker-42')).toBeTruthy();
-    expect(panel().queryByRole('alert')).toBeNull();
+    // Only the list made from those reads says so; every other card works.
+    for (const alert of await panel().findAllByRole('alert')) {
+      expect(alert.textContent).toMatch(/could not be loaded|Failed to load stored event data/);
+    }
+    expect(panel().getByLabelText('Default view')).toBeEnabled();
+    expect(panel().getByRole('button', { name: 'Save profile' })).toBeEnabled();
   });
 });
 
