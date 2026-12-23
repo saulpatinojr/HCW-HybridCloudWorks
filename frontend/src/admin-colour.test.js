@@ -75,6 +75,8 @@ const ALLOWED_VALUES = {
     'The white frame round the Telegram QR picture: a code is scanned against white, whatever the theme.',
   'pages/admin/brain/mapPreferences.js':
     'The four colour schemes the owner picks from for the Second Brain map (Appearance), with a colour per kind of note that the owner can also change; the map is a drawing with a setting of its own, not portal chrome.',
+  'pages/admin/brain/recencyScale.js':
+    'The recency colour scale of the Second Brain map (#2292): four stops from oldest to newest, in the style of the agent-memory graph the map follows. Like the map palettes, it is data the drawing reads, not portal chrome.',
   'components/ui/dialog.jsx':
     'The dimmed backdrop behind a dialog is black in both themes; a theme token would turn it white in the dark theme.',
   'components/admin/newsletter/EmailFrame.jsx':

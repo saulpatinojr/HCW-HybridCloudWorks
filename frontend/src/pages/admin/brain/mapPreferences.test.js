@@ -23,12 +23,14 @@ describe('map presentation preferences', () => {
     saveAppearance({
       palette: 'warm',
       fontSize: 10,
+      colourBy: 'recency',
       colors: { note: '#075985', reference: 'url(https://invalid.test)' },
       privateBody: 'Never persist this',
     });
     expect(loadAppearance()).toEqual({
       palette: 'warm',
       fontSize: 10,
+      colourBy: 'recency',
       colors: { note: '#075985' },
     });
     expect(localStorage.getItem('hcw.brain.map.appearance.v1')).not.toContain('Never persist');
@@ -38,6 +40,14 @@ describe('map presentation preferences', () => {
     });
     localStorage.setItem('hcw.brain.map.appearance.v1', 'invalid json');
     expect(loadAppearance()).toMatchObject({ palette: null, fontSize: 11 });
+  });
+  it('keeps the colour mode bounded and defaults to type (#2292)', () => {
+    expect(loadAppearance().colourBy).toBe('type');
+    expect(normalizeAppearance({ colourBy: 'recency' }).colourBy).toBe('recency');
+    expect(normalizeAppearance({ colourBy: 'mood' }).colourBy).toBe('type');
+    expect(normalizeAppearance({}).colourBy).toBe('type');
+    saveAppearance({ colourBy: 'nonsense' });
+    expect(loadAppearance().colourBy).toBe('type');
   });
   it('uses Night in the dark theme and Cloud in the light one until a scheme is chosen (#1987)', () => {
     expect(loadAppearance().palette).toBeNull();

@@ -3,15 +3,24 @@ import { useReducedMotion } from 'framer-motion';
 import { Pause, Play, Maximize2, Search, Network, ArrowUpRight, X, Expand } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { graphModel, visibleGraph, NODE_TYPES, EDGE_TYPES } from './graphModel';
-import GraphCanvas from './GraphCanvas';
+import GraphCanvas, { nodeFill } from './GraphCanvas';
 import MapAppearance from './MapAppearance';
 import {
   PALETTES,
+  COLOUR_MODES,
   loadAppearance,
   saveAppearance,
   nodeHeading,
   paletteFor,
 } from './mapPreferences';
+import {
+  RECENCY_STOPS,
+  UNDATED_COLOR,
+  itemStamp,
+  recencyRange,
+  formatDay,
+  formatStamp,
+} from './recencyScale';
 import { useDarkTheme } from './useDarkTheme';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 
@@ -47,8 +56,9 @@ function Connections({ model, focusId, onFocus }) {
     </div>
   );
 }
-function MapInspector({ model, focusId, onFocus, onSelect, colors }) {
+function MapInspector({ model, focusId, onFocus, onSelect, fillFor }) {
   const item = model.byId.get(focusId);
+  const linkCount = item ? model.neighbors.get(item.id)?.size || 0 : 0;
   return (
     <aside
       className="space-y-4 rounded-xl border bg-card p-4 xl:max-h-[44rem] xl:overflow-y-auto"
@@ -57,17 +67,25 @@ function MapInspector({ model, focusId, onFocus, onSelect, colors }) {
       {item ? (
         <>
           <div className="flex items-center justify-between">
-            <span className="text-xs uppercase tracking-widest text-muted-foreground">
+            <span
+              className="text-xs font-semibold uppercase tracking-widest"
+              style={{ color: fillFor(item) }}
+            >
               {NODE_TYPES[item.type]?.label}
             </span>
-            <Button
-              size="icon"
-              variant="ghost"
-              aria-label="Clear selected node"
-              onClick={() => onFocus(null)}
-            >
-              <X className="h-4 w-4" />
-            </Button>
+            <div className="flex items-center gap-1">
+              <span className="text-xs text-muted-foreground">
+                {linkCount} {linkCount === 1 ? 'link' : 'links'}
+              </span>
+              <Button
+                size="icon"
+                variant="ghost"
+                aria-label="Clear selected node"
+                onClick={() => onFocus(null)}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
           <h3 className="break-words text-lg font-semibold leading-snug">{nodeHeading(item)}</h3>
           {nodeHeading(item) !== item.title && (
@@ -78,6 +96,9 @@ function MapInspector({ model, focusId, onFocus, onSelect, colors }) {
               item.summary ||
               'Open this item to read its text and manage its links.'}
           </p>
+          <p className="border-t pt-3 text-xs text-muted-foreground">
+            Updated · {formatStamp(itemStamp(item)) || 'no trusted date'}
+          </p>
           <div className="flex flex-wrap gap-1">
             {(item.tags || []).map((tag) => (
               <span className="rounded-full bg-muted px-2 py-1 text-xs" key={tag}>
@@ -85,6 +106,7 @@ function MapInspector({ model, focusId, onFocus, onSelect, colors }) {
               </span>
             ))}
           </div>
+          <p className="break-all font-mono text-[10px] text-muted-foreground">{item.id}</p>
           <Button onClick={() => onSelect(item.id)}>
             Open {item.type === 'reference' ? 'content' : 'note'}
             <ArrowUpRight className="ml-2 h-4 w-4" />
@@ -122,7 +144,7 @@ function MapInspector({ model, focusId, onFocus, onSelect, colors }) {
               >
                 <span
                   className="mr-2 inline-block h-2 w-2 rounded-full"
-                  style={{ background: colors[node.type] }}
+                  style={{ background: fillFor(node) }}
                 />
                 {node.title}
               </button>
@@ -167,6 +189,10 @@ export default function BrainMap({ nodes, edges, onSelect }) {
   };
   const reducedMotion = useReducedMotion();
   const model = useMemo(() => graphModel(nodes, edges, kinds), [nodes, edges, kinds]);
+  // The recency span of everything loaded, so the legend names real dates
+  // and every node is placed against the same scale (#2292).
+  const range = useMemo(() => recencyRange(model.nodes), [model.nodes]);
+  const fillFor = (item) => nodeFill(item, theme, colors, appearance.colourBy, range);
   const neighborhoodId = localOnly ? focusId : null;
   const graph = useMemo(
     () => visibleGraph(model, { query, focusId: neighborhoodId, localOnly, hideIsolated }),
@@ -188,6 +214,23 @@ export default function BrainMap({ nodes, edges, onSelect }) {
             placeholder="Find an idea, title, or tag…"
           />
         </label>
+        <div
+          role="group"
+          aria-label="Colour nodes by"
+          className="flex overflow-hidden rounded-lg border"
+        >
+          {COLOUR_MODES.map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              aria-pressed={appearance.colourBy === mode}
+              onClick={() => changeAppearance({ ...appearance, colourBy: mode })}
+              className="px-3 py-2 text-xs aria-pressed:bg-muted aria-pressed:font-semibold"
+            >
+              {mode === 'recency' ? 'Recency' : 'Type'}
+            </button>
+          ))}
+        </div>
         <Button
           variant="outline"
           onClick={() => setAnimate((v) => !v)}
@@ -261,6 +304,45 @@ export default function BrainMap({ nodes, edges, onSelect }) {
             borderColor: theme.border,
           }}
         >
+          <div
+            className="pointer-events-none absolute right-3 top-3 z-10 space-y-2 rounded-lg border px-3 py-2 text-[10px] shadow-sm"
+            style={{ background: theme.glow, borderColor: theme.border, color: theme.muted }}
+          >
+            {appearance.colourBy === 'recency' && (
+              <div>
+                <div className="uppercase tracking-widest">Recency · updated</div>
+                <div
+                  role="img"
+                  aria-label={`Recency scale, oldest ${
+                    range ? formatDay(range.min) : 'unknown'
+                  } to newest ${range ? formatDay(range.max) : 'unknown'}`}
+                  className="mt-1 h-1.5 w-32 rounded-full"
+                  style={{ background: `linear-gradient(90deg, ${RECENCY_STOPS.join(', ')})` }}
+                />
+                <div className="mt-1 flex justify-between gap-3">
+                  <span>{range ? formatDay(range.min) : '—'}</span>
+                  <span>{range ? formatDay(range.max) : '—'}</span>
+                </div>
+                <div className="mt-1 flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full" style={{ background: UNDATED_COLOR }} />
+                  undated
+                </div>
+              </div>
+            )}
+            <div>
+              <div className="uppercase tracking-widest">Links</div>
+              <div className="mt-1 flex items-center gap-1.5">
+                {[3, 5, 7].map((diameter) => (
+                  <span
+                    key={diameter}
+                    className="rounded-full"
+                    style={{ width: diameter, height: diameter, background: theme.text }}
+                  />
+                ))}
+                <span className="ml-1">few → many</span>
+              </div>
+            </div>
+          </div>
           <GraphCanvas
             graph={graph}
             model={model}
@@ -271,20 +353,28 @@ export default function BrainMap({ nodes, edges, onSelect }) {
             height={mapHeight(fullscreen, expanded)}
             appearance={appearance}
             theme={theme}
+            recencyRange={range}
           />
           <div
             className="flex flex-wrap gap-x-4 gap-y-2 border-t px-4 py-3 text-xs"
             style={{ borderColor: theme.border, color: theme.muted }}
           >
-            {Object.entries(NODE_TYPES).map(([type, info]) => (
-              <span className="flex items-center gap-1.5" key={type}>
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ background: appearance.colors[type] || theme.nodes[type] }}
-                />
-                {info.label}
+            {appearance.colourBy === 'recency' ? (
+              <span className="flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full" style={{ background: UNDATED_COLOR }} />
+                Nodes coloured by when they were last updated
               </span>
-            ))}
+            ) : (
+              Object.entries(NODE_TYPES).map(([type, info]) => (
+                <span className="flex items-center gap-1.5" key={type}>
+                  <span
+                    className="h-2 w-2 rounded-full"
+                    style={{ background: appearance.colors[type] || theme.nodes[type] }}
+                  />
+                  {info.label}
+                </span>
+              ))
+            )}
             <span className="ml-auto">
               {graph.nodes.length} items · {graph.links.length} links
             </span>
@@ -294,7 +384,7 @@ export default function BrainMap({ nodes, edges, onSelect }) {
           model={model}
           focusId={focusId}
           onFocus={setFocusId}
-          colors={colors}
+          fillFor={fillFor}
           onSelect={(id) => {
             setFullscreen(false);
             onSelect(id);

@@ -4,6 +4,7 @@ import { ZoomIn, ZoomOut, Scan, Focus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useForceGraph } from './useForceGraph';
 import { graphLabels } from './graphLabels';
+import { UNDATED_COLOR, nodeRecency, recencyColor } from './recencyScale';
 
 /** Where a pointer event falls, in the map's own coordinates. */
 function svgPoint(event, node) {
@@ -53,11 +54,26 @@ function useNodeGesture(node, drag, onFocus) {
   };
 }
 
-/** Topics and projects are a fixed size; other nodes grow with their links. */
+/**
+ * Every node grows with its connections, the way a memory graph sizes an
+ * item by how many facts back it (#2292). Topics and projects keep a small
+ * head start so collections still read as hubs.
+ */
 function nodeRadius(node) {
-  return node.type === 'topic' || node.type === 'project'
-    ? 11
-    : 7 + Math.min(node.degree || 0, 12) * 0.45;
+  const headStart = node.type === 'topic' || node.type === 'project' ? 2 : 0;
+  return 5.5 + headStart + Math.min(node.degree || 0, 14) * 0.5;
+}
+
+/**
+ * The node's fill. In recency mode it is the scale colour for when the item
+ * was last touched, neutral when nothing is dated; otherwise the item type's
+ * palette colour. Exported so the inspector and legend paint the same
+ * colours the canvas does (#2292).
+ */
+export function nodeFill(node, theme, colors, colourBy, range) {
+  if (colourBy !== 'recency') return colors[node.type] || theme.nodes.reference;
+  const position = nodeRecency(node, range);
+  return position === null ? UNDATED_COLOR : recencyColor(position);
 }
 
 /** The node's title beside it, in one or more lines. */
@@ -85,7 +101,7 @@ function NodeLabel({ label, theme }) {
 
 function GraphNode({ node, active, neighbor, dim, label, onFocus, drag, theme, colors }) {
   const handlers = useNodeGesture(node, drag, onFocus);
-  const color = colors[node.type] || theme.nodes.reference;
+  const color = nodeFill(node, theme, colors, node.colourBy, node.range);
   return (
     <g
       className="brain-node cursor-grab outline-none focus-visible:[&>circle]:stroke-[var(--brain-focus)] active:cursor-grabbing"
@@ -125,13 +141,19 @@ function GraphLinks({ links, byId, focusId, theme, colors }) {
         const connected = edge.from === focusId || edge.to === focusId;
         let opacity = edge.kind === 'suggested' ? 0.35 : 0.65;
         if (focusId && !connected) opacity = 0.09;
+        // A shallow arc instead of a straight line, in the style of the
+        // memory graph this map follows (#2292). The bend leans on the pair
+        // so two edges between the same nodes never overlap exactly.
+        const midX = (a.x + b.x) / 2;
+        const midY = (a.y + b.y) / 2;
+        const bend = edge.from < edge.to ? 1 : -1;
+        const curveX = midX - (b.y - a.y) * 0.12 * bend;
+        const curveY = midY + (b.x - a.x) * 0.12 * bend;
         return (
-          <line
+          <path
             key={`${edge.from}/${edge.to}/${edge.kind}`}
-            x1={a.x}
-            y1={a.y}
-            x2={b.x}
-            y2={b.y}
+            d={`M ${a.x} ${a.y} Q ${curveX} ${curveY} ${b.x} ${b.y}`}
+            fill="none"
             stroke={
               { explicit: colors.note, membership: colors.topic, suggested: theme.edge }[edge.kind]
             }
@@ -179,6 +201,7 @@ export default function GraphCanvas({
   height = 560,
   appearance,
   theme,
+  recencyRange: range = null,
 }) {
   const { canvasRef, size } = useCanvasSize();
   const { positions, drag } = useForceGraph(graph, animate, size.width, size.height);
@@ -186,7 +209,9 @@ export default function GraphCanvas({
   const colors = { ...theme.nodes, ...appearance.colors };
   const byId = new Map(positions.map((n) => [n.id, n]));
   const visibleIds = new Set(graph.nodes.map((n) => n.id));
-  const visible = positions.filter((node) => visibleIds.has(node.id));
+  const visible = positions
+    .filter((node) => visibleIds.has(node.id))
+    .map((node) => ({ ...node, colourBy: appearance.colourBy, range }));
   const placements = graphLabels(visible, {
     focusId,
     neighbors: model.neighbors,
