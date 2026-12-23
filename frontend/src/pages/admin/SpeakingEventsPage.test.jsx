@@ -455,6 +455,40 @@ describe('a talk’s technologies', () => {
 });
 
 describe('Sources', () => {
+  it('asks about two manual entries that look like one event, past ones too', async () => {
+    searchParams = 'tab=sources';
+    const twin = (id, eventName) => ({ id, eventName, date: isoDaysFromToday(-20) });
+    const items = [...STORED.items, twin('a', 'Example Meetup'), twin('b', 'Example Meetup Night')];
+    getJSON.mockImplementation(async () => ({ items }));
+    render(<SpeakingEventsPage />);
+    const asked = within(await panel().findByRole('region', { name: 'Possible duplicates' }));
+    expect(asked.getAllByText('Are these the same event?')).toHaveLength(1);
+  });
+
+  it('names the entry in the question before a delete', async () => {
+    searchParams = 'tab=sources';
+    render(<SpeakingEventsPage />);
+    fireEvent.click(
+      await panel().findByRole('button', { name: 'Delete manual entry Local Meetup' })
+    );
+    expect(screen.getByText(/^“Local Meetup”, /)).toBeInTheDocument();
+  });
+
+  it('saves a manual entry’s status from its row, without opening the form', async () => {
+    searchParams = 'tab=sources';
+    render(<SpeakingEventsPage />);
+    fireEvent.change(await panel().findByRole('combobox', { name: 'Status of Local Meetup' }), {
+      target: { value: 'proposed' },
+    });
+    await waitFor(() =>
+      expect(postJSON).toHaveBeenCalledWith(
+        'upsertSpeakerEvent',
+        expect.objectContaining({ docId: 'manual-1', data: { status: 'proposed' } })
+      )
+    );
+    expect(panel().queryByText('Edit Event')).toBeNull();
+  });
+
   it('says what a sync would create before it runs', async () => {
     searchParams = 'tab=sources';
     render(<SpeakingEventsPage />);

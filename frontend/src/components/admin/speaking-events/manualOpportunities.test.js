@@ -9,6 +9,7 @@ import {
   manualOpportunities,
   manualRow,
   withManualRows,
+  withoutMerged,
 } from './manualOpportunities';
 import { allOverlaps, marksForMonth } from './applyCalendarModel';
 import { callCloseInfo, filterEvents, locationLine } from './applyModel';
@@ -258,5 +259,36 @@ describe('the tab’s rules apply to them', () => {
     expect(filterEvents([manual], { search: 'exampleton' })).toEqual([manual]);
     expect(filterEvents([manual], { status: 'open' })).toEqual([manual]);
     expect(filterEvents([manual], { status: 'applied' })).toEqual([]);
+  });
+});
+
+describe('an entry merged with a directory event', () => {
+  const mergedFrom = [{ source: 'community-days', id: 'event-1', title: 'Example Community Day' }];
+  const merged = entry({ eventName: 'Example Community Day', date: '2099-03-06', mergedFrom });
+  const feed = { events: [feedEvent({ cancelled: true })], saved: [] };
+
+  it('is the row shown, with what only the directory knows', () => {
+    expect(withoutMerged(feed, [merged])).toEqual({ events: [], saved: [] });
+    const [row] = manualOpportunities([merged], feed, NOW);
+    expect(row).toMatchObject({ endDate: '2099-03-07', cancelled: true, postponed: false });
+    expect(row.mergedWith[0].event.id).toBe('event-1');
+  });
+
+  it('is listed even when another directory event has the same name', () => {
+    const two = { events: [feedEvent(), feedEvent({ id: 'event-2' })], saved: [] };
+    expect(manualOpportunities([merged], two, NOW)).toHaveLength(1);
+  });
+
+  it('still shows when the directory no longer lists the event', () => {
+    const [row] = manualOpportunities([merged], { events: [], saved: [] }, NOW);
+    expect(row).toMatchObject({ endDate: '2099-03-06', cancelled: false });
+    expect(row.mergedWith).toEqual([{ ref: mergedFrom[0], event: null }]);
+  });
+
+  it('is listed beside a directory event of the same name once the owner kept both', () => {
+    const same = entry({ eventName: 'Example Community Day', date: '2099-03-06' });
+    expect(manualOpportunities([same], feed, NOW)).toEqual([]);
+    const kept = { ...same, notDuplicateOf: ['community-days:event-1'] };
+    expect(manualOpportunities([kept], feed, NOW)).toHaveLength(1);
   });
 });

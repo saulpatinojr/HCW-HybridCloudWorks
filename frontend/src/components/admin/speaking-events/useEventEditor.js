@@ -43,6 +43,7 @@ import {
   formFromSessionize,
 } from './eventModel';
 import { statusCheckFor, statusNoteFor } from './sessionStatus';
+import useQuickTalkEdit from './useQuickTalkEdit';
 import { autoEventNotice, makeEventForTalk } from './talkEvents';
 
 export const DELETE_CONFIRM = {
@@ -143,6 +144,8 @@ async function removeEvent(ctx, docId) {
 }
 
 export default function useEventEditor(stored, { isOwner = false } = {}) {
+  // One setting changed from a row, without the form (Status, Display).
+  const quick = useQuickTalkEdit(stored);
   // editingId: null=closed, 'new'=new override or manual entry, else a stored docId
   // editingEvent: the Sessionize event row being enriched (null for manual entries)
   const [editingId, setEditingIdState] = useState(null);
@@ -315,6 +318,7 @@ export default function useEventEditor(stored, { isOwner = false } = {}) {
     clearError: () => setError(''),
     notice,
     clearNotice: () => setNotice(''),
+    quick,
     isOwner,
     eventNotice,
     clearEventNotice: () => setEventNotice(''),
