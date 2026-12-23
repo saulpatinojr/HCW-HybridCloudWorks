@@ -10,7 +10,7 @@ import { json, validBody } from '../http/admin-handler.js';
 import { recordMutationAudit, AUDIT_TTL_SECONDS } from '../audit.js';
 import { errorFacts } from '../http/error-response.js';
 import { isLostWriteRace } from '../cosmos-precondition.js';
-import { cleanFutureEvents, isViewOnly } from './future-events-settings.js';
+import { cleanFutureEvents, isListChoice } from './future-events-settings.js';
 
 const SETTINGS_CONTAINER = 'admin_settings';
 const SETTINGS_DOC_ID = 'integrations';
@@ -184,8 +184,8 @@ async function auditSettingsSave(ctx, { user, existing, settings, updates, nowIs
     await auditSpeakerIdChange(ctx, { user, existing, updates, nowIso }, context);
     return;
   }
-  // The view follows the pull-down on the list; a row per press would bury the real changes.
-  if (isViewOnly(updates)) return;
+  // These follow the pull-downs on the list; a row per press would bury the real changes.
+  if (isListChoice(updates)) return;
   await recordMutationAudit(ctx.store, {
     action: INTEGRATIONS_SETTING_AUDIT_ACTION,
     actor: user,

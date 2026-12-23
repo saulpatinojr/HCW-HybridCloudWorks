@@ -1,7 +1,7 @@
 /**
  * The owner's choices for Future Events (owner request 2026-12-23): which
  * view the list opens with, and the rules it follows. One copy, held by the
- * page, so the Show pull-down and the Settings tab change the same value.
+ * page, so the tab's pull-downs and the Settings tab change the same values.
  *
  * SAVED ON THE SERVER, so a choice is still there after signing out and on
  * another device. This browser keeps a copy as well, and the list opens on
@@ -54,8 +54,10 @@ const NONE = Object.freeze({});
 const loadSettings = async () => knownSettings((await readIntegrationSettings())?.futureEvents);
 const describeRead = (err) => `The saved Future Events settings could not be read: ${err?.message}`;
 
-/** A server from before this setting refuses the field by name. */
-const isOldServer = (err) => err?.status === 400 && /Unknown field/.test(err?.message ?? '');
+/** A server from before these settings, or before the newest of them, refuses what it does not know. */
+const isOldServer = (err) =>
+  err?.status === 400 &&
+  /Unknown field|a setting this server does not have/.test(err?.message ?? '');
 
 const whyNotSaved = (err) =>
   isOldServer(err)

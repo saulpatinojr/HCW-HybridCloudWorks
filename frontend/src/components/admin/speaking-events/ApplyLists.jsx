@@ -15,9 +15,33 @@ import { SettingsNote } from './FutureEventsCard';
 import { tabHref } from './tabs';
 import { FUTURE_EVENTS_CHOICES } from '@/lib/futureEventsSettings';
 import { ESTIMATE_LABEL, filterEvents, isDropped, viewLabel } from './applyModel';
+import { sortEvents, sortLabel } from './sortEvents';
 
-/** The search box and the Show filter, whose choice is remembered (useFutureEventsSettings.js). */
-function Filters({ search, setSearch, status, setStatus }) {
+/** One pull-down over the list: its label, and a choice per value. */
+function ListChoice({ id, label, value, choices, words, onPick, width }) {
+  return (
+    <div>
+      <Label className="text-xs" htmlFor={id}>
+        {label}
+      </Label>
+      <select
+        id={id}
+        className={`mt-1 block h-8 rounded-md border border-input bg-background px-2 text-xs ${width}`}
+        value={value}
+        onChange={(e) => onPick(e.target.value)}
+      >
+        {choices.map((choice) => (
+          <option key={choice || 'none'} value={choice}>
+            {words(choice)}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+/** The search box, and Show and Sort by, whose choices are remembered (useFutureEventsSettings.js). */
+function Filters({ search, setSearch, status, setStatus, sort, setSort }) {
   return (
     <div className="flex flex-wrap items-end gap-2">
       <div className="min-w-48 flex-1">
@@ -32,23 +56,24 @@ function Filters({ search, setSearch, status, setStatus }) {
           onChange={(e) => setSearch(e.target.value)}
         />
       </div>
-      <div>
-        <Label className="text-xs" htmlFor="apply-status">
-          Show
-        </Label>
-        <select
-          id="apply-status"
-          className="mt-1 block h-8 w-56 rounded-md border border-input bg-background px-2 text-xs"
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-        >
-          {FUTURE_EVENTS_CHOICES.view.map((view) => (
-            <option key={view || 'none'} value={view}>
-              {viewLabel(view)}
-            </option>
-          ))}
-        </select>
-      </div>
+      <ListChoice
+        id="apply-status"
+        label="Show"
+        value={status}
+        choices={FUTURE_EVENTS_CHOICES.view}
+        words={viewLabel}
+        onPick={setStatus}
+        width="w-36"
+      />
+      <ListChoice
+        id="apply-sort"
+        label="Sort by"
+        value={sort}
+        choices={FUTURE_EVENTS_CHOICES.sort}
+        words={sortLabel}
+        onPick={setSort}
+        width="w-40"
+      />
     </div>
   );
 }
@@ -96,18 +121,19 @@ function EventList({ list, shown, elsewhere, filtered, children }) {
  * Which rows each part of the tab shows, for the search and the Show filter.
  * Asking for Declined or Not going by name shows every one, taken off or not.
  */
-export function sectionsFor({ events, saved, today, search, status, daysKept }) {
+export function sectionsFor({ events, saved, today, search, status, sort, daysKept }) {
   const { current, closed, left } = splitClosed(
     [...events, ...saved.map(savedAsRow)],
     today,
     daysKept
   );
   const byName = isDropped(status);
-  const matching = filterEvents(current, { search, status });
+  const pick = (rows) => sortEvents(filterEvents(rows, { search, status }), sort, today);
+  const matching = pick(current);
   return {
     shown: matching.filter((row) => !row.saved),
     saved: matching.filter((row) => row.saved),
-    closed: filterEvents(byName ? [...closed, ...left] : closed, { search, status }),
+    closed: pick(byName ? [...closed, ...left] : closed),
     // The ones taken off that no part of the tab is showing.
     hidden: byName ? 0 : left.length,
   };
