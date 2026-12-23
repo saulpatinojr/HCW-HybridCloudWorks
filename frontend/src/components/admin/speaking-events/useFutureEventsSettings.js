@@ -1,7 +1,7 @@
 /**
  * The owner's choices for Future Events (owner request 2026-12-23): which
  * view the list opens with, and the rules it follows. One copy, held by the
- * page, so the Show pull-down and the Settings tab change the same value.
+ * page, so the tab's pull-downs and the Settings tab change the same values.
  *
  * SAVED ON THE SERVER, so a choice is still there after signing out and on
  * another device. This browser keeps a copy as well, and the list opens on

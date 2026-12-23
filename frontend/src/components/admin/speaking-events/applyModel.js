@@ -96,9 +96,6 @@ export const APPLY_STATUS_INFO = Object.freeze({
 });
 export const APPLY_STATUSES = Object.freeze(Object.keys(APPLY_STATUS_INFO));
 export const applyStatusInfo = (status) => APPLY_STATUS_INFO[status] ?? APPLY_STATUS_INFO[''];
-/** The words for a choice under Sort by. */
-const SORT_LABELS = Object.freeze({ event: 'Event date', close: 'Call closing first' });
-export const sortLabel = (sort) => SORT_LABELS[sort];
 /** The words for a choice under Show: two views of the whole list, or one status. */
 const VIEW_LABELS = Object.freeze({ all: 'All events', open: 'Current' });
 export const viewLabel = (view) => VIEW_LABELS[view] ?? applyStatusInfo(view).label;
@@ -384,28 +381,6 @@ export function notePayload(form) {
     costs[id] = amount;
   }
   return { payload: { status: form.status || '', notes: form.notes ?? '', costs } };
-}
-
-/**
- * The rows in the order picked under Sort by. `event` is the order they come
- * in: soonest event first. `close` puts the call that closes soonest first,
- * so what needs answering is on top; then the calls with no closing date,
- * which may still be open; then the closed ones, latest first. Rows that
- * close on one day keep the order they came in.
- */
-export function sortEvents(events, sort, today) {
-  if (sort !== 'close') return events;
-  const groupOf = ({ callCloses }) => {
-    if (!isDay(callCloses)) return 1;
-    return callCloses >= today ? 0 : 2;
-  };
-  return [...events].sort((a, b) => {
-    const group = groupOf(a);
-    if (group !== groupOf(b)) return group - groupOf(b);
-    if (group === 1) return 0;
-    const byDay = a.callCloses.localeCompare(b.callCloses);
-    return group === 2 ? -byDay : byDay;
-  });
 }
 
 /** The listed events a search box and a status filter keep. */

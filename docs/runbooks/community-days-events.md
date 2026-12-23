@@ -203,7 +203,7 @@ the tab opens on it next time, after signing out and on your other devices too.
 **Sort by**, beside it, is remembered the same way. **Event date** puts the
 soonest event first. **Call closing first** puts the call for speakers that
 closes soonest on top; events with no closing date follow, and calls that have
-already closed come last. Each section of the tab is sorted on its own.
+already closed, or belong to a cancelled event, come last. Each section of the tab is sorted on its own.
 
 An entry you added yourself also comes off the Speaking page's Upcoming and
 Past tabs on the same day. Those tabs say how many are left out, and choosing

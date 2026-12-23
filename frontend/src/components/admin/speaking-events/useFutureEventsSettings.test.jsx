@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { FUTURE_EVENTS_DEFAULTS } from '@/lib/futureEventsSettings';
+import { cleanFutureEvents } from '../../../../../functions/src/lib/admin-integrations/future-events-settings.js';
 import useFutureEventsSettings, {
   KEPT_IN_BROWSER,
   SETTINGS_STORAGE,
@@ -86,6 +87,14 @@ describe('useFutureEventsSettings', () => {
     await waitFor(() => expect(browserCopy().unsent).toEqual({}));
     expect(saveSettings).toHaveBeenCalledExactlyOnceWith({ futureEvents: { view: 'open' } });
     expect(second.result.current).toMatchObject({ values: { view: 'open' }, problem: '' });
+  });
+
+  it('knows an older server that has the settings but not the newest of them', async () => {
+    const { error } = cleanFutureEvents({ newest: 1 });
+    saveSettings.mockRejectedValue(Object.assign(new Error(error), { status: 400 }));
+    const { result } = open();
+    await act(() => result.current.set('sort', 'close'));
+    expect(result.current.problem).toBe(KEPT_IN_BROWSER);
   });
 
   it('sends a failed choice again with the next one, so neither is lost', async () => {

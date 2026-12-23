@@ -1,7 +1,7 @@
 /**
  * Speaking → Settings, "Future Events": the choices that tab follows. Each
- * saves the moment it is picked, through the same copy the tab's own Show
- * pull-down uses (useFutureEventsSettings.js).
+ * saves the moment it is picked, through the same copy the tab's own Show and
+ * Sort by pull-downs use (useFutureEventsSettings.js).
  */
 import React from 'react';
 import { Button } from '@/components/ui/button';
@@ -9,7 +9,8 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
 import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { FUTURE_EVENTS_CHOICES } from '@/lib/futureEventsSettings';
-import { sortLabel, viewLabel } from './applyModel';
+import { viewLabel } from './applyModel';
+import { sortLabel } from './sortEvents';
 
 const FIELDS = [
   {

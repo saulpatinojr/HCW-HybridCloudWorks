@@ -14,7 +14,6 @@ import {
   costTotal,
   daysBetween,
   eventRange,
-  sortEvents,
   filterEvents,
   formatDay,
   formatRange,
@@ -728,31 +727,5 @@ describe('what a row shows', () => {
       filterEvents(events, { status: 'all', search: ' sampletown ' }).map((e) => e.id)
     ).toEqual(['e2']);
     expect(filterEvents(undefined)).toEqual([]);
-  });
-});
-
-describe('sortEvents', () => {
-  const rows = [
-    { id: 'closed-long-ago', callCloses: '2098-01-01' },
-    { id: 'later', callCloses: '2099-03-01' },
-    { id: 'no-date-1', callCloses: null },
-    { id: 'today', callCloses: '2099-01-10' },
-    { id: 'closed-yesterday', callCloses: '2099-01-09' },
-    { id: 'no-date-2' },
-    { id: 'today-too', callCloses: '2099-01-10' },
-  ];
-  it('puts open calls first by closing day, then undated ones, then closed ones', () => {
-    expect(sortEvents(rows, 'close', '2099-01-10').map((row) => row.id)).toEqual([
-      'today',
-      'today-too',
-      'later',
-      'no-date-1',
-      'no-date-2',
-      'closed-yesterday',
-      'closed-long-ago',
-    ]);
-  });
-  it('leaves the order alone otherwise', () => {
-    expect(sortEvents(rows, 'event', '2099-01-10')).toBe(rows);
   });
 });

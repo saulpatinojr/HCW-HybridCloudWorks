@@ -14,14 +14,8 @@ import { savedAsRow, splitClosed } from './closedEvents';
 import { SettingsNote } from './FutureEventsCard';
 import { tabHref } from './tabs';
 import { FUTURE_EVENTS_CHOICES } from '@/lib/futureEventsSettings';
-import {
-  ESTIMATE_LABEL,
-  filterEvents,
-  isDropped,
-  sortEvents,
-  sortLabel,
-  viewLabel,
-} from './applyModel';
+import { ESTIMATE_LABEL, filterEvents, isDropped, viewLabel } from './applyModel';
+import { sortEvents, sortLabel } from './sortEvents';
 
 /** One pull-down over the list: its label, and a choice per value. */
 function ListChoice({ id, label, value, choices, words, onPick, width }) {
