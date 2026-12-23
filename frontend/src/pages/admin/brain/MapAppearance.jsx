@@ -13,12 +13,12 @@ export default function MapAppearance({ value, palette: drawn, onChange }) {
   const automatic = PALETTES[THEME_PALETTES.light];
   const automaticDark = PALETTES[THEME_PALETTES.dark];
   return (
-    <details className="rounded-xl border bg-card px-3 py-2 text-sm">
-      <summary className="flex cursor-pointer items-center gap-2 font-medium">
-        <Palette className="h-4 w-4" />
+    <details className="relative text-sm">
+      <summary className="flex h-9 cursor-pointer list-none items-center gap-2 rounded-md border px-3 font-medium hover:bg-muted [&::-webkit-details-marker]:hidden">
+        <Palette className="h-4 w-4" aria-hidden="true" />
         Appearance
       </summary>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="absolute left-0 top-full z-30 mt-2 max-h-[60dvh] w-[min(22rem,calc(100vw-4rem))] overflow-y-auto rounded-lg border bg-popover p-4 text-popover-foreground shadow-lg sm:left-auto sm:right-0">
         <fieldset>
           <legend className="mb-2 text-xs font-medium">Canvas palette</legend>
           <div className="flex flex-wrap gap-2">
@@ -45,12 +45,12 @@ export default function MapAppearance({ value, palette: drawn, onChange }) {
               </button>
             ))}
           </div>
-          <p id="map-palette-automatic" className="mt-2 text-xs text-muted-foreground">
+          <p id="map-palette-automatic" className="mb-4 mt-2 text-xs text-muted-foreground">
             Automatic follows the portal: {automaticDark.label} in the dark theme, {automatic.label}{' '}
             in the light one. A scheme you pick stays in both.
           </p>
         </fieldset>
-        <label className="space-y-2 text-xs font-medium">
+        <label className="mb-4 block space-y-2 text-xs font-medium">
           Label size · {value.fontSize} px
           <input
             aria-label="Map label size"
@@ -67,7 +67,7 @@ export default function MapAppearance({ value, palette: drawn, onChange }) {
           </span>
         </label>
         <fieldset>
-          <legend className="mb-2 text-xs font-medium">Node colors</legend>
+          <legend className="mb-2 text-xs font-medium">Colors by type</legend>
           <div className="flex flex-wrap gap-3">
             {Object.entries(NODE_TYPES).map(([type, info]) => (
               <label key={type} className="flex flex-col items-center gap-1 text-[10px]">
@@ -77,7 +77,12 @@ export default function MapAppearance({ value, palette: drawn, onChange }) {
                   className="h-7 w-8 cursor-pointer rounded border p-0.5"
                   value={value.colors[type] || palette.nodes[type]}
                   onChange={(e) =>
-                    onChange({ ...value, colors: { ...value.colors, [type]: e.target.value } })
+                    // Shown at once: these colours are only drawn by type.
+                    onChange({
+                      ...value,
+                      colourBy: 'type',
+                      colors: { ...value.colors, [type]: e.target.value },
+                    })
                   }
                 />
                 {info.label}
@@ -85,15 +90,15 @@ export default function MapAppearance({ value, palette: drawn, onChange }) {
             ))}
           </div>
         </fieldset>
+        <Button
+          variant="outline"
+          size="sm"
+          className="mt-4"
+          onClick={() => onChange({ ...DEFAULT_APPEARANCE })}
+        >
+          Reset appearance
+        </Button>
       </div>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="mt-2"
-        onClick={() => onChange({ ...DEFAULT_APPEARANCE })}
-      >
-        Reset appearance
-      </Button>
     </details>
   );
 }
