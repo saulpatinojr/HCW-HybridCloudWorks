@@ -75,6 +75,56 @@ async function checkUnchanged(stored) {
 
 const listOf = (value) => (Array.isArray(value) ? value : []);
 
+/** Delete the entry that was merged into the other. Already gone is what was asked for. */
+async function deleteMerged({ id, title }) {
+  try {
+    await postJSON('deleteSpeakerEvent', { docId: id });
+  } catch (err) {
+    if (err?.status === 404) return;
+    const why = err?.message || 'the request failed';
+    throw Object.assign(
+      new Error(
+        `The merged entry was saved, but the other entry, “${title}”, could not be deleted: ${why}. Delete it from the list.`
+      ),
+      { savedOnly: true }
+    );
+  }
+}
+
+/** Save a merge, then delete the second entry when it was the owner's too. Answers the notice to show. */
+async function saveMerge(pair, rows, picks, isOwner) {
+  const { a, b } = pair;
+  const deletesOther = b.source === TALK;
+  if (deletesOther) await checkUnchanged(b.stored);
+  const save = mergeSave(pair, rows, picks);
+  await saveTalk(save.docId, save.etag, save.data);
+  if (deletesOther) await deleteMerged(b);
+  if (a.source === DIRECTORY && isOwner) {
+    // A new talk of the owner's gets its event on the Events page, as one added by hand does.
+    return makeEventForTalk(save.docId).then(
+      (made) => autoEventNotice(made, null),
+      (err) => autoEventNotice(null, err)
+    );
+  }
+  return `Merged into your entry “${save.data.eventName || a.title}”.`;
+}
+
+/** Remember the directory's event on the owner's entry, which stops it being listed. */
+async function saveHidden({ a, b }) {
+  await saveTalk(a.id, a.stored._etag, {
+    ...missingStatus(a.stored),
+    mergedFrom: [...listOf(a.stored.mergedFrom), mergedRef(b)],
+  });
+  return `The Community Days copy of “${b.title}” is no longer listed.`;
+}
+
+/** Remember on the owner's entry that another one is a different event. */
+async function saveDifferent(a, b) {
+  await saveTalk(a.id, a.stored._etag, {
+    notDuplicateOf: [...listOf(a.stored.notDuplicateOf), b.key],
+  });
+}
+
 export default function useEventMerge(stored, { isOwner = false } = {}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -104,55 +154,14 @@ export default function useEventMerge(stored, { isOwner = false } = {}) {
     return landed;
   };
 
-  const merge = (pair, rows, picks) =>
-    run(async () => {
-      const { a, b } = pair;
-      if (b.source === TALK) await checkUnchanged(b.stored);
-      const save = mergeSave(pair, rows, picks);
-      const done = `Merged into your entry “${save.data.eventName || a.title}”.`;
-      await saveTalk(save.docId, save.etag, save.data);
-      if (b.source === TALK) {
-        try {
-          await postJSON('deleteSpeakerEvent', { docId: b.id });
-        } catch (err) {
-          // Already gone is what was asked for.
-          if (err?.status === 404) return done;
-          const why = err?.message || 'the request failed';
-          throw Object.assign(
-            new Error(
-              `The merged entry was saved, but the other entry, “${b.title}”, could not be deleted: ${why}. Delete it from the list.`
-            ),
-            { savedOnly: true }
-          );
-        }
-      }
-      if (a.source === DIRECTORY && isOwner) {
-        // A new talk of the owner's gets its event on the Events page, as one added by hand does.
-        return makeEventForTalk(save.docId).then(
-          (made) => autoEventNotice(made, null),
-          (err) => autoEventNotice(null, err)
-        );
-      }
-      return done;
-    });
+  const merge = (pair, rows, picks) => run(() => saveMerge(pair, rows, picks, isOwner));
 
   /** Keep the owner's entry and stop listing the directory's copy of it. */
-  const hideDirectory = ({ a, b }) =>
-    run(async () => {
-      await saveTalk(a.id, a.stored._etag, {
-        ...missingStatus(a.stored),
-        mergedFrom: [...listOf(a.stored.mergedFrom), mergedRef(b)],
-      });
-      return `The Community Days copy of “${b.title}” is no longer listed.`;
-    });
+  const hideDirectory = (pair) => run(() => saveHidden(pair));
 
   const keepBoth = async ({ key, a, b }) => {
     if (a.source === TALK) {
-      return run(async () => {
-        await saveTalk(a.id, a.stored._etag, {
-          notDuplicateOf: [...listOf(a.stored.notDuplicateOf), b.key],
-        });
-      });
+      return run(() => saveDifferent(a, b));
     }
     const next = new Set(keptApart).add(key);
     rememberKeptApart(next);

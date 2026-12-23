@@ -196,6 +196,27 @@ function allRefs(entries, more) {
   return [...new Map(refs.map((ref) => [`${ref.source}:${ref.id}`, ref])).values()];
 }
 
+/** The details chosen, as a save sends them; for a stored entry, only those that change. */
+function chosenDetails(rows, picks, existing) {
+  const data = {};
+  for (const row of rows) {
+    const pick = row.options.includes(picks[row.id]) ? picks[row.id] : row.options[0];
+    const value = row.values[pick];
+    if (!existing || !same(value, row.values.a)) data[row.id] = isEmpty(value) ? null : value;
+  }
+  if (data.eventName) data.name = data.eventName;
+  // The map pin belongs to the old place; without one the map finds the new place itself.
+  if ('location' in data && existing?.location_coords) data.location_coords = null;
+  return data;
+}
+
+/** The "different event" answers of both entries, for one about to be deleted. */
+function keptAnswers({ a, b }) {
+  if (b.source !== TALK) return {};
+  const apart = [...list(a.stored.notDuplicateOf), ...list(b.stored.notDuplicateOf)];
+  return apart.length > 0 ? { notDuplicateOf: [...new Set(apart)] } : {};
+}
+
 /**
  * The save that merges a pair: which stored entry it changes (a new one for
  * two directory events), the version it was read at, and the fields. On an
@@ -205,27 +226,29 @@ function allRefs(entries, more) {
 export function mergeSave(pair, rows, picks) {
   const { a, b } = pair;
   const existing = a.source === TALK ? a.stored : null;
-  const data = existing ? missingStatus(existing) : {};
-  for (const row of rows) {
-    const pick = row.options.includes(picks[row.id]) ? picks[row.id] : row.options[0];
-    const value = row.values[pick];
-    if (existing && same(value, row.values.a)) continue;
-    data[row.id] = isEmpty(value) ? null : value;
+  const chosen = chosenDetails(rows, picks, existing);
+  if (existing) {
+    return {
+      docId: a.id,
+      etag: existing._etag ?? null,
+      data: {
+        ...missingStatus(existing),
+        ...chosen,
+        mergedFrom: allRefs([a, b], [mergedRef(b)]),
+        ...keptAnswers(pair),
+      },
+    };
   }
-  if (data.eventName) data.name = data.eventName;
-  // The map pin belongs to the old place; without one the map finds the new place itself.
-  if ('location' in data && existing?.location_coords) data.location_coords = null;
-  data.mergedFrom = allRefs([a, b], existing ? [mergedRef(b)] : [mergedRef(a), mergedRef(b)]);
-  if (b.source === TALK) {
-    const apart = [...list(a.stored?.notDuplicateOf), ...list(b.stored.notDuplicateOf)];
-    if (apart.length > 0) data.notDuplicateOf = [...new Set(apart)];
-  }
-  if (existing) return { docId: a.id, etag: existing._etag ?? null, data };
   // Not on the site until the owner says so, as "Add an event" saves it. The
   // id is worked out from the events, so a second try cannot make a second entry.
   return {
     docId: `event-${[a.id, b.id].sort()[0]}`,
     etag: null,
-    data: { status: 'idea', display: false, ...data },
+    data: {
+      status: 'idea',
+      display: false,
+      ...chosen,
+      mergedFrom: allRefs([a, b], [mergedRef(a), mergedRef(b)]),
+    },
   };
 }

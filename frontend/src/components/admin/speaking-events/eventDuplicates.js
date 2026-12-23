@@ -160,6 +160,43 @@ const saidDifferent = (a, b) =>
 /** The name a pair is remembered by, whichever way round it is. */
 export const pairKey = (a, b) => [a.key, b.key].sort().join('|');
 
+/** The entries to compare: the owner's own, then the directory's. */
+function comparedEntries({ talks, events, saved, today }) {
+  const merged = mergedDirectoryIds(talks);
+  const isOver = ({ range }) => isDay(today) && Boolean(range) && range.end < today;
+  const own = (talks ?? [])
+    .filter((stored) => storedSessionizeId(stored) === null)
+    .map(talkEntry)
+    .filter((entry) => !isOver(entry));
+  const listed = directoryEvents(events, saved)
+    .filter((event) => !merged.has(event.id) && !isDropped(event.note?.status))
+    .map(directoryEntry);
+  return [...own, ...listed];
+}
+
+const undatedOf = ({ a, b }) => [a, b].filter((entry) => !entry.range);
+
+/** Whether the owner has already answered that these two are different. */
+const isAnswered = (a, b, keptApart) =>
+  keptApart.has(pairKey(a, b)) ||
+  saidDifferent(a, b) ||
+  saidDifferent(b, a) ||
+  undatedOf({ a, b }).some(wasKeptApart);
+
+/** How alike two names must be to ask about this pair. */
+const barFor = (pair) => (undatedOf(pair).length > 0 ? UNDATED_MATCH : NAME_MATCH);
+
+/** The pairs, most alike first, with each undated entry in its first pair only. */
+function onePerUndated(pairs) {
+  const asked = new Set();
+  return pairs.filter((pair) => {
+    const keys = undatedOf(pair).map((entry) => entry.key);
+    if (keys.some((key) => asked.has(key))) return false;
+    keys.forEach((key) => asked.add(key));
+    return true;
+  });
+}
+
 /**
  * The pairs to ask about, most alike first. The owner's own entry is always
  * side `a` when the other is the directory's.
@@ -173,39 +210,21 @@ export const pairKey = (a, b) => [a.key, b.key].sort().join('|');
  * @param {{ talks?: object[], events?: object[], saved?: object[], keptApart?: Set<string>, today?: string }} rows
  *   `today` leaves out talks that are over; without it, past talks are compared too.
  */
-export function duplicatePairs({ talks, events, saved, keptApart = new Set(), today }) {
-  const merged = mergedDirectoryIds(talks);
-  const own = (talks ?? [])
-    .filter((stored) => storedSessionizeId(stored) === null)
-    .map(talkEntry)
-    .filter((entry) => !isDay(today) || !entry.range || entry.range.end >= today);
-  const listed = directoryEvents(events, saved)
-    .filter((event) => !merged.has(event.id) && !isDropped(event.note?.status))
-    .map(directoryEntry);
-  const entries = [...own, ...listed].map((entry) => ({ entry, pairs: letterPairs(entry.title) }));
-
-  const found = [];
-  entries.forEach(({ entry: a, pairs }, index) => {
-    for (const { entry: b, pairs: otherPairs } of entries.slice(index + 1)) {
-      if (!couldBeOneEvent(a, b)) continue;
-      const score = likeness(pairs, otherPairs);
-      const undated = !a.range || !b.range;
-      if ([a, b].some((entry) => !entry.range && wasKeptApart(entry))) continue;
-      if (score < (undated ? UNDATED_MATCH : NAME_MATCH)) continue;
-      const key = pairKey(a, b);
-      if (keptApart.has(key) || saidDifferent(a, b) || saidDifferent(b, a)) continue;
-      found.push({ key, ...inOrder(a, b), score, undated });
-    }
-  });
-  found.sort((x, y) => y.score - x.score);
-  const asked = new Set();
-  return found
-    .filter(({ a, b, undated }) => {
-      if (!undated) return true;
-      const free = [a, b].filter((entry) => !entry.range);
-      if (free.some((entry) => asked.has(entry.key))) return false;
-      free.forEach((entry) => asked.add(entry.key));
-      return true;
-    })
-    .map(({ undated: _undated, ...pair }) => pair);
+export function duplicatePairs({ keptApart = new Set(), ...rows }) {
+  const entries = comparedEntries(rows).map((entry) => ({
+    entry,
+    letters: letterPairs(entry.title),
+  }));
+  const found = entries.flatMap(({ entry: a, letters }, index) =>
+    entries
+      .slice(index + 1)
+      .filter(({ entry: b }) => couldBeOneEvent(a, b) && !isAnswered(a, b, keptApart))
+      .map(({ entry: b, letters: others }) => ({
+        key: pairKey(a, b),
+        ...inOrder(a, b),
+        score: likeness(letters, others),
+      }))
+      .filter((pair) => pair.score >= barFor(pair))
+  );
+  return onePerUndated(found.sort((x, y) => y.score - x.score));
 }
