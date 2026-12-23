@@ -110,7 +110,6 @@ describe('interactive map', () => {
   it('shows an honest empty filter state and honors reduced motion', async () => {
     useReducedMotion.mockReturnValue(true);
     render(<BrainMap nodes={nodes} edges={edges} onSelect={vi.fn()} />);
-    expect(screen.getByRole('button', { name: 'Animate layout' })).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Find in map'), { target: { value: 'missing topic' } });
     expect(await screen.findByText(/No items match these filters/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Find in map'), { target: { value: '' } });
@@ -155,8 +154,9 @@ describe('the recency view (#2292)', () => {
   it('paints the type colours until Recency is chosen, then the scale, with undated items neutral', async () => {
     render(<BrainMap nodes={dated} edges={datedEdges} onSelect={vi.fn()} />);
     await screen.findByRole('button', { name: 'Explore Old note' });
+    fireEvent.click(screen.getByRole('button', { name: 'Type' }));
     expect(fillOf('Explore Old note')).toBe('#0369a1');
-    expect(screen.queryByText('Recency · updated')).not.toBeInTheDocument();
+    expect(screen.queryByText('Last updated')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Recency' }));
     expect(fillOf('Explore Old note')).toBe('#2563eb');
     expect(fillOf('Explore Fresh note')).toBe('#ea580c');
@@ -165,7 +165,7 @@ describe('the recency view (#2292)', () => {
       screen.getByRole('img', { name: 'Recency scale, oldest 2026-01-05 to newest 2026-09-16' })
     ).toBeInTheDocument();
     expect(screen.getByText('undated')).toBeInTheDocument();
-    expect(screen.getByText(/Nodes coloured by when they were last updated/)).toBeInTheDocument();
+    expect(screen.getByText('Last updated')).toBeInTheDocument();
   });
 
   it('keeps the chosen mode across a remount, like the rest of the appearance', async () => {
@@ -181,15 +181,81 @@ describe('the recency view (#2292)', () => {
     expect(fillOf('Explore Old note')).toBe('#0369a1');
   });
 
+  const factOf = (name) =>
+    screen
+      .getAllByRole('term')
+      .find((term) => term.textContent === name)
+      .nextElementSibling.textContent.trim();
   it('shows the fact card: link count, updated stamp and the item id', async () => {
     render(<BrainMap nodes={dated} edges={datedEdges} onSelect={vi.fn()} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Explore Old note' }));
     expect(screen.getByRole('heading', { name: 'Old note' })).toBeInTheDocument();
-    expect(screen.getByText('1 link')).toBeInTheDocument();
-    expect(screen.getByText(/Updated · 2026-01-05 00:00/)).toBeInTheDocument();
+    expect(factOf('Links')).toBe('1');
+    expect(factOf('Updated')).toBe('2026-01-05 00:00');
     expect(screen.getByText('note-old-1')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Explore Undated note' }));
-    expect(screen.getByText(/Updated · no trusted date/)).toBeInTheDocument();
-    expect(screen.getByText('0 links')).toBeInTheDocument();
+    expect(factOf('Updated')).toBe('no trusted date');
+    expect(factOf('Links')).toBe('0');
+  });
+});
+
+describe('the workbench', () => {
+  const transformOf = (name) =>
+    within(graph0()).getByRole('button', { name }).getAttribute('transform');
+
+  it('colours by subject at first, names each subject and says what a link is', async () => {
+    render(<BrainMap nodes={nodes} edges={edges} onSelect={vi.fn()} />);
+    const button = screen.getByRole('button', { name: 'Subject' });
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+    const subjects = screen.getByRole('list', { name: 'Subjects on the map' });
+    expect(within(subjects).getByRole('button', { name: /docker/ })).toHaveTextContent('2');
+    fireEvent.click(await screen.findByRole('button', { name: 'Explore Docker release' }));
+    expect(screen.getByText('Explicit link, links to')).toBeInTheDocument();
+  });
+  it('leaves every node where it is when a filter changes', () => {
+    render(<BrainMap nodes={nodes} edges={edges} onSelect={vi.fn()} />);
+    const before = transformOf('Explore Docker release');
+    expect(before).toMatch(/^translate\(-?[\d.]+,-?[\d.]+\)$/);
+    fireEvent.click(screen.getByLabelText('Hide unconnected'));
+    fireEvent.click(screen.getByLabelText('Suggested links'));
+    fireEvent.change(screen.getByLabelText('Find in map'), { target: { value: 'docker' } });
+    expect(transformOf('Explore Docker release')).toBe(before);
+  });
+  it('keeps nodes and colours in place when the page shows one type, and drops a hidden selection', async () => {
+    const props = { nodes, edges, onSelect: vi.fn() };
+    const { rerender } = render(<BrainMap {...props} />);
+    const before = transformOf('Explore Pipeline research');
+    fireEvent.click(screen.getByRole('button', { name: 'Explore Docker release' }));
+    rerender(<BrainMap {...props} type="reference" />);
+    expect(transformOf('Explore Pipeline research')).toBe(before);
+    expect(
+      within(graph0()).queryByRole('button', { name: 'Explore Docker release' })
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Follow an idea' })).toBeInTheDocument();
+    rerender(<BrainMap {...props} />);
+    expect(transformOf('Explore Pipeline research')).toBe(before);
+  });
+  it('shows a subject by its exact tag, without look-alikes or linked items', () => {
+    const list = [
+      { id: '1', title: 'Agents', type: 'note', tags: ['ai'] },
+      { id: '2', title: 'Models', type: 'note', tags: ['ai'] },
+      { id: '3', title: 'Email setup', type: 'note', tags: ['mail'] },
+    ];
+    const links = [{ from: '1', to: '3', kind: 'explicit' }];
+    render(<BrainMap nodes={list} edges={links} onSelect={vi.fn()} />);
+    const subjects = screen.getByRole('list', { name: 'Subjects on the map' });
+    fireEvent.click(within(subjects).getByRole('button', { name: /ai/ }));
+    expect(within(graph0()).getAllByRole('button')).toHaveLength(2);
+  });
+  it('lists the most connected item first; a row selects it and its arrow opens it', () => {
+    const open = vi.fn();
+    render(<BrainMap nodes={nodes} edges={edges} onSelect={open} />);
+    const table = screen.getByRole('table', { name: 'Map items' });
+    expect(within(table).getAllByRole('row').at(-1)).toHaveTextContent('Unrelated Azure');
+    fireEvent.click(within(table).getByRole('button', { name: 'Show Docker release on the map' }));
+    expect(screen.getByRole('heading', { name: 'Docker release' })).toBeInTheDocument();
+    expect(open).not.toHaveBeenCalled();
+    fireEvent.click(within(table).getByRole('button', { name: 'Open Docker release' }));
+    expect(open).toHaveBeenCalledWith('a');
   });
 });

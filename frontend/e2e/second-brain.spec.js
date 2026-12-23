@@ -111,7 +111,6 @@ test('map supports exploration, dragging, zoom and relationship filtering', asyn
   await identity.signIn('/admin/second-brain');
   const main = page.locator('#admin-main');
   await main.getByRole('button', { name: 'Map', exact: true }).click();
-  await main.getByRole('button', { name: 'Pause layout' }).click();
   const node = main.getByRole('button', { name: 'Explore Docker delivery', exact: true });
   await node.click();
   await expect(main.getByRole('heading', { name: 'Docker delivery', exact: true })).toBeVisible();
@@ -126,8 +125,25 @@ test('map supports exploration, dragging, zoom and relationship filtering', asyn
   const initial = await viewport.getAttribute('style');
   await main.getByRole('button', { name: 'Zoom in', exact: true }).click();
   await expect(viewport).not.toHaveAttribute('style', initial);
-  await main.getByRole('button', { name: 'Reset map view' }).click();
-  await main.getByLabel('Suggested links', { exact: true }).uncheck();
+  await main.getByRole('button', { name: 'Fit graph' }).click();
+  // Ctrl and scroll zooms; a phone has neither.
+  if (!testInfo.project.use.isMobile) {
+    const scale = async () =>
+      Number((await viewport.getAttribute('style')).match(/scale\(([^)]+)\)/)?.[1] || 1);
+    await page.waitForTimeout(400); // the fit's own animation
+    const fitted = await scale();
+    const canvas = await main.getByRole('region', { name: 'Knowledge canvas' }).boundingBox();
+    await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
+    await page.keyboard.down('Control');
+    await page.mouse.wheel(0, -120);
+    await page.keyboard.up('Control');
+    await expect.poll(scale).toBeGreaterThan(fitted);
+    await main.getByRole('button', { name: 'Fit graph' }).click();
+  }
+  // Folded away at first on a phone.
+  const suggested = main.getByLabel('Suggested links', { exact: true });
+  if (!(await suggested.isVisible())) await main.getByText('Links and view').click();
+  await suggested.uncheck();
   await main.getByLabel('Selected neighborhood').check();
   await expect(
     main.getByRole('button', { name: 'Explore Azure architecture', exact: true })
@@ -158,7 +174,6 @@ test('map appearance, two-line headings, double expansion and full-screen close 
   identity.answerApi('cms/brain/graph', { nodes: [sample], edges: [], cursor: null });
   await identity.signIn('/admin/second-brain');
   await page.locator('#admin-main').getByRole('button', { name: 'Map', exact: true }).click();
-  await page.getByRole('button', { name: 'Pause layout' }).click();
   const canvas = page.getByRole('region', { name: 'Knowledge canvas' });
   const graph = page.getByRole('group', { name: 'Interactive knowledge graph' });
   const node = graph.getByRole('button', { name: `Explore ${sample.title}` });
