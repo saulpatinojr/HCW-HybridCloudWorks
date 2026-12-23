@@ -1,7 +1,8 @@
 /**
  * Settings (#573, ADR 0033 Spotlight slice): everything set once — the
  * Sessionize profile the hub reads, the speaker profile the public page
- * shows, and the rules that decide what the public page shows.
+ * shows, the rules that decide what the public page shows, and how Future
+ * Events behaves, with the events that came off its list.
  *
  * THE SPEAKER ID IS SHOWN HERE, NOT EDITED HERE, ON PURPOSE. It has one write
  * path: the Sessionize card on the Integrations Hub (SessionizeSetting.jsx),
@@ -32,7 +33,9 @@ import { useSpeakerId } from '@/components/admin/integrations/SessionizeSetting'
 import { tabHref as integrationsTabHref } from '@/components/admin/integrations/tabs';
 import { TabLoading } from '@/components/admin/integrations/TabNotice';
 import { sessionizeUrl } from './eventModel';
+import FutureEventsCard from './FutureEventsCard';
 import IntakeSendersCard from './IntakeSendersCard';
+import OffListCard from './OffListCard';
 
 export const SESSIONIZE_CARD_HREF = `${integrationsTabHref('services')}&group=content`;
 
@@ -317,9 +320,11 @@ function DisplayRules() {
   );
 }
 
-export default function SettingsTab() {
+export default function SettingsTab({ data, editor, settings }) {
   return (
     <div className="grid gap-4 md:grid-cols-2">
+      <FutureEventsCard settings={settings} />
+      <OffListCard data={data} editor={editor} settings={settings} />
       <SpeakerProfile />
       <DisplayRules />
       <PublicProfileCard />

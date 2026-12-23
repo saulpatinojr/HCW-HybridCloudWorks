@@ -39,13 +39,17 @@
  *
  * DECLINED AND NOT GOING HAVE A SECTION OF THEIR OWN (owner request
  * 2026-12-23), for directory rows, saved ones and the owner's own alike.
- * They come off the list 30 days after the call closed (closedEvents.js).
+ * They come off the list some days after the call closed (closedEvents.js) and
+ * are then listed on the Settings tab (OffListCard.jsx).
+ *
+ * THE VIEW CHOSEN UNDER SHOW IS REMEMBERED, with the tab's other settings
+ * (useFutureEventsSettings.js); the Settings tab shows the same choices.
  *
  * TWO ENTRIES FOR ONE EVENT are asked about above the list (owner request
  * 2026-12-23): which pairs is eventDuplicates.js, the question is
  * DuplicatePrompts.jsx and the writes are useEventMerge.js.
  */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { CalendarClock, KeyRound, Loader2, Pencil, Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -66,6 +70,7 @@ import DuplicatePrompts from './DuplicatePrompts';
 import { duplicatePairs } from './eventDuplicates';
 import { separateFrom } from './eventMerge';
 import { hasLeft } from './closedEvents';
+import { LeavesLine } from './ClosedSection';
 import {
   manualOpportunities,
   manualRow,
@@ -305,9 +310,9 @@ function NoteEditor({ event, note, busy, onSave, onClose, onClear }) {
 }
 
 /** Where, when, the call's closing day, costs, notes and the estimate. */
-function RowFacts({ event, today }) {
+function RowFacts({ event, today, warnDays }) {
   const { note } = event;
-  const close = callCloseInfo(event.callCloses, today);
+  const close = callCloseInfo(event.callCloses, today, warnDays);
   const callUrl = httpUrl(event.callUrl);
   const off = event.cancelled || event.postponed;
   return (
@@ -402,6 +407,7 @@ function EventRow({
   event,
   overlap,
   today,
+  warnDays,
   apply,
   canEstimate,
   editing,
@@ -414,7 +420,7 @@ function EventRow({
   return (
     <li className="space-y-2 rounded-xl border border-border p-4" data-event={event.id}>
       <RowHeader event={event} badge={applyStatusInfo(note?.status)} />
-      <RowFacts event={event} today={today} />
+      <RowFacts event={event} today={today} warnDays={warnDays} />
       <Overlap overlap={overlap} />
       {children}
       {editing ? (
@@ -599,7 +605,7 @@ function Intro({ fetchedAt }) {
 const talksNotReady = (data) =>
   !(data.stored.loaded && (data.sessionize.loaded || Boolean(data.sessionize.error)));
 
-export default function ApplyTab({ data, editor = null }) {
+export default function ApplyTab({ data, editor = null, settings }) {
   const { authReady } = useAuthReady();
   const apply = useApplyEvents(authReady);
   const { read } = apply;
@@ -613,7 +619,8 @@ export default function ApplyTab({ data, editor = null }) {
   );
   const today = todayDay();
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('all');
+  // The view last chosen, kept on the server (useFutureEventsSettings.js).
+  const { view: status, daysKept, warnDays, match } = settings.values;
   const [editing, setEditing] = useState(null);
   const [pendingClear, setPendingClear] = useState(null);
   const [month, setMonth] = useState(null);
@@ -637,7 +644,7 @@ export default function ApplyTab({ data, editor = null }) {
   );
   const shownMonth = month ?? firstMonth(events, today);
   const marks = marksForMonth(shownMonth, { events, saved: list.saved, talks });
-  const parts = sectionsFor({ events, saved: list.saved, today, search, status });
+  const parts = sectionsFor({ events, saved: list.saved, today, search, status, daysKept });
   const formInRow = [...parts.shown, ...parts.closed].some((row) => isEditing(editor, row));
   const canEstimate = list.topics.count > 0 || list.topics.hasBio;
   const statuses = useManualStatus(data.stored);
@@ -646,20 +653,32 @@ export default function ApplyTab({ data, editor = null }) {
     if (statuses.done && document.activeElement === document.body)
       document.getElementById(statusFieldId(statuses.done.id))?.focus({ preventScroll: true });
   }, [statuses.done]);
+  // The same for a row deleted with its trash button: its list takes the focus.
+  const listsRef = useRef(null);
+  const wasDeleting = useRef(false);
+  const deleting = Boolean(editor?.deleting);
+  useEffect(() => {
+    if (wasDeleting.current && !deleting && document.activeElement === document.body)
+      listsRef.current?.focus({ preventScroll: true });
+    wasDeleting.current = deleting;
+  }, [deleting]);
   // Waits for both reads: a pair is only certain once both lists are in.
   const pairs = useMemo(
     () =>
       read.loaded && data.stored.loaded
         ? duplicatePairs({
-            // One the 30-day rule has taken off is not asked about.
-            talks: data.rows?.manualEntries?.filter((entry) => !hasLeft(manualRow(entry), today)),
+            percent: match,
+            // One that has been taken off the list is not asked about.
+            talks: data.rows?.manualEntries?.filter(
+              (entry) => !hasLeft(manualRow(entry), today, daysKept)
+            ),
             events: list.events,
             saved: list.saved,
             keptApart: merge.keptApart,
             today,
           })
         : [],
-    [read.loaded, data.stored.loaded, data.rows, list, merge.keptApart, today]
+    [read.loaded, data.stored.loaded, data.rows, list, merge.keptApart, today, match, daysKept]
   );
   const separate = (row, directoryId) => {
     const entry = data.rows?.manualEntries.find((stored) => stored._docId === row.docId);
@@ -703,6 +722,7 @@ export default function ApplyTab({ data, editor = null }) {
           onSeparate={editor ? (id) => separate(row, id) : undefined}
           statuses={statuses}
           editor={editor}
+          warnDays={warnDays}
         >
           {extra}
         </ManualRow>
@@ -717,11 +737,30 @@ export default function ApplyTab({ data, editor = null }) {
       );
     }
     return (
-      <EventRow key={row.id} event={row} today={today} canEstimate={canEstimate} {...shared}>
+      <EventRow
+        key={row.id}
+        event={row}
+        today={today}
+        warnDays={warnDays}
+        canEstimate={canEstimate}
+        {...shared}
+      >
         {extra}
       </EventRow>
     );
   };
+  /** A Declined or Not going row: the day it leaves, and the trash button on the owner's own. */
+  const renderClosed = (row) =>
+    renderRow(
+      row,
+      <LeavesLine
+        row={row}
+        today={today}
+        daysKept={daysKept}
+        busy={statuses.pending[row.id] !== undefined || editor?.deleting === row.docId}
+        onDelete={row.manual && editor ? () => editor.requestRemove(row.docId) : null}
+      />
+    );
 
   return (
     <div className="space-y-4">
@@ -764,16 +803,28 @@ export default function ApplyTab({ data, editor = null }) {
           {/* `min-w-0` on both columns: without it a title that is one long
               word sized the column and the Page ran 225px past a phone's
               edge (#1951). */}
-          <div className="order-2 min-w-0 space-y-4 lg:order-1">
+          <div
+            ref={listsRef}
+            role="group"
+            aria-label="Your events"
+            tabIndex={-1}
+            className="order-2 min-w-0 space-y-4 outline-none lg:order-1"
+          >
             <Lists
               list={list}
               events={events}
               parts={parts}
-              filters={{ search, setSearch, status, setStatus }}
+              filters={{
+                search,
+                setSearch,
+                status,
+                setStatus: (view) => settings.set('view', view),
+              }}
               canEstimate={canEstimate}
               doneText={statuses.done?.text}
-              today={today}
+              settings={settings}
               renderRow={renderRow}
+              renderClosed={renderClosed}
               savedList={
                 <SavedList
                   saved={parts.saved.map((row) => row.note)}

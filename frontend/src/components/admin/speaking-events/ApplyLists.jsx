@@ -5,29 +5,18 @@
  * section shows.
  */
 import React from 'react';
+import { Link } from 'react-router';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import EmptyState from '@/components/admin/shared/EmptyState';
-import ClosedSection, { LeavesLine } from './ClosedSection';
-import { DAYS_KEPT, savedAsRow, splitClosed } from './closedEvents';
-import {
-  APPLY_STATUSES,
-  ESTIMATE_LABEL,
-  applyStatusInfo,
-  filterEvents,
-  isDropped,
-} from './applyModel';
+import ClosedSection from './ClosedSection';
+import { savedAsRow, splitClosed } from './closedEvents';
+import { SettingsNote } from './FutureEventsCard';
+import { tabHref } from './tabs';
+import { FUTURE_EVENTS_CHOICES } from '@/lib/futureEventsSettings';
+import { ESTIMATE_LABEL, filterEvents, isDropped, viewLabel } from './applyModel';
 
-/** The Show choice that lists what the 30-day rule took off. */
-const LEFT_FILTER = 'left';
-const FILTERS = [
-  { id: 'all', label: 'All events' },
-  { id: 'open', label: 'Hide Declined and Not going' },
-  ...APPLY_STATUSES.map((status) => ({ id: status, label: applyStatusInfo(status).label })),
-  { id: LEFT_FILTER, label: `Taken off after ${DAYS_KEPT} days` },
-];
-
-/** The search box and the Show filter. */
+/** The search box and the Show filter, whose choice is remembered (useFutureEventsSettings.js). */
 function Filters({ search, setSearch, status, setStatus }) {
   return (
     <div className="flex flex-wrap items-end gap-2">
@@ -53,9 +42,9 @@ function Filters({ search, setSearch, status, setStatus }) {
           value={status}
           onChange={(e) => setStatus(e.target.value)}
         >
-          {FILTERS.map((filter) => (
-            <option key={filter.id || 'none'} value={filter.id}>
-              {filter.label}
+          {FUTURE_EVENTS_CHOICES.view.map((view) => (
+            <option key={view || 'none'} value={view}>
+              {viewLabel(view)}
             </option>
           ))}
         </select>
@@ -107,33 +96,33 @@ function EventList({ list, shown, elsewhere, filtered, children }) {
  * Which rows each part of the tab shows, for the search and the Show filter.
  * Asking for Declined or Not going by name shows every one, taken off or not.
  */
-export function sectionsFor({ events, saved, today, search, status }) {
-  const { current, closed, left } = splitClosed([...events, ...saved.map(savedAsRow)], today);
-  const showLeft = status === LEFT_FILTER;
+export function sectionsFor({ events, saved, today, search, status, daysKept }) {
+  const { current, closed, left } = splitClosed(
+    [...events, ...saved.map(savedAsRow)],
+    today,
+    daysKept
+  );
   const byName = isDropped(status);
   const matching = filterEvents(current, { search, status });
   return {
     shown: matching.filter((row) => !row.saved),
     saved: matching.filter((row) => row.saved),
-    closed: showLeft
-      ? filterEvents(left, { search })
-      : filterEvents(byName ? [...closed, ...left] : closed, { search, status }),
-    showLeft,
+    closed: filterEvents(byName ? [...closed, ...left] : closed, { search, status }),
     // The ones taken off that no part of the tab is showing.
-    hidden: showLeft || byName ? 0 : left.length,
+    hidden: byName ? 0 : left.length,
   };
 }
 
 /** How many events were taken off, with the way to them; nothing when none was. */
-function LeftNote({ count, onShow }) {
+function LeftNote({ count, daysKept }) {
   if (count === 0) return null;
   return (
     <p className="mb-0 text-xs text-muted-foreground">
       {count} declined or not going {count === 1 ? 'event was' : 'events were'} taken off this list
-      after {DAYS_KEPT} days.{' '}
-      <button type="button" className="underline" onClick={onShow}>
-        Show {count === 1 ? 'it' : 'them'}
-      </button>
+      after {daysKept} days.{' '}
+      <Link to={tabHref('settings')} className="underline">
+        See {count === 1 ? 'it' : 'them'} on Settings
+      </Link>
     </p>
   );
 }
@@ -146,16 +135,19 @@ export default function Lists({
   filters,
   canEstimate,
   doneText,
-  today,
+  settings,
   renderRow,
+  renderClosed,
   savedList,
 }) {
-  const { shown, closed: closedShown, showLeft } = parts;
+  const { shown, closed: closedShown } = parts;
+  const { daysKept } = settings.values;
   const filtered = filters.status !== 'all' || filters.search.trim() !== '';
   const hasOwn = events.some((row) => row.manual);
   return (
     <>
       {(list.keySet || hasOwn || list.saved.length > 0) && <Filters {...filters} />}
+      <SettingsNote settings={settings} />
       {(list.keySet || hasOwn) && (
         <>
           {/* About the estimate, which only directory events have. */}
@@ -175,10 +167,10 @@ export default function Lists({
         </>
       )}
       {savedList}
-      <ClosedSection count={closedShown.length} left={showLeft}>
-        {closedShown.map((row) => renderRow(row, <LeavesLine row={row} today={today} />))}
+      <ClosedSection count={closedShown.length} daysKept={daysKept}>
+        {closedShown.map((row) => renderClosed(row))}
       </ClosedSection>
-      <LeftNote count={parts.hidden} onShow={() => filters.setStatus(LEFT_FILTER)} />
+      <LeftNote count={parts.hidden} daysKept={daysKept} />
     </>
   );
 }

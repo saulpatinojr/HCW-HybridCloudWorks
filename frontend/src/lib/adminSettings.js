@@ -17,12 +17,18 @@ export const DEFAULT_SESSIONIZE_SPEAKER_ID = 'c6yicoezls';
 
 let cachedSettings = null;
 
-/** Fetch the integrations settings doc (cached per session). */
+/** Read the settings doc now; throws when it cannot be read. */
+export async function readIntegrationSettings() {
+  const res = await getJSON('cms/settings');
+  cachedSettings = res?.settings || {};
+  return cachedSettings;
+}
+
+/** Fetch the integrations settings doc (cached per session); empty when it cannot be read. */
 export async function getIntegrationSettings({ force = false } = {}) {
   if (cachedSettings && !force) return cachedSettings;
   try {
-    const res = await getJSON('cms/settings');
-    cachedSettings = res.settings || {};
+    return await readIntegrationSettings();
   } catch {
     cachedSettings = {};
   }
@@ -31,8 +37,9 @@ export async function getIntegrationSettings({ force = false } = {}) {
 
 /** Merge-save settings fields. */
 export async function saveIntegrationSettings(updates) {
-  await sendJSON('cms/settings', 'PUT', updates);
-  cachedSettings = { ...(cachedSettings || {}), ...updates };
+  const res = await sendJSON('cms/settings', 'PUT', updates);
+  // The server's own copy when it sent one: it merges a setting saved in parts.
+  cachedSettings = res?.settings ?? { ...(cachedSettings || {}), ...updates };
   return cachedSettings;
 }
 

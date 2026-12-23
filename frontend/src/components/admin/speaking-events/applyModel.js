@@ -47,6 +47,7 @@
  * When one of the owner's talks IS the listed event (the same name), that is
  * "you are already speaking here", not a clash.
  */
+import { FUTURE_EVENTS_DEFAULTS } from '@/lib/futureEventsSettings';
 import { speakingStatusInfo, toInputDate } from '@/lib/speakingEvents';
 import { manualRowStatus, safeString, sessionizeRowStatus } from './eventModel';
 
@@ -95,6 +96,9 @@ export const APPLY_STATUS_INFO = Object.freeze({
 });
 export const APPLY_STATUSES = Object.freeze(Object.keys(APPLY_STATUS_INFO));
 export const applyStatusInfo = (status) => APPLY_STATUS_INFO[status] ?? APPLY_STATUS_INFO[''];
+/** The words for a choice under Show: two views of the whole list, or one status. */
+const VIEW_LABELS = Object.freeze({ all: 'All events', open: 'Current' });
+export const viewLabel = (view) => VIEW_LABELS[view] ?? applyStatusInfo(view).label;
 
 /** The statuses that put an event in the owner's plans: a maybe, a proposal out, or a yes. */
 const PLANNED_APPLY = new Set(['interested', 'applied', 'accepted']);
@@ -299,9 +303,9 @@ export function formatRange(range) {
 
 /**
  * How long until a call for speakers closes, in words. `tone` is `bad` once
- * it has closed, `warn` inside a week, else `muted`.
+ * it has closed, `warn` within `warnDays` of closing, else `muted`.
  */
-export function callCloseInfo(callCloses, today) {
+export function callCloseInfo(callCloses, today, warnDays = FUTURE_EVENTS_DEFAULTS.warnDays) {
   const left = daysBetween(today, callCloses);
   if (left === null) return { label: 'No closing date given', tone: 'muted', left: null };
   if (left < 0) return { label: `Closed ${formatDay(callCloses)}`, tone: 'bad', left };
@@ -309,7 +313,7 @@ export function callCloseInfo(callCloses, today) {
   const about = `about ${left} day${left === 1 ? '' : 's'} left`;
   return {
     label: `Closes ${formatDay(callCloses)}, ${about}`,
-    tone: left <= 7 ? 'warn' : 'muted',
+    tone: left <= warnDays ? 'warn' : 'muted',
     left,
   };
 }

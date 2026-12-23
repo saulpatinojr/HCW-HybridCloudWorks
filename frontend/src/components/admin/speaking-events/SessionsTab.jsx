@@ -22,6 +22,7 @@
  */
 
 import React, { useState } from 'react';
+import { Link } from 'react-router';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Search } from 'lucide-react';
@@ -30,8 +31,9 @@ import EventForm from './EventForm';
 import { ManualEntriesTable, TableGroupHeading, SessionizeEventsTable } from './EventTables';
 import { EditorNotices, ReadsStatus, RefreshButton, refreshAll } from './TabParts';
 import { todayDay } from './applyModel';
-import { DAYS_KEPT, hasLeft } from './closedEvents';
+import { hasLeft } from './closedEvents';
 import { manualRow } from './manualOpportunities';
+import { tabHref } from './tabs';
 import { SPEAKING_STATUSES, filterRows, speakingStatusInfo, splitByDate } from './eventModel';
 
 const COPY = {
@@ -127,7 +129,8 @@ function SessionLists({ when, rows, editor, filtered }) {
   );
 }
 
-function SessionsTab({ when, data, editor }) {
+function SessionsTab({ when, data, editor, settings }) {
+  const { daysKept } = settings.values;
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const reads = [data.sessionize, data.stored];
@@ -138,7 +141,7 @@ function SessionsTab({ when, data, editor }) {
   const today = todayDay();
   const kept = status
     ? matched.manualEntries
-    : matched.manualEntries.filter((entry) => !hasLeft(manualRow(entry), today));
+    : matched.manualEntries.filter((entry) => !hasLeft(manualRow(entry), today, daysKept));
   const rows = { ...matched, manualEntries: kept };
   const leftCount =
     splitByDate(matched.manualEntries)[when].length - splitByDate(kept)[when].length;
@@ -161,8 +164,11 @@ function SessionsTab({ when, data, editor }) {
       {listable && leftCount > 0 && (
         <p className="mb-0 text-xs text-muted-foreground">
           {leftCount} declined or not going {leftCount === 1 ? 'entry is' : 'entries are'} not
-          listed: {DAYS_KEPT} days have passed. Choose Declined or Not going under Status to see{' '}
-          {leftCount === 1 ? 'it' : 'them'}.
+          listed: {daysKept} days have passed.{' '}
+          <Link to={tabHref('settings')} className="underline">
+            See {leftCount === 1 ? 'it' : 'them'} on Settings
+          </Link>
+          , or choose Declined or Not going under Status.
         </p>
       )}
     </div>

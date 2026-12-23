@@ -10,6 +10,7 @@ import { json, validBody } from '../http/admin-handler.js';
 import { recordMutationAudit, AUDIT_TTL_SECONDS } from '../audit.js';
 import { errorFacts } from '../http/error-response.js';
 import { isLostWriteRace } from '../cosmos-precondition.js';
+import { cleanFutureEvents, isViewOnly } from './future-events-settings.js';
 
 const SETTINGS_CONTAINER = 'admin_settings';
 const SETTINGS_DOC_ID = 'integrations';
@@ -22,7 +23,7 @@ const SETTINGS_DOC_ID = 'integrations';
 export const INTEGRATIONS_SETTING_AUDIT_ACTION = 'platform_setting_updated';
 export const INTEGRATIONS_SETTING_NAME = 'integrations';
 
-export const INTEGRATIONS_SETTINGS_FIELDS = ['sessionizeSpeakerId', 'speakerProfile'];
+export const INTEGRATIONS_SETTINGS_FIELDS = ['sessionizeSpeakerId', 'speakerProfile', 'futureEvents'];
 
 /** GET /api/cms/settings — the integrations doc, {} when missing. */
 async function getSettings(ctx, request, context) {
@@ -132,6 +133,11 @@ function validateIntegrationsSettings(body) {
     if (profile.error) return { error: profile.error };
     clean.speakerProfile = profile.value;
   }
+  if (updates.futureEvents !== undefined) {
+    const futureEvents = cleanFutureEvents(updates.futureEvents);
+    if (futureEvents.error) return { error: futureEvents.error };
+    clean.futureEvents = futureEvents.value;
+  }
   return { updates: clean };
 }
 
@@ -159,6 +165,10 @@ async function mergeSaveSettings(store, updates, nowIso) {
   for (let attempt = 0; ; attempt += 1) {
     const existing = await store.readDoc(SETTINGS_CONTAINER, SETTINGS_DOC_ID, SETTINGS_DOC_ID);
     const fields = { ...updates, updatedAt: nowIso };
+    // One Future Events setting is sent at a time, so the others are kept.
+    if (updates.futureEvents) {
+      fields.futureEvents = { ...existing?.futureEvents, ...updates.futureEvents };
+    }
     try {
       return { existing, settings: await writeSettingsOnce(store, existing, fields) };
     } catch (err) {
@@ -174,6 +184,8 @@ async function auditSettingsSave(ctx, { user, existing, settings, updates, nowIs
     await auditSpeakerIdChange(ctx, { user, existing, updates, nowIso }, context);
     return;
   }
+  // The view follows the pull-down on the list; a row per press would bury the real changes.
+  if (isViewOnly(updates)) return;
   await recordMutationAudit(ctx.store, {
     action: INTEGRATIONS_SETTING_AUDIT_ACTION,
     actor: user,

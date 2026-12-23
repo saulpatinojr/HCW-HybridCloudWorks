@@ -46,6 +46,16 @@ describe('nameSimilarity', () => {
 });
 
 describe('duplicatePairs', () => {
+  it('asks about closer names only, or none, when the owner says so', () => {
+    const rows = {
+      talks: [talk('t1', 'Example Cloud Conf')],
+      events: [listed('d1', 'Example Cloud Conference 2099')],
+    };
+    expect(keys({ ...rows, percent: 60 })).toHaveLength(1);
+    expect(keys({ ...rows, percent: 90 })).toEqual([]);
+    expect(keys({ ...rows, percent: 0 })).toEqual([]);
+  });
+
   it('finds an own entry and a directory event, with the own entry first', () => {
     const [pair] = duplicatePairs({
       talks: [talk('t1', 'Example Conf')],
