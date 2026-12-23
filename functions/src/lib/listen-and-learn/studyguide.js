@@ -18,7 +18,7 @@
  * The parsing is unchanged — it is pure HTML work with no Firebase surface —
  * beyond the move to ESM and to this repository's cheerio import style.
  */
-import { load as loadHtml } from 'cheerio';
+import { loadHtml } from '../html.js';
 import { DEFAULT_MAX_BODY_BYTES, guardedFetch } from '../http/guarded-fetch.js';
 import { clean, slugify, StudyGuideError, weightLabel } from './studyguide-text.js';
 import { parseMicrosoftLearn } from './studyguide-learn.js';

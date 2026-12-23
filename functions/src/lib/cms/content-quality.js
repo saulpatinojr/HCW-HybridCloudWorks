@@ -10,10 +10,10 @@
  * primitives, publish-contracts for the per-type rubric).
  *
  * Nothing here touches Cosmos, the storage account, Key Vault, process.env, or
- * an HTTP request/response. `cheerio` is the only third-party import and is used
- * purely to strip HTML for a word count.
+ * an HTTP request/response. `cheerio` (through `../html.js`) is the only third-party
+ * code and is used purely to strip HTML for a word count.
  */
-import * as cheerio from 'cheerio';
+import { loadHtml } from '../html.js';
 import {
   validateModules,
   findBannedPhrases,
@@ -110,7 +110,7 @@ export function countWords(value = '') {
     /<module\s+type="[^"]+"(?:\s+align="[^"]*")?\s*>[\s\S]*?<\/module>/g,
     ' '
   );
-  return cheerio.load(withoutModules, null, false).text().split(/\s+/).filter(Boolean).length;
+  return loadHtml(withoutModules, null, false).text().split(/\s+/).filter(Boolean).length;
 }
 
 export function countHeadings(markdown = '') {

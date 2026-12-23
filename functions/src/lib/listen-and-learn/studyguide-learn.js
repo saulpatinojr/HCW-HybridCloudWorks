@@ -3,7 +3,7 @@
  * weighted skill areas, for studyguide.js (which fetches the page, holds
  * the parsers for the other providers, and says how the areas are used).
  */
-import { load as loadHtml } from 'cheerio';
+import { loadHtml } from '../html.js';
 import { clean, SKIPPED, slugify, StudyGuideError, weightLabel } from './studyguide-text.js';
 
 /**
