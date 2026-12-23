@@ -109,21 +109,32 @@ const applicationDefaults = () => ({
   private: true,
 });
 
+/**
+ * What refuses a create before anything is written: a control field, a program
+ * that does not exist or is locked, or one that has its application already.
+ * `{ refusal }`, or `{ program }` when it may go ahead.
+ */
+async function programForCreate(ctx, value) {
+  // A control field for PATCH (patchApplication checks the role); on a
+  // create it would be stored as data.
+  if ('statusOverride' in value) {
+    const error = 'statusOverride is accepted only when updating an application';
+    return { refusal: json(400, { error }) };
+  }
+  const program = await ctx.readKind('program', value.programId);
+  if (!program) return { refusal: json(400, { error: `Unknown programId ${value.programId}` }) };
+  const locked = await parentLocked(ctx, program);
+  if (locked) return { refusal: locked };
+  const held = await applicationOf(ctx, program.id);
+  return held ? { refusal: applicationExists(program.name, held.id) } : { program };
+}
+
 /** POST cms/ambassador/applications — starts as `interested` unless told otherwise; 409 when the program has one. */
 export async function createApplication(ctx, request, auth) {
   const loaded = await loadCreate(ctx, request, KINDS.application);
   if (loaded.error) return loaded.error;
-  // A control field for PATCH (patchApplication checks the role); on a
-  // create it would be stored as data by the spread below.
-  if ('statusOverride' in loaded.value) {
-    return json(400, { error: 'statusOverride is accepted only when updating an application' });
-  }
-  const program = await ctx.readKind('program', loaded.value.programId);
-  if (!program) return json(400, { error: `Unknown programId ${loaded.value.programId}` });
-  const locked = await parentLocked(ctx, program);
-  if (locked) return locked;
-  const held = await applicationOf(ctx, program.id);
-  if (held) return applicationExists(program.name, held.id);
+  const { refusal, program } = await programForCreate(ctx, loaded.value);
+  if (refusal) return refusal;
   const stamp = ctx.nowIso();
   const status = loaded.value.status || 'interested';
   const doc = stamped(

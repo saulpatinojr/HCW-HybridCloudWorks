@@ -61,6 +61,83 @@ export function isGone(entry, library) {
 }
 
 /**
+ * Adding entries to the record, and the ones that wait: stored, but not on the
+ * record, because the save was refused or there was no room. They stay here so
+ * the owner can add them without uploading again.
+ */
+function useKeeping({ files, onAdd, toast }) {
+  const [waiting, setWaiting] = useState([]);
+  // An upload takes a while; it adds to the list held when it ends.
+  const held = useRef(files);
+  useEffect(() => {
+    held.current = files;
+  });
+
+  /** Why these cannot be added, as a toast, or null. */
+  const refusal = (fresh) => {
+    if (fresh.length === 0) {
+      return { title: 'Already here', description: 'There was nothing new to add.' };
+    }
+    if (held.current.length + fresh.length <= FILES_MAX) return null;
+    return {
+      title: 'Too many files',
+      description: `One record can keep ${FILES_MAX} files. Remove some first.`,
+      variant: 'destructive',
+    };
+  };
+
+  /** Add the entries the record lacks, with any that wait, and say what happened. All, or none. */
+  const keep = async (entries) => {
+    const now = held.current;
+    const fresh = withFiles(now, [...waiting, ...entries]).slice(now.length);
+    const refused = refusal(fresh);
+    const kept = !refused && (await onAdd(fresh)) !== false;
+    setWaiting(kept ? [] : fresh);
+    if (refused) toast(refused);
+    if (kept) toast({ title: fresh.length === 1 ? 'File added' : `${fresh.length} files added` });
+  };
+
+  return { waiting, keep };
+}
+
+/** Store one file: in the vault, or the record's older way when the vault cannot take it. */
+async function storeOne(file, { library, tags, storeOtherwise }) {
+  const documentType = guessType(file.name);
+  const otherwise = async () => ({ ...(await storeOtherwise(file)), documentType });
+  if (storeOtherwise && ['unavailable', 'denied'].includes(library.status)) return otherwise();
+  try {
+    const answer = await library.store(file, { category: categoryOfType(documentType), tags });
+    return entryFor(answer.file, { documentType });
+  } catch (error) {
+    if (!storeOtherwise || !vaultCannot(error)) throw error;
+    return otherwise();
+  }
+}
+
+/** Store files one at a time: the entries stored, and a line for each that was not. */
+async function storeAll(chosen, options) {
+  const entries = [];
+  const failed = [];
+  for (const file of chosen) {
+    try {
+      entries.push(await storeOne(file, options));
+    } catch (error) {
+      failed.push(`${file.name}: ${error?.message || 'not stored'}`);
+    }
+  }
+  return { entries, failed };
+}
+
+/** Download one file under its name; a failure is said, not thrown. */
+async function saveFile({ name, kind, read, toast }) {
+  try {
+    saveBlob(await read(), kind ? attachmentFileName({ name, kind }) : name || 'file');
+  } catch (error) {
+    toast({ title: 'Download failed', description: error?.message, variant: 'destructive' });
+  }
+}
+
+/**
  * @param {object} options
  * @param {object[]} options.files the entries the record holds now
  * @param {string[]} [options.tags] tags a new vault file is given, so it can be found by them
@@ -72,70 +149,16 @@ export default function useFileShelf({ files, tags = [], onAdd, storeOtherwise =
   const { toast } = useToast();
   const [wanted, setWanted] = useState(false);
   const [uploading, setUploading] = useState(false);
-  // Stored, but not on the record: the save was refused, or there was no room.
-  // They wait here so the owner can add them without uploading again.
-  const [waiting, setWaiting] = useState([]);
-  // An upload takes a while; it adds to the list held when it ends.
-  const held = useRef(files);
-  useEffect(() => {
-    held.current = files;
-  });
   const library = useVaultFiles({ enabled: wanted || files.some((file) => file.vault) });
+  const { waiting, keep } = useKeeping({ files, onAdd, toast });
 
-  /** Add the entries the record lacks, and say what happened. All of them, or none. */
-  const keep = async (entries) => {
-    const now = held.current;
-    const fresh = withFiles(now, entries).slice(now.length);
-    if (fresh.length === 0) {
-      setWaiting([]);
-      toast({ title: 'Already here', description: 'There was nothing new to add.' });
-      return;
-    }
-    if (now.length + fresh.length > FILES_MAX) {
-      setWaiting(fresh);
-      toast({
-        title: 'Too many files',
-        description: `One record can keep ${FILES_MAX} files. Remove some first.`,
-        variant: 'destructive',
-      });
-      return;
-    }
-    const kept = (await onAdd(fresh)) !== false;
-    setWaiting(kept ? [] : fresh);
-    if (kept) toast({ title: fresh.length === 1 ? 'File added' : `${fresh.length} files added` });
-  };
-
-  const storeOne = async (file, documentType) => {
-    const useOther = storeOtherwise && ['unavailable', 'denied'].includes(library.status);
-    if (!useOther) {
-      try {
-        const answer = await library.store(file, {
-          category: categoryOfType(documentType),
-          tags,
-        });
-        return entryFor(answer.file, { documentType });
-      } catch (error) {
-        if (!storeOtherwise || !vaultCannot(error)) throw error;
-      }
-    }
-    return { ...(await storeOtherwise(file)), documentType };
-  };
-
-  /** Store the chosen files one at a time, then keep them all in one save. */
+  /** Store the chosen files, then add them all in one save. */
   const upload = async (chosen) => {
     if (uploading || chosen.length === 0) return;
     setUploading(true);
-    const entries = [];
-    const failed = [];
     try {
-      for (const file of chosen) {
-        try {
-          entries.push(await storeOne(file, guessType(file.name)));
-        } catch (error) {
-          failed.push(`${file.name}: ${error?.message || 'not stored'}`);
-        }
-      }
-      if (entries.length > 0) await keep([...waiting, ...entries]);
+      const { entries, failed } = await storeAll(chosen, { library, tags, storeOtherwise });
+      if (entries.length > 0) await keep(entries);
       if (failed.length > 0) {
         toast({
           title: failed.length === 1 ? 'A file was not stored' : 'Some files were not stored',
@@ -148,30 +171,29 @@ export default function useFileShelf({ files, tags = [], onAdd, storeOtherwise =
     }
   };
 
-  /** Keep references to files ticked in the picker. */
-  const pick = (chosen) =>
-    keep([
-      ...waiting,
-      ...chosen.map((file) => entryFor(file, { documentType: typeOfVaultFile(file) })),
-    ]);
-
-  const save = async (name, kind, read) => {
-    try {
-      saveBlob(await read(), kind ? attachmentFileName({ name, kind }) : name || 'file');
-    } catch (error) {
-      toast({ title: 'Download failed', description: error?.message, variant: 'destructive' });
-    }
-  };
-
   return {
     library,
     openLibrary: () => setWanted(true),
     uploading,
     waiting,
-    addWaiting: () => keep(waiting),
+    addWaiting: () => keep([]),
     upload,
-    pick,
-    download: (entry) => save(entry.name, kindFromName(entry.name), () => readEntry(entry)),
-    downloadListed: (file) => save(file.name, file.kind, () => readVaultFile(refOf(file))),
+    /** Keep references to files ticked in the picker. */
+    pick: (chosen) =>
+      keep(chosen.map((file) => entryFor(file, { documentType: typeOfVaultFile(file) }))),
+    download: (entry) =>
+      saveFile({
+        name: entry.name,
+        kind: kindFromName(entry.name),
+        read: () => readEntry(entry),
+        toast,
+      }),
+    downloadListed: (file) =>
+      saveFile({
+        name: file.name,
+        kind: file.kind,
+        read: () => readVaultFile(refOf(file)),
+        toast,
+      }),
   };
 }
