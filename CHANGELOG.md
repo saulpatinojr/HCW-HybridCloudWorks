@@ -19,6 +19,19 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Admin portal: brand logos and colour across the Pages (owner request 2026-12-24).** Wherever the admin portal
+  names an outside organisation, product or service, it now draws that brand's logo, and its colour as an edge or
+  a chip's outline, where it used to draw a generic icon or plain grey text. One list holds about 50 brands (the
+  clouds and technologies, the AI services, the social networks, certification issuers and the services the site
+  connects to). What changed, by Page: the provider chip on Review Queue, Editor, Publish, Live Pages, Frameworks,
+  Listen & Learn, the Image Gallery and Link Hub; technology chips on Speaking;
+  the issuer chip on Certifications; logo tiles and a coloured edge on the Integrations cards and Overview tiles and
+  the AI Engine's service and server cards, and a logo tile on the Health checks; the logo in the Cost page's Azure tile and AI
+  cards, the Coder tab, the Networking zone card and the sign-in button; and the "Powered by" pill shows the logo
+  in place of a letter. A brand with no logo file yet looks as before. The
+  [admin design standard](docs/standards/admin-design-system.md) now sets the rule for the whole portal
+  ("A brand's logo and colour"). Website only; no server change.
+
 - **Ambassador: bigger organisation logos (owner request 2026-12-24).** The logo tile beside a program's name is
   larger: 44 pixels square on the Settings table (it was 32), and 32 pixels on a Programs card, a program's details,
   the Dashboard's readiness cards and an open application (it was 24). Nothing else changes.

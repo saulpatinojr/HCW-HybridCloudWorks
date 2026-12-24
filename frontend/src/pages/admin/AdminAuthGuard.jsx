@@ -42,6 +42,7 @@ import { AdminRoleProvider } from '@/hooks/useAdminRole';
 import { BrainAccessProvider } from '@/hooks/useBrainAccess';
 import { postJSON } from '@/lib/api';
 import { signIn, signOutUser, reauthenticateForApi } from '@/lib/entraAuth';
+import { LogoMark } from '@/components/admin/shared/OrganisationLogo';
 
 /** The gate in front of every /admin page: the portal renders only for an admin the registry verified, that admin's role goes down with it, and each other outcome shows as its own. */
 // Signed in, but the check could not run. NOT a denial, and deliberately
@@ -204,7 +205,7 @@ export default function AdminAuthGuard({ children }) {
           </CardHeader>
           <CardContent className="flex flex-col items-center gap-4">
             <Button onClick={handleSignIn} className="gap-2">
-              <LogIn className="h-4 w-4" />
+              <LogoMark name="microsoft" className="h-4 w-4" />
               Sign in with Microsoft
             </Button>
             {/* Sign-in reuses the Microsoft session the browser already has,

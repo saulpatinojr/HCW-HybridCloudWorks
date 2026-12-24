@@ -9,15 +9,16 @@
  * (TechnologiesField, through lib/technologies.js chosenTechnologyOptions),
  * so a stored 'Aws' reads 'AWS' here as it does there. The chips wrap onto
  * a second line rather than widen the table. A technology is a kind, not a
- * state, so the chips are grey (docs/standards/admin-design-system.md,
- * "Decoration is grey"). A record that names none draws nothing at all.
+ * state: each chip carries that technology's logo and its colour on the
+ * chip's edge, and the words stay grey (docs/standards/admin-design-system.md,
+ * "A brand's logo and colour"). A record that names none draws nothing at all.
  *
  * The chips are a list named "Technologies", so a screen reader says what
  * the words are and how many there are.
  */
 import React from 'react';
-import { Badge } from '@/components/ui/badge';
 import { chosenTechnologyOptions } from '@/lib/technologies';
+import BrandChip from '@/components/admin/shared/BrandChip';
 
 /**
  * @param {object} props
@@ -31,12 +32,12 @@ export default function TechnologyChips({ values, className = 'mt-1' }) {
     <ul aria-label="Technologies" className={`flex flex-wrap gap-1 ${className}`}>
       {options.map((option) => (
         <li key={option.value}>
-          <Badge
-            variant="outline"
+          <BrandChip
+            name={option.value}
             className="px-1.5 py-0 text-xs font-normal text-muted-foreground"
           >
             {option.label}
-          </Badge>
+          </BrandChip>
         </li>
       ))}
     </ul>

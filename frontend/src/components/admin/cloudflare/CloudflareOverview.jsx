@@ -6,7 +6,7 @@
  */
 import React from 'react';
 import { Link } from 'react-router';
-import { CheckCircle2, Globe, HelpCircle, Lock, XCircle } from 'lucide-react';
+import { CheckCircle2, HelpCircle, Lock, XCircle } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import CardHeading, { SectionHeading } from '@/components/admin/shared/CardHeading';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
@@ -36,6 +36,7 @@ const isOtherZone = (status) =>
   Boolean(status?.managed?.name) && status.managed.name.toLowerCase() !== DEFAULT_ZONE;
 import { RATE_LIMIT_RUNBOOK_URL, checkRateLimit } from './rateLimitCheck';
 import { tabHref } from './tabs';
+import { logoIcon } from '@/components/admin/shared/OrganisationLogo';
 
 const NETWORK_AGENT = agentKeyTab('claude-network');
 
@@ -51,7 +52,7 @@ function ZoneCard({ status }) {
   const { zone } = status;
   return (
     <Card>
-      <CardHeading icon={Globe} title="The zone">
+      <CardHeading icon={logoIcon('cloudflare')} title="The zone">
         A zone is Cloudflare’s word for one domain and everything under it: its DNS records, its
         settings and its rules. This page looks after two zones, the site’s own and the lab’s
         certificate zone, and no other; the picker above chooses which one every tab shows.

@@ -21,6 +21,7 @@ import { safeUrl } from '@/lib/safeUrl';
 import { getLiveUrl } from '@/lib/livePages';
 import { OFF_SITE_REASON, OFF_SITE_ROLE } from '@/lib/offSiteWords';
 import { editorTargetId, getProvider, getTitle, getTypeLabel } from './liveItems';
+import BrandChip from '@/components/admin/shared/BrandChip';
 
 /** What a row says in place of its address when the record has no web address. */
 const NO_WEB_ADDRESS = 'This record has no web address.';
@@ -97,7 +98,7 @@ export default function LivePageRow({ item, archiving, archiveBlockedReason, onA
         </p>
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <StatusBadge content={item} />
-          <Badge variant="outline">{getProvider(item)}</Badge>
+          <BrandChip name={getProvider(item)} />
           <Badge variant="secondary">{getTypeLabel(item)}</Badge>
           <TaxonomyChips item={item} className="max-w-full" />
         </div>

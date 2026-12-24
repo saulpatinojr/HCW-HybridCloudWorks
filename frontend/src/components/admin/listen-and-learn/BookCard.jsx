@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { BookOpen, GraduationCap } from 'lucide-react';
 import { resolveMediaUrl } from '@/lib/functionsBase';
 import { BOOK_KIND_LABEL, bookSummary } from './episodeView';
+import BrandChip from '@/components/admin/shared/BrandChip';
 
 export default function BookCard({ book, onOpen }) {
   const Icon = book.kind === 'course' ? GraduationCap : BookOpen;
@@ -38,9 +39,7 @@ export default function BookCard({ book, onOpen }) {
             <Badge variant="outline" className="text-xs">
               {BOOK_KIND_LABEL[book.kind] || book.kind}
             </Badge>
-            <Badge variant="secondary" className="text-xs">
-              {book.provider}
-            </Badge>
+            <BrandChip name={book.provider} className="text-xs" />
             {book.examCode && book.kind === 'course' && (
               <Badge variant="secondary" className="text-xs uppercase">
                 {book.examCode}

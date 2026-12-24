@@ -22,6 +22,9 @@ import { aiEngine } from '@/lib/aiEngine';
 import { catalogEntries, describeRefresh } from '@/lib/aiEngine/catalog';
 import PriorityList from './PriorityList';
 import useSelection from './useSelection';
+import OrganisationLogo from '@/components/admin/shared/OrganisationLogo';
+import { organisationAccent, organisationLogo } from '@/lib/organisationLogos';
+import { cn } from '@/lib/utils';
 
 export function StatusBadge({ status }) {
   const map = {
@@ -43,11 +46,12 @@ export function StatusBadge({ status }) {
 }
 
 /**
- * The picture beside a provider's name. It was a coloured picture character
- * for each provider. Which provider a card is for is a kind, told by its name
- * and its vendor badge, so the picture is one grey icon for all of them.
+ * The picture beside a provider's name: the provider's own logo when the
+ * logo table has one for its id, and one grey icon for every provider it
+ * does not have.
  */
-export function ProviderIcon() {
+export function ProviderIcon({ id }) {
+  if (organisationLogo(id)) return <OrganisationLogo name={id} size="sm" />;
   return <Bot className="h-6 w-6 shrink-0 text-muted-foreground" aria-hidden="true" />;
 }
 
@@ -176,12 +180,16 @@ export function ProviderCard({ provider, catalogEntry = null, onToggle, onTest, 
   const isUnavailable = provider.status === 'unavailable';
   const lastTest = describeLastTest(provider);
   const testError = provider.lastTestError || provider.lastError;
+  const accent = organisationAccent(provider.id, 'org-card');
 
   return (
-    <Card className={provider.enabled ? '' : 'border-dashed bg-muted/50'}>
+    <Card
+      className={cn(accent.className, !provider.enabled && 'border-dashed bg-muted/50')}
+      style={accent.style}
+    >
       <CardContent className="pt-4">
         <div className="flex items-start gap-3">
-          <ProviderIcon />
+          <ProviderIcon id={provider.id} />
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="font-semibold text-sm">{provider.name}</span>

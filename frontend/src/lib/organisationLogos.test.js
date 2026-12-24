@@ -7,6 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  ALIASES,
   ORGANISATION_COLOURS,
   ORGANISATION_LOGOS,
   organisationAccent,
@@ -23,7 +24,7 @@ describe('ORGANISATION_LOGOS', () => {
     (_, logo) => {
       for (const theme of ['light', 'dark']) {
         expect(logo[theme], theme).toMatch(
-          /^\/icons\/(?:organisations|providers)\/[\w.-]+\.(?:png|svg)$/
+          /^\/icons\/(?:organisations|providers|brands)\/[\w.-]+\.(?:png|svg)$/
         );
         expect(existsSync(join(PUBLIC, logo[theme])), `${logo[theme]} is not in public/`).toBe(
           true
@@ -40,7 +41,7 @@ describe('ORGANISATION_LOGOS', () => {
     const own = new Set(
       Object.values(ORGANISATION_LOGOS)
         .flatMap((logo) => [logo.light, logo.dark])
-        .filter((file) => file.startsWith('/icons/organisations/'))
+        .filter((file) => /^\/icons\/(?:organisations|brands)\//.test(file))
     );
     expect(own.size).toBeGreaterThan(0);
     for (const file of own) {
@@ -142,5 +143,21 @@ describe('organisation colours', () => {
       style: undefined,
     });
     expect(organisationAccent(undefined, 'org-tile').className).toBe('');
+  });
+});
+
+describe('ALIASES', () => {
+  it('points every other spelling at a name the logo table has', () => {
+    for (const [alias, key] of Object.entries(ALIASES)) {
+      expect(alias, alias).toBe(alias.trim().toLowerCase());
+      expect(Object.hasOwn(ORGANISATION_LOGOS, key), `${alias} points at ${key}`).toBe(true);
+      expect(Object.hasOwn(ORGANISATION_LOGOS, alias), `${alias} is also a name`).toBe(false);
+    }
+  });
+
+  it('gives an alias the logo and the colour of the name it points at', () => {
+    const [[alias, key]] = Object.entries(ALIASES);
+    expect(organisationLogo(alias)).toBe(ORGANISATION_LOGOS[key]);
+    expect(organisationColour(alias.toUpperCase())).toBe(ORGANISATION_COLOURS[key]);
   });
 });

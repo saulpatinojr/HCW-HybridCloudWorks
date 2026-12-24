@@ -25,10 +25,11 @@ import React, { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import CardHeading from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
-import { ExternalLink, LayoutDashboard, RefreshCw } from 'lucide-react';
+import { ExternalLink, RefreshCw } from 'lucide-react';
 import { CODER_ORIGIN, coderSignInUrl } from '@/data/labs/catalogue';
 import { PANE_ALLOW, PANE_SANDBOX } from '@/pages/shared/LabPanePage';
 import { safeUrl } from '@/lib/safeUrl';
+import { logoIcon } from '@/components/admin/shared/OrganisationLogo';
 
 /** The Coder pages an operator is sent to, in the order the runbooks name them. */
 export const CODER_PAGES = Object.freeze([
@@ -78,7 +79,7 @@ export default function CoderTab() {
 
   return (
     <Card>
-      <CardHeading icon={LayoutDashboard} title="Coder">
+      <CardHeading icon={logoIcon('coder')} title="Coder">
         Coder&apos;s own dashboard, signed in as you. Its pages open only inside the site, so this
         is where the Coder steps of the runbooks are done: renewing the status token starts on Your
         tokens.

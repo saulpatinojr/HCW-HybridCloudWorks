@@ -9,7 +9,7 @@
  */
 import React from 'react';
 import { Link } from 'react-router';
-import { AlertTriangle, Bot, Cloud, CreditCard, Loader2, RefreshCw, Siren } from 'lucide-react';
+import { AlertTriangle, Bot, CreditCard, Loader2, RefreshCw, Siren } from 'lucide-react';
 import StatTile from '@/components/admin/shared/StatTile';
 import { Button } from '@/components/ui/button';
 import { agoLabel, budgetTone, fmtUsd, monthLabel, percent, renewalLabel } from '@/lib/cost';
@@ -25,6 +25,7 @@ import {
   TEXT_CLASS,
   TH_CLASS,
 } from './costShared';
+import { logoIcon } from '@/components/admin/shared/OrganisationLogo';
 
 /** Plain names for the sources the server reads. */
 export const SOURCE_NAMES = Object.freeze({
@@ -57,7 +58,7 @@ export function tilesFor(summary) {
   return [
     {
       to: tabHref('azure'),
-      icon: Cloud,
+      icon: logoIcon('azure'),
       label: 'Azure this month',
       value: azure.available ? fmtUsd(azure.totals.monthToDate) : '—',
       // The budget is in the note, so the label stays three words (#1951).
