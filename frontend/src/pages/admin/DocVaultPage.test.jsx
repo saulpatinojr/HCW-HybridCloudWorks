@@ -288,10 +288,35 @@ describe('the page', () => {
     expect(await screen.findByRole('heading', { name: 'Azure notes' })).toBeTruthy();
   });
 
-  it('says so, and shows the list, when a link names a document that is not there', async () => {
+  it('says so, shows the list and forgets the link when it names a document that is not there', async () => {
     renderPage({ search: '?document=doc-none' });
     expect(await screen.findByText(/No such document/)).toBeTruthy();
     expect(await list()).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId('address').textContent).toBe(''));
+    // The sentence stays after the address is tidied.
+    expect(screen.getByText(/No such document/)).toBeTruthy();
+  });
+
+  it('closes an edit form when another link is followed, so it is never saved into that document', async () => {
+    renderPage({ search: '?document=doc-2' });
+    await screen.findByRole('heading', { name: 'Example Program application' });
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(await screen.findByRole('button', { name: 'Save changes' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('link', { name: 'Other document' }));
+    expect(await screen.findByRole('heading', { name: 'Azure notes' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
+    expect(screen.getByTestId('address').textContent).toBe('?document=doc-3');
+  });
+
+  it('keeps the link while its document is open behind the upload panel, and forgets it when another row is opened', async () => {
+    renderPage({ search: '?document=doc-2' });
+    await screen.findByRole('heading', { name: 'Example Program application' });
+    fireEvent.click(screen.getByRole('button', { name: 'Upload files' }));
+    expect(screen.getByTestId('address').textContent).toBe('?document=doc-2');
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the list' }));
+    fireEvent.click(within(await list()).getByRole('button', { name: /^Cover letter/ }));
+    expect(await screen.findByRole('heading', { name: 'Cover letter' })).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId('address').textContent).toBe(''));
   });
 
   it('asks nothing of the server for a linked document when the role cannot open the vault', async () => {
@@ -1042,6 +1067,17 @@ describe('delete, Trash, put back and delete for good', () => {
     expect(sendJSON).toHaveBeenCalledWith('cms/doc-vault/doc-1', 'DELETE', { etag: '"e1"' });
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Moved to Trash' }));
     await waitFor(() => expect(screen.queryByLabelText('Document text')).toBeNull());
+  });
+
+  it('forgets a link once its document has been moved to Trash, so a reload does not open it again', async () => {
+    sendJSON.mockResolvedValue({ ok: true, outcome: 'trashed', document: { id: 'doc-2' } });
+    renderPage({ search: '?document=doc-2' });
+    await screen.findByRole('heading', { name: 'Example Program application' });
+    expect(screen.getByTestId('address').textContent).toBe('?document=doc-2');
+    fireEvent.click(screen.getByRole('button', { name: 'Move to Trash' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Move to Trash' }).at(-1));
+    await waitFor(() => expect(screen.getByTestId('address').textContent).toBe(''));
+    expect(await list()).toBeTruthy();
   });
 
   async function openTrashed() {

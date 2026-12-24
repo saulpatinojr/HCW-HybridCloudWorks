@@ -256,30 +256,32 @@ function DocVaultDesk() {
   );
   const { current } = vault;
 
-  // A link can name one document (`?document=`); it opens like a pressed row.
-  const link = useLinkedDocument({ ready: authReady, open: vault.open });
-
-  /**
-   * Run `next` now, or after the owner agrees to drop what is typed. Every
-   * move inside the vault comes through here, so this is where a link's
-   * document stops being the one the address names.
-   */
+  /** Run `next` now, or after the owner agrees to drop what is typed. */
   const guardSwitch = (next) => {
-    const move = () => {
-      link.forget();
-      next();
-    };
-    if (editor.dirty) setPendingSwitch(() => move);
-    else move();
+    if (editor.dirty) setPendingSwitch(() => next);
+    else next();
   };
 
-  const select = (id) =>
-    guardSwitch(() => {
-      editor.cancel();
-      vault.clearErrors();
-      setPane('view');
-      vault.open(id);
-    });
+  /** Open a document in place of whatever is on the right; a form that is up is closed first. */
+  const show = (id) => {
+    editor.cancel();
+    vault.clearErrors();
+    setPane('view');
+    vault.open(id);
+  };
+
+  // A link can name one document (`?document=`); it opens like a pressed row.
+  // Following a link is a move to another address, which has already asked
+  // about unsaved text, so this does not ask again.
+  useLinkedDocument({
+    ready: authReady,
+    open: show,
+    openId: current?.document.id ?? null,
+    opening: vault.opening,
+    failed: Boolean(vault.openError),
+  });
+
+  const select = (id) => guardSwitch(() => show(id));
 
   const startPaste = () =>
     guardSwitch(() => {
