@@ -10,7 +10,7 @@ import { safeUrl } from '@/lib/safeUrl';
  * covers PLUS three WebP variants (640w / 1280w / 2048w) per image. This
  * component opts into `<img srcset>` when those variants exist and falls
  * back to a plain `<img src>` against the original PNG when they don't, or
- * when one fails to load. A picture that itself fails is not drawn at all.
+ * when one fails to load. A picture that itself fails gives way to `fallback`.
  *
  * Props:
  *   src         – Original PNG URL (always set; fallback for old data)
@@ -23,6 +23,8 @@ import { safeUrl } from '@/lib/safeUrl';
  *   className   – Passed through to <img>
  *   loading     – 'lazy' | 'eager'. Default 'lazy'.
  *   fetchPriority – passthrough
+ *   onError     – called when the picture itself fails, not when a smaller size does
+ *   fallback    – drawn in place of a picture that is missing or fails
  *   width, height – passthrough (recommended for CLS prevention)
  */
 function buildSrcset(variants) {
@@ -52,13 +54,14 @@ export default function ResponsiveCoverImage({
   width,
   height,
   onError,
+  fallback = null,
   ...rest
 }) {
   // The addresses that failed to load: first the smaller sizes are dropped, then the picture.
   const [failed, setFailed] = useState([]);
   const normalizedSrc = normalizePublicImageUrl(src);
   const resolvedSrc = normalizedSrc ? safeUrl(resolveMediaUrl(normalizedSrc), '') : '';
-  if (!resolvedSrc || failed.includes(resolvedSrc)) return null;
+  if (!resolvedSrc || failed.includes(resolvedSrc)) return fallback;
 
   const allSizes = buildSrcset(variants);
   const srcSet = failed.includes(allSizes) ? null : allSizes;
@@ -73,7 +76,7 @@ export default function ResponsiveCoverImage({
     ...rest,
     onError: (event) => {
       setFailed((earlier) => [...earlier, srcSet ?? resolvedSrc]);
-      onError?.(event);
+      if (!srcSet) onError?.(event);
     },
   };
   if (fetchPriority) imgProps.fetchPriority = fetchPriority;

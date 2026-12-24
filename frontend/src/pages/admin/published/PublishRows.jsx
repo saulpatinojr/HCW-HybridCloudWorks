@@ -5,6 +5,7 @@
  * PublishedPage.jsx until it grew too long to follow.
  */
 import React from 'react';
+import MediaImage from '@/components/shared/MediaImage';
 import { Link } from 'react-router';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -39,15 +40,14 @@ const ROW_ACTIONS = 'flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowra
 /** The row's cover image, or a grey box when it has none. */
 function CoverThumb({ item }) {
   const coverUrl = getResolvedCoverImageUrl(item);
-  return coverUrl ? (
-    <img
+  return (
+    <MediaImage
       src={coverUrl}
       alt=""
       className="h-14 w-20 object-cover rounded-md shrink-0"
       loading="lazy"
+      fallback={<div className="h-14 w-20 rounded-md bg-muted shrink-0" />}
     />
-  ) : (
-    <div className="h-14 w-20 rounded-md bg-muted shrink-0" />
   );
 }
 

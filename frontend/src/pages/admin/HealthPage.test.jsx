@@ -534,6 +534,9 @@ describe('the hub', () => {
       );
       renderAt();
       await waitFor(() => expect(item(/^Labs probe\s*Healthy/)).toBeInTheDocument());
+      // Its card says the same, and when.
+      fireEvent.click(item(/^Labs probe/));
+      expect(screen.getByTestId('labs-last-run')).toHaveTextContent('Ran.');
     });
 
     it('ignores a filter it does not know', async () => {

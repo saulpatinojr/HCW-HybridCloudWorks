@@ -1,3 +1,4 @@
+import MediaImage from '@/components/shared/MediaImage';
 import { useState } from 'react';
 import {
   Bot,
@@ -74,7 +75,12 @@ export function MetadataTab() {
       {/* Cover image */}
       {coverUrl && (
         <div className="rounded-xl overflow-hidden border border-border">
-          <img src={resolveMediaUrl(coverUrl)} alt="Cover" className="w-full h-36 object-cover" />
+          <MediaImage
+            src={coverUrl}
+            alt="Cover"
+            className="w-full h-36 object-cover"
+            showMissingBadge
+          />
         </div>
       )}
 

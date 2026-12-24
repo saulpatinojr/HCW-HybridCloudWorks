@@ -11,6 +11,7 @@
  * meaningfully on its own, which is the unit a test wants.
  */
 import React from 'react';
+import MediaImage from '@/components/shared/MediaImage';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -314,22 +315,21 @@ function QueueItemCover({ item, coverUrl, canGenerateHero, isGeneratingHero, han
 
   return (
     <div className="relative w-full sm:w-32 h-24 shrink-0">
-      {coverUrl ? (
-        <img
-          src={coverUrl}
-          alt=""
-          className="w-full h-full object-cover rounded-md"
-          loading="lazy"
-        />
-      ) : (
-        <div
-          role="img"
-          className="w-full h-full rounded-md bg-muted flex items-center justify-center text-muted-foreground"
-          aria-label="No hero image yet"
-        >
-          <ImageIcon className="h-8 w-8" />
-        </div>
-      )}
+      <MediaImage
+        src={coverUrl}
+        alt=""
+        className="w-full h-full object-cover rounded-md"
+        loading="lazy"
+        fallback={
+          <div
+            role="img"
+            className="w-full h-full rounded-md bg-muted flex items-center justify-center text-muted-foreground"
+            aria-label="No hero image yet"
+          >
+            <ImageIcon className="h-8 w-8" />
+          </div>
+        }
+      />
       {canGenerateHero && (
         <button
           type="button"

@@ -47,8 +47,8 @@
  * owner's workstation and the command to repeat that is in the doc.
  *
  * RETIRED HOSTS. Rows still carry URLs on the Firebase-era bucket, which is
- * gone (#518): the About page and the cover resolver already drop them before
- * rendering, but two article pages still reach it for a gallery image
+ * gone (#518): the About page drops them and the cover resolver reads their
+ * copy in Azure (src/lib/legacyImageUrl.js), but two article pages still reach it for a gallery image
  * (measured 2026-10-15: four references on two pages). Those references are
  * reported here and not counted as failures, because allowing a dead host
  * would buy nothing and failing on it would block every build until the

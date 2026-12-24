@@ -60,6 +60,6 @@ describe('ResponsiveCoverImage', () => {
     expect(screen.getByRole('img')).not.toHaveAttribute('srcset');
     fireEvent.error(screen.getByRole('img'));
     expect(container.firstChild).toBeNull();
-    expect(onError).toHaveBeenCalledTimes(2);
+    expect(onError).toHaveBeenCalledTimes(1);
   });
 });

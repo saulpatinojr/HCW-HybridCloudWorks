@@ -37,17 +37,18 @@ function alertsDetail(alerts) {
   return open === 0 && acknowledged > 0 ? `${acknowledged} acknowledged` : `${open} open`;
 }
 
-/** The three filters drawn from the ops-health snapshot. */
-function snapshotStates({ ops, readiness, alerts, signals }) {
+/** The three filters drawn from the ops-health snapshot. A block it does not carry was not read. */
+function snapshotStates({ ops, snapshot: { readiness, alerts, operationalSignals: signals } }) {
   if (!ops.loaded) {
     const state = ops.loading ? checking : reading('unknown', 'Not read');
     return { runtime: state, alerts: state, failures: state };
   }
-  const failed = signals.publishFailureCount || 0;
+  const unread = reading('unknown', 'Not read');
+  const failed = signals?.publishFailureCount || 0;
   return {
     runtime: verdict(readinessStatus(readiness), 'Not read'),
-    alerts: reading(alertsStatus(alerts), alertsDetail(alerts)),
-    failures: reading(countStatus(failed), `${failed} failed`),
+    alerts: alerts ? reading(alertsStatus(alerts), alertsDetail(alerts)) : unread,
+    failures: signals ? reading(countStatus(failed), `${failed} failed`) : unread,
   };
 }
 
@@ -58,10 +59,12 @@ function identityState(identity) {
 }
 
 /**
- * @param {{ status: string, pending: boolean }} labs the Labs check's newest result, this
- *   session's or the stored one, and whether one is still on its way
+ * @param {{ status: string, pending: boolean, unread: boolean }} labs the Labs check's newest
+ *   result, this session's or the stored one; whether one is still on its way; and whether the
+ *   stored one could not be read
  */
-const labsState = (labs) => (labs.pending ? checking : verdict(labs.status, 'Not run today'));
+const labsState = ({ status, pending, unread }) =>
+  pending ? checking : verdict(status, unread ? 'Not read' : 'Not run today');
 
 /** `{ [filter id]: { system | status, detail } }`, ready for a StatusBadge. */
 export const glanceStates = (page) => ({

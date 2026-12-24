@@ -13,11 +13,11 @@ import { OVERVIEW_FILTERS } from './overviewFilter';
 function GlanceItem({ id, label, group, active, onSelect, state }) {
   return (
     <label
-      className={`flex h-full cursor-pointer flex-col gap-1.5 rounded-lg border px-3 py-2 transition-colors focus-within:ring-2 focus-within:ring-ring ${
+      className={`flex h-full cursor-pointer flex-col gap-1.5 rounded-lg border px-2.5 py-2 transition-colors focus-within:ring-2 focus-within:ring-ring ${
         active ? 'border-primary bg-primary/10' : 'border-border bg-background hover:border-primary'
       }`}
     >
-      <span className="flex items-center gap-2 font-medium">
+      <span className="flex items-center gap-2 text-xs font-medium sm:text-sm">
         <input
           type="radio"
           name={group}
@@ -42,7 +42,7 @@ export default function GlanceStrip({ states, filter, onFilter }) {
     <div
       role="group"
       aria-label="Health at a glance"
-      className="flex flex-col gap-2 rounded-xl border bg-muted/30 px-4 py-3 text-sm xl:flex-row xl:items-center"
+      className="flex flex-col gap-2 rounded-xl border bg-muted/30 px-4 py-3 text-sm 2xl:flex-row 2xl:items-center"
     >
       <div
         role="radiogroup"

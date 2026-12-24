@@ -10,12 +10,15 @@ const PASSING = {
   },
   admin: { isAdmin: true, uidMatchesToken: true },
 };
-const states = (over = {}) =>
+const SNAPSHOT = {
+  readiness: { functionsConfigured: true },
+  alerts: [],
+  operationalSignals: { publishFailureCount: 0 },
+};
+const states = ({ snapshot, ...over } = {}) =>
   glanceStates({
     ops: { loaded: true, loading: false },
-    readiness: { functionsConfigured: true },
-    alerts: [],
-    signals: { publishFailureCount: 0 },
+    snapshot: { ...SNAPSHOT, ...snapshot },
     identity: PASSING,
     labs: { status: 'healthy', pending: false },
     ...over,
@@ -33,12 +36,35 @@ describe('what each filter says', () => {
   });
 
   it.each([
-    ['runtime', { readiness: { functionsConfigured: false } }, 'critical', ''],
-    ['runtime', { readiness: null }, 'degraded', 'Not read'],
-    ['alerts', { alerts: [{ status: 'open' }, { status: 'resolved' }] }, 'degraded', '1 open'],
-    ['alerts', { alerts: [{ status: 'open', severity: 'critical' }] }, 'critical', '1 open'],
-    ['alerts', { alerts: [{ status: 'acknowledged' }] }, 'degraded', '1 acknowledged'],
-    ['failures', { signals: { publishFailureCount: 2 } }, 'degraded', '2 failed'],
+    ['runtime', { snapshot: { readiness: { functionsConfigured: false } } }, 'critical', ''],
+    ['runtime', { snapshot: { readiness: null } }, 'degraded', 'Not read'],
+    [
+      'alerts',
+      { snapshot: { alerts: [{ status: 'open' }, { status: 'resolved' }] } },
+      'degraded',
+      '1 open',
+    ],
+    [
+      'alerts',
+      { snapshot: { alerts: [{ status: 'open', severity: 'critical' }] } },
+      'critical',
+      '1 open',
+    ],
+    [
+      'alerts',
+      { snapshot: { alerts: [{ status: 'acknowledged' }] } },
+      'degraded',
+      '1 acknowledged',
+    ],
+    [
+      'failures',
+      { snapshot: { operationalSignals: { publishFailureCount: 2 } } },
+      'degraded',
+      '2 failed',
+    ],
+    ['alerts', { snapshot: { alerts: undefined } }, 'degraded', 'Not read'],
+    ['failures', { snapshot: { operationalSignals: undefined } }, 'degraded', 'Not read'],
+    ['labs', { labs: { status: 'unknown', unread: true } }, 'degraded', 'Not read'],
     [
       'identity',
       { identity: { ...PASSING, admin: { ...PASSING.admin, isAdmin: false } } },

@@ -25,6 +25,7 @@ import ProbeGrid from './ProbeCards';
 import { PROBES } from './probeRegistry';
 import SentAlertsCard from './SentAlertsCard';
 import ArchiveCard from './ArchiveCard';
+import { formatTimestamp } from './signalParts';
 import ResolveBox from './ResolveBox';
 import { identityGuides, labsGuides, registryGuides } from './resolveGuides';
 import GlanceStrip from './GlanceStrip';
@@ -171,6 +172,19 @@ function FromSnapshot({ ops, children }) {
   return ops.loaded ? children : <SnapshotNotice ops={ops} />;
 }
 
+/** The check behind the Labs filter: its result is kept, so a reload does not forget it. */
+const LABS_CHECK = PROBES.find((probe) => probe.id === 'labs-noop');
+
+/** The saved result the Labs filter speaks from, while this session has not run the probe. */
+function LastLabsRun({ labs, last }) {
+  if (labs || !last.checkedAt) return null;
+  return (
+    <p className="text-xs text-muted-foreground" data-testid="labs-last-run">
+      Authenticated probe last run {formatTimestamp(last.checkedAt)}: {last.summary}
+    </p>
+  );
+}
+
 /** What each item of the strip shows when it is the filter (overviewFilter.js holds the list). */
 const FILTERED = {
   runtime: (page) => <FromSnapshot ops={page.ops}>{readinessCard(page)}</FromSnapshot>,
@@ -195,7 +209,7 @@ const FILTERED = {
       />
     </div>
   ),
-  labs: ({ probes, judge }) => (
+  labs: ({ probes, resolve }) => (
     <LabsProbeCard
       labs={probes.labs}
       labsBusy={probes.labsBusy}
@@ -203,7 +217,12 @@ const FILTERED = {
       unauth={probes.unauth}
       unauthBusy={probes.unauthBusy}
       onUnauth={probes.runUnauth}
-      resolveBox={<ResolveBox about="Labs probe" guides={labsGuides(judge)} />}
+      resolveBox={
+        <>
+          <LastLabsRun labs={probes.labs} last={resolve(LABS_CHECK)} />
+          <ResolveBox about="Labs probe" guides={labsGuides(resolve)} />
+        </>
+      }
     />
   ),
 };
@@ -228,21 +247,17 @@ function EveryCard(page) {
   );
 }
 
-/** The check behind the Labs filter: its result is kept, so a reload does not forget it. */
-const LABS_CHECK = PROBES.find((probe) => probe.id === 'labs-noop');
-
 export function OverviewTab({ filter, onFilter, ...page }) {
-  const { ops, derived, identity, probes, resolve, storedPending } = page;
+  const { ops, derived, identity, probes, resolve, storedPending, storedError } = page;
   const labsStatus = resolve(LABS_CHECK).status;
   const states = glanceStates({
     ops,
     identity,
-    readiness: derived.readiness,
-    alerts: derived.allAlerts,
-    signals: derived.operationalSignals,
+    snapshot: derived.snapshot,
     labs: {
       status: labsStatus,
       pending: probes.labsBusy || (storedPending && labsStatus === 'unknown'),
+      unread: Boolean(storedError),
     },
   });
   return (

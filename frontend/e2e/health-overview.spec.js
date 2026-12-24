@@ -73,7 +73,9 @@ for (const [size, viewport] of [
       [/^Identity/, 'Token claims'],
       [/^Labs probe/, 'Labs no-op probe'],
     ]) {
-      await strip(page).getByRole('radio', { name: item }).check();
+      const radio = strip(page).getByRole('radio', { name: item });
+      await radio.click();
+      await expect(radio).toBeChecked();
       await expect(heading(page, shown)).toBeVisible();
       await expect(heading(page, 'Archive')).toHaveCount(0);
       await expect(page.getByRole('group', { name: /^How to resolve/ }).first()).toBeVisible();
