@@ -46,7 +46,7 @@ co-located as `*.test.js`.
   failure paths notify via `job-failure-notify.js` patterns rather than
   swallowing errors.
 - HTML from feeds/integrations is sanitized via `src/lib/sanitize-html.js`
-  before storage or serving; `cheerio`/`turndown` output is not trusted raw.
+  before storage or serving; the HTML reader (`src/lib/html.js`) and `turndown` output are not trusted raw.
 
 ### Configuration and secrets
 - Secrets come from Key Vault references / app settings, never literals —

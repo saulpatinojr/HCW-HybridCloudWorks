@@ -119,7 +119,7 @@ jobs:
 
       # The study-guide script imports the Listen & Learn parser from
       # functions/src/lib/listen-and-learn/studyguide.js, so `node` resolves
-      # cheerio out of functions/node_modules — without this the import fails
+      # parse5 (through src/lib/html.js) out of functions/node_modules — without this the import fails
       # at resolution, before a single guide is fetched. `--ignore-scripts`:
       # nothing this job uses has an install-time script.
       - name: Install functions dependencies (the study-guide parser)
