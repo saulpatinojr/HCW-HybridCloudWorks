@@ -189,6 +189,10 @@ describe('matching', () => {
     expect(matchPolicy('PUT', 'cms/drafts/abc')?.route).toBe('cms/drafts/{id}');
   });
 
+  it('is refused the route that makes old pictures public: it is not in the list', () => {
+    expect(matchPolicy('POST', 'cms/images/recover')).toBeNull();
+  });
+
   it('is refused the route that reads a stored document for a form: it is not in the list', () => {
     // Its neighbours are listed, so this is the list saying no, not a typo in the path.
     expect(matchPolicy('GET', 'cms/doc-vault/abc/attachments')?.route).toBe('cms/doc-vault/{id}/attachments');

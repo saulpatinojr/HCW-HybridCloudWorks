@@ -124,7 +124,7 @@ describe('normalizePublicImageUrl', () => {
     'http://storage.googleapis.com/my-bucket/covers/hero.png',
     'HTTPS://FirebaseStorage.GoogleAPIs.com/v0/b/my-bucket/o/covers%2Fhero.png?alt=media',
     'https://firebasestorage.googleapis.com/v0/b/my-bucket/o/covers%2Fhero.png?alt=media',
-    'https://firebasestorage.googleapis.com/v0/b/hybridcloudworks-61e8d.appspot.com/o/image-gallery%2Fmanual%2Fhero.png?alt=media',
+    'https://firebasestorage.googleapis.com/v0/b/hybridcloudworks-61e8d.appspot.com/o/articles%2Fmanual%2Fhero.png?alt=media',
   ])('treats an old address with no public copy as absent: %s', (url) => {
     expect(normalizePublicImageUrl(url)).toBeNull();
   });

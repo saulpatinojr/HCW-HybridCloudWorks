@@ -3,8 +3,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { PictureModule } from './InlineModules';
 
-const PRIVATE =
-  'https://firebasestorage.googleapis.com/v0/b/hybridcloudworks-61e8d.appspot.com/o/image-gallery%2Fmanual%2Fa.png?alt=media';
+const GONE =
+  'https://firebasestorage.googleapis.com/v0/b/hybridcloudworks-61e8d.appspot.com/o/articles%2Fmanual%2Fa.png?alt=media';
 
 describe('PictureModule', () => {
   it('draws a picture that exists', () => {
@@ -16,7 +16,7 @@ describe('PictureModule', () => {
   });
 
   it('leaves nothing for a reader when the file is gone and there is no caption', () => {
-    const { container, rerender } = render(<PictureModule imageUrl={PRIVATE} />);
+    const { container, rerender } = render(<PictureModule imageUrl={GONE} />);
     expect(container).toBeEmptyDOMElement();
 
     rerender(<PictureModule imageUrl="https://example.com/gone.png" />);
@@ -25,19 +25,19 @@ describe('PictureModule', () => {
   });
 
   it('keeps the caption of a picture that is gone', () => {
-    render(<PictureModule imageUrl={PRIVATE} caption="Still worth reading" />);
+    render(<PictureModule imageUrl={GONE} caption="Still worth reading" />);
     expect(screen.queryByRole('img')).toBeNull();
     expect(screen.getByText('Still worth reading')).toBeInTheDocument();
   });
 
   it('reads a picture in a public folder of the old storage from its copy', () => {
-    render(<PictureModule imageUrl={PRIVATE.replace('image-gallery%2Fmanual', 'covers')} />);
+    render(<PictureModule imageUrl={GONE.replace('articles%2Fmanual', 'covers')} />);
     expect(screen.getByRole('img').getAttribute('src')).toContain('/api/public/media/covers/a.png');
   });
 
   it('marks it in the editor, where it can be replaced', () => {
     const editing = (imageUrl) => <PictureModule imageUrl={imageUrl} onEdit={vi.fn()} />;
-    const { rerender } = render(editing(PRIVATE));
+    const { rerender } = render(editing(GONE));
     expect(screen.getByText('Missing file')).toBeInTheDocument();
 
     rerender(editing('https://example.com/a.png'));

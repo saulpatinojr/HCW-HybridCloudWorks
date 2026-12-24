@@ -9,7 +9,11 @@ import {
   mediaUrlFor,
 } from '../../../functions/src/lib/blob-paths.js';
 import { parseStorageRef } from '../../../functions/src/lib/gallery/storage-ref.js';
-import { isRetiredStorageUrl, recoverLegacyImageUrl } from './legacyImageUrl';
+import {
+  failedBeforePageStarted,
+  isRetiredStorageUrl,
+  recoverLegacyImageUrl,
+} from './legacyImageUrl';
 
 const BUCKET = 'hybridcloudworks-61e8d.appspot.com';
 const firebase = (path, bucket = BUCKET) =>
@@ -23,6 +27,18 @@ const PATHS = [
   'content/draft.png',
   'speakerevents/a.png',
   'image-gallery/manual/a.png',
+  'image-gallery/manual/with space (1).png',
+  'published-images/a.webp',
+  'draft-images/p/a.png',
+  'character/a.png',
+  'listen-and-learn/a.png',
+  'database/blogs/p/a.png',
+  'database/speakerevents/a.png',
+  'database/covers',
+  'articles/a.png',
+  'covers/_a.png',
+  'covers//a.png',
+  `covers/${'a'.repeat(301)}.png`,
   'covers/',
   'covers/a//',
   'covers/with space.png',
@@ -34,13 +50,16 @@ describe('recoverLegacyImageUrl', () => {
   it.each([
     [firebase('covers/a-hero.png'), '/api/public/media/covers/a-hero.png'],
     [google('blogs/post-1/a.webp'), '/api/public/media/blogs/post-1/a.webp'],
+    [firebase('image-gallery/manual/a.png'), '/api/public/media/covers/image-gallery/manual/a.png'],
+    [firebase('database/blogs/p/a.png'), '/api/public/media/blogs/database/p/a.png'],
+    [firebase('covers/my photo (1).png'), '/api/public/media/covers/my_photo__1_.png'],
     [google('covers/a.png').replace('https://', 'HTTP://'), '/api/public/media/covers/a.png'],
   ])('answers the Azure address for %s', (old, now) => {
     expect(recoverLegacyImageUrl(old)).toBe(now);
   });
 
   it.each([
-    firebase('image-gallery/manual/a.png'),
+    firebase('articles/a.png'),
     firebase('content/draft.png'),
     firebase('covers/a.png', 'another-bucket'),
     google('covers/a.png', 'another-bucket'),
@@ -72,4 +91,32 @@ it('knows the two retired hosts, whatever the bucket, and no other Google addres
   expect(isRetiredStorageUrl(firebase('a.png'))).toBe(true);
   expect(isRetiredStorageUrl('https://fonts.googleapis.com/css2?family=Roboto')).toBe(false);
   expect(isRetiredStorageUrl('constructor')).toBe(false);
+});
+
+describe('failedBeforePageStarted', () => {
+  const failed = {
+    currentSrc: 'https://example.com/a.png',
+    complete: true,
+    naturalWidth: 0,
+    loading: 'auto',
+  };
+
+  it('is true only for a picture that was asked for and has nothing to show', () => {
+    expect(failedBeforePageStarted(failed)).toBe(true);
+  });
+
+  it.each([
+    ['still loading', { complete: false }],
+    ['drawn', { naturalWidth: 10 }],
+    ['lazy, so perhaps not asked for yet', { loading: 'lazy' }],
+    ['an SVG, which may have no size', { currentSrc: '/a.svg?v=2' }],
+    ['an SVG in the page itself', { currentSrc: 'data:image/svg+xml,x' }],
+    ['without an address', { currentSrc: '' }],
+  ])('leaves alone a picture that is %s', (_name, change) => {
+    expect(failedBeforePageStarted({ ...failed, ...change })).toBe(false);
+  });
+
+  it('leaves alone no picture at all', () => {
+    expect(failedBeforePageStarted(null)).toBe(false);
+  });
 });

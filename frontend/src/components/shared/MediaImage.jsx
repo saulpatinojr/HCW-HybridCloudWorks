@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ImageOff } from 'lucide-react';
 import { normalizePublicImageUrl } from '@/lib/blogUtils';
+import { failedBeforePageStarted } from '@/lib/legacyImageUrl';
 import { resolveMediaUrl } from '@/lib/functionsBase';
 import { safeUrl } from '@/lib/safeUrl';
 import { cn } from '@/lib/utils';
@@ -39,6 +40,10 @@ export default function MediaImage({
 }) {
   const resolvedSrc = resolveSafeMediaSrc(src);
   const [failedSrc, setFailedSrc] = useState(null);
+  const fail = (event) => {
+    setFailedSrc(resolvedSrc);
+    onError?.(event);
+  };
   const isBroken = !resolvedSrc || failedSrc === resolvedSrc;
 
   if (isBroken) {
@@ -69,10 +74,10 @@ export default function MediaImage({
       src={resolvedSrc}
       alt={alt}
       className={className}
-      onError={(event) => {
-        setFailedSrc(resolvedSrc);
-        onError?.(event);
+      ref={(img) => {
+        if (failedBeforePageStarted(img)) fail({ target: img });
       }}
+      onError={fail}
       {...rest}
     />
   );
