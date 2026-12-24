@@ -118,6 +118,8 @@ export const PLACEMENTS = Object.freeze(['first', 'order', 'off']);
 const placements = ({ content, altText, brain = 'off' }) =>
   Object.freeze({
     brainAssistant: brain,
+    // Reading one stored document for a form: private material, placed like the Second Brain.
+    documentScan: brain,
     inspector: content,
     critique: content,
     forgeDrafting: content,

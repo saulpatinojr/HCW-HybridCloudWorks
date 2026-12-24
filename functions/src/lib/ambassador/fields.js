@@ -51,25 +51,30 @@ export function cleanLinks(value) {
     .slice(0, 50);
 }
 
-/** The two ids that name a file in the Doc Vault, in the shapes its own routes accept. */
+/** The ids that name a document or a file in the Doc Vault, in the shapes its own routes accept. */
 const VAULT_ID = /^[A-Za-z0-9_-]{1,128}$/;
 
 /**
- * A reference to a file kept in the Doc Vault, `{ documentId, attachmentId }`,
- * or null. Only the shape is checked: the vault's own routes decide who may
- * read the file, and answer 404 for one that is gone.
+ * A reference to something kept in the Doc Vault, or null. Two shapes:
+ * `{ documentId, attachmentId }` names a stored file, and `{ documentId }`
+ * alone names a text document (a pasted or uploaded letter, which has no
+ * file). An `attachmentId` that is sent but is not a valid id makes the whole
+ * reference invalid; it is never quietly turned into a document reference.
+ * Only the shape is checked: the vault's own routes decide who may read the
+ * file or the document, and answer 404 for one that is gone.
  */
 function cleanVaultRef(value) {
   if (!isRecord(value)) return null;
   const documentId = str(value.documentId, 200);
+  if (!VAULT_ID.test(documentId)) return null;
+  if (isBlank(value.attachmentId)) return { documentId };
   const attachmentId = str(value.attachmentId, 200);
-  if (!VAULT_ID.test(documentId) || !VAULT_ID.test(attachmentId)) return null;
-  return { documentId, attachmentId };
+  return VAULT_ID.test(attachmentId) ? { documentId, attachmentId } : null;
 }
 
 /**
- * A stored file is one of three things: a reference to a file in the Doc
- * Vault (`vault`, since 2026-12-23), a URL (a public container's delivery URL,
+ * A stored file is one of three things: a reference to a file or a text
+ * document in the Doc Vault (`vault`, since 2026-12-23), a URL (a public container's delivery URL,
  * or a link), or a PRIVATE reference `{ container, path }` that only the
  * editor-guarded download route serves (ambassador/files.js). An entry with
  * none of them is nothing to keep. Until 2026-10-05 only the URL form existed,

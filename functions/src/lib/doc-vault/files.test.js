@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import { failure, vaultBlobs, vaultStore } from '../../../test/doc-vault-store.js';
-import { createDocVaultHandlers } from './handlers.js';
+import { LIBRARY_DOCUMENTS_QUERY, createDocVaultHandlers } from './handlers.js';
 import { sniffKind } from './file-kinds.js';
 
 const NOW = new Date('2026-12-23T12:00:00.000Z');
@@ -171,6 +171,40 @@ describe('storing a file as a document of its own', () => {
     expect(back.body.document).toMatchObject({ title: 'a', version: 3, fileRecord: true });
 
     expect((await call('create', { body: { fields: { ...fields, title: 'Note' } } })).status).toBe(400);
+  });
+
+  it('also lists the text documents, as summaries and never with their text', async () => {
+    const { call, send, store } = setup();
+    const note = { title: 'Example notes', category: 'Notes', tags: ['example'], body: 'A made-up private paragraph.', relatedLink: null };
+    const first = (await call('create', { body: { fields: note } })).body.document;
+    const letter = (await call('create', { body: { fields: { ...note, title: 'Example letter', category: 'Letter' } } })).body.document;
+    await send('a.pdf', pdf());
+
+    const { body } = await call('listFiles');
+    // What was there before is unchanged.
+    expect(body).toMatchObject({ ok: true, truncated: false, maxBytes: 20 * 1024 * 1024 });
+    expect(body.files).toHaveLength(1);
+    // The two text documents, and not the file record: its file is already in `files`.
+    expect(body.documents.map((doc) => doc.title).sort()).toEqual(['Example letter', 'Example notes']);
+    expect(body.documents.every((doc) => doc.fileRecord === false)).toBe(true);
+    const listed = (await call('list')).body.documents.filter((doc) => !doc.fileRecord);
+    expect(body.documents).toEqual(expect.arrayContaining(listed));
+    expect(body.documents.find((doc) => doc.id === first.id)).toEqual(listed.find((doc) => doc.id === first.id));
+    expect(Object.keys(body.documents[0])).not.toContain('body');
+    expect(JSON.stringify(body)).not.toContain('made-up private paragraph');
+
+    // A text document in Trash is left out.
+    await call('remove', { params: { id: letter.id }, body: { etag: letter.etag } });
+    expect((await call('listFiles')).body.documents.map((doc) => doc.title)).toEqual(['Example notes']);
+    // The list wrote no audit row beyond the ones the saves made: it returns no contents.
+    expect(store.audit.some((row) => row.action === 'doc_vault_read')).toBe(false);
+  });
+
+  it('answers an empty list of documents for an empty vault, and asks the store for no text', async () => {
+    const { call } = setup();
+    expect((await call('listFiles')).body).toMatchObject({ files: [], documents: [] });
+    expect(LIBRARY_DOCUMENTS_QUERY).not.toMatch(/c\.body\b|\*/);
+    expect(LIBRARY_DOCUMENTS_QUERY).toMatch(/c\.bodyBytes/);
   });
 
   it('leaves the files of a document in Trash out of the list, and takes the same file anew', async () => {

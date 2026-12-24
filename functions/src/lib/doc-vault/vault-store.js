@@ -47,8 +47,12 @@ const listQuery = (clause) =>
   `SELECT TOP ${MAX_LISTED_DOCUMENTS + 1} ${LIST_PROJECTION} FROM c WHERE c.docType = @docType AND ${clause} ORDER BY c.updatedAt DESC`;
 export const LIST_ACTIVE_QUERY = listQuery(ACTIVE);
 export const LIST_TRASH_QUERY = listQuery(TRASHED);
-/** What the file library (files.js) says of each document that is not in Trash. */
-export const LIBRARY_DOCUMENTS_QUERY = `SELECT c.id, c.title, c.category, c.tags, c.fileRecord FROM c WHERE c.docType = @docType AND ${ACTIVE}`;
+/**
+ * What the file library (files.js) reads of each document that is not in
+ * Trash: the same fields as a list row, so it can also answer the documents
+ * themselves. Never the text.
+ */
+export const LIBRARY_DOCUMENTS_QUERY = `SELECT ${LIST_PROJECTION} FROM c WHERE c.docType = @docType AND ${ACTIVE}`;
 export const FIND_BY_KEY_QUERY =
   'SELECT TOP 2 * FROM c WHERE c.docType = @docType AND c.dedupeKey = @key';
 export const VERSIONS_QUERY =

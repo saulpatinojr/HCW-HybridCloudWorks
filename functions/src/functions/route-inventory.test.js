@@ -1010,6 +1010,7 @@ describe("the Doc Vault routes", () => {
     "cms/doc-vault/{id}/restore-version": ["POST"],
     "cms/doc-vault/{id}/attachments": ["GET", "POST"],
     "cms/doc-vault/{id}/attachments/{attachmentId}": ["GET", "DELETE"],
+    "cms/doc-vault/{id}/scan": ["POST"],
   };
 
   it.each(Object.entries(VERBS))(

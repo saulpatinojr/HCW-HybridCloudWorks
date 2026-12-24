@@ -126,6 +126,14 @@ export const AI_TASKS = Object.freeze({
     only: ['foundry'], defaultMode: 'recommended',
     recommended: foundryMini('Reads bounded private excerpts and returns cited claims. Private workspace material stays on the existing Foundry content provider.'),
   }),
+  documentScan: task({
+    label: 'Document reader',
+    description: 'Reads one of the owner’s stored documents and suggests values for a form the owner is filling in.',
+    route: 'Adding a stored document to an evidence item or an application. Off leaves every field to be filled by hand.',
+    modality: 'json', needs: ['text', 'json', 'vision'], public: false,
+    only: ['foundry'], defaultMode: 'recommended',
+    recommended: foundryMini('Reads one private document, or one picture of it, and returns only what it states. Private documents stay on the existing Foundry content provider; no other provider is tried.'),
+  }),
   inspector: task({
     label: 'Content Inspector',
     description: 'Generates title, summary and tags for an ingested article.',

@@ -79,6 +79,24 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **The server can read a Doc Vault document to help fill a form.** Owner request 2026-12-24. A new route,
+  `POST cms/doc-vault/{id}/scan`, reads one stored document (a text document, a `.txt`, `.md` or `.csv` file, a Word
+  `.docx`, a PDF that has text in it, or a `.png` or `.jpg` picture) and answers with suggested values: for an
+  evidence item its title, description, date, link, technology, tags and counts, and for an application the answers
+  to the questions it was sent. The document goes to Microsoft Foundry (the models in this site's own Azure
+  subscription) and to no other provider; with Foundry off or not set up nothing is read. Reading saves nothing: the
+  suggestions are kept only when the owner saves the form. The model is told to use only what the document states,
+  and the server checks every value with the same rules as the form's own save, so a made-up link or date is
+  dropped. A scanned PDF, a spreadsheet, a slide deck and a password-protected file are refused with a sentence that
+  says the fields stay to be filled by hand. It needs the publisher role, an agent key cannot use it, at most 200
+  documents are read a day, and the audit row holds ids and counts, never text. The switch is the new **Document
+  reader** task on the AI Engine page. Two smaller server changes come with it: the vault's file list
+  (`GET cms/doc-vault/files`) now also names the text documents, and an application or evidence item can keep a
+  reference to a text document (its document id alone) as well as to a stored file. This is the server half; the
+  buttons on the website follow in a separate change, and the route is live only after the next server deploy.
+  A PDF's text is read with a new package, `unpdf` (MIT licence, no native code). Runbook:
+  [Reading a document to fill a form](docs/runbooks/doc-vault.md#reading-a-document-to-fill-a-form).
+
 - **Doc Vault: store any file, and choose it from an application (owner request 2026-12-23).** The Doc Vault
   (`/admin/doc-vault`) now keeps PDF, Word, Excel, PowerPoint, picture and text files of up to 20 MB as entries of
   their own, with a title, category and tags. It used to take text, plus Word and PDF files attached to a text

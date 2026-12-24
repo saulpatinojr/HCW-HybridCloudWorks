@@ -16,6 +16,17 @@ that arbitrary prose has been scrubbed of sensitive text: the material is the
 owner's input. Enabling it is controlled separately by `BRAIN_AI_ENABLED`.
 See [Second Brain](../architecture/second-brain.md).
 
+**Doc Vault exception (2026-12-24):** When the owner asks for one stored
+document to be read to fill a form, the `documentScan` task sends that
+document through the configured Foundry provider only: at most 60,000
+characters of its text, or one `.png` or `.jpg` picture of at most 5 MB. No
+other provider is tried when Foundry cannot serve. The material is the
+owner's own private document and is not scrubbed. The call has no tools and
+saves nothing; its answer is checked field by field before it is shown, and
+the audit row holds ids and counts only. It is switched off with the
+**Document reader** task on the AI Engine page. See the
+[Doc Vault runbook](../runbooks/doc-vault.md#reading-a-document-to-fill-a-form).
+
 ---
 
 ## 1. Anthropic (Claude)

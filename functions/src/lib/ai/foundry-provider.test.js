@@ -212,3 +212,84 @@ describe('models and cost', () => {
     expect(getCostEstimate('foundry', 'something-new', 1_000_000, 0)).toBe(0);
   });
 });
+
+/**
+ * The document reader task (documentScan, doc-vault/scan.js): a stored
+ * private document is sent to Foundry and to no other provider, as text or as
+ * a picture. Each call here goes through the real router to a made-up
+ * provider endpoint.
+ */
+describe('the document reader task: Foundry only, text or a picture', () => {
+  const answering = (json) => {
+    const fetchImpl = fetchRecording();
+    fetchImpl.mockImplementation(async (url, init) => {
+      fetchImpl.calls.push({ provider: HOSTS[new URL(url).host], url, init });
+      const body = JSON.stringify({ choices: [{ message: { content: JSON.stringify(json) } }], usage: { prompt_tokens: 10, completion_tokens: 5 } });
+      return { ok: true, status: 200, text: async () => body };
+    });
+    return fetchImpl;
+  };
+
+  it('a text call goes to Foundry alone and comes back as JSON', async () => {
+    const fetchImpl = answering({ title: 'Example Session' });
+    const out = await router(fetchImpl).generateJsonResponse({
+      feature: 'documentScan',
+      purpose: 'analysis',
+      systemPrompt: 'Read the document.',
+      prompt: 'A made-up document.',
+    });
+    expect(out).toEqual({ title: 'Example Session' });
+    expect(fetchImpl.providers()).toEqual(['foundry']);
+    const body = JSON.parse(fetchImpl.calls[0].init.body);
+    expect(body.response_format).toEqual({ type: 'json_object' });
+    expect(JSON.stringify(body.messages)).toContain('A made-up document.');
+  });
+
+  it('a picture call sends the picture to Foundry as an image block, beside the prompt', async () => {
+    const fetchImpl = answering({ title: 'Example badge' });
+    const out = await router(fetchImpl).generateJsonResponse({
+      feature: 'documentScan',
+      purpose: 'analysis',
+      systemPrompt: 'Read the document.',
+      prompt: 'The document is the attached picture.',
+      parts: [{ text: 'The document is the attached picture.' }, { inlineData: { mimeType: 'image/png', data: 'AAAA' } }],
+    });
+    expect(out).toEqual({ title: 'Example badge' });
+    expect(fetchImpl.providers()).toEqual(['foundry']);
+    const user = JSON.parse(fetchImpl.calls[0].init.body).messages.find((message) => message.role === 'user');
+    expect(user.content).toEqual([
+      { type: 'text', text: 'The document is the attached picture.' },
+      { type: 'image_url', image_url: { url: 'data:image/png;base64,AAAA' } },
+    ]);
+  });
+
+  it('with Foundry not set up, no other provider is tried, for text or a picture', async () => {
+    const { FOUNDRY_ENDPOINT: _omit, ...without } = KEYS;
+    for (const parts of [null, [{ text: 'x' }, { inlineData: { mimeType: 'image/png', data: 'AAAA' } }]]) {
+      const fetchImpl = answering({});
+      await expect(
+        router(fetchImpl, { env: without }).generateJsonResponse({ feature: 'documentScan', prompt: 'x', parts })
+      ).rejects.toMatchObject({ code: 'AI_NOT_CONFIGURED' });
+      expect(fetchImpl.calls).toEqual([]);
+    }
+  });
+
+  it('when Foundry fails, the call fails: there is no fallback provider', async () => {
+    const fetchImpl = fetchRecording();
+    fetchImpl.mockImplementation(async (url, init) => {
+      fetchImpl.calls.push({ provider: HOSTS[new URL(url).host], url, init });
+      return { ok: false, status: 400, text: async () => '{"error":{"message":"bad request"}}' };
+    });
+    await expect(router(fetchImpl).generateJsonResponse({ feature: 'documentScan', prompt: 'x' })).rejects.toBeTruthy();
+    expect(new Set(fetchImpl.providers())).toEqual(new Set(['foundry']));
+  });
+
+  it('is refused with AI_FEATURE_DISABLED when its switch is off', async () => {
+    const fetchImpl = answering({});
+    const store = { queryDocs: vi.fn(async () => []), readDoc: vi.fn(async () => ({ features: { documentScan: false } })) };
+    await expect(
+      router(fetchImpl, { store }).generateJsonResponse({ feature: 'documentScan', prompt: 'x' })
+    ).rejects.toMatchObject({ code: 'AI_FEATURE_DISABLED' });
+    expect(fetchImpl.calls).toEqual([]);
+  });
+});

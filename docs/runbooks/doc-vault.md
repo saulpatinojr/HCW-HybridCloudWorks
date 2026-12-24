@@ -318,6 +318,55 @@ merges, the server when the owner runs its deploy. Until the server part is
 deployed, the box says "Attached files are not available yet", and everything
 else on the page works as before.
 
+### Reading a document to fill a form
+
+The server can read one document from the vault and suggest values for a form
+that is being filled in: the fields of an evidence item (its title,
+description, date, link, technology, tags and counts), or the answers to an
+application's questions. This is the server part only. The buttons that use it
+on the website arrive in a following change; until then nothing on the page
+calls it.
+
+**What it reads, and what it cannot.**
+
+| It can read | It cannot read yet |
+|---|---|
+| A text document (its own text) | A scanned PDF, which is a set of page pictures with no text in it |
+| A text file (`.txt`, `.md`, `.csv`) | A spreadsheet (`.xlsx`) or a slide deck (`.pptx`) |
+| A Word file (`.docx`) | A `.gif`, `.webp` or `.heic` picture |
+| A PDF that has text in it (up to 10 MB, the first 40 pages) | A file protected by a password |
+| A `.png` or `.jpg` picture (up to 5 MB) | |
+
+For a file it cannot read, the answer says so in one sentence and the fields
+stay to be filled by hand. Only the first 60,000 characters of a long document
+are read, and the answer says when the text was cut.
+
+**Where the document goes.** To the model in this site's own Azure
+subscription (Microsoft Foundry, the Azure service that hosts the models), and
+to no other provider. If Foundry is switched off or not set up, the document
+is not read at all; nothing else is tried. Microsoft explains how the model
+deployment is reached without a key on
+[Configure key-less authentication with Microsoft Entra ID](https://learn.microsoft.com/azure/foundry/foundry-models/how-to/configure-entra-id).
+
+**Nothing is saved by reading.** The suggestions are shown in the form. They
+are kept only when you save the form, after changing or clearing whatever you
+like. The model is told to use only what the document states and to leave a
+field empty when the document does not state it; the server then checks every
+value the same way the form's own save does, and drops a link that is not a
+web address or a date that is not a real day. Check the suggestions before
+you save: a model can still misread a document.
+
+**The switch.** On [Admin → AI Engine](https://hybridcloudworks.com/admin/ai-engine),
+the task is called **Document reader**. Switched off, a read is refused with a
+sentence that names the switch, and every field stays to be filled by hand.
+
+**Limits.** At most 200 documents are read in one day (the count starts again
+at midnight UTC), so a page stuck in a loop cannot run up a bill. Reading
+needs the publisher role, like the rest of the vault, and an agent key cannot
+use it. The record of each read (in the audit log) holds which document, what
+kind of file, which form and how many fields came back; never the text, the
+title, a file name or a question.
+
 ## Versions
 
 Each document keeps its newest ten versions, the current one included. Open
@@ -457,6 +506,7 @@ browsers and proxies not to keep a copy.
 | Attached files: what is accepted, where it is kept | [`functions/src/lib/doc-vault/attachment-file.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/attachment-file.js) and the routes in [`attachments.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/attachments.js) |
 | Stored files and the list other pages choose from | [`functions/src/lib/doc-vault/files.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/files.js), and the kinds in [`file-kinds.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/file-kinds.js) |
 | Choosing and previewing a file on any admin page | [`frontend/src/components/admin/shared/vault-files/`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/frontend/src/components/admin/shared/vault-files) |
+| Reading a document to fill a form | [`functions/src/lib/doc-vault/scan.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/scan.js) (the route, the instructions to the model and the checks on its answer) and [`scan-text.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/scan-text.js) (getting the text out of a Word file or a PDF) |
 | The routes | [`functions/src/lib/doc-vault/handlers.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/handlers.js) and [`functions/src/functions/doc-vault-http.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/functions/doc-vault-http.js) |
 | The page | [`frontend/src/pages/admin/DocVaultPage.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/DocVaultPage.jsx) and the `docVault/` folder beside it |
 | Download .docx and .pdf | [`frontend/src/pages/admin/docVault/docBlocks.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/docVault/docBlocks.js) (reading the text, with `docInline.js` and `docInlineScan.js` for a line's own text) and [`docExport.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/docVault/docExport.js) (making the files: `docxExport.js` with the [docx](https://docx.js.org/) library, `pdfExport.js`, `pdfWriter.js` and `pdfText.js` with [jsPDF](https://github.com/parallax/jsPDF)) |

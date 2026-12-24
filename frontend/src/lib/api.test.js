@@ -156,6 +156,8 @@ describe('the Networking page’s timeouts (#1905)', () => {
     expect(timeoutForFunction('cms/doc-vault/doc-1/attachments')).toBe(120000);
     expect(timeoutForFunction('cms/doc-vault/doc-1/attachments/att-1')).toBe(120000);
     expect(timeoutForFunction('cms/doc-vault/doc-1')).toBe(20000);
+    // Reading a stored document for a form waits for a model: 60 s.
+    expect(timeoutForFunction('cms/doc-vault/doc-1/scan')).toBe(60000);
     expect(timeoutForFunction('cms/cloudflare/dns?zone=example.com&page=3')).toBe(50000);
     expect(timeoutForFunction('cms/cloudflare/status?zone=example.com')).toBe(35000);
     expect(timeoutForFunction(`cms/cloudflare/dns/${'a'.repeat(32)}?zone=example.com`)).toBe(50000);

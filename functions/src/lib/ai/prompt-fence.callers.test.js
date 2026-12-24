@@ -20,6 +20,7 @@ import { buildSourceGroundedPrompt } from '../listen-and-learn/script.js';
 import { buildEstimatePrompt } from '../community-days/estimate.js';
 import { htmlToText } from '../community-days/events.js';
 import { cachedEvent } from '../community-days/fake-store.test-helper.js';
+import { SCAN_SYSTEM_PROMPT, buildScanPrompt } from '../doc-vault/scan.js';
 
 /** The markers of a prompt, in the order they appear. */
 const markersOf = (prompt) => [...prompt.matchAll(/<<<(BEGIN|END) ARTICLE>>>/g)].map((match) => match[1]);
@@ -127,6 +128,30 @@ describe.each(HOSTILE_FENCE_TEXT)('a prompt given %s', (_what, text) => {
       expect(countOf(prompt, C)).toBe(3);
       expect(prompt).not.toMatch(/<<<<|>>>>/);
     }
+  });
+
+  it('reading a stored document for a form (doc-vault/scan.js): one fence for evidence, two for an application, none for a picture', () => {
+    const source = { text: `Notes. ${text}\n\nMore ${text}`, truncated: true };
+    const evidence = buildScanPrompt({ target: 'evidence', source });
+    expect(markersOf(evidence)).toEqual(ONE_FENCE);
+    expect(evidence.endsWith(`\n${C}`)).toBe(true);
+    // Everything before the fence is the builder's own words.
+    expect(evidence.slice(0, evidence.indexOf(O))).not.toMatch(/<{3,}[^<>\n]{0,80}>{3,}/);
+
+    const questions = [
+      { id: 'q-1', label: `Why? ${text}`, help: text },
+      { id: 'q-2', label: text, help: '' },
+    ];
+    const application = buildScanPrompt({ target: 'application', questions, source });
+    expect(markersOf(application)).toEqual([...ONE_FENCE, ...ONE_FENCE]);
+    expect(application.endsWith(`\n${C}`)).toBe(true);
+    expect(application).not.toMatch(/<<<<|>>>>/);
+
+    // A picture travels beside the prompt, so the prompt holds no document and no fence.
+    const picture = buildScanPrompt({ target: 'evidence', source: { image: { mimeType: 'image/png', data: 'AA==' }, truncated: false } });
+    expect(markersOf(picture)).toEqual([]);
+    // The system prompt names each marker once, as its own words.
+    expect(markersOf(SCAN_SYSTEM_PROMPT)).toEqual(ONE_FENCE);
   });
 });
 

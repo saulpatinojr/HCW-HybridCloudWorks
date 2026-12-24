@@ -190,7 +190,7 @@ export const DIRECTORY = Object.freeze([
     category: 'ai',
     summary: 'OpenAI models hosted in this site’s own Azure subscription, reached without a key.',
     powers:
-      'Drafting, summarising and grading content, and answering questions from private notes in Second Brain.',
+      'Drafting, summarising and grading content, answering questions from private notes in Second Brain, and reading a Doc Vault document the owner adds to a form to suggest values for its fields.',
     docsUrl: 'https://learn.microsoft.com/azure/foundry/foundry-models/how-to/configure-entra-id',
   },
   {

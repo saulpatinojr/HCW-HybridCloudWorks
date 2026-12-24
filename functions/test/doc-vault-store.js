@@ -6,7 +6,10 @@
  * It answers only the vault's own queries (handlers.js exports each one as a
  * constant, and this store compares the text), interpreting them in code. It
  * refuses any container but `doc_vault` and the audit container, so a handler
- * that reached for another one fails the test that made it.
+ * that reached for another one fails the test that made it. The one exception
+ * is the scan route's daily counter: `incrementIf` and `createDoc` may write a
+ * counter item in `tool_service_cache`, kept apart in `counters`, and nothing
+ * else may touch that container.
  *
  * `fail(verb, error, { times, where })` makes the next calls of one verb throw,
  * for the paths a real store reaches only under load or when it is down.
@@ -25,6 +28,7 @@ import { ALL_ATTACHMENTS_QUERY, ATTACHMENTS_QUERY } from '../src/lib/doc-vault/a
 
 const AUDIT = 'admin_audit_logs';
 const VAULT = 'doc_vault';
+const COUNTERS = 'tool_service_cache';
 
 export const failure = (code) => Object.assign(new Error(`store ${code}`), { code });
 
@@ -32,6 +36,7 @@ const isTrashed = (doc) => doc.deletedAt !== undefined && doc.deletedAt !== null
 
 export function vaultStore(seed = []) {
   const docs = new Map();
+  const counters = new Map();
   const audit = [];
   const touched = new Set();
   const failures = [];
@@ -41,7 +46,8 @@ export function vaultStore(seed = []) {
 
   const check = (container, verb) => {
     touched.add(container);
-    if (container !== VAULT && container !== AUDIT) {
+    const counter = container === COUNTERS && (verb === 'incrementIf' || verb === 'createDoc');
+    if (container !== VAULT && container !== AUDIT && !counter) {
       throw new Error(`unexpected container ${container}`);
     }
     const at = failures.findIndex((f) => f.verb === verb && f.times > 0);
@@ -97,6 +103,7 @@ export function vaultStore(seed = []) {
 
   const store = {
     docs,
+    counters,
     audit,
     touched,
     get: (id) => docs.get(id) ?? null,
@@ -120,6 +127,11 @@ export function vaultStore(seed = []) {
     }),
     createDoc: vi.fn(async (container, doc) => {
       check(container, 'createDoc');
+      if (container === COUNTERS) {
+        if (counters.has(doc.id)) throw failure(409);
+        counters.set(doc.id, structuredClone(doc));
+        return structuredClone(doc);
+      }
       if (docs.has(doc.id)) throw failure(409);
       docs.set(doc.id, stamp(doc));
       return structuredClone(docs.get(doc.id));
@@ -145,6 +157,15 @@ export function vaultStore(seed = []) {
       if (options.ifMatch && options.ifMatch !== stored._etag) throw failure(412);
       docs.set(id, stamp({ ...stored, ...updates }));
       return structuredClone(docs.get(id));
+    }),
+    /** Add 1 to a counter while it is under the limit: 404 with no counter, 412 at the limit. */
+    incrementIf: vi.fn(async (container, id, { value, conditionValues }) => {
+      check(container, 'incrementIf');
+      const counter = container === COUNTERS ? counters.get(id) : null;
+      if (!counter) throw failure(404);
+      if (!(counter.count < conditionValues.limit)) throw failure(412);
+      counter.count += value;
+      return structuredClone(counter);
     }),
     deleteDoc: vi.fn(async (container, id) => {
       check(container, 'deleteDoc');
