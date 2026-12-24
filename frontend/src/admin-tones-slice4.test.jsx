@@ -1115,10 +1115,11 @@ describe('What the review of the last pass changed', () => {
     expect(markInk(BRANDS.anthropic.color)).toBe('#000000');
 
     // The badge hands both letter colours to its mark, one for each theme.
-    const { container } = render(<IntegrationBadge id="openai" />);
-    const pill = container.querySelector('[data-brand="openai"]');
-    expect(pill.style.getPropertyValue('--brand-ink')).toBe('#FFFFFF');
-    expect(pill.style.getPropertyValue('--brand-ink-dark')).toBe('#000000');
+    // A brand with no logo file, so its mark is still the letter.
+    const { container } = render(<IntegrationBadge id="perplexity" />);
+    const pill = container.querySelector('[data-brand="perplexity"]');
+    expect(pill.style.getPropertyValue('--brand-ink')).toBe(markInk(BRANDS.perplexity.color));
+    expect(pill.style.getPropertyValue('--brand-ink-dark')).toBe(markInk(BRANDS.perplexity.color));
     const mark = pill.querySelector('[aria-hidden="true"]');
     expect(mark.className).toMatch(/text-\(color:--brand-ink\)/);
     expect(mark.className).toMatch(/dark:text-\(color:--brand-ink-dark\)/);
