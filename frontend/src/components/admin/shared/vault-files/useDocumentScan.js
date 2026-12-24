@@ -26,6 +26,20 @@ import { scanFailure, scanVaultDocument } from './documentScan';
 import { refKey } from './vaultFiles';
 
 /**
+ * Read one document: what to show on its row, the answer when there is one,
+ * and whether the form's empty boxes are now to be marked (`leavesBoxes`: it
+ * answered, or it cannot be read and so leaves everything to type).
+ */
+async function readEntry(entry, { target, asked }) {
+  try {
+    const answer = await scanVaultDocument(entry.vault, { target, questions: asked });
+    return { status: 'done', answer, leavesBoxes: true };
+  } catch (error) {
+    return { ...scanFailure(error), leavesBoxes: error?.code === 'UNREADABLE' };
+  }
+}
+
+/**
  * @param {object} options
  * @param {'evidence'|'application'} options.target
  * @param {object[]} [options.questions] for an application: what to ask (`scanQuestions`)
@@ -76,20 +90,15 @@ export default function useDocumentScan({
       // Still the record this reading was asked for, and the form is still there?
       const current = () => alive.current && latest.current.scope === forScope;
       const asked = latest.current.questions;
-      try {
-        if (!current()) return;
-        const answer = await scanVaultDocument(entry.vault, { target, questions: asked });
-        if (!current()) return;
-        set(key, { status: 'done', words: latest.current.onAnswer(answer, entry, asked) });
-        setFinished(true);
-      } catch (error) {
-        if (!current()) return;
-        set(key, scanFailure(error));
-        // A document that cannot be read still leaves its fields to fill by hand.
-        if (error?.code === 'UNREADABLE') setFinished(true);
-      } finally {
-        inFlight.current.delete(`${forScope}\n${key}`);
-      }
+      const outcome = current() ? await readEntry(entry, { target, asked }) : null;
+      inFlight.current.delete(`${forScope}\n${key}`);
+      // An answer for a record that is no longer shown is dropped.
+      if (!outcome || !current()) return;
+      const words = outcome.answer
+        ? latest.current.onAnswer(outcome.answer, entry, asked)
+        : outcome.words;
+      set(key, { status: outcome.status, words });
+      if (outcome.leavesBoxes) setFinished(true);
     },
     [target]
   );

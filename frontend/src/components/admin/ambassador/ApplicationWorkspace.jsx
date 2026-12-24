@@ -248,7 +248,11 @@ export default function ApplicationWorkspace({ application, program, evidence, h
     onAnswer: (answer, entry, asked) => {
       const before = wroteBy.current[application.id] ?? {};
       const fill = (responses) =>
-        fillResponses(program, responses, before, answer?.answers, refKey(entry.vault), asked);
+        fillResponses(program, responses, before, {
+          answers: answer?.answers,
+          from: refKey(entry.vault),
+          asked,
+        });
       const filled = fill(form.responses);
       wroteBy.current[application.id] = filled.wrote;
       // Written into the answers as they stand when React applies it, not as this render saw them.

@@ -1,7 +1,7 @@
 /**
  * Reading one Doc Vault document for a form (2026-12-24): the server sends
  * the document to a model and answers which of the form's fields it can fill
- * (functions/src/lib/doc-vault/scan.js). Nothing is saved by a scan; the form
+ * (the server's scan route). Nothing is saved by a scan; the form
  * shows what came back and the owner saves it, or not.
  *
  *   POST cms/doc-vault/{documentId}/scan

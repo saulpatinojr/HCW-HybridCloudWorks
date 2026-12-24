@@ -143,10 +143,11 @@ function fillFree(responses, wrote, answers, from, asked) {
 
 /**
  * Put one reading's answers into the responses.
- * @param {object[]} [asked] the questions that were sent with the reading (`questionsToAsk`)
+ * @param {{ answers: object[], from: string, asked?: object[] }} reading the model's answers, the document
+ *   read (its reference key), and the questions that were sent with it (`questionsToAsk`)
  * @returns {{ responses: object[], wrote: object, words: string }}
  */
-export function fillResponses(program, responses, wrote, answers, from, asked) {
+export function fillResponses(program, responses, wrote, { answers, from, asked }) {
   const held = responses || [];
   return isGuided(program)
     ? fillGuided(program, held, wrote, answers, from)
