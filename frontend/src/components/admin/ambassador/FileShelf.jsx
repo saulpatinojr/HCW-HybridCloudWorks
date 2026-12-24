@@ -5,19 +5,30 @@
  * editor; what the buttons do is useFileShelf.js.
  *
  * Remove takes the file off this record only. The file stays in the vault.
+ *
+ * A vault file's name opens its document in the Doc Vault, for a reader whose
+ * role can open the vault.
  */
 import React, { useRef, useState } from 'react';
 import { Download, Eye, FolderOpen, Loader2, ScanText, Trash2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import AdminLink from '@/components/admin/shared/AdminLink';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import FilePreviewDialog from '@/components/admin/shared/vault-files/FilePreviewDialog';
 import VaultFilePicker from '@/components/admin/shared/vault-files/VaultFilePicker';
-import { entryKind, refKey } from '@/components/admin/shared/vault-files/vaultFiles';
+import {
+  entryKind,
+  refKey,
+  vaultDocumentHref,
+} from '@/components/admin/shared/vault-files/vaultFiles';
 import {
   ATTACHMENT_ACCEPT,
   FILE_KINDS,
   formatFileSize,
 } from '@/pages/admin/docVault/attachmentsModel';
+import { DOC_VAULT_MIN_ROLE } from '@/pages/admin/docVault/docVaultModel';
+import { satisfiesRole } from '@/config/adminNav';
+import { useAdminRole } from '@/hooks/useAdminRole';
 import { DOCUMENT_TYPES, documentTypeOf, fileKey, groupByType } from './applicationFiles';
 import { storedFileHref } from './storedFileHref';
 import { isGone, readEntry } from './useFileShelf';
@@ -48,9 +59,42 @@ function IconButton({ label, icon: Icon, className = '', ...props }) {
   );
 }
 
+/**
+ * May this reader open the Doc Vault? It needs the publisher role. No role at
+ * all (nothing above says who is signed in) hides nothing: the vault answers
+ * for itself, as its own page does.
+ */
+function useCanOpenVault() {
+  const role = useAdminRole();
+  return role === null || satisfiesRole(role, DOC_VAULT_MIN_ROLE);
+}
+
+/**
+ * A vault file's name: a link to its document in the Doc Vault, in a new tab
+ * so what is typed in this record stays. Plain text when the file is gone
+ * from the vault, or when the reader's role cannot open the vault.
+ */
+function VaultFileName({ file, gone }) {
+  const canOpen = useCanOpenVault();
+  if (gone || !canOpen) return <span className="break-words font-medium">{file.name}</span>;
+  return (
+    <AdminLink
+      to={vaultDocumentHref(file.vault.documentId)}
+      target="_blank"
+      rel="noreferrer"
+      className="break-words font-medium underline decoration-dotted underline-offset-4"
+      title="Open this document in the Doc Vault (new tab)"
+    >
+      {file.name}
+      <span className="sr-only"> (opens its document in the Doc Vault, in a new tab)</span>
+    </AdminLink>
+  );
+}
+
 /** The file's name, as a link when it is one. */
-function FileName({ file }) {
-  const href = file.vault ? undefined : storedFileHref(file.url);
+function FileName({ file, gone }) {
+  if (file.vault) return <VaultFileName file={file} gone={gone} />;
+  const href = storedFileHref(file.url);
   if (!href) return <span className="break-words font-medium">{file.name}</span>;
   return (
     <a href={href} target="_blank" rel="noreferrer" className="break-words font-medium underline">
@@ -86,7 +130,7 @@ function FileRow({ file, gone, busy, scan, onType, onView, onDownload, onRemove 
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border p-2 text-sm">
       <span className="min-w-0 flex-1 basis-48">
-        <FileName file={file} />{' '}
+        <FileName file={file} gone={gone} />{' '}
         <span className="text-xs text-muted-foreground">{facts.join(' · ')}</span>{' '}
         {gone && <StatusBadge size="xs" status={GONE} />}
       </span>

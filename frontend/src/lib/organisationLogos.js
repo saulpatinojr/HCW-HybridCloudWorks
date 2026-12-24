@@ -151,6 +151,13 @@ export const ALIASES = Object.freeze({
  *   - every other name: Simple Icons 16.41.0's colour for the brand, which
  *     is also the fill of its file in `/icons/brands/`. A mark that is
  *     black there is drawn in the portal's own near black and near white.
+ *
+ * A LIGHT BRAND COLOUR IS DARKENED ON THE LIGHT THEME (owner request
+ * 2026-12-24). A colour that was under 3 to 1 against the light page (an
+ * orange, a light blue) made an edge that was hard to see, so its light
+ * value is the same hue taken darker until it reaches 3 to 1; the dark
+ * theme keeps the brand's own value. The logo itself is a picture file and
+ * is never recoloured.
  */
 const NEAR_WHITE = '#FAFAFA';
 /** The near black a single-colour mark is drawn in on a light surface. */
@@ -158,8 +165,8 @@ const INK = '#18181B';
 const tone = (light, dark = light) => Object.freeze({ light, dark });
 
 export const ORGANISATION_COLOURS = Object.freeze({
-  microsoft: tone('#00A4EF'),
-  aws: tone('#FF9900'),
+  microsoft: tone('#0098DD', '#00A4EF'),
+  aws: tone('#D17D00', '#FF9900'),
   github: tone('#181717', NEAR_WHITE),
   docker: tone('#1D63ED'),
   hashicorp: tone('#000000', NEAR_WHITE),
@@ -171,28 +178,28 @@ export const ORGANISATION_COLOURS = Object.freeze({
   gcp: tone('#4285F4'),
   terraform: tone('#844FBA'),
   ansible: tone('#EE0000'),
-  finops: tone('#28C3A2'),
-  anthropic: tone('#D97757'),
+  finops: tone('#21A388', '#28C3A2'),
+  anthropic: tone('#D97555', '#D97757'),
   gemini: tone('#8E75B2'),
-  nvidia: tone('#76B900'),
+  nvidia: tone('#669F00', '#76B900'),
   elevenlabs: tone(INK, NEAR_WHITE),
   replicate: tone(INK, NEAR_WHITE),
   notebooklm: tone(INK, NEAR_WHITE),
   google: tone('#4285F4'),
-  telegram: tone('#26A5E4'),
+  telegram: tone('#1B99D8', '#26A5E4'),
   resend: tone(INK, NEAR_WHITE),
-  cloudflare: tone('#F38020'),
+  cloudflare: tone('#E66F0C', '#F38020'),
   tailscale: tone(INK, NEAR_WHITE),
   hostinger: tone('#673DE6'),
-  credly: tone('#FF6B00'),
-  sessionize: tone('#1AB394'),
+  credly: tone('#F06500', '#FF6B00'),
+  sessionize: tone('#18A387', '#1AB394'),
   qlty: tone(INK, NEAR_WHITE),
   'github copilot': tone(INK, NEAR_WHITE),
-  portainer: tone('#13BEF9'),
+  portainer: tone('#059BCF', '#13BEF9'),
   obsidian: tone('#7C3AED'),
   brave: tone('#FB542B'),
   caddy: tone('#1F88C0'),
-  'draw.io': tone('#F08705'),
+  'draw.io': tone('#D77904', '#F08705'),
   linkedin: tone('#0A66C2'),
   youtube: tone('#FF0000'),
   facebook: tone('#0866FF'),
@@ -206,7 +213,7 @@ export const ORGANISATION_COLOURS = Object.freeze({
   bluesky: tone('#1185FE'),
   cncf: tone(INK, NEAR_WHITE),
   comptia: tone('#C8202F'),
-  cisco: tone('#1BA0D7'),
+  cisco: tone('#1A9BD0', '#1BA0D7'),
 });
 
 /** An organisation's name as the tables are keyed; '' for what is not a name. */

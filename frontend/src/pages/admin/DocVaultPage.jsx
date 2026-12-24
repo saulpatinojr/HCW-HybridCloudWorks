@@ -63,6 +63,7 @@ import { useDocForm } from './docVault/useDocForm';
 import { useDocUploads } from './docVault/useDocUploads';
 import { useDocVault } from './docVault/useDocVault';
 import { useFolderActions } from './docVault/useFolderActions';
+import { useLinkedDocument } from './docVault/useLinkedDocument';
 import { useVaultRail } from './docVault/useVaultRail';
 
 /**
@@ -261,13 +262,26 @@ function DocVaultDesk() {
     else next();
   };
 
-  const select = (id) =>
-    guardSwitch(() => {
-      editor.cancel();
-      vault.clearErrors();
-      setPane('view');
-      vault.open(id);
-    });
+  /** Open a document in place of whatever is on the right; a form that is up is closed first. */
+  const show = (id) => {
+    editor.cancel();
+    vault.clearErrors();
+    setPane('view');
+    vault.open(id);
+  };
+
+  // A link can name one document (`?document=`); it opens like a pressed row.
+  // Following a link is a move to another address, which has already asked
+  // about unsaved text, so this does not ask again.
+  useLinkedDocument({
+    ready: authReady,
+    open: show,
+    openId: current?.document.id ?? null,
+    opening: vault.opening,
+    failed: Boolean(vault.openError),
+  });
+
+  const select = (id) => guardSwitch(() => show(id));
 
   const startPaste = () =>
     guardSwitch(() => {

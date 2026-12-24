@@ -19,6 +19,12 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Admin portal: darker brand colours on the light theme (owner request 2026-12-24).** Twelve brand colours were
+  light enough that their edge, ring and chip outline were hard to see on the light theme (an orange at 2.0 to 1
+  against the page, for example). Each is now the same hue taken darker until it reaches 3 to 1; a test holds every
+  brand colour to that on both themes. The dark theme and the logos themselves are unchanged. The
+  [admin design standard](docs/standards/admin-design-system.md) says so under "A brand's logo and colour".
+
 - **Admin portal: brand logos and colour across the Pages (owner request 2026-12-24).** Wherever the admin portal
   names an outside organisation, product or service, it now draws that brand's logo, and its colour as an edge or
   a chip's outline, where it used to draw a generic icon or plain grey text. One list holds about 50 brands (the
@@ -35,6 +41,12 @@ This project has not cut a tagged release; entries are grouped under
 - **Ambassador: bigger organisation logos (owner request 2026-12-24).** The logo tile beside a program's name is
   larger: 44 pixels square on the Settings table (it was 32), and 32 pixels on a Programs card, a program's details,
   the Dashboard's readiness cards and an open application (it was 24). Nothing else changes.
+
+- **Image Gallery: deleting several pictures asks about the ones still in use (owner report 2026-12-24).**
+  **Delete permanently** on a selection failed for every picture that something still used, and said only
+  "21 failed" in a green box. It now deletes the pictures nothing uses, then opens a second box that lists the rest
+  with what uses each one, to delete them too or keep them. What was not deleted stays selected, the message says why,
+  and it is no longer green. A long selection is sent five pictures at a time. Website only; no server change.
 
 - **Ambassador: each organisation's own colour (owner request 2026-12-24).** A program is now drawn in the colour of
   the organisation that runs it: a coloured left edge on its row in the Settings table and on its Programs and
@@ -53,6 +65,7 @@ This project has not cut a tagged release; entries are grouped under
   [admin design system](docs/standards/admin-design-system.md) records the logo as the one picture drawn in its own
   colours.
 
+- **Ambassador: a file's name opens its document in the Doc Vault (owner request 2026-12-24).** In an application's Documents and an evidence item's Files, the name of a file kept in the Doc Vault is now a link. It opens that document in the vault in a new tab, so nothing typed in the record is lost. The name stays plain text when the file is gone from the vault, and for a reader whose role cannot open the vault (it needs the publisher role). On the Doc Vault page a link can name one document (`?document=`): it opens like a pressed row, closing a form that was up, and the address forgets it as soon as that document is no longer the open one (the owner went back to the list or opened another, it was moved to Trash or deleted, or it could not be opened), so a reload does not open it again. Website only; no server change.
 - **Integrations: a link opens one service's card (owner request 2026-12-24).** Until now a link could only open a group on the Services tab, and the card had to be found in it. Now the card itself is marked with a ring and scrolled to.
   - **Overview:** a service's name opens its own card.
   - **Directory:** each entry's **Set up** link opens its own card.

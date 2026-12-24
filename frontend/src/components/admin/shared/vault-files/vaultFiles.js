@@ -25,6 +25,7 @@
  * document's id and answers 404 (405 to the POST); `filesRouteMissing` is that.
  */
 import { authedFetch, getJSON, postJSON } from '@/lib/api';
+import { LINK_PARAMS } from '@/lib/itemLinks';
 import {
   FILE_KINDS,
   MAX_ATTACHMENT_BYTES,
@@ -191,3 +192,13 @@ export function filterVaultFiles(files, { q = '', category = '', type = '' } = {
     return words.every((word) => text.includes(word));
   });
 }
+
+/**
+ * The address that opens one document in the Doc Vault (`?document=`, read
+ * by the page's useLinkedDocument.js). The vault needs the publisher role, so
+ * a Page open to editors draws this link only for a role that can follow it.
+ * It is made here, not in lib/itemLinks.js, because only the vault's own
+ * files may name its address (functions/src/lib/doc-vault/no-leak.test.js).
+ */
+export const vaultDocumentHref = (documentId) =>
+  `/admin/doc-vault?${LINK_PARAMS.document}=${encodeURIComponent(String(documentId))}`;

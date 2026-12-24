@@ -14,7 +14,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 
 import ImageGalleryPage from './ImageGalleryPage';
 
@@ -288,6 +288,86 @@ describe('bulk actions', () => {
     await waitFor(() => expect(bulkCalls()).toHaveLength(1));
     expect(bulkCalls()[0][1].action).toBe('archive');
     expect(bulkCalls()[0][1].items).toHaveLength(2);
+  });
+
+  /** Select both pictures and confirm the first "Delete permanently" box. */
+  async function deleteBoth() {
+    render(<ImageGalleryPage />);
+    fireEvent.click(await screen.findByLabelText('Select Alpha'));
+    fireEvent.click(screen.getByLabelText('Select Beta'));
+    fireEvent.click(screen.getByRole('button', { name: /delete permanently/i }));
+    const first = await screen.findByRole('dialog', { name: /delete 2 images permanently/i });
+    fireEvent.click(within(first).getByRole('button', { name: 'Delete permanently' }));
+  }
+  const usedBeta = {
+    id: 'b',
+    ok: false,
+    status: 409,
+    error: 'This image is still shown on 1 page.',
+    inUse: true,
+    usageCount: 1,
+    usedBy: [{ id: 'page-1', title: 'A made-up article', status: 'published', field: 'hero' }],
+  };
+
+  it('deletes what nothing uses, then asks about the pictures still in use', async () => {
+    postJSON.mockResolvedValueOnce({ results: [{ id: 'a', ok: true }, usedBeta] });
+    await deleteBoth();
+    const box = await screen.findByRole('dialog', { name: '1 picture is still in use' });
+    expect(bulkCalls()[0][1]).not.toHaveProperty('force');
+    expect(box).toHaveTextContent('Beta');
+    expect(box).toHaveTextContent('Used by: A made-up article (published)');
+    expect(box).not.toHaveTextContent('Alpha');
+
+    postJSON.mockResolvedValueOnce({ results: [{ id: 'b', ok: true }] });
+    fireEvent.click(within(box).getByRole('button', { name: 'Delete it too' }));
+    await waitFor(() => expect(bulkCalls()).toHaveLength(2));
+    expect(bulkCalls()[1][1]).toEqual({
+      action: 'delete',
+      force: true,
+      items: [{ id: 'b', galleryCollection: 'generated_content_images' }],
+    });
+    expect(await screen.findByText('2 images deleted permanently.')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('still says what failed first, after the second box is confirmed', async () => {
+    postJSON.mockResolvedValueOnce({
+      results: [{ id: 'a', ok: false, error: 'not found' }, usedBeta],
+    });
+    await deleteBoth();
+    const box = await screen.findByRole('dialog', { name: '1 picture is still in use' });
+    postJSON.mockResolvedValueOnce({ results: [{ id: 'b', ok: true }] });
+    fireEvent.click(within(box).getByRole('button', { name: 'Delete it too' }));
+    const said = await screen.findByText('1 image deleted permanently. 1 failed: not found.');
+    expect(said.className).toContain('text-warn');
+  });
+
+  it('keeping them sends nothing more, and leaves them selected', async () => {
+    postJSON.mockResolvedValueOnce({ results: [{ id: 'a', ok: true }, usedBeta] });
+    await deleteBoth();
+    const box = await screen.findByRole('dialog', { name: '1 picture is still in use' });
+    fireEvent.click(within(box).getByRole('button', { name: 'Keep it' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(bulkCalls()).toHaveLength(1);
+    const said = screen.getByText('1 image deleted permanently. 1 not deleted: still in use.');
+    expect(said.className).toContain('text-warn');
+    expect(screen.getByLabelText('Select Beta')).toBeChecked();
+    expect(screen.getByLabelText('Select Alpha')).not.toBeChecked();
+  });
+
+  it('says why a delete failed, with no second box', async () => {
+    postJSON.mockResolvedValueOnce({
+      results: [
+        { id: 'a', ok: false, error: 'failed (500)' },
+        { id: 'b', ok: true },
+      ],
+    });
+    await deleteBoth();
+    expect(
+      await screen.findByText('1 image deleted permanently. 1 failed: failed (500).')
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByLabelText('Select Alpha')).toBeChecked();
   });
 
   it('shows the set an image came from on its tile', async () => {

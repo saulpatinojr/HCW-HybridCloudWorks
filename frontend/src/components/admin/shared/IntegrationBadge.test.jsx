@@ -55,7 +55,10 @@ describe('the badge', () => {
     const pill = screen.getByText(/Powered by Telegram/);
     expect(pill.getAttribute('data-brand')).toBe('telegram');
     expect(pill.getAttribute('title')).toBe('Telegram · https://telegram.org');
-    expect(pill.style.getPropertyValue('--brand')).toBe('#26A5E4');
+    // The light theme's value is the brand's blue taken darker so its edge
+    // can be seen; the dark theme keeps the brand's own.
+    expect(pill.style.getPropertyValue('--brand')).toBe(organisationColour('telegram').light);
+    expect(pill.style.getPropertyValue('--brand-dark')).toBe('#26A5E4');
     // Readable text is never set in the brand colour (WCAG AA at badge sizes).
     expect(pill.className).toContain('text-foreground');
     expect(pill.className).not.toMatch(/(^|\s)text-\(--brand\)/);

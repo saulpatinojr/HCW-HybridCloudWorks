@@ -122,7 +122,7 @@ describe('organisation colours', () => {
         const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
         return (hi + 0.05) / (lo + 0.05);
       };
-      expect(ratio(c.light, '#FAFAFA'), `${name} on the light page`).toBeGreaterThanOrEqual(2);
+      expect(ratio(c.light, '#FAFAFA'), `${name} on the light page`).toBeGreaterThanOrEqual(3);
       expect(ratio(c.dark, '#09090B'), `${name} on the dark page`).toBeGreaterThanOrEqual(3);
     }
   );

@@ -294,7 +294,7 @@ export default function BulkActionsBar({
       <ConfirmModal
         open={confirm === 'delete'}
         title={`Delete ${count} image${count === 1 ? '' : 's'} permanently?`}
-        description="The record and its file are removed, and any content pointing at it loses the image. Files still referenced by another record are kept. This cannot be undone."
+        description="A picture nothing uses is deleted now. Its file goes too, unless something else still needs it. A picture still in use is left alone, and you are asked about it next. This cannot be undone."
         preview={preview}
         confirmLabel="Delete permanently"
         onConfirm={() => {

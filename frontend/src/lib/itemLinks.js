@@ -79,6 +79,10 @@ const LINK_PARAM_NAMES = [
   'session',
   // One service's card on Integrations → Services, marked and scrolled to.
   'service',
+  // One document open in the owner's private document store, from a record
+  // that uses one of its files. The link itself is made beside that store's
+  // shared code (vault-files/vaultFiles.js), which may name its address.
+  'document',
 ];
 
 /** Each parameter under its own name, so code writes `LINK_PARAMS.program` and never the bare word. */
