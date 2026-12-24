@@ -8,7 +8,7 @@
  * it is why the probes live in a different file: those need the admin's own
  * session and only exist while someone is pressing the button.
  *
- * The one action here is the alert workflow — acknowledge, resolve, reopen —
+ * The one action here is the alert workflow — acknowledge, judge, reopen —
  * because an alert is a live signal you answer in place, not a check you run.
  *
  * Every card here is built like a probe card (#1010): a header with the title
@@ -29,6 +29,8 @@ import {
   scheduledPublishingVerdict,
   unresolvedSplit,
 } from './probeEvaluators';
+import ResolveBox from './ResolveBox';
+import { publishingGuides, readinessGuides, signalGuides } from './resolveGuides';
 import {
   CardRow,
   CheckedFooter,
@@ -38,6 +40,7 @@ import {
   getBadgeVariantByCount,
   getDigestDocLabel,
   SignalCardHeader,
+  alertAgeStatus,
   stagedAgeStatus,
 } from './signalParts';
 
@@ -82,7 +85,7 @@ export function signalsStatus(signals) {
   return worstStatus([
     countStatus(signals?.queueBreachCount),
     stagedAgeStatus(signals?.oldestStagedHours),
-    (signals?.openAlertAgeHours || 0) > 24 ? 'degraded' : 'healthy',
+    alertAgeStatus(signals?.openAlertAgeHours),
     countStatus(signals?.orphanedGeneratedImages),
     countStatus(signals?.publishFailureCount),
     countStatus((signals?.failedJobs || []).length),
@@ -212,7 +215,7 @@ function UnresolvedRows({ readiness }) {
   );
 }
 
-export function PipelineReadinessCard({ readiness, digestForDisplay }) {
+export function PipelineReadinessCard({ readiness, digestForDisplay, judge }) {
   return (
     <Card className="flex h-full flex-col">
       <SignalCardHeader title="Pipeline Readiness" status={readinessStatus(readiness)} />
@@ -254,6 +257,10 @@ export function PipelineReadinessCard({ readiness, digestForDisplay }) {
             <Badge variant="outline">Run digest action to generate</Badge>
           )}
         </div>
+        <ResolveBox
+          about="Pipeline Readiness"
+          guides={readinessGuides({ readiness, digest: digestForDisplay }, judge)}
+        />
         <CheckedFooter at={readiness.lastCheckedAt} />
       </CardContent>
     </Card>
@@ -273,7 +280,7 @@ export function publishingMetrics(publishingOps, publishingWatchdog) {
   };
 }
 
-export function PublishingOpsCard({ publishingOps, publishingWatchdog, digestForDisplay }) {
+export function PublishingOpsCard({ publishingOps, publishingWatchdog, digestForDisplay, judge }) {
   const metrics = publishingMetrics(publishingOps, publishingWatchdog);
   // The same verdict as the Scheduled publishing probe on Checks, so the two
   // never disagree about the scheduler.
@@ -345,6 +352,10 @@ export function PublishingOpsCard({ publishingOps, publishingWatchdog, digestFor
           {formatTimestamp(publishingOps?.lastRunAt || publishingWatchdog?.lastRunAt)}
           {getDigestDocLabel(digestForDisplay?.digestDate)}
         </p>
+        <ResolveBox
+          about="Publishing Operations"
+          guides={publishingGuides({ publishingWatchdog }, judge)}
+        />
         <CheckedFooter at={digestForDisplay?.lastCheckedAt} />
       </CardContent>
     </Card>
@@ -472,7 +483,7 @@ export function exportHeaderStatus(backups) {
   return nightlyExportVerdict(backups).status;
 }
 
-export function OperationalSignalsCard({ signals, backups = null }) {
+export function OperationalSignalsCard({ signals, backups = null, judge }) {
   return (
     <Card className="flex h-full flex-col">
       <SignalCardHeader
@@ -504,10 +515,7 @@ export function OperationalSignalsCard({ signals, backups = null }) {
           <div className="p-3 border rounded-xl">
             <p className="text-muted-foreground text-xs">Open Alert Age</p>
             <p className="text-xl font-bold">{formatHours(signals.openAlertAgeHours)}</p>
-            <StatusBadge
-              system={(signals.openAlertAgeHours || 0) > 24 ? 'degraded' : 'healthy'}
-              size="xs"
-            />
+            <StatusBadge system={alertAgeStatus(signals.openAlertAgeHours)} size="xs" />
           </div>
           <div className="p-3 border rounded-xl">
             <p className="text-muted-foreground text-xs">Orphaned Images</p>
@@ -562,6 +570,10 @@ export function OperationalSignalsCard({ signals, backups = null }) {
             </div>
           </div>
         )}
+        <ResolveBox
+          about="Operational Signals"
+          guides={signalGuides({ operationalSignals: signals }, judge)}
+        />
         <CheckedFooter at={signals.lastCheckedAt} />
       </CardContent>
     </Card>

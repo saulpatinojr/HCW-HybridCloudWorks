@@ -44,6 +44,7 @@ export function contentItemHref(item) {
  *   transcript   Recording Hub → Transcripts
  *   issue        Newsletter Hub → Newsletter, Drafts and Published
  *   alert        Health Hub → Alerts
+ *   check        Health Hub → Checks, with that check marked
  *   reminder     Platform Settings → Reminders
  *   chapter      Listen & Learn → Review, with the book's `platform` and `exam`
  *   application  Ambassador Hub → Applications
@@ -59,6 +60,7 @@ const LINK_PARAM_NAMES = [
   'transcript',
   'issue',
   'alert',
+  'check',
   'reminder',
   'chapter',
   'platform',

@@ -290,7 +290,10 @@ describe('Health: a count is coloured only when it is above zero', () => {
   it('leaves a zero in plain ink', () => {
     render(
       <MemoryRouter>
-        <PublishingOpsCard publishingOps={{ due: 0, published: 0, skipped: 0, failed: 0 }} />
+        <PublishingOpsCard
+          judge={() => null}
+          publishingOps={{ due: 0, published: 0, skipped: 0, failed: 0 }}
+        />
       </MemoryRouter>
     );
     for (const label of ['Published', 'Skipped', 'Failed']) {
@@ -302,7 +305,10 @@ describe('Health: a count is coloured only when it is above zero', () => {
   it('gives a real count its tone: published is good, skipped needs a look, failed is bad', () => {
     render(
       <MemoryRouter>
-        <PublishingOpsCard publishingOps={{ due: 6, published: 3, skipped: 2, failed: 1 }} />
+        <PublishingOpsCard
+          judge={() => null}
+          publishingOps={{ due: 6, published: 3, skipped: 2, failed: 1 }}
+        />
       </MemoryRouter>
     );
     expect(figure('Published')).toHaveClass(toneClasses('ok').text);

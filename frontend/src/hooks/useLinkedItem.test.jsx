@@ -6,6 +6,7 @@
  */
 import React from 'react';
 import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import useLinkedItem, { LINKED_CLASS, linkedId } from './useLinkedItem';
 import { WorkflowAlertsCard } from '@/pages/admin/health/signals';
@@ -88,7 +89,8 @@ describe('each linked page focuses its item', () => {
         resolutionNotes={{}}
         setResolutionNotes={vi.fn()}
         handleAlertAction={vi.fn()}
-      />
+      />,
+      { wrapper: MemoryRouter }
     );
     const rows = linkedRows(container);
     expect(rows).toHaveLength(1);

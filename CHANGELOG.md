@@ -19,6 +19,13 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Health: the Overview filters, and every card says how to resolve what it shows (owner request 2026-12-23).** Each
+  item of the strip at the top (Runtime config, Open alerts, Publish failures, Identity, Labs probe) is now a button that
+  shows only its own cards, and **Reset**, beside the question mark, shows them all again. The choice is kept in the
+  page's address, so a reload keeps it. Each card ends with a "How to resolve" box: what needs fixing now, with links,
+  and the rest folded away. An open alert names the pieces or addresses it is about, each with a link. When the Hub's
+  word is a problem, the line under it names the checks that caused it, each a link to that check on the Checks tab.
+
 - **The server code moves from Node.js 24 to Node.js 26 (#2294).** Node.js is the program that runs the server's
   JavaScript. Azure now offers 26 for production on our hosting plan, supported until April 2029, so the whole
   repository is on one line. The setting changed in place on 2026-12-24, and the server deploy after it

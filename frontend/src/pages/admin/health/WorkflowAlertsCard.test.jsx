@@ -5,7 +5,8 @@
  * no type was read out as "Resolution note for workflow_alert".
  */
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import { WorkflowAlertsCard } from './WorkflowAlertsCard';
 import { getAlertName } from './signalParts';
@@ -22,7 +23,8 @@ const renderCard = (alerts) =>
       resolutionNotes={{}}
       setResolutionNotes={vi.fn()}
       handleAlertAction={vi.fn()}
-    />
+    />,
+    { wrapper: MemoryRouter }
   );
 
 describe('getAlertName', () => {
@@ -47,5 +49,70 @@ describe('the workflow alerts card', () => {
     );
     expect(screen.getByText('Link rot detected')).toBeTruthy();
     expect(screen.queryByText(/_/)).toBeNull();
+  });
+
+  it('says how to resolve each kind of open alert, naming what it is about with links', () => {
+    renderCard([
+      {
+        id: 'a1',
+        alertType: 'link_rot_detected',
+        sampleBroken: [
+          {
+            docId: 'piece-9',
+            kind: 'source',
+            url: 'https://broken.example.test/page',
+            status: 404,
+          },
+          { url: 'javascript:alert(1)', status: 0 },
+        ],
+      },
+      {
+        id: 'a2',
+        alertType: 'publishing_pipeline_stalled_items',
+        sampleOverdueIds: ['piece 1'],
+        sampleStagedIds: ['piece-2'],
+      },
+      {
+        id: 'a3',
+        alertType: 'scheduled_publish_failures',
+        failures: [{ contentId: 'piece-3', error: 'No cover image.' }],
+      },
+      { id: 'a4', alertType: 'something_new' },
+    ]);
+    const [links, stalled, failed, other] = screen.getAllByRole('group', {
+      name: /^How to resolve/,
+    });
+    expect(within(links).getByRole('link', { name: /broken\.example/ })).toHaveAttribute(
+      'href',
+      'https://broken.example.test/page'
+    );
+    expect(links).toHaveTextContent('HTTP 404, the source of a piece');
+    expect(within(links).getByRole('link', { name: 'Open the piece' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('piece-9')
+    );
+    // A stored address that is not a web page is shown as text, never as a link.
+    expect(within(links).queryByRole('link', { name: /javascript/ })).toBeNull();
+    expect(links).toHaveTextContent('javascript:alert(1) (did not answer)');
+
+    expect(within(stalled).getByRole('link', { name: 'piece 1' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('piece%201')
+    );
+    expect(within(stalled).getByRole('link', { name: 'piece-2' })).toBeTruthy();
+    expect(within(stalled).getByRole('link', { name: 'Publish' })).toHaveAttribute(
+      'href',
+      '/admin/publish'
+    );
+    expect(failed).toHaveTextContent('No cover image.');
+    expect(within(other).getByRole('link', { name: 'Alerts' })).toHaveAttribute(
+      'href',
+      '/admin/health?tab=alerts'
+    );
+  });
+
+  it('says nothing about fixing an alert that is resolved', () => {
+    renderCard([{ id: 'a1', alertType: 'link_rot_detected', status: 'resolved' }]);
+    expect(screen.queryByRole('group', { name: /^How to resolve/ })).toBeNull();
   });
 });

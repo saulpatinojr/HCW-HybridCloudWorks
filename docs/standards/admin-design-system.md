@@ -947,7 +947,8 @@ pass ([#1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951))
   short heading (the tab's own name, or what the list is: "Every service",
   "Credential register") and the paragraph is behind the question mark beside
   it. Where the tab already began with a strip of figures, the question mark
-  sits at the end of the strip (Health → Overview). A line that reports a
+  sits at the end of the strip (Health → Overview, where each item of the
+  strip is also a filter and **Reset** sits beside the question mark). A line that reports a
   state stays on the page while it is true ("Earlier results could not be
   read this time" on Integrations → Overview).
 - **An explanation fits its card on a small phone.** An info card scrolls
@@ -970,6 +971,15 @@ replaced, what the key can reach). Those are facts about the key, not
 explanations, and they stay on the card. The same goes for a check's card on
 Health → Checks: its result, when it was checked, its impact and its fix
 stay; only the sentence saying what the check covers moved.
+
+The cards on Health → Overview, and each open alert, end with a small
+**How to resolve** box, at the owner's request of 2026-12-23. What needs
+fixing now is open in it, with a link to the page where it is fixed; what is
+fine is folded under "What to do if this changes". A row that a check already
+covers takes its fix and its link from that check, so a fix is written once,
+and is judged on the same reading as the card above it
+([`resolveGuides.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/health/resolveGuides.js)).
+A new card on Overview, or a new kind of alert, gets its row there.
 
 A line that states a figure, a state or a cost stays on the card: "Stored ·
 updated 3 d ago", "2 items, $21.54 a month", "Replaying costs nothing".
