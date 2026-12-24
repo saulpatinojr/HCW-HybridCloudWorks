@@ -1,7 +1,9 @@
 /**
- * "Choose from the vault": a dialog that lists every file kept in the Doc
- * Vault, to search, look at and tick, and hands the ticked ones to the form.
- * It copies nothing: the form keeps a reference to each (vaultFiles.js).
+ * "Choose from the vault": a dialog that lists what the Doc Vault keeps, its
+ * stored files and the documents written in it as text, to search, look at
+ * and tick, and hands the ticked ones to the form. It copies nothing: the
+ * form keeps a reference to each (vaultFiles.js). A server that does not list
+ * text documents yet gets the stored files and a line that says so.
  *
  * It holds no <form>, so it may be opened from inside one.
  */
@@ -19,7 +21,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatFileSize, kindLabel } from '@/pages/admin/docVault/attachmentsModel';
-import { formatWhen } from '@/pages/admin/docVault/docVaultModel';
+import { TYPE_GROUPS, formatWhen } from '@/pages/admin/docVault/docVaultModel';
 import FilePreview from './FilePreview';
 import {
   FILES_NOT_AVAILABLE_YET,
@@ -39,7 +41,7 @@ function PickRow({ file, checked, held, looking, onToggle, onLook }) {
   const facts = [
     file.title !== file.name ? file.title : null,
     file.category,
-    kindLabel(file.kind),
+    file.textDocument ? 'Text document' : kindLabel(file.kind),
     formatFileSize(file.bytes),
     formatWhen(file.addedAt),
     held ? 'already added' : null,
@@ -109,21 +111,20 @@ function NoList({ library }) {
 function PickerBody({ library, heldKeys, picked, onToggle, onDownload }) {
   const [q, setQ] = useState('');
   const [category, setCategory] = useState('');
+  const [type, setType] = useState('');
   const [looking, setLooking] = useState(null);
-  const categories = useMemo(
-    () => [...new Set(library.files.map((file) => file.category))].sort(),
-    [library.files]
-  );
+  const { rows } = library;
+  const categories = useMemo(() => [...new Set(rows.map((file) => file.category))].sort(), [rows]);
   const shown = useMemo(
-    () => filterVaultFiles(library.files, { q, category }),
-    [library.files, q, category]
+    () => filterVaultFiles(rows, { q, category, type }),
+    [rows, q, category, type]
   );
   return (
     <div className={`grid gap-4 ${looking ? 'md:grid-cols-2' : ''} [&>*]:min-w-0`}>
       <div className="space-y-3">
-        <div className="grid gap-2 sm:grid-cols-[1fr_11rem]">
+        <div className="grid gap-2 sm:grid-cols-[1fr_10rem_10rem]">
           <div className="space-y-1">
-            <Label htmlFor="vault-picker-search">Search the files</Label>
+            <Label htmlFor="vault-picker-search">Search the vault</Label>
             <Input
               id="vault-picker-search"
               type="search"
@@ -149,15 +150,34 @@ function PickerBody({ library, heldKeys, picked, onToggle, onDownload }) {
               ))}
             </select>
           </div>
+          <div className="space-y-1">
+            <Label htmlFor="vault-picker-type">Type</Label>
+            <select
+              id="vault-picker-type"
+              className={SELECT_CLASS}
+              value={type}
+              onChange={(event) => setType(event.target.value)}
+            >
+              <option value="">All types</option>
+              {TYPE_GROUPS.map((group) => (
+                <option key={group.id} value={group.id}>
+                  {group.label}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
         {shown.length === 0 ? (
           <p className="mb-0 rounded-md border border-dashed p-4 text-sm text-muted-foreground">
-            {library.files.length === 0
-              ? 'The vault holds no files yet. Close this and press Upload files.'
-              : 'No file matches that search.'}
+            {rows.length === 0
+              ? 'The vault holds nothing to choose yet. Close this and press Upload files.'
+              : 'Nothing matches that search.'}
           </p>
         ) : (
-          <ul aria-label="Files in the vault" className="max-h-[45vh] space-y-2 overflow-y-auto">
+          <ul
+            aria-label="Documents and files in the vault"
+            className="max-h-[45vh] space-y-2 overflow-y-auto"
+          >
             {shown.map((file) => {
               const key = refKey(refOf(file));
               return (
@@ -173,6 +193,12 @@ function PickerBody({ library, heldKeys, picked, onToggle, onDownload }) {
               );
             })}
           </ul>
+        )}
+        {library.documents === null && (
+          <p role="note" className="mb-0 text-xs text-muted-foreground">
+            Only stored files are listed. Documents written in the vault as text are listed here
+            after the next server deploy.
+          </p>
         )}
         {library.truncated && (
           <p className="mb-0 text-xs text-muted-foreground">
@@ -209,7 +235,7 @@ export default function VaultFilePicker({ library, heldKeys, onPick, onDownload,
       return next;
     });
   // Counted from the list, so a file that left it while ticked is not added.
-  const chosen = library.files.filter((file) => {
+  const chosen = library.rows.filter((file) => {
     const key = refKey(refOf(file));
     return picked.has(key) && !heldKeys.has(key);
   });
@@ -219,8 +245,8 @@ export default function VaultFilePicker({ library, heldKeys, onPick, onDownload,
         <DialogHeader>
           <DialogTitle>Choose from the vault</DialogTitle>
           <DialogDescription>
-            Every file kept in the Doc Vault. Press the eye to look at one, tick the ones you want,
-            then add them. The files stay in the vault.
+            Everything kept in the Doc Vault: stored files and documents written as text. Press the
+            eye to look at one, tick the ones you want, then add them. They stay in the vault.
           </DialogDescription>
         </DialogHeader>
         {library.status === 'ready' ? (

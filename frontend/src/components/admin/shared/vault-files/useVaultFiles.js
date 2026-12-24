@@ -3,16 +3,18 @@
  * storing a new one. `status`:
  *
  *   loading      being read
- *   ready        `files` is the list
+ *   ready        `files` is the list of stored files, `documents` the text
+ *                documents (null from a server that does not list them), and
+ *                `rows` both together, newest first, for a list to draw
  *   unavailable  the live server has no such route yet
  *   denied       this admin's role may not open the vault (it needs publisher)
  *   error        the read failed; `error` says why and `reload` tries again
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MAX_ATTACHMENT_BYTES } from '@/pages/admin/docVault/attachmentsModel';
-import { filesRouteMissing, loadVaultFiles, storeVaultFile } from './vaultFiles';
+import { filesRouteMissing, libraryRows, loadVaultFiles, storeVaultFile } from './vaultFiles';
 
-const EMPTY = { files: [], truncated: false, maxBytes: MAX_ATTACHMENT_BYTES };
+const EMPTY = { files: [], documents: null, truncated: false, maxBytes: MAX_ATTACHMENT_BYTES };
 
 function failedState(error) {
   if (filesRouteMissing(error)) return { status: 'unavailable', ...EMPTY, error: null };
@@ -70,5 +72,8 @@ export default function useVaultFiles({ enabled = true } = {}) {
     [maxBytes]
   );
 
-  return { ...state, reload, store };
+  const { files, documents } = state;
+  const rows = useMemo(() => libraryRows({ files, documents }), [files, documents]);
+
+  return { ...state, rows, reload, store };
 }

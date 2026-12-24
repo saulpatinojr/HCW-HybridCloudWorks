@@ -3,8 +3,13 @@
  * where it can be seen, which programs it counts for, its reach, and whether
  * it has been verified. Imported items are edited here too; their snapshot
  * (what the source said at import) is shown but not editable.
+ *
+ * A document added under Files is read, and what the reading finds is put in
+ * the boxes that are still empty (evidenceScan.js); nothing is saved until
+ * Add or Save is pressed. Once a document has been read, the boxes a reading
+ * can fill that are still empty are marked "Still needed".
  */
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -18,6 +23,9 @@ import { Loader2 } from 'lucide-react';
 import FileShelf from './FileShelf';
 import { fileKey, withFiles } from './applicationFiles';
 import useFileShelf from './useFileShelf';
+import useDocumentScan from '@/components/admin/shared/vault-files/useDocumentScan';
+import { refKey } from '@/components/admin/shared/vault-files/vaultFiles';
+import { fillEvidence } from './evidenceScan';
 import { EVIDENCE_SOURCES, sourceLabel } from './ambassadorModel';
 import { Field, LinkList, SelectField, TextAreaField, TextField } from './Parts';
 import RequirementField from './RequirementField';
@@ -141,6 +149,22 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
   // Whether a requirement must be picked, may be, or is not asked for, as the form stands now.
   const requirement = requirementState(form, programs, imported);
 
+  // What each reading wrote, so the same document read again can correct its own answer.
+  const wrote = useRef({});
+  const scan = useDocumentScan({
+    target: 'evidence',
+    onAnswer: (answer, entry) => {
+      const before = wrote.current;
+      const fill = (held) => fillEvidence(held, before, answer?.fields, refKey(entry.vault));
+      const filled = fill(form);
+      wrote.current = filled.wrote;
+      // Written into the form as it stands when React applies it, so a file added meanwhile is kept.
+      setForm((held) => fill(held).form);
+      return filled.words;
+    },
+  });
+  const needed = scan.finished;
+
   const counted = programs.filter((p) => form.programIds.includes(p.id));
   const shelf = useFileShelf({
     files: form.files,
@@ -149,6 +173,7 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
       setForm((f) => ({ ...f, files: withFiles(f.files, entries) }));
       return true;
     },
+    onAdded: scan.run,
   });
   const changeFiles = (change) => setForm((f) => ({ ...f, files: change(f.files) }));
 
@@ -194,6 +219,7 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
           <div className="grid gap-3 md:grid-cols-2">
             <TextField
               id="evidence-title"
+              needed={needed}
               label="Title *"
               value={form.title}
               onChange={set('title')}
@@ -202,6 +228,7 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
             />
             <TextField
               id="evidence-date"
+              needed={needed}
               label="Date *"
               type="date"
               value={form.date}
@@ -218,6 +245,7 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
             />
             <TextField
               id="evidence-url"
+              needed={needed}
               label="URL"
               type="url"
               placeholder="https://..."
@@ -228,6 +256,7 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
             />
             <TextAreaField
               id="evidence-description"
+              needed={needed}
               label="Description"
               value={form.description}
               onChange={set('description')}
@@ -235,6 +264,7 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
             />
             <TextField
               id="evidence-technology"
+              needed={needed}
               label="Technology"
               placeholder="Azure, Terraform (comma separated)"
               value={form.technology}
@@ -242,6 +272,7 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
             />
             <TextField
               id="evidence-tags"
+              needed={needed}
               label="Tags"
               placeholder="keynote, workshop (comma separated)"
               value={form.tags}
@@ -249,6 +280,7 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
             />
             <TextField
               id="evidence-reach"
+              needed={needed}
               label="Reach"
               type="number"
               min="0"
@@ -257,6 +289,7 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
             />
             <TextField
               id="evidence-attendees"
+              needed={needed}
               label="Attendees"
               type="number"
               min="0"
@@ -265,6 +298,7 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
             />
             <TextField
               id="evidence-views"
+              needed={needed}
               label="Views"
               type="number"
               min="0"
@@ -273,6 +307,7 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
             />
             <TextField
               id="evidence-credits"
+              needed={needed}
               label="Credits"
               type="number"
               min="0"
@@ -330,13 +365,14 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
                 files={form.files}
                 shelf={shelf}
                 busy={saving}
+                scan={scan}
                 onType={(key, documentType) =>
                   changeFiles((files) =>
                     files.map((f) => (fileKey(f) === key ? { ...f, documentType } : f))
                   )
                 }
                 onRemove={(key) => changeFiles((files) => files.filter((f) => fileKey(f) !== key))}
-                empty="Certificates, photos, slides: choose one from the vault, or upload it here."
+                empty="Certificates, photos, slides: choose one from the vault, or upload it here. A document added here is read, and what it says fills the empty boxes above."
               />
             </section>
             <div className="md:col-span-2">

@@ -8,12 +8,25 @@
  *   POST cms/doc-vault/files   store one (the same file twice answers the first)
  *   GET  cms/doc-vault/{documentId}/attachments/{attachmentId}   its bytes
  *
+ * A TEXT DOCUMENT CAN BE PICKED TOO (2026-12-24). A document written in the
+ * vault as text has no file, so its reference is its document id alone,
+ * `{ documentId }`. The list route names the text documents in `documents`;
+ * a server from before that answers no such list, `documents` is then null
+ * here, and none is offered, because that server would not keep the
+ * reference. In every list on the page a text document is a row shaped like
+ * a stored file (`documentRow`), so one list, one filter and one preview
+ * serve both.
+ *
+ *   GET  cms/doc-vault/{documentId}        a text document, with its text
+ *   POST cms/doc-vault/{documentId}/scan   read one for a form (documentScan.js)
+ *
  * The website goes live when it merges and the server only when the owner
  * runs its deploy. A server from before these routes reads `files` as a
  * document's id and answers 404 (405 to the POST); `filesRouteMissing` is that.
  */
 import { authedFetch, getJSON, postJSON } from '@/lib/api';
 import {
+  FILE_KINDS,
   MAX_ATTACHMENT_BYTES,
   VAULT_FILES_ROUTE,
   attachmentProblem,
@@ -32,11 +45,33 @@ const MAX_TAG_CHARS = 40;
 /** Did a server that has no files route answer? */
 export const filesRouteMissing = (error) => error?.status === 404 || error?.status === 405;
 
-/** Every stored file, as `{ files, truncated, maxBytes }`. */
+/** The kind a text document is drawn and downloaded as: its text is Markdown. */
+export const TEXT_DOCUMENT_KIND = 'md';
+
+/** A text document as a row of the file list: no file id, and its title as its name. */
+export const documentRow = (doc) => ({
+  id: null,
+  documentId: doc.id,
+  name: doc.title,
+  title: doc.title,
+  category: doc.category,
+  tags: doc.tags ?? [],
+  kind: TEXT_DOCUMENT_KIND,
+  bytes: doc.bodyBytes ?? null,
+  addedAt: doc.updatedAt ?? doc.createdAt ?? null,
+  textDocument: true,
+});
+
+/**
+ * Every stored file, as `{ files, documents, truncated, maxBytes }`.
+ * `documents` is the text documents as rows, or null from a server that does
+ * not list them.
+ */
 export async function loadVaultFiles() {
   const answer = await getJSON(VAULT_FILES_ROUTE);
   return {
     files: Array.isArray(answer?.files) ? answer.files : [],
+    documents: Array.isArray(answer?.documents) ? answer.documents.map(documentRow) : null,
     truncated: Boolean(answer?.truncated),
     maxBytes: Number.isFinite(answer?.maxBytes) ? answer.maxBytes : MAX_ATTACHMENT_BYTES,
   };
@@ -78,16 +113,45 @@ export async function storeVaultFile(file, { category, tags = [], maxBytes } = {
   }
 }
 
-/** A stored file's bytes. */
-export async function readVaultFile({ documentId, attachmentId }) {
-  const response = await authedFetch(attachmentRoute(documentId, attachmentId), { method: 'GET' });
+/** Does this reference name a text document (no file of its own)? */
+export const isTextRef = (ref) => Boolean(ref?.documentId) && !ref.attachmentId;
+
+const documentRoute = (documentId) => `cms/doc-vault/${encodeURIComponent(documentId)}`;
+
+/** A stored file's bytes, or a text document's text as bytes. */
+export async function readVaultFile(ref) {
+  if (isTextRef(ref)) {
+    const answer = await getJSON(documentRoute(ref.documentId));
+    return new Blob([answer?.document?.body ?? ''], { type: 'text/markdown' });
+  }
+  const response = await authedFetch(attachmentRoute(ref.documentId, ref.attachmentId), {
+    method: 'GET',
+  });
   return response.blob();
 }
 
-/** The ids a listed file is read by. */
-export const refOf = (file) => ({ documentId: file.documentId, attachmentId: file.id });
+/** The ids a listed row is read by: a file's two, or a text document's one. */
+export const refOf = (file) =>
+  file.textDocument
+    ? { documentId: file.documentId }
+    : { documentId: file.documentId, attachmentId: file.id };
 /** One string for a reference, to compare and to key by. */
-export const refKey = (ref) => (ref ? `${ref.documentId}/${ref.attachmentId}` : '');
+export function refKey(ref) {
+  if (!ref) return '';
+  return isTextRef(ref) ? String(ref.documentId) : `${ref.documentId}/${ref.attachmentId}`;
+}
+
+/** Stored files and text documents as one list, newest first. */
+export function libraryRows({ files = [], documents = null } = {}) {
+  if (!documents?.length) return files;
+  return [...files, ...documents].sort((a, b) =>
+    String(b.addedAt ?? '').localeCompare(String(a.addedAt ?? ''))
+  );
+}
+
+/** The kind an entry kept on a record is shown and downloaded as. */
+export const entryKind = (entry) =>
+  isTextRef(entry?.vault) ? TEXT_DOCUMENT_KIND : kindFromName(entry?.name);
 
 /**
  * What a record keeps for a listed file: its name and size as they were, and
@@ -102,13 +166,25 @@ export const entryFor = (file, extra = {}) => ({
   ...extra,
 });
 
-export const kindOf = (file) => file?.kind || kindFromName(file?.name);
+/** A listed row's kind, or the kind of an entry kept on a record. */
+export const kindOf = (file) => file?.kind || entryKind(file);
 
-/** The files that match the words (name, title, category, tags) and the category. */
-export function filterVaultFiles(files, { q = '', category = '' } = {}) {
+const TYPE_OF_KIND = Object.freeze({ pdf: 'pdf', docx: 'office', xlsx: 'office', pptx: 'office' });
+
+/** Which of the vault's type groups (docVaultModel.js TYPE_GROUPS) a row is in. */
+export function typeOfRow(file) {
+  if (file.textDocument) return 'text';
+  const kind = kindOf(file);
+  if (FILE_KINDS[kind]?.show === 'image') return 'image';
+  return TYPE_OF_KIND[kind] ?? 'other';
+}
+
+/** The rows that match the words (name, title, category, tags), the category and the type. */
+export function filterVaultFiles(files, { q = '', category = '', type = '' } = {}) {
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   return files.filter((file) => {
     if (category && file.category !== category) return false;
+    if (type && typeOfRow(file) !== type) return false;
     const text = [file.name, file.title, file.category, ...(file.tags ?? [])]
       .join(' ')
       .toLowerCase();

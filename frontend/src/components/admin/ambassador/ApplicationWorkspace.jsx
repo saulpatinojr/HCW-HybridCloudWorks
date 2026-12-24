@@ -34,7 +34,7 @@
  * requirement lists is shown under the checklist as "Also attached"
  * (AlsoAttached.jsx), with a tick, so it can always be seen and detached.
  */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { useToast } from '@/components/ui/use-toast';
 import ConfirmModal from '@/components/admin/ConfirmModal';
@@ -69,6 +69,9 @@ import { ATTACH_WORDS, notOnChecklist, withToggled } from './attachRecords';
 import { ReadinessPanel } from './Parts';
 import useReadiness from './useReadiness';
 import useApplicationUpload from './useApplicationUpload';
+import useDocumentScan from '@/components/admin/shared/vault-files/useDocumentScan';
+import { refKey } from '@/components/admin/shared/vault-files/vaultFiles';
+import { fillResponses, questionsToAsk } from './applicationScan';
 import useAttachRecords from './useAttachRecords';
 import StateControls from './StateControls';
 import Packet, { PacketResponses } from './Packet';
@@ -227,12 +230,33 @@ export default function ApplicationWorkspace({ application, program, evidence, h
     enabled: Boolean(program),
     refreshKey: hub.evidence?.loadedAt,
   });
-  const files = useApplicationUpload(application, hub, { program });
   const busy = hub.busyIds.has(application.id);
   const today = todayIso();
   const profile = isProfile(application);
   // A Submitted application is frozen: its boxes and ticks are switched off, and the API refuses a save.
   const frozen = isFrozen(application);
+  // A document added under Documents is read for the written answers
+  // (applicationScan.js). What it fills is typed-in text like any other:
+  // unsaved until Save details is pressed.
+  // What readings wrote, kept apart for each application this window has shown.
+  const wroteBy = useRef({});
+  const scan = useDocumentScan({
+    target: 'application',
+    scope: application.id,
+    questions: useMemo(() => questionsToAsk(program, form.responses), [program, form.responses]),
+    enabled: !frozen && !profile,
+    onAnswer: (answer, entry, asked) => {
+      const before = wroteBy.current[application.id] ?? {};
+      const fill = (responses) =>
+        fillResponses(program, responses, before, answer?.answers, refKey(entry.vault), asked);
+      const filled = fill(form.responses);
+      wroteBy.current[application.id] = filled.wrote;
+      // Written into the answers as they stand when React applies it, not as this render saw them.
+      setDraft((d) => ({ ...d, form: { ...d.form, responses: fill(d.form.responses).responses } }));
+      return filled.words;
+    },
+  });
+  const files = useApplicationUpload(application, hub, { program, onAdded: scan.run });
 
   // A different application selected: the form follows it (adjusted during render, React's rule for prop-driven state).
   if (formFor !== application.id) {
@@ -352,6 +376,7 @@ export default function ApplicationWorkspace({ application, program, evidence, h
           set={set}
           setForm={setForm}
           files={files}
+          scan={scan}
           technology={attach.technology}
           onSave={save}
           checklist={

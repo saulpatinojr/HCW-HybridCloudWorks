@@ -7,17 +7,16 @@
  * Remove takes the file off this record only. The file stays in the vault.
  */
 import React, { useRef, useState } from 'react';
-import { Download, Eye, FolderOpen, Loader2, Trash2, Upload } from 'lucide-react';
+import { Download, Eye, FolderOpen, Loader2, ScanText, Trash2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import FilePreviewDialog from '@/components/admin/shared/vault-files/FilePreviewDialog';
 import VaultFilePicker from '@/components/admin/shared/vault-files/VaultFilePicker';
-import { refKey } from '@/components/admin/shared/vault-files/vaultFiles';
+import { entryKind, refKey } from '@/components/admin/shared/vault-files/vaultFiles';
 import {
   ATTACHMENT_ACCEPT,
   FILE_KINDS,
   formatFileSize,
-  kindFromName,
 } from '@/pages/admin/docVault/attachmentsModel';
 import { DOCUMENT_TYPES, documentTypeOf, fileKey, groupByType } from './applicationFiles';
 import { storedFileHref } from './storedFileHref';
@@ -60,7 +59,25 @@ function FileName({ file }) {
   );
 }
 
-function FileRow({ file, gone, busy, onType, onView, onDownload, onRemove }) {
+/** What reading the document found, or that it is being read (useDocumentScan.js). */
+function ScanLine({ state }) {
+  if (!state) return null;
+  const reading = state.status === 'reading';
+  return (
+    <span
+      role="status"
+      className={`flex basis-full items-center gap-1 text-xs ${
+        state.status === 'failed' ? 'text-warn' : 'text-muted-foreground'
+      }`}
+    >
+      {reading && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
+      {reading ? 'Reading the document…' : state.words}
+    </span>
+  );
+}
+
+function FileRow({ file, gone, busy, scan, onType, onView, onDownload, onRemove }) {
+  const scanState = scan?.states[refKey(file.vault)];
   const stored = Boolean(file.vault || file.path);
   const facts = [
     file.bytes ? formatFileSize(file.bytes) : null,
@@ -89,7 +106,15 @@ function FileRow({ file, gone, busy, onType, onView, onDownload, onRemove }) {
             ))}
           </select>
         )}
-        {stored && FILE_KINDS[kindFromName(file.name)]?.show && (
+        {scan?.available && file.vault && (
+          <IconButton
+            label={`Read ${file.name} again`}
+            icon={ScanText}
+            disabled={gone || busy || scanState?.status === 'reading'}
+            onClick={() => scan.run([file])}
+          />
+        )}
+        {stored && FILE_KINDS[entryKind(file)]?.show && (
           <IconButton label={`View ${file.name}`} icon={Eye} disabled={gone} onClick={onView} />
         )}
         {stored && (
@@ -108,6 +133,7 @@ function FileRow({ file, gone, busy, onType, onView, onDownload, onRemove }) {
           onClick={onRemove}
         />
       </span>
+      <ScanLine state={scanState} />
     </li>
   );
 }
@@ -158,11 +184,22 @@ function AddFiles({ shelf, busy, onChoose }) {
  * @param {object[]} props.files the record's entries
  * @param {ReturnType<typeof import('./useFileShelf').default>} props.shelf
  * @param {boolean} [props.busy] a save of the record is out
+ * @param {ReturnType<typeof import('@/components/admin/shared/vault-files/useDocumentScan').default>} [props.scan]
+ *   when the form reads added documents to fill itself: each row then shows what its reading
+ *   found and has a button to read it again
  * @param {(key: string, type: string) => void} [props.onType]
  * @param {(key: string) => void} props.onRemove
  * @param {string} props.empty what to say when there are none
  */
-export default function FileShelf({ files, shelf, busy = false, onType, onRemove, empty }) {
+export default function FileShelf({
+  files,
+  shelf,
+  busy = false,
+  scan = null,
+  onType,
+  onRemove,
+  empty,
+}) {
   const [viewing, setViewing] = useState(null);
   const [choosing, setChoosing] = useState(false);
   const groups = groupByType(files);
@@ -205,6 +242,7 @@ export default function FileShelf({ files, shelf, busy = false, onType, onRemove
                 file={file}
                 gone={isGone(file, shelf.library)}
                 busy={busy}
+                scan={scan}
                 onType={onType}
                 onView={() => setViewing(file)}
                 onDownload={() => shelf.download(file)}

@@ -19,6 +19,7 @@ import {
   YES_NO,
   answerText,
   answeredCount,
+  isAnswered,
   packetText,
   parseAnswer,
   questionErrors,
@@ -27,44 +28,47 @@ import {
   serialiseAnswer,
 } from './applicationQuestions';
 import { cn } from '@/lib/utils';
-import { CopyButton, FieldError, INPUT } from './Parts';
+import { CopyButton, FieldError, INPUT, NEEDED_BOX, NeededNote } from './Parts';
 
 const describeId = (id) => `${id}-hint`;
 
 /** What a control is described by: its error when it has one, else its hint when it has one. */
-function describedBy(id, question, error) {
+function describedBy(id, question, error, mark) {
   if (error) return `${id}-error`;
-  return question.hint ? describeId(id) : undefined;
+  const lines = [question.hint && describeId(id), mark && `${id}-needed`].filter(Boolean);
+  return lines.length ? lines.join(' ') : undefined;
 }
 
 /** A one-line text input: profile fields (typed by hand, never prefilled) and URLs. */
-function LineInput({ id, question, text, onChange, error }) {
+function LineInput({ id, question, text, onChange, error, mark }) {
   return (
     <Input
       id={id}
+      className={cn(mark && NEEDED_BOX)}
       type={question.kind === 'url' ? 'url' : 'text'}
       placeholder={question.kind === 'url' ? 'https://...' : undefined}
       value={text}
       onChange={(e) => onChange(e.target.value)}
       aria-invalid={Boolean(error) || undefined}
-      aria-describedby={describedBy(id, question, error)}
+      aria-describedby={describedBy(id, question, error, mark)}
     />
   );
 }
 
 /** Free text with the live count against the question's limit. */
-function TextAnswer({ id, question, text, onChange, error }) {
+function TextAnswer({ id, question, text, onChange, error, mark }) {
   const max = question.maxChars || null;
   return (
     <>
       <Textarea
         id={id}
+        className={cn(mark && NEEDED_BOX)}
         rows={4}
         maxLength={max || undefined}
         value={text}
         onChange={(e) => onChange(e.target.value)}
         aria-invalid={Boolean(error) || undefined}
-        aria-describedby={describedBy(id, question, error)}
+        aria-describedby={describedBy(id, question, error, mark)}
       />
       {max && (
         <p className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
@@ -82,7 +86,7 @@ const OTHER = '__other__';
  * which opens a text input for a value the list does not carry; a stored
  * value off the list opens in that mode.
  */
-function ChoiceAnswer({ id, question, text, onChange }) {
+function ChoiceAnswer({ id, question, text, onChange, mark }) {
   const listed = text === '' || question.options.includes(text);
   const [otherMode, setOtherMode] = useState(question.allowOther && !listed);
   const pick = (value) => {
@@ -98,8 +102,9 @@ function ChoiceAnswer({ id, question, text, onChange }) {
     <div className="space-y-1.5">
       <select
         id={id}
-        className={INPUT}
+        className={cn(INPUT, mark && NEEDED_BOX)}
         value={otherMode ? OTHER : text}
+        aria-describedby={describedBy(id, question, null, mark)}
         onChange={(e) => pick(e.target.value)}
       >
         <option value="">Choose…</option>
@@ -313,8 +318,10 @@ const ANSWERS = {
 };
 
 /** One question: its prompt with Copy, the hint, the answer control by kind, the error. */
-function QuestionField({ question, text, onChange, error, evidence, evidenceById }) {
+function QuestionField({ question, text, onChange, error, evidence, evidenceById, needed }) {
   const id = `question-${question.id}`;
+  // After a document was read: a question still without an answer is marked.
+  const mark = needed && !error && !isAnswered(question, text);
   const Answer = ANSWERS[question.kind] || TextAnswer;
   const copyValue = answerText(question, text, { evidenceById });
   const labelled = ['yesno', 'scale', 'links', 'activities'].includes(question.kind);
@@ -350,7 +357,9 @@ function QuestionField({ question, text, onChange, error, evidence, evidenceById
         onChange={onChange}
         error={error}
         evidence={evidence}
+        mark={mark}
       />
+      {mark && <NeededNote id={id} />}
       <FieldError id={`${id}-error`} message={error} />
     </div>
   );
@@ -363,8 +372,16 @@ function QuestionField({ question, text, onChange, error, evidence, evidenceById
  * @param {Function} props.onChange the new `responses[]`
  * @param {Array} props.evidence the evidence attached to this application (activities pick from it)
  * @param {string} [props.title] the packet's first line
+ * @param {boolean} [props.needed] a document was read for this form: mark what is still unanswered
  */
-export default function GuidedResponses({ questions, responses, onChange, evidence, title }) {
+export default function GuidedResponses({
+  questions,
+  responses,
+  onChange,
+  evidence,
+  title,
+  needed = false,
+}) {
   const by = responsesMap(responses);
   const evidenceById = useMemo(() => new Map((evidence || []).map((e) => [e.id, e])), [evidence]);
   const errors = useMemo(() => questionErrors(questions, responses), [questions, responses]);
@@ -413,6 +430,7 @@ export default function GuidedResponses({ questions, responses, onChange, eviden
               error={errors[question.id]}
               evidence={evidence || []}
               evidenceById={evidenceById}
+              needed={needed}
             />
           ))}
         </fieldset>

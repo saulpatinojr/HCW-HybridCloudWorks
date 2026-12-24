@@ -61,6 +61,7 @@ export default function WorkspaceBody({
   set,
   setForm,
   files,
+  scan,
   technology,
   onSave,
   checklist,
@@ -102,6 +103,7 @@ export default function WorkspaceBody({
               <FilesSection
                 application={application}
                 files={files}
+                scan={scan}
                 form={form}
                 set={set}
                 busy={busy || frozen}
@@ -116,6 +118,7 @@ export default function WorkspaceBody({
                     onChange={set('responses')}
                     program={program}
                     evidence={attached}
+                    needed={Boolean(scan?.finished)}
                     title={
                       program ? `${program.name} — ${form.title || application.title}` : form.title
                     }

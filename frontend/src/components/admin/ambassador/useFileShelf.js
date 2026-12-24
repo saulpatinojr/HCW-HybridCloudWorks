@@ -18,13 +18,14 @@ import { useToast } from '@/components/ui/use-toast';
 import useVaultFiles from '@/components/admin/shared/vault-files/useVaultFiles';
 import {
   entryFor,
+  entryKind,
   filesRouteMissing,
+  isTextRef,
   readVaultFile,
   refKey,
   refOf,
 } from '@/components/admin/shared/vault-files/vaultFiles';
 import { attachmentFileName, saveBlob } from '@/pages/admin/docVault/saveBlob';
-import { kindFromName } from '@/pages/admin/docVault/attachmentsModel';
 import {
   FILES_MAX,
   categoryOfType,
@@ -56,8 +57,10 @@ const vaultCannot = (error) => filesRouteMissing(error) || error?.status === 403
 /** Is the file an entry points at known to be gone? Said only from a whole list that has landed. */
 export function isGone(entry, library) {
   if (!entry.vault || library.status !== 'ready' || library.truncated) return false;
+  // A server that does not list text documents cannot say one is gone.
+  if (isTextRef(entry.vault) && library.documents === null) return false;
   const key = refKey(entry.vault);
-  return !library.files.some((file) => refKey(refOf(file)) === key);
+  return !library.rows.some((file) => refKey(refOf(file)) === key);
 }
 
 /**
@@ -65,7 +68,7 @@ export function isGone(entry, library) {
  * record, because the save was refused or there was no room. They stay here so
  * the owner can add them without uploading again.
  */
-function useKeeping({ files, onAdd, toast }) {
+function useKeeping({ files, onAdd, onAdded, toast }) {
   const [waiting, setWaiting] = useState([]);
   // An upload takes a while; it adds to the list held when it ends.
   const held = useRef(files);
@@ -95,6 +98,7 @@ function useKeeping({ files, onAdd, toast }) {
     setWaiting(kept ? [] : fresh);
     if (refused) toast(refused);
     if (kept) toast({ title: fresh.length === 1 ? 'File added' : `${fresh.length} files added` });
+    if (kept) onAdded?.(fresh);
   };
 
   return { waiting, keep };
@@ -143,14 +147,22 @@ async function saveFile({ name, kind, read, toast }) {
  * @param {string[]} [options.tags] tags a new vault file is given, so it can be found by them
  * @param {(entries: object[]) => Promise<boolean>|boolean} options.onAdd keep these entries;
  *   resolves to false when they were not kept
+ * @param {(entries: object[]) => void} [options.onAdded] told what was just kept (a form reads
+ *   the new documents to fill itself, useDocumentScan.js)
  * @param {(file: File) => Promise<object>} [options.storeOtherwise]
  */
-export default function useFileShelf({ files, tags = [], onAdd, storeOtherwise = null }) {
+export default function useFileShelf({
+  files,
+  tags = [],
+  onAdd,
+  onAdded = null,
+  storeOtherwise = null,
+}) {
   const { toast } = useToast();
   const [wanted, setWanted] = useState(false);
   const [uploading, setUploading] = useState(false);
   const library = useVaultFiles({ enabled: wanted || files.some((file) => file.vault) });
-  const { waiting, keep } = useKeeping({ files, onAdd, toast });
+  const { waiting, keep } = useKeeping({ files, onAdd, onAdded, toast });
 
   /** Store the chosen files, then add them all in one save. */
   const upload = async (chosen) => {
@@ -184,7 +196,7 @@ export default function useFileShelf({ files, tags = [], onAdd, storeOtherwise =
     download: (entry) =>
       saveFile({
         name: entry.name,
-        kind: kindFromName(entry.name),
+        kind: entryKind(entry),
         read: () => readEntry(entry),
         toast,
       }),
