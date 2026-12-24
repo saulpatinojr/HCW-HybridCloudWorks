@@ -36,6 +36,12 @@ This project has not cut a tagged release; entries are grouped under
   larger: 44 pixels square on the Settings table (it was 32), and 32 pixels on a Programs card, a program's details,
   the Dashboard's readiness cards and an open application (it was 24). Nothing else changes.
 
+- **Image Gallery: deleting several pictures asks about the ones still in use (owner report 2026-12-24).**
+  **Delete permanently** on a selection failed for every picture that something still used, and said only
+  "21 failed" in a green box. It now deletes the pictures nothing uses, then opens a second box that lists the rest
+  with what uses each one, to delete them too or keep them. What was not deleted stays selected, the message says why,
+  and it is no longer green. A long selection is sent five pictures at a time. Website only; no server change.
+
 - **Ambassador: each organisation's own colour (owner request 2026-12-24).** A program is now drawn in the colour of
   the organisation that runs it: a coloured left edge on its row in the Settings table and on its Programs and
   readiness cards, a soft wash of the same colour behind its name, and a coloured ring round its logo tile. Words,

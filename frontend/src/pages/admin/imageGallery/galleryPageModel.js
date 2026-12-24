@@ -4,6 +4,7 @@
  * the sentences the page says after an action, the empty-state copy per
  * state tab, and the paging arithmetic. Nothing here touches React.
  */
+import { reasonsOf } from './bulkDeleteModel';
 import { customTagOptions, providerOptions, slotOptions } from '@/lib/imageGallery';
 
 export const DEFAULT_FILTERS = Object.freeze({
@@ -31,7 +32,7 @@ export const EMPTY_LISTING = Object.freeze({ items: [], total: 0, hasMore: false
 export const HELP = [
   'Every image the site holds is here: uploaded by hand, imported from a URL, generated as an AI cover or preview, or curated for a news grid.',
   'Open Details on a tile to edit its title, alt text, tags and folder, and to see which content uses it.',
-  'Tick several tiles to tag, move, archive, trash or delete them together. A tag toggle adds to every selected image, or removes it when all of them already have it.',
+  'Tick several tiles to tag, move, archive, trash or delete them together; a permanent delete asks again about pictures still in use. A tag toggle adds to every selected image, or removes it when all of them already have it.',
   'Archive keeps an image but hides it from pickers. Trash hides it everywhere and keeps the file until you delete permanently from the Trash filter.',
   'A "Duplicate" chip means the same file or URL is already stored. "Used in N" counts the content that points at the image.',
   '"Missing file" on an older picture: press Bring back old pictures. It copies files left in private storage by the move to Azure, and names the ones it cannot find.',
@@ -123,28 +124,28 @@ const BULK_VERBS = Object.freeze({
   restore: 'restored',
   trash: 'moved to trash',
   untrash: 'restored',
-  delete: 'deleted permanently',
   set: 'updated',
 });
 
-/** What a bulk action did, in one sentence: `3 images archived; 1 failed.` */
+/** What a bulk action did, in one sentence: `3 images archived; 1 failed: not found.` */
 export function bulkMessage(action, extra, res) {
   const verb = action === 'move' ? `moved to ${extra.folder}` : BULK_VERBS[action];
   const plural = res.updated === 1 ? '' : 's';
-  const failed = res.failed ? `; ${res.failed} failed` : '';
+  const why = reasonsOf((res.results || []).map((r) => (r.ok ? '' : r.error)).filter(Boolean));
+  const failed = res.failed ? `; ${res.failed} failed${why && `: ${why}`}` : '';
   return `${res.updated} image${plural} ${verb}${failed}.`;
 }
 
-const CLEARS_SELECTION = Object.freeze(['delete', 'trash', 'archive', 'restore']);
+/** The ids a bulk action failed on, from the server's answer for each. */
+export function failedIds(res) {
+  return (res.results || []).filter((r) => !r.ok).map((r) => r.id);
+}
+
+const CLEARS_SELECTION = Object.freeze(['trash', 'archive', 'restore']);
 
 /** True when a bulk action leaves nothing sensible to stay selected. */
 export function bulkClearsSelection(action) {
   return CLEARS_SELECTION.includes(action);
-}
-
-/** True when a bulk action removed the image whose details are open. */
-export function bulkClosesDetails(targets, action, detailsId) {
-  return action === 'delete' && targets.some((t) => t.id === detailsId);
 }
 
 /** `err.message`, or the error itself when it has none. */

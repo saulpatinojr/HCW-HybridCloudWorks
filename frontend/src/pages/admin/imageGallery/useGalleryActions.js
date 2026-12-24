@@ -5,6 +5,7 @@
  * copy, reuse, folders, and the one status sentence each of them leaves.
  */
 import { useState } from 'react';
+import { bulkDeleteImages } from '@/lib/bulkDeleteImages';
 import {
   bulkGalleryImages,
   deleteGalleryImage,
@@ -15,12 +16,13 @@ import { resolveMediaUrl } from '@/lib/functionsBase';
 import {
   DEFAULT_FILTERS,
   bulkClearsSelection,
-  bulkClosesDetails,
   bulkMessage,
   deletionMessage,
+  failedIds,
   reason,
   replacedMessage,
 } from './galleryPageModel';
+import { NOTHING_EARLIER, bulkDeleteMessage, sortDeleteResults } from './bulkDeleteModel';
 
 /**
  * @param {ReturnType<import('./useGalleryListing').default>} listing
@@ -31,33 +33,77 @@ export default function useGalleryActions({ listing, selection, navigate }) {
   const { items, refresh, setError, setFilters, setPersistedFolders } = listing;
   const { clearSelection, deselect, withBusy, setCopiedId, detailsId, setDetailsId } = selection;
   const [bulkBusy, setBulkBusy] = useState(false);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState({ text: '', warning: false });
+  // Pictures a bulk delete left because something uses them: `{ item, usedBy }`.
+  const [inUse, setInUse] = useState([]);
+  // What the run that found them did, for the message after the second box.
+  const [earlier, setEarlier] = useState(NOTHING_EARLIER);
 
-  const say = (text) => {
-    setMessage(text);
+  const say = (text, { warning = false } = {}) => {
+    setMessage({ text, warning });
     setError('');
   };
   const fail = (text) => setError(text);
 
-  /** The selection and the open details after a bulk action has landed. */
-  const settleAfterBulk = (targets, action) => {
+  /**
+   * The selection after a bulk action has landed. What failed stays selected, so it can be
+   * looked at or tried again.
+   */
+  const settleAfterBulk = (targets, action, res) => {
     if (bulkClearsSelection(action)) {
-      clearSelection();
-      if (bulkClosesDetails(targets, action, detailsId)) setDetailsId('');
+      const failed = failedIds(res);
+      if (failed.length === 0) clearSelection();
+      else targets.filter((t) => !failed.includes(t.id)).forEach((t) => deselect(t.id));
     }
     refresh();
   };
 
-  const runBulk = async (targets, action, extra = {}) => {
+  /** Delete pictures for good. Those still in use are left, and asked about in a second box. */
+  const deleteMany = async (targets, { force = false, before = NOTHING_EARLIER } = {}) => {
     if (!targets.length) return;
     setBulkBusy(true);
     try {
       await withBusy(
         targets.map((t) => t.id),
         async () => {
+          const { results, stopped } = await bulkDeleteImages(targets, { force });
+          const sorted = sortDeleteResults(targets, results);
+          say(bulkDeleteMessage(sorted, stopped, before), {
+            warning:
+              Boolean(stopped || before.stopped) ||
+              before.failed.length > 0 ||
+              sorted.deletedIds.length < targets.length,
+          });
+          sorted.deletedIds.forEach(deselect);
+          if (sorted.deletedIds.includes(detailsId)) setDetailsId('');
+          setInUse(sorted.inUse);
+          setEarlier({
+            deletedIds: [...before.deletedIds, ...sorted.deletedIds],
+            failed: [...before.failed, ...sorted.failed],
+            stopped: stopped || before.stopped,
+          });
+          refresh();
+        }
+      );
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const runBulk = async (targets, action, extra = {}) => {
+    if (!targets.length) return;
+    if (action === 'delete') {
+      await deleteMany(targets);
+      return;
+    }
+    setBulkBusy(true);
+    try {
+      await withBusy(
+        targets.map((t) => t.id),
+        async () => {
           const res = await bulkGalleryImages(targets, action, extra);
-          say(bulkMessage(action, extra, res));
-          settleAfterBulk(targets, action);
+          say(bulkMessage(action, extra, res), { warning: res.failed > 0 });
+          settleAfterBulk(targets, action, res);
         }
       );
     } catch (err) {
@@ -133,6 +179,13 @@ export default function useGalleryActions({ listing, selection, navigate }) {
     say,
     bulkBusy,
     runBulk,
+    inUse,
+    keepInUse: () => setInUse([]),
+    deleteInUse: () =>
+      deleteMany(
+        inUse.map(({ item }) => item),
+        { force: true, before: earlier }
+      ),
     copyText,
     reuse,
     saveDetails,

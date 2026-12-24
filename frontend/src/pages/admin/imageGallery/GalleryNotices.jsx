@@ -5,6 +5,9 @@
  */
 import React from 'react';
 
+const DONE = 'border-ok-border bg-ok-soft text-ok';
+const WARNING = 'border-warn-border bg-warn-soft text-warn';
+
 /** `12 active · 3 archived · 1 in trash`, or nothing until the facets arrive. */
 export function GalleryCounts({ counts }) {
   if (!counts) return null;
@@ -15,13 +18,16 @@ export function GalleryCounts({ counts }) {
   );
 }
 
-/** The last action's sentence, announced as a status; nothing when there is none. */
-export function GalleryMessage({ text }) {
+/**
+ * The last action's sentence, announced as a status; nothing when there is none. `warning` is
+ * for an action that did not do everything it was asked.
+ */
+export function GalleryMessage({ text, warning = false }) {
   if (!text) return null;
   return (
     <p
       role="status"
-      className="rounded-md border border-ok-border bg-ok-soft px-3 py-2 text-sm text-ok"
+      className={`rounded-md border px-3 py-2 text-sm [overflow-wrap:anywhere] ${warning ? WARNING : DONE}`}
     >
       {text}
     </p>
