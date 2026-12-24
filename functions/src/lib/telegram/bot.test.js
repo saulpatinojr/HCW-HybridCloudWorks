@@ -219,6 +219,21 @@ describe('alert actions', () => {
     expect(send).toHaveBeenCalledWith(expect.stringContaining('acknowledged'));
   });
 
+  it('/ack and /resolve save when they happened, and never an undefined that would delete a field', async () => {
+    const { bot, store } = makeBot({
+      store: { readDoc: vi.fn(async () => ({ id: 'a1', status: 'open' })) },
+    });
+    await bot.handleUpdate(message('/ack a1'));
+    await bot.handleUpdate(message('/resolve a1 Fixed it'));
+    const [ack, resolve] = store.patchDoc.mock.calls.map(([, , updates]) => updates);
+    expect(ack.acknowledgedAt).toBe(ack.updatedAt);
+    expect(resolve.resolvedAt).toBe(resolve.updatedAt);
+    for (const updates of [ack, resolve]) {
+      expect(Number.isNaN(Date.parse(updates.updatedAt))).toBe(false);
+      expect(Object.values(updates)).not.toContain(undefined);
+    }
+  });
+
   it('/ack on a missing alert says so and patches nothing', async () => {
     const { bot, store, send } = makeBot();
     await bot.handleUpdate(message('/ack ghost'));
@@ -506,6 +521,19 @@ describe('formatters', () => {
   it('formatAlerts says so when there are none', () => {
     expect(formatAlerts([])).toBe('No open workflow alerts.');
     expect(formatAlerts([{ id: 'a1', title: 'Feed down', severity: 'warn' }])).toContain('a1');
+  });
+
+  it('counts and lists only the alerts that are not resolved', () => {
+    const alerts = [
+      { id: 'closed', status: 'resolved', active: false },
+      { id: 'older-closed', active: false },
+      { id: 'waiting', active: true },
+      { id: 'seen', status: 'acknowledged', active: true },
+    ];
+    expect(formatOpsStatus({ alerts })).toContain('Open alerts: 2');
+    expect(formatAlerts(alerts)).toMatch(/waiting[^]*seen/);
+    expect(formatAlerts(alerts)).not.toContain('closed');
+    expect(formatAlerts(alerts.slice(0, 2))).toBe('No open workflow alerts.');
   });
 
   it('formatOpsStatus tolerates an empty snapshot', () => {

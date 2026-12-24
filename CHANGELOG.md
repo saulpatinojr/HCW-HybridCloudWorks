@@ -19,6 +19,15 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Old link alerts close themselves (owner-approved 2026-12-24).** The weekly link check raises an alert when a page or
+  its source does not open, and that alert used to stay open until someone closed it, even after the link worked again.
+  Now a check that read every live piece closes the link alerts of earlier weeks, recording "Replaced by the link check
+  of" and the date. Links that are still gone are in that day's own alert. Other kinds of alert still wait for a person.
+  This part needs the server deploy. "How to resolve" on a link alert now gives only the advice that fits: your own
+  pages, or another site's. Also fixed: a dropped connection could stop the whole weekly check; `/status` and `/alerts`
+  in Telegram counted closed alerts as open; and `/ack` and `/resolve` in Telegram did not save the time, and removed
+  the date the alert last changed.
+
 - **Health: the Overview filters, and every card says how to resolve what it shows (owner request 2026-12-23).** Each
   item of the strip at the top (Runtime config, Open alerts, Publish failures, Identity, Labs probe) is now a button that
   shows only its own cards, and **Reset**, beside the question mark, shows them all again. The choice is kept in the
