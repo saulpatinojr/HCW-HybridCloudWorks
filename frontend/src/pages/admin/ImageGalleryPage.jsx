@@ -30,6 +30,7 @@ import useGallerySelection from './imageGallery/useGallerySelection';
 import useGalleryActions from './imageGallery/useGalleryActions';
 import GalleryGrid from './imageGallery/GalleryGrid';
 import RecoverPictures from './imageGallery/RecoverPictures';
+import InUseDeleteDialog from './imageGallery/InUseDeleteDialog';
 import GalleryPager from './imageGallery/GalleryPager';
 import { GalleryCounts, GalleryMessage } from './imageGallery/GalleryNotices';
 
@@ -114,7 +115,7 @@ export default function ImageGalleryPage() {
         }
       />
 
-      <GalleryMessage text={actions.message} />
+      <GalleryMessage {...actions.message} />
 
       {uploadOpen && (
         <UploadPanel
@@ -147,6 +148,13 @@ export default function ImageGalleryPage() {
         onClear={selection.clearSelection}
         onSelectAll={() => selection.selectAll(items)}
         onBulk={(action, extra) => runBulk(selectedItems, action, extra)}
+      />
+
+      <InUseDeleteDialog
+        pictures={actions.inUse}
+        busy={actions.bulkBusy}
+        onDelete={actions.deleteInUse}
+        onKeep={actions.keepInUse}
       />
 
       <GalleryGrid

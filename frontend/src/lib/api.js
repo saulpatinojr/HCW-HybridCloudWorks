@@ -113,6 +113,9 @@ const FUNCTION_TIMEOUT_MS = {
   'cms/cloudflare/status': 35000,
   'cms/cloudflare/purge': 35000,
   'cms/cloudflare/dns': 50000,
+  // A bulk action on gallery pictures. A permanent delete checks every page and record for
+  // each picture first, so it is sent a few at a time (lib/bulkDeleteImages.js). Not retried.
+  'cms/images/bulk': 60000,
   // The Security findings tab: the server may take 15 s to sign in to Aikido,
   // 30 s to read the open issues and 30 s for the workspace's name (75 s at
   // worst, lib/security-findings/); the client waits a little longer.
