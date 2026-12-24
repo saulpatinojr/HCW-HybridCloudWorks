@@ -976,7 +976,7 @@ export const SERVICES = Object.freeze([
     icon: Cloud,
     name: 'Microsoft Foundry (Azure OpenAI)',
     description:
-      'OpenAI models hosted in this site’s own Azure subscription. One of the models the site writes with, and the only one used for private notes and for reading a stored Doc Vault document.',
+      'OpenAI models hosted in this site’s own Azure subscription. One of the models the site writes with, and the only one used for private notes.',
     // The portal where the account and its model deployments are managed.
     url: 'https://ai.azure.com/',
     test: testAiProvider('foundry', 'Microsoft Foundry'),
@@ -984,12 +984,10 @@ export const SERVICES = Object.freeze([
     capabilities: [
       'Draft, summarise and grade content',
       'Answer questions from private notes, with citations',
-      // The server's scan route (2026-12-24): Foundry only, and a scan saves nothing.
-      'Read a Doc Vault document the owner adds to a form, and suggest values for the form’s fields',
     ],
-    usedIn: ['Forge Studio', 'Second Brain (Ask)', 'Doc Vault', 'AI Engine'],
+    usedIn: ['Forge Studio', 'Second Brain (Ask)', 'AI Engine'],
     dataDirection:
-      'Outbound: article text, prompts, private note excerpts and the text or picture of one Doc Vault document go to the model deployments in this Azure subscription; drafts, answers and suggested field values come back.',
+      'Outbound: article text, prompts and private note excerpts go to the model deployments in this Azure subscription; drafts and answers come back.',
     cost: 'Billed per token to the Azure subscription; the AI Engine page shows what each call cost.',
     securityNote:
       'No key exists, so there is nothing to store, rotate or leak. The Function App signs in as itself (its managed identity) and holds one role on the account, set by Terraform. A refusal means a missing role, not a bad key.',

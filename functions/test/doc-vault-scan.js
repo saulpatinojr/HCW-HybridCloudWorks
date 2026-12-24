@@ -6,6 +6,7 @@
  *
  * Every text here is made up. Nothing is a real letter or a real program.
  */
+import { deflateSync } from 'node:zlib';
 import { vi } from 'vitest';
 import { vaultBlobs, vaultStore } from './doc-vault-store.js';
 import { makeZip } from './zip-fixture.js';
@@ -17,11 +18,25 @@ export const SCAN_NOW = new Date('2026-12-24T12:00:00.000Z');
 export function tinyPdf(lines) {
   const text = lines.map((line) => `(${line}) Tj 0 -16 Td`).join(' ');
   const stream = lines.length ? `BT /F1 12 Tf 72 720 Td ${text} ET` : '';
+  return pdfOf(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
+}
+
+/**
+ * A one-page PDF whose page is packed (deflate), holding `lines` made-up
+ * lines: small on disk, very large once a reader unpacks it.
+ */
+export function packedPdf(lines) {
+  const packed = deflateSync(Buffer.from(`BT /F1 12 Tf 72 720 Td ${'(Example words) Tj 0 -16 Td '.repeat(lines)}ET`));
+  return pdfOf(`<< /Length ${packed.length} /Filter /FlateDecode >>\nstream\n${packed.toString('latin1')}\nendstream`);
+}
+
+/** A PDF of one page whose content is the given stream object. */
+function pdfOf(contents) {
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
     '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
     '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
-    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    contents,
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
   ];
   let out = '%PDF-1.4\n';

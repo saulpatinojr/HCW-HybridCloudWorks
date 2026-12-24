@@ -35,6 +35,7 @@
  * starting the Functions app does not load it. It is `unpdf`, which carries
  * a build of PDF.js that needs no native module and no canvas.
  */
+import { Worker } from 'node:worker_threads';
 import { inflateRawSync } from 'node:zlib';
 import { hasControlCharacter } from './limits.js';
 import { isTextKind } from './file-kinds.js';
@@ -48,15 +49,26 @@ import {
 } from './refusals.js';
 import { readZipEntries } from './zip-entries.js';
 
+export { MAX_PDF_PAGES } from './scan-pdf.js';
+
 /** The most characters of a document a model is sent; a longer one is cut and the answer says so. */
 export const MAX_SCAN_CHARS = 60_000;
 /** The most a Word file's main part may unpack to. 60,000 characters of plain text is far below it. */
 export const MAX_DOCX_XML_BYTES = 8 * 1024 * 1024;
 /** The largest PDF that is opened, and how many of its pages are read. */
 export const MAX_PDF_BYTES = 10 * 1024 * 1024;
-export const MAX_PDF_PAGES = 40;
-/** How long reading a PDF's pages may take before it stops with what it has. */
+/** How long reading a PDF may take in all. At this point the worker that reads it is ended, and the file is refused. */
 export const PDF_READ_BUDGET_MS = 12_000;
+/** The memory the worker that reads a PDF may use (megabytes of JavaScript heap); past it the worker ends and the file is refused. */
+export const PDF_WORKER_MEMORY_MB = 384;
+/**
+ * How much the whole process may grow while a PDF is read (megabytes), looked
+ * at every PDF_MEMORY_LOOK_MS. The heap limit above does not count the
+ * memory a PDF's packed page unpacks into, and a 1 MB file can unpack to
+ * gigabytes; this does.
+ */
+export const PDF_GROWTH_LIMIT_MB = 400;
+const PDF_MEMORY_LOOK_MS = 25;
 /**
  * The largest picture sent to a model. The vault keeps files of up to 20 MB;
  * a picture travels to the model as base64 text inside one request (a third
@@ -126,6 +138,21 @@ export const decodeXmlEntities = (text) =>
  */
 const DOCX_PIECE = /<w:t(?:\s[^<>]*)?>([^<]*)<\/w:t>|<w:(tab|br|cr)(?:\s[^<>]*)?\/>|<\/w:(p)>/g;
 
+/** How much text is taken out of a Word file before the reading stops: well past what is kept, so cutting is still noticed. */
+const DOCX_TEXT_STOP = MAX_SCAN_CHARS * 4;
+
+/**
+ * A line without the spaces and tabs at its end. A loop on purpose: the
+ * pattern this replaces (`/[ \t]+\n/`) took time that grew with the square
+ * of a long run of spaces, so a Word file of a few hundred bytes could hold
+ * the server for minutes.
+ */
+function withoutTrailingBlanks(line) {
+  let end = line.length;
+  while (end > 0 && (line[end - 1] === ' ' || line[end - 1] === '\t')) end -= 1;
+  return end === line.length ? line : line.slice(0, end);
+}
+
 /** The plain text of a Word main part. */
 export function docxXmlToText(xml) {
   let out = '';
@@ -133,8 +160,10 @@ export function docxXmlToText(xml) {
     if (typed !== undefined) out += decodeXmlEntities(typed);
     else if (mark === 'tab') out += '\t';
     else if (mark || paragraph) out += '\n';
+    // Enough to know the text is longer than what is kept; the rest is never used.
+    if (out.length > DOCX_TEXT_STOP) break;
   }
-  return out.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n');
+  return out.split('\n').map(withoutTrailingBlanks).join('\n').replace(/\n{3,}/g, '\n\n');
 }
 
 function readDocx(bytes) {
@@ -145,44 +174,60 @@ function readDocx(bytes) {
 
 // ── PDF ────────────────────────────────────────────────────────────────────
 
-/** One page's text: its pieces in order, a new line where the PDF ends one. */
-const pageText = (content) =>
-  content.items.map((item) => `${item.str ?? ''}${item.hasEOL ? '\n' : ''}`).join('');
-
 /**
  * The text layer of a PDF: `{ text, more }`, where `more` says pages were
- * left unread (the page cap, the character cap or the time). Throws when the
- * bytes are not a PDF that can be opened.
+ * left unread. The read runs in a worker (scan-pdf.js says why): it is ended
+ * at `budgetMs` whatever it is doing, and it has a memory limit of its own,
+ * and the read is also ended when the process has grown by `growthMb`, so a
+ * PDF built to take minutes or gigabytes costs this much and no more.
+ * Throws a fixed error when the file cannot be opened, takes too long or
+ * needs too much memory; the error never carries the PDF library's words.
  *
  * @param {Buffer} bytes
- * @param {{ now?: () => number }} [options]
+ * @param {{ budgetMs?: number, memoryMb?: number, growthMb?: number }} [options]
  */
-export async function readPdfText(bytes, { now = Date.now } = {}) {
-  const { getDocumentProxy } = await import('unpdf');
-  const stopAt = now() + PDF_READ_BUDGET_MS;
-  // verbosity 0: the PDF reader writes nothing to the console, so nothing of a document reaches a log.
-  const pdf = await getDocumentProxy(new Uint8Array(bytes), { verbosity: 0, isEvalSupported: false });
-  try {
-    const pages = Math.min(pdf.numPages, MAX_PDF_PAGES);
-    let text = '';
-    let read = 0;
-    while (read < pages && text.length <= MAX_SCAN_CHARS && now() < stopAt) {
-      read += 1;
-      const page = await pdf.getPage(read);
-      text += `${pageText(await page.getTextContent())}\n\n`;
-    }
-    return { text, more: read < pdf.numPages };
-  } finally {
-    // Let go of the file's memory; a failure to do so changes nothing that was read.
-    await Promise.resolve(pdf.loadingTask?.destroy?.()).catch(() => {});
-  }
+export function readPdfText(
+  bytes,
+  { budgetMs = PDF_READ_BUDGET_MS, memoryMb = PDF_WORKER_MEMORY_MB, growthMb = PDF_GROWTH_LIMIT_MB } = {}
+) {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL('./scan-pdf-worker.js', import.meta.url), {
+      workerData: { bytes: new Uint8Array(bytes), maxChars: MAX_SCAN_CHARS },
+      resourceLimits: { maxOldGenerationSizeMb: memoryMb },
+      // Nothing the worker prints reaches this process's log.
+      stdout: true,
+      stderr: true,
+    });
+    let settled = false;
+    const settle = (act, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      clearInterval(watch);
+      // Ending the thread is what stops a read that will not stop itself.
+      worker.terminate().catch(() => {});
+      act(value);
+    };
+    const failed = () => settle(reject, new Error('pdf not read'));
+    const timer = setTimeout(failed, budgetMs);
+    const startedAt = process.memoryUsage.rss();
+    const watch = setInterval(() => {
+      if (process.memoryUsage.rss() - startedAt > growthMb * 1024 * 1024) failed();
+    }, PDF_MEMORY_LOOK_MS);
+    worker.once('message', (answer) =>
+      answer?.ok === true ? settle(resolve, { text: String(answer.text ?? ''), more: answer.more === true }) : failed()
+    );
+    // A crash, or the memory limit: the error's own text is not kept.
+    worker.once('error', failed);
+    worker.once('exit', failed);
+  });
 }
 
-async function readPdf(bytes, { pdfText, now }) {
+async function readPdf(bytes, { pdfText }) {
   if (bytes.length > MAX_PDF_BYTES) throw new Refusal(SCAN_FILE_TOO_LARGE);
   let read;
   try {
-    read = await pdfText(bytes, { now });
+    read = await pdfText(bytes);
   } catch {
     throw new Refusal(SCAN_DAMAGED);
   }
@@ -227,14 +272,14 @@ export const readDocumentText = (body) => ({ kind: 'text', ...capped(body) });
  *
  * @param {string} fileKind the stored kind (file-kinds.js)
  * @param {Buffer} bytes
- * @param {{ pdfText?: Function, now?: () => number }} [options] `pdfText` is replaced in tests
+ * @param {{ pdfText?: Function }} [options] `pdfText` is replaced in tests
  */
-export async function readFileForScan(fileKind, bytes, { pdfText = readPdfText, now = Date.now } = {}) {
+export async function readFileForScan(fileKind, bytes, { pdfText = readPdfText } = {}) {
   const kind = scanKindOf(fileKind);
   if (!kind) throw new Refusal(SCAN_UNSUPPORTED_KIND);
   if (!Buffer.isBuffer(bytes) || bytes.length === 0) throw new Refusal(SCAN_EMPTY);
   if (kind === 'text') return { kind, ...readTextFile(bytes) };
   if (kind === 'docx') return { kind, ...readDocx(bytes) };
-  if (kind === 'pdf') return { kind, ...(await readPdf(bytes, { pdfText, now })) };
+  if (kind === 'pdf') return { kind, ...(await readPdf(bytes, { pdfText })) };
   return { kind, ...readImage(bytes, fileKind) };
 }

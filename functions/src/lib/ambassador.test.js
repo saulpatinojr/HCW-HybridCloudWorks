@@ -1357,24 +1357,23 @@ describe('applications', () => {
     const { h } = await seeded();
     const files = [
       { name: 'Example letter', vault: { documentId: 'doc-1' }, documentType: 'Letter' },
-      // An empty or missing file id is "no file": the reference is to the document.
+      // A missing file id (absent, or null) is "no file": the reference is to the document.
       { name: 'Example notes', vault: { documentId: 'doc-2', attachmentId: null, extra: 1 } },
-      { name: 'Example answers', vault: { documentId: 'doc-3', attachmentId: '' } },
-      // A file id of spaces is a file id that is wrong, so the whole reference goes.
+      // A file id that is sent but empty, or spaces, is a file id that is wrong, so the whole reference goes.
+      { name: 'empty', vault: { documentId: 'doc-3', attachmentId: '' } },
       { name: 'spaces', vault: { documentId: 'doc-4', attachmentId: '  ' } },
     ];
     const made = parse(await h.createApplication(makeRequest({ body: { programId: SEED_A, files } }), context));
     expect(made.item.files.map((file) => [file.name, file.vault, file.url, file.path])).toEqual([
       ['Example letter', { documentId: 'doc-1' }, null, null],
       ['Example notes', { documentId: 'doc-2' }, null, null],
-      ['Example answers', { documentId: 'doc-3' }, null, null],
     ]);
     expect(made.item.files[0].documentType).toBe('Letter');
 
     // Read back from the list, and saved again as it was read, the reference is unchanged.
     const { items } = parse(await h.listApplications(makeRequest(), context));
     const read = items.find((application) => application.id === made.item.id);
-    expect(read.files.map((file) => file.vault)).toEqual([{ documentId: 'doc-1' }, { documentId: 'doc-2' }, { documentId: 'doc-3' }]);
+    expect(read.files.map((file) => file.vault)).toEqual([{ documentId: 'doc-1' }, { documentId: 'doc-2' }]);
     const saved = parse(
       await h.patchApplication(makeRequest({ params: { id: made.item.id }, body: { files: read.files } }), context)
     );

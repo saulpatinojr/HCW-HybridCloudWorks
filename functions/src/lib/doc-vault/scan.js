@@ -49,7 +49,10 @@
  * A DAILY CAP. At most SCANS_PER_DAY model calls a day, counted in the same
  * kind of counter the other capped routes use (daily-cap.js), so a browser
  * stuck in a loop cannot run up a bill. A document that cannot be read is
- * refused before the count.
+ * refused before the count. A scan that is counted and then finds the
+ * feature switched off, or the model not set up, has still used one of the
+ * day's count: the model router is what knows, and it is asked after the
+ * count so two requests at once cannot both pass the limit.
  *
  * TIME. The browser waits 60 s for this route (frontend lib/api.js). The
  * work here runs under SCAN_HTTP_BUDGET_MS and the model gets what is left of

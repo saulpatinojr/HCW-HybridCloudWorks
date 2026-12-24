@@ -4,9 +4,10 @@
  * it refuses. Every text here is made up.
  */
 import { describe, it, expect } from 'vitest';
-import { GIF, JPG, PNG, docxOf, run, tinyPdf, wordXml } from '../../../test/doc-vault-scan.js';
+import { GIF, JPG, PNG, docxOf, packedPdf, run, tinyPdf, wordXml } from '../../../test/doc-vault-scan.js';
 import { makeZip } from '../../../test/zip-fixture.js';
 import { Refusal } from './refusals.js';
+import { readPdfPages } from './scan-pdf.js';
 import {
   MAX_DOCX_XML_BYTES,
   MAX_IMAGE_BYTES,
@@ -205,9 +206,57 @@ describe('a PDF', () => {
   it('stops reading pages when its time is up, and says pages were left', async () => {
     // A clock that jumps a minute at every look: the first look sets the deadline, the second is past it.
     let at = 0;
-    const read = await readPdfText(tinyPdf(['Never read']), { now: () => (at += 60_000) });
+    const read = await readPdfPages(tinyPdf(['Never read']), { maxChars: MAX_SCAN_CHARS, now: () => (at += 60_000) });
     expect(read).toEqual({ text: '', more: true });
     expect(MAX_PDF_PAGES).toBeGreaterThan(0);
+  });
+
+  it('ends the read of a PDF whose one page takes too long, at the deadline and not when the page is done', async () => {
+    // One page of 150,000 lines: seconds of work for the reader, on a single page, which no check between pages can stop.
+    const heavy = tinyPdf(Array.from({ length: 150_000 }, () => 'Example words'));
+    const started = Date.now();
+    await expect(readPdfText(heavy, { budgetMs: 250 })).rejects.toThrow('pdf not read');
+    expect(Date.now() - started).toBeLessThan(3_000);
+  });
+
+  it('ends the read of a PDF that unpacks to far more memory than its size, without the reader\'s own words', async () => {
+    // Four million lines packed into one page: a few hundred KB on disk, hundreds of megabytes once the reader unpacks it.
+    const error = await readPdfText(packedPdf(4_000_000), { growthMb: 30, budgetMs: 20_000 }).catch((caught) => caught);
+    expect(error).toBeInstanceOf(Error);
+    expect(error.message).toBe('pdf not read');
+  });
+
+  it('turns a read that was ended into the "could not be opened" refusal', async () => {
+    const refusal = await refusalOf(() =>
+      readFileForScan('pdf', tinyPdf(['Example']), { pdfText: (bytes) => readPdfText(bytes, { budgetMs: 1 }) })
+    );
+    expect(refusal.code).toBe('UNREADABLE');
+  });
+});
+
+describe('a Word file built to be slow', () => {
+  it('reads a million spaces before a letter in well under a second', () => {
+    // The pattern this replaced took about 50 s for 200,000 spaces.
+    const started = Date.now();
+    const text = docxXmlToText(wordXml(run(`${' '.repeat(1_000_000)}x`)));
+    expect(Date.now() - started).toBeLessThan(1_000);
+    expect(text.length).toBeGreaterThan(MAX_SCAN_CHARS);
+  });
+
+  it('reads a long run of tabs as quickly', () => {
+    const started = Date.now();
+    docxXmlToText(wordXml(`${'<w:tab/>'.repeat(200_000)}${run('x')}`));
+    expect(Date.now() - started).toBeLessThan(1_000);
+  });
+
+  it('still drops the spaces and tabs at the end of a line', () => {
+    expect(docxXmlToText(wordXml(run('Example  \t'), run('Next')))).toBe('Example\nNext\n');
+  });
+
+  it('says the text was cut when it stopped early', async () => {
+    const read = await readFileForScan('docx', docxOf(wordXml(run('x'.repeat(MAX_SCAN_CHARS * 5)))));
+    expect(read.truncated).toBe(true);
+    expect(read.text.length).toBe(MAX_SCAN_CHARS);
   });
 });
 
