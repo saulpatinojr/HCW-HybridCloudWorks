@@ -243,6 +243,9 @@ describe('the readers of outside HTML', () => {
     }
   });
   it('read HTML only through this loader', () => {
-    expect(holding(/(?:from|import|require)[\s(]*['"]parse5(?:\/[^'"]*)?['"]/)).toEqual(['lib/html.js']);
+    // The loader's own three parts are not for callers.
+    const parts = holding(/from\s+['"][^'"]*\/html-(?:tree|select|found)\.js['"]/);
+    expect(parts.filter((name) => !/^lib\/html(-\w+)?\.js$/.test(name))).toEqual([]);
+    expect(holding(/(?:from|import|require)[\s(]*['"]parse5(?:\/[^'"]*)?['"]/)).toEqual(['lib/html-found.js', 'lib/html.js']);
   });
 });
