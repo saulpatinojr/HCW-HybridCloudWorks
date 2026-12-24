@@ -381,6 +381,9 @@ Four habits follow from "a colour means a state":
     is missing, or when a colour is too faint on either theme. A brand with
     no file yet keeps the earlier look (a letter, or its line icon) until
     its file is added.
+    A logo that a vendor serves only as a picture (a PNG) is kept as that
+    picture inside an SVG file, so it can carry the same first line saying
+    where it came from.
   - **What is still refused.** A picture character (an emoji), a palette
     colour class in an admin file, and a brand colour used as text or as a
     state. A Page's own name and its place in the menu stay unbranded: no

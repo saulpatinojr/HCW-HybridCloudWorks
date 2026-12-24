@@ -19,6 +19,12 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Admin portal: logos for the nine services that still showed a letter (owner request 2026-12-24).** OpenAI,
+  Firecrawl, Aikido, Publer, Linkie, Podbean, StreamYard, Plaud and Community Days now show their own mark and
+  colour on Integrations, AI Engine, Health and the "Powered by" pills, from the same brand list as the rest.
+  Three marks come from open icon sets and six are the icon each vendor's own site serves; every file's first
+  line says which. Three of the new colours are taken darker on the light theme, by the 3 to 1 rule.
+
 - **Admin portal: the sign-in is kept in the browser, not in one tab (owner request 2026-12-24).** A new tab, a
   closed browser, a restarted laptop and a redeployed website no longer start signed out. The sign-in library now
   keeps the sign-in in the browser's storage, shared by its tabs (`cacheLocation: 'localStorage'` in
