@@ -34,6 +34,8 @@ import { applicationHref, evidenceRowHref, programHref } from '@/lib/itemLinks';
 import { ReadinessPanel, ReadsStatus, allLanded, whenText } from './Parts';
 import useReadiness from './useReadiness';
 import OrganisationLogo from '@/components/admin/shared/OrganisationLogo';
+import { organisationAccent } from '@/lib/organisationLogos';
+import { cn } from '@/lib/utils';
 
 function Stat({ label, value, hint }) {
   return (
@@ -53,8 +55,9 @@ function ProgramReadiness({ program, application, onLoaded, onOpen }) {
   useEffect(() => {
     if (readiness.loaded) onLoaded(program.id, readiness.data);
   }, [program.id, readiness.loaded, readiness.data, onLoaded]);
+  const accent = organisationAccent(program.provider, 'org-card');
   return (
-    <Card className="min-w-0">
+    <Card className={cn('min-w-0', accent.className)} style={accent.style}>
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2 space-y-0 pb-2">
         <div className="min-w-0">
           <CardTitle className="break-words text-base leading-snug">

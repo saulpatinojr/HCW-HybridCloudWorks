@@ -1,6 +1,6 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
-import { organisationInitial, organisationLogo } from '@/lib/organisationLogos';
+import { organisationAccent, organisationInitial, organisationLogo } from '@/lib/organisationLogos';
 
 /**
  * A small square tile with the logo of the organisation that runs a program.
@@ -27,13 +27,18 @@ export default function OrganisationLogo({ name, size = 'md', className }) {
   const logo = organisationLogo(name);
   const { tile, image, letter } = SIZES[size] || SIZES.md;
   const picture = cn(image, 'object-contain');
+  // The tile's edge takes the organisation's colour; its inside stays the
+  // page's own, so the logo is drawn on a plain ground.
+  const accent = organisationAccent(name, 'org-tile');
   return (
     <span
       aria-hidden="true"
       data-testid="organisation-logo"
+      style={accent.style}
       className={cn(
         'inline-flex shrink-0 items-center justify-center rounded-md border border-border bg-background',
         tile,
+        accent.className,
         className
       )}
     >

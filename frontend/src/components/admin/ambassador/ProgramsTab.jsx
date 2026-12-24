@@ -51,6 +51,8 @@ import { LINK_PARAMS, applicationHref, programHref } from '@/lib/itemLinks';
 import RecordLink from './RecordLink';
 import { useToast } from '@/components/ui/use-toast';
 import OrganisationLogo from '@/components/admin/shared/OrganisationLogo';
+import { organisationAccent } from '@/lib/organisationLogos';
+import { cn } from '@/lib/utils';
 
 function membershipBadge(program) {
   return MEMBERSHIP_STATUS[membershipOf(program)];
@@ -117,8 +119,13 @@ export function ProgramCard({
   onOpen,
 }) {
   const requirementCount = (program.requirements || []).length;
+  const accent = organisationAccent(program.provider, 'org-card');
   return (
-    <Card className="min-w-0" data-testid="program-card">
+    <Card
+      className={cn('min-w-0', accent.className)}
+      style={accent.style}
+      data-testid="program-card"
+    >
       <CardHeader className="pb-2">
         <CardTitle className="flex flex-wrap items-start justify-between gap-3 text-base">
           {/* The name opens the program's application (its profile, once it is

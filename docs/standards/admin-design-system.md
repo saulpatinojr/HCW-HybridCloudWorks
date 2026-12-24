@@ -79,9 +79,13 @@ out by accident.
 
 ## Colour
 
-The portal is grey: the Zinc scale, with no brand colour. The one exception
-is three status colours, used only where a colour tells you the state of
-something (see [Status colours](#status-colours) below). There is a light
+The portal is grey: the Zinc scale, with no brand colour of its own. There
+are two exceptions. The first is three status colours, used only where a
+colour tells you the state of something (see
+[Status colours](#status-colours) below). The second is on Ambassador, where
+a program is drawn with the logo and the colour of the organisation that
+runs it (owner request 2026-12-24; see "An organisation's logo and colour"
+in the same section). There is a light
 theme and a dark theme, switched by the sun or moon button in the top bar.
 The choice is the same saved choice the public site uses.
 
@@ -308,20 +312,50 @@ Four habits follow from "a colour means a state":
   It is drawn only as a dot or a coloured edge beside the event's name, which
   is always printed too, so the colour is never the only sign and never a
   state. The classes are kept in one file, listed in `admin-colour.test.js`.
-- **An organisation's logo is drawn in its own colours.** Owner request
-  2026-12-24. On Ambassador, a program shows the logo of the organisation
-  that runs it, in a small square tile beside the organisation's name: on the
-  Settings table, a Programs card, a program's details, the Dashboard's
-  readiness cards and an open application. The logo is a picture file, so it
-  keeps the organisation's colours; nothing else on the row takes a colour
-  from it, and it is never a state. The name is always printed beside it, so
-  the picture is never the only sign, and an organisation with no logo gets
-  the first letter of its name in a grey tile of the same size. A logo that
-  is near black has a second file for the dark theme. The tile is
-  `components/admin/shared/OrganisationLogo.jsx`, the list of logos is
-  `lib/organisationLogos.js`, and each file under
-  `public/icons/organisations/` names where it came from. This is not a way
-  to bring a picture character (an emoji) back: those are still refused.
+- **An organisation's logo and colour.** Owner requests of 2026-12-24: first
+  the logos, then "add more color to the page, update the standard". On
+  Ambassador, a program is drawn with the logo and the colour of the
+  organisation that runs it. This is the one place the portal takes a brand
+  colour, and it is kept to these rules:
+  - **The logo** sits in a small square tile beside the organisation's name:
+    on the Settings table, a Programs card, a program's details, the
+    Dashboard's readiness cards and an open application. It is a picture
+    file, so it keeps the organisation's colours. A logo that is near black
+    has a second file for the dark theme.
+  - **The colour** is drawn three ways and no other: a 4px left edge on the
+    program's row in the Settings table and on its Programs and readiness
+    cards, a soft wash behind the name (the colour at 8%, fading out), and
+    the ring of the logo tile. The inside of the tile stays the page's own
+    colour, so the logo is on a plain ground.
+  - **It is never text and never a state.** Words, icons, chips and buttons
+    on a coloured row stay as they are everywhere else, and the status
+    colours keep their meaning. The organisation's name is always printed,
+    so neither the logo nor the colour is the only sign of whose program it
+    is. A program that is switched off keeps its colour: the colour says
+    whose it is, and the "Disabled" chip says it is off.
+  - **An organisation the list does not know stays grey**: the first letter
+    of its name in a grey tile of the same size, with no edge and no wash.
+  - **Each colour has a value for each theme.** A brand colour that is near
+    black is drawn near white on the dark theme, the way its logo is. A test
+    holds every colour to at least 3 to 1 against the dark canvas and 2 to 1
+    against the light one. The light figure is lower than 3 on purpose: two
+    organisations' own colours are light (an orange at 2.0 to 1 and a blue
+    at 2.7 to 1 on the light canvas), and each is kept as the organisation
+    draws it. That is acceptable only because the edge is never the only
+    sign. The wash does not cost the text its contrast: worked out on
+    2026-12-24 for every colour in the list, the grey secondary text on the
+    wash is at least 6.1 to 1 in both themes.
+  - **Where it lives.** The logos and colours are one list,
+    `lib/organisationLogos.js`, read by the organisation's name. The tile is
+    `components/admin/shared/OrganisationLogo.jsx`. The three ways of
+    drawing are the `org-row`, `org-card` and `org-tile` rules in
+    `index.css`, under `[data-admin]`. An admin file never writes one of
+    these colours itself; it asks `organisationAccent` for the class and the
+    values. Each file under `public/icons/organisations/` names where it
+    came from.
+  - **It does not spread.** Another Page takes a brand colour only by an
+    owner's decision written here. A picture character (an emoji) is still
+    refused, and so is a palette colour class in an admin file.
 - **A stored setting is a kind, even when it sounds like a state.** On
   Speaking, "Visible" means the talk's "Show on site" box is ticked. It does
   not mean the talk is on the public page, which shows the last published

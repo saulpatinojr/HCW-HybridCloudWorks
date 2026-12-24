@@ -34,10 +34,18 @@ describe('OrganisationLogo', () => {
 
   it('is the same size with a logo and without one, and is hidden from a screen reader', () => {
     const { rerender } = render(<OrganisationLogo name={oneFileName} />);
-    const withLogo = screen.getByTestId('organisation-logo').className;
+    const known = screen.getByTestId('organisation-logo');
+    const sizeOf = (el) => el.className.split(' ').filter((c) => /^[hw]-/.test(c));
+    const withLogo = sizeOf(known);
+    // Its edge is in the organisation's colour, set by the style sheet.
+    expect(known).toHaveClass('org-tile');
+    expect(known.style.getPropertyValue('--org-accent')).toMatch(/^#[0-9A-F]{6}$/);
     rerender(<OrganisationLogo name="Example Organisation" />);
     const tile = screen.getByTestId('organisation-logo');
-    expect(tile.className).toBe(withLogo);
+    expect(sizeOf(tile)).toEqual(withLogo);
+    // An organisation with no colour of its own stays grey.
+    expect(tile).not.toHaveClass('org-tile');
+    expect(tile.style.getPropertyValue('--org-accent')).toBe('');
     expect(tile).toHaveAttribute('aria-hidden', 'true');
   });
 });
