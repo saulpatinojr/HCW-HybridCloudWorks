@@ -1,6 +1,6 @@
 // Plain-data helpers for BlogDetailTemplate: where the back link goes, and how
 // a blog or content document is turned into the one shape the page renders.
-import { pickPublicImageUrl } from '@/lib/blogUtils';
+import { normalizePublicImageUrl, pickPublicImageUrl } from '@/lib/blogUtils';
 import { firstField } from '@/components/shared/firstField';
 import { CODE_PAGE_PROVIDERS } from '@/lib/routeFactory';
 
@@ -55,9 +55,10 @@ function resolveImage(article) {
     article.imageUrl
   );
   let imageVariants = null;
-  if (imageUrl === article.altCoverImage && article.altCoverImageVariants) {
+  const shows = (source) => imageUrl !== null && imageUrl === normalizePublicImageUrl(source);
+  if (shows(article.altCoverImage) && article.altCoverImageVariants) {
     imageVariants = article.altCoverImageVariants;
-  } else if (article.aiImageVariants?.hero && imageUrl === article.aiImageUrls?.hero) {
+  } else if (article.aiImageVariants?.hero && shows(article.aiImageUrls?.hero)) {
     imageVariants = article.aiImageVariants.hero;
   }
   return { imageUrl, imageVariants };

@@ -255,8 +255,9 @@ hero carousel's fades, the certification pages' glows, the home page's hub
 colours and the tables of one published article. 1,210 image references:
 1,193 relative, 6 `data:` PNGs in two article bodies, 7 on Microsoft's
 blog and Learn hosts and one article's hotlink, and 4 on the retired
-Firebase bucket, which the gate reports and tolerates until the two pages
-stop naming it.
+Firebase bucket. Since 2026-12-24 no page names that bucket: an old address
+is read from its copy in Azure or the picture is left out, so the gate no
+longer tolerates it in a built page.
 
 The hosts the About, speaking-events and audio pages fetch at runtime are
 not in a build, and CI cannot reach the API through Cloudflare's bot
@@ -283,5 +284,5 @@ challenged):
 foreach ($p in 'snapshots/certifications','snapshots/speakerevents','podcasts','content') { (Invoke-WebRequest -UserAgent 'Mozilla/5.0' "https://api-azure.hybridcloudworks.com/api/public/$p").Content | Select-String -Pattern 'https?://[A-Za-z0-9.-]+/[^"\\]*\.(png|jpe?g|svg|webp|gif)' -AllMatches | ForEach-Object { $_.Matches.Value } | ForEach-Object { ([uri]$_).Host } | Sort-Object -Unique }
 ```
 
-Every host it prints is either in `img-src`, or the retired bucket, or is
-a new one that needs an entry with its reason here.
+Every host it prints is either in `img-src`, or the retired bucket (stored
+rows still name it, and the pages do not ask it for anything), or is a new one that needs an entry with its reason here.

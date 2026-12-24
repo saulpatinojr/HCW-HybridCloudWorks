@@ -47,6 +47,8 @@ vi.mock('react-router', async () => {
     // PageHeader reads the route to find its purpose sentence.
     useLocation: () => ({ pathname: '/admin/link-hub', search: '' }),
     useSearchParams: () => [new URLSearchParams(searchParams), vi.fn()],
+    // A link to another admin page is drawn as a plain link here (shared/AdminLink.jsx).
+    useInRouterContext: () => false,
     Link: ({ to, children }) => React_.createElement('a', { href: to }, children),
   };
 });

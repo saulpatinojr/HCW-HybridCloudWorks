@@ -6,17 +6,30 @@ import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import AdminLink from '@/components/admin/shared/AdminLink';
-import { LINK_PARAMS, evidenceSourceHref } from '@/lib/itemLinks';
+import { LINK_PARAMS, evidenceSourceHref, programHref } from '@/lib/itemLinks';
 import { CheckCircle2, ExternalLink, Pencil, Trash2 } from 'lucide-react';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import useLinkedItem from '@/hooks/useLinkedItem';
 import { safeUrl } from '@/lib/safeUrl';
 import { VERIFICATION_STATUS, sourceLabel } from './ambassadorModel';
 
-/** "every program", or the names of the programs the item counts for. */
-function countsFor(item, byId) {
+/** One program an item counts for: a link to its details, or plain text when it is deleted or unknown. */
+function CountedProgram({ program, id }) {
+  if (!program) return id;
+  if (program.softDeletedAt) return program.name;
+  return <AdminLink to={programHref(id)}>{program.name}</AdminLink>;
+}
+
+/** "every program", or the programs the item counts for, each a link to its details. */
+function CountsFor({ item, byId }) {
   const ids = item.programIds || [];
-  return ids.length === 0 ? 'every program' : ids.map((id) => byId.get(id)?.name || id).join(', ');
+  if (ids.length === 0) return 'every program';
+  return ids.map((id, index) => (
+    <React.Fragment key={id}>
+      {index > 0 && ', '}
+      <CountedProgram program={byId.get(id)} id={id} />
+    </React.Fragment>
+  ));
 }
 
 /** " · 120 attendees · 3,000 views · 3 credits", for the metrics an item carries. */
@@ -72,7 +85,7 @@ export default function EvidenceCard({ item, byId, busy, onEdit, onVerify, onDel
           <p className="line-clamp-2 text-sm text-muted-foreground">{item.description}</p>
         )}
         <p className="break-words text-xs text-muted-foreground">
-          Counts for {countsFor(item, byId)}
+          Counts for <CountsFor item={item} byId={byId} />
           {metricsText(item.metrics)}
           {item.files?.length > 0 &&
             ` · ${item.files.length} ${item.files.length === 1 ? 'file' : 'files'}`}

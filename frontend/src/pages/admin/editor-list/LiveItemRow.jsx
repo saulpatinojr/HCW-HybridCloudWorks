@@ -6,6 +6,7 @@
  * rows in jsdom cost seconds a loaded machine does not have.
  */
 import React, { useId } from 'react';
+import MediaImage from '@/components/shared/MediaImage';
 import { Link } from 'react-router';
 import { Archive, ExternalLink, EyeOff, Loader2, PenLine } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -93,18 +94,17 @@ export default function LiveItemRow({ item, onArchive, onUnpublish, actionId }) 
     // to nothing and the row ran off the side of a phone (#2054).
     <div className="flex flex-col gap-3 px-4 py-3 rounded-xl border bg-card hover:bg-muted/40 transition-colors lg:flex-row lg:items-center">
       <div className="flex min-w-0 flex-1 items-center gap-3">
-        {coverUrl ? (
-          <img
-            src={safeUrl(coverUrl)}
-            alt=""
-            className="h-12 w-16 object-cover rounded shrink-0"
-            loading="lazy"
-          />
-        ) : (
-          <div className="h-12 w-16 rounded bg-muted shrink-0 flex items-center justify-center">
-            <PenLine className="h-4 w-4 text-muted-foreground" />
-          </div>
-        )}
+        <MediaImage
+          src={coverUrl}
+          alt=""
+          className="h-12 w-16 object-cover rounded shrink-0"
+          loading="lazy"
+          fallback={
+            <div className="h-12 w-16 rounded bg-muted shrink-0 flex items-center justify-center">
+              <PenLine className="h-4 w-4 text-muted-foreground" />
+            </div>
+          }
+        />
 
         <div className="flex-1 min-w-0">
           <p className="font-medium text-sm truncate" title={title}>

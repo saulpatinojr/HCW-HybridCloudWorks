@@ -14,8 +14,16 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { sanitizeHtml } from '@/lib/sanitizeHtml';
+import { hideFailedImage, sanitizeHtml } from '@/lib/sanitizeHtml';
 import { markdownCodeComponents } from '@/components/shared/CodeBlock';
+import MediaImage from '@/components/shared/MediaImage';
+
+function MarkdownMediaImage({ src, alt = '', ...rest }) {
+  return <MediaImage src={src} alt={alt} loading="lazy" {...rest} />;
+}
+
+/** What markdown prose is drawn with, here and in an article's body. */
+export const markdownComponents = { ...markdownCodeComponents, img: MarkdownMediaImage };
 
 /**
  * Block-level tags are the signal. An inline `<em>` inside otherwise-markdown
@@ -32,12 +40,18 @@ export default function RichTextBody({ value, className }) {
   if (!text) return null;
 
   if (looksLikeHtml(text)) {
-    return <div className={className} dangerouslySetInnerHTML={{ __html: sanitizeHtml(text) }} />;
+    return (
+      <div
+        className={className}
+        onErrorCapture={hideFailedImage}
+        dangerouslySetInnerHTML={{ __html: sanitizeHtml(text) }}
+      />
+    );
   }
 
   return (
     <div className={className}>
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownCodeComponents}>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
         {text}
       </ReactMarkdown>
     </div>

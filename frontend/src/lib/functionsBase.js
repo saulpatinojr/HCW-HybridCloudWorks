@@ -48,6 +48,8 @@
  * failure would surface as an unrelated JSON parse error.
  */
 
+import { recoverLegacyImageUrl } from '@/lib/legacyImageUrl';
+
 const RAW_BASE = (import.meta.env.VITE_AZURE_FUNCTIONS_URL || '').trim();
 
 /**
@@ -78,14 +80,15 @@ export function getFunctionsBase() {
  * which is what this bridges.
  *
  * Anything else — an absolute URL, a data URI, an empty value — is returned
- * untouched. Documents migrated from the source system hold absolute URLs, and
- * rewriting those would break them.
+ * untouched, with one exception: a picture in the site's old Google storage has
+ * a copy on the media route, and is read from there (legacyImageUrl.js).
  *
  * @param {string} url
  * @returns {string}
  */
 export function resolveMediaUrl(url) {
-  const value = typeof url === 'string' ? url.trim() : '';
+  const given = typeof url === 'string' ? url.trim() : '';
+  const value = recoverLegacyImageUrl(given) ?? given;
   if (!value.startsWith('/api/')) return value;
 
   const base = getFunctionsBase();

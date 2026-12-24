@@ -39,6 +39,8 @@ vi.mock('react-router', () => ({
   useLocation: () => ({ pathname: '/admin/certifications', search: '' }),
   // The editor's "In the pipeline" box links its pieces and opens a new draft.
   useNavigate: () => navigate,
+  // A link to another admin page is drawn as a plain link here (shared/AdminLink.jsx).
+  useInRouterContext: () => false,
   Link: ({ to, children, ...rest }) => (
     <a href={to} {...rest}>
       {children}
@@ -368,7 +370,11 @@ describe('the duty tabs', () => {
     postJSON.mockResolvedValue({ certifications: 2, speakerevents: 0, generatedAt: 'now' });
     const { rerender } = render(<CertificationsPage />);
     expect(await panel().findByText('Not yet public (1)')).toBeInTheDocument();
-    expect(panel().getByText('Solutions Architect · AWS')).toBeInTheDocument();
+    // A certification that is in the collection opens its editor from its name.
+    expect(panel().getByRole('link', { name: 'Solutions Architect · AWS' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^\/admin\/certifications\?tab=publishing&certification=.+/)
+    );
     expect(fetchPublicSnapshot).toHaveBeenCalledWith('certifications', { fresh: false });
 
     // The button is the header's, not the tab's; the tab still re-reads.

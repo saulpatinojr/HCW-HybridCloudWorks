@@ -1,9 +1,8 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { markdownCodeComponents } from '@/components/shared/CodeBlock';
-import MediaImage from '@/components/shared/MediaImage';
-import { sanitizeHtml } from '@/lib/sanitizeHtml';
+import { markdownComponents } from '@/components/shared/RichTextBody';
+import { hideFailedImage, sanitizeHtml } from '@/lib/sanitizeHtml';
 import { ModuleContainer } from '@/components/modules/InlineModules';
 import { parseModulesFromMarkdown } from '@/lib/moduleParser';
 import { canPairModules, isHeadingOnlyTextSegment } from '@/lib/modulePairing';
@@ -11,15 +10,6 @@ import { ARTICLE_PROSE_CLASS, HEADING_PROSE_CLASS } from '@/lib/articleStyles';
 
 // The article body of BlogDetailTemplate: text and inline modules in order,
 // with two side-by-side modules shown as a pair.
-
-function MarkdownMediaImage({ src, alt = '', ...rest }) {
-  return <MediaImage src={src} alt={alt} loading="lazy" {...rest} />;
-}
-
-const markdownComponents = {
-  ...markdownCodeComponents,
-  img: MarkdownMediaImage,
-};
 
 function MarkdownBlock({ className, children }) {
   return (
@@ -37,6 +27,7 @@ function TextBlock({ text, isHtml }) {
     return (
       <div
         className={ARTICLE_PROSE_CLASS}
+        onErrorCapture={hideFailedImage}
         dangerouslySetInnerHTML={{ __html: sanitizeHtml(text) }}
       />
     );

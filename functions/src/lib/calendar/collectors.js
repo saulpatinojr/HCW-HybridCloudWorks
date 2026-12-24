@@ -303,7 +303,9 @@ function certificationItem(row, when, field) {
     start: when.iso,
     allDay: when.allDay,
     status: 'deadline',
-    href: '/admin/certifications?tab=renewals',
+    // The certification itself, with its editor open over the Renewals tab (the
+    // page reads `certification`); it used to open the Renewals list only.
+    href: `/admin/certifications?tab=renewals&certification=${encodeURIComponent(row.id)}`,
     sourceId: row.id,
     sourceCollection: 'certifications',
     meta: { issuer: row.issuer || null, deadline },
