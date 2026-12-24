@@ -76,9 +76,11 @@ export default function UploadPanel({
   const fileId = `${ids}-files`;
   const categoryId = `${ids}-category`;
   const [files, setFiles] = useState([]);
-  const [category, setCategory] = useState(
-    categories.includes(startCategory) ? startCategory : DEFAULT_CATEGORY
-  );
+  const startOn = categories.includes(startCategory) ? startCategory : DEFAULT_CATEGORY;
+  const [picked, setCategory] = useState(startOn);
+  // A folder can be renamed while this panel is open; the name picked is then
+  // gone from the list, and the pull-down goes back to where it would start.
+  const category = categories.includes(picked) ? picked : startOn;
   // A file input cannot be emptied from React except by replacing it.
   const [pickerKey, setPickerKey] = useState(0);
   const { running, progress } = uploads;

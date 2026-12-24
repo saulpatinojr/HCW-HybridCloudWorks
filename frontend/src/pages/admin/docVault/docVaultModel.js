@@ -17,6 +17,8 @@ export const trashListRoute = `${DOC_VAULT_ROUTE}?view=trash`;
 export const FOLDERS_ROUTE = `${DOC_VAULT_ROUTE}/folders`;
 /** Remove an empty folder of the owner's own; the name is in the body here too. */
 export const FOLDER_REMOVE_ROUTE = `${FOLDERS_ROUTE}/remove`;
+/** Rename a folder of the owner's own; both names are in the body. */
+export const FOLDER_RENAME_ROUTE = `${FOLDERS_ROUTE}/rename`;
 /** Ask for short notes about a document's stored file. Nothing is saved by it. */
 export const notesRoute = (id) => `${docRoute(id)}/notes`;
 

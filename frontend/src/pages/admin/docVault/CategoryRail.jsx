@@ -6,7 +6,8 @@
  *
  * A folder is a label a document carries (its category). The built-in ones
  * are always there. Since 2026-12-24 the owner can add folders of their own
- * here and remove one of those while it is empty. A server from before that
+ * here, rename one (FolderRow.jsx has the name box), and remove one while it
+ * is empty. A server from before that
  * sends no folder list; the rail then shows the built-in folders and says
  * that new folders arrive with the next server deploy.
  *
@@ -17,163 +18,15 @@
  * the page. So when the name box closes (Escape, Cancel or a folder added)
  * the focus returns to "New folder", and when a folder's cross removes its
  * own row the focus moves to the folder that took its place, or the one
- * before it, or "All documents".
+ * before it, or "All documents". When a folder's rename box closes (saved,
+ * Cancel or Escape) the focus goes to that folder's row, under the name it
+ * has then.
  */
-import React, { useEffect, useId, useRef, useState } from 'react';
-import { Files, Folder, FolderOpen, FolderPlus, Loader2, Trash2, X } from 'lucide-react';
-import { MAX_FOLDER_CHARS, folderNameProblem } from './foldersModel';
-
-/** What a screen reader hears: "Letter, 3 documents". The count beside it is for the eye. */
-const spoken = (label, count) =>
-  Number.isFinite(count) ? `${label}, ${count} ${count === 1 ? 'document' : 'documents'}` : label;
-
-const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
-const SMALL_BUTTON = `rounded-md border px-2 py-1 text-xs ${FOCUS} disabled:opacity-50`;
-
-function RailButton({ icon: Icon, label, count, current, onClick, children }) {
-  return (
-    <li className="flex shrink-0 items-center gap-1">
-      <button
-        type="button"
-        onClick={onClick}
-        data-rail-place=""
-        aria-label={spoken(label, count)}
-        aria-current={current ? 'true' : undefined}
-        className={`flex min-w-0 flex-1 items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-left text-sm ${FOCUS} ${
-          current ? 'bg-primary/10 font-medium text-foreground' : 'hover:bg-muted/60'
-        }`}
-      >
-        <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-        <span className="min-w-0 flex-1 truncate">{label}</span>
-        {Number.isFinite(count) && (
-          <span className="rounded-full border px-2 text-xs text-muted-foreground">{count}</span>
-        )}
-      </button>
-      {children}
-    </li>
-  );
-}
-
-/** The small cross beside an empty folder of the owner's own. */
-function RemoveFolderButton({ name, busy, onRemove }) {
-  return (
-    <button
-      type="button"
-      onClick={() => onRemove(name)}
-      disabled={busy}
-      data-rail-remove={name}
-      aria-label={`Remove the folder ${name}`}
-      title="Remove this empty folder"
-      className={`shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-muted/60 hover:text-foreground ${FOCUS} disabled:opacity-50`}
-    >
-      <X className="h-3.5 w-3.5" aria-hidden="true" />
-    </button>
-  );
-}
-
-/**
- * "New folder": a button that opens a name box in its place, with Add and
- * Cancel. A name the page can already see is wrong is said under the box
- * before anything is sent; the server's own refusal is said there too.
- */
-function NewFolder({ folders, onAdd }) {
-  const [open, setOpen] = useState(false);
-  const [name, setName] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [refusal, setRefusal] = useState(null);
-  const inputId = useId();
-  const problemId = `${inputId}-problem`;
-  const problem = name.trim() ? folderNameProblem(name, folders) : null;
-  const words = problem || refusal;
-  const opener = useRef(null);
-  const wasOpen = useRef(false);
-
-  // The box has just closed: the button that opened it is back, and gets the focus.
-  useEffect(() => {
-    if (wasOpen.current && !open) opener.current?.focus();
-    wasOpen.current = open;
-  }, [open]);
-
-  const close = () => {
-    setOpen(false);
-    setName('');
-    setRefusal(null);
-  };
-
-  const submit = async (event) => {
-    event.preventDefault();
-    if (busy || folderNameProblem(name, folders)) return;
-    setBusy(true);
-    setRefusal(null);
-    // Resolves to a sentence when the folder was not added, and to nothing when it was.
-    const failed = await onAdd(name);
-    setBusy(false);
-    if (failed) setRefusal(failed);
-    else close();
-  };
-
-  if (!open) {
-    return (
-      <li className="shrink-0">
-        <button
-          ref={opener}
-          type="button"
-          onClick={() => setOpen(true)}
-          className={`flex w-full items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-left text-sm text-muted-foreground hover:bg-muted/60 hover:text-foreground ${FOCUS}`}
-        >
-          <FolderPlus className="h-4 w-4 shrink-0" aria-hidden="true" />
-          New folder
-        </button>
-      </li>
-    );
-  }
-  return (
-    <li className="w-52 shrink-0 lg:w-auto">
-      <form onSubmit={submit} className="space-y-2 rounded-md border bg-background p-2">
-        <label htmlFor={inputId} className="block text-xs font-medium">
-          Name of the new folder
-        </label>
-        <input
-          id={inputId}
-          // The box opens because the owner pressed "New folder": typing is the next step.
-          // eslint-disable-next-line jsx-a11y/no-autofocus
-          autoFocus
-          value={name}
-          onChange={(event) => {
-            setName(event.target.value);
-            setRefusal(null);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') close();
-          }}
-          maxLength={MAX_FOLDER_CHARS}
-          autoComplete="off"
-          aria-invalid={words ? 'true' : undefined}
-          aria-describedby={words ? problemId : undefined}
-          className={`h-8 w-full rounded-md border border-input bg-background px-2 text-sm ${FOCUS}`}
-        />
-        {words && (
-          <p id={problemId} role="alert" className="whitespace-normal text-xs text-destructive">
-            {words}
-          </p>
-        )}
-        <div className="flex gap-2">
-          <button
-            type="submit"
-            disabled={busy || !name.trim() || Boolean(problem)}
-            className={`${SMALL_BUTTON} inline-flex items-center gap-1 bg-primary text-primary-foreground`}
-          >
-            {busy && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
-            Add
-          </button>
-          <button type="button" onClick={close} disabled={busy} className={SMALL_BUTTON}>
-            Cancel
-          </button>
-        </div>
-      </form>
-    </li>
-  );
-}
+import React, { useEffect, useRef, useState } from 'react';
+import { Files, Folder, FolderOpen, Trash2 } from 'lucide-react';
+import { tidyFolderName } from './foldersModel';
+import { RailButton, RemoveFolderButton, RenameFolderButton, RenameFolderForm } from './FolderRow';
+import NewFolder from './NewFolder';
 
 /**
  * Keep the keyboard's place when a folder's cross is pressed. Once the
@@ -214,6 +67,33 @@ function useFocusAfterRemoval({ list, folders, removing }) {
 }
 
 /**
+ * Which folder's row is a name box, and where the keyboard goes when it
+ * closes: to that folder's row, under the name it has then. After a rename
+ * the row is drawn again from the list the page reads next, so the focus
+ * waits for a row of that name to be on the rail.
+ */
+function useRenameBox({ list, folders }) {
+  const [editing, setEditing] = useState(null);
+  // The name of the folder whose row gets the focus once its box has closed.
+  const goTo = useRef(null);
+  useEffect(() => {
+    if (editing !== null || goTo.current === null) return;
+    const wanted = tidyFolderName(goTo.current).toLowerCase();
+    const row = [...(list.current?.querySelectorAll('[data-rail-folder]') ?? [])].find(
+      (button) => button.dataset.railFolder.toLowerCase() === wanted
+    );
+    if (!row) return;
+    goTo.current = null;
+    row.focus();
+  }, [list, folders, editing]);
+  const close = (name) => {
+    goTo.current = name;
+    setEditing(null);
+  };
+  return { editing, open: setEditing, close };
+}
+
+/**
  * @param {{
  *   view: 'active'|'trash',
  *   category: string,
@@ -226,10 +106,15 @@ function useFocusAfterRemoval({ list, folders, removing }) {
  *   onAddFolder?: (name: string) => Promise<string|null>,
  *   onRemoveFolder?: (name: string) => void,
  *   removing?: string|null,
+ *   onRenameFolder?: (name: string, typed: string) => Promise<string|null>,
+ *   renaming?: { name: string, left: number|null }|null,
  * }} props `folders` and `total` are the vault's, not Trash's. `newFolders`
  *   is `yes` when this server can keep a folder of the owner's own, `later`
  *   when it answered without a folder list (an older server), and `unknown`
  *   before any answer. `removing` is the folder whose removal is awaited.
+ *   `onRenameFolder` resolves to null when the folder was renamed, or to the
+ *   sentence that says why not; `renaming` is the folder being renamed and
+ *   how many of its documents are still to move.
  */
 export default function CategoryRail({
   view,
@@ -243,14 +128,20 @@ export default function CategoryRail({
   onAddFolder,
   onRemoveFolder,
   removing = null,
+  onRenameFolder,
+  renaming = null,
 }) {
   const inTrash = view === 'trash';
   const list = useRef(null);
   const leaving = useFocusAfterRemoval({ list, folders, removing });
+  const box = useRenameBox({ list, folders });
   const remove = (name) => {
     leaving(name);
     onRemoveFolder(name);
   };
+  const own = newFolders === 'yes';
+  // One change to the folders at a time: nothing else is offered while one is awaited.
+  const busy = removing !== null || renaming !== null;
   return (
     <nav aria-label="Categories" className="min-w-0 rounded-xl border bg-card p-2">
       <ul ref={list} className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
@@ -262,8 +153,20 @@ export default function CategoryRail({
           onClick={onAll}
         />
         {folders.map(({ name, builtIn, count }) => {
+          if (box.editing === name) {
+            return (
+              <RenameFolderForm
+                key={name}
+                name={name}
+                folders={folders}
+                left={renaming?.left}
+                onSave={onRenameFolder}
+                onClose={box.close}
+              />
+            );
+          }
           const current = !inTrash && category === name;
-          const removable = !builtIn && count === 0 && newFolders === 'yes' && onRemoveFolder;
+          const mine = !builtIn && own;
           return (
             <RailButton
               key={name}
@@ -271,10 +174,14 @@ export default function CategoryRail({
               label={name}
               count={count}
               current={current}
+              folder={name}
               onClick={() => onCategory(name)}
             >
-              {removable && (
-                <RemoveFolderButton name={name} busy={removing !== null} onRemove={remove} />
+              {mine && onRenameFolder && (
+                <RenameFolderButton name={name} busy={busy} onPress={box.open} />
+              )}
+              {mine && count === 0 && onRemoveFolder && (
+                <RemoveFolderButton name={name} busy={busy} onRemove={remove} />
               )}
             </RailButton>
           );

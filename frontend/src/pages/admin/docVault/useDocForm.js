@@ -40,6 +40,17 @@ export function useDocForm(categories = CATEGORIES) {
 
   const cancel = useCallback(() => setMode(null), []);
 
+  /**
+   * A folder was renamed while the form is open: a form that was on the old
+   * name is on the new one, and where it started moves with it, so the form
+   * is no more "changed" than it was.
+   */
+  const recategorize = useCallback((from, to) => {
+    const moved = (fields) => (fields.category === from ? { ...fields, category: to } : fields);
+    setForm(moved);
+    setOriginal(moved);
+  }, []);
+
   // While editing, the document's own category is always on offer, even when
   // its folder has been removed since: it can then still be saved and moved.
   const offered = categoryOptions(categories, mode === 'edit' ? original.category : undefined);
@@ -55,5 +66,6 @@ export function useDocForm(categories = CATEGORIES) {
     startEdit,
     change,
     cancel,
+    recategorize,
   };
 }

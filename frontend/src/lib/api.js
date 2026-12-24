@@ -83,6 +83,11 @@ const FUNCTION_TIMEOUT_MS = {
   // A file stored in the vault as a document of its own: up to 20 MB, sent as
   // about 26.7 MB of base64. Not retried, like an attached file below.
   'cms/doc-vault/files': 120000,
+  // Renaming a folder of the owner's own moves its documents, at most 100 a
+  // request and none started after 20 s (RENAME_BUDGET_MS in the server's
+  // doc-vault/folder-rename.js), so the browser waits 45 s. The page asks
+  // again while documents are left; asking again never moves one twice.
+  'cms/doc-vault/folders/rename': 45000,
   // The Calendar Alerts list, read by the sign-in pop-up after the portal has
   // drawn (and the page's Add, which shares the route): one document read, and
   // at most five conditional writes. Under the default so a slow store becomes
