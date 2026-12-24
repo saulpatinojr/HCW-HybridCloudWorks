@@ -3,6 +3,7 @@
  * answers: the ops status, the digest and the AI readiness. bot.js exports
  * these again; formatAlerts stays in bot.js.
  */
+import { getWorkflowAlertStatus } from '../ops-health-summaries.js';
 
 /** "1 hour" / "3 hours" — upstream's countNoun, kept so replies read the same. */
 export function countNoun(count, singular, pluralWord) {
@@ -22,6 +23,10 @@ export function stagedLine(oldestStaged, waiting) {
   return 'Nothing is currently stuck in staging.';
 }
 
+/** The alerts that still need someone; the snapshot's list holds resolved ones too. */
+export const unresolvedAlerts = (alerts) =>
+  (alerts || []).filter((alert) => getWorkflowAlertStatus(alert) !== 'resolved');
+
 export function formatOpsStatus(snapshot = {}) {
   const r = snapshot.readiness || {};
   const s = snapshot.operationalSignals || {};
@@ -30,7 +35,7 @@ export function formatOpsStatus(snapshot = {}) {
     `Needs review: ${r.needsReviewCount ?? 0}`,
     `Staged: ${r.stagedCount ?? 0}`,
     `RSS cached: ${r.rssCount ?? 0}`,
-    `Open alerts: ${(snapshot.alerts || []).length}`,
+    `Open alerts: ${unresolvedAlerts(snapshot.alerts).length}`,
     `Publish failures: ${s.publishFailureCount ?? 0}`,
     s.lastSchedulerSuccessAt
       ? `Last scheduler success: ${s.lastSchedulerSuccessAt}`

@@ -54,7 +54,7 @@ async function updateAlert(b, alertId, action, note) {
   }
   const updates = buildWorkflowAlertUpdates({
     action,
-    now: b.now().toISOString(),
+    nowIso: b.now().toISOString(),
     actor: 'telegram_bot',
     normalizedResolutionNote: note,
     alertData: alert,

@@ -184,7 +184,7 @@ export function labsGuides(judge) {
 /** What to do about each kind of workflow alert the server raises. */
 const ALERT_GUIDES = Object.freeze({
   link_rot_detected: {
-    fix: 'Open each address below. If it works now, resolve the alert. A page of this site: check the piece’s address with Slug on Publish. A source on another site: the Editor cannot change that address, so check the piece still stands without it. Then resolve the alert.',
+    fix: 'Open each address below. If they all work, resolve the alert.',
     links: [LIVE_PAGES, PUBLISH],
   },
   publishing_pipeline_stalled_items: {
@@ -213,6 +213,24 @@ export function webAddress(value) {
 }
 
 const rows = (value) => (Array.isArray(value) ? value : []);
+
+/** What to do about a link that is still broken, by whose page it is. */
+const BROKEN_LINK_FIXES = [
+  ['page', 'If one of your own pages does not open, check its address with Slug on Publish.'],
+  [
+    'source',
+    'If another site’s page is gone, the Editor cannot change that address: check that the piece still stands without it, then resolve the alert.',
+  ],
+];
+
+/** Only the advice for the kinds of link the alert names; both when it does not say, or lists only some. */
+function brokenLinkFixes(alert) {
+  const sample = rows(alert?.sampleBroken);
+  if (Number(alert?.brokenCount) > sample.length) return BROKEN_LINK_FIXES.map(([, fix]) => fix);
+  const kinds = new Set(sample.map((row) => row?.kind));
+  const known = BROKEN_LINK_FIXES.filter(([kind]) => kinds.has(kind));
+  return (known.length ? known : BROKEN_LINK_FIXES).map(([, fix]) => fix);
+}
 
 const editorItem = (id, note = '') => ({
   key: `piece-${id}`,
@@ -267,7 +285,9 @@ export function alertGuide(alert) {
   const all = alertItems(alert ?? {});
   const items = all.slice(0, ITEMS_SHOWN);
   const total = Math.max(all.length, alertTotal(alert ?? {}));
-  return { ...guide, items, more: items.length ? total - items.length : 0 };
+  const fix =
+    type === 'link_rot_detected' ? [guide.fix, ...brokenLinkFixes(alert)].join(' ') : guide.fix;
+  return { ...guide, fix, items, more: items.length ? total - items.length : 0 };
 }
 
 /** The archive card's row: a state that could not be read, or a dry run that stopped part-way. */

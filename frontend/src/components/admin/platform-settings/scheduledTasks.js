@@ -396,7 +396,7 @@ export const SCHEDULED_TASKS = Object.freeze([
   timer(
     ['checkLiveLinks', 'Check live links', '0 0 6 * * 1', 'schedulers.js'],
     'Reads up to 300 live items and checks each one’s own public page and its source link (not the links inside the article). Not found (404), gone (410) or no answer at all counts as broken.',
-    'A link_rot_detected alert and a count in the day’s digest.'
+    'A link_rot_detected alert and a count in the day’s digest. When every live item was read, the link alerts of earlier weeks are closed.'
   ),
   timer(
     ['probeAiProviders', 'Test AI providers', '0 15 6 * * 1', 'schedulers.js'],

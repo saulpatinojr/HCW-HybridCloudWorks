@@ -6,9 +6,22 @@
  * gone (404/410) or a hard network failure; 5xx and 429 are not alerted on a
  * weekly cadence. Every HEAD failure is confirmed with a GET — some CDNs
  * answer HEAD with 404 while serving the same URL over GET.
+ *
+ * One alert at a time (owner-approved 2026-12-24): a check that read every live
+ * piece closes the link alerts of earlier weeks. Links that are still gone are
+ * in that day's own alert, so an old one says nothing new. Until then, alerts
+ * of July and August were still open in December, their pages long back.
  */
 import { digestDateOf, mergeDigest, raiseAlert } from './workflow-records.js';
 import { ADDRESS_SELECT, pieceAddress } from '../cms/piece-address.js';
+import { isPreconditionFailed } from '../cosmos-precondition.js';
+import { buildWorkflowAlertUpdates } from '../ops-health.js';
+import { getWorkflowAlertStatus } from '../ops-health-summaries.js';
+
+const ALERT_TYPE = 'link_rot_detected';
+const ALERT_SOURCE = 'checkLiveLinks';
+/** The most live pieces one check reads; at the bound some may not have been read. */
+export const LIVE_PIECES_BOUND = 300;
 
 const CONCURRENCY = 8;
 const PROBE_TIMEOUT_MS = 10000;
@@ -49,7 +62,7 @@ export async function probeUrl(url, fetchImpl = globalThis.fetch) {
   };
   try {
     const status = await attempt('HEAD');
-    if (status >= 400) return attempt('GET');
+    if (status >= 400) return await attempt('GET');
     return status;
   } catch {
     try {
@@ -66,10 +79,46 @@ export function createLinkCheck({
   now = () => new Date(),
   log = {},
 }) {
+  /** Resolve the link alerts of earlier checks, writing the fields the Resolve button writes. */
+  async function closeEarlierAlerts(keepId, digestDate) {
+    const alerts = await store.queryDocs(
+      'workflow_alerts',
+      "SELECT * FROM c WHERE c.alertType = @type AND c.id != @keep AND (NOT IS_DEFINED(c.status) OR IS_NULL(c.status) OR c.status != 'resolved')",
+      [
+        { name: '@type', value: ALERT_TYPE },
+        { name: '@keep', value: keepId },
+      ]
+    );
+    let closed = 0;
+    for (const alert of alerts || []) {
+      if (getWorkflowAlertStatus(alert) === 'resolved') continue;
+      const updates = buildWorkflowAlertUpdates({
+        action: 'resolve',
+        nowIso: now().toISOString(),
+        actor: ALERT_SOURCE,
+        normalizedResolutionNote: `Replaced by the link check of ${digestDate}.`,
+        alertData: alert,
+      });
+      try {
+        await store.replaceDocIfMatch(
+          'workflow_alerts',
+          { ...alert, ...updates },
+          { partitionKey: alert.id }
+        );
+        closed += 1;
+      } catch (error) {
+        // Someone changed this alert since it was read, or it is gone: their
+        // change stands, and the next check looks at it again.
+        if (!isPreconditionFailed(error) && error?.code !== 404) throw error;
+      }
+    }
+    if (closed > 0) log.log?.(`[checkLiveLinks] Closed ${closed} earlier link alerts`);
+  }
+
   async function run() {
     const rows = await store.queryDocs(
       'content',
-      `SELECT TOP 300 c.id, ${ADDRESS_SELECT}, c.sourceUrl, c.url FROM c WHERE c.Live = true`,
+      `SELECT TOP ${LIVE_PIECES_BOUND} c.id, ${ADDRESS_SELECT}, c.sourceUrl, c.url FROM c WHERE c.Live = true`,
       []
     );
     const targets = (rows || []).flatMap((data) => collectLiveLinkTargets(data, data.id));
@@ -93,23 +142,35 @@ export function createLinkCheck({
         sampleBroken: broken.slice(0, 15),
       },
     });
+    const todaysAlertId = `link-rot-${digestDate}`;
     if (broken.length > 0) {
       await raiseAlert(
         store,
-        `link-rot-${digestDate}`,
+        todaysAlertId,
         {
-          alertType: 'link_rot_detected',
+          alertType: ALERT_TYPE,
           severity: 'warning',
           brokenCount: broken.length,
           checkedCount: targets.length,
           sampleBroken: broken.slice(0, 10),
-          source: 'checkLiveLinks',
+          source: ALERT_SOURCE,
         },
         now
       );
       log.warn?.(`[checkLiveLinks] ${broken.length}/${targets.length} broken links detected`);
     } else {
       log.log?.(`[checkLiveLinks] All ${targets.length} links healthy`);
+    }
+    // After the day's own alert is written, so a failure in between leaves one
+    // alert too many and never one too few. Nothing is closed by a check that
+    // read no address, or that may not have read every piece.
+    if (targets.length > 0 && rows.length < LIVE_PIECES_BOUND) {
+      // A clean second run on one day closes that day's own alert as well.
+      await closeEarlierAlerts(broken.length > 0 ? todaysAlertId : '', digestDate);
+    } else {
+      log.warn?.(
+        `[checkLiveLinks] Earlier link alerts left open: ${targets.length} addresses from ${(rows || []).length} live pieces (reads at most ${LIVE_PIECES_BOUND})`
+      );
     }
     return { checked: targets.length, broken: broken.length };
   }
