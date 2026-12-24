@@ -82,10 +82,10 @@ out by accident.
 The portal is grey: the Zinc scale, with no brand colour of its own. There
 are two exceptions. The first is three status colours, used only where a
 colour tells you the state of something (see
-[Status colours](#status-colours) below). The second is on Ambassador, where
-a program is drawn with the logo and the colour of the organisation that
-runs it (owner request 2026-12-24; see "An organisation's logo and colour"
-in the same section). There is a light
+[Status colours](#status-colours) below). The second is a brand: wherever
+the portal names an outside organisation, product or service, it may draw
+that brand's logo and colour (owner requests of 2026-12-24; see "A brand's
+logo and colour" in the same section). There is a light
 theme and a dark theme, switched by the sun or moon button in the top bar.
 The choice is the same saved choice the public site uses.
 
@@ -312,50 +312,74 @@ Four habits follow from "a colour means a state":
   It is drawn only as a dot or a coloured edge beside the event's name, which
   is always printed too, so the colour is never the only sign and never a
   state. The classes are kept in one file, listed in `admin-colour.test.js`.
-- **An organisation's logo and colour.** Owner requests of 2026-12-24: first
-  the logos, then "add more color to the page, update the standard". On
-  Ambassador, a program is drawn with the logo and the colour of the
-  organisation that runs it. This is the one place the portal takes a brand
-  colour, and it is kept to these rules:
-  - **The logo** sits in a small square tile beside the organisation's name:
-    on the Settings table, a Programs card, a program's details, the
-    Dashboard's readiness cards and an open application. It is a picture
-    file, so it keeps the organisation's colours. A logo that is near black
-    has a second file for the dark theme.
-  - **The colour** is drawn three ways and no other: a 4px left edge on the
-    program's row in the Settings table and on its Programs and readiness
-    cards, a soft wash behind the name (the colour at 8%, fading out), and
-    the ring of the logo tile. The inside of the tile stays the page's own
+- **A brand's logo and colour.** Owner requests of 2026-12-24: first the
+  logos on Ambassador, then "add more color to the page, update the
+  standard", then the same across the whole portal ("see where icons would
+  be a good fit, replace generic icons when possible, add color where
+  possible"). A brand here is an outside organisation, product or service
+  that a screen names: a cloud, a technology, a social network, an AI
+  service, a certification issuer, a service the site connects to. Wherever
+  one is named, the portal may draw its logo and its colour, kept to these
+  rules:
+  - **The logo replaces a generic icon, never a meaning.** Where a line icon
+    stood in for a brand (a cloud for a cloud provider, a robot for an AI
+    service), the brand's logo takes its place. An icon that says what a
+    thing *does* (a bell on Reminders, a microphone on a voice card) stays.
+    The logo is a picture file, so it keeps the brand's colours; one that is
+    near black has a second file for the dark theme.
+  - **Four shapes, one for each place.** A square tile beside a name
+    (`OrganisationLogo`: Ambassador, the Integrations cards and tiles, the AI
+    Engine's service and server cards, a Health check). A chip with the logo
+    before the words (`BrandChip`: the provider on every Pipeline list, a
+    technology, a certification's issuer, a Link Hub network). A bare logo in
+    a line or a heading (`LogoMark`, and `logoIcon` where a heading takes an
+    icon). And the vendor pill (`IntegrationBadge`), which shows the logo in
+    place of its letter where a file exists.
+  - **The colour** is drawn four ways and no other: a 4px left edge on a row
+    or a card, a soft wash behind the name (the colour at 8%, fading out),
+    the ring of a logo tile, and the edge and faint ground of a chip (the
+    colour at 55% and at 10%). The inside of a tile stays the page's own
     colour, so the logo is on a plain ground.
   - **It is never text and never a state.** Words, icons, chips and buttons
     on a coloured row stay as they are everywhere else, and the status
     colours keep their meaning. The organisation's name is always printed,
-    so neither the logo nor the colour is the only sign of whose program it
-    is. A program that is switched off keeps its colour: the colour says
-    whose it is, and the "Disabled" chip says it is off.
-  - **An organisation the list does not know stays grey**: the first letter
-    of its name in a grey tile of the same size, with no edge and no wash.
+    so neither the logo nor the colour is the only sign of whose it is. A
+    thing that is switched off keeps its colour: the colour says whose it
+    is, and the "Disabled" chip says it is off.
+  - **A name the list does not have stays grey**: the first letter of its
+    name in a grey tile of the same size, or a grey chip with its words
+    alone, with no edge and no wash. A service that is the site's own (the
+    agent keys, the lab host's own checks) has no brand and keeps its line
+    icon.
   - **Each colour has a value for each theme.** A brand colour that is near
     black is drawn near white on the dark theme, the way its logo is. A test
     holds every colour to at least 3 to 1 against the dark canvas and 2 to 1
     against the light one. The light figure is lower than 3 on purpose: two
-    organisations' own colours are light (an orange at 2.0 to 1 and a blue
-    at 2.7 to 1 on the light canvas), and each is kept as the organisation
-    draws it. That is acceptable only because the edge is never the only
+    brands' own colours are light (the lowest are an orange at 2.0 to 1 and
+    a light blue at 2.1 to 1 on the light canvas), and each is kept as the
+    brand draws it. That is acceptable only because the edge is never the only
     sign. The wash does not cost the text its contrast: worked out on
     2026-12-24 for every colour in the list, the grey secondary text on the
     wash is at least 6.1 to 1 in both themes.
   - **Where it lives.** The logos and colours are one list,
-    `lib/organisationLogos.js`, read by the organisation's name. The tile is
-    `components/admin/shared/OrganisationLogo.jsx`. The three ways of
-    drawing are the `org-row`, `org-card` and `org-tile` rules in
-    `index.css`, under `[data-admin]`. An admin file never writes one of
-    these colours itself; it asks `organisationAccent` for the class and the
-    values. Each file under `public/icons/organisations/` names where it
-    came from.
-  - **It does not spread.** Another Page takes a brand colour only by an
-    owner's decision written here. A picture character (an emoji) is still
-    refused, and so is a palette colour class in an admin file.
+    `lib/organisationLogos.js`, read by name. Its `ALIASES` hold the other
+    spellings a screen may use (a service's id, a longer name), so a brand
+    has one logo and one colour however it is spelled. The shapes are in
+    `components/admin/shared/` (`OrganisationLogo.jsx`, `BrandChip.jsx`).
+    The ways of drawing are the `org-row`, `org-card`, `org-tile` and
+    `org-chip` rules in `index.css`, under `[data-admin]`. An admin file
+    never writes one of these colours itself; it asks `organisationAccent`
+    for the class and the values. Each file under `public/icons/brands/`
+    and `public/icons/organisations/` names where it came from.
+  - **Adding a brand** is one entry in that list with its file, plus its
+    colour; a test fails when a name has a logo and no colour, when a file
+    is missing, or when a colour is too faint on either theme. A brand with
+    no file yet keeps the earlier look (a letter, or its line icon) until
+    its file is added.
+  - **What is still refused.** A picture character (an emoji), a palette
+    colour class in an admin file, and a brand colour used as text or as a
+    state. A Page's own name and its place in the menu stay unbranded: no
+    Page is named or coloured for a vendor.
 - **A stored setting is a kind, even when it sounds like a state.** On
   Speaking, "Visible" means the talk's "Show on site" box is ticked. It does
   not mean the talk is on the public page, which shows the last published

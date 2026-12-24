@@ -58,7 +58,16 @@ describe('the badge', () => {
     // Readable text is never set in the brand colour (WCAG AA at badge sizes).
     expect(pill.className).toContain('text-foreground');
     expect(pill.className).not.toMatch(/(^|\s)text-\(--brand\)/);
-    expect(pill.querySelector('[aria-hidden="true"]').textContent).toBe('T');
+    // Telegram has a logo file, so the pill shows it in place of the letter.
+    const mark = pill.querySelector('[data-testid="logo-mark"]');
+    expect(mark.querySelector('img').getAttribute('src')).toBe('/icons/brands/telegram.svg');
+  });
+
+  it('keeps the letter in the brand colour for a platform that has no logo file yet', () => {
+    render(<IntegrationBadge id="openai" />);
+    const pill = screen.getByText(/Powered by OpenAI/);
+    expect(pill.querySelector('[data-testid="logo-mark"]')).toBeNull();
+    expect(pill.querySelector('[aria-hidden="true"]').textContent).toBe('O');
   });
 
   it('takes another prefix where the relationship is more exact, and renders nothing for an unknown id', () => {

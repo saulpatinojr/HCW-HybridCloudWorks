@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { AlertCircle, Loader2, Pencil, RefreshCw, Trash2 } from 'lucide-react';
 import { extractPostImage } from '@/lib/linkie';
 import { listState } from './linkieView';
+import BrandChip from '@/components/admin/shared/BrandChip';
 
 function Destructive({ children }) {
   return (
@@ -105,9 +106,9 @@ function PostSummary({ post }) {
         <p className="mb-0 text-xs text-muted-foreground truncate" title={post.url}>
           {post.url}
         </p>
-        <Badge variant="outline" className="text-xs mt-1">
+        <BrandChip name={post.provider} className="text-xs mt-1">
           {post.provider} · {post.post_type}
-        </Badge>
+        </BrandChip>
       </div>
     </div>
   );

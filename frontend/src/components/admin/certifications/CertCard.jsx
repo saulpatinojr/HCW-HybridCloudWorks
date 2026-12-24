@@ -22,7 +22,8 @@ import {
 } from 'lucide-react';
 import { getLearnUrl } from '@/lib/certIssuers';
 import { safeUrl } from '@/lib/safeUrl';
-import { ISSUER_CHIP, expiryFlags, issuerOf, resolveImages, toIso } from './certView';
+import { expiryFlags, issuerOf, resolveImages, toIso } from './certView';
+import BrandChip from '@/components/admin/shared/BrandChip';
 
 /** Img with fallback chain. Renders Award placeholder when all URLs fail. */
 export function CertImage({ urls, alt, className, placeholderClassName }) {
@@ -208,11 +209,9 @@ export default function CertCard({ cert, nowMs, busy = false, actions, children 
                 {cert.name || '(untitled)'}
               </p>
               <p className="mb-0 text-xs text-muted-foreground truncate flex items-center gap-1.5">
-                <span
-                  className={`inline-block px-1.5 py-0.5 rounded text-xs font-semibold ${ISSUER_CHIP}`}
-                >
+                <BrandChip name={issuer} className="px-1.5 py-0.5 text-xs">
                   {issuer}
-                </span>
+                </BrandChip>
               </p>
             </div>
             <div className="flex gap-1 shrink-0">

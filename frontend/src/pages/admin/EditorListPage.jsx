@@ -4,7 +4,6 @@ import { Link } from 'react-router';
 import { usePublicData } from '@/hooks/usePublicData';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import { toDate } from '@/lib/dateUtils';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import ConfirmModal from '@/components/admin/ConfirmModal';
@@ -28,6 +27,7 @@ import {
   getTypeLabel,
 } from './editor-list/editorItems';
 import { PenLine, Search, Loader2, Clock3, PenTool } from 'lucide-react';
+import BrandChip from '@/components/admin/shared/BrandChip';
 
 /**
  * The server's list ceiling (functions/src/lib/cms-content.js LIST_MAX_LIMIT).
@@ -58,9 +58,7 @@ function DraftItemRow({ item }) {
           {title}
         </p>
         <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-          <Badge variant="outline" className="text-xs">
-            {provider}
-          </Badge>
+          <BrandChip name={provider} className="text-xs" />
           <span
             className={`inline-flex px-1.5 py-0.5 rounded text-xs font-medium ${TYPE_BADGE[type] || TYPE_BADGE.blog}`}
           >

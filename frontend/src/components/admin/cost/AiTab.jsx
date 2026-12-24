@@ -24,6 +24,7 @@ import {
   TH_CLASS,
   fmtCount,
 } from './costShared';
+import { LogoMark } from '@/components/admin/shared/OrganisationLogo';
 
 export const USAGE_LEDGER_HREF = '/admin/ai-engine?tab=usage';
 
@@ -129,6 +130,7 @@ export function ProviderCard({ provider }) {
     <SectionCard
       title={
         <span className="flex flex-wrap items-baseline gap-2">
+          <LogoMark name={provider.id} className="h-4 w-4 self-center" />
           {provider.label}
           {!provider.configured ? (
             <span className="text-xs font-normal text-muted-foreground">not configured</span>

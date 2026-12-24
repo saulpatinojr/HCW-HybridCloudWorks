@@ -46,6 +46,7 @@ import {
   getRootDomain,
   getSourceBadge,
 } from './itemHelpers';
+import BrandChip from '@/components/admin/shared/BrandChip';
 
 export function QueueList({
   items,
@@ -362,7 +363,7 @@ function QueueItemBadges({ item }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <StatusBadge content={item} />
-      <Badge variant="outline">{item['Cloud Provider'] || item.cloudProvider || 'Unknown'}</Badge>
+      <BrandChip name={item['Cloud Provider'] || item.cloudProvider || 'Unknown'} />
       <Badge variant="secondary">{item.category || 'Uncategorized'}</Badge>
       {getSourceBadge(item)}
       {item.publishTarget && (

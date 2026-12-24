@@ -559,12 +559,12 @@
  * tile. It is never text and never a state. See "Colour" in
  * docs/standards/admin-design-system.md.
  */
-:root[data-admin] :is(.org-row, .org-card, .org-tile) {
+:root[data-admin] :is(.org-row, .org-card, .org-tile, .org-chip) {
   --org-colour: var(--org-accent);
   --org-wash: color-mix(in srgb, var(--org-colour) 8%, transparent);
 }
 
-:root.dark[data-admin] :is(.org-row, .org-card, .org-tile) {
+:root.dark[data-admin] :is(.org-row, .org-card, .org-tile, .org-chip) {
   --org-colour: var(--org-accent-dark, var(--org-accent));
 }
 
@@ -584,6 +584,13 @@
 
 :root[data-admin] .org-tile {
   border-color: color-mix(in srgb, var(--org-colour) 60%, transparent);
+}
+
+/* A chip that names a brand: the brand's colour on its edge and, faintly,
+   behind its words. The words keep the page's own ink. */
+:root[data-admin] .org-chip {
+  border-color: color-mix(in srgb, var(--org-colour) 55%, transparent);
+  background-color: color-mix(in srgb, var(--org-colour) 10%, transparent);
 }
 
 .icon-solid {

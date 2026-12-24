@@ -16,7 +16,8 @@ import {
   VENDOR_LABELS,
 } from '@/lib/certIssuers';
 import { resolveMediaUrl } from '@/lib/functionsBase';
-import { ISSUER_CHIP, issuerOf } from './certView';
+import { issuerOf } from './certView';
+import BrandChip from '@/components/admin/shared/BrandChip';
 
 /**
  * Image upload limits; the Settings tab shows the same numbers. Whatever is
@@ -98,11 +99,9 @@ export function IssuerField({ form, set, allCerts }) {
       <Label htmlFor="cert-editor-issuer" className="text-xs flex items-center gap-2">
         Issuer
         {issuerMatch && (
-          <span
-            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-semibold ${ISSUER_CHIP}`}
-          >
+          <BrandChip name={issuerMatch.name} className="px-1.5 py-0.5 text-xs">
             {issuerMatch.name}
-          </span>
+          </BrandChip>
         )}
       </Label>
       <div className="relative">

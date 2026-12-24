@@ -15,6 +15,7 @@ import TypedReviewList, { canApproveIn, canRejectIn } from '@/components/admin/T
 import { getResolvedCoverImageUrl } from '@/lib/blogUtils';
 import { ADMIN_ROUTES } from '@/config/admin';
 import { CheckCircle, XCircle, Eye, Edit3, Loader2, ListChecks, Undo2 } from 'lucide-react';
+import BrandChip from '@/components/admin/shared/BrandChip';
 
 const FRAMEWORKS_HELP = [
   'What arrives here: content created with the Framework type on Submit URLs, or classified as a framework on the review page.',
@@ -137,9 +138,7 @@ export function FrameworkCard({ item, itemError, ...actions }) {
             </h3>
             <div className="flex flex-wrap items-center gap-2 mt-1">
               <StatusBadge content={item} />
-              <Badge variant="outline">
-                {item['Cloud Provider'] || item.cloudProvider || 'Unknown'}
-              </Badge>
+              <BrandChip name={item['Cloud Provider'] || item.cloudProvider || 'Unknown'} />
               {item.category && <Badge variant="secondary">{item.category}</Badge>}
               <TaxonomyChips item={item} className="max-w-full" />
             </div>

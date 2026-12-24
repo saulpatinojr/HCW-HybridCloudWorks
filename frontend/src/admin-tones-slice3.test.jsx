@@ -15,7 +15,6 @@ import { getIssuerOptions } from '@/lib/certIssuers';
 import { toneClasses } from '@/lib/status';
 import { StatsStrip } from '@/components/admin/certifications/CatalogTab';
 import CertCard from '@/components/admin/certifications/CertCard';
-import { ISSUER_CHIP } from '@/components/admin/certifications/certView';
 import { FAMILY_ICONS } from '@/components/admin/cloudflare/CloudflareOverview';
 import { QUEUE_STATUS } from '@/components/admin/forge-studio/queueModel';
 import PromptSetCard from '@/components/admin/images/PromptSetCard';
@@ -29,6 +28,7 @@ import { SHAPES } from '@/components/admin/speaking-events/ApplyCalendar';
 import { CLOSE_TONES, Overlap } from '@/components/admin/speaking-events/ApplyRowParts';
 import { EDITING_ROW } from '@/components/admin/speaking-events/EventTables';
 import { EDGE_TYPES, NODE_TYPES } from '@/pages/admin/brain/graphModel';
+import { organisationColour } from '@/lib/organisationLogos';
 
 const STATUS_CLASS = /(?:text|bg|border|ring)-(?:ok|warn|bad)(?![\w])/;
 
@@ -127,12 +127,12 @@ describe('Certifications: a card says its state in a word, and is never faded', 
     expect(faded(hidden)).toEqual([]);
   });
 
-  it('draws every issuer as the same grey chip: who issued it is a kind, told by its name', () => {
-    // The chip's colour used to come from lib/certIssuers.js, one per issuer.
-    // That file is outside the folders admin-colour.test.js reads, so this
-    // test is what holds the chip grey for every issuer the list knows.
-    expect(ISSUER_CHIP).not.toMatch(PALETTE);
-    expect(ISSUER_CHIP).not.toMatch(STATUS_CLASS);
+  it('draws every issuer as one chip: its words in the page ink, never a palette or a status colour', () => {
+    // An issuer the logo table has gets its logo and its own colour on the
+    // chip's edge (`org-chip`, through a CSS variable); one it does not have
+    // is the same chip in grey. Neither takes a palette or a status class.
+    expect(organisationColour('Example Issuer')).toBeNull();
+    expect(getIssuerOptions().some((issuer) => organisationColour(issuer))).toBe(true);
     for (const issuer of [...getIssuerOptions(), 'Example Issuer']) {
       const { unmount } = render(
         <MemoryRouter>
@@ -140,8 +140,10 @@ describe('Certifications: a card says its state in a word, and is never faded', 
         </MemoryRouter>
       );
       const chip = within(screen.getByTestId('cert-card')).getByText(issuer);
-      expect(chip, issuer).toHaveClass(...ISSUER_CHIP.split(' '));
+      expect(chip, issuer).toHaveClass('text-foreground');
       expect(chip.className, issuer).not.toMatch(PALETTE);
+      expect(chip.className, issuer).not.toMatch(STATUS_CLASS);
+      expect(chip.classList.contains('org-chip'), issuer).toBe(Boolean(organisationColour(issuer)));
       unmount();
     }
   });

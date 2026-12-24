@@ -15,6 +15,7 @@ import { formatDimensions, getSourceLabel } from '@/lib/imageGallery';
 import { resolveMediaUrl } from '@/lib/functionsBase';
 import { safeUrl } from '@/lib/safeUrl';
 import { usageWords } from './imageDetails/imageDetailsFields';
+import BrandChip from '@/components/admin/shared/BrandChip';
 
 export function tileState(item) {
   if (item.softDeletedAt)
@@ -129,7 +130,9 @@ function TileFooter({ item, url, resolved }) {
       </p>
       <div className="flex flex-wrap items-center gap-1 text-xs">
         <Badge variant="outline">{getSourceLabel(item.source)}</Badge>
-        {item.provider && <Badge variant="outline">{String(item.provider).toUpperCase()}</Badge>}
+        {item.provider && (
+          <BrandChip name={item.provider}>{String(item.provider).toUpperCase()}</BrandChip>
+        )}
         {item.slot && <Badge variant="secondary">{item.slot}</Badge>}
         {item.promptSet && (
           <Badge variant="secondary" title={`Image set: ${item.promptSet}`}>

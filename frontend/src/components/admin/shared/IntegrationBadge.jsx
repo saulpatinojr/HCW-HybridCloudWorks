@@ -13,13 +13,11 @@
  * everywhere; an id the registry does not know renders nothing, so a badge
  * can be placed beside any service without a guard.
  *
- * LOGOS. The brief asks for the platform's logo and typography "when
- * licensing allows". Logos are trademarks with their own guidelines, and
- * shipping an SVG of each in this repository is a licensing decision per
- * platform, not a style one. Until that decision is recorded for a platform
- * (`glyph` below, an SVG path), the medallion is the platform's initial in
- * its colour — the colour is the recognisable part of every one of these
- * marks, and a letter is never a misuse of anyone's logo.
+ * LOGOS. The brief asked for the platform's logo "when licensing allows".
+ * The owner settled that on 2026-12-24 (they hold permission to show each
+ * one), so the pill now shows the platform's own logo wherever the logo
+ * table (lib/organisationLogos.js) has a file for the id. A platform with
+ * no file yet keeps the earlier medallion: its initial in its colour.
  *
  * COLOURS are the platform's published primary where that is stated on the
  * platform's own site; the entries marked `approximate` were read from the
@@ -39,6 +37,8 @@
  * that.
  */
 import React from 'react';
+import { LogoMark } from '@/components/admin/shared/OrganisationLogo';
+import { organisationLogo } from '@/lib/organisationLogos';
 
 /** service id → how the platform is credited. Ids match serviceRegistry.jsx and the AI providers. */
 export const BRANDS = Object.freeze({
@@ -188,8 +188,8 @@ export function brandFor(id) {
 }
 
 const SIZES = {
-  xs: { pill: 'gap-1 px-1.5 py-0 text-xs', medallion: 'h-3 w-3 text-xs' },
-  sm: { pill: 'gap-1.5 px-2 py-0.5 text-xs', medallion: 'h-4 w-4 text-xs' },
+  xs: { pill: 'gap-1 px-1.5 py-0 text-xs', medallion: 'h-3 w-3 text-xs', logo: 'h-3 w-3' },
+  sm: { pill: 'gap-1.5 px-2 py-0.5 text-xs', medallion: 'h-4 w-4 text-xs', logo: 'h-4 w-4' },
 };
 
 /**
@@ -217,6 +217,9 @@ export default function IntegrationBadge({
     '--brand-ink-dark': markInk(onDark),
   };
   const label = `${prefix} ${brand.name}`;
+  // The platform's own logo where the logo table has one for this id; the
+  // letter in the platform's colour for the ones it does not have yet.
+  const hasLogo = Boolean(organisationLogo(brand.id));
   const pill = (
     <span
       className={`inline-flex items-center whitespace-nowrap rounded-full border font-medium border-(--brand)/40 bg-(--brand)/10 text-foreground dark:border-(--brand-dark)/40 dark:bg-(--brand-dark)/10 ${sizing.pill} ${className}`}
@@ -224,18 +227,22 @@ export default function IntegrationBadge({
       title={`${brand.name} · ${brand.site}`}
       data-brand={brand.id}
     >
-      <span
-        aria-hidden="true"
-        className={`flex shrink-0 items-center justify-center rounded-full bg-(--brand) font-bold text-(color:--brand-ink) dark:bg-(--brand-dark) dark:text-(color:--brand-ink-dark) ${sizing.medallion}`}
-      >
-        {brand.glyph ? (
-          <svg viewBox="0 0 24 24" className="h-[70%] w-[70%]" fill="currentColor">
-            <path d={brand.glyph} />
-          </svg>
-        ) : (
-          brand.name.charAt(0)
-        )}
-      </span>
+      {hasLogo ? (
+        <LogoMark name={brand.id} className={sizing.logo} />
+      ) : (
+        <span
+          aria-hidden="true"
+          className={`flex shrink-0 items-center justify-center rounded-full bg-(--brand) font-bold text-(color:--brand-ink) dark:bg-(--brand-dark) dark:text-(color:--brand-ink-dark) ${sizing.medallion}`}
+        >
+          {brand.glyph ? (
+            <svg viewBox="0 0 24 24" className="h-[70%] w-[70%]" fill="currentColor">
+              <path d={brand.glyph} />
+            </svg>
+          ) : (
+            brand.name.charAt(0)
+          )}
+        </span>
+      )}
       {label}
     </span>
   );

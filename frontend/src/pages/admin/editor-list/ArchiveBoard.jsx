@@ -52,6 +52,7 @@ import {
   getPublicUrl,
   getTypeLabel,
 } from './editorItems';
+import BrandChip from '@/components/admin/shared/BrandChip';
 
 // Every provider the site routes, from the registry (config/admin.js), so the
 // filter cannot fall behind it again: VMware and Ansible were missing here.
@@ -113,9 +114,7 @@ function ArchiveRow({ item, busy, onRestore, onDelete }) {
           {title}
         </p>
         <div className="flex flex-wrap items-center gap-2 mt-0.5">
-          <Badge variant="outline" className="text-xs">
-            {provider}
-          </Badge>
+          <BrandChip name={provider} className="text-xs" />
           <span
             className={`inline-flex px-1.5 py-0.5 rounded text-xs font-medium ${TYPE_BADGE[type] || TYPE_BADGE.blog}`}
           >

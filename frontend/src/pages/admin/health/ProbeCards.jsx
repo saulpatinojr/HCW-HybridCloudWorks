@@ -30,6 +30,8 @@ import { ArrowUpRight, FlaskConical, Loader2 } from 'lucide-react';
 import { formatTimestamp } from './signals';
 import { checkedByLabel, probesByHub } from './probeRegistry';
 import StatusSlot from './StatusSlot';
+import OrganisationLogo from '@/components/admin/shared/OrganisationLogo';
+import { organisationLogo } from '@/lib/organisationLogos';
 
 /** "12 min ago · Oct 8, 10:02 · by the pulse", or "Not yet". */
 export function checkedLine(result, now = Date.now()) {
@@ -118,11 +120,16 @@ export function ProbeCard({ probe, result, running, onRun, now }) {
         className="flex items-start gap-3 border-b-0 bg-transparent [-webkit-backdrop-filter:none] [backdrop-filter:none]"
         data-slot="header"
       >
-        {/* What the probe covers is behind the question mark beside its name (#1951). */}
-        <div className="min-w-0 flex-1">
-          <SectionHeading title={probe.label} className="leading-tight">
-            {probe.covers}
-          </SectionHeading>
+        {/* What the probe covers is behind the question mark beside its name (#1951).
+            The service's own logo comes first, when the probe checks one the
+            logo table has. */}
+        <div className="flex min-w-0 flex-1 items-start gap-2">
+          {organisationLogo(probe.id) ? <OrganisationLogo name={probe.id} size="xs" /> : null}
+          <div className="min-w-0 flex-1">
+            <SectionHeading title={probe.label} className="leading-tight">
+              {probe.covers}
+            </SectionHeading>
+          </div>
         </div>
         <StatusSlot status={result?.status ?? 'unknown'} />
       </header>
