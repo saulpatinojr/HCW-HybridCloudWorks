@@ -142,6 +142,90 @@ function PageActions({ onPaste, onUpload, onRefresh, loading }) {
 }
 
 /** The vault laid out from its hooks, asking first on any exit that would lose typed text. */
+/**
+ * The vault's own counts, kept while Trash is on screen (its list answers
+ * Trash's). Set while rendering, not in an effect: the rail then never shows
+ * a count one paint behind the list beside it. The counts are the vault's as
+ * last read, so after a Put back in Trash they are one behind until the vault
+ * is opened again.
+ */
+function useVaultCounts({ list, view, loading, listError }) {
+  const [kept, setKept] = useState({ counts: null, total: null });
+  const fresh = view === 'active' && !loading && !listError;
+  if (fresh && kept.counts !== list.counts) setKept({ counts: list.counts, total: list.total });
+  return kept;
+}
+
+/** A download or a write started from a list row. `busyRow` is the row whose answer is awaited. */
+function useRowWork({ toast, listHeading }) {
+  const [busyRow, setBusyRow] = useState(null);
+
+  const download = async (doc, file) => {
+    setBusyRow(doc.id);
+    try {
+      await downloadRow(doc, file);
+    } catch (error) {
+      toast({ title: 'Not downloaded', description: error.message, variant: 'destructive' });
+    } finally {
+      setBusyRow(null);
+    }
+  };
+
+  /** Afterwards focus goes to the list's heading, because the row may be gone. */
+  const onRow = async (doc, write) => {
+    setBusyRow(doc.id);
+    try {
+      await write(doc);
+    } finally {
+      setBusyRow(null);
+      listHeading.current?.focus();
+    }
+  };
+
+  return { busyRow, download, onRow };
+}
+
+/** Do what a confirmed question asked: about a list row, or about the open document. */
+async function answerQuestion(asked, vault, onRow) {
+  if (asked?.name === 'restore') return vault.restoreVersion(asked.version);
+  const write = { trash: vault.moveToTrash, forever: vault.deleteForever }[asked?.name];
+  if (!write) return undefined;
+  return asked.doc ? onRow(asked.doc, write) : write();
+}
+
+/**
+ * Keyboard focus follows the swap between the list and what was opened from
+ * it: the button that was pressed is gone from the page, and focus left on
+ * nothing starts a keyboard or screen reader user again from the top. Not on
+ * the first paint, which must not take focus from the page's own start.
+ */
+function useSwapFocus(showsList, listHeading, backButton) {
+  const lastShowedList = useRef(showsList);
+  useEffect(() => {
+    if (lastShowedList.current === showsList) return;
+    lastShowedList.current = showsList;
+    (showsList ? listHeading : backButton).current?.focus();
+  }, [showsList, listHeading, backButton]);
+}
+
+/** Someone else changed the document first. What to do next depends on whether a form holds typed text. */
+function ConflictAlert({ conflict, hasForm, onReload }) {
+  if (!conflict) return null;
+  return (
+    <Alert tone="conflict">
+      <span>
+        {conflict}{' '}
+        {hasForm
+          ? 'Your text is still in the form; copy anything you want to keep before reloading.'
+          : 'Nothing was changed. Reload to see it as it is now, then try again.'}
+      </span>
+      <Button size="sm" variant="outline" onClick={onReload}>
+        Reload latest
+      </Button>
+    </Alert>
+  );
+}
+
 function DocVaultDesk() {
   const { authReady } = useAuthReady();
   const { toast } = useToast();
@@ -153,12 +237,8 @@ function DocVaultDesk() {
   const [layout, setLayout] = useState(readLayout);
   const [question, setQuestion] = useState(null);
   const [pendingSwitch, setPendingSwitch] = useState(null);
-  // The row whose download or write is out; its buttons wait for the answer.
-  const [busyRow, setBusyRow] = useState(null);
   const listHeading = useRef(null);
   const backButton = useRef(null);
-  // The vault's own counts, kept while Trash is on screen (its list answers Trash's).
-  const [vaultCounts, setVaultCounts] = useState({ counts: null, total: null });
   const leave = useUnsavedGuard(editor.dirty);
   // What each stored file is (PDF, picture ...) and its size. A server from
   // before the file list answers nothing here, and the rows say "Stored file".
@@ -170,17 +250,11 @@ function DocVaultDesk() {
   };
   const uploads = useDocUploads({ reload: reloadAll, toast });
 
-  const { list, view, loading } = vault;
+  const { list } = vault;
   // A read that failed leaves the list of the view before it in state; that is
   // not this view's, so nothing of it is shown or counted.
   const documents = vault.listError ? NO_DOCUMENTS : list.documents;
-  // Set while rendering, not in an effect: the rail then never shows a count
-  // one paint behind the list beside it. The counts are the vault's as last
-  // read, so after a Put back in Trash they are one behind until the vault is
-  // opened again.
-  if (view === 'active' && !loading && !vault.listError && vaultCounts.counts !== list.counts) {
-    setVaultCounts({ counts: list.counts, total: list.total });
-  }
+  const vaultCounts = useVaultCounts(vault);
 
   const shown = useMemo(
     () => sortDocuments(filterDocuments(documents, filters, byDocument), sort, byDocument),
@@ -245,27 +319,7 @@ function DocVaultDesk() {
     rememberLayout(next);
   };
 
-  const download = async (doc, file) => {
-    setBusyRow(doc.id);
-    try {
-      await downloadRow(doc, file);
-    } catch (error) {
-      toast({ title: 'Not downloaded', description: error.message, variant: 'destructive' });
-    } finally {
-      setBusyRow(null);
-    }
-  };
-
-  /** A write on a list row. Its row is busy meanwhile; afterwards focus goes to the list's heading, because the row may be gone. */
-  const onRow = async (doc, write) => {
-    setBusyRow(doc.id);
-    try {
-      await write(doc);
-    } finally {
-      setBusyRow(null);
-      listHeading.current?.focus();
-    }
-  };
+  const { busyRow, download, onRow } = useRowWork({ toast, listHeading });
 
   const rowActions = {
     onOpen: select,
@@ -288,13 +342,10 @@ function DocVaultDesk() {
     vault.reload();
   };
 
-  const answer = async () => {
+  const answer = () => {
     const asked = question;
     setQuestion(null);
-    const write = { trash: vault.moveToTrash, forever: vault.deleteForever }[asked?.name];
-    if (write && asked.doc) await onRow(asked.doc, write);
-    else if (write) await write();
-    if (asked?.name === 'restore') await vault.restoreVersion(asked.version);
+    return answerQuestion(asked, vault, onRow);
   };
 
   const wording = QUESTIONS[question?.name] ?? QUESTIONS.trash;
@@ -306,17 +357,7 @@ function DocVaultDesk() {
     hasDocument: Boolean(current),
   });
 
-  // Keyboard focus follows the swap between the list and what was opened from
-  // it: the button that was pressed is gone from the page, and focus left on
-  // nothing starts a keyboard or screen reader user again from the top. Not on
-  // the first paint, which must not take focus from the page's own start.
-  const showsList = kind === 'empty';
-  const lastShowedList = useRef(showsList);
-  useEffect(() => {
-    if (lastShowedList.current === showsList) return;
-    lastShowedList.current = showsList;
-    (showsList ? listHeading : backButton).current?.focus();
-  }, [showsList]);
+  useSwapFocus(kind === 'empty', listHeading, backButton);
 
   return (
     // No width of its own: the Page fills the admin's content column (#1951).
@@ -339,19 +380,11 @@ function DocVaultDesk() {
       ) : (
         <>
           {error && <Alert>{error}</Alert>}
-          {vault.conflict && (
-            <Alert tone="conflict">
-              <span>
-                {vault.conflict}{' '}
-                {editor.mode
-                  ? 'Your text is still in the form; copy anything you want to keep before reloading.'
-                  : 'Nothing was changed. Reload to see it as it is now, then try again.'}
-              </span>
-              <Button size="sm" variant="outline" onClick={reloadLatest}>
-                Reload latest
-              </Button>
-            </Alert>
-          )}
+          <ConflictAlert
+            conflict={vault.conflict}
+            hasForm={Boolean(editor.mode)}
+            onReload={reloadLatest}
+          />
           <div className="grid gap-4 lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start">
             <CategoryRail
               view={vault.view}
