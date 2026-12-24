@@ -19,6 +19,10 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Ambassador: bigger organisation logos (owner request 2026-12-24).** The logo tile beside a program's name is
+  larger: 44 pixels square on the Settings table (it was 32), and 32 pixels on a Programs card, a program's details,
+  the Dashboard's readiness cards and an open application (it was 24). Nothing else changes.
+
 - **Ambassador: each organisation's own colour (owner request 2026-12-24).** A program is now drawn in the colour of
   the organisation that runs it: a coloured left edge on its row in the Settings table and on its Programs and
   readiness cards, a soft wash of the same colour behind its name, and a coloured ring round its logo tile. Words,
