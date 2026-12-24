@@ -333,6 +333,46 @@ describe('readiness', () => {
       expect(counted({ period: parsePeriod('2025-10-01..2025-10-02') })).toEqual(['just-outside']);
     });
 
+    it('counts a certification whatever its issue date, and with none, and says so', () => {
+      const certs = {
+        id: 'program-example',
+        requirements: [
+          { id: 'certs', label: 'Certifications', evidenceTypes: ['certifications'], minCount: 3, weight: 1 },
+          { id: 'talks', label: 'Talks', evidenceTypes: ['speaking'], minCount: 1, weight: 1 },
+        ],
+      };
+      const cert = (id, date) => ({ id, title: id, date, sourceModule: 'certifications' });
+      const held = [
+        cert('issued-long-ago', '2022-07-31'),
+        cert('issued-at-the-edge', '2025-10-20'),
+        cert('issued-with-no-date', null),
+        talk('long-ago', '2024-06-01'),
+      ];
+      const ids = (r, at) => r.requirements[at].items.map((item) => item.id);
+      const byDefault = computeReadiness(certs, held, { today: '2026-10-03' });
+      expect(ids(byDefault, 0)).toEqual(['issued-long-ago', 'issued-at-the-edge', 'issued-with-no-date']);
+      expect(byDefault.requirements[0].met).toBe(true);
+      // Every other row is still held to the period by its date.
+      expect(ids(byDefault, 1)).toEqual([]);
+      expect(byDefault.explanation).toContain('A certification counts whatever its issue date.');
+      // A certification inside the first sixty days of the window is not "about to stop counting".
+      expect(byDefault.expiring).toEqual([]);
+      // The same for a period that was asked for.
+      const asked = computeReadiness(certs, held, { period: parsePeriod('2026'), today: '2026-10-03' });
+      expect(ids(asked, 0)).toHaveLength(3);
+      // A deleted certification row, or one filed under another program, still does not count.
+      const others = [
+        { ...cert('deleted', '2026-01-01'), softDeletedAt: '2026-02-01T00:00:00Z' },
+        { ...cert('elsewhere', '2026-01-01'), programIds: ['program-other'] },
+      ];
+      expect(ids(computeReadiness(certs, others, { today: '2026-10-03' }), 0)).toEqual([]);
+      // With no certification counted, and with every date read, the sentence is left out.
+      expect(computeReadiness(talks, rows, { today: '2026-10-03' }).explanation).not.toContain('A certification');
+      expect(computeReadiness(certs, held, { period: 'all', today: '2026-10-03' }).explanation).not.toContain(
+        'A certification'
+      );
+    });
+
     it('reads `?period=`: nothing or nonsense is the default, `all` is every date', () => {
       expect(readinessPeriod('')).toBeNull();
       expect(readinessPeriod(null)).toBeNull();

@@ -65,6 +65,16 @@ export function inPeriod(day, period) {
 }
 
 /**
+ * True for a row imported from the Certifications page. A certification is
+ * something held, not a piece of work done on a day: its date is the day it
+ * was issued, and it goes on counting after that day. So the period that is
+ * scored does not bound it (owner decision 2026-12-24): it counts whatever
+ * its date, and with no date at all, and it never reads as about to stop
+ * counting. Every other row is held to the period by its date.
+ */
+export const countsAtAnyDate = (item) => item?.sourceModule === 'certifications';
+
+/**
  * Does one evidence row count toward one program? When it names programs it
  * counts only for those; when it names none it is general evidence and counts
  * for every program.
@@ -253,7 +263,10 @@ function expiringSoon(relevant, { rolling }) {
   const edge = Date.parse(`${rolling.start}T00:00:00Z`);
   const soon = new Date(edge + 60 * DAY_MS).toISOString().slice(0, 10);
   return relevant
-    .filter((item) => item.date && item.date >= rolling.start && item.date <= soon)
+    .filter(
+      (item) =>
+        !countsAtAnyDate(item) && item.date && item.date >= rolling.start && item.date <= soon
+    )
     .map((item) => ({ id: item.id, title: item.title, date: item.date, agesOutAfter: soon }));
 }
 
@@ -299,7 +312,8 @@ function unfiledWords(howMany) {
  * date, and null or absent for the default: the twelve months ending on
  * `today` (trailingYear). The answer's `period` says what was scored: the
  * dates, with `default: true` when they are the default window, or null
- * when every date was read.
+ * when every date was read. A certification is not held to the period
+ * (countsAtAnyDate); the explanation says so when one was counted.
  */
 export function computeReadiness(
   program,
@@ -316,7 +330,7 @@ export function computeReadiness(
     (item) =>
       !item.softDeletedAt &&
       evidenceRelevant(item, program.id, parentId) &&
-      inPeriod(item.date, scored)
+      (countsAtAnyDate(item) || inPeriod(item.date, scored))
   );
   const unit = readinessUnit(program);
   const rows = requirements.map((req) => scoreRequirement(req, relevant, unit));
@@ -336,6 +350,9 @@ export function computeReadiness(
 
   const explanation = [
     `${metRows.length} of ${rows.length} requirements met ${periodWords(scored, rolling)}.`,
+    ...(scored && relevant.some(countsAtAnyDate)
+      ? ['A certification counts whatever its issue date.']
+      : []),
     `Score is the weight of met requirements (${metWeight}) over the total weight (${totalWeight}), as a percentage.`,
     verifiedWords(restsOnUnverified, verifiedScore),
     ...unfiledWords(unfiledTotal),

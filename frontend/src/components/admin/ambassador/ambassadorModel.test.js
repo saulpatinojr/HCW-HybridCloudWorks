@@ -166,6 +166,8 @@ describe('dates on the dashboard', () => {
       { id: 'edge', date: '2025-11-20' },
       { id: 'fresh', date: '2026-06-01' },
       { id: 'gone', date: '2024-01-01' },
+      // A certification counts whatever its issue date, so it is never listed.
+      { id: 'held', date: '2025-10-15', sourceModule: 'certifications' },
     ];
     expect(expiringEvidence(evidence, { today: TODAY }).map((e) => e.id)).toEqual(['old', 'edge']);
   });
