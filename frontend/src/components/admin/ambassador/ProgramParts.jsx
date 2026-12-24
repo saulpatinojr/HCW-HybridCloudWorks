@@ -30,6 +30,7 @@ import {
 import { ReadinessPanel } from './Parts';
 import useReadiness from './useReadiness';
 import ProgramPipeline from './ProgramPipeline';
+import OrganisationLogo from '@/components/admin/shared/OrganisationLogo';
 
 export const WINDOW_BADGE = {
   open: { id: 'open', label: 'Window open', tone: 'ok', help: 'Applications are being taken now.' },
@@ -288,6 +289,7 @@ export function ProgramDetails({
         <DialogHeader>
           <DialogTitle>{program.name}</DialogTitle>
           <DialogDescription>
+            <OrganisationLogo name={program.provider} size="sm" className="mr-2 align-middle" />
             {program.provider} · {program.category}
             {program.renewalCadence ? ` · renews ${program.renewalCadence}` : ''}
           </DialogDescription>

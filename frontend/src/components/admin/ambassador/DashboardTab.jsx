@@ -33,6 +33,7 @@ import RecordLink from './RecordLink';
 import { applicationHref, evidenceRowHref, programHref } from '@/lib/itemLinks';
 import { ReadinessPanel, ReadsStatus, allLanded, whenText } from './Parts';
 import useReadiness from './useReadiness';
+import OrganisationLogo from '@/components/admin/shared/OrganisationLogo';
 
 function Stat({ label, value, hint }) {
   return (
@@ -65,6 +66,7 @@ function ProgramReadiness({ program, application, onLoaded, onOpen }) {
             </RecordLink>
           </CardTitle>
           <CardDescription className="flex flex-wrap items-center gap-2">
+            <OrganisationLogo name={program.provider} size="sm" />
             {program.provider}
             <StatusBadge size="xs" status={ambassadorStatusInfo(application.status)} />
           </CardDescription>
