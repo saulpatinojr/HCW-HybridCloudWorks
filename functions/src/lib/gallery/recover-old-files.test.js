@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createGalleryImageHandlers, parseStorageRef } from '../gallery-images.js';
 import { isValidBlobPath, PUBLIC_MEDIA_CONTAINERS } from '../blob-paths.js';
 import { legacyFile } from './legacy-storage.js';
-import { PAGE_HOLDING_QUERY } from './old-file-in-text.js';
+import { PAGE_HOLDING_QUERY } from './page-text.js';
 import {
   OLD_ROWS_QUERY,
   PUBLIC_PAGES_QUERY,
@@ -224,7 +224,7 @@ describe('deleting a gallery picture whose public copy a page still draws', () =
         container === 'curated_article_images' ? row('1', 'character/a b.png') : null
       ),
       queryDocs: vi.fn(async (container, query, params) =>
-        query === PAGE_HOLDING_QUERY && container === 'content' && pageText.includes(params[0].value)
+        query === PAGE_HOLDING_QUERY && container === 'content' && new RegExp(params[0].value).test(pageText)
           ? [{ id: 'p1' }]
           : []
       ),

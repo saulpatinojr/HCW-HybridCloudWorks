@@ -169,12 +169,15 @@ export const COVER_FIELDS_CLAUSE = COVER_FIELDS.map((field) => coverFieldClause(
  * an object keyed by slot name, and the names are not a fixed list (a page
  * can ask for its own targets; stored data has `card`). OBJECTTOARRAY turns
  * the object into `[{ k, v }]` so every value can be compared
- * (https://learn.microsoft.com/cosmos-db/query/objecttoarray). The five
+ * (https://learn.microsoft.com/cosmos-db/query/objecttoarray). It is read
+ * through a subquery, `s IN (SELECT VALUE OBJECTTOARRAY(…))`: with the
+ * function straight after IN the database answered 400, which stopped every
+ * gallery delete until 2026-12-24 (objecttoarray-shape.test.js). The five
  * usual names are also compared directly, which the index can serve.
  */
 const ANY_SLOT_CLAUSE =
   'c.aiImageUrls.hero = @u OR c.aiImageUrls.secondary1 = @u OR c.aiImageUrls.secondary2 = @u OR c.aiImageUrls.secondary3 = @u OR c.aiImageUrls.content = @u ' +
-  'OR EXISTS(SELECT VALUE s FROM s IN OBJECTTOARRAY(c.aiImageUrls) WHERE s.v = @u)';
+  'OR EXISTS(SELECT VALUE s FROM s IN (SELECT VALUE OBJECTTOARRAY(c.aiImageUrls)) WHERE s.v = @u)';
 
 /**
  * The SQL that matches `@u` in every field a page shows an image through:
@@ -191,7 +194,7 @@ export const SHOWN_IMAGE_CLAUSE = `${COVER_FIELDS_CLAUSE} OR ${ANY_SLOT_CLAUSE} 
 const shownImageClauseWith = (is) =>
   [
     ...COVER_FIELDS.map((field) => coverFieldClause(field, is)),
-    `EXISTS(SELECT VALUE s FROM s IN OBJECTTOARRAY(c.aiImageUrls) WHERE ${is('s.v')})`,
+    `EXISTS(SELECT VALUE s FROM s IN (SELECT VALUE OBJECTTOARRAY(c.aiImageUrls)) WHERE ${is('s.v')})`,
     `EXISTS(SELECT VALUE x FROM x IN c.secondaryImageUrls WHERE ${is('x')})`,
   ].join(' OR ');
 
@@ -220,7 +223,7 @@ const HISTORY_SLOTS = Object.freeze(['hero', 'secondary1', 'secondary2', 'second
 /** The SQL that matches `@u` in any slot's history of earlier images. */
 export const IMAGE_HISTORY_CLAUSE =
   HISTORY_SLOTS.map((slot) => `ARRAY_CONTAINS(c.aiImageHistory.${slot}, @u)`).join(' OR ') +
-  ' OR EXISTS(SELECT VALUE s FROM s IN OBJECTTOARRAY(c.aiImageHistory) WHERE ARRAY_CONTAINS(s.v, @u))';
+  ' OR EXISTS(SELECT VALUE s FROM s IN (SELECT VALUE OBJECTTOARRAY(c.aiImageHistory)) WHERE ARRAY_CONTAINS(s.v, @u))';
 
 /**
  * A slot's history, each value compared with `is`. Each history is a list
