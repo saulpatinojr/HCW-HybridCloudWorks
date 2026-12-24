@@ -17,6 +17,7 @@ import { LINK_SOURCES } from './linkRows';
 import RecordLink from '@/components/admin/shared/RecordLink';
 import { programHref } from '@/lib/itemLinks';
 import { Field, LinkList, TextAreaField, TextField, whenText } from './Parts';
+import OrganisationLogo from '@/components/admin/shared/OrganisationLogo';
 
 const DATE_FIELDS = [
   ['applicationDate', 'Application date'],
@@ -65,6 +66,9 @@ export function WorkspaceHeader({ application, program, today, busy, actions, ch
             {application.private !== false && <StatusBadge size="xs" status={PRIVATE} />}
           </CardTitle>
           <p className="text-xs text-muted-foreground">
+            {program && (
+              <OrganisationLogo name={program.provider} size="sm" className="mr-2 align-middle" />
+            )}
             {program?.provider} · started {application.createdAt?.slice(0, 10)}
             {deadline}
           </p>

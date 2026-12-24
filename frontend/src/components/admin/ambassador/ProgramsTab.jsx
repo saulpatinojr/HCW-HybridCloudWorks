@@ -50,6 +50,7 @@ import { DraftForProgramButton } from './ProgramPipeline';
 import { LINK_PARAMS, applicationHref, programHref } from '@/lib/itemLinks';
 import RecordLink from '@/components/admin/shared/RecordLink';
 import { useToast } from '@/components/ui/use-toast';
+import OrganisationLogo from '@/components/admin/shared/OrganisationLogo';
 
 function membershipBadge(program) {
   return MEMBERSHIP_STATUS[membershipOf(program)];
@@ -137,6 +138,7 @@ export function ProgramCard({
           </span>
         </CardTitle>
         <CardDescription>
+          <OrganisationLogo name={program.provider} size="sm" className="mr-2 align-middle" />
           {program.provider} · {program.category}
           {program.parentProgramId &&
             ` · additional to ${byId.get(program.parentProgramId)?.name || 'another program'}`}

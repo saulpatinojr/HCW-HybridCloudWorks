@@ -777,6 +777,44 @@ describe('Ambassador: a program that is switched off is dashed, and its state st
     expect(screen.getByRole('button', { name: 'Re-enable' })).toBeInTheDocument();
   });
 
+  it("keeps a Settings row's buttons on one line, the middle one as wide for either word", () => {
+    const noop = () => {};
+    const row = (subject) => (
+      <table>
+        <tbody>
+          <ProgramSettingsRow
+            program={subject}
+            index={0}
+            count={1}
+            busy={false}
+            gate={{ gated: false, unlocked: true }}
+            application={null}
+            onMove={noop}
+            onEdit={noop}
+            onDelete={noop}
+            onPatch={noop}
+            onApplicationState={noop}
+          />
+        </tbody>
+      </table>
+    );
+    const width = (button) => button.className.split(' ').filter((c) => /^w-/.test(c));
+    const { unmount } = render(row(program()));
+    const disable = screen.getByRole('button', { name: 'Disable' });
+    expect(disable).toHaveClass('whitespace-nowrap', 'shrink-0');
+    expect(width(disable)).toHaveLength(1);
+    const disableWidth = width(disable);
+    // The row's tile is drawn even for an organisation with no logo.
+    expect(screen.getByTestId('organisation-logo')).toHaveTextContent('E');
+    unmount();
+
+    render(row(program({ enabled: false })));
+    const enable = screen.getByRole('button', { name: 'Re-enable' });
+    expect(enable).toHaveClass('whitespace-nowrap', 'shrink-0');
+    expect(width(enable)).toEqual(disableWidth);
+    expect(enable.parentElement).toHaveClass('flex-nowrap');
+  });
+
   it('draws an activity requirement that is not yet met as a warning, in words', () => {
     const progress = (met) => ({
       minCount: 2,

@@ -19,6 +19,15 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Ambassador: organisation logos, and row buttons of one size (owner request 2026-12-24).** A program now shows the
+  logo of the organisation that runs it, in its own colours, in a small tile beside the organisation's name: on the
+  Settings table, a Programs card, a program's details, the Dashboard's readiness cards and an open application. An
+  organisation with no logo gets the first letter of its name in a grey tile of the same size. On the Settings table,
+  the **Disable** and **Re-enable** buttons are now the same width and stay on one line, so "Re-enable" no longer
+  breaks in two and the buttons line up from row to row. Nothing stored changes, and no server deploy is needed. The
+  [admin design system](docs/standards/admin-design-system.md) records the logo as the one picture drawn in its own
+  colours.
+
 - **Integrations: a link opens one service's card (owner request 2026-12-24).** Until now a link could only open a group on the Services tab, and the card had to be found in it. Now the card itself is marked with a ring and scrolled to.
   - **Overview:** a service's name opens its own card.
   - **Directory:** each entry's **Set up** link opens its own card.
