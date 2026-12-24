@@ -24,7 +24,7 @@
  * URLs mattered, and it now treats them as absent.
  */
 import { isReservedBlobPath } from '../blob-paths.js';
-import { legacyAddress, legacyFile } from './legacy-storage.js';
+import { OLD_BUCKET, legacyAddress, legacyFile } from './legacy-storage.js';
 
 export const KNOWN_STORAGE_CONTAINERS = new Set([
   'blogs',
@@ -79,10 +79,11 @@ function fromHostedUrl(parsed) {
     return fromPath(decodeURIComponent(parsed.pathname));
   }
   const legacy = legacyAddress(parsed.href);
+  if (!legacy) return null;
   // The file the site serves for it (legacy-storage.js), or the container the
-  // path names when that one is not public.
-  if (legacy) return legacyFile(legacy.path)?.target ?? fromPath(legacy.path);
-  return null;
+  // path names: one that is not public, or a file of another bucket.
+  const served = legacy.bucket === OLD_BUCKET ? legacyFile(legacy.path)?.target : null;
+  return fromPath(served ? `${served.container}/${served.blobName}` : legacy.path);
 }
 
 /** URL or relative path -> { container, blobName } | null. See header. */

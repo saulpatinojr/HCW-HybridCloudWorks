@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createGalleryImageHandlers, parseStorageRef } from '../gallery-images.js';
 import { isValidBlobPath, PUBLIC_MEDIA_CONTAINERS } from '../blob-paths.js';
 import { legacyFile } from './legacy-storage.js';
+import { PAGE_HOLDING_QUERY } from './old-file-in-text.js';
 import {
   OLD_ROWS_QUERY,
   PUBLIC_PAGES_QUERY,
@@ -131,16 +132,40 @@ describe('POST cms/images/recover', () => {
     expect(t.storage.uploadBlob).toHaveBeenCalledTimes(rows.length);
   });
 
-  it('copies a picture a public page names in its text, not one from its history', async () => {
+  it('copies a picture a public page names in its text, not one from its history or a review note', async () => {
     const page = {
       id: 'p1',
+      contentStatus: 'published',
       Title: 'A made-up article',
       Content: `<module>{"imageUrl":"${old('image-gallery/manual/shown.png')}"}</module>`,
       aiImageHistory: { hero: [old('image-gallery/manual/before.png')] },
+      reviewNotes: old('image-gallery/manual/note.png'),
     };
     expect(oldAddressesIn(page)).toEqual([old('image-gallery/manual/shown.png')]);
     const t = setUp({ pages: [page], files: { 'content/image-gallery/manual/shown.png': PNG } });
     expect(await t.run()).toMatchObject({ total: 1, copied: 1 });
+  });
+
+  it('leaves out a page the query lets through that the public site would refuse', async () => {
+    const page = { id: 'p1', contentStatus: ['drafting'], imageUrl: old('character/a.png') };
+    const t = setUp({ pages: [page], files: { 'content/character/a.png': PNG } });
+    expect(await t.run()).toMatchObject({ total: 0, copied: 0 });
+  });
+
+  it('reads a name with brackets whole, wherever a page has it', () => {
+    const url = old('covers/my photo (1).png');
+    for (const Content of [`![A](${url})`, `<img src="${url}">`, `see (${url}) here`]) {
+      expect(oldAddressesIn({ Live: true, Content })).toEqual([url]);
+    }
+    expect(oldAddressesIn({ Live: true, imageUrl: url })).toEqual([url]);
+  });
+
+  it('never lets one picture stand in for another whose copy would have the same name', async () => {
+    const t = setUp({
+      rows: [row('spaced', 'character/a b.png'), row('plain', 'character/a_b.png')],
+      files: { 'content/character/a b.png': PNG, 'content/character/a_b.png': PNG },
+    });
+    expect(await t.run()).toMatchObject({ copied: 1, notCopied: ['Picture spaced'] });
   });
 
   it('leaves out the trash and pages that are not public', () => {
@@ -183,6 +208,48 @@ describe('where an old file is', () => {
     '',
   ])('answers nothing for %s', (path) => {
     expect(legacyFile(path)).toBeNull();
+  });
+});
+
+it('reads an old address of another bucket, or of the reserved folder, as none of our copies', () => {
+  expect(parseStorageRef(old('image-gallery/a.png', 'another'))).toBeNull();
+  expect(parseStorageRef(old('covers/doc-vault/a.png'))).toBeNull();
+});
+
+describe('deleting a gallery picture whose public copy a page still draws', () => {
+  const remove = async (pageText) => {
+    const storage = memoryStorage({ 'covers/character/a b.png': PNG });
+    const store = {
+      readDoc: vi.fn(async (container) =>
+        container === 'curated_article_images' ? row('1', 'character/a b.png') : null
+      ),
+      queryDocs: vi.fn(async (container, query, params) =>
+        query === PAGE_HOLDING_QUERY && container === 'content' && pageText.includes(params[0].value)
+          ? [{ id: 'p1' }]
+          : []
+      ),
+      deleteDoc: vi.fn(),
+      patchDoc: vi.fn(),
+    };
+    const requireRole = async () => ({ user: { oid: 'u1' }, error: null });
+    const handlers = createGalleryImageHandlers({ guard: { requireRole }, store, storage });
+    const answer = await handlers.deleteCuratedGeneratedImage(
+      { headers: { get: () => '' }, json: async () => ({ articleId: '1' }) },
+      { log: vi.fn(), warn: vi.fn(), error: vi.fn() }
+    );
+    return { body: JSON.parse(answer.body), storage };
+  };
+
+  it('keeps the file while a page has it in its text, under another token', async () => {
+    const { body, storage } = await remove(`![A](${old('character/a b.png')}2)`);
+    expect(body).toMatchObject({ storageDeleted: false, keptForPage: true });
+    expect(storage.deleteBlob).not.toHaveBeenCalled();
+  });
+
+  it('deletes the public copy when no page has it', async () => {
+    const { body, storage } = await remove('nothing here');
+    expect(body.storageDeleted).toBe(true);
+    expect(storage.deleteBlob).toHaveBeenCalledWith('covers', 'character/a_b.png');
   });
 });
 

@@ -110,6 +110,7 @@ describe('failedBeforePageStarted', () => {
     ['drawn', { naturalWidth: 10 }],
     ['lazy, so perhaps not asked for yet', { loading: 'lazy' }],
     ['an SVG, which may have no size', { currentSrc: '/a.svg?v=2' }],
+    ['an SVG in the page itself', { currentSrc: 'data:image/svg+xml,x' }],
     ['without an address', { currentSrc: '' }],
   ])('leaves alone a picture that is %s', (_name, change) => {
     expect(failedBeforePageStarted({ ...failed, ...change })).toBe(false);

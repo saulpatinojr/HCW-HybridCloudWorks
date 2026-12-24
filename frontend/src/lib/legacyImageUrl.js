@@ -92,6 +92,7 @@ export function recoverLegacyImageUrl(value) {
  * that has not been asked for yet looks the same, and so is an SVG, which may have no size.
  */
 export function failedBeforePageStarted(img) {
-  const cannotTell = img?.loading === 'lazy' || /\.svg(?:$|[?#])/i.test(img?.currentSrc);
+  const cannotTell =
+    img?.loading === 'lazy' || /\.svg(?:$|[?#])|^data:image\/svg/i.test(img?.currentSrc);
   return Boolean(img?.currentSrc) && !cannotTell && img.complete && img.naturalWidth === 0;
 }

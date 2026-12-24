@@ -75,7 +75,7 @@ export default function MediaImage({
       alt={alt}
       className={className}
       ref={(img) => {
-        if (failedBeforePageStarted(img)) fail();
+        if (failedBeforePageStarted(img)) fail({ target: img });
       }}
       onError={fail}
       {...rest}

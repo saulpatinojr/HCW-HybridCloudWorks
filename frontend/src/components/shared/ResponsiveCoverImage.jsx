@@ -81,7 +81,7 @@ export default function ResponsiveCoverImage({
     height,
     ...rest,
     ref: (img) => {
-      if (failedBeforePageStarted(img)) fail();
+      if (failedBeforePageStarted(img)) fail({ target: img });
     },
     onError: fail,
   };

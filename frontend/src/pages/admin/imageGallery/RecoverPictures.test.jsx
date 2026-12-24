@@ -59,6 +59,12 @@ it('keeps what was done when a later batch fails, and says how to carry on', asy
   start();
   expect(await screen.findByRole('alert')).toHaveTextContent('The network dropped. Press Start');
   expect(screen.getByRole('status')).toHaveTextContent('9 brought back');
+
+  postJSON.mockResolvedValueOnce(batch({ looked: 12, copied: 2 }));
+  start();
+  await waitFor(() =>
+    expect(postJSON).toHaveBeenLastCalledWith('cms/images/recover', { after: 'covers/k' })
+  );
 });
 
 it('says so when the live server does not have the route yet', async () => {

@@ -7,46 +7,77 @@
  *
  * Only copies: no record is written, nothing is deleted, and an existing
  * file is never overwritten, so it can be run again at any time. A picture
- * in the gallery's trash is left out, and so is an article's history of
- * pictures it no longer shows, because a copy is public.
+ * in the gallery's trash is left out. Of a page, only what the public site
+ * is sent is read, by the same rules (`isPublicDocument` and its fields), so
+ * a picture named in a review note or a draft stays private.
  *
  * One request handles one batch. The caller sends back `next` until it is
  * null. The list is worked out anew each time and ordered by file, so a row
  * added or removed between two requests cannot make a batch skip another.
  */
 import { isLostWriteRace } from '../cosmos-precondition.js';
-import { SQL_NOT_SOFT_DELETED, SQL_PUBLIC_DOCUMENT } from '../public-read-rules.js';
+import {
+  CONTENT_DETAIL_PROJECTION,
+  PUBLIC_CONTENT_DETAIL_FIELDS,
+  SQL_NOT_SOFT_DELETED,
+  SQL_PUBLIC_DOCUMENT,
+  isPublicDocument,
+  projectFields,
+} from '../public-read-rules.js';
 import { errorFacts } from '../http/error-response.js';
 import { OLD_BUCKET, legacyAddress, legacyFile } from './legacy-storage.js';
 import { GALLERY_COLLECTIONS, json } from './shared.js';
 import { MAX_TRANSFORM_BYTES } from './transform.js';
 
-/** Files handled by one request: few enough for a slow read of each to fit in one. */
-export const RECOVER_BATCH = 10;
+/** Files handled by one request, and how many of them at the same time. */
+export const RECOVER_BATCH = 20;
+const AT_ONCE = 5;
 
 export const OLD_ROWS_QUERY =
   "SELECT c.id, c.title, c.articleTitle, c.imageUrl FROM c WHERE CONTAINS(c.imageUrl, '.googleapis.com/') " +
   `AND ${SQL_NOT_SOFT_DELETED}`;
-/** Whole documents: a page can name a picture in its text, inside a module. */
-export const PUBLIC_PAGES_QUERY = `SELECT * FROM c WHERE ${SQL_PUBLIC_DOCUMENT}`;
+export const PUBLIC_PAGES_QUERY = `SELECT ${CONTENT_DETAIL_PROJECTION} FROM c WHERE ${SQL_PUBLIC_DOCUMENT}`;
 const PAGE_CONTAINERS = Object.freeze(['content', 'blogs']);
 
-const OLD_ADDRESS = /https?:\/\/(?:firebasestorage|storage)\.googleapis\.com\/[^\s"'<>\\)]+/gi;
-/** The pictures a page showed before, kept for the editor; the public page does not name them. */
-const withoutHistory = (key, value) => (key === 'aiImageHistory' ? undefined : value);
+// A name may hold brackets, in pairs: `photo (1).png`. One without its pair
+// belongs to the text around the address, as in Markdown's `![](address)`.
+const OLD_ADDRESS =
+  /https?:\/\/(?:firebasestorage|storage)\.googleapis\.com\/(?:[^\s"'<>\\()]|\([^\s"'<>\\()]*\))+/gi;
 
-/** Every address on the old storage that a page's document names. */
-export const oldAddressesIn = (doc) => JSON.stringify(doc, withoutHistory).match(OLD_ADDRESS) || [];
+/** Every address on the old storage that the public site is sent for a page: none unless it is public. */
+export function oldAddressesIn(doc) {
+  if (!isPublicDocument(doc)) return [];
+  return JSON.stringify(projectFields(doc, PUBLIC_CONTENT_DETAIL_FIELDS)).match(OLD_ADDRESS) || [];
+}
+
+const nameOf = ({ container, blobName }) => `${container}/${blobName}`;
+const isSameFile = ({ source, target }) => nameOf(source) === nameOf(target);
+
+/**
+ * Two files whose names differ only in a replaced character would share one
+ * copy. The one whose name needs no replacing keeps it, else the first; the
+ * others are marked, so no picture is shown in place of another.
+ */
+function markClashes(pictures) {
+  const owners = new Map();
+  for (const picture of pictures.filter(({ file }) => file)) {
+    const name = nameOf(picture.file.target);
+    const keepsName = picture.file.source.blobName === picture.file.target.blobName;
+    if (keepsName || !owners.has(name)) owners.set(name, picture);
+  }
+  return pictures.map((picture) => ({
+    ...picture,
+    clash: Boolean(picture.file) && owners.get(nameOf(picture.file.target)) !== picture,
+  }));
+}
 
 /** The pictures to look at: one entry per file, in the order of its key. */
 async function oldPictures(store) {
   const found = new Map();
   const add = (url, title) => {
     const address = legacyAddress(url);
-    if (address?.bucket !== OLD_BUCKET || !address.path) return;
-    if (!found.has(address.path)) {
-      found.set(address.path, { key: address.path, title, file: legacyFile(address.path) });
-    }
+    if (address?.bucket !== OLD_BUCKET || !address.path || found.has(address.path)) return;
+    found.set(address.path, { key: address.path, title, file: legacyFile(address.path) });
   };
   for (const collection of GALLERY_COLLECTIONS) {
     for (const row of await store.queryDocs(collection, OLD_ROWS_QUERY, [])) {
@@ -58,7 +89,7 @@ async function oldPictures(store) {
       for (const url of oldAddressesIn(doc)) add(url, String(doc.Title || doc.title || doc.id));
     }
   }
-  return [...found.values()].sort((a, b) => (a.key < b.key ? -1 : 1));
+  return markClashes([...found.values()].sort((a, b) => (a.key < b.key ? -1 : 1)));
 }
 
 /** The first bytes of each kind of picture the site stores: `[type, text, where it starts]`. */
@@ -100,12 +131,10 @@ async function copyFile(storage, { source, target }) {
   }
 }
 
-const isSameFile = ({ source, target }) =>
-  source.container === target.container && source.blobName === target.blobName;
-
 /** Make one picture's public copy: 'there', 'copied', 'missing' or 'refused'. */
-async function recoverOne(storage, file) {
+async function recoverOne(storage, { file, clash }) {
   if (!file) return 'missing';
+  if (clash) return 'refused';
   if (await storage.headBlobForDelivery(file.target.container, file.target.blobName)) return 'there';
   return isSameFile(file) ? 'missing' : copyFile(storage, file);
 }
@@ -113,7 +142,7 @@ async function recoverOne(storage, file) {
 /** `recoverOne`, with a storage error reported for that picture alone. */
 async function outcomeOf(storage, picture, context) {
   try {
-    return await recoverOne(storage, picture.file);
+    return await recoverOne(storage, picture);
   } catch (error) {
     context.warn?.('recoverOldPictures: one file failed:', errorFacts(error));
     return 'failed';
@@ -128,8 +157,10 @@ export async function recoverOldPicturesRoute({ store, storage }, { request, con
   const left = pictures.filter((picture) => picture.key > after);
   const batch = left.slice(0, RECOVER_BATCH);
   const titles = { there: [], copied: [], missing: [], refused: [], failed: [] };
-  for (const picture of batch) {
-    titles[await outcomeOf(storage, picture, context)].push(picture.title);
+  for (let from = 0; from < batch.length; from += AT_ONCE) {
+    const group = batch.slice(from, from + AT_ONCE);
+    const outcomes = await Promise.all(group.map((picture) => outcomeOf(storage, picture, context)));
+    outcomes.forEach((outcome, index) => titles[outcome].push(group[index].title));
   }
 
   context.log?.(

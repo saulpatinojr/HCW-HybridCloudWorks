@@ -24,7 +24,9 @@ const NOT_ON_THE_SERVER_YET =
   'This needs a server update that is not live yet. Nothing was changed. Try again after the next server deploy.';
 
 const failureText = (err) =>
-  err?.status === 404 ? NOT_ON_THE_SERVER_YET : `Stopped: ${reason(err)} Press Start to carry on.`;
+  [404, 405].includes(err?.status)
+    ? NOT_ON_THE_SERVER_YET
+    : `Stopped: ${reason(err)} Press Start to carry on.`;
 
 /** The pictures of one outcome, by title, with what to do about them. */
 function TitleList({ heading, advice, titles }) {
@@ -54,7 +56,7 @@ function Outcome({ result, running }) {
         {running && `Looked at ${result.looked} of ${result.total}. `}
         {result.copied} brought back, {result.alreadyThere} already there, {result.notFound.length}{' '}
         not found.
-        {!running && !result.finished && ' There are more: press Start again.'}
+        {!running && result.next && ' There are more: press Start to carry on.'}
       </p>
       <TitleList
         heading="Not found"
@@ -63,7 +65,7 @@ function Outcome({ result, running }) {
       />
       <TitleList
         heading="Not copied"
-        advice="The file is there but was not copied. It may not be a picture, or be over 15 MB."
+        advice="The file is there but was not copied. It may not be a picture, be over 15 MB, or share its name with another."
         titles={result.notCopied}
       />
     </div>
@@ -79,10 +81,9 @@ export default function RecoverPictures({ onRecovered }) {
 
   const start = async () => {
     setRunning(true);
-    setResult(null);
     setError('');
     try {
-      setResult(await recoverOldPictures(setResult));
+      setResult(await recoverOldPictures(setResult, result?.next || ''));
     } catch (err) {
       setError(failureText(err));
     } finally {
