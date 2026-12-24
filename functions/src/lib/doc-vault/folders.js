@@ -10,7 +10,8 @@
  * a document changes shape.
  *
  * THE NAMES ARE KEPT IN ONE RECORD (folder-store.js), in the order they were
- * added. A built-in folder is never in that record and can never be removed.
+ * added. A built-in folder is never in that record and can never be removed
+ * or renamed. A folder of the owner's own can be renamed (folder-rename.js).
  *
  * A FOLDER NAME IS THE OWNER'S PRIVATE DATA. It is never logged and never put
  * in an audit row (auditCategory below writes a fixed word in its place).
@@ -35,6 +36,9 @@ const oneSpelling = (name) => String(name ?? '').normalize('NFKC');
 
 /** A name as it is compared: one spelling, trimmed, capitals ignored. */
 const folded = (name) => oneSpelling(name).trim().toLowerCase();
+
+/** Are these two spellings of one folder name? Capitals do not make a name different. */
+export const sameFolderName = (a, b) => folded(a) === folded(b);
 
 /** Characters that are not shown at all: a zero-width space, a right-to-left override. */
 const INVISIBLE = /\p{Cf}/u;

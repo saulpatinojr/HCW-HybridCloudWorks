@@ -1014,6 +1014,7 @@ describe("the Doc Vault routes", () => {
     "cms/doc-vault/{id}/notes": ["POST"],
     "cms/doc-vault/folders": ["POST"],
     "cms/doc-vault/folders/remove": ["POST"],
+    "cms/doc-vault/folders/rename": ["POST"],
   };
 
   it.each(Object.entries(VERBS))(

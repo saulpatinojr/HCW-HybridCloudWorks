@@ -1,12 +1,13 @@
 /**
- * doc-vault/folder-routes.js — the two routes that change the owner's folder
+ * doc-vault/folder-routes.js — the routes that change the owner's folder
  * list (folders.js says what a folder is, folder-store.js where it is kept).
  *
- *   POST cms/doc-vault/folders          { name }   add a folder
- *   POST cms/doc-vault/folders/remove   { name }   remove a folder that holds nothing
+ *   POST cms/doc-vault/folders          { name }            add a folder
+ *   POST cms/doc-vault/folders/remove   { name }            remove a folder that holds nothing
+ *   POST cms/doc-vault/folders/rename   { name, newName }   rename a folder (the work is in folder-rename.js)
  *
- * Both need the publisher role, like every vault route, and no agent key may
- * call them (agent-content/admin-access.js lists neither). The name travels
+ * All need the publisher role, like every vault route, and no agent key may
+ * call them (agent-content/admin-access.js lists none of them). The name travels
  * in the body, never in the address, because addresses are recorded by
  * request telemetry and a folder name is the owner's private data. For the
  * same reason the audit row holds how many folders there are, never a name.
@@ -63,19 +64,25 @@ export const FOLDER_NOT_EMPTY = {
     'That folder still holds documents, in the vault or in Trash. Move them to another folder or delete them for good, then remove it.',
 };
 
-async function readName(request) {
+/** The body of a folder request, within its size cap; the 413 when it is larger. */
+export async function readFolderRequest(request) {
   const read = await readJsonBodyWithin(request, MAX_FOLDER_REQUEST_BYTES);
   refuseIf(read.tooLarge && TOO_LARGE);
-  return read.body?.name;
+  return read.body;
 }
 
-/** One row per change, from counts only: a folder name is never written. */
-const audit = (deps, action, { user, context, count }) =>
+const readName = async (request) => (await readFolderRequest(request))?.name;
+
+/**
+ * One row per change, from counts only: a folder name is never written.
+ * `extra` is more counts (how many documents a rename moved), never text.
+ */
+export const auditFolders = (deps, action, { user, context, count, extra = {} }) =>
   recordMutationAudit(deps.store, {
     action,
     actor: { oid: user.oid, sub: user.sub },
     resource: `${CONTAINER}:${FOLDERS_DOCUMENT_ID}`,
-    details: { ownFolders: count },
+    details: { ownFolders: count, ...extra },
     now: deps.now,
     uuid: deps.uuid,
     context,
@@ -89,7 +96,7 @@ async function addFolder(deps, { request, context, user }) {
     refuseIf(names.length >= MAX_OWN_FOLDERS && FOLDER_LIMIT);
     return [...rows, { name, addedAt: deps.now().toISOString(), addedBy: adminIdOf(user) }];
   });
-  await audit(deps, 'doc_vault_folder_added', { user, context, count: own.length });
+  await auditFolders(deps, 'doc_vault_folder_added', { user, context, count: own.length });
   return json(201, {
     ok: true,
     folder: { name, builtIn: false, count: 0 },
@@ -105,6 +112,23 @@ function removable(wanted, names) {
   return name;
 }
 
+/**
+ * The rows without one folder. A rename that was never finished leaves a
+ * note on its new folder of the names it was moving documents out of
+ * (folder-rename.js `renamedFrom`); the removed name is taken off that note
+ * too, so a folder added later under the same name is never mistaken for it.
+ */
+function withoutFolder(rows, name) {
+  return rows
+    .filter((row) => row?.name !== name)
+    .map((row) => {
+      if (!Array.isArray(row?.renamedFrom) || !row.renamedFrom.includes(name)) return row;
+      const { renamedFrom, ...rest } = row;
+      const left = renamedFrom.filter((from) => from !== name);
+      return left.length > 0 ? { ...rest, renamedFrom: left } : rest;
+    });
+}
+
 /** POST cms/doc-vault/folders/remove — { name } */
 async function removeFolder(deps, { request, context, user }) {
   const wanted = await readName(request);
@@ -112,9 +136,9 @@ async function removeFolder(deps, { request, context, user }) {
   const own = await changeOwnFolders(deps, async (names, rows) => {
     const name = removable(wanted, names);
     refuseIf((await folderHoldsDocuments(deps, name)) && FOLDER_NOT_EMPTY);
-    return rows.filter((row) => row?.name !== name);
+    return withoutFolder(rows, name);
   });
-  await audit(deps, 'doc_vault_folder_removed', { user, context, count: own.length });
+  await auditFolders(deps, 'doc_vault_folder_removed', { user, context, count: own.length });
   return json(200, { ok: true, removed: true, folders: folderList(own) });
 }
 

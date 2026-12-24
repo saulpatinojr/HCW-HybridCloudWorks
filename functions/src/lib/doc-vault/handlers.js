@@ -22,6 +22,7 @@
  *   POST   cms/doc-vault/{id}/notes                        suggest short notes about a stored file; saves nothing (notes.js)
  *   POST   cms/doc-vault/folders                           add a folder of the owner's own { name } (folder-routes.js)
  *   POST   cms/doc-vault/folders/remove                    remove an empty folder of the owner's own { name }
+ *   POST   cms/doc-vault/folders/rename                    rename a folder of the owner's own { name, newName } (folder-rename.js)
  *
  * Every route is behind requireRole at publisher (model.js DOC_VAULT_ROLE says
  * why): reads and writes alike, since a private letter is as private to read
@@ -128,6 +129,7 @@ import { ATTACHMENT_ROUTES } from './attachments.js';
 import { FILE_ROUTES } from './files.js';
 import { SCAN_ROUTES } from './scan.js';
 import { FOLDER_ROUTES } from './folder-routes.js';
+import { FOLDER_RENAME_ROUTES } from './folder-rename.js';
 import { NOTES_ROUTES } from './notes.js';
 import { UNKNOWN_CATEGORY, auditCategory, findFolder, folderList } from './folders.js';
 import { foldersForDocument, readOwnFolders } from './folder-store.js';
@@ -532,6 +534,7 @@ const ROUTES = Object.freeze({
   ...FILE_ROUTES,
   ...SCAN_ROUTES,
   ...FOLDER_ROUTES,
+  ...FOLDER_RENAME_ROUTES,
   ...NOTES_ROUTES,
 });
 

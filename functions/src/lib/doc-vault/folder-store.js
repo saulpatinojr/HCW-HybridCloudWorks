@@ -85,7 +85,8 @@ async function writeRecord(deps, record, folders) {
 /**
  * Change the folder list. `change(names, rows)` is given what is stored now
  * and answers the new rows, or throws a refusal; it runs again on what is
- * stored then if another write got in first, once.
+ * stored then if another write got in first, once. A `change` that hands
+ * back the very `rows` it was given changes nothing, and nothing is written.
  *
  * @param {object} deps
  * @param {(names: string[], rows: object[]) => Promise<object[]>|object[]} change
@@ -96,6 +97,8 @@ export async function changeOwnFolders(deps, change) {
     const record = await readRecord(deps);
     const rows = Array.isArray(record?.folders) ? record.folders : [];
     const next = await change(ownFolderNames(record), rows);
+    // The same rows handed back: nothing to change, so nothing is written.
+    if (next === rows) return ownFolderNames(record);
     try {
       await writeRecord(deps, record, next);
       return ownFolderNames({ folders: next });

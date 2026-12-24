@@ -26,6 +26,10 @@ import {
 } from '../src/lib/doc-vault/handlers.js';
 import { ALL_ATTACHMENTS_QUERY, ATTACHMENTS_QUERY } from '../src/lib/doc-vault/attachment-store.js';
 import { DOCUMENTS_IN_FOLDER_QUERY } from '../src/lib/doc-vault/folder-store.js';
+import {
+  FOLDER_DOCUMENTS_QUERY,
+  KEYS_UNDER_FOLDER_QUERY,
+} from '../src/lib/doc-vault/folder-rename.js';
 
 const AUDIT = 'admin_audit_logs';
 const VAULT = 'doc_vault';
@@ -98,6 +102,20 @@ export function vaultStore(seed = []) {
         .filter((doc) => doc.category === param(parameters, '@category'))
         .slice(0, 1)
         .map((doc) => ({ id: doc.id }));
+    }
+    if (sql === FOLDER_DOCUMENTS_QUERY) {
+      return ofType
+        .filter((doc) => doc.category === param(parameters, '@category'))
+        .map((doc) => ({ id: doc.id, title: doc.title, dedupeKey: doc.dedupeKey, _etag: doc._etag }));
+    }
+    if (sql === KEYS_UNDER_FOLDER_QUERY) {
+      return ofType
+        .filter(
+          (doc) =>
+            typeof doc.dedupeKey === 'string' &&
+            doc.dedupeKey.startsWith(param(parameters, '@prefix'))
+        )
+        .map((doc) => ({ id: doc.id, dedupeKey: doc.dedupeKey }));
     }
     if (sql === EXPIRED_TRASH_QUERY) {
       return ofType

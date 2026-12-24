@@ -125,6 +125,7 @@
     "cmsDocVaultFiles",
     "cmsDocVaultFolders",
     "cmsDocVaultFoldersRemove",
+    "cmsDocVaultFoldersRename",
     "cmsDocVaultItem",
     "cmsDocVaultNotes",
     "cmsDocVaultRestoreVersion",

@@ -196,10 +196,15 @@ describe('matching', () => {
     expect(matchPolicy('GET', 'cms/doc-vault/abc/scan')).toBeNull();
   });
 
-  it('is refused the routes that write notes about a stored file and that add or remove a folder', () => {
+  it('is refused the routes that write notes about a stored file and that add, remove or rename a folder', () => {
     // Its neighbours are listed, so this is the list saying no, not a typo in the path.
     expect(matchPolicy('POST', 'cms/doc-vault')?.route).toBe('cms/doc-vault');
-    for (const path of ['cms/doc-vault/abc/notes', 'cms/doc-vault/folders', 'cms/doc-vault/folders/remove']) {
+    for (const path of [
+      'cms/doc-vault/abc/notes',
+      'cms/doc-vault/folders',
+      'cms/doc-vault/folders/remove',
+      'cms/doc-vault/folders/rename',
+    ]) {
       for (const method of ['GET', 'POST', 'PUT', 'DELETE']) {
         expect(String(matchPolicy(method, path)?.route), `${method} ${path}`).not.toMatch(/notes|folders/);
       }

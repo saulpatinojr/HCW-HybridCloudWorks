@@ -2,7 +2,7 @@
  * doc-vault-http.js — the Doc Vault, /admin/doc-vault (owner request
  * 2026-10-26). Registration only; semantics in lib/doc-vault/handlers.js.
  *
- * Thirteen templates, so thirteen registrations, each through httpRouteByMethod so a
+ * Fourteen templates, so fourteen registrations, each through httpRouteByMethod so a
  * later verb on any of them is a new key in `handlers`, never a second
  * function on the same template (T-510, route-inventory property 4).
  * `cms/doc-vault/upload`, `cms/doc-vault/files` and `cms/doc-vault/folders` are literal segments beside the
@@ -162,5 +162,14 @@ httpRouteByMethod('cmsDocVaultFoldersRemove', {
   route: 'cms/doc-vault/folders/remove',
   handlers: {
     POST: (request, context) => handlers().removeFolder(request, context),
+  },
+});
+
+// Rename a folder of the owner's own (lib/doc-vault/folder-rename.js): both names in the body.
+httpRouteByMethod('cmsDocVaultFoldersRename', {
+  authLevel: 'anonymous',
+  route: 'cms/doc-vault/folders/rename',
+  handlers: {
+    POST: (request, context) => handlers().renameFolder(request, context),
   },
 });
