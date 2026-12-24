@@ -218,16 +218,27 @@ export function useVaultWrites({ listPart, docPart, view, toast }) {
     [open, loadList, view, toast]
   );
 
-  /** After a write that took the open document out of this view: close it, refresh, and say so. */
-  const showRemoved = (message, value) => {
-    close();
+  /**
+   * After a write that took a document out of this view: refresh, and say so.
+   * The open document is closed only when it is the one that went; a write on
+   * a list row leaves a different open document alone.
+   */
+  const showRemoved = (message, value, row) => {
+    if (!row || current?.document.id === row.id) close();
     loadList(view);
     toast(message);
     return value;
   };
 
-  const target = () => docRoute(current.document.id);
-  const etag = () => current.document.etag;
+  // A write acts on the open document, or on the list row it is handed
+  // (the row carries the same id and etag). Anything else passed in, such as
+  // a click event from a button wired straight to the write, is not a row.
+  const rowOf = (row) => (row && typeof row.id === 'string' ? row : null);
+  const subject = (row) => rowOf(row) ?? current?.document ?? null;
+  const target = (row) => docRoute(subject(row).id);
+  const etag = (row) => subject(row).etag;
+  /** A write on a document, or nothing at all when there is neither a row nor an open document. */
+  const onSubject = (row, run) => (subject(row) ? run() : Promise.resolve(null));
 
   /** A document pasted into the form: new, or the next version of the one with this title. */
   const create = (fields) =>
@@ -257,44 +268,53 @@ export function useVaultWrites({ listPart, docPart, view, toast }) {
         })
     );
 
-  /** Move the open document to Trash. */
-  const moveToTrash = () =>
-    runWrite(
-      'trash',
-      () => sendJSON(target(), 'DELETE', { etag: etag() }),
-      () =>
-        showRemoved(
-          { title: 'Moved to Trash', description: `You can put it back for 30 days.` },
-          true
-        )
+  /** Move the open document, or the row given, to Trash. */
+  const moveToTrash = (row) =>
+    onSubject(row, () =>
+      runWrite(
+        'trash',
+        () => sendJSON(target(row), 'DELETE', { etag: etag(row) }),
+        () =>
+          showRemoved(
+            { title: 'Moved to Trash', description: `You can put it back for 30 days.` },
+            true,
+            rowOf(row)
+          )
+      )
     );
 
-  /** Take the open document out of Trash. */
-  const putBack = () =>
-    runWrite(
-      'untrash',
-      () => postJSON(untrashRoute(current.document.id), { etag: etag() }),
-      (answer) =>
-        showRemoved(
-          { title: 'Put back', description: 'It is in the vault again, with its history.' },
-          answer
-        )
+  /** Take the open document, or the row given, out of Trash. */
+  const putBack = (row) =>
+    onSubject(row, () =>
+      runWrite(
+        'untrash',
+        () => postJSON(untrashRoute(subject(row).id), { etag: etag(row) }),
+        (answer) =>
+          showRemoved(
+            { title: 'Put back', description: 'It is in the vault again, with its history.' },
+            answer,
+            rowOf(row)
+          )
+      )
     );
 
-  /** Remove the open document, which is in Trash, for good. */
-  const deleteForever = () =>
-    runWrite(
-      'forever',
-      () => sendJSON(target(), 'DELETE', { etag: etag(), permanent: true }),
-      () =>
-        showRemoved(
-          {
-            title: 'Deleted for good',
-            description:
-              'The document, its history and its attached files are gone from the vault. Backup copies of the text are kept for up to 35 days, and of the attached files for up to about 37 days, then deleted automatically.',
-          },
-          true
-        )
+  /** Remove the open document, or the row given, which is in Trash, for good. */
+  const deleteForever = (row) =>
+    onSubject(row, () =>
+      runWrite(
+        'forever',
+        () => sendJSON(target(row), 'DELETE', { etag: etag(row), permanent: true }),
+        () =>
+          showRemoved(
+            {
+              title: 'Deleted for good',
+              description:
+                'The document, its history and its attached files are gone from the vault. Backup copies of the text are kept for up to 35 days, and of the attached files for up to about 37 days, then deleted automatically.',
+            },
+            true,
+            rowOf(row)
+          )
+      )
     );
 
   const clearWriteErrors = useCallback(() => {

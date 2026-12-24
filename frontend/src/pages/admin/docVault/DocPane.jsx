@@ -1,7 +1,8 @@
 /**
- * The right column of /admin/doc-vault: whichever one thing the owner is doing.
- * The form wins over everything (typed text is never hidden behind another
- * panel), then the upload panel, then the open document, then a prompt.
+ * What /admin/doc-vault shows in place of its list: whichever one thing the
+ * owner is doing. The form wins over everything (typed text is never hidden
+ * behind another panel), then the upload panel, then the open document. With
+ * none of them, the kind is 'empty' and the page shows the list.
  */
 import React from 'react';
 import { Loader2 } from 'lucide-react';
@@ -75,7 +76,7 @@ export default function DocPane({
         busy={vault.busy}
         onEdit={() => editor.startEdit(current.document)}
         onTrash={() => onAsk({ name: 'trash' })}
-        onPutBack={vault.putBack}
+        onPutBack={() => vault.putBack()}
         onDeleteForever={() => onAsk({ name: 'forever' })}
         onViewVersion={(version) =>
           version === null ? vault.closePreview() : vault.viewVersion(version)
@@ -85,10 +86,6 @@ export default function DocPane({
       />
     );
   }
-  return (
-    <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-      Pick a document on the left to open it, or add one with <strong>Paste a document</strong> or{' '}
-      <strong>Upload files</strong>.
-    </div>
-  );
+  // 'empty': nothing is open, and the page shows the list in this place.
+  return null;
 }

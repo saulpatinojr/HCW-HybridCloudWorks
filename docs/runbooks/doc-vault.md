@@ -166,9 +166,43 @@ spacing do not matter ("Résumé, v2" and "resume v2" are the same title). If th
 text is exactly the same, nothing is written and the result says so. Two
 documents with the same title in **different** categories are two documents.
 
+## Find a document
+
+The page has two parts (since 2026-12-24).
+
+- **On the left, the categories.** They work like folders: **All documents**
+  first, then each category with how many documents it holds, then **Trash**.
+  Press one and the list shows only that category. A category is a label a
+  document carries, so nothing is moved: to put a document in another one, open
+  it, press **Edit** and change its category. On a phone the categories are one
+  row across the top that scrolls sideways.
+- **On the right, the list.** Each row shows the name, the category, the type
+  (Text, or what a stored file is: PDF, Word, a picture), the size and the day
+  it last changed. Above it:
+  - **Search the vault** looks in titles, tags and categories as you type.
+  - **Filter by tag** and **Filter by type** narrow the list. **Clear the
+    search and filters** puts it back.
+  - **Order** sorts it: newest first, oldest first, by name, or largest first.
+  - The two square buttons switch between rows and tiles. The page remembers
+    which you chose, in this browser only.
+- **The buttons at the end of a row** act on that document without opening it.
+  **Download** saves a stored file exactly as it was stored, and a text
+  document as a Word file. **Move to Trash** asks first. In Trash the two
+  buttons are **Put back** and **Delete forever** (which asks first).
+
+Two things to know about the Type column:
+
+- **Text documents** are the ones typed or pasted into the vault. A stored
+  `.txt`, `.md` or `.csv` file is a stored file, so it is under **Other files**.
+- A stored file's row says only "Stored file", with no size, when the page
+  cannot tell what the file is: in **Trash** (the vault's file list leaves out
+  documents in Trash), or when that list could not be read. Such rows are under
+  **Other files** too. Opening the document always shows the file.
+
 ## Read, copy and edit
 
-Open a document from the list on the left.
+Press a document's name in the list. It opens in place of the list, full
+width; **Back to the list**, above it, returns to the list as you left it.
 
 - **Copy** puts the text on the clipboard exactly as saved.
 - **Copy as plain text** does the same without the markdown marks (heading
@@ -200,8 +234,6 @@ Open a document from the list on the left.
 - **Edit** opens the form. Saving keeps the text it replaces in History. Spell
   check is switched off in the text box on purpose: some browsers send what you
   type to a cloud service to check it, and these are private letters.
-- Search the list by title, tag or category, or narrow it with the category and
-  tag filters.
 
 ## Attached files
 
@@ -250,7 +282,7 @@ open in another tab, that tab can still save its text.
 
 On the page, the **Attached files** box sits under an open document:
 
-1. Open the document from the list on the left.
+1. Open the document: press its name in the list.
 2. In **Attached files**, press **Attach a file** and choose one file. The page checks it first (its name, its size and its first
    bytes) and says why when it cannot be attached; nothing is sent then.
 3. When it is kept, it appears in the list with its kind, size and date, and a
@@ -302,7 +334,8 @@ while you were editing, the save is refused, your text stays in the form, and
 
 ## Delete
 
-**Move to Trash** takes a document off the list. It waits in **Trash** for 30
+**Move to Trash** (on an open document, or the bin button at the end of its
+row) takes a document off the list. It waits in **Trash** for 30
 days with its history; **Put back** returns it. After 30 days it, and its
 versions, are removed for good the next time the vault list is opened.
 **Delete forever** (in Trash only, with a confirmation) removes it from the

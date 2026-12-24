@@ -12,7 +12,14 @@ import {
   describeUploadResult,
   docRoute,
   emptyForm,
+  DEFAULT_SORT,
+  SORTS,
+  TYPE_GROUPS,
+  filesByDocument,
   filterDocuments,
+  sizeOf,
+  sortDocuments,
+  typeGroupOf,
   formFromDocument,
   formProblem,
   formatBytes,
@@ -447,5 +454,48 @@ describe('describeUploadResult and summarizeBatch', () => {
     expect(summarizeBatch([{ kind: 'created' }])).toBe(
       '1 file: 1 added, 0 new versions, 0 already here, 0 not added.'
     );
+  });
+});
+
+describe('the type, the size and the order of a row', () => {
+  const text = { id: 't', title: 'beta', bodyBytes: 300, updatedAt: '2026-10-02T00:00:00Z' };
+  const pdf = { id: 'p', title: 'Alpha', fileRecord: true, updatedAt: '2026-10-03T00:00:00Z' };
+  const unknown = { id: 'u', title: 'gamma', fileRecord: true, updatedAt: '2026-10-01T00:00:00Z' };
+  const byDocument = filesByDocument([
+    // Newest first, as the file list answers: the row is the first file added.
+    { id: 'a2', documentId: 'p', kind: 'png', bytes: 1, addedAt: '2026-10-05T00:00:00Z' },
+    { id: 'a1', documentId: 'p', kind: 'pdf', bytes: 5000, addedAt: '2026-10-03T00:00:00Z' },
+  ]);
+  const docs = [text, pdf, unknown];
+  const ids = (sort) => sortDocuments(docs, sort, byDocument).map((doc) => doc.id);
+
+  it('groups a text document, a stored file by its kind, and an unknown file as other', () => {
+    expect(typeGroupOf(text, byDocument)).toBe('text');
+    expect(typeGroupOf(pdf, byDocument)).toBe('pdf');
+    expect(typeGroupOf(unknown, byDocument)).toBe('other');
+    expect(typeGroupOf(pdf, new Map())).toBe('other');
+    expect(TYPE_GROUPS.map((group) => group.id)).toContain('office');
+  });
+
+  it("takes a text's own size and a stored file's from the file list, or none", () => {
+    expect(sizeOf(text, byDocument)).toBe(300);
+    expect(sizeOf(pdf, byDocument)).toBe(5000);
+    expect(sizeOf(unknown, byDocument)).toBeNull();
+  });
+
+  it('filters by type along with the other three', () => {
+    expect(filterDocuments(docs, { type: 'pdf' }, byDocument)).toEqual([pdf]);
+    expect(filterDocuments(docs, { type: 'text', q: 'BET' }, byDocument)).toEqual([text]);
+    expect(filterDocuments(docs, { type: 'image' }, byDocument)).toEqual([]);
+  });
+
+  it('orders by date, name and size, and leaves the list it was given alone', () => {
+    expect(ids('newest')).toEqual(['p', 't', 'u']);
+    expect(ids('oldest')).toEqual(['u', 't', 'p']);
+    expect(ids('name')).toEqual(['p', 't', 'u']);
+    expect(ids('size')).toEqual(['p', 't', 'u']);
+    expect(ids('no-such-order')).toEqual(ids('newest'));
+    expect(docs).toEqual([text, pdf, unknown]);
+    expect(SORTS[0].id).toBe(DEFAULT_SORT);
   });
 });

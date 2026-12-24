@@ -19,6 +19,18 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **The Doc Vault page is laid out like a file manager.** Owner request 2026-12-23: the page was a narrow column of
+  cards beside a reading pane, hard to scan and with no way to sort. Now the categories are a rail on the left that
+  works like folders (All documents, each category with its count, Trash), and the documents are rows that show the
+  name, category, type, size and the day each last changed. The list can be searched, filtered by tag or by type
+  (text, PDF, Office files, pictures), put in another order (newest, oldest, name, largest) and shown as rows or tiles.
+  Each row has its own Download and Move to Trash buttons (Put back and Delete forever in Trash), so a document no
+  longer has to be opened first. A document opens in place of the list, full width, with "Back to the list" above it.
+  On a phone a row folds into a card and the rail scrolls sideways. Nothing about how documents are stored changes, and
+  no server change is needed: a category is still a label on the document, not a stored folder. The type and size of a
+  stored file come from the vault's file list; where that list does not name a file (in Trash, or when it could not
+  be read) the row says "Stored file". Steps:
+  [doc-vault.md](docs/runbooks/doc-vault.md).
 - **The server code moves from Node.js 24 to Node.js 26 (#2294).** Node.js is the program that runs the server's
   JavaScript. Azure now offers 26 for production on our hosting plan, supported until April 2029, so the whole
   repository is on one line. The setting changed in place on 2026-12-24, and the server deploy after it
