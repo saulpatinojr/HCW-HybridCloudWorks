@@ -165,6 +165,10 @@ beforeEach(() => {
   getJSON.mockReset().mockImplementation(async (route) => {
     if (route === 'cms/doc-vault') return listAnswer('active');
     if (route === 'cms/doc-vault?view=trash') return listAnswer('trash');
+    // The file list: absent (a 404, as an older server answers) unless a test sets one.
+    if (route === 'cms/doc-vault/files' && vault.files) {
+      return { ok: true, files: vault.files, truncated: false, maxBytes: 20 * 1024 * 1024 };
+    }
     const version = /^cms\/doc-vault\/([^/]+)\/versions\/(\d+)$/.exec(route);
     if (version) {
       const body = vault.versionBodies[`${version[1]}:${version[2]}`];
@@ -234,13 +238,29 @@ describe('the page', () => {
 
   it('lists the documents newest first with category, version and tags, and no text', async () => {
     renderPage();
-    const items = within(await list()).getAllByRole('button');
+    const items = within(await list()).getAllByRole('listitem');
     expect(items).toHaveLength(3);
-    expect(within(items[0]).getByText('Cover letter')).toBeTruthy();
-    expect(items[0].textContent).toMatch(/Letter/);
-    expect(items[0].textContent).toMatch(/Version 3/);
-    expect(items[0].textContent).toMatch(/outreach/);
+    // Newest first, by the day each last changed.
+    expect(items.map((item) => within(item).getAllByRole('button')[0].textContent)).toEqual([
+      expect.stringMatching(/^Example Program application/),
+      expect.stringMatching(/^Cover letter/),
+      expect.stringMatching(/^Azure notes/),
+    ]);
+    expect(within(items[1]).getByText('Cover letter')).toBeTruthy();
+    expect(items[1].textContent).toMatch(/Letter/);
+    expect(items[1].textContent).toMatch(/Version 3/);
+    expect(items[1].textContent).toMatch(/outreach/);
     expect(screen.queryByText(/I am/)).toBeNull();
+  });
+
+  it('opens a document in place of the list, and goes back to the list', async () => {
+    renderPage();
+    fireEvent.click(within(await list()).getByRole('button', { name: /^Cover letter/ }));
+    expect(await screen.findByRole('heading', { name: 'Cover letter' })).toBeTruthy();
+    expect(screen.queryByRole('list', { name: 'Documents' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the list' }));
+    expect(await list()).toBeTruthy();
+    expect(screen.queryByLabelText('Document text')).toBeNull();
   });
 
   it('says what an empty vault is for', async () => {
@@ -257,15 +277,90 @@ describe('the page', () => {
 });
 
 describe('filter and search', () => {
-  it('narrows the list by category, with the counts beside each', async () => {
+  const rail = () => screen.getByRole('navigation', { name: 'Categories' });
+  const names = () =>
+    within(screen.getByRole('list', { name: 'Documents' }))
+      .getAllByRole('listitem')
+      .map((item) => within(item).getAllByRole('button')[0].textContent);
+
+  it('narrows the list by a category on the rail, with the counts beside each', async () => {
     renderPage();
     await list();
-    const category = screen.getByLabelText('Filter by category');
-    expect(within(category).getByRole('option', { name: 'Letter (1)' })).toBeTruthy();
-    fireEvent.change(category, { target: { value: 'Application' } });
-    const items = within(screen.getByRole('list', { name: 'Documents' })).getAllByRole('button');
-    expect(items).toHaveLength(1);
-    expect(items[0].textContent).toMatch(/Example Program application/);
+    expect(within(rail()).getByRole('button', { name: 'All documents, 3 documents' })).toBeTruthy();
+    expect(within(rail()).getByRole('button', { name: 'Letter, 1 document' })).toBeTruthy();
+    fireEvent.click(within(rail()).getByRole('button', { name: 'Application, 1 document' }));
+    expect(names()).toEqual([expect.stringMatching(/Example Program application/)]);
+    expect(screen.getByRole('heading', { name: /^Application/ })).toBeTruthy();
+    expect(
+      within(rail())
+        .getByRole('button', { name: 'Application, 1 document' })
+        .getAttribute('aria-current')
+    ).toBe('true');
+    fireEvent.click(within(rail()).getByRole('button', { name: 'All documents, 3 documents' }));
+    expect(names()).toHaveLength(3);
+  });
+
+  it('keeps the vault counts on the rail while Trash is on screen', async () => {
+    renderPage();
+    await list();
+    fireEvent.click(within(rail()).getByRole('button', { name: 'Trash' }));
+    await screen.findByRole('list', { name: 'Documents in Trash' });
+    expect(within(rail()).getByRole('button', { name: 'All documents, 3 documents' })).toBeTruthy();
+    expect(within(rail()).getByRole('button', { name: 'Letter, 1 document' })).toBeTruthy();
+  });
+
+  it('puts the list in the order asked for', async () => {
+    renderPage();
+    await list();
+    fireEvent.change(screen.getByLabelText('Order'), { target: { value: 'name' } });
+    expect(names()).toEqual([
+      expect.stringMatching(/^Azure notes/),
+      expect.stringMatching(/^Cover letter/),
+      expect.stringMatching(/^Example Program application/),
+    ]);
+    fireEvent.change(screen.getByLabelText('Order'), { target: { value: 'oldest' } });
+    expect(names()[0]).toMatch(/^Azure notes/);
+  });
+
+  it('narrows the list by type, from what the file list says each stored file is', async () => {
+    vault.documents = [
+      ...vault.documents,
+      makeDoc({ id: 'doc-9', title: 'Signed agreement', category: 'Other', fileRecord: true }),
+    ];
+    vault.files = [
+      { id: 'att-1', documentId: 'doc-9', name: 'agreement.pdf', kind: 'pdf', bytes: 2048 },
+    ];
+    renderPage();
+    await list();
+    await waitFor(() => expect(screen.getByText('PDF')).toBeTruthy());
+    fireEvent.change(screen.getByLabelText('Filter by type'), { target: { value: 'pdf' } });
+    expect(names()).toEqual([expect.stringMatching(/^Signed agreement/)]);
+    fireEvent.change(screen.getByLabelText('Filter by type'), { target: { value: 'text' } });
+    expect(names()).toHaveLength(3);
+  });
+
+  it('calls a stored file just that when the live server has no file list', async () => {
+    vault.documents = [
+      makeDoc({ id: 'doc-9', title: 'Signed agreement', category: 'Other', fileRecord: true }),
+    ];
+    renderPage();
+    const items = within(await list()).getAllByRole('listitem');
+    expect(items[0].textContent).toMatch(/Stored file/);
+  });
+
+  it('shows the same documents as tiles, and remembers nothing it was not asked to', async () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem');
+    renderPage();
+    await list();
+    expect(setItem).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Show as tiles' }));
+    expect(names()).toHaveLength(3);
+    expect(screen.getByRole('button', { name: 'Show as tiles' }).getAttribute('aria-pressed')).toBe(
+      'true'
+    );
+    // The one thing kept is which layout was chosen: no title, tag or text.
+    expect(setItem.mock.calls).toEqual([['hcw.docVault.layout', 'tiles']]);
+    window.localStorage.removeItem('hcw.docVault.layout');
   });
 
   it('narrows the list by tag', async () => {
@@ -273,7 +368,7 @@ describe('filter and search', () => {
     await list();
     fireEvent.change(screen.getByLabelText('Filter by tag'), { target: { value: 'program' } });
     expect(
-      within(screen.getByRole('list', { name: 'Documents' })).getAllByRole('button')
+      within(screen.getByRole('list', { name: 'Documents' })).getAllByRole('listitem')
     ).toHaveLength(2);
   });
 
@@ -281,7 +376,7 @@ describe('filter and search', () => {
     renderPage();
     await list();
     fireEvent.change(screen.getByLabelText('Search the vault'), { target: { value: 'AZURE' } });
-    const items = within(screen.getByRole('list', { name: 'Documents' })).getAllByRole('button');
+    const items = within(screen.getByRole('list', { name: 'Documents' })).getAllByRole('listitem');
     expect(items).toHaveLength(1);
     expect(items[0].textContent).toMatch(/Azure notes/);
 
@@ -289,7 +384,7 @@ describe('filter and search', () => {
     expect(screen.getByText(/Nothing matches that search/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Clear the search and filters' }));
     expect(
-      within(screen.getByRole('list', { name: 'Documents' })).getAllByRole('button')
+      within(screen.getByRole('list', { name: 'Documents' })).getAllByRole('listitem')
     ).toHaveLength(3);
   });
 });
@@ -297,7 +392,7 @@ describe('filter and search', () => {
 describe('the viewer and Copy', () => {
   it('shows the document with its facts, its text as plain text and its history', async () => {
     renderPage();
-    fireEvent.click(within(await list()).getByRole('button', { name: /Cover letter/ }));
+    fireEvent.click(within(await list()).getByRole('button', { name: /^Cover letter/ }));
     expect(await screen.findByRole('heading', { name: 'Cover letter' })).toBeTruthy();
     expect(getJSON).toHaveBeenCalledWith('cms/doc-vault/doc-1');
     expect((await viewer()).value).toContain('I am **very** keen.');
@@ -316,7 +411,7 @@ describe('the viewer and Copy', () => {
     const writeText = vi.fn(async () => {});
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     renderPage();
-    fireEvent.click(within(await list()).getByRole('button', { name: /Cover letter/ }));
+    fireEvent.click(within(await list()).getByRole('button', { name: /^Cover letter/ }));
     await viewer();
     fireEvent.click(screen.getByRole('button', { name: 'Copy the text' }));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
@@ -329,7 +424,7 @@ describe('the viewer and Copy', () => {
     const writeText = vi.fn(async () => {});
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     renderPage();
-    fireEvent.click(within(await list()).getByRole('button', { name: /Cover letter/ }));
+    fireEvent.click(within(await list()).getByRole('button', { name: /^Cover letter/ }));
     await viewer();
     fireEvent.click(screen.getByRole('button', { name: 'Copy as plain text' }));
     await waitFor(() => expect(writeText).toHaveBeenCalled());
@@ -346,7 +441,7 @@ describe('the viewer and Copy', () => {
       return true;
     });
     renderPage();
-    fireEvent.click(within(await list()).getByRole('button', { name: /Cover letter/ }));
+    fireEvent.click(within(await list()).getByRole('button', { name: /^Cover letter/ }));
     await viewer();
     fireEvent.click(screen.getByRole('button', { name: 'Copy the text' }));
     expect(await screen.findByText('Copied')).toBeTruthy();
@@ -357,7 +452,7 @@ describe('the viewer and Copy', () => {
     Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
     document.execCommand = vi.fn(() => false);
     renderPage();
-    fireEvent.click(within(await list()).getByRole('button', { name: /Cover letter/ }));
+    fireEvent.click(within(await list()).getByRole('button', { name: /^Cover letter/ }));
     await viewer();
     fireEvent.click(screen.getByRole('button', { name: 'Copy the text' }));
     expect(await screen.findByText(/did not allow copying/)).toBeTruthy();
@@ -369,7 +464,7 @@ describe('the viewer and Copy', () => {
       makeDoc({ body: 'Hi <img src=x onerror=alert(1)> <script>alert(2)</script>' }),
     ];
     renderPage();
-    fireEvent.click(within(await list()).getByRole('button', { name: /Cover letter/ }));
+    fireEvent.click(within(await list()).getByRole('button', { name: /^Cover letter/ }));
     const text = await viewer();
     expect(text.value).toContain('<script>alert(2)</script>');
     expect(document.body.querySelector('script, img')).toBeNull();
@@ -378,7 +473,7 @@ describe('the viewer and Copy', () => {
   it('shows a link that is not safe as nothing at all', async () => {
     vault.documents = [makeDoc({ relatedLink: 'javascript:alert(1)' })];
     renderPage();
-    fireEvent.click(within(await list()).getByRole('button', { name: /Cover letter/ }));
+    fireEvent.click(within(await list()).getByRole('button', { name: /^Cover letter/ }));
     await viewer();
     expect(screen.queryByRole('link', { name: /Related/ })).toBeNull();
   });
@@ -386,7 +481,7 @@ describe('the viewer and Copy', () => {
   it('shows a link into this admin as a link inside the app', async () => {
     vault.documents = [makeDoc({ relatedLink: '/admin/ambassador' })];
     renderPage();
-    fireEvent.click(within(await list()).getByRole('button', { name: /Cover letter/ }));
+    fireEvent.click(within(await list()).getByRole('button', { name: /^Cover letter/ }));
     await viewer();
     expect(
       screen.getByRole('link', { name: /Related page in this admin/ }).getAttribute('href')
@@ -395,7 +490,7 @@ describe('the viewer and Copy', () => {
 
   it('shows the text in a read-only box, which the Tab key reaches and Ctrl+A and Ctrl+C can take', async () => {
     renderPage();
-    fireEvent.click(within(await list()).getByRole('button', { name: /Cover letter/ }));
+    fireEvent.click(within(await list()).getByRole('button', { name: /^Cover letter/ }));
     const box = await viewer();
     expect(box.tagName).toBe('TEXTAREA');
     expect(box.readOnly).toBe(true);
@@ -410,7 +505,7 @@ describe('the viewer and Copy', () => {
       throw refusal(404, 'NOT_FOUND', 'No such document.');
     });
     renderPage();
-    fireEvent.click(within(await list()).getByRole('button', { name: /Cover letter/ }));
+    fireEvent.click(within(await list()).getByRole('button', { name: /^Cover letter/ }));
     expect((await screen.findByRole('alert')).textContent).toMatch(/No such document/);
   });
 });
@@ -513,9 +608,9 @@ describe('paste a document', () => {
     expect(screen.getByText(/must be an https address/)).toBeTruthy();
   });
 
-  it('asks before throwing away typed text, whether the way out is a list row or a link', async () => {
+  it('asks before throwing away typed text, whether the way out is the list or a link', async () => {
     await fill('Half written', 'Some text');
-    fireEvent.click(within(await list()).getByRole('button', { name: /Azure notes/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the list' }));
     expect(await screen.findByText('Discard what you typed?')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.getByLabelText('Text').value).toBe('Some text');
@@ -526,10 +621,11 @@ describe('paste a document', () => {
     expect(await screen.findByRole('heading', { name: 'Ambassador page' })).toBeTruthy();
   });
 
-  it('discards on request and opens the row asked for', async () => {
+  it('discards on request and goes where it was asked to', async () => {
     await fill('Half written', 'Some text');
-    fireEvent.click(within(await list()).getByRole('button', { name: /Azure notes/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Notes, 1 document' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Discard' }));
+    fireEvent.click(within(await list()).getByRole('button', { name: /^Azure notes/ }));
     expect(await screen.findByRole('heading', { name: 'Azure notes' })).toBeTruthy();
     expect(screen.queryByLabelText('Title')).toBeNull();
   });
@@ -648,7 +744,7 @@ describe('upload files', () => {
   it('opens a stored file with the file first, and no empty text to copy', async () => {
     vault.documents = [makeDoc({ body: '', bodyBytes: 0, fileRecord: true, title: 'Agreement' })];
     renderPage();
-    fireEvent.click(within(await list()).getByRole('button', { name: /Agreement/ }));
+    fireEvent.click(within(await list()).getByRole('button', { name: /^Agreement/ }));
     expect(await screen.findByRole('region', { name: 'The file' })).toBeTruthy();
     expect(screen.queryByLabelText('Document text')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Copy the text' })).toBeNull();
@@ -735,7 +831,7 @@ describe('edit', () => {
     const saved = makeDoc({ version: 4, body: 'Edited text', etag: '"e9"' });
     sendJSON.mockResolvedValue({ ok: true, outcome: 'versioned', document: saved });
     renderPage();
-    fireEvent.click(within(await list()).getByRole('button', { name: /Cover letter/ }));
+    fireEvent.click(within(await list()).getByRole('button', { name: /^Cover letter/ }));
     await viewer();
     fireEvent.click(screen.getByRole('button', { name: /^Edit$/ }));
     fireEvent.change(await screen.findByLabelText('Text'), { target: { value: 'Edited text' } });
@@ -759,7 +855,7 @@ describe('edit', () => {
 
   it('keeps Save switched off until something changes', async () => {
     renderPage();
-    fireEvent.click(within(await list()).getByRole('button', { name: /Cover letter/ }));
+    fireEvent.click(within(await list()).getByRole('button', { name: /^Cover letter/ }));
     await viewer();
     fireEvent.click(screen.getByRole('button', { name: /^Edit$/ }));
     expect((await screen.findByRole('button', { name: 'Save changes' })).disabled).toBe(true);
@@ -774,7 +870,7 @@ describe('edit', () => {
       )
     );
     renderPage();
-    fireEvent.click(within(await list()).getByRole('button', { name: /Cover letter/ }));
+    fireEvent.click(within(await list()).getByRole('button', { name: /^Cover letter/ }));
     await viewer();
     fireEvent.click(screen.getByRole('button', { name: /^Edit$/ }));
     fireEvent.change(await screen.findByLabelText('Text'), { target: { value: 'My edit' } });
@@ -792,7 +888,7 @@ describe('edit', () => {
 describe('history and restoring a version', () => {
   async function openWithHistory() {
     renderPage();
-    fireEvent.click(within(await list()).getByRole('button', { name: /Cover letter/ }));
+    fireEvent.click(within(await list()).getByRole('button', { name: /^Cover letter/ }));
     await viewer();
   }
 
@@ -872,7 +968,7 @@ describe('delete, Trash, put back and delete for good', () => {
   it('moves to Trash only after asking, with the etag, and drops the document from the list', async () => {
     sendJSON.mockResolvedValue({ ok: true, outcome: 'trashed', document: { id: 'doc-1' } });
     renderPage();
-    fireEvent.click(within(await list()).getByRole('button', { name: /Cover letter/ }));
+    fireEvent.click(within(await list()).getByRole('button', { name: /^Cover letter/ }));
     await viewer();
     fireEvent.click(screen.getByRole('button', { name: 'Move to Trash' }));
     expect(await screen.findByText('Move this document to Trash?')).toBeTruthy();
@@ -889,7 +985,7 @@ describe('delete, Trash, put back and delete for good', () => {
     await list();
     fireEvent.click(screen.getByRole('button', { name: 'Trash' }));
     const trash = await screen.findByRole('list', { name: 'Documents in Trash' });
-    fireEvent.click(within(trash).getByRole('button', { name: /Old draft/ }));
+    fireEvent.click(within(trash).getByRole('button', { name: /^Old draft/ }));
     await viewer();
   }
 
@@ -937,6 +1033,127 @@ describe('delete, Trash, put back and delete for good', () => {
           'Backup copies of the text are kept for up to 35 days'
         ),
       })
+    );
+  });
+
+  it('moves a row to Trash from the list, after asking, with the etag of that row', async () => {
+    sendJSON.mockResolvedValue({ ok: true, deleted: 'doc-3' });
+    renderPage();
+    await list();
+    fireEvent.click(screen.getByRole('button', { name: 'Move Azure notes to Trash' }));
+    expect(await screen.findByText('Move this document to Trash?')).toBeTruthy();
+    expect(sendJSON).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Move to Trash' }));
+    await waitFor(() =>
+      expect(sendJSON).toHaveBeenCalledWith('cms/doc-vault/doc-3', 'DELETE', {
+        etag: findDoc('doc-3').etag,
+      })
+    );
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Moved to Trash' }));
+  });
+
+  it('puts a row back, and deletes one for good after asking, from the Trash list', async () => {
+    postJSON.mockResolvedValue({ ok: true, outcome: 'restored', document: { id: 'doc-4' } });
+    sendJSON.mockResolvedValue({ ok: true, deleted: 'doc-4', permanent: true });
+    renderPage();
+    await list();
+    fireEvent.click(screen.getByRole('button', { name: 'Trash' }));
+    await screen.findByRole('list', { name: 'Documents in Trash' });
+    fireEvent.click(screen.getByRole('button', { name: 'Put back Old draft' }));
+    await waitFor(() =>
+      expect(postJSON).toHaveBeenCalledWith('cms/doc-vault/doc-4/untrash', { etag: '"e4"' })
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete Old draft forever' }));
+    expect(await screen.findByText('Delete this document for good?')).toBeTruthy();
+    expect(sendJSON).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete forever' }));
+    await waitFor(() =>
+      expect(sendJSON).toHaveBeenCalledWith('cms/doc-vault/doc-4', 'DELETE', {
+        etag: '"e4"',
+        permanent: true,
+      })
+    );
+  });
+
+  it('says so when a row cannot be downloaded, and leaves the list as it was', async () => {
+    vault.documents = [
+      makeDoc({ id: 'doc-9', title: 'Signed agreement', category: 'Other', fileRecord: true }),
+    ];
+    renderPage();
+    await list();
+    // The fake lists no attached file for it, so there is nothing to download.
+    fireEvent.click(screen.getByRole('button', { name: 'Download Signed agreement' }));
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Not downloaded' }))
+    );
+    expect(screen.getByRole('list', { name: 'Documents' })).toBeTruthy();
+  });
+
+  it('holds the buttons of a row while its write is out, so a second press sends nothing', async () => {
+    let finish;
+    postJSON.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      })
+    );
+    renderPage();
+    await list();
+    fireEvent.click(screen.getByRole('button', { name: 'Trash' }));
+    await screen.findByRole('list', { name: 'Documents in Trash' });
+    const putBack = screen.getByRole('button', { name: 'Put back Old draft' });
+    fireEvent.click(putBack);
+    await waitFor(() => expect(putBack.disabled).toBe(true));
+    fireEvent.click(putBack);
+    expect(postJSON).toHaveBeenCalledTimes(1);
+    finish({ ok: true, outcome: 'restored', document: { id: 'doc-4' } });
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Put back' }))
+    );
+  });
+
+  it('says a row changed elsewhere in words about the row, not about a form', async () => {
+    sendJSON.mockRejectedValue(refusal(412, 'CONFLICT', 'This document was changed elsewhere.'));
+    renderPage();
+    await list();
+    fireEvent.click(screen.getByRole('button', { name: 'Move Azure notes to Trash' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Move to Trash' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toMatch(/changed elsewhere/);
+    expect(alert.textContent).toMatch(/Nothing was changed/);
+    expect(alert.textContent).not.toMatch(/in the form/);
+  });
+
+  it('drops the search, tag and type when the list changes between the vault and Trash', async () => {
+    renderPage();
+    await list();
+    fireEvent.change(screen.getByLabelText('Filter by tag'), { target: { value: 'program' } });
+    fireEvent.change(screen.getByLabelText('Search the vault'), { target: { value: 'azure' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Trash' }));
+    const trash = await screen.findByRole('list', { name: 'Documents in Trash' });
+    expect(within(trash).getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.getByLabelText('Search the vault').value).toBe('');
+    expect(screen.getByLabelText('Filter by tag').value).toBe('');
+  });
+
+  it('asks before throwing away typed text when the way out is Trash on the rail', async () => {
+    renderPage();
+    await list();
+    fireEvent.click(screen.getByRole('button', { name: /Paste a document/ }));
+    fireEvent.change(await screen.findByLabelText('Title'), { target: { value: 'Half' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Trash' }));
+    expect(await screen.findByText('Discard what you typed?')).toBeTruthy();
+    expect(getJSON).not.toHaveBeenCalledWith('cms/doc-vault?view=trash');
+  });
+
+  it('moves keyboard focus with the swap between the list and a document', async () => {
+    renderPage();
+    fireEvent.click(within(await list()).getByRole('button', { name: /^Cover letter/ }));
+    const back = await screen.findByRole('button', { name: 'Back to the list' });
+    await waitFor(() => expect(document.activeElement).toBe(back));
+    fireEvent.click(back);
+    await list();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: /^All documents/ }))
     );
   });
 
@@ -997,7 +1214,7 @@ describe("reading the text never reaches the browser's storage", () => {
     const writeText = vi.fn(async () => {});
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     renderPage();
-    fireEvent.click(within(await list()).getByRole('button', { name: /Cover letter/ }));
+    fireEvent.click(within(await list()).getByRole('button', { name: /^Cover letter/ }));
     await viewer();
     fireEvent.click(screen.getByRole('button', { name: 'Copy the text' }));
     fireEvent.click(screen.getByRole('button', { name: /^Edit$/ }));

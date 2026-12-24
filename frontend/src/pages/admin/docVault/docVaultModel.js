@@ -205,15 +205,89 @@ export function formProblem(form) {
 
 // ── the list ───────────────────────────────────────────────────────────────
 
-export const EMPTY_FILTERS = Object.freeze({ q: '', category: '', tag: '' });
+export const EMPTY_FILTERS = Object.freeze({ q: '', category: '', tag: '', type: '' });
 
-/** The documents that match the search words, category and tag; all three may be empty. */
-export function filterDocuments(documents, { q = '', category = '', tag = '' } = {}) {
+/**
+ * The groups the Type filter offers. A text document is one typed or pasted
+ * here; every other group is a stored file, by the kind its name says
+ * (attachmentsModel.js FILE_KINDS).
+ */
+export const TYPE_GROUPS = Object.freeze([
+  Object.freeze({ id: 'text', label: 'Text documents' }),
+  Object.freeze({ id: 'pdf', label: 'PDF files' }),
+  Object.freeze({ id: 'office', label: 'Word, Excel and PowerPoint' }),
+  Object.freeze({ id: 'image', label: 'Pictures' }),
+  Object.freeze({ id: 'other', label: 'Other files' }),
+]);
+
+const GROUP_OF_KIND = Object.freeze({
+  pdf: 'pdf',
+  docx: 'office',
+  xlsx: 'office',
+  pptx: 'office',
+  png: 'image',
+  jpg: 'image',
+  gif: 'image',
+  webp: 'image',
+  heic: 'image',
+});
+
+/**
+ * The stored files by the document that holds each, from the vault's file
+ * list (`cms/doc-vault/files`). An empty map when that list could not be
+ * read: a stored file then shows as "Stored file" with no size.
+ * @param {object[]} [files]
+ * @returns {Map<string, object[]>}
+ */
+export function filesByDocument(files) {
+  const map = new Map();
+  for (const file of files ?? []) {
+    if (!map.has(file.documentId)) map.set(file.documentId, []);
+    map.get(file.documentId).push(file);
+  }
+  return map;
+}
+
+/**
+ * The file a stored-file document was made to hold, when the file list names
+ * it: the first one added. A file attached to the document later is not the
+ * one the row describes. This is also the first file the document's own
+ * attachment list answers (oldest first), which a row falls back to.
+ */
+export function fileOf(doc, byDocument) {
+  if (!doc.fileRecord) return null;
+  const held = byDocument?.get(doc.id) ?? [];
+  return held.reduce(
+    (first, file) =>
+      !first || String(file.addedAt ?? '') < String(first.addedAt ?? '') ? file : first,
+    null
+  );
+}
+
+/** Which Type group a document is in. A stored file of unknown kind is "other". */
+export function typeGroupOf(doc, byDocument) {
+  if (!doc.fileRecord) return 'text';
+  return GROUP_OF_KIND[fileOf(doc, byDocument)?.kind] ?? 'other';
+}
+
+/** The size a row shows and sorts by: the text's, or the stored file's when it is known. */
+export function sizeOf(doc, byDocument) {
+  if (!doc.fileRecord) return doc.bodyBytes ?? 0;
+  return fileOf(doc, byDocument)?.bytes ?? null;
+}
+
+/** The documents that match the search words, category, tag and type; all four may be empty. */
+export function filterDocuments(
+  documents,
+  { q = '', category = '', tag = '', type = '' } = {},
+  byDocument
+) {
   const words = q.trim().toLowerCase();
   const wantedTag = tag.trim().toLowerCase();
   return documents.filter((doc) => {
     if (category && doc.category !== category) return false;
     if (wantedTag && !(doc.tags ?? []).some((t) => t.toLowerCase() === wantedTag)) return false;
+    if (type && typeGroupOf(doc, byDocument) !== type) return false;
     if (!words) return true;
     return [doc.title, doc.category, ...(doc.tags ?? [])].some((text) =>
       String(text ?? '')
@@ -223,7 +297,33 @@ export function filterDocuments(documents, { q = '', category = '', tag = '' } =
   });
 }
 
-export const anyFilter = (filters) => Boolean(filters.q.trim() || filters.category || filters.tag);
+export const anyFilter = (filters) =>
+  Boolean(filters.q.trim() || filters.category || filters.tag || filters.type);
+
+/** The orders the list can be put in. The first is the order the API answers in. */
+export const SORTS = Object.freeze([
+  Object.freeze({ id: 'newest', label: 'Newest first' }),
+  Object.freeze({ id: 'oldest', label: 'Oldest first' }),
+  Object.freeze({ id: 'name', label: 'Name, A to Z' }),
+  Object.freeze({ id: 'size', label: 'Largest first' }),
+]);
+export const DEFAULT_SORT = 'newest';
+
+const when = (doc) => Date.parse(doc.updatedAt ?? '') || 0;
+const byName = (a, b) =>
+  String(a.title ?? '').localeCompare(String(b.title ?? ''), undefined, { sensitivity: 'base' });
+
+/** A copy of the documents in the order asked for; an unknown order is newest first. */
+export function sortDocuments(documents, sort = DEFAULT_SORT, byDocument) {
+  const size = (doc) => sizeOf(doc, byDocument) ?? -1;
+  const orders = {
+    newest: (a, b) => when(b) - when(a),
+    oldest: (a, b) => when(a) - when(b),
+    name: byName,
+    size: (a, b) => size(b) - size(a) || byName(a, b),
+  };
+  return [...documents].sort(orders[sort] ?? orders.newest);
+}
 
 // The plain-text copy and the upload lines live in their own modules.
 export { markdownToPlainText } from './plainText';
