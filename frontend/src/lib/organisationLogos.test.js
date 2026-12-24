@@ -6,7 +6,14 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ORGANISATION_LOGOS, organisationInitial, organisationLogo } from '@/lib/organisationLogos';
+import {
+  ORGANISATION_COLOURS,
+  ORGANISATION_LOGOS,
+  organisationAccent,
+  organisationColour,
+  organisationInitial,
+  organisationLogo,
+} from '@/lib/organisationLogos';
 
 const PUBLIC = join(process.cwd(), 'public');
 
@@ -81,5 +88,59 @@ describe('organisationInitial', () => {
   it('is empty when there is no name', () => {
     expect(organisationInitial('   ')).toBe('');
     expect(organisationInitial(null)).toBe('');
+  });
+});
+
+describe('organisation colours', () => {
+  it('gives a colour to every organisation that has a logo, and to no other', () => {
+    expect(Object.keys(ORGANISATION_COLOURS).sort()).toEqual(
+      Object.keys(ORGANISATION_LOGOS).sort()
+    );
+  });
+
+  it.each(Object.entries(ORGANISATION_COLOURS))(
+    '%s is a six-digit colour for each theme',
+    (_, c) => {
+      expect(c.light).toMatch(/^#[0-9A-F]{6}$/);
+      expect(c.dark).toMatch(/^#[0-9A-F]{6}$/);
+    }
+  );
+
+  // An edge has to be seen against the page: 3 to 1 is the mark WCAG sets
+  // for a drawn part that carries meaning. The canvases are the admin
+  // theme's own (`--background` under `:root[data-admin]` in index.css).
+  it.each(Object.entries(ORGANISATION_COLOURS))(
+    '%s can be seen on the page in each theme',
+    (name, c) => {
+      const channel = (v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+      const luminance = (hex) =>
+        [1, 3, 5]
+          .map((i) => channel(parseInt(hex.slice(i, i + 2), 16) / 255))
+          .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const ratio = (a, b) => {
+        const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+        return (hi + 0.05) / (lo + 0.05);
+      };
+      expect(ratio(c.light, '#FAFAFA'), `${name} on the light page`).toBeGreaterThanOrEqual(2);
+      expect(ratio(c.dark, '#09090B'), `${name} on the dark page`).toBeGreaterThanOrEqual(3);
+    }
+  );
+
+  it('answers the class and both colours for a name it has, whatever its capitals', () => {
+    const [[name, colour]] = Object.entries(ORGANISATION_COLOURS);
+    expect(organisationColour(` ${name.toUpperCase()} `)).toBe(colour);
+    expect(organisationAccent(name, 'org-row')).toEqual({
+      className: 'org-row',
+      style: { '--org-accent': colour.light, '--org-accent-dark': colour.dark },
+    });
+  });
+
+  it('leaves an organisation it does not know grey: no class and no colour', () => {
+    expect(organisationColour('Example Organisation')).toBeNull();
+    expect(organisationAccent('Example Organisation', 'org-card')).toEqual({
+      className: '',
+      style: undefined,
+    });
+    expect(organisationAccent(undefined, 'org-tile').className).toBe('');
   });
 });

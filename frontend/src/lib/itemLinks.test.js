@@ -266,3 +266,12 @@ describe('links to a piece, a certification and an image set', () => {
     expect(imageSetHref('Example Set')).toBe('/admin/image-prompts?set=Example%20Set');
   });
 });
+
+describe('a link to one service card on Integrations', () => {
+  it("names the Services tab, the card's group and the card", async () => {
+    const { serviceCardHref, LINK_PARAMS } = await import('./itemLinks');
+    expect(serviceCardHref({ id: 'example-service', group: 'example group' })).toBe(
+      `/admin/integrations?tab=services&group=example%20group&${LINK_PARAMS.service}=example-service`
+    );
+  });
+});

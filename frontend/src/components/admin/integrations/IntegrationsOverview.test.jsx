@@ -44,11 +44,11 @@ const item = (overrides = {}) => ({
   ...overrides,
 });
 
-const onOpenGroup = vi.fn();
+const onOpenService = vi.fn();
 
 function Harness() {
   const tests = useServiceTests();
-  return <IntegrationsOverview tests={tests} onOpenGroup={onOpenGroup} />;
+  return <IntegrationsOverview tests={tests} onOpenService={onOpenService} />;
 }
 
 const tileNames = () =>
@@ -62,7 +62,7 @@ const fetchMock = vi.fn();
 beforeEach(() => {
   getJSON.mockReset().mockResolvedValue({ success: true, sections: [], secrets: [] });
   postJSON.mockReset().mockResolvedValue({ ok: true, status: 200, data: {} });
-  onOpenGroup.mockReset();
+  onOpenService.mockReset();
   fetchMock
     .mockReset()
     .mockResolvedValue({ ok: true, json: async () => ({ events: [{ id: 1 }] }) });
@@ -129,10 +129,15 @@ describe('the grid', () => {
     expect(getJSON).toHaveBeenCalledWith('cms/integration-status');
   });
 
-  it('opens a service’s group on the Services tab', async () => {
+  it('opens a service’s own card on the Services tab', async () => {
     render(<Harness />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Credly' }));
-    expect(onOpenGroup).toHaveBeenCalledWith('education');
+    const name = await screen.findByRole('link', { name: 'Credly' });
+    // A real address, so it can be opened in a new tab; a click stays on the page.
+    expect(name.getAttribute('href')).toBe(
+      '/admin/integrations?tab=services&group=education&service=credly'
+    );
+    fireEvent.click(name);
+    expect(onOpenService).toHaveBeenCalledWith(expect.objectContaining({ id: 'credly' }));
   });
 
   it('keeps the grid and Test all when key status cannot be read', async () => {

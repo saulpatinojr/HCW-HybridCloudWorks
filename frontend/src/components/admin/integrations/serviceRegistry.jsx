@@ -697,6 +697,8 @@ export const SERVICES = Object.freeze([
   },
   {
     id: 'streamyard',
+    // What this vendor is called on the Cost page's subscriptions ledger (serviceForVendor.js).
+    ledgerVendors: ['StreamYard'],
     group: 'content',
     icon: Radio,
     name: 'StreamYard On-Air',
@@ -721,6 +723,8 @@ export const SERVICES = Object.freeze([
   },
   {
     id: 'youtube',
+    // What this vendor is called on the Cost page's subscriptions ledger (serviceForVendor.js).
+    ledgerVendors: ['YouTube Data API'],
     group: 'content',
     icon: Youtube,
     name: 'YouTube',
@@ -744,6 +748,8 @@ export const SERVICES = Object.freeze([
   },
   {
     id: 'plaud',
+    // What this vendor is called on the Cost page's subscriptions ledger (serviceForVendor.js).
+    ledgerVendors: ['Plaud Embedded'],
     group: 'content',
     icon: Radio,
     name: 'Plaud',
@@ -900,6 +906,8 @@ export const SERVICES = Object.freeze([
   },
   {
     id: 'anthropic',
+    // What this vendor is called on the Cost page's subscriptions ledger (serviceForVendor.js).
+    ledgerVendors: ['Claude'],
     group: 'gen-ai',
     icon: Bot,
     name: 'Anthropic',
@@ -1195,6 +1203,8 @@ export const SERVICES = Object.freeze([
     // Listed, not held (2026-11-22): the key is GitHub's alone. Until now
     // it showed only on the Credentials tab.
     id: 'copilot-review',
+    // What this vendor is called on the Cost page's subscriptions ledger (serviceForVendor.js).
+    ledgerVendors: ['GitHub Copilot'],
     group: 'code-quality',
     icon: ShieldCheck,
     name: 'GitHub Copilot code review',
@@ -1359,6 +1369,8 @@ export const SERVICES = Object.freeze([
   // ── Hybrid Lab (ADR 0033) ────────────────────────────────────────────────
   {
     id: 'hybrid-lab',
+    // What this vendor is called on the Cost page's subscriptions ledger (serviceForVendor.js).
+    ledgerVendors: ['Coder'],
     group: 'labs',
     icon: FlaskConical,
     name: 'Hybrid Lab (Coder)',

@@ -19,14 +19,13 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
-- **Bring back old pictures (owner-approved 2026-12-24).** The move to Azure put some of the older pictures in private
-  storage, so the Image Gallery and three published articles could not show them. A new button on the Image Gallery,
-  **Bring back old pictures**, copies the ones the gallery or a published page uses to the public pictures area, a batch
-  at a time, and names the ones it cannot find. Nothing is deleted or overwritten, no record changes, pictures in Trash
-  are left out, and it can be pressed again. A copied picture is public. The button needs the publisher role and the
-  server deploy; until then it says so. The site also reads old addresses whose file name has spaces or symbols, and
-  hides a picture that fails before the page's code has started.
-  Deleting a gallery picture keeps its file while a page still has the picture in its text.
+- **Ambassador: each organisation's own colour (owner request 2026-12-24).** A program is now drawn in the colour of
+  the organisation that runs it: a coloured left edge on its row in the Settings table and on its Programs and
+  readiness cards, a soft wash of the same colour behind its name, and a coloured ring round its logo tile. Words,
+  chips and buttons are unchanged, and the colour is never a state. An organisation the list does not know stays grey.
+  The [admin design system](docs/standards/admin-design-system.md) now says so: the portal is grey with two
+  exceptions, the status colours and an organisation's logo and colour on Ambassador. Nothing stored changes, and no
+  server deploy is needed.
 
 - **Ambassador: organisation logos, and row buttons of one size (owner request 2026-12-24).** A program now shows the
   logo of the organisation that runs it, in its own colours, in a small tile beside the organisation's name: on the
@@ -36,6 +35,21 @@ This project has not cut a tagged release; entries are grouped under
   breaks in two and the buttons line up from row to row. Nothing stored changes, and no server deploy is needed. The
   [admin design system](docs/standards/admin-design-system.md) records the logo as the one picture drawn in its own
   colours.
+
+- **Integrations: a link opens one service's card (owner request 2026-12-24).** Until now a link could only open a group on the Services tab, and the card had to be found in it. Now the card itself is marked with a ring and scrolled to.
+  - **Overview:** a service's name opens its own card.
+  - **Directory:** each entry's **Set up** link opens its own card.
+  - **Cost, Services:** on the subscriptions ledger, a row's vendor opens that vendor's card on Integrations when the name is the card's own name or one the card lists for the ledger ("Claude" for the Anthropic card, for example). Nothing is guessed from part of a name, so any other vendor stays plain text.
+  - Nothing changes on the server.
+
+- **Bring back old pictures (owner-approved 2026-12-24).** The move to Azure put some of the older pictures in private
+  storage, so the Image Gallery and three published articles could not show them. A new button on the Image Gallery,
+  **Bring back old pictures**, copies the ones the gallery or a published page uses to the public pictures area, a batch
+  at a time, and names the ones it cannot find. Nothing is deleted or overwritten, no record changes, pictures in Trash
+  are left out, and it can be pressed again. A copied picture is public. The button needs the publisher role and the
+  server deploy; until then it says so. The site also reads old addresses whose file name has spaces or symbols, and
+  hides a picture that fails before the page's code has started.
+  Deleting a gallery picture keeps its file while a page still has the picture in its text.
 
 - **Health filters and pictures from the old storage (owner-approved 2026-12-24).** The five filters at the top of
   Health's Overview are now radio buttons of one size, and each always says Healthy, Degraded or Critical, with its

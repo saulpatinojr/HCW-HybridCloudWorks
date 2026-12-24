@@ -15,6 +15,8 @@
  * Services tab, each with the time it ran, and each is recorded for next time.
  */
 
+import RecordLink from '@/components/admin/shared/RecordLink';
+import { serviceCardHref } from '@/lib/itemLinks';
 import React from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -66,14 +68,14 @@ function ServiceTile({ service, result, testing, onOpen }) {
       <div className="flex items-start gap-2">
         <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <div className="min-w-0 flex-1 space-y-1">
-          <button
-            type="button"
-            onClick={() => onOpen(service.group)}
-            className="text-left text-sm font-semibold hover:underline"
-            title={`Open ${service.name} on the Services tab`}
+          <RecordLink
+            href={serviceCardHref(service)}
+            onOpen={onOpen ? () => onOpen(service) : undefined}
+            className="inline-block text-sm font-semibold"
+            title={`Open ${service.name}'s card on the Services tab`}
           >
             {service.name}
-          </button>
+          </RecordLink>
           <div>
             <StatusLine status={service.status} result={result} testing={testing} />
           </div>
@@ -91,7 +93,7 @@ function ServiceTile({ service, result, testing, onOpen }) {
   );
 }
 
-export default function IntegrationsOverview({ tests, onOpenGroup }) {
+export default function IntegrationsOverview({ tests, onOpenService }) {
   const { serviceCards, results, data, loading, error, reload } = useServiceCards(tests);
   const tiles = sortByStatus(serviceCards, results);
   const testable = SERVICES.filter((service) => service.test && !service.skipInTestAll);
@@ -146,7 +148,7 @@ export default function IntegrationsOverview({ tests, onOpenGroup }) {
               service={service}
               result={results[service.id]}
               testing={tests.testing.has(service.id)}
-              onOpen={onOpenGroup}
+              onOpen={onOpenService}
             />
           </li>
         ))}

@@ -40,7 +40,7 @@ import {
 } from './ambassadorModel';
 import { EMPTY_REQUIREMENT, programForm, programPayload } from './programFormModel';
 import DataTable from './DataTable';
-import RecordLink from './RecordLink';
+import RecordLink from '@/components/admin/shared/RecordLink';
 import { applicationHref, programHref } from '@/lib/itemLinks';
 import { DecisionDialog } from './StateControls';
 import {
@@ -53,6 +53,8 @@ import {
   allLanded,
 } from './Parts';
 import OrganisationLogo from '@/components/admin/shared/OrganisationLogo';
+import { organisationAccent } from '@/lib/organisationLogos';
+import { cn } from '@/lib/utils';
 
 function RequirementsEditor({ rows, onChange }) {
   const update = (index, patch) =>
@@ -564,8 +566,12 @@ export function ProgramSettingsRow({
   onOpen,
 }) {
   const disabled = program.enabled === false;
+  // The row's left edge and a soft wash behind the name are in the
+  // organisation's own colour; a program that is not offered keeps them,
+  // because the colour says whose program it is, not whether it is on.
+  const accent = organisationAccent(program.provider, 'org-row');
   return (
-    <tr className={disabled ? 'bg-muted/50' : ''}>
+    <tr className={cn(accent.className, disabled && 'bg-muted/50')} style={accent.style}>
       <td className="px-4 py-3">
         <div className="flex items-center gap-1">
           <Button

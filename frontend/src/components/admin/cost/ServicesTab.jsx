@@ -14,6 +14,7 @@
  * shows that sentence and keeps the draft. The monthly figure beside the
  * amount field is the same rule the server applies (lib/cost monthlyEquivalent).
  */
+import VendorAndPlan from './VendorAndPlan';
 import React, { useMemo, useState } from 'react';
 import { CreditCard, ExternalLink, Loader2, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import ConfirmModal from '@/components/admin/ConfirmModal';
@@ -357,8 +358,7 @@ function ServiceRow({ item, saving, onEdit, onRemove }) {
           )}
         </div>
         <p className="text-xs text-muted-foreground">
-          {[item.vendor, item.plan].filter(Boolean).join(' · ')}
-          {item.vendor || item.plan ? ' · ' : ''}
+          <VendorAndPlan vendor={item.vendor} plan={item.plan} />
           {item.amount === null
             ? 'amount unknown'
             : `${fmtUsd(item.amount)} ${cycleLabel(item.cycle).toLowerCase()}`}

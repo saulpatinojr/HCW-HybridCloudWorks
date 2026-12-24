@@ -1,9 +1,11 @@
 /**
- * A record's name as a link to the record, inside the Ambassador hub.
+ * A record's name as a link to the record, on the admin Page that holds it
+ * (Ambassador, Integrations).
  *
  * It is a real link, so it can be opened in a new tab or copied. An ordinary
  * click stays on the page: it calls `onOpen`, which moves to the record the
- * way the hub's own buttons do, without loading the page again.
+ * way the Page's own buttons do, without loading the page again. For a link
+ * to another admin Page, use AdminLink beside this file.
  *
  * `title` says where the link goes. It is shown on hover, and read to a
  * screen reader as the link's description (a `title` alone is not read
