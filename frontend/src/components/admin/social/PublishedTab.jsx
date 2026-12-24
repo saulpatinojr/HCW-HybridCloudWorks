@@ -7,6 +7,9 @@
  * of when things happened rather than a flat list, and each post shows the
  * per-account outcomes Publer reported — only the ones it actually sent.
  */
+import AdminLink from '@/components/admin/shared/AdminLink';
+import { editorHref } from '@/lib/itemLinks';
+import { editorTargetId } from '@/pages/admin/livePages/liveItems';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -101,7 +104,13 @@ function LivePageCard({ item }) {
       <div className="flex items-start gap-2">
         <div className="flex-1 min-w-0">
           <p className="mb-0 text-sm font-medium truncate" title={getLiveTitle(item)}>
-            {getLiveTitle(item)}
+            {/* The title opens the piece in the Editor. */}
+            <AdminLink
+              to={editorHref(editorTargetId(item))}
+              className="underline decoration-dotted underline-offset-4 hover:decoration-solid"
+            >
+              {getLiveTitle(item)}
+            </AdminLink>
           </p>
           <div className="flex flex-wrap items-center gap-2 mt-1">
             {provider && (

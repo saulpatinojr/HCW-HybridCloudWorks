@@ -3,6 +3,8 @@
  * as small chips, and the actions on hover or keyboard focus. Selection is a
  * real checkbox so bulk actions are reachable without a mouse.
  */
+import AdminLink from '@/components/admin/shared/AdminLink';
+import { imageSetHref } from '@/lib/itemLinks';
 import React from 'react';
 import { Archive, Copy, ExternalLink, Info, Loader2, RotateCcw, Trash2, Wand2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -131,7 +133,13 @@ function TileFooter({ item, url, resolved }) {
         {item.slot && <Badge variant="secondary">{item.slot}</Badge>}
         {item.promptSet && (
           <Badge variant="secondary" title={`Image set: ${item.promptSet}`}>
-            Set: {item.promptSet}
+            {/* The set's name opens the set on Image Prompts. */}
+            <AdminLink
+              to={imageSetHref(item.promptSet)}
+              className="underline decoration-dotted underline-offset-4 hover:decoration-solid"
+            >
+              Set: {item.promptSet}
+            </AdminLink>
           </Badge>
         )}
         {item.customTags.slice(0, 3).map((tag) => (
