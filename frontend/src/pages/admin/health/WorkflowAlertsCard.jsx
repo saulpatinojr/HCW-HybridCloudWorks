@@ -12,6 +12,7 @@ import useLinkedItem from '@/hooks/useLinkedItem';
 import { LINK_PARAMS } from '@/lib/itemLinks';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 
+import { AlertResolve } from './ResolveBox';
 import {
   ALERT_FILTERS,
   formatTimestamp,
@@ -99,6 +100,7 @@ function AlertRow({
         </RoleGate>
         <Badge variant="secondary">{status}</Badge>
       </div>
+      {status !== 'resolved' ? <AlertResolve alert={alert} /> : null}
     </div>
   );
 }

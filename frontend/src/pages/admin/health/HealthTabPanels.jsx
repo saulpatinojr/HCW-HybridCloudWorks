@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router';
 import { Card, CardContent } from '@/components/ui/card';
 import CardHeading, { SectionHeading } from '@/components/admin/shared/CardHeading';
 import InfoCard from '@/components/admin/shared/InfoCard';
@@ -7,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { TabError, TabLoading } from '@/components/admin/integrations/TabNotice';
 import { PULSE_INTERVAL_MS, describeAge, describeWindow, pulseStatus } from '@/lib/status';
-import { ClipboardCopy, HeartPulse, Loader2, RefreshCw } from 'lucide-react';
+import { ClipboardCopy, HeartPulse, Loader2, RefreshCw, RotateCcw } from 'lucide-react';
 import {
   OperationalSignalsCard,
   PipelineReadinessCard,
@@ -30,18 +31,39 @@ import ProbeGrid from './ProbeCards';
 import { PROBES } from './probeRegistry';
 import SentAlertsCard from './SentAlertsCard';
 import ArchiveCard from './ArchiveCard';
+import ResolveBox from './ResolveBox';
+import { identityGuides, labsGuides, registryGuides } from './resolveGuides';
+import { OVERVIEW_FILTERS } from './overviewFilter';
 
-export function GlanceItem({ label, children }) {
+/**
+ * One item of the strip: its label and its state, and a button that shows only its cards. Pressing
+ * the chosen one again shows everything, the same as Reset.
+ */
+export function GlanceItem({ id, label, active, onSelect, children }) {
   return (
-    <span className="flex items-center gap-2">
-      <span className="text-muted-foreground">{label}</span>
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={() => onSelect(active ? null : id)}
+      className={`flex items-center gap-2 rounded-lg border px-2 py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+        active ? 'border-primary bg-primary/10' : 'border-border bg-background hover:border-primary'
+      }`}
+    >
+      <span className={active ? 'font-medium text-foreground' : 'text-muted-foreground'}>
+        {label}
+      </span>
       {children}
-    </span>
+    </button>
   );
 }
 
+function CountBadge({ loaded, count }) {
+  if (!loaded) return <StatusBadge system="unknown" />;
+  return <Badge variant={count > 0 ? 'destructive' : 'secondary'}>{count || 0}</Badge>;
+}
+
 /**
- * The observed half and the verified half on one line.
+ * The observed half and the verified half on one line, each item a filter for the cards below.
  */
 export function AtAGlance({
   snapshotLoaded,
@@ -50,54 +72,59 @@ export function AtAGlance({
   signals,
   identityVerdict,
   labsVerdict,
+  filter,
+  onFilter,
 }) {
+  const states = {
+    runtime: <StatusBadge system={snapshotLoaded ? readinessStatus(readiness) : 'unknown'} />,
+    alerts: <CountBadge loaded={snapshotLoaded} count={openAlertCount} />,
+    failures: <CountBadge loaded={snapshotLoaded} count={signals.publishFailureCount} />,
+    identity: <StatusBadge system={verdictStatus(identityVerdict.pass)} />,
+    labs: <StatusBadge system={verdictStatus(labsVerdict.pass)} />,
+  };
   return (
     <div
       role="group"
       aria-label="Health at a glance"
-      className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border bg-muted/30 px-4 py-3 text-sm"
+      className="flex flex-wrap items-center gap-2 rounded-xl border bg-muted/30 px-4 py-3 text-sm"
     >
-      <GlanceItem label="Runtime config">
-        <StatusBadge system={snapshotLoaded ? readinessStatus(readiness) : 'unknown'} />
-      </GlanceItem>
-      <GlanceItem label="Open alerts">
-        {snapshotLoaded ? (
-          <Badge variant={openAlertCount > 0 ? 'destructive' : 'secondary'}>{openAlertCount}</Badge>
-        ) : (
-          <StatusBadge system="unknown" />
-        )}
-      </GlanceItem>
-      <GlanceItem label="Publish failures">
-        {snapshotLoaded ? (
-          <Badge variant={signals.publishFailureCount > 0 ? 'destructive' : 'secondary'}>
-            {signals.publishFailureCount || 0}
-          </Badge>
-        ) : (
-          <StatusBadge system="unknown" />
-        )}
-      </GlanceItem>
-      <GlanceItem label="Identity">
-        <StatusBadge system={verdictStatus(identityVerdict.pass)} />
-      </GlanceItem>
-      <GlanceItem label="Labs probe">
-        <StatusBadge system={verdictStatus(labsVerdict.pass)} />
-      </GlanceItem>
+      {OVERVIEW_FILTERS.map(({ id, label }) => (
+        <GlanceItem key={id} id={id} label={label} active={filter?.id === id} onSelect={onFilter}>
+          {states[id]}
+        </GlanceItem>
+      ))}
       {/* What the tab below is a reading of, one press away (#1951). */}
-      <span className="ml-auto flex">
+      <span className="ml-auto flex items-center gap-1">
+        {/* aria-disabled, not disabled: pressing it must not drop the keyboard's place. */}
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          aria-disabled={!filter}
+          className={filter ? '' : 'cursor-default opacity-50'}
+          onClick={() => filter && onFilter(null)}
+        >
+          <RotateCcw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+          Reset
+        </Button>
         <InfoCard label="About this snapshot" align="end">
-          One read of the ops-health snapshot. Written by timers and schedulers that ran without
-          anyone watching — reported here, not asked for. Each card says when it was read; the
-          impact, the fix and a test for every row are on Checks.
+          One read of the ops-health snapshot, written by timers that ran without anyone watching.
+          Press an item to see only its cards; Reset shows them all. Each card says when it was read
+          and how to resolve what it shows.
         </InfoCard>
+      </span>
+      <span className="sr-only" role="status">
+        {filter ? `Showing ${filter.label} only.` : 'Showing everything.'}
       </span>
     </div>
   );
 }
 
 /**
- * The pulse and the hub's one word, above every tab (#1010).
+ * The pulse and the hub's one word, above every tab (#1010). When that word is a problem, the
+ * checks that caused it are named under it, each a link to its card on Checks.
  */
-export function PulseStrip({ pulse, hub, now, error }) {
+export function PulseStrip({ pulse, hub, now, error, causes = [] }) {
   const beat = pulseStatus(pulse, now);
   const every = describeWindow(pulse?.intervalMs ?? PULSE_INTERVAL_MS);
   let line = 'has not reported yet. Results below come from checks run in a browser.';
@@ -127,6 +154,26 @@ export function PulseStrip({ pulse, hub, now, error }) {
         <span className="text-muted-foreground">Hub</span>
         <StatusBadge system={hub} size="xs" />
       </span>
+      {causes.length ? (
+        <div
+          className="flex w-full flex-wrap gap-x-3 gap-y-1 border-t border-border/60 pt-2 text-xs"
+          data-testid="hub-causes"
+        >
+          <span className="text-muted-foreground">
+            Because of {causes.length} {causes.length === 1 ? 'check' : 'checks'}, each with its
+            fix:
+          </span>
+          {causes.map((cause) => (
+            <Link
+              key={cause.id}
+              to={cause.to}
+              className="font-medium text-primary underline underline-offset-2 hover:no-underline"
+            >
+              {cause.label}
+            </Link>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -156,57 +203,12 @@ export function TabHeading({ title, action = null, children }) {
   );
 }
 
-export function OverviewTab({ ops, derived, identity, labs }) {
-  return (
-    <div className="space-y-4">
-      <AtAGlance
-        snapshotLoaded={ops.loaded}
-        readiness={derived.readiness}
-        openAlertCount={derived.openAlertCount}
-        signals={derived.operationalSignals}
-        identityVerdict={evaluateIdentity(identity?.token, identity?.admin)}
-        labsVerdict={evaluateLabsProbe(labs)}
-      />
-      {ops.loaded ? (
-        <>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <PipelineReadinessCard
-              readiness={derived.readiness}
-              digestForDisplay={derived.digestForDisplay}
-            />
-            <PublishingOpsCard
-              publishingOps={derived.publishingOps}
-              publishingWatchdog={derived.publishingWatchdog}
-              digestForDisplay={derived.digestForDisplay}
-            />
-          </div>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {(derived.agents || [derived.agent]).map((agent, index) => (
-              <ContentAgentCard key={agent?.id || `agent-${index}`} agent={agent} />
-            ))}
-            <OperationalSignalsCard
-              signals={derived.operationalSignals}
-              backups={derived.backups}
-            />
-          </div>
-        </>
-      ) : (
-        <SnapshotNotice ops={ops} />
-      )}
-      {/* Its own read, and super_admin only: the yearly content archive and its dry run (ADR 0046). */}
-      <ArchiveCard />
-    </div>
-  );
-}
+const GRID = 'grid grid-cols-1 gap-4 lg:grid-cols-2';
 
-export function AlertsTab({ ops, derived, alerts }) {
+/** The workflow alerts with the outcome of the last action on one; Alerts, and Overview filtered to them. */
+function AlertsPanel({ ops, derived, alerts }) {
   return (
-    <div className="space-y-4">
-      <TabHeading title="Alerts">
-        Alerts the workflows raised. Acknowledging, resolving or reopening one writes to the alert
-        and re-reads the snapshot. Below them, every alert sent to your phone, which you can send
-        again.
-      </TabHeading>
+    <>
       <div aria-live="polite">
         {alerts.message && <p className="text-sm text-ok">{alerts.message}</p>}
         {alerts.error && <p className="text-sm text-bad">{alerts.error}</p>}
@@ -225,6 +227,131 @@ export function AlertsTab({ ops, derived, alerts }) {
       ) : (
         <SnapshotNotice ops={ops} />
       )}
+    </>
+  );
+}
+
+const readinessCard = ({ derived, judge }) => (
+  <PipelineReadinessCard
+    readiness={derived.readiness}
+    digestForDisplay={derived.digestForDisplay}
+    judge={judge}
+  />
+);
+
+const publishingCard = ({ derived, judge }) => (
+  <PublishingOpsCard
+    publishingOps={derived.publishingOps}
+    publishingWatchdog={derived.publishingWatchdog}
+    digestForDisplay={derived.digestForDisplay}
+    judge={judge}
+  />
+);
+
+const signalsCard = ({ derived, judge }) => (
+  <OperationalSignalsCard
+    signals={derived.operationalSignals}
+    backups={derived.backups}
+    judge={judge}
+  />
+);
+
+/** Cards drawn from the snapshot, or its loading line or error in their place. */
+function FromSnapshot({ ops, children }) {
+  return ops.loaded ? children : <SnapshotNotice ops={ops} />;
+}
+
+/** What each item of the strip shows when it is the filter (overviewFilter.js holds the list). */
+const FILTERED = {
+  runtime: (page) => <FromSnapshot ops={page.ops}>{readinessCard(page)}</FromSnapshot>,
+  alerts: (page) => <AlertsPanel {...page} />,
+  failures: (page) => (
+    <FromSnapshot ops={page.ops}>
+      <div className={GRID}>
+        {publishingCard(page)}
+        {signalsCard(page)}
+      </div>
+    </FromSnapshot>
+  ),
+  identity: ({ identity, judge }) => (
+    <div className={GRID}>
+      <TokenClaimsCard
+        identity={identity}
+        resolveBox={<ResolveBox about="Token claims" guides={identityGuides(judge)} />}
+      />
+      <AdminRegistryCard
+        identity={identity}
+        resolveBox={<ResolveBox about="Admin registry" guides={registryGuides(judge)} />}
+      />
+    </div>
+  ),
+  labs: ({ probes, judge }) => (
+    <LabsProbeCard
+      labs={probes.labs}
+      labsBusy={probes.labsBusy}
+      onLabs={probes.runLabs}
+      unauth={probes.unauth}
+      unauthBusy={probes.unauthBusy}
+      onUnauth={probes.runUnauth}
+      resolveBox={<ResolveBox about="Labs probe" guides={labsGuides(judge)} />}
+    />
+  ),
+};
+
+function EveryCard(page) {
+  const { ops, derived } = page;
+  return (
+    <>
+      <FromSnapshot ops={ops}>
+        <div className={GRID}>
+          {readinessCard(page)}
+          {publishingCard(page)}
+        </div>
+        <div className={GRID}>
+          {(derived.agents || [derived.agent]).map((agent, index) => (
+            <ContentAgentCard key={agent?.id || `agent-${index}`} agent={agent} />
+          ))}
+          {signalsCard(page)}
+        </div>
+      </FromSnapshot>
+    </>
+  );
+}
+
+export function OverviewTab({ filter, onFilter, ...page }) {
+  const { ops, derived, identity, labs } = page;
+  return (
+    <div className="space-y-4">
+      <AtAGlance
+        snapshotLoaded={ops.loaded}
+        readiness={derived.readiness}
+        openAlertCount={derived.openAlertCount}
+        signals={derived.operationalSignals}
+        identityVerdict={evaluateIdentity(identity?.token, identity?.admin)}
+        labsVerdict={evaluateLabsProbe(labs)}
+        filter={filter}
+        onFilter={onFilter}
+      />
+      {filter ? FILTERED[filter.id](page) : <EveryCard {...page} />}
+      {/* Its own read, and super_admin only: the yearly content archive and its dry run (ADR 0046).
+          Hidden and not removed by a filter, so a dry run being started is not forgotten and Reset
+          does not read it again. */}
+      <div hidden={Boolean(filter)}>
+        <ArchiveCard />
+      </div>
+    </div>
+  );
+}
+
+export function AlertsTab({ ops, derived, alerts }) {
+  return (
+    <div className="space-y-4">
+      <TabHeading title="Alerts">
+        Alerts the workflows raised. Acknowledging, resolving or reopening one writes to the alert
+        and re-reads the snapshot. Below them, every alert sent to your phone, which you can send
+        again.
+      </TabHeading>
+      <AlertsPanel ops={ops} derived={derived} alerts={alerts} />
       {/* Its own read, so a snapshot that could not load still shows what reached the phone. */}
       <SentAlertsCard />
     </div>

@@ -18,12 +18,14 @@
  *           on the same line
  */
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { describeAge, describeWindow, toSystemStatus } from '@/lib/status';
+import useLinkedItem from '@/hooks/useLinkedItem';
+import { LINK_PARAMS } from '@/lib/itemLinks';
 import { ArrowUpRight, FlaskConical, Loader2 } from 'lucide-react';
 import { formatTimestamp } from './signals';
 import { checkedByLabel, probesByHub } from './probeRegistry';
@@ -91,9 +93,18 @@ function ProbeActions({ probe, running, onRun }) {
 }
 
 export function ProbeCard({ probe, result, running, onRun, now }) {
+  // `?check=<id>` (a card's "See its check", the Hub's causes) scrolls to this card and rings it.
+  const { ref, linkedProps, linkedClassName } = useLinkedItem(LINK_PARAMS.check, probe.id);
+  // The link that led here is gone with its tab, so the keyboard's place moves to the card.
+  useEffect(() => {
+    if (linkedClassName) ref.current?.focus({ preventScroll: true });
+  }, [linkedClassName, ref]);
   return (
     <article
-      className="flex h-full flex-col rounded-xl border border-border p-4 text-sm"
+      ref={ref}
+      tabIndex={linkedClassName ? -1 : undefined}
+      {...linkedProps}
+      className={`flex h-full flex-col rounded-xl border border-border p-4 text-sm ${linkedClassName}`}
       data-probe={probe.id}
       aria-label={probe.label}
       aria-busy={running || undefined}

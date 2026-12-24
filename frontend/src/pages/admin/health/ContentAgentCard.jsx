@@ -9,6 +9,8 @@ import { Badge } from '@/components/ui/badge';
 import { Bot } from 'lucide-react';
 import { contentAgentVerdict } from './probeEvaluators';
 import { AGENT_KEY_TAB, KODA } from './probeKit';
+import ResolveBox from './ResolveBox';
+import { agentGuides } from './resolveGuides';
 
 import {
   CardRow,
@@ -156,6 +158,7 @@ export function ContentAgentCard({ agent }) {
           </>
         ) : null}
         {kodaLink}
+        <ResolveBox about={agent?.label || 'Koda'} guides={agentGuides(verdict, tab)} />
         <CheckedFooter at={agent?.lastCheckedAt} />
       </CardContent>
     </Card>

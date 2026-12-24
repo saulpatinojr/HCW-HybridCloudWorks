@@ -6,6 +6,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { AdminRoleProvider } from '@/hooks/useAdminRole';
 import ArchiveCard, {
   ARCHIVE_DRY_RUN_ROUTE,
@@ -142,7 +143,8 @@ const renderAs = (role) =>
   render(
     <AdminRoleProvider value={role}>
       <ArchiveCard />
-    </AdminRoleProvider>
+    </AdminRoleProvider>,
+    { wrapper: MemoryRouter }
   );
 
 beforeEach(() => {
@@ -160,7 +162,7 @@ describe('ArchiveCard', () => {
       expect(container).toBeEmptyDOMElement();
       unmount();
     }
-    const { container } = render(<ArchiveCard />);
+    const { container } = render(<ArchiveCard />, { wrapper: MemoryRouter });
     expect(container).toBeEmptyDOMElement();
     expect(getJSON).not.toHaveBeenCalled();
   });

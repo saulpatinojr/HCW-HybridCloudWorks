@@ -131,6 +131,11 @@ export function stagedAgeStatus(hours) {
   return (hours || 0) > 72 ? 'degraded' : 'healthy';
 }
 
+/** The oldest open alert has waited more than a day. */
+export function alertAgeStatus(hours) {
+  return (hours || 0) > 24 ? 'degraded' : 'healthy';
+}
+
 export function formatHours(value) {
   if (!value) return '0h';
   return `${value}h`;

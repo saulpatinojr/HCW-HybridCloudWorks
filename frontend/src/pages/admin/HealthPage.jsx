@@ -19,7 +19,10 @@
  *
  *   Overview  the strip, then one read of `getOpsHealthSnapshot`: readiness,
  *             publishing and operational signals. Reported, not asked for.
- *             Every card says when its block was read and links to Checks.
+ *             Every card says when its block was read, how to resolve what it
+ *             shows (health/resolveGuides.js), and links to Checks. Each item
+ *             of the strip filters the cards to its own (`?show=`,
+ *             health/overviewFilter.js) and Reset shows them all.
  *   Alerts    workflow alerts, filtered, with acknowledge / resolve / reopen.
  *             Its own tab because answering one is a live action.
  *   Checks    the probe registry (health/probeRegistry.js): one card per hub
@@ -74,6 +77,7 @@ import { useToast } from '@/components/ui/use-toast';
 import HubTabs from '@/components/admin/HubTabs';
 import { navItemById } from '@/config/adminNav';
 import PageHeader from '@/components/admin/shared/PageHeader';
+import { LINK_PARAMS } from '@/lib/itemLinks';
 import { hubStatus } from '@/lib/status';
 import { Activity } from 'lucide-react';
 
@@ -85,6 +89,8 @@ import { PROBES, probeReportLines } from './health/probeRegistry';
 import SecurityFindingsTab from './health/SecurityFindingsTab';
 import { withSecurityFindings } from './health/securityFindings';
 import { TABS, resolveTab } from './health/tabs';
+import { SHOW_PARAM, resolveFilter } from './health/overviewFilter';
+import { hubCauses } from './health/resolveGuides';
 import useAlertActions from './health/useAlertActions';
 import useCodeQuality from './health/useCodeQuality';
 import useHealthChecks from './health/useHealthChecks';
@@ -95,7 +101,7 @@ import useStoredResults from './health/useStoredResults';
 import { PulseStrip, OverviewTab, AlertsTab, ChecksTab, ReportTab } from './health/HealthTabPanels';
 
 const HELP = [
-  'Overview is what the platform wrote down while nobody watched: counts and ages from timers, with the time each block was read. Nothing here is asked for.',
+  'Overview is what the platform wrote down while nobody watched: counts and ages from timers, with the time each block was read. Press an item in the strip to see only its cards, and Reset to see them all. Each card ends with how to resolve what it shows.',
   'Alerts are the workflow alerts those timers raised. Acknowledge, resolve with a note, or reopen; each writes to the alert and re-reads the snapshot.',
   'Checks is where you ask. One card per dependency, every hub, each with the same five facts: what it covers, how it is doing, when that was checked, what breaks, what to do. Test all runs everything that spends and writes nothing.',
   'Code and Security reads Qlty once, when you open it, and Security findings reads Aikido the same way. Report is the Markdown record of all of the above, ready to copy.',
@@ -153,9 +159,16 @@ export default function HealthPage() {
     if (id === activeTab) return;
     setSearchParams({ tab: id });
   };
+  // The Overview's filter; choosing another tab drops it. Pressing Open alerts starts on the
+  // open ones, whatever the Alerts tab was last left on.
+  const filter = resolveFilter(searchParams.get(SHOW_PARAM));
 
   const ops = useOpsSnapshot(authReady);
   const alerts = useAlertActions(ops);
+  const setFilter = (id) => {
+    if (id === 'alerts') alerts.setFilter('open');
+    setSearchParams(id ? { tab: 'overview', [SHOW_PARAM]: id } : { tab: 'overview' });
+  };
   const checks = useHealthChecks(authReady);
   // Qlty is paged and cached server-side, so it is read only once the Code
   // and Security tab has been opened, and then kept across tab switches.
@@ -222,6 +235,9 @@ export default function HealthPage() {
     onResult: (probe, outcome, durationMs) => record(probe.id, outcome, durationMs),
   });
   const resolve = (probe) => runner.resolve(probe, probeContext, stored.results, stored.now);
+
+  // A check's verdict on what this page itself has read, for the cards drawn from that reading.
+  const judge = (probe) => probe.evaluate(probeContext);
 
   // A session probe's result is the page state its action changed (the
   // identity read, a Labs round trip, a smoke test), so it is recorded when
@@ -296,7 +312,13 @@ export default function HealthPage() {
         help={HELP}
       />
 
-      <PulseStrip pulse={stored.pulse} hub={hub} now={stored.now} error={stored.error} />
+      <PulseStrip
+        pulse={stored.pulse}
+        hub={hub}
+        now={stored.now}
+        error={stored.error}
+        causes={hubCauses(stored, hub, resolve)}
+      />
 
       <HubTabs
         tabs={TABS}
@@ -306,6 +328,11 @@ export default function HealthPage() {
         label={navItemById('health').label}
       >
         <ActivePanel
+          // A link to another check while Checks is open draws the cards again, so it is marked.
+          key={`${activeTab}:${searchParams.get(LINK_PARAMS.check) ?? ''}`}
+          judge={judge}
+          filter={filter}
+          onFilter={setFilter}
           ops={ops}
           derived={derived}
           alerts={alerts}

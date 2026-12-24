@@ -184,7 +184,7 @@ function TokenClaimsBody({ identity }) {
   );
 }
 
-export function TokenClaimsCard({ identity }) {
+export function TokenClaimsCard({ identity, resolveBox = null }) {
   return (
     <Card>
       <CardHeading
@@ -206,6 +206,7 @@ export function TokenClaimsCard({ identity }) {
             to catch.
           </Note>
         ) : null}
+        {resolveBox}
       </CardContent>
     </Card>
   );
@@ -238,7 +239,7 @@ function AdminRegistryBody({ identity }) {
   );
 }
 
-export function AdminRegistryCard({ identity }) {
+export function AdminRegistryCard({ identity, resolveBox = null }) {
   const container = identity?.expectations?.registryContainer ?? 'admins';
   return (
     <Card>
@@ -251,6 +252,7 @@ export function AdminRegistryCard({ identity }) {
       </CardHeading>
       <CardContent className="space-y-3 pt-0">
         <AdminRegistryBody identity={identity} />
+        {resolveBox}
       </CardContent>
     </Card>
   );
@@ -328,7 +330,15 @@ export function ProbeButton({ busy, icon: Icon, onClick, children }) {
   );
 }
 
-export function LabsProbeCard({ labs, labsBusy, onLabs, unauth, unauthBusy, onUnauth }) {
+export function LabsProbeCard({
+  labs,
+  labsBusy,
+  onLabs,
+  unauth,
+  unauthBusy,
+  onUnauth,
+  resolveBox = null,
+}) {
   return (
     <Card>
       <CardHeading
@@ -355,6 +365,7 @@ export function LabsProbeCard({ labs, labsBusy, onLabs, unauth, unauthBusy, onUn
         </div>
         <LabsProbeResult labs={labs} />
         <UnauthenticatedResult unauth={unauth} />
+        {resolveBox}
       </CardContent>
     </Card>
   );

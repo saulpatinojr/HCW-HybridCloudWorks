@@ -41,6 +41,8 @@ import useGuardedLoad from '@/components/admin/shared/useGuardedLoad';
 import { getJSON, postJSON } from '@/lib/api';
 import { refusalSentence } from './SentAlertsCard';
 import { blockerSentence, yearState } from './archiveWords';
+import ResolveBox from './ResolveBox';
+import { archiveGuides } from './resolveGuides';
 import { ArchiveProgress, Row } from './ArchiveReport';
 import { ReportBody } from './ArchiveDryRun';
 
@@ -207,6 +209,12 @@ function ArchiveCardBody() {
       testId="archive-card"
     >
       {body}
+      {guarded.loading ? null : (
+        <ResolveBox
+          about="Archive"
+          guides={archiveGuides({ unread: !status, stalled: Boolean(status?.latest?.stalled) })}
+        />
+      )}
     </RefreshableCard>
   );
 }

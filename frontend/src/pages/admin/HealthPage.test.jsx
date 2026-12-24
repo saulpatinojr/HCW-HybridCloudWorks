@@ -431,6 +431,134 @@ describe('the hub', () => {
     expect(glance.textContent).not.toMatch(/PASS|FAIL|UNKNOWN/);
   });
 
+  describe('the strip as a filter', () => {
+    const glance = () => within(screen.getByRole('group', { name: 'Health at a glance' }));
+    const item = (name) => glance().getByRole('button', { name });
+    const reset = () => glance().getByRole('button', { name: 'Reset' });
+    const ALERT = { id: 'a1', alertType: 'link_rot_detected', status: 'open' };
+    const cards = () =>
+      [
+        'Pipeline Readiness',
+        'Publishing Operations',
+        'Operational Signals',
+        'Workflow Alerts',
+        'Token claims',
+        'Admin registry',
+        'Labs no-op probe',
+      ].filter((title) => screen.queryByRole('heading', { name: title }));
+    const EVERYTHING = ['Pipeline Readiness', 'Publishing Operations', 'Operational Signals'];
+
+    it.each([
+      [/^Runtime config/, 'runtime', ['Pipeline Readiness']],
+      [/^Open alerts/, 'alerts', ['Workflow Alerts']],
+      [/^Publish failures/, 'failures', ['Publishing Operations', 'Operational Signals']],
+      [/^Identity/, 'identity', ['Token claims', 'Admin registry']],
+      [/^Labs probe/, 'labs', ['Labs no-op probe']],
+    ])('%s shows only its own cards, and Reset shows them all', async (name, id, expected) => {
+      renderAt();
+      await screen.findByText('Pipeline Readiness');
+      expect(cards()).toEqual(EVERYTHING);
+      expect(reset()).toHaveAttribute('aria-disabled', 'true');
+
+      fireEvent.click(item(name));
+      expect(setSearchParams).toHaveBeenLastCalledWith({ tab: 'overview', show: id });
+      expect(item(name)).toHaveAttribute('aria-pressed', 'true');
+      expect(cards()).toEqual(expected);
+      expect(glance().getByRole('status')).toHaveTextContent(/^Showing .+ only\.$/);
+      // Every card left on the page ends with how to resolve what it shows.
+      expect(screen.queryAllByRole('group', { name: /^How to resolve/ }).length).toBe(
+        id === 'alerts' ? 0 : expected.length
+      );
+
+      fireEvent.click(reset());
+      expect(setSearchParams).toHaveBeenLastCalledWith({ tab: 'overview' });
+      expect(item(name)).toHaveAttribute('aria-pressed', 'false');
+      expect(cards()).toEqual(EVERYTHING);
+    });
+
+    it('opens on the filter the address names, and pressing it again shows everything', async () => {
+      searchParams = 'tab=overview&show=runtime';
+      render(<HealthPage />);
+      await screen.findByText('Pipeline Readiness');
+      expect(cards()).toEqual(['Pipeline Readiness']);
+      fireEvent.click(item(/^Runtime config/));
+      expect(cards()).toEqual(EVERYTHING);
+    });
+
+    it('judges a card and its box from the same reading, not a newer stored result', async () => {
+      getJSON.mockImplementation(async (name) =>
+        name === 'getAuthExpectations'
+          ? EXPECTATIONS
+          : {
+              results: {
+                'queue-sla': {
+                  status: 'healthy',
+                  summary: 'A later reading.',
+                  checkedAt: new Date(Date.now() + 1000).toISOString(),
+                },
+              },
+              pulse: { lastBeatAt: new Date().toISOString(), lateAfterMs: 900_000 },
+            }
+      );
+      renderAt();
+      const box = await screen.findByRole('group', { name: 'How to resolve: Operational Signals' });
+      // Three breaches on the card, so the box still says how to clear them.
+      await waitFor(() =>
+        expect(within(box).getByText('Review queue age').parentElement).toHaveTextContent(
+          'Degraded'
+        )
+      );
+    });
+
+    it('ignores a filter it does not know', async () => {
+      searchParams = 'tab=overview&show=nonsense';
+      render(<HealthPage />);
+      await screen.findByText('Pipeline Readiness');
+      expect(cards()).toEqual(EVERYTHING);
+    });
+
+    it('shows the open alerts, whatever the Alerts tab was last left on', async () => {
+      postJSON.mockImplementation(async (name) =>
+        name === 'getOpsHealthSnapshot' ? { ...SNAPSHOT, alerts: [ALERT] } : {}
+      );
+      renderAt('alerts');
+      fireEvent.click(await screen.findByRole('button', { name: /^Resolved/ }));
+      expect(screen.queryByText('Link rot detected')).toBeNull();
+      openTab('Overview');
+      fireEvent.click(item(/^Open alerts/));
+      expect(screen.getByText('Link rot detected')).toBeInTheDocument();
+    });
+  });
+
+  it('names the checks behind a Hub word that is a problem, each with a link to its card', async () => {
+    getJSON.mockImplementation(async (name) =>
+      name === 'getAuthExpectations'
+        ? EXPECTATIONS
+        : {
+            results: {},
+            pulse: { lastBeatAt: new Date().toISOString(), lateAfterMs: 900_000 },
+          }
+    );
+    postJSON.mockImplementation(async (name) =>
+      name === 'getOpsHealthSnapshot'
+        ? {
+            ...SNAPSHOT,
+            readiness: { ...SNAPSHOT.readiness, configGeneration: 'unset' },
+          }
+        : {}
+    );
+    renderAt();
+    const causes = await screen.findByTestId('hub-causes');
+    await waitFor(() =>
+      expect(within(causes).getByRole('link', { name: 'Runtime configuration' })).toHaveAttribute(
+        'href',
+        '/admin/health?tab=checks&check=runtime-config'
+      )
+    );
+    // Only the checks at the Hub's own word: a Degraded one is not why it says Critical.
+    expect(within(causes).queryByRole('link', { name: 'Review queue age' })).toBeNull();
+  });
+
   it('renders readiness and publishing metrics from the backend snapshot', async () => {
     renderAt();
 
