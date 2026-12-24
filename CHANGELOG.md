@@ -19,6 +19,12 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Integrations: a link opens one service's card (owner request 2026-12-24).** Until now a link could only open a group on the Services tab, and the card had to be found in it. Now the card itself is marked with a ring and scrolled to.
+  - **Overview:** a service's name opens its own card.
+  - **Directory:** each entry's **Set up** link opens its own card.
+  - **Cost, Services:** on the subscriptions ledger, a row's vendor opens that vendor's card on Integrations when the name is the card's own name or one the card lists for the ledger ("Claude" for the Anthropic card, for example). Nothing is guessed from part of a name, so any other vendor stays plain text.
+  - Nothing changes on the server.
+
 - **Health filters and pictures from the old storage (owner-approved 2026-12-24).** The five filters at the top of
   Health's Overview are now radio buttons of one size, and each always says Healthy, Degraded or Critical, with its
   count beside it. Open alerts and Publish failures used to show a bare number. Something that could not be read says

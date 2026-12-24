@@ -55,6 +55,7 @@ export function contentItemHref(item) {
  *   zone         Networking → every tab acts on that managed zone (#1911)
  *   event        Events → that event open (#2228)
  *   session      Session Catalog → that entry open (#2228)
+ *   service      Integrations → Services, with that service's card marked (with its `group`)
  */
 const LINK_PARAM_NAMES = [
   'transcript',
@@ -76,12 +77,23 @@ const LINK_PARAM_NAMES = [
   'event',
   // One entry in the Session Catalog (#2228), opened from an event or a talk.
   'session',
+  // One service's card on Integrations → Services, marked and scrolled to.
+  'service',
 ];
 
 /** Each parameter under its own name, so code writes `LINK_PARAMS.program` and never the bare word. */
 export const LINK_PARAMS = Object.freeze(
   Object.fromEntries(LINK_PARAM_NAMES.map((name) => [name, name]))
 );
+
+/**
+ * One service's card on Integrations → Services: the tab opened on the card's
+ * group, with the card marked and scrolled to. `service` is a card from the
+ * service registry (its `id` and `group`).
+ */
+export function serviceCardHref(service) {
+  return `/admin/integrations?tab=services&group=${enc(String(service.group))}&${LINK_PARAMS.service}=${enc(String(service.id))}`;
+}
 
 /**
  * The Editor, open at one piece. This is where a LIVE piece is opened from a

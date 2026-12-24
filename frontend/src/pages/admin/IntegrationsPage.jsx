@@ -41,6 +41,7 @@
  * `admin_audit_logs`. A history tab needs that backend first — see #570.
  */
 
+import { LINK_PARAMS } from '@/lib/itemLinks';
 import React from 'react';
 import { useSearchParams } from 'react-router';
 import { Plug } from 'lucide-react';
@@ -78,6 +79,9 @@ export default function IntegrationsPage() {
     setSearchParams(group ? { tab: id, group } : { tab: id });
   };
   const openGroup = (group) => setSearchParams({ tab: 'services', group });
+  // One service's card: the Services tab on its group, with the card marked.
+  const openService = (service) =>
+    setSearchParams({ tab: 'services', group: service.group, [LINK_PARAMS.service]: service.id });
   return (
     <div className="space-y-6">
       <PageHeader
@@ -93,11 +97,14 @@ export default function IntegrationsPage() {
         idPrefix="integrations"
         label={navItemById('integrations').label}
       >
-        {activeTab === 'overview' && <IntegrationsOverview tests={tests} onOpenGroup={openGroup} />}
+        {activeTab === 'overview' && (
+          <IntegrationsOverview tests={tests} onOpenService={openService} />
+        )}
         {activeTab === 'directory' && <IntegrationsDirectory tests={tests} />}
         {activeTab === 'services' && (
           <IntegrationsServices
             group={searchParams.get('group')}
+            linkedService={searchParams.get(LINK_PARAMS.service)}
             onGroupChange={openGroup}
             onOpenKeys={() => setTab('keys')}
             tests={tests}

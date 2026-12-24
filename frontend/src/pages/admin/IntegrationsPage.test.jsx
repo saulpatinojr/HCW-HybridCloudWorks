@@ -207,6 +207,63 @@ describe('the header and tabs', () => {
     expect(setSearchParams).not.toHaveBeenCalled();
   });
 
+  it('marks the one card a link names, and leaves the others alone', async () => {
+    searchParams = 'tab=services&group=communication&service=telegram';
+    render(<IntegrationsPage />);
+    await waitFor(() => expect(document.querySelector('[data-service="telegram"]')).not.toBeNull());
+    const marked = [...document.querySelectorAll('[data-linked="true"]')];
+    expect(marked.map((card) => card.getAttribute('data-service'))).toEqual(['telegram']);
+    expect(marked[0].getAttribute('aria-current')).toBe('true');
+  });
+
+  it('opens the group of the card a link names when the link gives no group', async () => {
+    searchParams = 'tab=services&service=telegram';
+    render(<IntegrationsPage />);
+    await waitFor(() =>
+      expect(document.querySelector('[data-service="telegram"][data-linked="true"]')).not.toBeNull()
+    );
+  });
+
+  it('shows the linked card even when the link names another group, and scrolls to it once the cards have settled', async () => {
+    const scrolled = [];
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function scrollIntoView() {
+      scrolled.push(this.getAttribute('data-service'));
+    };
+    try {
+      searchParams = 'tab=services&group=gen-ai&service=telegram';
+      render(<IntegrationsPage />);
+      await waitFor(() => expect(scrolled).toContain('telegram'));
+      // Only the linked card is scrolled to.
+      expect(new Set(scrolled)).toEqual(new Set(['telegram']));
+      expect(document.querySelector('[data-service="telegram"]').getAttribute('data-linked')).toBe(
+        'true'
+      );
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+  });
+
+  it('writes the tab, the group and the card to the address when a name on Overview is clicked', async () => {
+    render(<IntegrationsPage />);
+    fireEvent.click(await screen.findByRole('link', { name: 'Telegram' }));
+    expect(setSearchParams).toHaveBeenCalledWith({
+      tab: 'services',
+      group: 'communication',
+      service: 'telegram',
+    });
+  });
+
+  it('drops the marked card when another group is picked', async () => {
+    searchParams = 'tab=services&group=communication&service=telegram';
+    render(<IntegrationsPage />);
+    const groups = within(await screen.findByRole('group', { name: 'Service groups' }));
+    fireEvent.click(groups.getAllByRole('button')[0]);
+    const [[written]] = setSearchParams.mock.calls;
+    expect(written).not.toHaveProperty('service');
+    expect(written.tab).toBe('services');
+  });
+
   it('keeps the Services group in the URL when leaving Services for another tab', () => {
     searchParams = 'tab=services&group=gen-ai';
     render(<IntegrationsPage />);

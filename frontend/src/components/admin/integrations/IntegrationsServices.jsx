@@ -3,7 +3,7 @@
  *
  * A row of group buttons (Communication, Content, Education, …) picks which
  * group's cards show. The group is in the URL as `?group=`, so a link can open
- * straight onto one. Each card carries its description, its docs link, its
+ * straight onto one, and `?service=` marks one card in it and scrolls to it. Each card carries its description, its docs link, its
  * test, what it is for, and the names and lights of the keys it uses; the keys
  * themselves are changed on the Keys tab, and the card says so where a reader
  * would look for Disconnect.
@@ -122,7 +122,13 @@ function LooseKeysNote({ count, onOpenKeys }) {
   );
 }
 
-export default function IntegrationsServices({ group, onGroupChange, onOpenKeys, tests }) {
+export default function IntegrationsServices({
+  group,
+  linkedService = null,
+  onGroupChange,
+  onOpenKeys,
+  tests,
+}) {
   const { data, loading, error, reload } = useSecretStatus();
   const { speakerId, setSpeakerId, loading: loadingSpeaker } = useSpeakerId();
   const { ensurePersisted } = tests;
@@ -138,7 +144,12 @@ export default function IntegrationsServices({ group, onGroupChange, onOpenKeys,
   });
   // A group only counts if it has a card; loose keys alone live on Keys.
   const pickable = serviceGroups.filter((entry) => entry.cards.length > 0);
-  const active = pickable.find((entry) => entry.id === group) ?? pickable[0];
+  // The group of the card a link names, so a link whose group and card do not
+  // match still shows the card; else the group in the address; else the first.
+  const active =
+    pickable.find((entry) => entry.cards.some((card) => card.id === linkedService)) ??
+    pickable.find((entry) => entry.id === group) ??
+    pickable[0];
 
   return (
     <div className="space-y-4">
@@ -160,6 +171,9 @@ export default function IntegrationsServices({ group, onGroupChange, onOpenKeys,
             <ServiceCard
               key={service.id}
               service={service}
+              linked={service.id === linkedService}
+              // The cards grow when key status arrives, so the linked one is scrolled to after that.
+              settled={!loading}
               result={tests.results[service.id]}
               record={tests.persisted?.[service.id]}
               testing={tests.testing.has(service.id)}

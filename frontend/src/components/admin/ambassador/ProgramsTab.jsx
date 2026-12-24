@@ -48,7 +48,7 @@ import {
 } from './ProgramParts';
 import { DraftForProgramButton } from './ProgramPipeline';
 import { LINK_PARAMS, applicationHref, programHref } from '@/lib/itemLinks';
-import RecordLink from './RecordLink';
+import RecordLink from '@/components/admin/shared/RecordLink';
 import { useToast } from '@/components/ui/use-toast';
 
 function membershipBadge(program) {

@@ -40,7 +40,7 @@ import {
 } from './ambassadorModel';
 import { EMPTY_REQUIREMENT, programForm, programPayload } from './programFormModel';
 import DataTable from './DataTable';
-import RecordLink from './RecordLink';
+import RecordLink from '@/components/admin/shared/RecordLink';
 import { applicationHref, programHref } from '@/lib/itemLinks';
 import { DecisionDialog } from './StateControls';
 import {
