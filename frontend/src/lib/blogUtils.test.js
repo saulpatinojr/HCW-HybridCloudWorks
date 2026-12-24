@@ -89,6 +89,9 @@ describe('isVideoUrl', () => {
   });
 });
 
+const RECOVERABLE =
+  'https://firebasestorage.googleapis.com/v0/b/hybridcloudworks-61e8d.appspot.com/o/covers%2F1775288380237-hero.png?alt=media';
+
 describe('normalizePublicImageUrl', () => {
   it('returns null for the Foundry cover video rather than a URL an <img> cannot paint', () => {
     expect(normalizePublicImageUrl(RUBRIC_EVALUATOR_MP4)).toBeNull();
@@ -104,11 +107,15 @@ describe('normalizePublicImageUrl', () => {
     expect(normalizePublicImageUrl(url)).toBe(url);
   });
 
-  // #518. This used to assert the rewrite, on the understanding that it
-  // preserved images for migrated content. The bucket is gone: the root and
-  // every asset URL still referenced by the content manifest return 404, so
-  // the rewrite produced one dead URL from another and five published articles
-  // rendered a broken frame with `og:image` pointing at a 404.
+  it('reads a picture of the old Google storage from its copy in Azure', () => {
+    // A real one, from frontend/data/content-manifest.json.
+    expect(normalizePublicImageUrl(RECOVERABLE)).toBe(
+      '/api/public/media/covers/1775288380237-hero.png'
+    );
+  });
+
+  // #518. The bucket is gone, so an address with no public copy is left out
+  // rather than drawn as a broken frame.
   it.each([
     'https://storage.googleapis.com/my-bucket/covers/hero.png',
     // `http` and mixed case too: AboutPage.jsx matches by regex rather than by
@@ -117,9 +124,8 @@ describe('normalizePublicImageUrl', () => {
     'http://storage.googleapis.com/my-bucket/covers/hero.png',
     'HTTPS://FirebaseStorage.GoogleAPIs.com/v0/b/my-bucket/o/covers%2Fhero.png?alt=media',
     'https://firebasestorage.googleapis.com/v0/b/my-bucket/o/covers%2Fhero.png?alt=media',
-    // A real one, from frontend/data/content-manifest.json.
-    'https://firebasestorage.googleapis.com/v0/b/hybridcloudworks-61e8d.appspot.com/o/covers%2F1775288380237-hero.png?alt=media',
-  ])('treats the retired Firebase bucket as absent: %s', (url) => {
+    'https://firebasestorage.googleapis.com/v0/b/hybridcloudworks-61e8d.appspot.com/o/image-gallery%2Fmanual%2Fhero.png?alt=media',
+  ])('treats an old address with no public copy as absent: %s', (url) => {
     expect(normalizePublicImageUrl(url)).toBeNull();
   });
 
@@ -142,6 +148,12 @@ describe('pickPublicImageUrl', () => {
         live
       )
     ).toBe(live);
+  });
+
+  it('uses a recovered picture when nothing newer is there', () => {
+    expect(pickPublicImageUrl(RUBRIC_EVALUATOR_MP4, RECOVERABLE, null)).toBe(
+      '/api/public/media/covers/1775288380237-hero.png'
+    );
   });
 
   it('skips a video candidate and takes the real cover behind it', () => {

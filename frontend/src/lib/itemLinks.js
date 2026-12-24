@@ -83,6 +83,27 @@ export const LINK_PARAMS = Object.freeze(
   Object.fromEntries(LINK_PARAM_NAMES.map((name) => [name, name]))
 );
 
+/**
+ * The Editor, open at one piece. This is where a LIVE piece is opened from a
+ * list of live pieces (Live Pages' own "Open Editor", Social's Published tab,
+ * the Link Hub), with the id livePages/liveItems.js `editorTargetId` gives.
+ * `contentItemHref` above answers a different question: the page that works
+ * a piece at its pipeline stage.
+ */
+export const editorHref = (id) => ADMIN_ROUTES.EDITOR.replace(':id', enc(String(id)));
+
+/**
+ * One certification's editor open on the Certifications page. `tab` keeps
+ * the tab the link was on behind the editor, so closing it returns there.
+ */
+export function certificationHref(id, { tab = null } = {}) {
+  const at = tab ? `tab=${enc(tab)}&` : '';
+  return `/admin/certifications?${at}${LINK_PARAMS.certification}=${enc(String(id))}`;
+}
+
+/** One image set open on the Image Prompts page. */
+export const imageSetHref = (name) => `/admin/image-prompts?set=${enc(String(name))}`;
+
 /** One application (or, once it is Accepted or Denied, the program's profile) open on the Ambassador Hub. */
 export function applicationHref(id) {
   return `/admin/ambassador?tab=applications&${LINK_PARAMS.application}=${enc(String(id))}`;

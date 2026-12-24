@@ -39,6 +39,8 @@ vi.mock('@/lib/imageGallery', async (importOriginal) => ({
 const navigate = vi.fn();
 vi.mock('react-router', () => ({
   useNavigate: () => navigate,
+  // A link to another admin page is drawn as a plain link here (shared/AdminLink.jsx).
+  useInRouterContext: () => false,
   useLocation: () => ({ pathname: '/admin/image-gallery', search: '' }),
 }));
 // The real module's validation is exercised as itself in imageUpload.test.js;
@@ -290,7 +292,11 @@ describe('bulk actions', () => {
 
   it('shows the set an image came from on its tile', async () => {
     render(<ImageGalleryPage />);
-    expect(await screen.findByText('Set: Azure Chibi')).toBeInTheDocument();
+    // The set's name opens that set on Image Prompts.
+    expect(await screen.findByRole('link', { name: 'Set: Azure Chibi' })).toHaveAttribute(
+      'href',
+      '/admin/image-prompts?set=Azure%20Chibi'
+    );
     expect(screen.getByText('Used in 2')).toBeInTheDocument();
   });
 });

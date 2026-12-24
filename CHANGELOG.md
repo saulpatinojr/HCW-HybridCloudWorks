@@ -19,6 +19,22 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Health filters and pictures from the old storage (owner-approved 2026-12-24).** The five filters at the top of
+  Health's Overview are now radio buttons of one size, and each always says Healthy, Degraded or Critical, with its
+  count beside it. Open alerts and Publish failures used to show a bare number. Something that could not be read says
+  Degraded, never Healthy, and Labs probe keeps the result of its last run for a day. Pictures whose records still name
+  the site's old Google storage, deleted after the move to Azure, are now read from their copy in Azure, so they come
+  back in the Image Gallery and on four published articles. Only public folders are read this way; a picture with no
+  copy is still marked "Missing file", and an article leaves it out. No record changes, and no server deploy is needed.
+
+- **Admin: more record names open the record (owner request 2026-12-24).** A second set of names that are now links, each a real address that can be opened in a new tab.
+  - **Calendar.** An unscheduled piece's title opens the piece where it is worked on. The row can still be dragged onto a day.
+  - **Certifications, Publishing tab.** Under "Not yet public" and "Changed", a certification's name opens its editor, and closing the editor returns to the Publishing tab. A name under "Still public, now hidden or deleted" stays plain text, because its record may be gone.
+  - **Social Hub (Published) and Link Hub (Push content).** A live piece's title opens it in the Editor; from the Link Hub it opens in a new tab, so a post being typed there is not lost.
+  - **Image Gallery.** The "Set" badge on a tile opens that image set on Image Prompts.
+  - **Ambassador.** On an evidence card, each program after "Counts for" opens that program's details; so do the additional programs and the parent named in a program's details.
+  - Nothing changes on the server.
+
 - **Calendar: a certification's date opens the certification (owner request 2026-12-24).** The **Open** button on a certification's expiry or renewal date used to open the Renewals list. It now opens that certification's editor, over the Renewals tab. This is a server change, so it takes effect after the next server deploy; until then the button opens the list as before.
 
 - **Old link alerts close themselves (owner-approved 2026-12-24).** The weekly link check raises an alert when a page or

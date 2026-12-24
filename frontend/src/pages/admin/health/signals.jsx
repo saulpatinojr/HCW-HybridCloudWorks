@@ -71,7 +71,8 @@ export function readinessStatus(readiness) {
 const countTone = (count, tone) => ((Number(count) || 0) > 0 ? toneClasses(tone).text : '');
 
 /** A count that is fine at zero and worth a look above it. */
-const countStatus = (count, above = 'degraded') => ((Number(count) || 0) > 0 ? above : 'healthy');
+export const countStatus = (count, above = 'degraded') =>
+  (Number(count) || 0) > 0 ? above : 'healthy';
 
 /**
  * The four tiles' words, the publish-failure count and the day's jobs, worst

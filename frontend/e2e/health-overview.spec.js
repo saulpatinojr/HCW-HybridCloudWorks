@@ -54,6 +54,18 @@ for (const [size, viewport] of [
     await openHealth(page, identity);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
 
+    // Five radio buttons of one size, each with one of the three words.
+    const items = strip(page).locator('label');
+    await expect(items).toHaveCount(5);
+    await expect(items.filter({ hasText: /Healthy|Degraded|Critical/ })).toHaveCount(5);
+    const sizes = await items.evaluateAll((labels) =>
+      labels.map((label) => {
+        const box = label.getBoundingClientRect();
+        return `${Math.round(box.width)}x${Math.round(box.height)}`;
+      })
+    );
+    expect(new Set(sizes).size, sizes.join(' ')).toBe(1);
+
     for (const [item, shown] of [
       [/^Runtime config/, 'Pipeline Readiness'],
       [/^Open alerts/, 'Workflow Alerts'],
@@ -61,12 +73,20 @@ for (const [size, viewport] of [
       [/^Identity/, 'Token claims'],
       [/^Labs probe/, 'Labs no-op probe'],
     ]) {
-      await strip(page).getByRole('button', { name: item }).click();
+      const radio = strip(page).getByRole('radio', { name: item });
+      await radio.click();
+      await expect(radio).toBeChecked();
       await expect(heading(page, shown)).toBeVisible();
       await expect(heading(page, 'Archive')).toHaveCount(0);
       await expect(page.getByRole('group', { name: /^How to resolve/ }).first()).toBeVisible();
       expect(await overflow(page), `${item}`).toBeLessThanOrEqual(0);
     }
+
+    // The arrow keys move the choice, as on any radio button.
+    await page.keyboard.press('ArrowLeft');
+    await expect(heading(page, 'Token claims')).toBeVisible();
+    await page.keyboard.press('ArrowRight');
+    await expect(heading(page, 'Labs no-op probe')).toBeVisible();
 
     // The choice is in the address, so a reload keeps it.
     await page.reload();

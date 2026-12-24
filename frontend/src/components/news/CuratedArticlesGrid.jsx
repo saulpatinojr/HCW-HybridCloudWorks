@@ -1,9 +1,8 @@
 import React, { useEffect, useMemo } from 'react';
 import { ScrollTrigger } from '@/components/animations';
 import { useGenerateCuratedImages } from '@/hooks/useGenerateCuratedImages';
-import { normalizePublicImageUrl } from '@/lib/blogUtils';
+import { normalizePublicImageUrl, pickPublicImageUrl } from '@/lib/blogUtils';
 import ResponsiveCoverImage from '@/components/shared/ResponsiveCoverImage';
-import { resolveMediaUrl } from '../../lib/functionsBase';
 import { safeUrl } from '@/lib/safeUrl';
 import { firstField } from '@/components/shared/firstField';
 
@@ -17,27 +16,19 @@ function resolveImageVariants(article, imageUrl) {
   return null;
 }
 
+// The address inside a Cover Image or Content Image field.
+function coverFieldUrl(field) {
+  if (Array.isArray(field)) return firstField(field[0] ?? {}, ['downloadURL', 'url', 'src']);
+  return field?.downloadURL;
+}
+
 function resolveImageUrl(article) {
-  if (article.altCoverImage && typeof article.altCoverImage === 'string') {
-    return normalizePublicImageUrl(article.altCoverImage);
-  }
-
-  const coverImage = article['Cover Image'] || article['Content Image'];
-  if (Array.isArray(coverImage) && coverImage.length > 0) {
-    const [img] = coverImage;
-    return normalizePublicImageUrl(img.downloadURL || img.url || img.src || '');
-  }
-  if (coverImage && typeof coverImage === 'object' && coverImage.downloadURL) {
-    return normalizePublicImageUrl(coverImage.downloadURL);
-  }
-
-  if (
-    article.contentImageUrl &&
-    (article.contentImageUrl.startsWith('http') || article.contentImageUrl.startsWith('/'))
-  ) {
-    return normalizePublicImageUrl(article.contentImageUrl);
-  }
-  return '';
+  const contentImage = article.contentImageUrl;
+  return pickPublicImageUrl(
+    article.altCoverImage,
+    coverFieldUrl(article['Cover Image'] || article['Content Image']),
+    /^(http|\/)/.test(contentImage || '') ? contentImage : ''
+  );
 }
 
 function formatDate(date) {
@@ -106,22 +97,21 @@ function getCategoryColor(category) {
 function ArticleImageSection({ imageUrl, imageVariants, title, category }) {
   return (
     <div className="relative overflow-hidden bg-linear-to-br from-slate-700/50 to-slate-900/50 flex items-center justify-center shrink-0 h-48">
-      {imageUrl ? (
-        <ResponsiveCoverImage
-          src={resolveMediaUrl(imageUrl)}
-          variants={imageVariants}
-          alt={title}
-          // Card images max out around half-width on desktop, full-width on
-          // mobile. Picking the 640w variant covers most cases.
-          sizes="(max-width: 768px) 100vw, 50vw"
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-          loading="lazy"
-        />
-      ) : (
-        <span className="material-symbols-outlined text-slate-500/50 group-hover:text-primary/30 transition-colors text-6xl">
-          article
-        </span>
-      )}
+      <ResponsiveCoverImage
+        src={imageUrl}
+        variants={imageVariants}
+        alt={title}
+        // Card images max out around half-width on desktop, full-width on
+        // mobile. Picking the 640w variant covers most cases.
+        sizes="(max-width: 768px) 100vw, 50vw"
+        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+        loading="lazy"
+        fallback={
+          <span className="material-symbols-outlined text-slate-500/50 group-hover:text-primary/30 transition-colors text-6xl">
+            article
+          </span>
+        }
+      />
       <div className="absolute inset-0 bg-linear-to-t from-black/60 via-transparent to-transparent" />
 
       <span

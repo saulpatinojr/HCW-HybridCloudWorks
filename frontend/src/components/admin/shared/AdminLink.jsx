@@ -6,17 +6,17 @@
 import React from 'react';
 import { Link, useInRouterContext } from 'react-router';
 
-export default function AdminLink({ to, className = 'underline', title, children }) {
+export default function AdminLink({ to, className = 'underline', title, children, ...rest }) {
   const routed = useInRouterContext();
   if (!routed) {
     return (
-      <a href={to} className={className} title={title}>
+      <a href={to} className={className} title={title} {...rest}>
         {children}
       </a>
     );
   }
   return (
-    <Link to={to} className={className} title={title}>
+    <Link to={to} className={className} title={title} {...rest}>
       {children}
     </Link>
   );

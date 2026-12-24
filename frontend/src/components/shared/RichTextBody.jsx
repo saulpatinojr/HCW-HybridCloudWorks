@@ -14,7 +14,7 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { sanitizeHtml } from '@/lib/sanitizeHtml';
+import { hideFailedImage, sanitizeHtml } from '@/lib/sanitizeHtml';
 import { markdownCodeComponents } from '@/components/shared/CodeBlock';
 
 /**
@@ -32,7 +32,13 @@ export default function RichTextBody({ value, className }) {
   if (!text) return null;
 
   if (looksLikeHtml(text)) {
-    return <div className={className} dangerouslySetInnerHTML={{ __html: sanitizeHtml(text) }} />;
+    return (
+      <div
+        className={className}
+        onErrorCapture={hideFailedImage}
+        dangerouslySetInnerHTML={{ __html: sanitizeHtml(text) }}
+      />
+    );
   }
 
   return (

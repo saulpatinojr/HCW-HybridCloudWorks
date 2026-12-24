@@ -6,6 +6,9 @@
  * same thing: its own list, its own busy state, and nothing shared with the
  * form beside it except the profile they both write to.
  */
+import AdminLink from '@/components/admin/shared/AdminLink';
+import { editorHref } from '@/lib/itemLinks';
+import { editorTargetId } from '@/pages/admin/livePages/liveItems';
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { CheckCircle, ExternalLink, Loader2, Send } from 'lucide-react';
@@ -42,7 +45,16 @@ function PushRow({ item, canWrite, posts, loading, error, profileNotice, pushing
     <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl border hover:bg-muted/50">
       <div className="flex-1 min-w-0">
         <p className="mb-0 text-sm font-medium truncate" title={title}>
-          {title}
+          {/* The title opens the piece in the Editor. */}
+          {/* In a new tab: the post form beside this list may hold a post that is typed and not saved yet. */}
+          <AdminLink
+            to={editorHref(editorTargetId(item))}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline decoration-dotted underline-offset-4 hover:decoration-solid"
+          >
+            {title}
+          </AdminLink>
         </p>
         <p className="mb-0 text-xs text-muted-foreground truncate" title={url || undefined}>
           {url || 'No public URL'}

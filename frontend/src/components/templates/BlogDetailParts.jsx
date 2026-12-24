@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router';
 import { Calendar, User, Clock, ArrowLeft, Tag } from 'lucide-react';
@@ -120,7 +120,9 @@ export function PreviewBanner({ article }) {
 }
 
 export function HeroImage({ post }) {
-  if (!post.imageUrl) return null;
+  // A picture that fails to load takes its frame with it.
+  const [failedUrl, setFailedUrl] = useState(null);
+  if (!post.imageUrl || failedUrl === post.imageUrl) return null;
   return (
     <div className="relative w-full h-72 sm:h-96 rounded-2xl overflow-hidden mb-8 bg-card/40">
       <ResponsiveCoverImage
@@ -134,9 +136,7 @@ export function HeroImage({ post }) {
         decoding="async"
         sizes="(max-width: 768px) 100vw, 1200px"
         className="absolute inset-0 w-full h-full object-cover"
-        onError={(e) => {
-          e.currentTarget.style.display = 'none';
-        }}
+        onError={() => setFailedUrl(post.imageUrl)}
       />
       <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-background/20 to-transparent" />
     </div>

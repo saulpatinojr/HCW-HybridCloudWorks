@@ -3,7 +3,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { markdownCodeComponents } from '@/components/shared/CodeBlock';
 import MediaImage from '@/components/shared/MediaImage';
-import { sanitizeHtml } from '@/lib/sanitizeHtml';
+import { hideFailedImage, sanitizeHtml } from '@/lib/sanitizeHtml';
 import { ModuleContainer } from '@/components/modules/InlineModules';
 import { parseModulesFromMarkdown } from '@/lib/moduleParser';
 import { canPairModules, isHeadingOnlyTextSegment } from '@/lib/modulePairing';
@@ -37,6 +37,7 @@ function TextBlock({ text, isHtml }) {
     return (
       <div
         className={ARTICLE_PROSE_CLASS}
+        onErrorCapture={hideFailedImage}
         dangerouslySetInnerHTML={{ __html: sanitizeHtml(text) }}
       />
     );
