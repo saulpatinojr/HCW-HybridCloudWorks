@@ -33,6 +33,7 @@ import {
   EventType,
 } from '@azure/msal-browser';
 import { msalConfig, loginRequest, chooseAccountRequest, apiTokenRequest } from '@/lib/msalConfig';
+import { forgetSignedIn } from '@/lib/signInMemory';
 
 let instance = null;
 let initPromise = null;
@@ -339,6 +340,9 @@ export async function signOutUser() {
 
   await msal.clearCache(account ? { account } : undefined);
   msal.setActiveAccount(null);
+  // Signed out on purpose: the next visit shows the sign-in card and does not
+  // start a sign-in by itself (signInMemory.js).
+  forgetSignedIn();
   notifyAuthSubscribers(null);
 }
 

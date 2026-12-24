@@ -418,6 +418,15 @@ describe('signOut — local, the way Firebase did it', () => {
     expect(mocks.setActiveAccount).toHaveBeenCalledWith(null);
   });
 
+  it('forgets that someone signed in here, so the next visit shows the card', async () => {
+    // Fails if: a sign-out on purpose is undone by the gate signing in again
+    // by itself on the next visit (signInMemory.js).
+    window.localStorage.setItem('hcw.admin.signed-in-on-this-browser', '1');
+    const { signOutUser } = await freshModule();
+    await signOutUser();
+    expect(window.localStorage.getItem('hcw.admin.signed-in-on-this-browser')).toBeNull();
+  });
+
   it('tells subscribers, which MSAL will not do for a cache clear', async () => {
     // clearCache emits no event — the EventType enum has logoutStart/Success/
     // Failure/End and nothing for a cache clear. Without a local notification

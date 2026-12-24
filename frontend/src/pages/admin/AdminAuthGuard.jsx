@@ -32,7 +32,7 @@
  * pressing it could succeed, and never for an account that already has a row
  * in `admins`.
  */
-import React, { useState } from 'react';
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
@@ -42,6 +42,14 @@ import { AdminRoleProvider } from '@/hooks/useAdminRole';
 import { BrainAccessProvider } from '@/hooks/useBrainAccess';
 import { postJSON } from '@/lib/api';
 import { signIn, signOutUser, reauthenticateForApi } from '@/lib/entraAuth';
+import {
+  isSignedInHere,
+  noteOwnSignInTried,
+  onSignedOutInAnotherTab,
+  ownSignInWasTried,
+  rememberSignedIn,
+  watchSignedInHere,
+} from '@/lib/signInMemory';
 import { LogoMark } from '@/components/admin/shared/OrganisationLogo';
 
 /** The gate in front of every /admin page: the portal renders only for an admin the registry verified, that admin's role goes down with it, and each other outcome shows as its own. */
@@ -113,6 +121,48 @@ function AccessUnknownCard({ unknownReason, onReauthenticate, onRecheck, onSignO
   );
 }
 
+/**
+ * The sign-in the browser keeps (owner request 2026-12-24; signInMemory.js).
+ * Answers whether the gate is signing in by itself right now.
+ */
+function useOwnSignIn({ authReady, signedIn, setError }) {
+  // A sign-in this browser had and lost (it was closed, or its storage was
+  // cleared) is started again without a click, once a tab (owner request
+  // 2026-12-24; signInMemory.js). A sign-out on purpose, here or in another
+  // tab, forgets the note, so the card is shown; so does a sign-in that could
+  // not start. Whether this tab already tried is read once, when the gate is
+  // first drawn, so the spinner stays up while the page leaves.
+  const signedInHere = useSyncExternalStore(watchSignedInHere, isSignedInHere, () => false);
+  const [triedBefore] = useState(ownSignInWasTried);
+  const [ownSignInFailed, setOwnSignInFailed] = useState(false);
+  const signingInByItself =
+    authReady && !signedIn && signedInHere && !triedBefore && !ownSignInFailed;
+  useEffect(() => {
+    if (authReady && signedIn) rememberSignedIn();
+  }, [authReady, signedIn]);
+  useEffect(() => {
+    if (!signingInByItself) return;
+    noteOwnSignInTried();
+    // The page leaves for Microsoft. If it could not, the card is shown with
+    // the reason, and its button still works.
+    signIn().catch((err) => {
+      setError(err?.message || 'Unable to sign in.');
+      setOwnSignInFailed(true);
+    });
+  }, [signingInByItself, setError]);
+
+  // A sign-out in another tab signs this one out too: the tabs share one
+  // sign-in, so they share its end.
+  useEffect(() => {
+    if (!signedIn) return undefined;
+    return onSignedOutInAnotherTab(() => {
+      signOutUser().catch((err) => console.error('Sign out failed:', err));
+    });
+  }, [signedIn]);
+
+  return signingInByItself;
+}
+
 export default function AdminAuthGuard({ children }) {
   const {
     authReady,
@@ -143,6 +193,9 @@ export default function AdminAuthGuard({ children }) {
     }
   };
   const handleSignIn = () => startSignIn();
+
+  const signingInByItself = useOwnSignIn({ authReady, signedIn: Boolean(user), setError });
+
   const handleChooseAccount = () => startSignIn({ chooseAccount: true });
 
   const handleReauthenticate = async () => {
@@ -192,6 +245,10 @@ export default function AdminAuthGuard({ children }) {
   }
 
   // Not signed in
+  if (!user && signingInByItself) {
+    return <Spinner size="lg" label="Signing you in" className="min-h-[60vh]" />;
+  }
+
   if (!user) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
