@@ -23,11 +23,13 @@ import {
  * @param {{
  *   reload: () => unknown,
  *   toast?: (message: object) => void,
- *   onRenamed?: (from: string, to: string) => void,
+ *   onRenamed?: (from: string[], to: string) => void,
  * }} deps `reload` reads the list again, which is where the rail's folders
- *   come from. `onRenamed` is told the old and the new name before that, so
- *   the page can move what it holds under the old name (the list's filter,
- *   an open form) to the new one.
+ *   come from. `onRenamed` is told every name documents were moved out of
+ *   (the one typed, and any the server says a rename carried on from an
+ *   earlier try also moved) and the new name before that, so the page can
+ *   move what it holds under an old name (the list's filter, an open form,
+ *   the open document) to the new one.
  * @returns {{
  *   rename: (name: string, typed: string) => Promise<string|null>,
  *   renaming: { name: string, left: number|null }|null,
@@ -52,7 +54,8 @@ export function useFolderRename({ reload, toast, onRenamed }) {
           newName,
           onProgress: (left) => setRenaming({ name, left }),
         });
-        onRenamed?.(name, answer?.folder?.name ?? newName);
+        const movedFrom = Array.isArray(answer?.movedFrom) ? answer.movedFrom : [];
+        onRenamed?.([...new Set([name, ...movedFrom])], answer?.folder?.name ?? newName);
         const left = leftBehindWords(answer?.left);
         toast?.({ title: 'Folder renamed', ...(left ? { description: left } : {}) });
         await reload();
@@ -60,7 +63,7 @@ export function useFolderRename({ reload, toast, onRenamed }) {
       } catch (error) {
         const words = renameFailure(error);
         if (!error?.partWay) return words;
-        // Both folders are on the server now: show them as they are.
+        // The server may have begun: show the folders as it has them now.
         await reload();
         return `${words} ${PART_WAY}`;
       } finally {

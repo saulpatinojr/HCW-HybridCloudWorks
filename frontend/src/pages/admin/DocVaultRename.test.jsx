@@ -73,7 +73,12 @@ function listAnswer(view = 'active') {
       ? {
           folders: [
             ...BUILT_IN.map((name) => ({ name, builtIn: true, count: count(name) })),
-            ...server.folders.map((name) => ({ name, builtIn: false, count: count(name) })),
+            ...server.folders.map((name) => ({
+              name,
+              builtIn: false,
+              count: count(name),
+              ...(server.unfinished.includes(name) ? { renaming: true } : {}),
+            })),
           ],
         }
       : {}),
@@ -102,6 +107,8 @@ beforeEach(() => {
   server = {
     documents: [doc(), doc({ id: 'doc-2', title: 'Made-up letter', category: 'Letter' })],
     folders: ['Tax papers', 'House'],
+    // The folders the server says have a rename that is not finished.
+    unfinished: [],
     rename: renameAtOnce,
   };
   getJSON.mockReset().mockImplementation(async (route) => {
@@ -254,7 +261,8 @@ describe('the pencil beside a folder of the owner’s own', () => {
     [409, 'FOLDER_BUILT_IN', 'A built-in folder cannot be renamed.'],
     [404, 'FOLDER_NOT_FOUND', /no longer there/],
     [412, 'CONFLICT', /changed somewhere else/],
-    [500, undefined, 'The folder could not be renamed this time. Try again.'],
+    [409, 'FOLDER_LIMIT', /Remove an empty folder first/],
+    [409, 'FOLDER_RENAME_UNFINISHED', /Press Save with the name as it is/],
   ])('says a %s %s refusal in a sentence of its own', async (status, code, words) => {
     server.rename = () => {
       throw refusal(status, code);
@@ -262,7 +270,50 @@ describe('the pencil beside a folder of the owner’s own', () => {
     renderPage();
     await ready();
     renameTo('Tax papers', 'Bills');
-    expect(await inRail().findByRole('alert')).toHaveTextContent(words);
+    const alert = await inRail().findByRole('alert');
+    expect(alert).toHaveTextContent(words);
+    // The server refused before it wrote anything: no part-way sentence.
+    expect(alert).not.toHaveTextContent('part-way');
+  });
+
+  it.each([
+    ['a 500 with no code', () => refusal(500)],
+    ['a lost connection', () => new TypeError('Failed to fetch')],
+    ['a timeout', () => Object.assign(new Error('timed out'), { name: 'AbortError' })],
+  ])(
+    'the first request failing with %s may have begun: the folders are read again and the box says how to finish',
+    async (_what, failure) => {
+      server.rename = () => {
+        // The server wrote the new name, and then the answer was lost.
+        server.folders = ['Tax papers', 'Bills', 'House'];
+        server.unfinished = ['Bills'];
+        throw failure();
+      };
+      renderPage();
+      await ready();
+      renameTo('Tax papers', 'Bills');
+      const alert = await inRail().findByRole('alert');
+      expect(alert).toHaveTextContent('The folder could not be renamed this time.');
+      expect(alert).toHaveTextContent('The rename may have stopped part-way; nothing is lost.');
+      expect(alert).not.toHaveTextContent('Nothing was changed');
+      // The rail shows what the server has, with no reload by hand.
+      const row = await inRail().findByRole('button', { name: 'Bills, 0 documents' });
+      expect(row).toHaveAccessibleDescription(
+        'Rename not finished: press rename and Save to finish.'
+      );
+    }
+  );
+
+  it('an answer that does not say whether it finished is not taken for success', async () => {
+    server.rename = () => ({ ok: true });
+    renderPage();
+    await ready();
+    renameTo('Tax papers', 'Bills');
+    const alert = await inRail().findByRole('alert');
+    expect(alert).toHaveTextContent('The server did not say whether the rename finished.');
+    expect(alert).toHaveTextContent('The rename may have stopped part-way');
+    expect(toast).not.toHaveBeenCalled();
+    expect(renames()).toHaveLength(1);
   });
 
   it('a second press while the first is out sends nothing more', async () => {
@@ -333,7 +384,7 @@ describe('a folder with more documents than one request moves', () => {
     renameTo('Tax papers', 'Bills');
     const alert = await inRail().findByRole('alert');
     expect(alert).toHaveTextContent('The folder could not be renamed this time.');
-    expect(alert).toHaveTextContent('Rename the folder to the same name again to move the rest.');
+    expect(alert).toHaveTextContent('rename it to the same name again to finish.');
     expect(await inRail().findByRole('button', { name: 'Bills, 0 documents' })).toBeInTheDocument();
     // Finishing it: the same new name is sent, though a folder of that name is on the rail.
     server.rename = renameAtOnce;
@@ -363,6 +414,45 @@ describe('a folder with more documents than one request moves', () => {
       title: 'Folder renamed',
       description: expect.stringMatching(/^2 documents stayed in the old folder/),
     });
+  });
+});
+
+describe('a folder whose rename the server says is not finished', () => {
+  it('says so in one plain line under its row, and pressing rename and Save finishes it', async () => {
+    // A change of capitals that stopped: one name, its documents still under the old spelling.
+    server.unfinished = ['Tax papers'];
+    renderPage();
+    await ready();
+    const row = inRail().getByRole('button', { name: 'Tax papers, 1 document' });
+    expect(row).toHaveAccessibleDescription(
+      'Rename not finished: press rename and Save to finish.'
+    );
+    expect(
+      inRail().getAllByText('Rename not finished: press rename and Save to finish.')
+    ).toHaveLength(1);
+    expect(
+      inRail().getByRole('button', { name: 'House, 0 documents' })
+    ).not.toHaveAccessibleDescription();
+
+    server.rename = (body) => {
+      server.unfinished = [];
+      return {
+        ok: true,
+        done: true,
+        moved: 1,
+        remaining: 0,
+        left: 0,
+        folder: { name: body.newName },
+      };
+    };
+    fireEvent.click(pencil('Tax papers'));
+    fireEvent.click(inRail().getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(
+        inRail().queryByText('Rename not finished: press rename and Save to finish.')
+      ).toBeNull()
+    );
+    expect(renames()).toEqual([[RENAME, { name: 'Tax papers', newName: 'Tax papers' }]]);
   });
 });
 
@@ -418,6 +508,44 @@ describe('what the page holds under the old name follows the rename', () => {
     await inRail().findByRole('button', { name: 'Bills, 1 document' });
     await waitFor(() => expect(getJSON).toHaveBeenCalledWith('cms/doc-vault/doc-1'));
     await waitFor(() => expect(screen.queryByText('Tax papers')).toBeNull());
+  });
+
+  it('an open document under a name an earlier try was moving from is read again too', async () => {
+    // The rename is finished from the new folder's row: the name typed is not the one the document carries.
+    server.folders = ['Tax papers', 'Bills', 'House'];
+    server.unfinished = ['Bills'];
+    server.rename = () => {
+      server.folders = ['Bills', 'House'];
+      server.unfinished = [];
+      server.documents = server.documents.map((d) =>
+        d.category === 'Tax papers' ? { ...d, category: 'Bills', etag: '"e1"-moved' } : d
+      );
+      return {
+        ok: true,
+        done: true,
+        moved: 1,
+        remaining: 0,
+        left: 0,
+        folder: { name: 'Bills' },
+        movedFrom: ['Tax papers'],
+      };
+    };
+    renderPage();
+    await ready();
+    fireEvent.click(inRail().getByRole('button', { name: 'Tax papers, 1 document' }));
+    fireEvent.click(within(await ready()).getByRole('button', { name: /^Made-up return/ }));
+    await screen.findByRole('button', { name: /^Edit$/ });
+    getJSON.mockClear();
+    fireEvent.click(pencil('Bills'));
+    fireEvent.click(inRail().getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(getJSON).toHaveBeenCalledWith('cms/doc-vault/doc-1'));
+    // The list's filter was on the old name: it follows as well.
+    await waitFor(() =>
+      expect(inRail().getByRole('button', { name: 'Bills, 1 document' })).toHaveAttribute(
+        'aria-current',
+        'true'
+      )
+    );
   });
 
   it('an open Edit form follows: its Category is the new name and it saves under the new etag', async () => {

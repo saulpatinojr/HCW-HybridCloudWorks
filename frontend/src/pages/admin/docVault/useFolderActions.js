@@ -35,14 +35,18 @@ export function useFolderActions({ reload, toast, filters, setFilters, vault, ed
     now.current = { vault, editor };
   });
 
-  /** The folder has a new name: the filter, an open form and the open document follow it. */
+  /**
+   * The folder has a new name: the filter, an open form and the open
+   * document follow it. `from` is every name documents were moved out of.
+   */
   const onRenamed = useCallback(
     (from, to) => {
-      setFilters((before) => (before.category === from ? { ...before, category: to } : before));
+      const moved = (category) => from.includes(category);
+      setFilters((before) => (moved(before.category) ? { ...before, category: to } : before));
       now.current.editor.recategorize(from, to);
       // The open document was written (its folder name), so the page's copy of it is out of date.
       const open = now.current.vault.current?.document;
-      if (open?.category === from) now.current.vault.open(open.id);
+      if (open && moved(open.category)) now.current.vault.open(open.id);
     },
     [setFilters]
   );

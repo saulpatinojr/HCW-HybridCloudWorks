@@ -14,6 +14,14 @@
  * moves at once, and the same request sent again carries on. So the page
  * asks until `done` is true. Asking again is always safe: the server moves
  * what is left and never moves a document twice.
+ *
+ * WHICH FAILURES MEAN "NOTHING WAS CHANGED". Only a refusal the server made
+ * on purpose before it wrote anything: an answer in the 400s that carries
+ * the route's own code, a 403, or the bare 404 or 405 of a server that has
+ * no rename route yet. Anything else (a 500, a lost connection, a timeout,
+ * an answer that does not say `done`) may have come after the server began,
+ * so the page reads the folders again and says the rename may have stopped
+ * part-way, with how to finish it.
  */
 import { FOLDER_RENAME_ROUTE } from './docVaultModel';
 import { FOLDER_NAME_TAKEN, folderNameRuleProblem, tidyFolderName } from './foldersModel';
@@ -30,9 +38,11 @@ const renameRouteMissing = (error) =>
 export const RENAME_NOT_AVAILABLE_YET =
   'Renaming a folder arrives with the next server deploy. Nothing was changed.';
 export const STILL_RENAMING = 'A folder is still being renamed. Wait for it to finish.';
-/** Added to a failure that came after some documents had already moved. */
+/** Added to a failure that may have come after the server began. It holds for a new name and for a change of capitals alike. */
 export const PART_WAY =
-  'Some documents already carry the new name and the rest still carry the old one. Rename the folder to the same name again to move the rest.';
+  'The rename may have stopped part-way; nothing is lost. If the list now shows both names, or says "Rename not finished" under the folder, rename it to the same name again to finish.';
+/** The line under a folder whose rename the server says is not finished. */
+export const RENAME_NOT_FINISHED = 'Rename not finished: press rename and Save to finish.';
 
 const REFUSALS = {
   FOLDER_EXISTS: FOLDER_NAME_TAKEN,
@@ -41,9 +51,24 @@ const REFUSALS = {
     'That folder is no longer there. Press Refresh to see the folders as they are now.',
   CONFLICT:
     'The folders were changed somewhere else at the same moment. Nothing was changed; try again.',
+  FOLDER_LIMIT:
+    'The vault already holds the most folders of your own it can, and a rename needs room for the new name while documents move. Remove an empty folder first. Nothing was changed.',
+  FOLDER_RENAME_UNFINISHED:
+    'An earlier rename into this folder has not finished. Press Save with the name as it is to finish that one, then rename the folder. Nothing was changed.',
   RENAME_STALLED: 'The documents could not all be moved this time.',
+  RENAME_UNCLEAR: 'The server did not say whether the rename finished.',
 };
 const FAILED = 'The folder could not be renamed this time. Try again.';
+
+/**
+ * Did the server refuse before it wrote anything? Only then is "nothing was
+ * changed" true (the header says why).
+ */
+export function nothingWasChanged(error) {
+  const status = error?.status;
+  if (!(status >= 400 && status < 500)) return false;
+  return Boolean(error?.code) || status === 403 || renameRouteMissing(error);
+}
 
 /** One plain sentence for a failed rename. */
 export function renameFailure(error) {
@@ -92,8 +117,9 @@ export function leftBehindWords(left) {
  * @param {(route: string, body: object) => Promise<object>} post postJSON
  * @param {{ name: string, newName: string, onProgress?: (left: number) => void }} request
  * @returns {Promise<object>} the server's last answer (`done: true`)
- * @throws the server's refusal; it carries `partWay: true` when an earlier
- *   request of this rename had already been answered
+ * @throws the server's refusal, or the failure; it carries `partWay: true`
+ *   unless the server refused the very first request before writing
+ *   anything (nothingWasChanged)
  */
 export async function renameUntilDone(post, { name, newName, onProgress }) {
   let idle = 0;
@@ -101,14 +127,15 @@ export async function renameUntilDone(post, { name, newName, onProgress }) {
   try {
     for (let asked = 0; asked < MAX_RENAME_REQUESTS && idle < MAX_IDLE_REQUESTS; asked += 1) {
       const answer = await post(FOLDER_RENAME_ROUTE, { name, newName });
-      // Only an explicit "not done" asks again.
-      if (answer?.done !== false) return answer;
+      if (answer?.done === true) return answer;
       began = true;
+      // Neither done nor "not done": not an answer to trust, and not one to ask again on.
+      if (answer?.done !== false) throw Object.assign(new Error(), { code: 'RENAME_UNCLEAR' });
       idle = answer.moved > 0 ? 0 : idle + 1;
       onProgress?.(answer.remaining);
     }
   } catch (error) {
-    throw Object.assign(error, { partWay: began });
+    throw Object.assign(error, { partWay: began || !nothingWasChanged(error) });
   }
   throw Object.assign(new Error('The rename did not finish.'), {
     code: 'RENAME_STALLED',

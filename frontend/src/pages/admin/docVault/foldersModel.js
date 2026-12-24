@@ -21,7 +21,7 @@ const isFolderRow = (row) => typeof row?.name === 'string' && row.name !== '';
  * server from before the owner could add folders sends no `folders` field;
  * null is how the page knows, and it then offers the built-in categories and
  * no "New folder".
- * @returns {{ name: string, builtIn: boolean, count: number|null }[]|null}
+ * @returns {{ name: string, builtIn: boolean, count: number|null, renaming?: true }[]|null}
  */
 export function foldersFromAnswer(folders) {
   if (!Array.isArray(folders)) return null;
@@ -29,6 +29,8 @@ export function foldersFromAnswer(folders) {
     name: row.name,
     builtIn: row.builtIn !== false,
     count: Number.isFinite(row.count) ? row.count : null,
+    // A rename of this folder has not finished (the server says so on every answer).
+    ...(row.renaming === true ? { renaming: true } : {}),
   }));
 }
 

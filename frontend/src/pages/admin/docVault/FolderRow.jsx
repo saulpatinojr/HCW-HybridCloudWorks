@@ -15,7 +15,7 @@
 import React, { useId, useState } from 'react';
 import { Loader2, Pencil, X } from 'lucide-react';
 import { MAX_FOLDER_CHARS } from './foldersModel';
-import { renameProblem, renamingWords } from './folderRenameModel';
+import { RENAME_NOT_FINISHED, renameProblem, renamingWords } from './folderRenameModel';
 
 /** What a screen reader hears: "Letter, 3 documents". The count beside it is for the eye. */
 const spoken = (label, count) =>
@@ -29,29 +29,67 @@ const ICON_BUTTON = `shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-mu
  * A place on the rail: a button with an icon, a name and a count. `folder`
  * is the folder's name when the place is a folder, so the rail can find its
  * button again after a rename. `children` are the small buttons beside it.
+ * `unfinished` adds one plain line under a folder whose rename the server
+ * says has not finished, read out as the button's description.
  */
-export function RailButton({ icon: Icon, label, count, current, onClick, folder, children }) {
+export function RailButton({
+  icon: Icon,
+  label,
+  count,
+  current,
+  onClick,
+  folder,
+  unfinished = false,
+  children,
+}) {
+  const noteId = useId();
   return (
-    <li className="flex shrink-0 items-center gap-0.5">
-      <button
-        type="button"
-        onClick={onClick}
-        data-rail-place=""
-        data-rail-folder={folder}
-        aria-label={spoken(label, count)}
-        aria-current={current ? 'true' : undefined}
-        className={`flex min-w-0 flex-1 items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-left text-sm ${FOCUS} ${
-          current ? 'bg-primary/10 font-medium text-foreground' : 'hover:bg-muted/60'
-        }`}
-      >
-        <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-        <span className="min-w-0 flex-1 truncate">{label}</span>
-        {Number.isFinite(count) && (
-          <span className="rounded-full border px-2 text-xs text-muted-foreground">{count}</span>
-        )}
-      </button>
-      {children}
+    <li className="shrink-0">
+      <div className="flex items-center gap-0.5">
+        <RailPlace
+          icon={Icon}
+          label={label}
+          count={count}
+          current={current}
+          onClick={onClick}
+          folder={folder}
+          describedBy={unfinished ? noteId : undefined}
+        />
+        {children}
+      </div>
+      {unfinished && (
+        <p
+          id={noteId}
+          className="max-w-52 whitespace-normal px-3 pb-1 text-xs text-muted-foreground lg:max-w-none"
+        >
+          {RENAME_NOT_FINISHED}
+        </p>
+      )}
     </li>
+  );
+}
+
+/** The button of a place on the rail. */
+function RailPlace({ icon: Icon, label, count, current, onClick, folder, describedBy }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      data-rail-place=""
+      data-rail-folder={folder}
+      aria-label={spoken(label, count)}
+      aria-describedby={describedBy}
+      aria-current={current ? 'true' : undefined}
+      className={`flex min-w-0 flex-1 items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-left text-sm ${FOCUS} ${
+        current ? 'bg-primary/10 font-medium text-foreground' : 'hover:bg-muted/60'
+      }`}
+    >
+      <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {Number.isFinite(count) && (
+        <span className="rounded-full border px-2 text-xs text-muted-foreground">{count}</span>
+      )}
+    </button>
   );
 }
 

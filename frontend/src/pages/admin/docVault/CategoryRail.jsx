@@ -152,7 +152,7 @@ export default function CategoryRail({
           current={!inTrash && !category}
           onClick={onAll}
         />
-        {folders.map(({ name, builtIn, count }) => {
+        {folders.map(({ name, builtIn, count, renaming: unfinished }) => {
           if (box.editing === name) {
             return (
               <RenameFolderForm
@@ -175,6 +175,7 @@ export default function CategoryRail({
               count={count}
               current={current}
               folder={name}
+              unfinished={unfinished === true}
               onClick={() => onCategory(name)}
             >
               {mine && onRenameFolder && (

@@ -55,6 +55,7 @@ function vault({ folders, rename = true }) {
     own: folders ? [...folders] : null,
     posts: [],
     renames: [],
+    unfinished: [],
     rename,
   };
   const count = (name) => state.documents.filter((d) => d.category === name).length;
@@ -71,7 +72,13 @@ function vault({ folders, rename = true }) {
       ? {
           folders: [
             ...BUILT_IN.map((name) => ({ name, builtIn: true, count: count(name) })),
-            ...state.own.map((name) => ({ name, builtIn: false, count: count(name) })),
+            ...state.own.map((name) => ({
+              name,
+              builtIn: false,
+              count: count(name),
+              // The server marks a folder whose rename stopped part-way.
+              ...(state.unfinished.includes(name) ? { renaming: true } : {}),
+            })),
           ],
         }
       : {}),
@@ -116,6 +123,7 @@ async function open(identity, state) {
         const { name, newName } = request.postDataJSON();
         state.renames.push({ name, newName });
         state.own = state.own.map((each) => (each === name ? newName : each));
+        state.unfinished = state.unfinished.filter((each) => each !== name);
         const moved = state.documents.filter((d) => d.category === name);
         state.documents = state.documents.map((d) =>
           d.category === name ? { ...d, category: newName, etag: `${d.etag}-moved` } : d
@@ -317,4 +325,32 @@ test('says renaming arrives with the next deploy against a server without the ro
   await folder.click();
   await expect(folder).toHaveAttribute('aria-current', 'true');
   await expect(rail(page).getByRole('button', { name: 'New folder' })).toBeVisible();
+});
+
+// Fails if a folder whose rename stopped part-way is not marked, or pressing
+// rename and Save with the name as it is does not finish it.
+test('a rename that stopped part-way is marked on the rail and finished from there', async ({
+  page,
+  identity,
+}) => {
+  const state = vault({ folders: ['Example papers'] });
+  state.unfinished = ['Example papers'];
+  await open(identity, state);
+
+  const line = rail(page).getByText('Rename not finished: press rename and Save to finish.');
+  await expect(line).toBeVisible();
+  await expect(
+    rail(page).getByRole('button', { name: 'Example papers, 0 documents' })
+  ).toHaveAccessibleDescription('Rename not finished: press rename and Save to finish.');
+
+  await rail(page).getByRole('button', { name: 'Rename the folder Example papers' }).click();
+  await rail(page).getByRole('button', { name: 'Save' }).click();
+  await expect
+    .poll(() => state.renames)
+    .toEqual([{ name: 'Example papers', newName: 'Example papers' }]);
+  // The row is back, without the line.
+  await expect(
+    rail(page).getByRole('button', { name: 'Example papers, 0 documents' })
+  ).toBeFocused();
+  await expect(line).toHaveCount(0);
 });

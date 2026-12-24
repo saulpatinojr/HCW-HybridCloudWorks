@@ -142,8 +142,10 @@ This project has not cut a tagged release; entries are grouped under
   new name, documents in Trash included, and the page follows by itself: the list, the Category pull-downs and an open
   document show the new name with no reload. A built-in category cannot be renamed. Renaming makes no new version of
   a document and leaves its "last changed" date alone. A folder with more than 100 documents is moved over several
-  requests while the box says how many are left; if a rename stops part-way nothing is lost, and renaming the old
-  folder to the same name again finishes it. New route `POST cms/doc-vault/folders/rename` (publisher role, closed to
+  requests while the box says how many are left; if a rename stops part-way nothing is lost: the folder says "Rename
+  not finished" under its name, still shows and counts all its documents, cannot be removed while any is waiting, and
+  renaming it to the same name again finishes it. A rename to a new name is refused while the vault holds 30 folders
+  of your own (remove an empty one first); a change of capitals is not. New route `POST cms/doc-vault/folders/rename` (publisher role, closed to
   agent keys); a folder name is still written to no log line and no audit row. The pencil needs the next server
   deploy: until then the box says "Renaming a folder arrives with the next server deploy" and everything else works.
   Steps: [Doc Vault runbook](docs/runbooks/doc-vault.md#add-a-folder-of-your-own).

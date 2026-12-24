@@ -46,7 +46,9 @@ export function useDocForm(categories = CATEGORIES) {
    * is no more "changed" than it was.
    */
   const recategorize = useCallback((from, to) => {
-    const moved = (fields) => (fields.category === from ? { ...fields, category: to } : fields);
+    const names = [].concat(from);
+    const moved = (fields) =>
+      names.includes(fields.category) ? { ...fields, category: to } : fields;
     setForm(moved);
     setOriginal(moved);
   }, []);

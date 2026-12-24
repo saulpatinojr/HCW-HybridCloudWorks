@@ -11,6 +11,7 @@ import {
   MAX_RENAME_REQUESTS,
   RENAME_NOT_AVAILABLE_YET,
   leftBehindWords,
+  nothingWasChanged,
   renameFailure,
   renameProblem,
   renameUntilDone,
@@ -73,6 +74,13 @@ describe('the words for a failed rename', () => {
     ).toBe('A folder name can be at most 40 characters.');
   });
 
+  it('has a sentence for the folder limit and for a folder an earlier rename is still filling', () => {
+    expect(renameFailure(failed(409, 'FOLDER_LIMIT'))).toMatch(/Remove an empty folder first/);
+    expect(renameFailure(failed(409, 'FOLDER_RENAME_UNFINISHED'))).toMatch(
+      /Press Save with the name as it is/
+    );
+  });
+
   it('has a sentence for a request too large, and for anything else', () => {
     expect(renameFailure(failed(413, 'TOO_LARGE'))).toMatch(/could not be renamed/);
     expect(renameFailure(undefined)).toMatch(/could not be renamed/);
@@ -116,10 +124,18 @@ describe('asking until the server says the rename is done', () => {
     expect(onProgress.mock.calls).toEqual([[150], [50]]);
   });
 
-  it('takes an answer with no `done` as done, so an unexpected shape cannot loop', async () => {
-    const post = vi.fn(async () => ({ ok: true }));
-    await renameUntilDone(post, request);
-    expect(post).toHaveBeenCalledTimes(1);
+  it('takes only `done: true` as done: an answer that does not say is unclear, and is not asked again', async () => {
+    for (const answer of [{ ok: true }, undefined, { done: 'yes' }]) {
+      const post = vi.fn(async () => answer);
+      await expect(renameUntilDone(post, request)).rejects.toMatchObject({
+        code: 'RENAME_UNCLEAR',
+        partWay: true,
+      });
+      expect(post).toHaveBeenCalledTimes(1);
+    }
+    expect(renameFailure({ code: 'RENAME_UNCLEAR' })).toBe(
+      'The server did not say whether the rename finished.'
+    );
   });
 
   it('stops after three requests in a row that moved nothing', async () => {
@@ -143,13 +159,49 @@ describe('asking until the server says the rename is done', () => {
     expect(post).toHaveBeenCalledTimes(MAX_RENAME_REQUESTS);
   });
 
-  it('marks a failure as part-way only when an earlier request had been answered', async () => {
+  it('only a refusal made before anything was written means nothing was changed', () => {
+    const failed = (status, code) => Object.assign(new Error('x'), { status, code });
+    for (const refusal of [
+      failed(409, 'FOLDER_EXISTS'),
+      failed(400, 'INVALID'),
+      failed(412, 'CONFLICT'),
+      failed(403),
+      failed(404),
+      failed(405),
+    ]) {
+      expect(nothingWasChanged(refusal), `${refusal.status} ${refusal.code}`).toBe(true);
+    }
+    // The server may have begun before any of these.
+    for (const failure of [
+      failed(500),
+      failed(500, 'INTERNAL'),
+      failed(503),
+      failed(408),
+      failed(undefined),
+      new TypeError('Failed to fetch'),
+      Object.assign(new Error('timed out'), { name: 'AbortError' }),
+    ]) {
+      expect(nothingWasChanged(failure), String(failure.status ?? failure.name)).toBe(false);
+    }
+  });
+
+  it('marks the very first request’s failure as part-way unless the server refused it outright', async () => {
     const refused = Object.assign(new Error('refused'), { status: 409, code: 'FOLDER_EXISTS' });
     await expect(
       renameUntilDone(async () => {
         throw refused;
       }, request)
     ).rejects.toMatchObject({ code: 'FOLDER_EXISTS', partWay: false });
+    for (const failure of [
+      Object.assign(new Error('down'), { status: 500 }),
+      new TypeError('Failed to fetch'),
+    ]) {
+      await expect(
+        renameUntilDone(async () => {
+          throw failure;
+        }, request)
+      ).rejects.toMatchObject({ partWay: true });
+    }
 
     const answers = [{ done: false, moved: 100, remaining: 5 }];
     const post = async () => {
@@ -177,6 +229,21 @@ describe('the rail while Trash is shown, after a rename', () => {
       { name: 'Bills', builtIn: false, count: 7 },
       { name: 'House', builtIn: false, count: 2 },
     ]);
+  });
+
+  it('takes a folder’s "rename not finished" mark from Trash’s answer, on and off', () => {
+    const marked = [
+      named('Letter')[0],
+      { name: 'Tax papers', builtIn: false, renaming: true },
+      named('House')[0],
+    ];
+    const shown = foldersWhileInTrash(kept, marked);
+    expect(shown[1]).toEqual({ name: 'Tax papers', builtIn: false, count: 7, renaming: true });
+    expect(foldersWhileInTrash(shown, named('Letter', 'Tax papers', 'House'))[1]).toEqual({
+      name: 'Tax papers',
+      builtIn: false,
+      count: 7,
+    });
   });
 
   it('a folder removed and another added is not taken for a rename', () => {
