@@ -6,9 +6,9 @@ import { describe, it, expect } from 'vitest';
 import {
   DEFAULT_FILTERS,
   bulkClearsSelection,
-  bulkClosesDetails,
   bulkMessage,
   deletionMessage,
+  failedIds,
   emptyStateFor,
   filtersFromSearch,
   hasActiveFilters,
@@ -125,24 +125,27 @@ describe('bulkMessage', () => {
     expect(bulkMessage('move', { folder: 'aws' }, { updated: 2, failed: 1 })).toBe(
       '2 images moved to aws; 1 failed.'
     );
-    expect(bulkMessage('delete', {}, { updated: 2, failed: 0 })).toBe(
-      '2 images deleted permanently.'
+  });
+
+  it('says why something failed, each reason once', () => {
+    const results = [
+      { id: 'a', ok: true },
+      { id: 'b', ok: false, error: 'not found' },
+      { id: 'c', ok: false, error: 'not found' },
+    ];
+    expect(bulkMessage('trash', {}, { updated: 1, failed: 2, results })).toBe(
+      '1 image moved to trash; 2 failed: not found.'
     );
+    expect(failedIds({ results })).toEqual(['b', 'c']);
+    expect(failedIds({})).toEqual([]);
   });
 });
 
 describe('after a bulk action', () => {
   it('clears the selection for the actions that move images out of view', () => {
-    expect(['delete', 'trash', 'archive', 'restore'].every(bulkClearsSelection)).toBe(true);
+    expect(['trash', 'archive', 'restore'].every(bulkClearsSelection)).toBe(true);
     expect(bulkClearsSelection('tag')).toBe(false);
     expect(bulkClearsSelection('move')).toBe(false);
-  });
-
-  it('closes the details only when a delete took the open image', () => {
-    const targets = [{ id: 'a' }, { id: 'b' }];
-    expect(bulkClosesDetails(targets, 'delete', 'a')).toBe(true);
-    expect(bulkClosesDetails(targets, 'delete', 'c')).toBe(false);
-    expect(bulkClosesDetails(targets, 'trash', 'a')).toBe(false);
   });
 });
 
