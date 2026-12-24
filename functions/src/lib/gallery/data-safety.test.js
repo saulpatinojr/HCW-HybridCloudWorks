@@ -141,11 +141,11 @@ describe('C. an image slot of any name counts', () => {
   it('every query that decides usage reads all slots, and the replace one all histories', () => {
     for (const query of [USAGE_QUERY, ALL_REFERENCES_QUERY, REPLACE_REFERENCES_QUERY]) {
       expect(query).toContain(
-        'EXISTS(SELECT VALUE s FROM s IN OBJECTTOARRAY(c.aiImageUrls) WHERE s.v = @u)'
+        'EXISTS(SELECT VALUE s FROM s IN (SELECT VALUE OBJECTTOARRAY(c.aiImageUrls)) WHERE s.v = @u)'
       );
     }
     expect(REPLACE_REFERENCES_QUERY).toContain(
-      'EXISTS(SELECT VALUE s FROM s IN OBJECTTOARRAY(c.aiImageHistory) WHERE ARRAY_CONTAINS(s.v, @u))'
+      'EXISTS(SELECT VALUE s FROM s IN (SELECT VALUE OBJECTTOARRAY(c.aiImageHistory)) WHERE ARRAY_CONTAINS(s.v, @u))'
     );
   });
 

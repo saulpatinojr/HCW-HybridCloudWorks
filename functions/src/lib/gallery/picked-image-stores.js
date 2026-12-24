@@ -164,7 +164,7 @@ export const PICKED_IMAGE_STORES = Object.freeze([
     // Platform Settings' default heroes, typed as a gallery path or address
     // (platform-setting-media.js), one per provider.
     where: (test) =>
-      `c.id = 'default_heroes' AND EXISTS(SELECT VALUE h FROM h IN OBJECTTOARRAY(c.heroes) WHERE ${test('h.v')})`,
+      `c.id = 'default_heroes' AND EXISTS(SELECT VALUE h FROM h IN (SELECT VALUE OBJECTTOARRAY(c.heroes)) WHERE ${test('h.v')})`,
   }),
 ]);
 

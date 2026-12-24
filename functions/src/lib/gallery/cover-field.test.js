@@ -5,6 +5,7 @@
  * gallery code must find an image in all of those shapes, or a delete can
  * remove a file a page still shows (review finding on #1962).
  */
+import { TEXT_USES_QUERY } from './page-text.js';
 import { describe, expect, it, vi } from 'vitest';
 import { coverUrlsOf, coverWithUrlRemoved, coverWithUrlReplaced } from './cover-field.js';
 import { buildContentUsageIndex } from './listing.js';
@@ -152,8 +153,8 @@ describe('permanent delete with the image held as a list of uploads', () => {
       ),
       // The database's answer to the usage query: the page, while it holds the
       // upload. The file is deleted only after a fresh read finds no page.
-      queryDocs: vi.fn(async (collection) =>
-        collection === 'content' && page['Cover Image'] ? [page] : []
+      queryDocs: vi.fn(async (collection, query) =>
+        collection === 'content' && query !== TEXT_USES_QUERY && page['Cover Image'] ? [page] : []
       ),
       patchDoc: vi.fn(async (_collection, _id, updates) => {
         Object.assign(page, updates);

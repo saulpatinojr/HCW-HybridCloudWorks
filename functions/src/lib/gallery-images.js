@@ -40,7 +40,7 @@ import {
   refuse,
 } from './gallery/shared.js';
 import { recoverOldPicturesRoute } from './gallery/recover-old-files.js';
-import { pageTextNamesOldFile } from './gallery/old-file-in-text.js';
+import { articlesNamingInText, olderRecordNamesFile, pageTextNamesFile } from './gallery/page-text.js';
 import { parseStorageRef } from './gallery/storage-ref.js';
 import { buildContentUsageIndex, usesOfFile } from './gallery/listing.js';
 import { describeFile } from './gallery/file-addresses.js';
@@ -57,7 +57,6 @@ import {
 import {
   FILE_KEPT_FOR_OLDER_RECORD,
   OLDER_RECORD_USE,
-  olderRecordUsesImage,
 } from './gallery/legacy-blogs.js';
 import {
   FILE_KEPT_FOR_OTHER_RECORD,
@@ -230,8 +229,7 @@ const FILE_KEPT_FOR_PAGE =
  *   - any page names it, in the trash or not (usage.js `pageStillNamesFile`:
  *     a page in the trash can be restored and must then show a file that
  *     exists);
- *   - the file is known by an address of the old Google storage, and a
- *     page has it anywhere in its text (old-file-in-text.js);
+ *   - a page has it anywhere in its text (page-text.js);
  *   - an older record names it (legacy-blogs.js);
  *   - a record another screen stored a picked gallery picture in names it
  *     (a newsletter, a book cover, a certification, a talk, a setting:
@@ -246,11 +244,11 @@ async function removeFileIfUnused({ store, storage }, { imageUrl, storagePath, e
   const sharedWith = await otherRowsSharing(store, file, excludeId, excludeCollection);
   if (sharedWith > 0) return { storageDeleted: false, sharedWith, kept: '' };
   const onPage =
-    (await pageStillNamesFile(store, file.addresses)) || (await pageTextNamesOldFile(store, imageUrl));
+    (await pageStillNamesFile(store, file.addresses)) || (await pageTextNamesFile(store, file));
   if (onPage) {
     return { storageDeleted: false, sharedWith, kept: 'page' };
   }
-  if (await olderRecordUsesImage(store, file.addresses)) {
+  if (await olderRecordNamesFile(store, file)) {
     return { storageDeleted: false, sharedWith, kept: 'older-record' };
   }
   if ((await storesNamingFile(store, file.addresses)).length > 0) {
@@ -276,17 +274,23 @@ function keptFields(removed) {
  * Who uses the row's image right now: the live pages that name it, whether
  * an older record does (legacy-blogs.js), and which kinds of record another
  * screen stored the picture in (picked-image-stores.js). Those count as uses,
- * so the owner is warned, but each is named only by its kind and is never
- * changed.
+ * so the owner is warned, but none of them is changed. Each is named by its
+ * kind only, apart from an article with the picture in its text, which is
+ * named by its title (page-text.js).
  */
 async function usageOfRow({ store, storage }, row) {
   const file = describeFile(row, storage);
   const referencing = await findContentReferencing(store, file);
   const pagesUsing = usesOfFile(buildContentUsageIndex(referencing.rows), file.matches);
-  const olderRecord = await olderRecordUsesImage(store, file.addresses);
+  const olderRecord = await olderRecordNamesFile(store, file);
   // Records other screens stored a picked picture in (picked-image-stores.js):
   // one entry per kind, never changed by the delete.
-  const otherUses = otherRecordUses(await storesNamingFile(store, file.addresses));
+  // An article with the picture in its text is listed the same way: the
+  // delete leaves the text alone and keeps the file (page-text.js).
+  const otherUses = [
+    ...otherRecordUses(await storesNamingFile(store, file.addresses)),
+    ...(await articlesNamingInText(store, file)),
+  ];
   const pageCount = new Set(pagesUsing.map((u) => u.id)).size;
   return {
     file,

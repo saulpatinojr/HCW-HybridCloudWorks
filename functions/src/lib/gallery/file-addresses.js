@@ -175,18 +175,37 @@ export function describeFile(file = {}, storage, { env = process.env } = {}) {
 }
 
 /**
+ * How many of these questions are asked at once. One picture takes about 90
+ * of them, and the page waits 60 seconds for five pictures, so asking them
+ * one after another can run out of time; asking all at once could pass the
+ * database's rate limit.
+ */
+const ASKED_AT_ONCE = 4;
+
+/** `list` cut into groups of `ASKED_AT_ONCE`, in order. */
+const inGroups = (list) =>
+  Array.from({ length: Math.ceil(list.length / ASKED_AT_ONCE) }, (_, i) =>
+    list.slice(i * ASKED_AT_ONCE, (i + 1) * ASKED_AT_ONCE)
+  );
+
+/** One group's answers, in the order the addresses were given. */
+const askGroup = (store, container, query, group) =>
+  Promise.all(group.map((address) => store.queryDocs(container, query, [{ name: '@u', value: address }])));
+
+/**
  * Run one "which documents name `@u`?" query for each address and join the
  * answers, one row per document id. The query text is the same one that was
  * used for a single address; only the question is asked once per spelling.
  */
 export async function queryEachAddress(store, container, query, addresses, onAnswer) {
   const byId = new Map();
-  for (const address of addresses) {
-    const rows = await store.queryDocs(container, query, [{ name: '@u', value: address }]);
-    const answer = Array.isArray(rows) ? rows : [];
-    onAnswer?.(answer);
-    for (const row of answer) {
-      if (row?.id !== undefined && !byId.has(row.id)) byId.set(row.id, row);
+  for (const group of inGroups(addresses)) {
+    for (const rows of await askGroup(store, container, query, group)) {
+      const answer = Array.isArray(rows) ? rows : [];
+      onAnswer?.(answer);
+      for (const row of answer) {
+        if (row?.id !== undefined && !byId.has(row.id)) byId.set(row.id, row);
+      }
     }
   }
   return [...byId.values()];
@@ -214,8 +233,8 @@ export async function queryEachAddressUpTo(store, container, query, addresses, l
 
 /**
  * Whether ANY document in `container` names the file, by any of its
- * addresses. `query` asks for one row (`TOP 1`), and the first hit ends the
- * search. This answers "may the file be deleted?", so it fails closed: when
+ * addresses. `query` asks for one row (`TOP 1`), and a group with a hit
+ * ends the search. This answers "may the file be deleted?", so it fails closed: when
  * the read cannot be made, or throws, the answer is "yes" and the caller
  * keeps the file. No address at all means nothing to look for: "no".
  */
@@ -224,11 +243,11 @@ export async function anyDocumentNames(store, container, query, addresses) {
   if (list.length === 0) return false;
   if (typeof store?.queryDocs !== 'function') return true;
   try {
-    for (const address of list) {
-      const rows = await store.queryDocs(container, query, [{ name: '@u', value: address }]);
+    for (const group of inGroups(list)) {
+      const answers = await askGroup(store, container, query, group);
       // An answer that is not a list could not be read, so it counts as
       // "named": the callers ask whether a file may be deleted (#1977).
-      if (!Array.isArray(rows) || rows.length > 0) return true;
+      if (answers.some((rows) => !Array.isArray(rows) || rows.length > 0)) return true;
     }
     return false;
   } catch {
@@ -260,17 +279,24 @@ export const withQueryStringStart = (addresses) => {
  * `queryEachAddressUpTo` twice, joined: once with `exactQuery` for every
  * address, once with `queryStringQuery` for every address followed by `?` or `#`
  * (#2030, #1977). One row per document; "more than `limit`" is proven by either
- * answer, or by the two joined.
+ * answer, or by the two joined. `suffixable` are the addresses the second
+ * question is asked for, all of them unless a caller says otherwise.
  *
  * @returns {Promise<{ rows: object[], more: boolean }>}
  */
-export async function queryEachSpellingUpTo(store, container, { exactQuery, queryStringQuery }, addresses, limit) {
+export async function queryEachSpellingUpTo(
+  store,
+  container,
+  { exactQuery, queryStringQuery, suffixable },
+  addresses,
+  limit
+) {
   const exact = await queryEachAddressUpTo(store, container, exactQuery, addresses, limit);
   const withQuery = await queryEachAddressUpTo(
     store,
     container,
     queryStringQuery,
-    withQueryStringStart(addresses),
+    withQueryStringStart(suffixable || addresses),
     limit
   );
   const byId = new Map();

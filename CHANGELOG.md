@@ -42,6 +42,15 @@ This project has not cut a tagged release; entries are grouped under
   larger: 44 pixels square on the Settings table (it was 32), and 32 pixels on a Programs card, a program's details,
   the Dashboard's readiness cards and an open application (it was 24). Nothing else changes.
 
+- **Image Gallery: deleting a picture works again (owner report 2026-12-24).** Every delete failed with "failed (400)",
+  because the database refused the question the server asks first: which pages use this picture. Eleven of the gallery's
+  queries read a list in a form Cosmos DB does not accept. The same fault stopped **Replace file** and the "Used by" list
+  in a picture's details. All were corrected and run on Microsoft's database emulator, and a test now refuses that form.
+  Because deletes now go through, the check before one is wider too: a picture inside an article's text counts as in use,
+  the second box names the article, and the file is kept so the article does not lose it. **Replace file** on a picture
+  from another site no longer stays unfinished when a page has the same address with something added after it. Server
+  change: it needs a server deploy.
+
 - **Image Gallery: deleting several pictures asks about the ones still in use (owner report 2026-12-24).**
   **Delete permanently** on a selection failed for every picture that something still used, and said only
   "21 failed" in a green box. It now deletes the pictures nothing uses, then opens a second box that lists the rest

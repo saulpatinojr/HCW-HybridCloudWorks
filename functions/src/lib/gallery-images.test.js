@@ -5,6 +5,7 @@
  * Google URL shapes, slot/history scrubbing on the owning content doc, and
  * the rejected-cleanup age filter.
  */
+import { TEXT_USES_QUERY } from './gallery/page-text.js';
 import { describe, it, expect, vi } from 'vitest';
 import {
   createGalleryImageHandlers,
@@ -820,8 +821,9 @@ describe('Phase 2 CRUD & storage integrity guards', () => {
       }),
       // The pages that name the image NOW: the file is deleted only after a
       // fresh read finds none, so the answer has to follow the writes below.
-      queryDocs: vi.fn(async (c) =>
-        c === 'content'
+      // Neither page has the image in its text.
+      queryDocs: vi.fn(async (c, query) =>
+        c === 'content' && query !== TEXT_USES_QUERY
           ? Object.values(contentDocs).filter((d) => d.heroImageUrl === url || d.altCoverImage === url)
           : []
       ),
