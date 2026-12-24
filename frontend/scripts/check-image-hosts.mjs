@@ -46,17 +46,13 @@
  * Cloudflare's bot protection, so those hosts were inventoried from the
  * owner's workstation and the command to repeat that is in the doc.
  *
- * RETIRED HOSTS. Rows still carry URLs on the Firebase-era bucket, which is
- * gone (#518): the About page drops them and the cover resolver reads their
- * copy in Azure (src/lib/legacyImageUrl.js), but two article pages still reach it for a gallery image
- * (measured 2026-10-15: four references on two pages). Those references are
- * reported here and not counted as failures, because allowing a dead host
- * would buy nothing and failing on it would block every build until the
- * content is edited. The entry is removed when the last reference goes: a
- * retired host that nothing references any more FAILS this check, so the
- * list cannot outlive its reason. The bucket's Cloud Storage spelling,
- * `storage.googleapis.com`, is not listed: the first run of this gate found
- * nothing rendered from it, which is exactly the rule.
+ * RETIRED HOSTS. A host that is gone but still named by a page can be listed
+ * here with its reason: its references are reported and not counted as
+ * failures. A retired host that nothing references any more FAILS this check,
+ * so the list cannot outlive its reason. It is empty since 2026-12-24. Stored
+ * rows still name the Firebase-era bucket (#518), but every page now reads
+ * the copy in Azure (src/lib/legacyImageUrl.js) or leaves the picture out, so
+ * a built page that names that bucket is a mistake again.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -64,7 +60,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { decodeAttribute, filesUnder } from './stage-swa-config.mjs';
 import { allowedBy, imageOrigin, imgSrcOf } from './image-hosts-policy.mjs';
-import { imageSourcesInCss, imageSourcesInHtml } from './image-hosts-sources.mjs';
+import { drawnUrl, imageSourcesInCss, imageSourcesInHtml } from './image-hosts-sources.mjs';
 
 // The readers and the policy helpers live in sibling modules (#1845) and are
 // re-exported here, so check-image-hosts.test.js imports from one place.
@@ -76,10 +72,7 @@ export { imageSourcesInCss, imageSourcesInHtml } from './image-hosts-sources.mjs
  * entry with zero references fails the check, so it is deleted the day the
  * content stops naming it.
  */
-export const RETIRED_IMAGE_HOSTS = Object.freeze({
-  'https://firebasestorage.googleapis.com':
-    'the Firebase-era storage bucket is gone (#518); two article pages still carry its URLs for a gallery image until they are re-hosted through the media route',
-});
+export const RETIRED_IMAGE_HOSTS = Object.freeze({});
 
 const HTML_IMG_SRC = /<img\b[^>]*?\ssrc\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
 const MARKDOWN_IMAGE = /!\[[^\]]*\]\(\s*([^)\s]+)(?:\s+"[^"]*")?\s*\)/g;
@@ -87,7 +80,8 @@ const MARKDOWN_IMAGE = /!\[[^\]]*\]\(\s*([^)\s]+)(?:\s+"[^"]*")?\s*\)/g;
 /**
  * Every image an article body renders, from the manifest's `data` map. Every
  * body field is read, as scripts/scan-inline-images.mjs does, because the
- * images are not always in the field the page renders.
+ * images are not always in the field the page renders. An address on the old
+ * storage counts as what the page draws for it: its copy in Azure, or nothing.
  */
 export function imageSourcesInManifest(manifest) {
   const found = [];
@@ -103,7 +97,9 @@ export function imageSourcesInManifest(manifest) {
       found.push({ url: match[1], where: `${key} markdown` });
     }
   }
-  return found.filter((entry) => entry.url);
+  return found
+    .map(({ url, where }) => ({ url: drawnUrl(url), where }))
+    .filter((entry) => entry.url);
 }
 
 /** `allowed` when img-src lets the origin in, `retired` when it is tolerated, else `missing`. */

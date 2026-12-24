@@ -210,6 +210,15 @@ describe('reading the content manifest', () => {
     ]);
   });
 
+  it('counts an old-storage address as what the page draws for it', () => {
+    const old = (path) =>
+      `https://firebasestorage.googleapis.com/v0/b/hybridcloudworks-61e8d.appspot.com/o/${path}?alt=media`;
+    const content = `![a](${old('covers%2Fa.png')}) ![b](${old('image-gallery%2Fb.png')})`;
+    expect(imageSourcesInManifest({ data: { 'article:one': { content } } })).toEqual([
+      { url: '/api/public/media/covers/a.png', where: 'article:one markdown' },
+    ]);
+  });
+
   it('reads nothing from a manifest with no data', () => {
     expect(imageSourcesInManifest({})).toEqual([]);
     expect(imageSourcesInManifest(undefined)).toEqual([]);
@@ -293,9 +302,8 @@ describe('the verdict', () => {
     { url: 'https://storage.googleapis.com/x/y.png', file: 'article:z', where: '<img>' },
   ];
 
-  it('tolerates the Firebase-era bucket, with its reason, until the last page stops naming it', () => {
-    expect(Object.keys(RETIRED_IMAGE_HOSTS)).toEqual(['https://firebasestorage.googleapis.com']);
-    expect(RETIRED_IMAGE_HOSTS['https://firebasestorage.googleapis.com']).toContain('#518');
+  it('lists no retired host: no page asks the old storage for a picture', () => {
+    expect(RETIRED_IMAGE_HOSTS).toEqual({});
   });
 
   it('passes a build whose every host is allowed or retired, and reports each origin with its count', () => {

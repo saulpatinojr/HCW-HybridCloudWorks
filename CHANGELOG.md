@@ -25,7 +25,8 @@ This project has not cut a tagged release; entries are grouped under
   Degraded, never Healthy, and Labs probe keeps the result of its last run for a day. Pictures whose records still name
   the site's old Google storage, deleted after the move to Azure, are now read from their copy in Azure, so they come
   back in the Image Gallery and on four published articles. Only public folders are read this way; a picture with no
-  copy is still marked "Missing file", and an article leaves it out. No record changes, and no server deploy is needed.
+  copy is still marked "Missing file", and an article leaves it out. That now includes a picture
+  placed as a block in the text, which two articles showed broken. No record changes, and no server deploy is needed.
 
 - **Old link alerts close themselves (owner-approved 2026-12-24).** The weekly link check raises an alert when a page or
   its source does not open, and that alert used to stay open until someone closed it, even after the link worked again.
