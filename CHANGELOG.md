@@ -19,6 +19,12 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Admin portal: logos for the nine services that still showed a letter (owner request 2026-12-24).** OpenAI,
+  Firecrawl, Aikido, Publer, Linkie, Podbean, StreamYard, Plaud and Community Days now show their own mark and
+  colour on Integrations, AI Engine, Health and the "Powered by" pills, from the same brand list as the rest.
+  Three marks come from open icon sets and six are the icon each vendor's own site serves; every file's first
+  line says which. Three of the new colours are taken darker on the light theme, by the 3 to 1 rule.
+
 - **Admin portal: darker brand colours on the light theme (owner request 2026-12-24).** Twelve brand colours were
   light enough that their edge, ring and chip outline were hard to see on the light theme (an orange at 2.0 to 1
   against the page, for example). Each is now the same hue taken darker until it reaches 3 to 1; a test holds every
