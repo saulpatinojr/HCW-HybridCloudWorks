@@ -64,6 +64,13 @@ httpRoute('cmsImportGalleryImage', {
   handler: (request, context) => handlers().importGalleryImage(request, context),
 });
 
+httpRoute('cmsRecoverOldPictures', {
+  methods: ['POST'],
+  authLevel: 'anonymous',
+  route: 'cms/images/recover',
+  handler: (request, context) => handlers().recoverOldPictures(request, context),
+});
+
 httpRoute('cmsGalleryImageUsage', {
   methods: ['GET'],
   authLevel: 'anonymous',

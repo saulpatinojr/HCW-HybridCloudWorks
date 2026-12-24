@@ -24,6 +24,7 @@
  * URLs mattered, and it now treats them as absent.
  */
 import { isReservedBlobPath } from '../blob-paths.js';
+import { legacyAddress, legacyFile } from './legacy-storage.js';
 
 export const KNOWN_STORAGE_CONTAINERS = new Set([
   'blogs',
@@ -77,16 +78,10 @@ function fromHostedUrl(parsed) {
   if (parsed.hostname.endsWith('.blob.core.windows.net')) {
     return fromPath(decodeURIComponent(parsed.pathname));
   }
-  if (parsed.hostname === 'storage.googleapis.com') {
-    // /{bucket}/{path} — drop the bucket segment.
-    const parts = parsed.pathname.replace(/^\/+/, '').split('/');
-    return fromPath(decodeURIComponent(parts.slice(1).join('/')));
-  }
-  const marker = '/o/';
-  const markerIndex = parsed.pathname.indexOf(marker);
-  if (parsed.hostname === 'firebasestorage.googleapis.com' && markerIndex >= 0) {
-    return fromPath(decodeURIComponent(parsed.pathname.slice(markerIndex + marker.length)));
-  }
+  const legacy = legacyAddress(parsed.href);
+  // The file the site serves for it (legacy-storage.js), or the container the
+  // path names when that one is not public.
+  if (legacy) return legacyFile(legacy.path)?.target ?? fromPath(legacy.path);
   return null;
 }
 

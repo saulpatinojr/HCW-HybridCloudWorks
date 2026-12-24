@@ -213,7 +213,7 @@ describe('reading the content manifest', () => {
   it('counts an old-storage address as what the page draws for it', () => {
     const old = (path) =>
       `https://firebasestorage.googleapis.com/v0/b/hybridcloudworks-61e8d.appspot.com/o/${path}?alt=media`;
-    const content = `![a](${old('covers%2Fa.png')}) ![b](${old('image-gallery%2Fb.png')})`;
+    const content = `![a](${old('covers%2Fa.png')}) ![b](${old('articles%2Fb.png')})`;
     expect(imageSourcesInManifest({ data: { 'article:one': { content } } })).toEqual([
       { url: '/api/public/media/covers/a.png', where: 'article:one markdown' },
     ]);

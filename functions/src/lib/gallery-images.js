@@ -39,6 +39,7 @@ import {
   hasPendingReplace,
   refuse,
 } from './gallery/shared.js';
+import { recoverOldPicturesRoute } from './gallery/recover-old-files.js';
 import { parseStorageRef } from './gallery/storage-ref.js';
 import { buildContentUsageIndex, usesOfFile } from './gallery/listing.js';
 import { describeFile } from './gallery/file-addresses.js';
@@ -468,6 +469,12 @@ export function createGalleryImageHandlers({
       'Failed to save folders',
       route(putGalleryFoldersRoute),
       { withMessage: false }
+    ),
+    recoverOldPictures: guarded(
+      'publisher',
+      'recoverOldPictures',
+      'Failed to bring back old pictures',
+      route(recoverOldPicturesRoute)
     ),
     importGalleryImage: guarded(
       'editor',

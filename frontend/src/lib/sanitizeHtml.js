@@ -34,6 +34,7 @@
  * rather than HTML, and React escapes text. There is no `rehype-slug` in the
  * pipeline, so markdown headings carry no ids and never had anchors to keep.
  */
+import { failedBeforePageStarted } from './legacyImageUrl';
 import DOMPurify from 'dompurify';
 import { normalizePublicImageUrl } from '@/lib/blogUtils';
 import { resolveMediaUrl } from '@/lib/functionsBase';
@@ -102,6 +103,13 @@ export function sanitizeHtml(dirty) {
  */
 export function hideFailedImage(event) {
   if (event.target?.tagName === 'IMG') event.target.style.display = 'none';
+}
+
+/** The same, as the `ref` of that element, for pictures that failed before the page's code started. */
+export function hideImagesAlreadyFailed(element) {
+  for (const img of element?.querySelectorAll('img') ?? []) {
+    if (failedBeforePageStarted(img)) img.style.display = 'none';
+  }
 }
 
 export default sanitizeHtml;

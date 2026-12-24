@@ -34,6 +34,7 @@ export const HELP = [
   'Tick several tiles to tag, move, archive, trash or delete them together. A tag toggle adds to every selected image, or removes it when all of them already have it.',
   'Archive keeps an image but hides it from pickers. Trash hides it everywhere and keeps the file until you delete permanently from the Trash filter.',
   'A "Duplicate" chip means the same file or URL is already stored. "Used in N" counts the content that points at the image.',
+  '"Missing file" on an older picture: press Bring back old pictures. It copies files left in private storage by the move to Azure, and names the ones it cannot find.',
 ];
 
 /**
