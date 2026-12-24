@@ -630,6 +630,8 @@ describe('archiveRecord: the Doc Vault keeps documents and versions, and nothing
     const doc = { id: 'd1', docType: 'document', title: 'A made-up letter', body: 'text' };
     expect(archiveRecord('doc_vault', doc)).toEqual({ keep: true, doc, removed: [], reason: null });
     expect(archiveRecord('doc_vault', { id: 'd1~v1', docType: 'version' }).keep).toBe(true);
+    // The record of the folders the owner added: a document's category may be one of its names.
+    expect(archiveRecord('doc_vault', { id: 'vault-folders', docType: 'folders', folders: [{ name: 'Made-up folder' }] }).keep).toBe(true);
   });
 });
 

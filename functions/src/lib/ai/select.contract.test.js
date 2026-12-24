@@ -44,8 +44,10 @@ import { AI_TASKS, TASK_NAMES, isMediaTask } from './tasks.js';
 // brainAssistant and deepReview are `only` one provider by product rule and
 // were added after the 2026-10-04 documents, so there is no "before" chain
 // for them to keep (ADR 0051 for deepReview). documentScan (2026-12-24) is
-// the same: Foundry only, and newer than the fixture.
-const AFTER_THE_FIXTURE = ['brainAssistant', 'deepReview', 'documentScan'];
+// the same: Foundry only, and newer than the fixture. documentNotes
+// (2026-12-24) is locked to the Claude API and Foundry, in that order, and is
+// newer than the fixture too.
+const AFTER_THE_FIXTURE = ['brainAssistant', 'deepReview', 'documentScan', 'documentNotes'];
 const CHAT_TASKS = TASK_NAMES.filter(
   (task) => !isMediaTask(AI_TASKS[task]) && !AFTER_THE_FIXTURE.includes(task)
 );

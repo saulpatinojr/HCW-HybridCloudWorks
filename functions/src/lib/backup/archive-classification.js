@@ -345,14 +345,17 @@ export const PROPOSAL_PERSONAL_FIELDS = STRIPPED_FIELDS;
 
 /**
  * The Doc Vault's kinds of item that are content (doc-vault/model.js
- * DOC_TYPES): a document, an earlier version of one, and the record of a
+ * DOC_TYPES): a document, an earlier version of one, the record of a
  * file attached to one (its name, kind and size; the file itself is a blob,
- * which this archive does not copy). Its other kind is the salt, a random secret that new document ids are made from; it is not
+ * which this archive does not copy), and the one record of the folders the
+ * owner added (the names a document's category may be; without it a
+ * document read back would be filed in a folder the vault no longer has).
+ * Its other kind is the salt, a random secret that new document ids are made from; it is not
  * on this list, and neither is a kind added later. The values are written
  * here, not imported: nothing outside the Doc Vault loads its code (its
  * no-leak test). The test beside this file holds them to the model.
  */
-export const DOC_VAULT_KEPT_TYPES = Object.freeze(['document', 'version', 'attachment']);
+export const DOC_VAULT_KEPT_TYPES = Object.freeze(['document', 'version', 'attachment', 'folders']);
 export const DOC_VAULT_SALT_ID = 'vault-id-salt';
 
 /**
@@ -408,7 +411,7 @@ export const ARCHIVE_CHANGED = Object.freeze({
   }),
   doc_vault: Object.freeze({
     keeps: null,
-    records: `everything that is not a document, an earlier version of one or the record of an attached file, which today is the one item ${DOC_VAULT_SALT_ID} (a random secret that new document ids are made from)`,
+    records: `everything that is not a document, an earlier version of one, the record of an attached file or the record of the owner's folders, which today is the one item ${DOC_VAULT_SALT_ID} (a random secret that new document ids are made from)`,
     why: 'The salt is a secret. Documents and their earlier versions read back without it.',
   }),
   admin_config: Object.freeze({

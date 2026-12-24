@@ -50,11 +50,11 @@ export function titleOf(meta, bodyLines, stem) {
   return { title: stem, titleFrom: 'file name' };
 }
 
-/** Category: front matter if it names one we have, else the one chosen for the batch. */
-export function categoryOf(meta, fallback, warnings) {
+/** Category: front matter if it names one we have (the owner's own folders included), else the one chosen for the batch. */
+export function categoryOf(meta, fallback, warnings, folders = []) {
   const wanted = asText(firstOf(meta, CATEGORY_KEYS)).trim();
   if (!wanted) return fallback;
-  const match = canonicalCategory(wanted);
+  const match = canonicalCategory(wanted, folders);
   if (match) return match;
   warnings.push(`The category in the file is not one the Doc Vault has, so it was filed as ${fallback}.`);
   return fallback;

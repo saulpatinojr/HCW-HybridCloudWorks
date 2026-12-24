@@ -5,12 +5,12 @@
  * model.js re-exports all of it, so callers keep one import.
  */
 import {
-  CATEGORIES,
   MAX_BODY_BYTES,
   MAX_TITLE_CHARS,
   fail,
   hasControlCharacter,
 } from './limits.js';
+import { UNKNOWN_CATEGORY, findFolder } from './folders.js';
 import { readLink, readTags } from './tags-links.js';
 
 /**
@@ -37,13 +37,12 @@ export function normalizeVaultTitle(title) {
 /** The fields a person can set on a document. Nothing else is read from a request. */
 export const EDITABLE_FIELDS = Object.freeze(['title', 'category', 'tags', 'body', 'relatedLink']);
 
-/** The category named, in the spelling the list uses, or null. Case does not matter. */
-export function canonicalCategory(value) {
-  const wanted = String(value ?? '')
-    .trim()
-    .toLowerCase();
-  return CATEGORIES.find((category) => category.toLowerCase() === wanted) ?? null;
-}
+/**
+ * The category named, in the spelling the list uses, or null. Case does not
+ * matter. `folders` is the owner's own folder names (folders.js); without it
+ * only the built-in categories are known.
+ */
+export const canonicalCategory = (value, folders = []) => findFolder(value, folders);
 
 /** UTF-8 size of a text. */
 export const byteLength = (text) => Buffer.byteLength(text, 'utf8');
@@ -67,11 +66,12 @@ export function normalizeText(text) {
  * request's own object (and any `__proto__` key in it) is never copied.
  *
  * @param {unknown} input
- * @param {{ allowEmptyBody?: boolean }} [options] a file record (files.js) may have no text
+ * @param {{ allowEmptyBody?: boolean, folders?: string[] }} [options] a file record (files.js)
+ *   may have no text; `folders` is the owner's own folder names, which a category may also be
  * @returns {{ title: string, category: string, tags: string[], body: string, relatedLink: string|null }}
  * @throws {DocVaultInputError}
  */
-export function validateFields(input, { allowEmptyBody = false } = {}) {
+export function validateFields(input, { allowEmptyBody = false, folders = [] } = {}) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     fail('fields is required: the title, category, tags, body and link of the document.');
   }
@@ -90,8 +90,8 @@ export function validateFields(input, { allowEmptyBody = false } = {}) {
   if (hasControlCharacter(title, { allowLayout: false })) fail('The title cannot hold control characters.');
   if (!normalizeVaultTitle(title)) fail('The title needs at least one letter or digit.');
 
-  const category = canonicalCategory(input.category);
-  if (!category) fail(`category must be one of: ${CATEGORIES.join(', ')}.`);
+  const category = canonicalCategory(input.category, folders);
+  if (!category) fail(UNKNOWN_CATEGORY);
 
   if (typeof input.body !== 'string') fail('body is required: the text of the document.');
   const body = normalizeText(input.body);

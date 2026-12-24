@@ -7,7 +7,7 @@
  * constant, and this store compares the text), interpreting them in code. It
  * refuses any container but `doc_vault` and the audit container, so a handler
  * that reached for another one fails the test that made it. The one exception
- * is the scan route's daily counter: `incrementIf` and `createDoc` may write a
+ * is the daily counter of the scan and the notes routes: `incrementIf` and `createDoc` may write a
  * counter item in `tool_service_cache`, kept apart in `counters`, and nothing
  * else may touch that container.
  *
@@ -25,6 +25,7 @@ import {
   VERSION_IDS_QUERY,
 } from '../src/lib/doc-vault/handlers.js';
 import { ALL_ATTACHMENTS_QUERY, ATTACHMENTS_QUERY } from '../src/lib/doc-vault/attachment-store.js';
+import { DOCUMENTS_IN_FOLDER_QUERY } from '../src/lib/doc-vault/folder-store.js';
 
 const AUDIT = 'admin_audit_logs';
 const VAULT = 'doc_vault';
@@ -92,6 +93,12 @@ export function vaultStore(seed = []) {
       return ofType.sort((a, b) => String(b.addedAt).localeCompare(String(a.addedAt)));
     }
     if (sql === LIBRARY_DOCUMENTS_QUERY) return ofType.filter((doc) => !isTrashed(doc));
+    if (sql === DOCUMENTS_IN_FOLDER_QUERY) {
+      return ofType
+        .filter((doc) => doc.category === param(parameters, '@category'))
+        .slice(0, 1)
+        .map((doc) => ({ id: doc.id }));
+    }
     if (sql === EXPIRED_TRASH_QUERY) {
       return ofType
         .filter((doc) => isTrashed(doc) && doc.deletedAt < param(parameters, '@cutoff'))

@@ -171,6 +171,10 @@ export function migrateSelection({
     // The placements and the v1 routes were written for chat providers; a
     // media task never had either (header).
     if (isMediaTask(AI_TASKS[task])) continue;
+    // A task with an order of its own (tasks.js `defaultChain`) is newer than
+    // the placements and never had a v1 route: an entry made here would put
+    // Foundry first for it, ahead of the order the task carries.
+    if (Array.isArray(AI_TASKS[task].defaultChain)) continue;
     const entry = taskEntryFor({ task, route: routes[task] || null, features, providers });
     if (entry) tasks[task] = entry;
   }

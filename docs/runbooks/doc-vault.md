@@ -171,11 +171,13 @@ documents with the same title in **different** categories are two documents.
 The page has two parts (since 2026-12-24).
 
 - **On the left, the categories.** They work like folders: **All documents**
-  first, then each category with how many documents it holds, then **Trash**.
+  first, then each category with how many documents it holds, then
+  **New folder**, then **Trash**.
   Press one and the list shows only that category. A category is a label a
   document carries, so nothing is moved: to put a document in another one, open
   it, press **Edit** and change its category. On a phone the categories are one
-  row across the top that scrolls sideways.
+  row across the top that scrolls sideways. You can add folders of your own:
+  see [Add a folder of your own](#add-a-folder-of-your-own).
 - **On the right, the list.** Each row shows the name, the category, the type
   (Text, or what a stored file is: PDF, Word, a picture), the size and the day
   it last changed. Above it:
@@ -198,6 +200,71 @@ Two things to know about the Type column:
   cannot tell what the file is: in **Trash** (the vault's file list leaves out
   documents in Trash), or when that list could not be read. Such rows are under
   **Other files** too. Opening the document always shows the file.
+
+### Add a folder of your own
+
+Since 2026-12-24 the list on the left is not fixed. The eleven built-in
+categories are always there, and you can add up to 30 folders of your own
+beside them. A folder of yours works exactly like a built-in one: it is in
+every **Category** pull-down, and a document is filed in it the same way.
+
+To add one:
+
+1. Open [Admin → Doc Vault](https://hybridcloudworks.com/admin/doc-vault).
+2. At the bottom of the list on the left, above **Trash**, press **New
+   folder**. A small box opens in its place.
+3. Type the name and press **Add** (or Enter). You should see the folder at
+   the end of the list with a `0` beside it, and a "Folder added" message.
+   **Cancel** (or Esc) closes the box without adding anything. This works
+   while **Trash** is shown too: the folder appears on the list at once.
+4. To put a document in it, open the document, press **Edit**, choose the
+   folder under **Category** and press **Save changes**. A new document can
+   be filed there from the start: press the folder first, then **Paste a
+   document** or **Upload files**. The paste form's **Category**, and the
+   upload panel's **Category for files that do not name one**, start on that
+   folder.
+
+If the box shows a red line under the name, nothing was added. It says which
+rule the name broke:
+
+| The line says | Why |
+|---|---|
+| "There is already a folder with that name." | Names are compared without regard to capitals, against the built-in categories and your own. `letter` is the built-in **Letter**. Letters that only look different are read as the same too: full-width letters (the wide forms some keyboards type) and an accented letter typed as two keys are stored in their ordinary form |
+| "A folder name cannot hold invisible characters. Type the name again." | The name held a character that is not shown, such as a zero-width space. It usually arrives with text copied from a web page; typing the name by hand removes it |
+| "That name is already used by the page." | **Trash** and **All documents** are places on the page, not folders |
+| "A folder name can be at most 40 characters." | Shorten it |
+| "The vault can hold at most 30 folders of your own." | Remove an empty one first (below) |
+
+To remove a folder of yours:
+
+1. Make sure it is empty. A folder that still holds a document cannot be
+   removed, and a document waiting in **Trash** still counts: move its
+   documents to another folder, or delete them for good, first.
+2. Press the small cross beside the folder's name. It is shown only beside a
+   folder of your own that holds nothing. You should see "Folder removed".
+   This cannot be undone, but an empty folder holds nothing to lose: add it
+   again with the same name if you change your mind.
+
+If a document ever shows a category that is not on the list (a folder
+removed at the very moment the document was being filed in it), the document
+still opens and saves. Its **Category** pull-down shows that name first;
+choose another folder and press **Save changes** to move it.
+
+A built-in category has no cross and cannot be removed or renamed. A folder
+of yours cannot be renamed either: add the new name, move the documents, and
+remove the old one.
+
+If the list on the left shows "New folders arrive with the next server
+deploy" in place of **New folder**, the website is ahead of the server. The
+built-in categories work as before, and the button appears once the server
+is deployed (the owner's run of the
+[server deploy](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml)).
+
+Where the names are kept: in one record inside the vault's own private
+store, never in a document. A folder name is your own text, so it is written
+to no log line, and the audit log says only "own folder" where it would name
+a built-in category. The names are kept in the yearly content archive, with
+the documents filed in them.
 
 ## Read, copy and edit
 
@@ -382,7 +449,10 @@ are read, and the answer says when the text was cut.
 **Where the document goes.** To the model in this site's own Azure
 subscription (Microsoft Foundry, the Azure service that hosts the models), and
 to no other provider. If Foundry is switched off or not set up, the document
-is not read at all; nothing else is tried. Microsoft explains how the model
+is not read at all; nothing else is tried. This is true of filling a form
+only: the **Write notes with AI** button on a stored file sends the file to
+the Claude API first and to Foundry second (see
+[Write notes about a stored file with AI](#write-notes-about-a-stored-file-with-ai)). Microsoft explains how the model
 deployment is reached without a key on
 [Configure key-less authentication with Microsoft Entra ID](https://learn.microsoft.com/azure/foundry/foundry-models/how-to/configure-entra-id).
 
@@ -405,6 +475,86 @@ use it. The record of each read (in the audit log) holds which document, what
 kind of file, which form and how many fields came back; never the text, the
 title, a file name or a question.
 
+### Write notes about a stored file with AI
+
+Since 2026-12-24. A stored file (a PDF, a Word file, a picture) has a
+**Notes about this file** box beside it for your own words. The **Write notes
+with AI** button fills that box for you: a model reads the file and writes a
+few short lines saying what the file is, who issued it, its dates, its
+numbers and identifiers, and anything that expires.
+
+1. Open [Admin → Doc Vault](https://hybridcloudworks.com/admin/doc-vault) and
+   press the name of a document that is a stored file.
+2. Press **Edit**. The form opens; its large box is labelled **Notes about
+   this file (optional)**.
+3. Press **Write notes with AI**, beside that label. The button says "Reading
+   the file…" for a few seconds. You can keep using the rest of the form
+   while it works.
+4. Look at what came back.
+   - If the box was empty, the notes are now in it.
+   - If the box already held your own words, nothing in it changed. The notes
+     are shown under the box as **Suggested notes**, with three buttons:
+     **Replace my notes** puts them in place of what you had, **Add below**
+     keeps your words and puts the notes under them, and **Dismiss** throws
+     the suggestion away.
+5. Read the notes and correct anything that is wrong: a model can misread a
+   file. Then press **Save changes**. **Nothing is saved until you do**; the
+   button itself only fills the box. Press **Cancel** to keep the document as
+   it was.
+
+Pressing the button again replaces notes it wrote earlier, as long as you
+have not edited them. Once you have typed in the box, your text is never
+replaced without one of the two buttons above.
+
+The button is in the Edit form of a stored file only. A document you typed or
+pasted has its text in that box, so there is nothing to write notes about.
+When a document holds several files, the first one added is read.
+
+**What it reads.** The same kinds of file as
+[Reading a document to fill a form](#reading-a-document-to-fill-a-form), with
+the same limits: a text file, a Word file, a PDF that has text in it, or a
+`.png` or `.jpg` picture; the first 60,000 characters of a long one. The
+notes are at most 1,500 characters.
+
+**Where the file goes. This is different from reading a document to fill a
+form.** Owner decision 2026-12-24: the file's text (or the picture) is sent
+to the **Claude API** first, which is Anthropic's service, outside this
+site's own Azure subscription. If the Claude API has no key or is switched
+off, or it is asked and answers with any error (it is overloaded, it has no
+credit, or it refuses this file as too large or as a picture it cannot
+read), the file is sent to **Microsoft Foundry** (the model in this site's
+own Azure subscription) and that answers in its place. If Foundry also fails,
+the button answers with a red line and nothing changes. No other provider is
+ever tried. What each of the two does with what it is sent is in
+the [AI provider data-processing notes](../security/ai-data-processing-notes.md).
+Do not press the button on a file you would not want to leave this site's
+own subscription; type its notes by hand.
+
+**The switch and the order.** On
+[Admin → AI Engine](https://hybridcloudworks.com/admin/ai-engine), under
+Tasks, the task is called **Document notes**. It shows the two providers in
+order, and they are the only two it can be given. Switched off, the button
+answers with a sentence that names the switch.
+
+**Limits.** At most 200 files are read for notes in one day (the count starts
+again at midnight UTC, and is separate from the form-filling count). A press
+that is refused because the task is switched off, or because neither service
+is set up, does not count; one whose file was sent and then failed does. It needs
+the publisher role, and an agent key cannot use it. The audit log records
+which document and file, what kind of file and how long the notes were;
+never the notes, the text, the title or a file name.
+
+If the button answers with a red line, nothing changed:
+
+| The line says | It means | Do this |
+|---|---|---|
+| "This file could not be read…" | A scanned PDF (page pictures with no text), a spreadsheet, or another kind in the "cannot read yet" column | Type the notes by hand |
+| "Document notes are switched off." | The **Document notes** task is off | Turn it on under [Admin → AI Engine](https://hybridcloudworks.com/admin/ai-engine) |
+| "No AI service is set up for document notes…" | Neither the Claude API nor Microsoft Foundry is ready | Check the Anthropic and Microsoft Foundry cards on [Admin → Integrations → Services](https://hybridcloudworks.com/admin/integrations?tab=services&group=gen-ai) |
+| "Today's limit for AI notes has been reached." | 200 files were read today | Try tomorrow, or type the notes |
+| "Reading the file took too long." | The model did not answer in time (about 50 seconds for the whole press) | Press the button again |
+| "Writing notes with AI arrives with the next server deploy." | The website is ahead of the server | Type the notes by hand until the server is deployed |
+
 ## Versions
 
 Each document keeps its newest ten versions, the current one included. Open
@@ -413,7 +563,10 @@ Each document keeps its newest ten versions, the current one included. Open
 - **View** shows an earlier version without changing anything, and says which
   version you are reading.
 - **Restore** makes that version the newest. It does not delete anything: the
-  text it replaces becomes the next entry in History.
+  text it replaces becomes the next entry in History. If that version was in
+  a folder of yours that you have removed since, its text, title, tags and
+  link are restored and the document stays in the folder it is in now; the
+  message says so.
 
 Two tabs cannot overwrite each other. If the document changed somewhere else
 while you were editing, the save is refused, your text stays in the form, and
@@ -529,6 +682,8 @@ browsers and proxies not to keep a copy.
 | "Already in the vault" | A file with exactly the same contents is stored already | Nothing: use the one that is there |
 | A file line says "Not added: the file holds binary data" | The file is not text | Open it in a text editor and paste |
 | The list says "Only the newest 500 documents are listed" | The vault is bigger than one list | Search by title, tag or category |
+| "New folders arrive with the next server deploy", or "Writing notes with AI arrives with the next server deploy" | The website is newer than the server, which has no folder or notes routes yet | Nothing to fix on the page: both work once the server is deployed (the owner's run of the server deploy) |
+| "That folder still holds documents" | A folder of yours can be removed only while it is empty, and documents in Trash count | Move its documents to another folder, or delete them for good, then press the cross again |
 | "Attached files are not available yet" | The website is newer than the server, which has no attached-files routes yet | Nothing to fix on the page: it works once the server is deployed (the owner's run of the server deploy) |
 | "is named .pdf but is not a PDF file inside" (or another kind) | The file was renamed, or saved in another format | Open it in the program that made it and save it again |
 | "A document can hold at most 10 files" | The document already holds ten | Remove one, or keep the new file with a document of its own |
@@ -545,6 +700,8 @@ browsers and proxies not to keep a copy.
 | Stored files and the list other pages choose from | [`functions/src/lib/doc-vault/files.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/files.js), and the kinds in [`file-kinds.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/file-kinds.js) |
 | Choosing and previewing a file on any admin page | [`frontend/src/components/admin/shared/vault-files/`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/frontend/src/components/admin/shared/vault-files) |
 | Reading a document to fill a form | [`functions/src/lib/doc-vault/scan.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/scan.js) (the route, the instructions to the model and the checks on its answer) and [`scan-text.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/scan-text.js) (getting the text out of a Word file or a PDF; a PDF is read in a separate thread, `scan-pdf-worker.js`, that is ended after 12 seconds or when it uses too much memory, so a damaged or hostile file cannot hold the server) |
+| Folders of your own | [`functions/src/lib/doc-vault/folders.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/folders.js) (what a name may be), [`folder-store.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/folder-store.js) (the one record that keeps them) and [`folder-routes.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/folder-routes.js); on the page, [`CategoryRail.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/docVault/CategoryRail.jsx) and [`useVaultFolders.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/docVault/useVaultFolders.js) |
+| Write notes with AI | [`functions/src/lib/doc-vault/notes.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/notes.js) (the route) and [`notes-prompt.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/notes-prompt.js) (the instructions to the model and the trimming of its answer); the order of the two providers is the `documentNotes` task in [`functions/src/lib/ai/tasks.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/ai/tasks.js); on the page, [`fileNotes.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/docVault/fileNotes.js) and [`useFileNotes.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/docVault/useFileNotes.js) |
 | The routes | [`functions/src/lib/doc-vault/handlers.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/handlers.js) and [`functions/src/functions/doc-vault-http.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/functions/doc-vault-http.js) |
 | The page | [`frontend/src/pages/admin/DocVaultPage.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/DocVaultPage.jsx) and the `docVault/` folder beside it |
 | Download .docx and .pdf | [`frontend/src/pages/admin/docVault/docBlocks.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/docVault/docBlocks.js) (reading the text, with `docInline.js` and `docInlineScan.js` for a line's own text) and [`docExport.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/docVault/docExport.js) (making the files: `docxExport.js` with the [docx](https://docx.js.org/) library, `pdfExport.js`, `pdfWriter.js` and `pdfText.js` with [jsPDF](https://github.com/parallax/jsPDF)) |

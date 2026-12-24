@@ -19,6 +19,9 @@
  *   GET    cms/doc-vault/{id}/attachments/{attachmentId}   one attached file, as a download
  *   DELETE cms/doc-vault/{id}/attachments/{attachmentId}   remove one attached file
  *   POST   cms/doc-vault/{id}/scan                         read one document for a form; saves nothing (scan.js)
+ *   POST   cms/doc-vault/{id}/notes                        suggest short notes about a stored file; saves nothing (notes.js)
+ *   POST   cms/doc-vault/folders                           add a folder of the owner's own { name } (folder-routes.js)
+ *   POST   cms/doc-vault/folders/remove                    remove an empty folder of the owner's own { name }
  *
  * Every route is behind requireRole at publisher (model.js DOC_VAULT_ROLE says
  * why): reads and writes alike, since a private letter is as private to read
@@ -124,6 +127,10 @@ import { addVersion, refuseIfKeyTaken, saveDocument } from './vault-save.js';
 import { ATTACHMENT_ROUTES } from './attachments.js';
 import { FILE_ROUTES } from './files.js';
 import { SCAN_ROUTES } from './scan.js';
+import { FOLDER_ROUTES } from './folder-routes.js';
+import { NOTES_ROUTES } from './notes.js';
+import { UNKNOWN_CATEGORY, auditCategory, findFolder, folderList } from './folders.js';
+import { foldersForDocument, readOwnFolders } from './folder-store.js';
 import { takeDailyCap as countDailyCap } from '../daily-cap.js';
 
 export {
@@ -202,7 +209,7 @@ const audit = (deps, action, { user, context, doc, extra = {} }) =>
     details: {
       documentId: doc.id,
       version: doc.version ?? null,
-      category: doc.category ?? null,
+      category: auditCategory(doc.category),
       source: doc.source ?? null,
       bytes: doc.bodyBytes ?? null,
       ...extra,
@@ -231,7 +238,7 @@ const route = (deps, what, work) => async (request, context) => {
  * client that wants a title kept out of it should do the same. They are here
  * for a tool that reads the vault (the Obsidian export) and does not mind.
  */
-function readFilters(request) {
+function readFilters(request, folders) {
   const get = (name) => String(request.query?.get?.(name) ?? '').trim();
   const view = get('view') || 'active';
   refuseIf(!['active', 'trash'].includes(view) && {
@@ -240,12 +247,8 @@ function readFilters(request) {
     error: 'view must be "active" or "trash".',
   });
   const category = get('category');
-  const canonical = category ? canonicalCategory(category) : null;
-  refuseIf(category && !canonical && {
-    status: 400,
-    code: 'INVALID',
-    error: `category must be one of: ${CATEGORIES.join(', ')}.`,
-  });
+  const canonical = category ? canonicalCategory(category, folders) : null;
+  refuseIf(category && !canonical && { status: 400, code: 'INVALID', error: UNKNOWN_CATEGORY });
   const q = get('q');
   const tag = get('tag');
   refuseIf((q.length > MAX_SEARCH_CHARS || tag.length > MAX_TAG_CHARS) && {
@@ -271,7 +274,8 @@ const countBy = (rows, pick) => {
 
 /** GET cms/doc-vault */
 async function listDocuments(deps, { request }) {
-  const filters = readFilters(request);
+  const folders = await readOwnFolders(deps);
+  const filters = readFilters(request, folders);
   await purgeExpiredTrash(deps);
   const rows = await deps.store.queryDocs(
     CONTAINER,
@@ -295,6 +299,10 @@ async function listDocuments(deps, { request }) {
     truncated,
     limit: MAX_LISTED_DOCUMENTS,
     counts: Object.fromEntries(CATEGORIES.map((c) => [c, categoryCounts.get(c) ?? 0])),
+    // Every folder, built-in first, then the owner's in the order added
+    // (folders.js), each with its count. `counts` above stays as it was, for
+    // a page from before folders.
+    folders: folderList(folders, categoryCounts),
     tags: [...tagCounts.entries()]
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
       .slice(0, MAX_TAG_FILTERS)
@@ -321,7 +329,7 @@ const AUDIT_FOR_OUTCOME = {
 /** POST cms/doc-vault — { fields } */
 async function createDocument(deps, { request, context, user }) {
   const body = await readBody(request, MAX_REQUEST_BYTES);
-  const fields = validateFields(body.fields);
+  const fields = validateFields(body.fields, { folders: await readOwnFolders(deps) });
   const saved = await saveDocument(deps, {
     fields,
     source: SOURCES.pasted,
@@ -346,6 +354,7 @@ async function uploadDocument(deps, { request, context, user }) {
     filename: body.filename,
     text: body.text,
     defaultCategory: body.defaultCategory,
+    folders: await readOwnFolders(deps),
   });
   refuseIf(!parsed.ok && { status: parsed.status, code: parsed.code, error: parsed.error });
   const saved = await saveDocument(deps, {
@@ -381,7 +390,11 @@ async function getDocument(deps, { request, context, user }) {
 async function updateDocument(deps, { request, context, user }) {
   const { id, body, current } = await loadForWrite(deps, request);
   refuseIf(current.deletedAt && IN_TRASH);
-  const fields = validateFields(body.fields, { allowEmptyBody: current.fileRecord === true });
+  const fields = validateFields(body.fields, {
+    allowEmptyBody: current.fileRecord === true,
+    // The category it already has is always accepted, even after its folder was removed.
+    folders: foldersForDocument(await readOwnFolders(deps), current),
+  });
   await refuseIfKeyTaken(deps, fields, current);
   const saved = await addVersion(deps, {
     current,
@@ -417,6 +430,20 @@ async function getVersion(deps, { request, context, user }) {
   return read(toVersionView(archived), false);
 }
 
+/**
+ * The fields an earlier version is restored with. A version remembers the
+ * folder the document was in then; if the owner has since removed that
+ * folder, the text, title, tags and link are restored and the document
+ * stays in the folder it is in now (`categoryKept`), because refusing the
+ * restore would lock the owner out of their own earlier text.
+ */
+function restoredFields(own, current, archived) {
+  const folders = foldersForDocument(own, current);
+  const wanted = fieldsOfVersion(archived);
+  if (findFolder(wanted.category, folders)) return { wanted, categoryKept: false, folders };
+  return { wanted: { ...wanted, category: current.category }, categoryKept: true, folders };
+}
+
 /** POST cms/doc-vault/{id}/restore-version — { version, etag } */
 async function restoreVersion(deps, { request, context, user }) {
   const { id, body, current } = await loadForWrite(deps, request);
@@ -427,9 +454,12 @@ async function restoreVersion(deps, { request, context, user }) {
   refuseIf(!withinWindow(current, number) && VERSION_NOT_FOUND);
   const archived = await readStored(deps, versionDocId(id, number), DOC_TYPES.version);
   refuseIf(!(archived && archived.documentId === id) && VERSION_NOT_FOUND);
-  const fields = validateFields(fieldsOfVersion(archived), {
-    allowEmptyBody: current.fileRecord === true,
-  });
+  const { wanted, categoryKept, folders } = restoredFields(
+    await readOwnFolders(deps),
+    current,
+    archived
+  );
+  const fields = validateFields(wanted, { allowEmptyBody: current.fileRecord === true, folders });
   await refuseIfKeyTaken(deps, fields, current);
   const saved = await addVersion(deps, {
     current,
@@ -446,7 +476,8 @@ async function restoreVersion(deps, { request, context, user }) {
       extra: { restoredFromVersion: number },
     });
   }
-  return savedAnswer(saved, { id });
+  // Said only when it happened, so an answer without it reads as before.
+  return savedAnswer(saved, { id, ...(categoryKept ? { categoryKept: true } : {}) });
 }
 
 /**
@@ -500,6 +531,8 @@ const ROUTES = Object.freeze({
   ...ATTACHMENT_ROUTES,
   ...FILE_ROUTES,
   ...SCAN_ROUTES,
+  ...FOLDER_ROUTES,
+  ...NOTES_ROUTES,
 });
 
 /**
@@ -511,8 +544,8 @@ const ROUTES = Object.freeze({
  *   `createDoc` is create-only (409 when the id exists); `upsertDoc` writes the archived versions and the audit rows.
  * @param {{ uploadBlob: Function, readBlobForDelivery: Function, headBlobForDelivery: Function, deleteBlob: Function }} [deps.blobs]
  *   private blob storage for attached files (blob-storage.js); deleting a document for good removes its files there too.
- * @param {{ generateJsonResponse: Function }} [deps.ai]
- *   the model router (ai/router.js), for the scan route only; without it a scan answers 503.
+ * @param {{ generateJsonResponse: Function, generateTextResponse: Function }} [deps.ai]
+ *   the model router (ai/router.js), for the scan and the notes routes only; without it each answers 503.
  * @param {Function} [deps.takeDailyCap] the scan's daily counter (daily-cap.js); it needs
  *   `incrementIf` and `createDoc` on the store. Replaced in tests.
  * @param {() => Date} [deps.now]

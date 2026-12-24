@@ -920,11 +920,20 @@ export const SERVICES = Object.freeze([
     ],
     capabilities: [
       'Draft, summarise and grade content',
+      // The server's notes route (owner decision 2026-12-24): the Claude API
+      // first, Microsoft Foundry when it cannot serve, and nothing is saved.
+      'Write short notes about a stored Doc Vault file when the owner presses “Write notes with AI” (asked first; Microsoft Foundry is the backup)',
       'Answer @claude comments on GitHub (Claude Code)',
     ],
-    usedIn: ['Forge Studio', 'Review Queue (inspector)', 'AI Engine', 'GitHub (@claude comments)'],
+    usedIn: [
+      'Forge Studio',
+      'Review Queue (inspector)',
+      'Doc Vault (Write notes with AI)',
+      'AI Engine',
+      'GitHub (@claude comments)',
+    ],
     dataDirection:
-      'Outbound: article text and prompts go to Anthropic; drafts come back. On GitHub, a run sends the repository’s code and the comment to Anthropic.',
+      'Outbound: article text and prompts go to Anthropic; drafts come back. When the owner presses “Write notes with AI” on a stored Doc Vault file, the text or picture of that one private file goes to Anthropic and short notes come back. On GitHub, a run sends the repository’s code and the comment to Anthropic.',
     cost: 'The API key is billed per token to the Anthropic account. Claude Code is separate: it uses the Claude subscription’s limits, with no bill per call.',
     costOnLedger: true,
     // The button below the boxes opens the Keys tab, which holds the API key
@@ -976,7 +985,7 @@ export const SERVICES = Object.freeze([
     icon: Cloud,
     name: 'Microsoft Foundry (Azure OpenAI)',
     description:
-      'OpenAI models hosted in this site’s own Azure subscription. One of the models the site writes with, and the only one used for private notes and for reading a stored Doc Vault document.',
+      'OpenAI models hosted in this site’s own Azure subscription. One of the models the site writes with, the only one used for private notes in Second Brain and for filling a form from a stored Doc Vault document, and the backup for “Write notes with AI” on a stored file (the Claude API is asked first).',
     // The portal where the account and its model deployments are managed.
     url: 'https://ai.azure.com/',
     test: testAiProvider('foundry', 'Microsoft Foundry'),
@@ -986,6 +995,8 @@ export const SERVICES = Object.freeze([
       'Answer questions from private notes, with citations',
       // The server's scan route (2026-12-24): Foundry only, and a scan saves nothing.
       'Read a Doc Vault document the owner adds to a form, and suggest values for the form’s fields',
+      // The server's notes route (owner decision 2026-12-24): second, after the Claude API.
+      'Write short notes about a stored Doc Vault file when the Claude API cannot (the backup for “Write notes with AI”)',
     ],
     usedIn: ['Forge Studio', 'Second Brain (Ask)', 'Doc Vault', 'AI Engine'],
     dataDirection:

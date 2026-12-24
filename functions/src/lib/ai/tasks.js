@@ -62,6 +62,16 @@
  * Priority list's Gemini step, judged on Gemini's TTS recommendation, would
  * read the podcast the day the ElevenLabs recommendation was not yet
  * confirmed by a refresh.
+ *
+ * A TASK WITH AN ORDER OF ITS OWN (`defaultChain`, 2026-12-24). The document
+ * notes task is served by the Claude API first and Microsoft Foundry second
+ * (owner decision). A recommendation alone could not promise that order: a
+ * chat task's recommendation steps aside while the catalogue has not
+ * confirmed its model, and the Priority list, which may put Foundry first,
+ * would then decide. So the task carries its order as a default custom
+ * chain (defaultEntryFor), which holds until the owner edits the task on the
+ * Tasks tab, and `only` still refuses every other provider whatever is
+ * stored.
  */
 
 /** The kinds of answer a task asks for, the audio and image ones included (ADR 0034 §2). */
@@ -115,6 +125,19 @@ const geminiLite = (why) =>
     asOf: ASOF,
   });
 
+/**
+ * Claude Haiku 4.5 on the Claude API: the cheapest Claude model the cost
+ * table prices (model-tables.js), which is enough for a short summary of one
+ * document.
+ */
+const claudeHaiku = (why) =>
+  Object.freeze({
+    provider: 'anthropic',
+    model: 'claude-haiku-4-5',
+    reason: `${why} Claude Haiku 4.5 on the Claude API: $1.00 in / $5.00 out per 1M tokens, the cheapest Claude model the cost table prices.`,
+    asOf: '2026-12-24',
+  });
+
 const task = (fields) => Object.freeze(fields);
 
 export const AI_TASKS = Object.freeze({
@@ -132,7 +155,29 @@ export const AI_TASKS = Object.freeze({
     route: 'Adding a stored document to an evidence item or an application. Off leaves every field to be filled by hand.',
     modality: 'json', needs: ['text', 'json', 'vision'], public: false,
     only: ['foundry'], defaultMode: 'recommended',
-    recommended: foundryMini('Reads one private document, or one picture of it, and returns only what it states. Private documents stay on the existing Foundry content provider; no other provider is tried.'),
+    recommended: foundryMini('Reads one private document, or one picture of it, and returns only what it states. A document read to fill a form stays on the existing Foundry content provider; no other provider is tried.'),
+  }),
+  // Owner decision 2026-12-24: quick notes about a stored file go to the
+  // Claude API first and to Microsoft Foundry second, and to no other
+  // provider. `only` is the lock no setting lifts; `defaultChain` is the
+  // order the task has until the owner changes it on the Tasks tab (header:
+  // A TASK WITH AN ORDER OF ITS OWN).
+  documentNotes: task({
+    label: 'Document notes',
+    description: 'Reads one file the owner stored and suggests a few short notes about it: what it is, who issued it, its dates and numbers. This task has its own order: the Claude API first, then Microsoft Foundry, and no other provider, whatever the Priority list says.',
+    route: 'The "Write notes with AI" button on a stored file in the Doc Vault. Off leaves the notes to be typed by hand.',
+    modality: 'text', needs: ['text', 'vision'], public: false,
+    only: ['anthropic', 'foundry'], defaultMode: 'custom',
+    // The two differ in what they take (the Claude API refuses a picture over
+    // 5 MB once encoded, and a text over its own length), so a refusal of
+    // the request by the first is not a reason to give up: the second is
+    // asked. Read where the router decides to fail over (router.js).
+    failoverOnRequestRefusal: true,
+    defaultChain: Object.freeze([
+      Object.freeze({ provider: 'anthropic', model: 'claude-haiku-4-5' }),
+      Object.freeze({ provider: 'foundry', model: 'gpt-5-mini' }),
+    ]),
+    recommended: claudeHaiku('Reads one private file, or one picture of it, and writes a few plain lines. The Claude API is tried first and Microsoft Foundry second; no other provider is tried.'),
   }),
   inspector: task({
     label: 'Content Inspector',
@@ -496,3 +541,19 @@ export const PLANNED_TASKS = Object.freeze(TASK_NAMES.filter((id) => AI_TASKS[id
 
 /** The mode a task is in when the selection document says nothing about it. */
 export const defaultModeFor = (task) => task?.defaultMode || 'global';
+
+/**
+ * The whole entry a task has when the selection document says nothing about
+ * it: its default mode, and for a task with an order of its own
+ * (`defaultChain`) that order as a custom chain with no Priority list behind
+ * it. The resolver (select-verdicts.js entryOf) and the Tasks tab's answer
+ * (router.js) both read this, so the page shows the order that is used.
+ */
+export function defaultEntryFor(task) {
+  if (!Array.isArray(task?.defaultChain)) return { mode: defaultModeFor(task) };
+  return {
+    mode: 'custom',
+    chain: task.defaultChain.map(({ provider, model }) => ({ provider, model })),
+    thenGlobal: false,
+  };
+}

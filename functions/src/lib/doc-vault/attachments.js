@@ -30,6 +30,7 @@ import { recordMutationAudit } from '../audit.js';
 import { isAlreadyExists } from '../cosmos-precondition.js';
 import { readJsonBodyWithin } from '../http/bounded-body.js';
 import { isTextKind } from './file-kinds.js';
+import { auditCategory } from './folders.js';
 import {
   ATTACHMENT_CONTAINER,
   ATTACHMENT_ID_PATTERN,
@@ -83,7 +84,7 @@ export const auditFile = (deps, action, { user, context, doc, item }) =>
     details: {
       documentId: doc.id,
       version: doc.version ?? null,
-      category: doc.category ?? null,
+      category: auditCategory(doc.category),
       attachmentId: item.attachmentId,
       kind: item.kind ?? null,
       bytes: item.bytes ?? null,

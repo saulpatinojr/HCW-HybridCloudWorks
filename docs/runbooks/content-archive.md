@@ -77,8 +77,9 @@ named box of records) gets one of three decisions:
       news sources are kept; the record of who first set the site up, test
       results and caches are left out, and so is a document the list does
       not name.
-    - `doc_vault` (the owner's private documents): documents and their
-      earlier versions are kept; the one secret item the vault uses to make
+    - `doc_vault` (the owner's private documents): documents, their
+      earlier versions and the list of folders the owner added are kept; the
+      one secret item the vault uses to make
       document ids is left out. The documents read back without it.
     - `admin_config` (settings documents): key records, and short-lived state
       such as health results and caches, are left out. A document the list

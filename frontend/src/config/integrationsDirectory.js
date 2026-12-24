@@ -168,7 +168,7 @@ export const DIRECTORY = Object.freeze([
     summary:
       'The Claude family of language models, and Claude Code, which works on the repositories.',
     powers:
-      'Drafting, summarising and grading content, in the order set on AI Engine. Separately, answering @claude comments on GitHub in five repositories.',
+      'Drafting, summarising and grading content, in the order set on AI Engine. Writing short notes about a stored Doc Vault file when the owner presses “Write notes with AI”: Claude is asked first there, with Microsoft Foundry as the backup. Separately, answering @claude comments on GitHub in five repositories.',
     docsUrl: 'https://docs.anthropic.com',
   },
   {
@@ -190,7 +190,7 @@ export const DIRECTORY = Object.freeze([
     category: 'ai',
     summary: 'OpenAI models hosted in this site’s own Azure subscription, reached without a key.',
     powers:
-      'Drafting, summarising and grading content, answering questions from private notes in Second Brain, and reading a Doc Vault document the owner adds to a form to suggest values for its fields.',
+      'Drafting, summarising and grading content, answering questions from private notes in Second Brain, and reading a Doc Vault document the owner adds to a form to suggest values for its fields (those two use Foundry and nothing else). Also the backup for “Write notes with AI” on a stored Doc Vault file, when the Claude API cannot serve.',
     docsUrl: 'https://learn.microsoft.com/azure/foundry/foundry-models/how-to/configure-entra-id',
   },
   {

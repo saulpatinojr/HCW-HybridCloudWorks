@@ -146,6 +146,9 @@ const PATTERN_TIMEOUT_MS = [
   // waits 60 s. Not retried: each try is a model call and counts against the
   // day's cap.
   [/^cms\/doc-vault\/[^/]+\/scan$/, 60000],
+  // "Write notes with AI" on a stored file: the same shape of work, under the
+  // same 50 s on the server (NOTES_HTTP_BUDGET_MS in doc-vault/notes.js).
+  [/^cms\/doc-vault\/[^/]+\/notes$/, 60000],
 ];
 
 export function timeoutForFunction(fnName) {

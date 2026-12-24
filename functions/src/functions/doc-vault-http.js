@@ -2,11 +2,11 @@
  * doc-vault-http.js — the Doc Vault, /admin/doc-vault (owner request
  * 2026-10-26). Registration only; semantics in lib/doc-vault/handlers.js.
  *
- * Ten templates, so ten registrations, each through httpRouteByMethod so a
+ * Thirteen templates, so thirteen registrations, each through httpRouteByMethod so a
  * later verb on any of them is a new key in `handlers`, never a second
  * function on the same template (T-510, route-inventory property 4).
- * `cms/doc-vault/upload` and `cms/doc-vault/files` are literal segments beside the `cms/doc-vault/{id}`
- * template, the arrangement `cms/drafts/from-markdown` already uses.
+ * `cms/doc-vault/upload`, `cms/doc-vault/files` and `cms/doc-vault/folders` are literal segments beside the
+ * `cms/doc-vault/{id}` template, the arrangement `cms/drafts/from-markdown` already uses.
  *
  * Every route needs the publisher role (lib/doc-vault/model.js says why), and
  * none is public: the vault holds private letters, applications and notes.
@@ -40,11 +40,11 @@ const handlers = () =>
       patchDoc,
       deleteDoc,
       deleteDocIfMatch,
-      // The scan's daily counter (lib/daily-cap.js).
+      // The daily counters of the scan and the notes routes (lib/daily-cap.js).
       incrementIf,
     },
     blobs: { uploadBlob, readBlobForDelivery, headBlobForDelivery, deleteBlob },
-    // The model router, used by the scan route alone.
+    // The model router, used by the scan and the notes routes alone.
     ai,
   });
 
@@ -134,5 +134,33 @@ httpRouteByMethod('cmsDocVaultScan', {
   route: 'cms/doc-vault/{id}/scan',
   handlers: {
     POST: (request, context) => handlers().scan(request, context),
+  },
+});
+
+// Short notes about one stored file (lib/doc-vault/notes.js): the Claude API first, Microsoft Foundry
+// second, no other provider, and nothing is saved.
+httpRouteByMethod('cmsDocVaultNotes', {
+  authLevel: 'anonymous',
+  route: 'cms/doc-vault/{id}/notes',
+  handlers: {
+    POST: (request, context) => handlers().notes(request, context),
+  },
+});
+
+// The folders the owner adds (lib/doc-vault/folder-routes.js). The name travels in the body, never in
+// the address, so removing one is a POST to its own literal route and not a DELETE with a name in it.
+httpRouteByMethod('cmsDocVaultFolders', {
+  authLevel: 'anonymous',
+  route: 'cms/doc-vault/folders',
+  handlers: {
+    POST: (request, context) => handlers().addFolder(request, context),
+  },
+});
+
+httpRouteByMethod('cmsDocVaultFoldersRemove', {
+  authLevel: 'anonymous',
+  route: 'cms/doc-vault/folders/remove',
+  handlers: {
+    POST: (request, context) => handlers().removeFolder(request, context),
   },
 });

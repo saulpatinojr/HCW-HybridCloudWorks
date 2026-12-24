@@ -84,16 +84,16 @@ function fileRefusal(named, text) {
 }
 
 /** The category for files that name none: the default when none was chosen; null for an unknown one. */
-function batchCategory(defaultCategory) {
+function batchCategory(defaultCategory, folders) {
   const unchosen = defaultCategory === undefined || defaultCategory === null || defaultCategory === '';
-  return unchosen ? DEFAULT_CATEGORY : canonicalCategory(defaultCategory);
+  return unchosen ? DEFAULT_CATEGORY : canonicalCategory(defaultCategory, folders);
 }
 
 /** The checks before the text is read: `{ refusal }`, or `{ fallback }`, the batch's category. */
-function checkUpload(named, text, defaultCategory) {
+function checkUpload(named, text, defaultCategory, folders) {
   const refusal = fileRefusal(named, text);
   if (refusal) return { refusal };
-  const fallback = batchCategory(defaultCategory);
+  const fallback = batchCategory(defaultCategory, folders);
   if (!fallback) {
     return { refusal: refuse(400, 'INVALID', 'The category chosen for the files is not one the Doc Vault has.') };
   }
@@ -116,13 +116,14 @@ function splitFile(text, warnings) {
  * One file → the fields of a document, plus anything said about the way.
  * Pure. Never throws.
  *
- * @param {{ filename: unknown, text: unknown, defaultCategory?: unknown }} file
+ * @param {{ filename: unknown, text: unknown, defaultCategory?: unknown, folders?: string[] }} file
+ *   `folders` is the owner's own folder names (folders.js), which a category may also be
  * @returns {{ ok: true, fields: object, warnings: string[], titleFrom: string }
  *   | { ok: false, status: number, code: string, error: string }}
  */
-export function parseVaultFile({ filename, text, defaultCategory }) {
+export function parseVaultFile({ filename, text, defaultCategory, folders = [] }) {
   const named = describeFilename(filename);
-  const upload = checkUpload(named, text, defaultCategory);
+  const upload = checkUpload(named, text, defaultCategory, folders);
   if (upload.refusal) return upload.refusal;
 
   const warnings = [];
@@ -134,13 +135,13 @@ export function parseVaultFile({ filename, text, defaultCategory }) {
   if (title.length > MAX_TITLE_CHARS) {
     return refuse(422, 'TITLE_TOO_LONG', `The title is ${title.length} characters; at most ${MAX_TITLE_CHARS}.`);
   }
-  const category = categoryOf(meta, upload.fallback, warnings);
+  const category = categoryOf(meta, upload.fallback, warnings, folders);
   const tags = tagsOf(meta, warnings);
   const relatedLink = linkOf(meta, warnings);
   noteIgnoredKeys(meta, warnings);
 
   try {
-    const fields = validateFields({ title, category, tags, body, relatedLink });
+    const fields = validateFields({ title, category, tags, body, relatedLink }, { folders });
     return { ok: true, fields, warnings, titleFrom };
   } catch (error) {
     if (isAuthoredError(error)) {

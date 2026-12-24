@@ -6,7 +6,7 @@
 import { DEFAULT_PROVIDER_ORDER, KNOWN_PROVIDERS, PROVIDER_CAPABILITIES } from './provider-order.js';
 import {
   MEDIA_MODALITIES,
-  defaultModeFor,
+  defaultEntryFor,
   isMediaTask,
   taskFor,
 } from './tasks.js';
@@ -52,12 +52,13 @@ export function definitionOf(task) {
 
 /**
  * The task's entry in the document: `{ mode, chain?, thenGlobal?, exclude? }`,
- * or the task's own default mode when absent — `global` for a chat task,
- * `recommended` for a media one (tasks.js defaultMode, header).
+ * or the task's own default when absent — `global` for a chat task,
+ * `recommended` for a media one, and its own chain for a task that has one
+ * (tasks.js defaultEntryFor).
  */
 export function entryOf(selection, def) {
   const entry = def.id ? selection?.tasks?.[def.id] : null;
-  return isPlainObject(entry) ? entry : { mode: defaultModeFor(def) };
+  return isPlainObject(entry) ? entry : defaultEntryFor(def);
 }
 
 /**

@@ -44,6 +44,8 @@ import {
   storeFile,
 } from './attachments.js';
 import { listAllAttachmentItems } from './attachment-store.js';
+import { auditCategory, folderList } from './folders.js';
+import { readOwnFolders } from './folder-store.js';
 import {
   CONTAINER,
   DEFAULT_CATEGORY,
@@ -109,6 +111,10 @@ async function listFiles(deps) {
     truncated,
     maxBytes: MAX_ATTACHMENT_BYTES,
     documents: textDocuments(documents),
+    // Every folder a file can be filed in, built-in first (folders.js). A
+    // server from before folders does not send this, and the page then
+    // offers the built-in ones.
+    folders: folderList(await readOwnFolders(deps)),
   });
 }
 
@@ -174,7 +180,7 @@ async function createFile(deps, { request, context, user }) {
       body: '',
       relatedLink: null,
     },
-    { allowEmptyBody: true }
+    { allowEmptyBody: true, folders: await readOwnFolders(deps) }
   );
   const { rows } = await readLibrary(deps);
   const held = await firstWithBytes(
@@ -202,7 +208,7 @@ async function createFile(deps, { request, context, user }) {
     action: 'doc_vault_created',
     actor: { oid: user.oid, sub: user.sub },
     resource: `${CONTAINER}:${doc.id}`,
-    details: { documentId: doc.id, version: doc.version, category: doc.category, via: 'file' },
+    details: { documentId: doc.id, version: doc.version, category: auditCategory(doc.category), via: 'file' },
     now: deps.now,
     uuid: deps.uuid,
     context,

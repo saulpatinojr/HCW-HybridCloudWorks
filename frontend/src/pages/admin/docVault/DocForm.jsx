@@ -21,14 +21,22 @@ import {
   byteLength,
   formatBytes,
 } from './docVaultModel';
+import { NotesOutcome, WriteNotesButton } from './FileNotes';
 
 const SELECT_CLASS =
   'h-10 w-full rounded-md border border-input bg-background px-3 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
 
-function Field({ id, label, hint, children }) {
+function Field({ id, label, hint, action, children }) {
   return (
     <div className="space-y-1">
-      <Label htmlFor={id}>{label}</Label>
+      {action ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Label htmlFor={id}>{label}</Label>
+          {action}
+        </div>
+      ) : (
+        <Label htmlFor={id}>{label}</Label>
+      )}
       {children}
       {hint && (
         <p id={`${id}-hint`} className="text-xs text-muted-foreground">
@@ -50,7 +58,9 @@ function Field({ id, label, hint, children }) {
  *   dirty: boolean,
  *   problem: string|null,
  *   categories: readonly string[],
- * }} props
+ *   notes?: ReturnType<typeof import('./useFileNotes').useFileNotes>,
+ * }} props `notes` is the "Write notes with AI" state; left out, or with
+ *   nothing to read, the button is not shown.
  */
 export default function DocForm({
   mode,
@@ -62,6 +72,7 @@ export default function DocForm({
   dirty,
   problem,
   categories,
+  notes,
 }) {
   const editing = mode === 'edit';
   const bytes = byteLength(form.body);
@@ -147,6 +158,7 @@ export default function DocForm({
             id="doc-form-body"
             label={form.fileRecord ? 'Notes about this file (optional)' : 'Text'}
             hint="Plain text or markdown. It is shown exactly as written, never turned into a web page."
+            action={<WriteNotesButton notes={notes} disabled={busy} />}
           >
             <Textarea
               id="doc-form-body"
@@ -163,6 +175,7 @@ export default function DocForm({
             >
               {formatBytes(bytes)} of {MAX_BODY_BYTES / 1024} KB
             </p>
+            <NotesOutcome notes={notes} />
           </Field>
 
           {dirty && problem && (

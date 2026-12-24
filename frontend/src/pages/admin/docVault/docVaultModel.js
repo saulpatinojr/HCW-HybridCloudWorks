@@ -13,6 +13,12 @@ export const versionRoute = (id, version) =>
 export const restoreVersionRoute = (id) => `${docRoute(id)}/restore-version`;
 export const untrashRoute = (id) => `${docRoute(id)}/untrash`;
 export const trashListRoute = `${DOC_VAULT_ROUTE}?view=trash`;
+/** Add a folder of the owner's own. The name travels in the body, never in the address. */
+export const FOLDERS_ROUTE = `${DOC_VAULT_ROUTE}/folders`;
+/** Remove an empty folder of the owner's own; the name is in the body here too. */
+export const FOLDER_REMOVE_ROUTE = `${FOLDERS_ROUTE}/remove`;
+/** Ask for short notes about a document's stored file. Nothing is saved by it. */
+export const notesRoute = (id) => `${docRoute(id)}/notes`;
 
 /** The lowest role the page and every route behind it need. */
 export const DOC_VAULT_MIN_ROLE = 'publisher';
@@ -46,6 +52,19 @@ export function categoriesOf(counts) {
   const known = CATEGORIES.filter((name) => Object.hasOwn(counts ?? {}, name));
   return known.length > 0 ? known : CATEGORIES;
 }
+
+// The folder rules live in foldersModel.js; they are passed on here for the
+// files that already read them from this one.
+export {
+  MAX_FOLDER_CHARS,
+  MAX_OWN_FOLDERS,
+  canAddFolders,
+  folderNameProblem,
+  folderNamesOf,
+  foldersFromAnswer,
+  foldersOf,
+  tidyFolderName,
+} from './foldersModel';
 
 export const MAX_TITLE_CHARS = 200;
 export const MAX_TAGS = 12;
@@ -175,7 +194,7 @@ const FORM_CHECKS = [
   (form) =>
     form.title.trim().length > MAX_TITLE_CHARS &&
     `The title can be at most ${MAX_TITLE_CHARS} characters.`,
-  (form) => !CATEGORIES.includes(form.category) && 'Choose a category.',
+  (form, categories) => !categories.includes(form.category) && 'Choose a category.',
   (form) => !form.fileRecord && !form.body.trim() && 'The document has no text yet.',
   (form) =>
     byteLength(form.body) > MAX_BODY_BYTES &&
@@ -198,9 +217,9 @@ const FORM_CHECKS = [
  * The plain-words reason the form cannot be saved yet, or null. The API checks
  * the same things again; this saves the round trip.
  */
-export function formProblem(form) {
+export function formProblem(form, categories = CATEGORIES) {
   // Stops at the first problem, in the order the form shows its fields.
-  return FORM_CHECKS.reduce((found, check) => found || check(form), null) || null;
+  return FORM_CHECKS.reduce((found, check) => found || check(form, categories), null) || null;
 }
 
 // ── the list ───────────────────────────────────────────────────────────────

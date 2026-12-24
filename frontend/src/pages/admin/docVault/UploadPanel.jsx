@@ -15,7 +15,7 @@ import { FileUp, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { DEFAULT_CATEGORY, MAX_BODY_BYTES, MAX_FILE_BYTES, categoriesOf } from './docVaultModel';
+import { CATEGORIES, DEFAULT_CATEGORY, MAX_BODY_BYTES, MAX_FILE_BYTES } from './docVaultModel';
 import { ATTACHMENT_ACCEPT, MAX_ATTACHMENT_BYTES, formatFileSize } from './attachmentsModel';
 
 const SELECT_CLASS =
@@ -59,16 +59,26 @@ function ResultList({ lines, summary, onDismiss }) {
 /**
  * @param {{
  *   uploads: ReturnType<typeof import('./useDocUploads').useDocUploads>,
- *   counts?: Record<string, number>,
+ *   categories?: readonly string[],
+ *   startCategory?: string,
  *   onClose: () => void,
- * }} props
+ * }} props `startCategory` is the folder the list was showing when Upload
+ *   files was pressed; the pull-down starts on it, as the paste form does.
+ *   Left out, or not a folder there is, it starts on "Other".
  */
-export default function UploadPanel({ uploads, counts, onClose }) {
+export default function UploadPanel({
+  uploads,
+  categories = CATEGORIES,
+  startCategory = '',
+  onClose,
+}) {
   const ids = useId();
   const fileId = `${ids}-files`;
   const categoryId = `${ids}-category`;
   const [files, setFiles] = useState([]);
-  const [category, setCategory] = useState(DEFAULT_CATEGORY);
+  const [category, setCategory] = useState(
+    categories.includes(startCategory) ? startCategory : DEFAULT_CATEGORY
+  );
   // A file input cannot be emptied from React except by replacing it.
   const [pickerKey, setPickerKey] = useState(0);
   const { running, progress } = uploads;
@@ -126,7 +136,7 @@ export default function UploadPanel({ uploads, counts, onClose }) {
             disabled={running}
             onChange={(event) => setCategory(event.target.value)}
           >
-            {categoriesOf(counts).map((name) => (
+            {categories.map((name) => (
               <option key={name} value={name}>
                 {name}
               </option>
