@@ -81,7 +81,7 @@ function listAnswer(view = 'active') {
 
 function post(route, body) {
   // A server from before these routes: the host's own 404, with no code.
-  if (!server.folders && /folders|notes$/.test(route)) throw refusal(404);
+  if (!server.folders && /\/(folders|folders\/remove|notes)$/.test(route)) throw refusal(404);
   if (route === 'cms/doc-vault/folders') {
     if (server.folders.some((name) => name.toLowerCase() === body.name.toLowerCase())) {
       throw refusal(409, 'FOLDER_EXISTS');
