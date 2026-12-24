@@ -403,7 +403,7 @@ describe('lock 3: no public route serves a vault document, whatever store it rea
 
   it('serves the vault routes to no anonymous caller', () => {
     const vaultRoutes = [...httpRegistrations.values()].filter((o) => o.route.startsWith('cms/doc-vault'));
-    expect(vaultRoutes.length).toBe(10);
+    expect(vaultRoutes.length).toBe(13);
     expect(vaultRoutes.every((o) => !o.route.startsWith('public/'))).toBe(true);
   });
 });

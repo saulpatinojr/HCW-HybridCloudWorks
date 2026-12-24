@@ -14,7 +14,7 @@ import { resolveProviderOrder, selectionFrom } from './ai-config.js';
 import { readModelCatalog } from './model-catalog-doc.js';
 import { recommendedModelFor } from './provider-recommendations.js';
 import { DEFAULT_MODEL_TABLE } from './model-tables.js';
-import { AI_TASKS, TASK_NAMES, defaultModeFor } from './tasks.js';
+import { AI_TASKS, TASK_NAMES, defaultEntryFor } from './tasks.js';
 import { MEDIA_PROVIDERS, PROVIDER_CAPABILITIES } from './provider-order.js';
 import { DEFAULT_PROVIDER_ORDER } from './provider-order.js';
 import {
@@ -127,7 +127,7 @@ describe('the effective read equals selectChain on the same documents, for every
             public: AI_TASKS[task].public,
             recommended: AI_TASKS[task].recommended,
             // A media task defaults to Recommended (slice 5, tasks.js defaultMode).
-            entry: selection.tasks[task] || { mode: defaultModeFor(AI_TASKS[task]) },
+            entry: selection.tasks[task] || defaultEntryFor(AI_TASKS[task]),
           });
         }
         expect(effective.priority.map((p) => [p.provider, p.model])).toEqual(

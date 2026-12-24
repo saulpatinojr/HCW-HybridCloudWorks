@@ -217,7 +217,7 @@ import { defaultSelection } from './migrate-selection.js';
 import {
   AI_TASKS,
   TASK_NAMES,
-  defaultModeFor,
+  defaultEntryFor,
   isMediaTask,
   taskFor,
 } from './tasks.js';
@@ -488,7 +488,7 @@ async function effectiveSelection(ctx) {
       // The product rule, when the task has one (tasks.js `only`): the page
       // offers a chain only those providers.
       only: Array.isArray(def.only) ? [...def.only] : null,
-      entry: selection.tasks?.[task] || { mode: defaultModeFor(def) },
+      entry: selection.tasks?.[task] || defaultEntryFor(def),
       mode,
       chain,
       rejected,

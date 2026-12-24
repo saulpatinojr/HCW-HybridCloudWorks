@@ -83,9 +83,14 @@ describe('placements and routes → tasks', () => {
       expect(tasks[task], task).toEqual({ mode: 'global', exclude: ['nvidia', 'foundry'] });
     }
     // The media tasks never had a placement or a route (slice 5): no entry.
+    // Nor does a task that carries an order of its own (tasks.js
+    // `defaultChain`): an entry here would put Foundry ahead of that order.
     expect(Object.keys(tasks).sort()).toEqual(
-      TASK_NAMES.filter((task) => !isMediaTask(AI_TASKS[task])).sort()
+      TASK_NAMES.filter(
+        (task) => !isMediaTask(AI_TASKS[task]) && !Array.isArray(AI_TASKS[task].defaultChain)
+      ).sort()
     );
+    expect(tasks.documentNotes).toBeUndefined();
     expect(defaultSelection()).toEqual(migrateSelection({}));
     expect(defaultSelection()).toBe(defaultSelection());
   });

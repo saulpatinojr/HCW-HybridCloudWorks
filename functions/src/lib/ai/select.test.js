@@ -331,9 +331,10 @@ describe('the policy locks, in both directions (ADR 0034 §6)', () => {
       });
       const { needs } = AI_TASKS[task];
       // A task locked to named providers that do not include the trial tier:
-      // a text one, and documentScan, which also reads a picture.
+      // a text one, and documentScan and documentNotes, which also read a picture.
       const lockedAway = AI_TASKS[task].only && !AI_TASKS[task].only.includes('nvidia');
-      if (lockedAway && (task === 'documentScan' || !needs.some((n) => !['text', 'json'].includes(n)))) {
+      const readsPictures = ['documentScan', 'documentNotes'].includes(task);
+      if (lockedAway && (readsPictures || !needs.some((n) => !['text', 'json'].includes(n)))) {
         expect(providersOf(chain), task).not.toContain('nvidia');
         expect(chain.every((step) => AI_TASKS[task].only.includes(step.provider)), task).toBe(true);
       } else if (needs.includes('grounding')) {

@@ -66,6 +66,7 @@ import { recordMutationAudit } from '../audit.js';
 import { ATTACHMENT_CONTAINER } from './attachment-file.js';
 import { listAttachmentItems } from './attachment-store.js';
 import { readAttachment } from './attachments.js';
+import { auditCategory } from './folders.js';
 import { CONTAINER, DOCUMENT_ID_PATTERN } from './model.js';
 import {
   BAD_ID,
@@ -124,16 +125,25 @@ async function fileToRead(deps, doc, attachmentId) {
   return items[0];
 }
 
-/** What the model is given: `{ attachmentId, kind, text | image, truncated }`. */
-async function readSource(deps, doc, attachmentId) {
-  const item = await fileToRead(deps, doc, attachmentId);
-  if (!item) return { attachmentId: null, ...readDocumentText(doc.body) };
+/**
+ * One stored file as a model is given it: `{ attachmentId, kind, text | image,
+ * truncated }`. Exported for the notes route (notes.js), which reads a file
+ * the same way, under the same size caps and protections.
+ */
+export async function readStoredFile(deps, item) {
   // Refused by its kind before its bytes are fetched.
   refuseIf(!scanKindOf(item.kind) && SCAN_UNSUPPORTED_KIND);
   const blob = await deps.blobs.readBlobForDelivery(ATTACHMENT_CONTAINER, item.blobPath);
   refuseIf(!blob && SCAN_FILE_MISSING);
   const read = await readFileForScan(item.kind, blob.body, { now: () => deps.now().getTime() });
   return { attachmentId: item.attachmentId, ...read };
+}
+
+/** What the model is given: `{ attachmentId, kind, text | image, truncated }`. */
+async function readSource(deps, doc, attachmentId) {
+  const item = await fileToRead(deps, doc, attachmentId);
+  if (!item) return { attachmentId: null, ...readDocumentText(doc.body) };
+  return readStoredFile(deps, item);
 }
 
 // ── the model call ─────────────────────────────────────────────────────────
@@ -201,7 +211,7 @@ const auditScan = (deps, { user, context, doc, ask, source, found, outcome }) =>
     details: {
       documentId: doc.id,
       version: doc.version ?? null,
-      category: doc.category ?? null,
+      category: auditCategory(doc.category),
       attachmentId: source.attachmentId,
       kind: source.kind,
       target: ask.target,

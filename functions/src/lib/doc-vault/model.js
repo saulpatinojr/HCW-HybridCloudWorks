@@ -101,6 +101,9 @@ export const DOC_TYPES = Object.freeze({
   // A file kept with a document: the file's name, kind and size
   // here, the bytes in private blob storage (attachments.js).
   attachment: 'attachment',
+  // The one record of the folders the owner added (folder-store.js). Never a
+  // document: every list and every open-by-id asks for the kind it wants.
+  folders: 'folders',
 });
 
 /**

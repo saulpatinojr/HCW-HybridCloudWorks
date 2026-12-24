@@ -158,6 +158,11 @@ describe('the Networking page’s timeouts (#1905)', () => {
     expect(timeoutForFunction('cms/doc-vault/doc-1')).toBe(20000);
     // Reading a stored document for a form waits for a model: 60 s.
     expect(timeoutForFunction('cms/doc-vault/doc-1/scan')).toBe(60000);
+    // So does writing notes about a stored file.
+    expect(timeoutForFunction('cms/doc-vault/doc-1/notes')).toBe(60000);
+    // Adding or removing a folder is a small write: the ordinary wait.
+    expect(timeoutForFunction('cms/doc-vault/folders')).toBe(20000);
+    expect(timeoutForFunction('cms/doc-vault/folders/remove')).toBe(20000);
     expect(timeoutForFunction('cms/cloudflare/dns?zone=example.com&page=3')).toBe(50000);
     expect(timeoutForFunction('cms/cloudflare/status?zone=example.com')).toBe(35000);
     expect(timeoutForFunction(`cms/cloudflare/dns/${'a'.repeat(32)}?zone=example.com`)).toBe(50000);
