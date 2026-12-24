@@ -91,9 +91,7 @@ export function recoverLegacyImageUrl(value) {
  * drawn: its error event came too early for `onError`. A lazy picture is left alone, because one
  * that has not been asked for yet looks the same, and so is an SVG, which may have no size.
  */
-export const failedBeforePageStarted = (img) =>
-  Boolean(img?.currentSrc) &&
-  img.complete &&
-  img.naturalWidth === 0 &&
-  img.loading !== 'lazy' &&
-  !/\.svg(?:$|[?#])/i.test(img.currentSrc);
+export function failedBeforePageStarted(img) {
+  const cannotTell = img?.loading === 'lazy' || /\.svg(?:$|[?#])/i.test(img?.currentSrc);
+  return Boolean(img?.currentSrc) && !cannotTell && img.complete && img.naturalWidth === 0;
+}

@@ -17,7 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { recoverOldPictures } from '@/lib/imageGallery';
+import { recoverOldPictures } from '@/lib/recoverOldPictures';
 import { reason } from './galleryPageModel';
 
 const NOT_ON_THE_SERVER_YET =

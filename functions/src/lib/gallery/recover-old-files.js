@@ -14,6 +14,7 @@
  * null. The list is worked out anew each time and ordered by file, so a row
  * added or removed between two requests cannot make a batch skip another.
  */
+import { isLostWriteRace } from '../cosmos-precondition.js';
 import { SQL_NOT_SOFT_DELETED, SQL_PUBLIC_DOCUMENT } from '../public-read-rules.js';
 import { errorFacts } from '../http/error-response.js';
 import { OLD_BUCKET, legacyAddress, legacyFile } from './legacy-storage.js';
@@ -60,7 +61,14 @@ async function oldPictures(store) {
   return [...found.values()].sort((a, b) => (a.key < b.key ? -1 : 1));
 }
 
-const startsWith = (bytes, text, at = 0) => bytes.toString('latin1', at, at + text.length) === text;
+/** The first bytes of each kind of picture the site stores: `[type, text, where it starts]`. */
+const PICTURE_STARTS = Object.freeze([
+  ['image/png', '\x89PNG\r\n\x1a\n', 0],
+  ['image/jpeg', '\xff\xd8\xff', 0],
+  ['image/gif', 'GIF8', 0],
+  ['image/webp', 'WEBP', 8],
+  ['image/avif', 'ftypavif', 4],
+]);
 
 /**
  * The type of a picture, read from its first bytes: the stored type came
@@ -68,38 +76,38 @@ const startsWith = (bytes, text, at = 0) => bytes.toString('latin1', at, at + te
  * can carry a script.
  */
 export function pictureType(bytes) {
-  if (startsWith(bytes, '\x89PNG\r\n\x1a\n')) return 'image/png';
-  if (startsWith(bytes, '\xff\xd8\xff')) return 'image/jpeg';
-  if (startsWith(bytes, 'GIF8')) return 'image/gif';
-  if (startsWith(bytes, 'RIFF') && startsWith(bytes, 'WEBP', 8)) return 'image/webp';
-  if (startsWith(bytes, 'ftypavif', 4)) return 'image/avif';
-  return null;
+  const head = bytes.toString('latin1', 0, 16);
+  return PICTURE_STARTS.find(([, text, at]) => head.startsWith(text, at))?.[0] ?? null;
 }
 
-const alreadyExists = (error) => error?.statusCode === 409 || error?.statusCode === 412;
-
-/** Make one picture's public copy: 'there', 'copied', 'missing' or 'refused'. */
-async function recoverOne(storage, file) {
-  if (!file) return 'missing';
-  const { source, target } = file;
-  if (await storage.headBlobForDelivery(target.container, target.blobName)) return 'there';
-  if (source.container === target.container && source.blobName === target.blobName) return 'missing';
-
+/** Copy a file the move left in private storage: 'copied', 'there', 'missing' or 'refused'. */
+async function copyFile(storage, { source, target }) {
   const facts = await storage.headBlobForDelivery(source.container, source.blobName);
   if (!facts) return 'missing';
   if (facts.contentLength > MAX_TRANSFORM_BYTES) return 'refused';
   const blob = await storage.readBlobForDelivery(source.container, source.blobName);
-  const type = blob ? pictureType(blob.body) : null;
-  if (!type) return blob ? 'refused' : 'missing';
+  const type = blob && pictureType(blob.body);
+  if (!type) return 'refused';
   try {
     await storage.uploadBlob(target.container, target.blobName, blob.body, type, {
       overwrite: false,
     });
     return 'copied';
   } catch (error) {
-    if (alreadyExists(error)) return 'there';
+    // Another run made the copy in the meantime.
+    if (isLostWriteRace(error)) return 'there';
     throw error;
   }
+}
+
+const isSameFile = ({ source, target }) =>
+  source.container === target.container && source.blobName === target.blobName;
+
+/** Make one picture's public copy: 'there', 'copied', 'missing' or 'refused'. */
+async function recoverOne(storage, file) {
+  if (!file) return 'missing';
+  if (await storage.headBlobForDelivery(file.target.container, file.target.blobName)) return 'there';
+  return isSameFile(file) ? 'missing' : copyFile(storage, file);
 }
 
 /** `recoverOne`, with a storage error reported for that picture alone. */

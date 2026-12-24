@@ -185,6 +185,7 @@
     "cmsRecordSource",
     "cmsRecordingDoc",
     "cmsRecordings",
+    "cmsRecoverOldPictures",
     "cmsRemindersTelegramTest",
     "cmsReplaceGalleryImage",
     "cmsResolveImagePrompt",
