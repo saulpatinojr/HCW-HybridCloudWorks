@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, expect, it, vi, afterEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import ResponsiveCoverImage from './ResponsiveCoverImage';
 
 describe('ResponsiveCoverImage', () => {
@@ -43,5 +43,23 @@ describe('ResponsiveCoverImage', () => {
       />
     );
     expect(container.firstChild).toBeNull();
+  });
+
+  it('drops the smaller sizes when one fails, then the picture when it fails too', () => {
+    const onError = vi.fn();
+    const { container } = render(
+      <ResponsiveCoverImage
+        src="/m/hero.png"
+        variants={{ 640: '/m/hero-640w.webp' }}
+        alt="Hero"
+        onError={onError}
+      />
+    );
+    fireEvent.error(screen.getByRole('img'));
+    expect(screen.getByRole('img')).toHaveAttribute('src', '/m/hero.png');
+    expect(screen.getByRole('img')).not.toHaveAttribute('srcset');
+    fireEvent.error(screen.getByRole('img'));
+    expect(container.firstChild).toBeNull();
+    expect(onError).toHaveBeenCalledTimes(1);
   });
 });

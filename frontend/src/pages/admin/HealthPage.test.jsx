@@ -427,13 +427,19 @@ describe('the hub', () => {
     // …and a verified one, in the same strip.
     expect(glance.textContent).toContain('Identity');
     expect(glance.textContent).toContain('Labs probe');
-    expect(glance.textContent).toContain('Unknown');
-    expect(glance.textContent).not.toMatch(/PASS|FAIL|UNKNOWN/);
+    // Every item always says one of the three words (owner request 2026-12-24).
+    await waitFor(() =>
+      expect(
+        within(glance)
+          .getAllByRole('radio')
+          .map((radio) => /Healthy|Degraded|Critical/.exec(radio.closest('label').textContent)?.[0])
+      ).toEqual(['Healthy', 'Healthy', 'Degraded', 'Healthy', 'Degraded'])
+    );
   });
 
   describe('the strip as a filter', () => {
     const glance = () => within(screen.getByRole('group', { name: 'Health at a glance' }));
-    const item = (name) => glance().getByRole('button', { name });
+    const item = (name) => glance().getByRole('radio', { name });
     const reset = () => glance().getByRole('button', { name: 'Reset' });
     const ALERT = { id: 'a1', alertType: 'link_rot_detected', status: 'open' };
     const cards = () =>
@@ -462,7 +468,7 @@ describe('the hub', () => {
 
       fireEvent.click(item(name));
       expect(setSearchParams).toHaveBeenLastCalledWith({ tab: 'overview', show: id });
-      expect(item(name)).toHaveAttribute('aria-pressed', 'true');
+      expect(item(name)).toBeChecked();
       expect(cards()).toEqual(expected);
       expect(glance().getByRole('status')).toHaveTextContent(/^Showing .+ only\.$/);
       // Every card left on the page ends with how to resolve what it shows.
@@ -472,16 +478,17 @@ describe('the hub', () => {
 
       fireEvent.click(reset());
       expect(setSearchParams).toHaveBeenLastCalledWith({ tab: 'overview' });
-      expect(item(name)).toHaveAttribute('aria-pressed', 'false');
+      expect(item(name)).not.toBeChecked();
       expect(cards()).toEqual(EVERYTHING);
     });
 
-    it('opens on the filter the address names, and pressing it again shows everything', async () => {
+    it('opens on the filter the address names, and Reset shows everything', async () => {
       searchParams = 'tab=overview&show=runtime';
       render(<HealthPage />);
       await screen.findByText('Pipeline Readiness');
       expect(cards()).toEqual(['Pipeline Readiness']);
-      fireEvent.click(item(/^Runtime config/));
+      expect(item(/^Runtime config/)).toBeChecked();
+      fireEvent.click(reset());
       expect(cards()).toEqual(EVERYTHING);
     });
 
@@ -508,6 +515,28 @@ describe('the hub', () => {
           'Degraded'
         )
       );
+    });
+
+    it('takes the Labs state from the last saved run, so a reload does not forget it', async () => {
+      getJSON.mockImplementation(async (name) =>
+        name === 'getAuthExpectations'
+          ? EXPECTATIONS
+          : {
+              results: {
+                'labs-noop': {
+                  status: 'healthy',
+                  summary: 'Ran.',
+                  checkedAt: new Date().toISOString(),
+                },
+              },
+              pulse: null,
+            }
+      );
+      renderAt();
+      await waitFor(() => expect(item(/^Labs probe\s*Healthy/)).toBeInTheDocument());
+      // Its card says the same, and when.
+      fireEvent.click(item(/^Labs probe/));
+      expect(screen.getByTestId('labs-last-run')).toHaveTextContent('Ran.');
     });
 
     it('ignores a filter it does not know', async () => {
@@ -976,7 +1005,7 @@ describe('a snapshot that fails to load', () => {
     });
   });
 
-  it('is an error on Overview and on Alerts, beside a strip that says UNKNOWN', async () => {
+  it('is an error on Overview and on Alerts, beside a strip that says Degraded', async () => {
     renderAt();
     expect(screen.getByRole('heading', { level: 1, name: 'Health' })).toBeTruthy();
     expect((await screen.findByRole('alert')).textContent).toContain('Snapshot refused: HTTP 503');
@@ -984,7 +1013,8 @@ describe('a snapshot that fails to load', () => {
     // No default zeros standing in for counts nobody read.
     const glance = screen.getByRole('group', { name: 'Health at a glance' });
     expect(glance.textContent).not.toContain('Critical');
-    expect(within(glance).getAllByText('Unknown').length).toBeGreaterThanOrEqual(3);
+    expect(within(glance).getAllByText('Not read').length).toBeGreaterThanOrEqual(3);
+    expect(glance.textContent).not.toContain('0 open');
 
     openTab('Alerts');
     expect(screen.getByRole('alert').textContent).toContain('Snapshot refused: HTTP 503');

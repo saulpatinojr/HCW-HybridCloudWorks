@@ -19,6 +19,14 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Health filters and pictures from the old storage (owner-approved 2026-12-24).** The five filters at the top of
+  Health's Overview are now radio buttons of one size, and each always says Healthy, Degraded or Critical, with its
+  count beside it. Open alerts and Publish failures used to show a bare number. Something that could not be read says
+  Degraded, never Healthy, and Labs probe keeps the result of its last run for a day. Pictures whose records still name
+  the site's old Google storage, deleted after the move to Azure, are now read from their copy in Azure, so they come
+  back in the Image Gallery and on four published articles. Only public folders are read this way; a picture with no
+  copy is still marked "Missing file", and an article leaves it out. No record changes, and no server deploy is needed.
+
 - **Old link alerts close themselves (owner-approved 2026-12-24).** The weekly link check raises an alert when a page or
   its source does not open, and that alert used to stay open until someone closed it, even after the link worked again.
   Now a check that read every live piece closes the link alerts of earlier weeks, recording "Replaced by the link check
