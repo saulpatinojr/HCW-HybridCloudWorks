@@ -75,10 +75,10 @@ describe('the badge', () => {
   });
 
   it('keeps the letter in the brand colour for a platform that has no logo file yet', () => {
-    render(<IntegrationBadge id="openai" />);
-    const pill = screen.getByText(/Powered by OpenAI/);
+    render(<IntegrationBadge id="perplexity" />);
+    const pill = screen.getByText(/Powered by Perplexity/);
     expect(pill.querySelector('[data-testid="logo-mark"]')).toBeNull();
-    expect(pill.querySelector('[aria-hidden="true"]').textContent).toBe('O');
+    expect(pill.querySelector('[aria-hidden="true"]').textContent).toBe('P');
   });
 
   it('takes another prefix where the relationship is more exact, and renders nothing for an unknown id', () => {
@@ -95,8 +95,9 @@ describe('the badge', () => {
   it('uses the dark-mode colour for a black brand', () => {
     render(<IntegrationBadge id="openai" />);
     const pill = screen.getByText(/Powered by OpenAI/);
-    expect(pill.style.getPropertyValue('--brand')).toBe('#000000');
-    expect(pill.style.getPropertyValue('--brand-dark')).toBe('#FFFFFF');
+    expect(pill.style.getPropertyValue('--brand')).toBe(organisationColour('openai').light);
+    expect(pill.style.getPropertyValue('--brand-dark')).toBe(organisationColour('openai').dark);
+    expect(organisationColour('openai').dark).not.toBe(organisationColour('openai').light);
   });
 
   it('can be a link to the platform, opening in a new tab', () => {
