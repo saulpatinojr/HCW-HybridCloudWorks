@@ -134,9 +134,6 @@ export function HeroImage({ post }) {
         decoding="async"
         sizes="(max-width: 768px) 100vw, 1200px"
         className="absolute inset-0 w-full h-full object-cover"
-        onError={(e) => {
-          e.currentTarget.style.display = 'none';
-        }}
       />
       <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-background/20 to-transparent" />
     </div>

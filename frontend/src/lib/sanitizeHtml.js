@@ -96,4 +96,12 @@ export function sanitizeHtml(dirty) {
   return DOMPurify.sanitize(String(dirty ?? ''), { SANITIZE_NAMED_PROPS: true });
 }
 
+/**
+ * For `onErrorCapture` on the element that holds sanitized HTML: hides a picture that fails to
+ * load, so a missing file leaves no broken frame in the text.
+ */
+export function hideFailedImage(event) {
+  if (event.target?.tagName === 'IMG') event.target.style.display = 'none';
+}
+
 export default sanitizeHtml;

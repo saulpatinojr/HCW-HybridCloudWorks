@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { normalizePublicImageUrl } from '@/lib/blogUtils';
 import { resolveMediaUrl } from '@/lib/functionsBase';
 import { safeUrl } from '@/lib/safeUrl';
@@ -9,7 +9,8 @@ import { safeUrl } from '@/lib/safeUrl';
  * Backend (F9 — see Firebase-GCP-Cost-Inventory.md) emits Imagen-4 PNG
  * covers PLUS three WebP variants (640w / 1280w / 2048w) per image. This
  * component opts into `<img srcset>` when those variants exist and falls
- * back to a plain `<img src>` against the original PNG when they don't.
+ * back to a plain `<img src>` against the original PNG when they don't, or
+ * when one fails to load. A picture that itself fails is not drawn at all.
  *
  * Props:
  *   src         – Original PNG URL (always set; fallback for old data)
@@ -50,13 +51,17 @@ export default function ResponsiveCoverImage({
   fetchPriority,
   width,
   height,
+  onError,
   ...rest
 }) {
+  // The addresses that failed to load: first the smaller sizes are dropped, then the picture.
+  const [failed, setFailed] = useState([]);
   const normalizedSrc = normalizePublicImageUrl(src);
   const resolvedSrc = normalizedSrc ? safeUrl(resolveMediaUrl(normalizedSrc), '') : '';
-  if (!resolvedSrc) return null;
+  if (!resolvedSrc || failed.includes(resolvedSrc)) return null;
 
-  const srcSet = buildSrcset(variants);
+  const allSizes = buildSrcset(variants);
+  const srcSet = failed.includes(allSizes) ? null : allSizes;
 
   const imgProps = {
     src: resolvedSrc,
@@ -66,6 +71,10 @@ export default function ResponsiveCoverImage({
     width,
     height,
     ...rest,
+    onError: (event) => {
+      setFailed((earlier) => [...earlier, srcSet ?? resolvedSrc]);
+      onError?.(event);
+    },
   };
   if (fetchPriority) imgProps.fetchPriority = fetchPriority;
   if (srcSet) {

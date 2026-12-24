@@ -3,21 +3,15 @@
  *
  * `frontend/data/content-manifest.json` carries 28 distinct URLs into
  * `hybridcloudworks-61e8d.appspot.com`, a Firebase Storage bucket that was
- * decommissioned with the migration to Azure. Verified 2026-09-12: the bucket
- * root and every one of those URLs returns **404**, checked against
- * `fonts.googleapis.com` and the live site as controls.
+ * decommissioned with the migration to Azure. Every one of those addresses
+ * returns 404 (checked 2026-09-12).
  *
- * They were believed to be preserved by a compatibility shim. They were not —
- * the shim rewrote one dead URL into another, so five published articles
- * rendered a broken frame and their `og:image` / `twitter:image` tags pointed
- * at 404s, breaking link previews as well as the page.
+ * The files were copied to Azure first, so an address in a public folder is
+ * read from its copy there (legacyImageUrl.js). Checked 2026-12-24: 21 of the
+ * 28 open. The rest are left out, or hidden when they fail to load.
  *
- * This test does not assert the data is clean, because it is not: the rows
- * still hold those URLs and regenerating the manifest from Cosmos would bring
- * them back. It asserts the stronger and more useful thing — that whatever the
- * data holds, none of it reaches an `<img>`. That keeps holding if a row is
- * restored from an old backup, and it is why the fix lives in code rather than
- * in a one-off data edit.
+ * The rows still hold the old addresses, so this asserts what matters whatever
+ * the data holds: none of them reaches an `<img>` as it is.
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -47,9 +41,10 @@ describe('the retired Firebase Storage bucket', () => {
     expect(deadUrls.length).toBeGreaterThan(0);
   });
 
-  it('renders none of them — every one normalizes to absent', () => {
-    const leaked = deadUrls.filter((url) => normalizePublicImageUrl(url) !== null);
-    expect(leaked).toEqual([]);
+  it('renders none of them as it is: each is read from Azure, or left out', () => {
+    const shown = deadUrls.map(normalizePublicImageUrl).filter(Boolean);
+    expect(shown.length).toBeGreaterThan(0);
+    expect(shown.filter((url) => !url.startsWith('/api/public/media/covers/'))).toEqual([]);
   });
 
   it('names the bucket that is gone, so the next reader can check for themselves', () => {

@@ -190,7 +190,7 @@ export default function HealthPage() {
     digestForDisplay,
     operationalSignals: snapshot.operationalSignals || EMPTY_SIGNALS,
     filteredAlerts: allAlerts.filter((row) => getAlertStatus(row) === alerts.filter),
-    openAlertCount: allAlerts.filter((row) => getAlertStatus(row) === 'open').length,
+    allAlerts,
     alertsStatus: alertsStatus(allAlerts),
     publishingOps: digestForDisplay?.publishingOps || null,
     publishingWatchdog: digestForDisplay?.publishingWatchdog || null,
@@ -344,6 +344,7 @@ export default function HealthPage() {
           probes={checks}
           runner={runner}
           resolve={resolve}
+          storedPending={stored.pending}
           report={report}
           settling={settling}
           copyReport={copyReport}

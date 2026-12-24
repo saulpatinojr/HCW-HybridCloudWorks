@@ -2,19 +2,16 @@ import React from 'react';
 import { Link } from 'react-router';
 import { Card, CardContent } from '@/components/ui/card';
 import CardHeading, { SectionHeading } from '@/components/admin/shared/CardHeading';
-import InfoCard from '@/components/admin/shared/InfoCard';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { TabError, TabLoading } from '@/components/admin/integrations/TabNotice';
 import { PULSE_INTERVAL_MS, describeAge, describeWindow, pulseStatus } from '@/lib/status';
-import { ClipboardCopy, HeartPulse, Loader2, RefreshCw, RotateCcw } from 'lucide-react';
+import { ClipboardCopy, HeartPulse, Loader2, RefreshCw } from 'lucide-react';
 import {
   OperationalSignalsCard,
   PipelineReadinessCard,
   PublishingOpsCard,
   WorkflowAlertsCard,
-  readinessStatus,
   ContentAgentCard,
 } from './signals';
 import {
@@ -23,9 +20,6 @@ import {
   ProbeButton,
   SmokeActionsCard,
   TokenClaimsCard,
-  evaluateIdentity,
-  evaluateLabsProbe,
-  verdictStatus,
 } from './probes';
 import ProbeGrid from './ProbeCards';
 import { PROBES } from './probeRegistry';
@@ -33,92 +27,8 @@ import SentAlertsCard from './SentAlertsCard';
 import ArchiveCard from './ArchiveCard';
 import ResolveBox from './ResolveBox';
 import { identityGuides, labsGuides, registryGuides } from './resolveGuides';
-import { OVERVIEW_FILTERS } from './overviewFilter';
-
-/**
- * One item of the strip: its label and its state, and a button that shows only its cards. Pressing
- * the chosen one again shows everything, the same as Reset.
- */
-export function GlanceItem({ id, label, active, onSelect, children }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={() => onSelect(active ? null : id)}
-      className={`flex items-center gap-2 rounded-lg border px-2 py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-        active ? 'border-primary bg-primary/10' : 'border-border bg-background hover:border-primary'
-      }`}
-    >
-      <span className={active ? 'font-medium text-foreground' : 'text-muted-foreground'}>
-        {label}
-      </span>
-      {children}
-    </button>
-  );
-}
-
-function CountBadge({ loaded, count }) {
-  if (!loaded) return <StatusBadge system="unknown" />;
-  return <Badge variant={count > 0 ? 'destructive' : 'secondary'}>{count || 0}</Badge>;
-}
-
-/**
- * The observed half and the verified half on one line, each item a filter for the cards below.
- */
-export function AtAGlance({
-  snapshotLoaded,
-  readiness,
-  openAlertCount,
-  signals,
-  identityVerdict,
-  labsVerdict,
-  filter,
-  onFilter,
-}) {
-  const states = {
-    runtime: <StatusBadge system={snapshotLoaded ? readinessStatus(readiness) : 'unknown'} />,
-    alerts: <CountBadge loaded={snapshotLoaded} count={openAlertCount} />,
-    failures: <CountBadge loaded={snapshotLoaded} count={signals.publishFailureCount} />,
-    identity: <StatusBadge system={verdictStatus(identityVerdict.pass)} />,
-    labs: <StatusBadge system={verdictStatus(labsVerdict.pass)} />,
-  };
-  return (
-    <div
-      role="group"
-      aria-label="Health at a glance"
-      className="flex flex-wrap items-center gap-2 rounded-xl border bg-muted/30 px-4 py-3 text-sm"
-    >
-      {OVERVIEW_FILTERS.map(({ id, label }) => (
-        <GlanceItem key={id} id={id} label={label} active={filter?.id === id} onSelect={onFilter}>
-          {states[id]}
-        </GlanceItem>
-      ))}
-      {/* What the tab below is a reading of, one press away (#1951). */}
-      <span className="ml-auto flex items-center gap-1">
-        {/* aria-disabled, not disabled: pressing it must not drop the keyboard's place. */}
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          aria-disabled={!filter}
-          className={filter ? '' : 'cursor-default opacity-50'}
-          onClick={() => filter && onFilter(null)}
-        >
-          <RotateCcw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-          Reset
-        </Button>
-        <InfoCard label="About this snapshot" align="end">
-          One read of the ops-health snapshot, written by timers that ran without anyone watching.
-          Press an item to see only its cards; Reset shows them all. Each card says when it was read
-          and how to resolve what it shows.
-        </InfoCard>
-      </span>
-      <span className="sr-only" role="status">
-        {filter ? `Showing ${filter.label} only.` : 'Showing everything.'}
-      </span>
-    </div>
-  );
-}
+import GlanceStrip from './GlanceStrip';
+import { glanceStates } from './glanceStates';
 
 /**
  * The pulse and the hub's one word, above every tab (#1010). When that word is a problem, the
@@ -318,20 +228,26 @@ function EveryCard(page) {
   );
 }
 
+/** The check behind the Labs filter: its result is kept, so a reload does not forget it. */
+const LABS_CHECK = PROBES.find((probe) => probe.id === 'labs-noop');
+
 export function OverviewTab({ filter, onFilter, ...page }) {
-  const { ops, derived, identity, labs } = page;
+  const { ops, derived, identity, probes, resolve, storedPending } = page;
+  const labsStatus = resolve(LABS_CHECK).status;
+  const states = glanceStates({
+    ops,
+    identity,
+    readiness: derived.readiness,
+    alerts: derived.allAlerts,
+    signals: derived.operationalSignals,
+    labs: {
+      status: labsStatus,
+      pending: probes.labsBusy || (storedPending && labsStatus === 'unknown'),
+    },
+  });
   return (
     <div className="space-y-4">
-      <AtAGlance
-        snapshotLoaded={ops.loaded}
-        readiness={derived.readiness}
-        openAlertCount={derived.openAlertCount}
-        signals={derived.operationalSignals}
-        identityVerdict={evaluateIdentity(identity?.token, identity?.admin)}
-        labsVerdict={evaluateLabsProbe(labs)}
-        filter={filter}
-        onFilter={onFilter}
-      />
+      <GlanceStrip states={states} filter={filter} onFilter={onFilter} />
       {filter ? FILTERED[filter.id](page) : <EveryCard {...page} />}
       {/* Its own read, and super_admin only: the yearly content archive and its dry run (ADR 0046).
           Hidden and not removed by a filter, so a dry run being started is not forgotten and Reset
