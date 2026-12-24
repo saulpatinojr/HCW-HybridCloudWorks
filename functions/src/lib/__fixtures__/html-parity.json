@@ -1,0 +1,5160 @@
+{
+ "note": "Recorded on 2026-12-24 from the cheerio 1.2.0 reader, before it was replaced. html.test.js replays it.",
+ "selectors": [
+  "*",
+  "a",
+  "body",
+  "h1",
+  "h2, h3, h4, li",
+  "h2, h3, li",
+  "img",
+  "time",
+  "title",
+  "meta[name=\"description\"]",
+  "meta[name=\"twitter:image\"]",
+  "meta[property=\"og:description\"]",
+  "meta[property=\"og:title\"]",
+  "meta[property=\"og:image\"]",
+  "script[type=\"application/ld+json\"]",
+  "meta[property=\"article:published_time\"]",
+  "meta[itemprop=\"datePublished\"]",
+  "meta[name=\"DC.date\"]",
+  "nav, table, script, style",
+  "script, style, nav, header, footer, aside, iframe, .advertisement, .ad, .cookie-banner, .sidebar, .related-posts, .comments, .social-share, .newsletter-signup",
+  ".markdown-body",
+  ".post-content",
+  "article",
+  "main article",
+  "[role=\"main\"]",
+  ".entry-content",
+  "main",
+  "#content",
+  ".content"
+ ],
+ "attrs": [
+  "href",
+  "content",
+  "id",
+  "src",
+  "alt",
+  "datetime",
+  "class"
+ ],
+ "cases": [
+  {
+   "name": "article page",
+   "fragment": false,
+   "html": "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Sample &amp; Title</title><meta property=\"og:title\" content=\"OG Title\"><meta name=\"description\" content=\"A page\"><meta property=\"og:description\" content=\"OG desc\"><meta property=\"og:image\" content=\"/hero.png\"><meta name=\"twitter:image\" content=\"https://example.com/tw.png\"><meta property=\"article:published_time\" content=\"2026-01-02T03:04:05Z\"><script type=\"application/ld+json\">{\"datePublished\":\"2026-01-01\"}</script><style>p{color:red}</style></head><body><header><nav><a href=\"/\">Home</a></nav></header><main><article class=\"post-content markdown-body\"><h1 id=\"top\">Heading <em>one</em></h1><p>Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. </p><h2 id=\"two\">Second</h2><ul><li>First <a href=\"https://example.com/a?b=1&amp;c=2\">link</a></li><li>Second<ul><li>Nested</li></ul></li></ul><img src=\"pic.jpg\" alt=\"A &quot;pic&quot;\"><img src=\"//cdn.example.com/x.png\"><img src=\"data:image/png;base64,AAAA\" alt=\"d\"><time datetime=\"2026-02-03\">Feb</time><pre><code>if (a &lt; b &amp;&amp; c &gt; d) {}</code></pre></article></main><aside class=\"sidebar\">Side</aside><div class=\"ad advertisement\">Buy</div><footer>Foot</footer><script>var x = \"<p>not markup</p>\";</script></body></html>",
+   "rootHtml": "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Sample &amp; Title</title><meta property=\"og:title\" content=\"OG Title\"><meta name=\"description\" content=\"A page\"><meta property=\"og:description\" content=\"OG desc\"><meta property=\"og:image\" content=\"/hero.png\"><meta name=\"twitter:image\" content=\"https://example.com/tw.png\"><meta property=\"article:published_time\" content=\"2026-01-02T03:04:05Z\"><script type=\"application/ld+json\">{\"datePublished\":\"2026-01-01\"}</script><style>p{color:red}</style></head><body><header><nav><a href=\"/\">Home</a></nav></header><main><article class=\"post-content markdown-body\"><h1 id=\"top\">Heading <em>one</em></h1><p>Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. </p><h2 id=\"two\">Second</h2><ul><li>First <a href=\"https://example.com/a?b=1&amp;c=2\">link</a></li><li>Second<ul><li>Nested</li></ul></li></ul><img src=\"pic.jpg\" alt=\"A &quot;pic&quot;\"><img src=\"//cdn.example.com/x.png\"><img src=\"data:image/png;base64,AAAA\" alt=\"d\"><time datetime=\"2026-02-03\">Feb</time><pre><code>if (a &lt; b &amp;&amp; c &gt; d) {}</code></pre></article></main><aside class=\"sidebar\">Side</aside><div class=\"ad advertisement\">Buy</div><footer>Foot</footer><script>var x = \"<p>not markup</p>\";</script></body></html>",
+   "rootText": "Sample & Title{\"datePublished\":\"2026-01-01\"}p{color:red}HomeHeading onePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. SecondFirst linkSecondNestedFebif (a < b && c > d) {}SideBuyFootvar x = \"<p>not markup</p>\";",
+   "selectors": {
+    "*": {
+     "count": 38,
+     "tags": [
+      "html",
+      "head",
+      "meta",
+      "title",
+      "meta",
+      "meta",
+      "meta",
+      "meta",
+      "meta",
+      "meta",
+      "script",
+      "style",
+      "body",
+      "header",
+      "nav",
+      "a",
+      "main",
+      "article",
+      "h1",
+      "em",
+      "p",
+      "h2",
+      "ul",
+      "li",
+      "a",
+      "li",
+      "ul",
+      "li",
+      "img",
+      "img",
+      "img",
+      "time",
+      "pre",
+      "code",
+      "aside",
+      "div",
+      "footer",
+      "script"
+     ],
+     "text": "Sample & Title{\"datePublished\":\"2026-01-01\"}p{color:red}HomeHeading onePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. SecondFirst linkSecondNestedFebif (a < b && c > d) {}SideBuyFootvar x = \"<p>not markup</p>\";Sample & Title{\"datePublished\":\"2026-01-01\"}p{color:red}Sample & Title{\"datePublished\":\"2026-01-01\"}p{color:red}HomeHeading onePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. SecondFirst linkSecondNestedFebif (a < b && c > d) {}SideBuyFootvar x = \"<p>not markup</p>\";HomeHomeHomeHeading onePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. SecondFirst linkSecondNestedFebif (a < b && c > d) {}Heading onePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. SecondFirst linkSecondNestedFebif (a < b && c > d) {}Heading oneonePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. SecondFirst linkSecondNestedFirst linklinkSecondNestedNestedNestedFebif (a < b && c > d) {}if (a < b && c > d) {}SideBuyFootvar x = \"<p>not markup</p>\";",
+     "html": "<head><meta charset=\"utf-8\"><title>Sample &amp; Title</title><meta property=\"og:title\" content=\"OG Title\"><meta name=\"description\" content=\"A page\"><meta property=\"og:description\" content=\"OG desc\"><meta property=\"og:image\" content=\"/hero.png\"><meta name=\"twitter:image\" content=\"https://example.com/tw.png\"><meta property=\"article:published_time\" content=\"2026-01-02T03:04:05Z\"><script type=\"application/ld+json\">{\"datePublished\":\"2026-01-01\"}</script><style>p{color:red}</style></head><body><header><nav><a href=\"/\">Home</a></nav></header><main><article class=\"post-content markdown-body\"><h1 id=\"top\">Heading <em>one</em></h1><p>Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. </p><h2 id=\"two\">Second</h2><ul><li>First <a href=\"https://example.com/a?b=1&amp;c=2\">link</a></li><li>Second<ul><li>Nested</li></ul></li></ul><img src=\"pic.jpg\" alt=\"A &quot;pic&quot;\"><img src=\"//cdn.example.com/x.png\"><img src=\"data:image/png;base64,AAAA\" alt=\"d\"><time datetime=\"2026-02-03\">Feb</time><pre><code>if (a &lt; b &amp;&amp; c &gt; d) {}</code></pre></article></main><aside class=\"sidebar\">Side</aside><div class=\"ad advertisement\">Buy</div><footer>Foot</footer><script>var x = \"<p>not markup</p>\";</script></body>",
+     "firstText": "Sample & Title{\"datePublished\":\"2026-01-01\"}p{color:red}HomeHeading onePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. SecondFirst linkSecondNestedFebif (a < b && c > d) {}SideBuyFootvar x = \"<p>not markup</p>\";",
+     "attrs": {}
+    },
+    "a": {
+     "count": 2,
+     "tags": [
+      "a",
+      "a"
+     ],
+     "text": "Homelink",
+     "html": "Home",
+     "firstText": "Home",
+     "attrs": {
+      "href": "/"
+     },
+     "eachText": [
+      "Home",
+      "link"
+     ]
+    },
+    "body": {
+     "count": 1,
+     "tags": [
+      "body"
+     ],
+     "text": "HomeHeading onePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. SecondFirst linkSecondNestedFebif (a < b && c > d) {}SideBuyFootvar x = \"<p>not markup</p>\";",
+     "html": "<header><nav><a href=\"/\">Home</a></nav></header><main><article class=\"post-content markdown-body\"><h1 id=\"top\">Heading <em>one</em></h1><p>Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. </p><h2 id=\"two\">Second</h2><ul><li>First <a href=\"https://example.com/a?b=1&amp;c=2\">link</a></li><li>Second<ul><li>Nested</li></ul></li></ul><img src=\"pic.jpg\" alt=\"A &quot;pic&quot;\"><img src=\"//cdn.example.com/x.png\"><img src=\"data:image/png;base64,AAAA\" alt=\"d\"><time datetime=\"2026-02-03\">Feb</time><pre><code>if (a &lt; b &amp;&amp; c &gt; d) {}</code></pre></article></main><aside class=\"sidebar\">Side</aside><div class=\"ad advertisement\">Buy</div><footer>Foot</footer><script>var x = \"<p>not markup</p>\";</script>",
+     "firstText": "HomeHeading onePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. SecondFirst linkSecondNestedFebif (a < b && c > d) {}SideBuyFootvar x = \"<p>not markup</p>\";",
+     "attrs": {},
+     "eachText": [
+      "HomeHeading onePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. SecondFirst linkSecondNestedFebif (a < b && c > d) {}SideBuyFootvar x = \"<p>not markup</p>\";"
+     ]
+    },
+    "h1": {
+     "count": 1,
+     "tags": [
+      "h1"
+     ],
+     "text": "Heading one",
+     "html": "Heading <em>one</em>",
+     "firstText": "Heading one",
+     "attrs": {
+      "id": "top"
+     },
+     "eachText": [
+      "Heading one"
+     ]
+    },
+    "h2, h3, h4, li": {
+     "count": 4,
+     "tags": [
+      "h2",
+      "li",
+      "li",
+      "li"
+     ],
+     "text": "SecondFirst linkSecondNestedNested",
+     "html": "Second",
+     "firstText": "Second",
+     "attrs": {
+      "id": "two"
+     },
+     "eachText": [
+      "Second",
+      "First link",
+      "SecondNested",
+      "Nested"
+     ]
+    },
+    "h2, h3, li": {
+     "count": 4,
+     "tags": [
+      "h2",
+      "li",
+      "li",
+      "li"
+     ],
+     "text": "SecondFirst linkSecondNestedNested",
+     "html": "Second",
+     "firstText": "Second",
+     "attrs": {
+      "id": "two"
+     },
+     "eachText": [
+      "Second",
+      "First link",
+      "SecondNested",
+      "Nested"
+     ]
+    },
+    "img": {
+     "count": 3,
+     "tags": [
+      "img",
+      "img",
+      "img"
+     ],
+     "text": "",
+     "html": "",
+     "firstText": "",
+     "attrs": {
+      "src": "pic.jpg",
+      "alt": "A \"pic\""
+     },
+     "eachText": [
+      "",
+      "",
+      ""
+     ]
+    },
+    "time": {
+     "count": 1,
+     "tags": [
+      "time"
+     ],
+     "text": "Feb",
+     "html": "Feb",
+     "firstText": "Feb",
+     "attrs": {
+      "datetime": "2026-02-03"
+     },
+     "eachText": [
+      "Feb"
+     ]
+    },
+    "title": {
+     "count": 1,
+     "tags": [
+      "title"
+     ],
+     "text": "Sample & Title",
+     "html": "Sample &amp; Title",
+     "firstText": "Sample & Title",
+     "attrs": {},
+     "eachText": [
+      "Sample & Title"
+     ]
+    },
+    "meta[name=\"description\"]": {
+     "count": 1,
+     "tags": [
+      "meta"
+     ],
+     "text": "",
+     "html": "",
+     "firstText": "",
+     "attrs": {
+      "content": "A page"
+     },
+     "eachText": [
+      ""
+     ]
+    },
+    "meta[name=\"twitter:image\"]": {
+     "count": 1,
+     "tags": [
+      "meta"
+     ],
+     "text": "",
+     "html": "",
+     "firstText": "",
+     "attrs": {
+      "content": "https://example.com/tw.png"
+     },
+     "eachText": [
+      ""
+     ]
+    },
+    "meta[property=\"og:description\"]": {
+     "count": 1,
+     "tags": [
+      "meta"
+     ],
+     "text": "",
+     "html": "",
+     "firstText": "",
+     "attrs": {
+      "content": "OG desc"
+     },
+     "eachText": [
+      ""
+     ]
+    },
+    "meta[property=\"og:title\"]": {
+     "count": 1,
+     "tags": [
+      "meta"
+     ],
+     "text": "",
+     "html": "",
+     "firstText": "",
+     "attrs": {
+      "content": "OG Title"
+     },
+     "eachText": [
+      ""
+     ]
+    },
+    "meta[property=\"og:image\"]": {
+     "count": 1,
+     "tags": [
+      "meta"
+     ],
+     "text": "",
+     "html": "",
+     "firstText": "",
+     "attrs": {
+      "content": "/hero.png"
+     },
+     "eachText": [
+      ""
+     ]
+    },
+    "script[type=\"application/ld+json\"]": {
+     "count": 1,
+     "tags": [
+      "script"
+     ],
+     "text": "{\"datePublished\":\"2026-01-01\"}",
+     "html": "{\"datePublished\":\"2026-01-01\"}",
+     "firstText": "{\"datePublished\":\"2026-01-01\"}",
+     "attrs": {},
+     "eachText": [
+      "{\"datePublished\":\"2026-01-01\"}"
+     ]
+    },
+    "meta[property=\"article:published_time\"]": {
+     "count": 1,
+     "tags": [
+      "meta"
+     ],
+     "text": "",
+     "html": "",
+     "firstText": "",
+     "attrs": {
+      "content": "2026-01-02T03:04:05Z"
+     },
+     "eachText": [
+      ""
+     ]
+    },
+    "meta[itemprop=\"datePublished\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"DC.date\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "nav, table, script, style": {
+     "count": 4,
+     "tags": [
+      "script",
+      "style",
+      "nav",
+      "script"
+     ],
+     "text": "{\"datePublished\":\"2026-01-01\"}p{color:red}Homevar x = \"<p>not markup</p>\";",
+     "html": "{\"datePublished\":\"2026-01-01\"}",
+     "firstText": "{\"datePublished\":\"2026-01-01\"}",
+     "attrs": {},
+     "eachText": [
+      "{\"datePublished\":\"2026-01-01\"}",
+      "p{color:red}",
+      "Home",
+      "var x = \"<p>not markup</p>\";"
+     ]
+    },
+    "script, style, nav, header, footer, aside, iframe, .advertisement, .ad, .cookie-banner, .sidebar, .related-posts, .comments, .social-share, .newsletter-signup": {
+     "count": 8,
+     "tags": [
+      "script",
+      "style",
+      "header",
+      "nav",
+      "aside",
+      "div",
+      "footer",
+      "script"
+     ],
+     "text": "{\"datePublished\":\"2026-01-01\"}p{color:red}HomeHomeSideBuyFootvar x = \"<p>not markup</p>\";",
+     "html": "{\"datePublished\":\"2026-01-01\"}",
+     "firstText": "{\"datePublished\":\"2026-01-01\"}",
+     "attrs": {},
+     "eachText": [
+      "{\"datePublished\":\"2026-01-01\"}",
+      "p{color:red}",
+      "Home",
+      "Home",
+      "Side",
+      "Buy",
+      "Foot",
+      "var x = \"<p>not markup</p>\";"
+     ]
+    },
+    ".markdown-body": {
+     "count": 1,
+     "tags": [
+      "article"
+     ],
+     "text": "Heading onePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. SecondFirst linkSecondNestedFebif (a < b && c > d) {}",
+     "html": "<h1 id=\"top\">Heading <em>one</em></h1><p>Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. </p><h2 id=\"two\">Second</h2><ul><li>First <a href=\"https://example.com/a?b=1&amp;c=2\">link</a></li><li>Second<ul><li>Nested</li></ul></li></ul><img src=\"pic.jpg\" alt=\"A &quot;pic&quot;\"><img src=\"//cdn.example.com/x.png\"><img src=\"data:image/png;base64,AAAA\" alt=\"d\"><time datetime=\"2026-02-03\">Feb</time><pre><code>if (a &lt; b &amp;&amp; c &gt; d) {}</code></pre>",
+     "firstText": "Heading onePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. SecondFirst linkSecondNestedFebif (a < b && c > d) {}",
+     "attrs": {
+      "class": "post-content markdown-body"
+     },
+     "eachText": [
+      "Heading onePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. SecondFirst linkSecondNestedFebif (a < b && c > d) {}"
+     ]
+    },
+    ".post-content": {
+     "count": 1,
+     "tags": [
+      "article"
+     ],
+     "text": "Heading onePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. SecondFirst linkSecondNestedFebif (a < b && c > d) {}",
+     "html": "<h1 id=\"top\">Heading <em>one</em></h1><p>Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. </p><h2 id=\"two\">Second</h2><ul><li>First <a href=\"https://example.com/a?b=1&amp;c=2\">link</a></li><li>Second<ul><li>Nested</li></ul></li></ul><img src=\"pic.jpg\" alt=\"A &quot;pic&quot;\"><img src=\"//cdn.example.com/x.png\"><img src=\"data:image/png;base64,AAAA\" alt=\"d\"><time datetime=\"2026-02-03\">Feb</time><pre><code>if (a &lt; b &amp;&amp; c &gt; d) {}</code></pre>",
+     "firstText": "Heading onePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. SecondFirst linkSecondNestedFebif (a < b && c > d) {}",
+     "attrs": {
+      "class": "post-content markdown-body"
+     },
+     "eachText": [
+      "Heading onePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. SecondFirst linkSecondNestedFebif (a < b && c > d) {}"
+     ]
+    },
+    "article": {
+     "count": 1,
+     "tags": [
+      "article"
+     ],
+     "text": "Heading onePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. SecondFirst linkSecondNestedFebif (a < b && c > d) {}",
+     "html": "<h1 id=\"top\">Heading <em>one</em></h1><p>Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. </p><h2 id=\"two\">Second</h2><ul><li>First <a href=\"https://example.com/a?b=1&amp;c=2\">link</a></li><li>Second<ul><li>Nested</li></ul></li></ul><img src=\"pic.jpg\" alt=\"A &quot;pic&quot;\"><img src=\"//cdn.example.com/x.png\"><img src=\"data:image/png;base64,AAAA\" alt=\"d\"><time datetime=\"2026-02-03\">Feb</time><pre><code>if (a &lt; b &amp;&amp; c &gt; d) {}</code></pre>",
+     "firstText": "Heading onePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. SecondFirst linkSecondNestedFebif (a < b && c > d) {}",
+     "attrs": {
+      "class": "post-content markdown-body"
+     },
+     "eachText": [
+      "Heading onePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. SecondFirst linkSecondNestedFebif (a < b && c > d) {}"
+     ]
+    },
+    "main article": {
+     "count": 1,
+     "tags": [
+      "article"
+     ],
+     "text": "Heading onePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. SecondFirst linkSecondNestedFebif (a < b && c > d) {}",
+     "html": "<h1 id=\"top\">Heading <em>one</em></h1><p>Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. </p><h2 id=\"two\">Second</h2><ul><li>First <a href=\"https://example.com/a?b=1&amp;c=2\">link</a></li><li>Second<ul><li>Nested</li></ul></li></ul><img src=\"pic.jpg\" alt=\"A &quot;pic&quot;\"><img src=\"//cdn.example.com/x.png\"><img src=\"data:image/png;base64,AAAA\" alt=\"d\"><time datetime=\"2026-02-03\">Feb</time><pre><code>if (a &lt; b &amp;&amp; c &gt; d) {}</code></pre>",
+     "firstText": "Heading onePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. SecondFirst linkSecondNestedFebif (a < b && c > d) {}",
+     "attrs": {
+      "class": "post-content markdown-body"
+     },
+     "eachText": [
+      "Heading onePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. SecondFirst linkSecondNestedFebif (a < b && c > d) {}"
+     ]
+    },
+    "[role=\"main\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".entry-content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "main": {
+     "count": 1,
+     "tags": [
+      "main"
+     ],
+     "text": "Heading onePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. SecondFirst linkSecondNestedFebif (a < b && c > d) {}",
+     "html": "<article class=\"post-content markdown-body\"><h1 id=\"top\">Heading <em>one</em></h1><p>Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. </p><h2 id=\"two\">Second</h2><ul><li>First <a href=\"https://example.com/a?b=1&amp;c=2\">link</a></li><li>Second<ul><li>Nested</li></ul></li></ul><img src=\"pic.jpg\" alt=\"A &quot;pic&quot;\"><img src=\"//cdn.example.com/x.png\"><img src=\"data:image/png;base64,AAAA\" alt=\"d\"><time datetime=\"2026-02-03\">Feb</time><pre><code>if (a &lt; b &amp;&amp; c &gt; d) {}</code></pre></article>",
+     "firstText": "Heading onePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. SecondFirst linkSecondNestedFebif (a < b && c > d) {}",
+     "attrs": {},
+     "eachText": [
+      "Heading onePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. SecondFirst linkSecondNestedFebif (a < b && c > d) {}"
+     ]
+    },
+    "#content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    }
+   },
+   "afterRemoveHtml": "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Sample &amp; Title</title><meta property=\"og:title\" content=\"OG Title\"><meta name=\"description\" content=\"A page\"><meta property=\"og:description\" content=\"OG desc\"><meta property=\"og:image\" content=\"/hero.png\"><meta name=\"twitter:image\" content=\"https://example.com/tw.png\"><meta property=\"article:published_time\" content=\"2026-01-02T03:04:05Z\"></head><body><header></header><main><article class=\"post-content markdown-body\"><h1 id=\"top\">Heading <em>one</em></h1><p>Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. </p><h2 id=\"two\">Second</h2><ul><li>First <a href=\"https://example.com/a?b=1&amp;c=2\">link</a></li><li>Second<ul><li>Nested</li></ul></li></ul><img src=\"pic.jpg\" alt=\"A &quot;pic&quot;\"><img src=\"//cdn.example.com/x.png\"><img src=\"data:image/png;base64,AAAA\" alt=\"d\"><time datetime=\"2026-02-03\">Feb</time><pre><code>if (a &lt; b &amp;&amp; c &gt; d) {}</code></pre></article></main><aside class=\"sidebar\">Side</aside><div class=\"ad advertisement\">Buy</div><footer>Foot</footer></body></html>",
+   "afterRemoveText": "Sample & TitleHeading onePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. SecondFirst linkSecondNestedFebif (a < b && c > d) {}SideBuyFoot",
+   "sanitized": "Sample &amp; Title<a href=\"/\" rel=\"noopener noreferrer nofollow\" target=\"_blank\">Home</a><h1>Heading <em>one</em></h1><p>Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. </p><h2>Second</h2><ul><li>First <a href=\"https://example.com/a?b=1&amp;c=2\" rel=\"noopener noreferrer nofollow\" target=\"_blank\">link</a></li><li>Second<ul><li>Nested</li></ul></li></ul><img src=\"pic.jpg\" alt=\"A &quot;pic&quot;\"><img src=\"//cdn.example.com/x.png\"><img alt=\"d\">Feb<pre><code>if (a &lt; b &amp;&amp; c &gt; d) {}</code></pre>Side<div>Buy</div>Foot",
+   "plainText": "Sample & Title{\"datePublished\":\"2026-01-01\"}p{color:red}HomeHeading onePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. SecondFirst linkSecondNestedFebif (a < b && c > d) {}SideBuyFootvar x = \"<p>not markup</p>\";",
+   "article": {
+    "articleHtml": "<h1 id=\"top\">Heading <em>one</em></h1><p>Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. </p><h2 id=\"two\">Second</h2><ul><li>First <a href=\"https://example.com/a?b=1&amp;c=2\">link</a></li><li>Second<ul><li>Nested</li></ul></li></ul><img src=\"pic.jpg\" alt=\"A &quot;pic&quot;\"><img src=\"//cdn.example.com/x.png\"><img src=\"data:image/png;base64,AAAA\" alt=\"d\"><time datetime=\"2026-02-03\">Feb</time><pre><code>if (a &lt; b &amp;&amp; c &gt; d) {}</code></pre>",
+    "contentText": "Heading onePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. SecondFirst linkSecondNestedFebif (a < b && c > d) {}",
+    "images": [
+     {
+      "url": "https://example.com/hero.png",
+      "alt": "",
+      "index": 0
+     },
+     {
+      "url": "https://example.com/pic.jpg",
+      "alt": "A \"pic\"",
+      "index": 0
+     },
+     {
+      "url": "https://cdn.example.com/x.png",
+      "alt": "",
+      "index": 1
+     }
+    ]
+   },
+   "published": "2026-01-02T00:00:00.000Z"
+  },
+  {
+   "name": "page without head or body tags",
+   "fragment": false,
+   "html": "<title>T</title><p>one<p>two<div id=\"content\" class=\"content entry-content\">Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. </div>",
+   "rootHtml": "<html><head><title>T</title></head><body><p>one</p><p>two</p><div id=\"content\" class=\"content entry-content\">Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. </div></body></html>",
+   "rootText": "TonetwoPlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. ",
+   "selectors": {
+    "*": {
+     "count": 7,
+     "tags": [
+      "html",
+      "head",
+      "title",
+      "body",
+      "p",
+      "p",
+      "div"
+     ],
+     "text": "TonetwoPlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. TTonetwoPlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. onetwoPlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. ",
+     "html": "<head><title>T</title></head><body><p>one</p><p>two</p><div id=\"content\" class=\"content entry-content\">Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. </div></body>",
+     "firstText": "TonetwoPlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. ",
+     "attrs": {}
+    },
+    "a": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "body": {
+     "count": 1,
+     "tags": [
+      "body"
+     ],
+     "text": "onetwoPlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. ",
+     "html": "<p>one</p><p>two</p><div id=\"content\" class=\"content entry-content\">Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. </div>",
+     "firstText": "onetwoPlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. ",
+     "attrs": {},
+     "eachText": [
+      "onetwoPlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. "
+     ]
+    },
+    "h1": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "h2, h3, h4, li": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "h2, h3, li": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "img": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "time": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "title": {
+     "count": 1,
+     "tags": [
+      "title"
+     ],
+     "text": "T",
+     "html": "T",
+     "firstText": "T",
+     "attrs": {},
+     "eachText": [
+      "T"
+     ]
+    },
+    "meta[name=\"description\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"twitter:image\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:description\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:title\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:image\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "script[type=\"application/ld+json\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"article:published_time\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[itemprop=\"datePublished\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"DC.date\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "nav, table, script, style": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "script, style, nav, header, footer, aside, iframe, .advertisement, .ad, .cookie-banner, .sidebar, .related-posts, .comments, .social-share, .newsletter-signup": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".markdown-body": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".post-content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "article": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "main article": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "[role=\"main\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".entry-content": {
+     "count": 1,
+     "tags": [
+      "div"
+     ],
+     "text": "Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. ",
+     "html": "Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. ",
+     "firstText": "Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. ",
+     "attrs": {
+      "id": "content",
+      "class": "content entry-content"
+     },
+     "eachText": [
+      "Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. "
+     ]
+    },
+    "main": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "#content": {
+     "count": 1,
+     "tags": [
+      "div"
+     ],
+     "text": "Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. ",
+     "html": "Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. ",
+     "firstText": "Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. ",
+     "attrs": {
+      "id": "content",
+      "class": "content entry-content"
+     },
+     "eachText": [
+      "Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. "
+     ]
+    },
+    ".content": {
+     "count": 1,
+     "tags": [
+      "div"
+     ],
+     "text": "Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. ",
+     "html": "Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. ",
+     "firstText": "Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. ",
+     "attrs": {
+      "id": "content",
+      "class": "content entry-content"
+     },
+     "eachText": [
+      "Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. "
+     ]
+    }
+   },
+   "afterRemoveHtml": "<html><head><title>T</title></head><body><p>one</p><p>two</p><div id=\"content\" class=\"content entry-content\">Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. </div></body></html>",
+   "afterRemoveText": "TonetwoPlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. ",
+   "sanitized": "T<p>one</p><p>two</p><div>Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. </div>",
+   "plainText": "TonetwoPlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body.",
+   "article": {
+    "articleHtml": "<p>one</p><p>two</p><div id=\"content\" class=\"content entry-content\">Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. </div>",
+    "contentText": "onetwoPlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body.",
+    "images": []
+   },
+   "published": null
+  },
+  {
+   "name": "role main and plain main",
+   "fragment": false,
+   "html": "<html><body><div role=\"main\"><h2>In role</h2><p>Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. </p></div><main><article><h3>In main</h3>Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. </article></main><article>Outside main</article></body></html>",
+   "rootHtml": "<html><head></head><body><div role=\"main\"><h2>In role</h2><p>Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. </p></div><main><article><h3>In main</h3>Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. </article></main><article>Outside main</article></body></html>",
+   "rootText": "In rolePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. In mainPlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Outside main",
+   "selectors": {
+    "*": {
+     "count": 10,
+     "tags": [
+      "html",
+      "head",
+      "body",
+      "div",
+      "h2",
+      "p",
+      "main",
+      "article",
+      "h3",
+      "article"
+     ],
+     "text": "In rolePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. In mainPlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Outside mainIn rolePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. In mainPlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Outside mainIn rolePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. In rolePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. In mainPlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. In mainPlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. In mainOutside main",
+     "html": "<head></head><body><div role=\"main\"><h2>In role</h2><p>Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. </p></div><main><article><h3>In main</h3>Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. </article></main><article>Outside main</article></body>",
+     "firstText": "In rolePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. In mainPlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Outside main",
+     "attrs": {}
+    },
+    "a": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "body": {
+     "count": 1,
+     "tags": [
+      "body"
+     ],
+     "text": "In rolePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. In mainPlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Outside main",
+     "html": "<div role=\"main\"><h2>In role</h2><p>Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. </p></div><main><article><h3>In main</h3>Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. </article></main><article>Outside main</article>",
+     "firstText": "In rolePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. In mainPlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Outside main",
+     "attrs": {},
+     "eachText": [
+      "In rolePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. In mainPlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Outside main"
+     ]
+    },
+    "h1": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "h2, h3, h4, li": {
+     "count": 2,
+     "tags": [
+      "h2",
+      "h3"
+     ],
+     "text": "In roleIn main",
+     "html": "In role",
+     "firstText": "In role",
+     "attrs": {},
+     "eachText": [
+      "In role",
+      "In main"
+     ]
+    },
+    "h2, h3, li": {
+     "count": 2,
+     "tags": [
+      "h2",
+      "h3"
+     ],
+     "text": "In roleIn main",
+     "html": "In role",
+     "firstText": "In role",
+     "attrs": {},
+     "eachText": [
+      "In role",
+      "In main"
+     ]
+    },
+    "img": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "time": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "title": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"description\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"twitter:image\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:description\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:title\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:image\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "script[type=\"application/ld+json\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"article:published_time\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[itemprop=\"datePublished\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"DC.date\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "nav, table, script, style": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "script, style, nav, header, footer, aside, iframe, .advertisement, .ad, .cookie-banner, .sidebar, .related-posts, .comments, .social-share, .newsletter-signup": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".markdown-body": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".post-content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "article": {
+     "count": 2,
+     "tags": [
+      "article",
+      "article"
+     ],
+     "text": "In mainPlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Outside main",
+     "html": "<h3>In main</h3>Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. ",
+     "firstText": "In mainPlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. ",
+     "attrs": {},
+     "eachText": [
+      "In mainPlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. ",
+      "Outside main"
+     ]
+    },
+    "main article": {
+     "count": 1,
+     "tags": [
+      "article"
+     ],
+     "text": "In mainPlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. ",
+     "html": "<h3>In main</h3>Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. ",
+     "firstText": "In mainPlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. ",
+     "attrs": {},
+     "eachText": [
+      "In mainPlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. "
+     ]
+    },
+    "[role=\"main\"]": {
+     "count": 1,
+     "tags": [
+      "div"
+     ],
+     "text": "In rolePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. ",
+     "html": "<h2>In role</h2><p>Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. </p>",
+     "firstText": "In rolePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. ",
+     "attrs": {},
+     "eachText": [
+      "In rolePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. "
+     ]
+    },
+    ".entry-content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "main": {
+     "count": 1,
+     "tags": [
+      "main"
+     ],
+     "text": "In mainPlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. ",
+     "html": "<article><h3>In main</h3>Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. </article>",
+     "firstText": "In mainPlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. ",
+     "attrs": {},
+     "eachText": [
+      "In mainPlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. "
+     ]
+    },
+    "#content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    }
+   },
+   "afterRemoveHtml": "<html><head></head><body><div role=\"main\"><h2>In role</h2><p>Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. </p></div><main><article><h3>In main</h3>Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. </article></main><article>Outside main</article></body></html>",
+   "afterRemoveText": "In rolePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. In mainPlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Outside main",
+   "sanitized": "<div><h2>In role</h2><p>Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. </p></div><h3>In main</h3>Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Outside main",
+   "plainText": "In rolePlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. In mainPlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Outside main",
+   "article": {
+    "articleHtml": "<h3>In main</h3>Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. ",
+    "contentText": "In mainPlain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Plain words about a cloud topic, long enough to count as an article body. Outside main",
+    "images": []
+   },
+   "published": null
+  },
+  {
+   "name": "misnested and unclosed",
+   "fragment": false,
+   "html": "<div><p>a<b>b<i>c</b>d</i>e<table><tr><td>cell<p>in cell</table>after<li>stray<h2>h</h2>",
+   "rootHtml": "<html><head></head><body><div><p>a<b>b<i>c</i></b><i>d</i>e<table><tbody><tr><td>cell<p>in cell</p></td></tr></tbody></table>after</p><li>stray<h2>h</h2></li></div></body></html>",
+   "rootText": "abcdecellin cellafterstrayh",
+   "selectors": {
+    "*": {
+     "count": 15,
+     "tags": [
+      "html",
+      "head",
+      "body",
+      "div",
+      "p",
+      "b",
+      "i",
+      "i",
+      "table",
+      "tbody",
+      "tr",
+      "td",
+      "p",
+      "li",
+      "h2"
+     ],
+     "text": "abcdecellin cellafterstrayhabcdecellin cellafterstrayhabcdecellin cellafterstrayhabcdecellin cellafterbccdcellin cellcellin cellcellin cellcellin cellin cellstrayhh",
+     "html": "<head></head><body><div><p>a<b>b<i>c</i></b><i>d</i>e<table><tbody><tr><td>cell<p>in cell</p></td></tr></tbody></table>after</p><li>stray<h2>h</h2></li></div></body>",
+     "firstText": "abcdecellin cellafterstrayh",
+     "attrs": {}
+    },
+    "a": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "body": {
+     "count": 1,
+     "tags": [
+      "body"
+     ],
+     "text": "abcdecellin cellafterstrayh",
+     "html": "<div><p>a<b>b<i>c</i></b><i>d</i>e<table><tbody><tr><td>cell<p>in cell</p></td></tr></tbody></table>after</p><li>stray<h2>h</h2></li></div>",
+     "firstText": "abcdecellin cellafterstrayh",
+     "attrs": {},
+     "eachText": [
+      "abcdecellin cellafterstrayh"
+     ]
+    },
+    "h1": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "h2, h3, h4, li": {
+     "count": 2,
+     "tags": [
+      "li",
+      "h2"
+     ],
+     "text": "strayhh",
+     "html": "stray<h2>h</h2>",
+     "firstText": "strayh",
+     "attrs": {},
+     "eachText": [
+      "strayh",
+      "h"
+     ]
+    },
+    "h2, h3, li": {
+     "count": 2,
+     "tags": [
+      "li",
+      "h2"
+     ],
+     "text": "strayhh",
+     "html": "stray<h2>h</h2>",
+     "firstText": "strayh",
+     "attrs": {},
+     "eachText": [
+      "strayh",
+      "h"
+     ]
+    },
+    "img": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "time": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "title": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"description\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"twitter:image\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:description\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:title\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:image\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "script[type=\"application/ld+json\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"article:published_time\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[itemprop=\"datePublished\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"DC.date\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "nav, table, script, style": {
+     "count": 1,
+     "tags": [
+      "table"
+     ],
+     "text": "cellin cell",
+     "html": "<tbody><tr><td>cell<p>in cell</p></td></tr></tbody>",
+     "firstText": "cellin cell",
+     "attrs": {},
+     "eachText": [
+      "cellin cell"
+     ]
+    },
+    "script, style, nav, header, footer, aside, iframe, .advertisement, .ad, .cookie-banner, .sidebar, .related-posts, .comments, .social-share, .newsletter-signup": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".markdown-body": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".post-content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "article": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "main article": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "[role=\"main\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".entry-content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "main": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "#content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    }
+   },
+   "afterRemoveHtml": "<html><head></head><body><div><p>a<b>b<i>c</i></b><i>d</i>eafter</p><li>stray<h2>h</h2></li></div></body></html>",
+   "afterRemoveText": "abcdeafterstrayh",
+   "sanitized": "<div><p>a<b>b<i>c</i></b><i>d</i>e</p><table><tbody><tr><td>cell<p>in cell</p></td></tr></tbody></table>after<li>stray<h2>h</h2></li></div>",
+   "plainText": "abcdecellin cellafterstrayh",
+   "article": {
+    "articleHtml": "<div><p>a<b>b<i>c</i></b><i>d</i>e<table><tbody><tr><td>cell<p>in cell</p></td></tr></tbody></table>after</p><li>stray<h2>h</h2></li></div>",
+    "contentText": "abcdecellin cellafterstrayh",
+    "images": []
+   },
+   "published": null
+  },
+  {
+   "name": "template, comment and special text",
+   "fragment": false,
+   "html": "<body><!-- a comment --><template><i>t</i><p>in template</p></template><textarea><b>raw</b></textarea><noscript><p>no script</p></noscript><svg viewBox=\"0 0 1 1\"><circle r=\"1\"/><title>svg title</title></svg><math><mi>x</mi></math><p>&nbsp;&copy; &lt;tag&gt; &#x1F600; &amp;amp;</p></body>",
+   "rootHtml": "<html><head></head><body><!-- a comment --><template><i>t</i><p>in template</p></template><textarea>&lt;b&gt;raw&lt;/b&gt;</textarea><noscript><p>no script</p></noscript><svg viewBox=\"0 0 1 1\"><circle r=\"1\"></circle><title>svg title</title></svg><math><mi>x</mi></math><p>&nbsp;© &lt;tag&gt; 😀 &amp;amp;</p></body></html>",
+   "rootText": "tin template<b>raw</b><p>no script</p>svg titlex © <tag> 😀 &amp;",
+   "selectors": {
+    "*": {
+     "count": 14,
+     "tags": [
+      "html",
+      "head",
+      "body",
+      "template",
+      "i",
+      "p",
+      "textarea",
+      "noscript",
+      "svg",
+      "circle",
+      "title",
+      "math",
+      "mi",
+      "p"
+     ],
+     "text": "tin template<b>raw</b><p>no script</p>svg titlex © <tag> 😀 &amp;tin template<b>raw</b><p>no script</p>svg titlex © <tag> 😀 &amp;tin templatetin template<b>raw</b><p>no script</p>svg titlesvg titlexx © <tag> 😀 &amp;",
+     "html": "<head></head><body><!-- a comment --><template><i>t</i><p>in template</p></template><textarea>&lt;b&gt;raw&lt;/b&gt;</textarea><noscript><p>no script</p></noscript><svg viewBox=\"0 0 1 1\"><circle r=\"1\"></circle><title>svg title</title></svg><math><mi>x</mi></math><p>&nbsp;© &lt;tag&gt; 😀 &amp;amp;</p></body>",
+     "firstText": "tin template<b>raw</b><p>no script</p>svg titlex © <tag> 😀 &amp;",
+     "attrs": {}
+    },
+    "a": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "body": {
+     "count": 1,
+     "tags": [
+      "body"
+     ],
+     "text": "tin template<b>raw</b><p>no script</p>svg titlex © <tag> 😀 &amp;",
+     "html": "<!-- a comment --><template><i>t</i><p>in template</p></template><textarea>&lt;b&gt;raw&lt;/b&gt;</textarea><noscript><p>no script</p></noscript><svg viewBox=\"0 0 1 1\"><circle r=\"1\"></circle><title>svg title</title></svg><math><mi>x</mi></math><p>&nbsp;© &lt;tag&gt; 😀 &amp;amp;</p>",
+     "firstText": "tin template<b>raw</b><p>no script</p>svg titlex © <tag> 😀 &amp;",
+     "attrs": {},
+     "eachText": [
+      "tin template<b>raw</b><p>no script</p>svg titlex © <tag> 😀 &amp;"
+     ]
+    },
+    "h1": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "h2, h3, h4, li": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "h2, h3, li": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "img": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "time": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "title": {
+     "count": 1,
+     "tags": [
+      "title"
+     ],
+     "text": "svg title",
+     "html": "svg title",
+     "firstText": "svg title",
+     "attrs": {},
+     "eachText": [
+      "svg title"
+     ]
+    },
+    "meta[name=\"description\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"twitter:image\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:description\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:title\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:image\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "script[type=\"application/ld+json\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"article:published_time\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[itemprop=\"datePublished\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"DC.date\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "nav, table, script, style": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "script, style, nav, header, footer, aside, iframe, .advertisement, .ad, .cookie-banner, .sidebar, .related-posts, .comments, .social-share, .newsletter-signup": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".markdown-body": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".post-content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "article": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "main article": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "[role=\"main\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".entry-content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "main": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "#content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    }
+   },
+   "afterRemoveHtml": "<html><head></head><body><!-- a comment --><template><i>t</i><p>in template</p></template><textarea>&lt;b&gt;raw&lt;/b&gt;</textarea><noscript><p>no script</p></noscript><svg viewBox=\"0 0 1 1\"><circle r=\"1\"></circle><title>svg title</title></svg><math><mi>x</mi></math><p>&nbsp;© &lt;tag&gt; 😀 &amp;amp;</p></body></html>",
+   "afterRemoveText": "tin template<b>raw</b><p>no script</p>svg titlex © <tag> 😀 &amp;",
+   "sanitized": "<!-- a comment -->&lt;b&gt;raw&lt;/b&gt;<p>&nbsp;© &lt;tag&gt; 😀 &amp;amp;</p>",
+   "plainText": "tin template<b>raw</b><p>no script</p>svg titlex © <tag> 😀 &amp;",
+   "article": {
+    "articleHtml": "<!-- a comment --><template><i>t</i><p>in template</p></template><textarea>&lt;b&gt;raw&lt;/b&gt;</textarea><noscript><p>no script</p></noscript><svg viewBox=\"0 0 1 1\"><circle r=\"1\"></circle><title>svg title</title></svg><math><mi>x</mi></math><p>&nbsp;© &lt;tag&gt; 😀 &amp;amp;</p>",
+    "contentText": "tin template<b>raw</b><p>no script</p>svg titlex © <tag> 😀 &amp;",
+    "images": []
+   },
+   "published": null
+  },
+  {
+   "name": "attributes and case",
+   "fragment": false,
+   "html": "<DIV CLASS=\"Content content\" ID=\"content\"><A HREF='x.html' Title=plain data-x=\"1\" href=\"second\">L</A><SCRIPT TYPE=\"Application/LD+JSON\">{\"datePublished\":\"2025-05-05\"}</SCRIPT><META NAME=\"description\" CONTENT=\"Upper\"><meta name=\"Description\" content=\"mixed\"><img SRC=a.png ALT></DIV>",
+   "rootHtml": "<html><head></head><body><div class=\"Content content\" id=\"content\"><a href=\"x.html\" title=\"plain\" data-x=\"1\">L</a><script type=\"Application/LD+JSON\">{\"datePublished\":\"2025-05-05\"}</script><meta name=\"description\" content=\"Upper\"><meta name=\"Description\" content=\"mixed\"><img src=\"a.png\" alt=\"\"></div></body></html>",
+   "rootText": "L{\"datePublished\":\"2025-05-05\"}",
+   "selectors": {
+    "*": {
+     "count": 9,
+     "tags": [
+      "html",
+      "head",
+      "body",
+      "div",
+      "a",
+      "script",
+      "meta",
+      "meta",
+      "img"
+     ],
+     "text": "L{\"datePublished\":\"2025-05-05\"}L{\"datePublished\":\"2025-05-05\"}L{\"datePublished\":\"2025-05-05\"}L{\"datePublished\":\"2025-05-05\"}",
+     "html": "<head></head><body><div class=\"Content content\" id=\"content\"><a href=\"x.html\" title=\"plain\" data-x=\"1\">L</a><script type=\"Application/LD+JSON\">{\"datePublished\":\"2025-05-05\"}</script><meta name=\"description\" content=\"Upper\"><meta name=\"Description\" content=\"mixed\"><img src=\"a.png\" alt=\"\"></div></body>",
+     "firstText": "L{\"datePublished\":\"2025-05-05\"}",
+     "attrs": {}
+    },
+    "a": {
+     "count": 1,
+     "tags": [
+      "a"
+     ],
+     "text": "L",
+     "html": "L",
+     "firstText": "L",
+     "attrs": {
+      "href": "x.html"
+     },
+     "eachText": [
+      "L"
+     ]
+    },
+    "body": {
+     "count": 1,
+     "tags": [
+      "body"
+     ],
+     "text": "L{\"datePublished\":\"2025-05-05\"}",
+     "html": "<div class=\"Content content\" id=\"content\"><a href=\"x.html\" title=\"plain\" data-x=\"1\">L</a><script type=\"Application/LD+JSON\">{\"datePublished\":\"2025-05-05\"}</script><meta name=\"description\" content=\"Upper\"><meta name=\"Description\" content=\"mixed\"><img src=\"a.png\" alt=\"\"></div>",
+     "firstText": "L{\"datePublished\":\"2025-05-05\"}",
+     "attrs": {},
+     "eachText": [
+      "L{\"datePublished\":\"2025-05-05\"}"
+     ]
+    },
+    "h1": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "h2, h3, h4, li": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "h2, h3, li": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "img": {
+     "count": 1,
+     "tags": [
+      "img"
+     ],
+     "text": "",
+     "html": "",
+     "firstText": "",
+     "attrs": {
+      "src": "a.png",
+      "alt": ""
+     },
+     "eachText": [
+      ""
+     ]
+    },
+    "time": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "title": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"description\"]": {
+     "count": 1,
+     "tags": [
+      "meta"
+     ],
+     "text": "",
+     "html": "",
+     "firstText": "",
+     "attrs": {
+      "content": "Upper"
+     },
+     "eachText": [
+      ""
+     ]
+    },
+    "meta[name=\"twitter:image\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:description\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:title\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:image\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "script[type=\"application/ld+json\"]": {
+     "count": 1,
+     "tags": [
+      "script"
+     ],
+     "text": "{\"datePublished\":\"2025-05-05\"}",
+     "html": "{\"datePublished\":\"2025-05-05\"}",
+     "firstText": "{\"datePublished\":\"2025-05-05\"}",
+     "attrs": {},
+     "eachText": [
+      "{\"datePublished\":\"2025-05-05\"}"
+     ]
+    },
+    "meta[property=\"article:published_time\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[itemprop=\"datePublished\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"DC.date\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "nav, table, script, style": {
+     "count": 1,
+     "tags": [
+      "script"
+     ],
+     "text": "{\"datePublished\":\"2025-05-05\"}",
+     "html": "{\"datePublished\":\"2025-05-05\"}",
+     "firstText": "{\"datePublished\":\"2025-05-05\"}",
+     "attrs": {},
+     "eachText": [
+      "{\"datePublished\":\"2025-05-05\"}"
+     ]
+    },
+    "script, style, nav, header, footer, aside, iframe, .advertisement, .ad, .cookie-banner, .sidebar, .related-posts, .comments, .social-share, .newsletter-signup": {
+     "count": 1,
+     "tags": [
+      "script"
+     ],
+     "text": "{\"datePublished\":\"2025-05-05\"}",
+     "html": "{\"datePublished\":\"2025-05-05\"}",
+     "firstText": "{\"datePublished\":\"2025-05-05\"}",
+     "attrs": {},
+     "eachText": [
+      "{\"datePublished\":\"2025-05-05\"}"
+     ]
+    },
+    ".markdown-body": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".post-content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "article": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "main article": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "[role=\"main\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".entry-content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "main": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "#content": {
+     "count": 1,
+     "tags": [
+      "div"
+     ],
+     "text": "L{\"datePublished\":\"2025-05-05\"}",
+     "html": "<a href=\"x.html\" title=\"plain\" data-x=\"1\">L</a><script type=\"Application/LD+JSON\">{\"datePublished\":\"2025-05-05\"}</script><meta name=\"description\" content=\"Upper\"><meta name=\"Description\" content=\"mixed\"><img src=\"a.png\" alt=\"\">",
+     "firstText": "L{\"datePublished\":\"2025-05-05\"}",
+     "attrs": {
+      "id": "content",
+      "class": "Content content"
+     },
+     "eachText": [
+      "L{\"datePublished\":\"2025-05-05\"}"
+     ]
+    },
+    ".content": {
+     "count": 1,
+     "tags": [
+      "div"
+     ],
+     "text": "L{\"datePublished\":\"2025-05-05\"}",
+     "html": "<a href=\"x.html\" title=\"plain\" data-x=\"1\">L</a><script type=\"Application/LD+JSON\">{\"datePublished\":\"2025-05-05\"}</script><meta name=\"description\" content=\"Upper\"><meta name=\"Description\" content=\"mixed\"><img src=\"a.png\" alt=\"\">",
+     "firstText": "L{\"datePublished\":\"2025-05-05\"}",
+     "attrs": {
+      "id": "content",
+      "class": "Content content"
+     },
+     "eachText": [
+      "L{\"datePublished\":\"2025-05-05\"}"
+     ]
+    }
+   },
+   "afterRemoveHtml": "<html><head></head><body><div class=\"Content content\" id=\"content\"><a href=\"x.html\" title=\"plain\" data-x=\"1\">L</a><meta name=\"description\" content=\"Upper\"><meta name=\"Description\" content=\"mixed\"><img src=\"a.png\" alt=\"\"></div></body></html>",
+   "afterRemoveText": "L",
+   "sanitized": "<div><a href=\"x.html\" title=\"plain\" rel=\"noopener noreferrer nofollow\" target=\"_blank\">L</a><img src=\"a.png\" alt=\"\"></div>",
+   "plainText": "L{\"datePublished\":\"2025-05-05\"}",
+   "article": {
+    "articleHtml": "<div class=\"Content content\" id=\"content\"><a href=\"x.html\" title=\"plain\" data-x=\"1\">L</a><meta name=\"description\" content=\"Upper\"><meta name=\"Description\" content=\"mixed\"><img src=\"a.png\" alt=\"\"></div>",
+    "contentText": "L",
+    "images": [
+     {
+      "url": "https://example.com/a.png",
+      "alt": "",
+      "index": 0
+     }
+    ]
+   },
+   "published": "2025-05-05T00:00:00.000Z"
+  },
+  {
+   "name": "study guide shape",
+   "fragment": false,
+   "html": "<html><body><nav><h2>Nav heading</h2></nav><h1>Study guide for Exam XX-000</h1><h2>Skills at a glance</h2><ul><li>Area one (20–25%)</li></ul><h3 id=\"area-one-2025\">Area one (20–25%)</h3><h4>Sub heading</h4><ul><li>Objective A</li><li>Objective B<ul><li>Detail</li></ul></li></ul><table><tr><td><li>in table</li></td></tr></table><h2>Study resources</h2><ul><li>Later</li></ul></body></html>",
+   "rootHtml": "<html><head></head><body><nav><h2>Nav heading</h2></nav><h1>Study guide for Exam XX-000</h1><h2>Skills at a glance</h2><ul><li>Area one (20–25%)</li></ul><h3 id=\"area-one-2025\">Area one (20–25%)</h3><h4>Sub heading</h4><ul><li>Objective A</li><li>Objective B<ul><li>Detail</li></ul></li></ul><table><tbody><tr><td><li>in table</li></td></tr></tbody></table><h2>Study resources</h2><ul><li>Later</li></ul></body></html>",
+   "rootText": "Nav headingStudy guide for Exam XX-000Skills at a glanceArea one (20–25%)Area one (20–25%)Sub headingObjective AObjective BDetailin tableStudy resourcesLater",
+   "selectors": {
+    "*": {
+     "count": 24,
+     "tags": [
+      "html",
+      "head",
+      "body",
+      "nav",
+      "h2",
+      "h1",
+      "h2",
+      "ul",
+      "li",
+      "h3",
+      "h4",
+      "ul",
+      "li",
+      "li",
+      "ul",
+      "li",
+      "table",
+      "tbody",
+      "tr",
+      "td",
+      "li",
+      "h2",
+      "ul",
+      "li"
+     ],
+     "text": "Nav headingStudy guide for Exam XX-000Skills at a glanceArea one (20–25%)Area one (20–25%)Sub headingObjective AObjective BDetailin tableStudy resourcesLaterNav headingStudy guide for Exam XX-000Skills at a glanceArea one (20–25%)Area one (20–25%)Sub headingObjective AObjective BDetailin tableStudy resourcesLaterNav headingNav headingStudy guide for Exam XX-000Skills at a glanceArea one (20–25%)Area one (20–25%)Area one (20–25%)Sub headingObjective AObjective BDetailObjective AObjective BDetailDetailDetailin tablein tablein tablein tablein tableStudy resourcesLaterLater",
+     "html": "<head></head><body><nav><h2>Nav heading</h2></nav><h1>Study guide for Exam XX-000</h1><h2>Skills at a glance</h2><ul><li>Area one (20–25%)</li></ul><h3 id=\"area-one-2025\">Area one (20–25%)</h3><h4>Sub heading</h4><ul><li>Objective A</li><li>Objective B<ul><li>Detail</li></ul></li></ul><table><tbody><tr><td><li>in table</li></td></tr></tbody></table><h2>Study resources</h2><ul><li>Later</li></ul></body>",
+     "firstText": "Nav headingStudy guide for Exam XX-000Skills at a glanceArea one (20–25%)Area one (20–25%)Sub headingObjective AObjective BDetailin tableStudy resourcesLater",
+     "attrs": {}
+    },
+    "a": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "body": {
+     "count": 1,
+     "tags": [
+      "body"
+     ],
+     "text": "Nav headingStudy guide for Exam XX-000Skills at a glanceArea one (20–25%)Area one (20–25%)Sub headingObjective AObjective BDetailin tableStudy resourcesLater",
+     "html": "<nav><h2>Nav heading</h2></nav><h1>Study guide for Exam XX-000</h1><h2>Skills at a glance</h2><ul><li>Area one (20–25%)</li></ul><h3 id=\"area-one-2025\">Area one (20–25%)</h3><h4>Sub heading</h4><ul><li>Objective A</li><li>Objective B<ul><li>Detail</li></ul></li></ul><table><tbody><tr><td><li>in table</li></td></tr></tbody></table><h2>Study resources</h2><ul><li>Later</li></ul>",
+     "firstText": "Nav headingStudy guide for Exam XX-000Skills at a glanceArea one (20–25%)Area one (20–25%)Sub headingObjective AObjective BDetailin tableStudy resourcesLater",
+     "attrs": {},
+     "eachText": [
+      "Nav headingStudy guide for Exam XX-000Skills at a glanceArea one (20–25%)Area one (20–25%)Sub headingObjective AObjective BDetailin tableStudy resourcesLater"
+     ]
+    },
+    "h1": {
+     "count": 1,
+     "tags": [
+      "h1"
+     ],
+     "text": "Study guide for Exam XX-000",
+     "html": "Study guide for Exam XX-000",
+     "firstText": "Study guide for Exam XX-000",
+     "attrs": {},
+     "eachText": [
+      "Study guide for Exam XX-000"
+     ]
+    },
+    "h2, h3, h4, li": {
+     "count": 11,
+     "tags": [
+      "h2",
+      "h2",
+      "li",
+      "h3",
+      "h4",
+      "li",
+      "li",
+      "li",
+      "li",
+      "h2",
+      "li"
+     ],
+     "text": "Nav headingSkills at a glanceArea one (20–25%)Area one (20–25%)Sub headingObjective AObjective BDetailDetailin tableStudy resourcesLater",
+     "html": "Nav heading",
+     "firstText": "Nav heading",
+     "attrs": {},
+     "eachText": [
+      "Nav heading",
+      "Skills at a glance",
+      "Area one (20–25%)",
+      "Area one (20–25%)",
+      "Sub heading",
+      "Objective A",
+      "Objective BDetail",
+      "Detail",
+      "in table",
+      "Study resources",
+      "Later"
+     ]
+    },
+    "h2, h3, li": {
+     "count": 10,
+     "tags": [
+      "h2",
+      "h2",
+      "li",
+      "h3",
+      "li",
+      "li",
+      "li",
+      "li",
+      "h2",
+      "li"
+     ],
+     "text": "Nav headingSkills at a glanceArea one (20–25%)Area one (20–25%)Objective AObjective BDetailDetailin tableStudy resourcesLater",
+     "html": "Nav heading",
+     "firstText": "Nav heading",
+     "attrs": {},
+     "eachText": [
+      "Nav heading",
+      "Skills at a glance",
+      "Area one (20–25%)",
+      "Area one (20–25%)",
+      "Objective A",
+      "Objective BDetail",
+      "Detail",
+      "in table",
+      "Study resources",
+      "Later"
+     ]
+    },
+    "img": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "time": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "title": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"description\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"twitter:image\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:description\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:title\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:image\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "script[type=\"application/ld+json\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"article:published_time\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[itemprop=\"datePublished\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"DC.date\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "nav, table, script, style": {
+     "count": 2,
+     "tags": [
+      "nav",
+      "table"
+     ],
+     "text": "Nav headingin table",
+     "html": "<h2>Nav heading</h2>",
+     "firstText": "Nav heading",
+     "attrs": {},
+     "eachText": [
+      "Nav heading",
+      "in table"
+     ]
+    },
+    "script, style, nav, header, footer, aside, iframe, .advertisement, .ad, .cookie-banner, .sidebar, .related-posts, .comments, .social-share, .newsletter-signup": {
+     "count": 1,
+     "tags": [
+      "nav"
+     ],
+     "text": "Nav heading",
+     "html": "<h2>Nav heading</h2>",
+     "firstText": "Nav heading",
+     "attrs": {},
+     "eachText": [
+      "Nav heading"
+     ]
+    },
+    ".markdown-body": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".post-content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "article": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "main article": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "[role=\"main\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".entry-content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "main": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "#content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    }
+   },
+   "afterRemoveHtml": "<html><head></head><body><h1>Study guide for Exam XX-000</h1><h2>Skills at a glance</h2><ul><li>Area one (20–25%)</li></ul><h3 id=\"area-one-2025\">Area one (20–25%)</h3><h4>Sub heading</h4><ul><li>Objective A</li><li>Objective B<ul><li>Detail</li></ul></li></ul><h2>Study resources</h2><ul><li>Later</li></ul></body></html>",
+   "afterRemoveText": "Study guide for Exam XX-000Skills at a glanceArea one (20–25%)Area one (20–25%)Sub headingObjective AObjective BDetailStudy resourcesLater",
+   "sanitized": "<h2>Nav heading</h2><h1>Study guide for Exam XX-000</h1><h2>Skills at a glance</h2><ul><li>Area one (20–25%)</li></ul><h3>Area one (20–25%)</h3><h4>Sub heading</h4><ul><li>Objective A</li><li>Objective B<ul><li>Detail</li></ul></li></ul><table><tbody><tr><td><li>in table</li></td></tr></tbody></table><h2>Study resources</h2><ul><li>Later</li></ul>",
+   "plainText": "Nav headingStudy guide for Exam XX-000Skills at a glanceArea one (20–25%)Area one (20–25%)Sub headingObjective AObjective BDetailin tableStudy resourcesLater",
+   "article": {
+    "articleHtml": "<h1>Study guide for Exam XX-000</h1><h2>Skills at a glance</h2><ul><li>Area one (20–25%)</li></ul><h3 id=\"area-one-2025\">Area one (20–25%)</h3><h4>Sub heading</h4><ul><li>Objective A</li><li>Objective B<ul><li>Detail</li></ul></li></ul><table><tbody><tr><td><li>in table</li></td></tr></tbody></table><h2>Study resources</h2><ul><li>Later</li></ul>",
+    "contentText": "Study guide for Exam XX-000Skills at a glanceArea one (20–25%)Area one (20–25%)Sub headingObjective AObjective BDetailin tableStudy resourcesLater",
+    "images": []
+   },
+   "published": null
+  },
+  {
+   "name": "exam guide index shape",
+   "fragment": false,
+   "html": "<html><body><h1>Exam guide</h1><a href=\"domain-1.html\">Domain 1: Design (30% of scored content)</a><a>no href</a><a href=\"/abs/domain-2.html\"> Domain 2:  Build </a><h2>Task 1.1</h2><ul><li>Skill in x</li></ul></body></html>",
+   "rootHtml": "<html><head></head><body><h1>Exam guide</h1><a href=\"domain-1.html\">Domain 1: Design (30% of scored content)</a><a>no href</a><a href=\"/abs/domain-2.html\"> Domain 2:  Build </a><h2>Task 1.1</h2><ul><li>Skill in x</li></ul></body></html>",
+   "rootText": "Exam guideDomain 1: Design (30% of scored content)no href Domain 2:  Build Task 1.1Skill in x",
+   "selectors": {
+    "*": {
+     "count": 10,
+     "tags": [
+      "html",
+      "head",
+      "body",
+      "h1",
+      "a",
+      "a",
+      "a",
+      "h2",
+      "ul",
+      "li"
+     ],
+     "text": "Exam guideDomain 1: Design (30% of scored content)no href Domain 2:  Build Task 1.1Skill in xExam guideDomain 1: Design (30% of scored content)no href Domain 2:  Build Task 1.1Skill in xExam guideDomain 1: Design (30% of scored content)no href Domain 2:  Build Task 1.1Skill in xSkill in x",
+     "html": "<head></head><body><h1>Exam guide</h1><a href=\"domain-1.html\">Domain 1: Design (30% of scored content)</a><a>no href</a><a href=\"/abs/domain-2.html\"> Domain 2:  Build </a><h2>Task 1.1</h2><ul><li>Skill in x</li></ul></body>",
+     "firstText": "Exam guideDomain 1: Design (30% of scored content)no href Domain 2:  Build Task 1.1Skill in x",
+     "attrs": {}
+    },
+    "a": {
+     "count": 3,
+     "tags": [
+      "a",
+      "a",
+      "a"
+     ],
+     "text": "Domain 1: Design (30% of scored content)no href Domain 2:  Build ",
+     "html": "Domain 1: Design (30% of scored content)",
+     "firstText": "Domain 1: Design (30% of scored content)",
+     "attrs": {
+      "href": "domain-1.html"
+     },
+     "eachText": [
+      "Domain 1: Design (30% of scored content)",
+      "no href",
+      " Domain 2:  Build "
+     ]
+    },
+    "body": {
+     "count": 1,
+     "tags": [
+      "body"
+     ],
+     "text": "Exam guideDomain 1: Design (30% of scored content)no href Domain 2:  Build Task 1.1Skill in x",
+     "html": "<h1>Exam guide</h1><a href=\"domain-1.html\">Domain 1: Design (30% of scored content)</a><a>no href</a><a href=\"/abs/domain-2.html\"> Domain 2:  Build </a><h2>Task 1.1</h2><ul><li>Skill in x</li></ul>",
+     "firstText": "Exam guideDomain 1: Design (30% of scored content)no href Domain 2:  Build Task 1.1Skill in x",
+     "attrs": {},
+     "eachText": [
+      "Exam guideDomain 1: Design (30% of scored content)no href Domain 2:  Build Task 1.1Skill in x"
+     ]
+    },
+    "h1": {
+     "count": 1,
+     "tags": [
+      "h1"
+     ],
+     "text": "Exam guide",
+     "html": "Exam guide",
+     "firstText": "Exam guide",
+     "attrs": {},
+     "eachText": [
+      "Exam guide"
+     ]
+    },
+    "h2, h3, h4, li": {
+     "count": 2,
+     "tags": [
+      "h2",
+      "li"
+     ],
+     "text": "Task 1.1Skill in x",
+     "html": "Task 1.1",
+     "firstText": "Task 1.1",
+     "attrs": {},
+     "eachText": [
+      "Task 1.1",
+      "Skill in x"
+     ]
+    },
+    "h2, h3, li": {
+     "count": 2,
+     "tags": [
+      "h2",
+      "li"
+     ],
+     "text": "Task 1.1Skill in x",
+     "html": "Task 1.1",
+     "firstText": "Task 1.1",
+     "attrs": {},
+     "eachText": [
+      "Task 1.1",
+      "Skill in x"
+     ]
+    },
+    "img": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "time": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "title": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"description\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"twitter:image\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:description\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:title\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:image\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "script[type=\"application/ld+json\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"article:published_time\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[itemprop=\"datePublished\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"DC.date\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "nav, table, script, style": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "script, style, nav, header, footer, aside, iframe, .advertisement, .ad, .cookie-banner, .sidebar, .related-posts, .comments, .social-share, .newsletter-signup": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".markdown-body": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".post-content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "article": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "main article": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "[role=\"main\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".entry-content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "main": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "#content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    }
+   },
+   "afterRemoveHtml": "<html><head></head><body><h1>Exam guide</h1><a href=\"domain-1.html\">Domain 1: Design (30% of scored content)</a><a>no href</a><a href=\"/abs/domain-2.html\"> Domain 2:  Build </a><h2>Task 1.1</h2><ul><li>Skill in x</li></ul></body></html>",
+   "afterRemoveText": "Exam guideDomain 1: Design (30% of scored content)no href Domain 2:  Build Task 1.1Skill in x",
+   "sanitized": "<h1>Exam guide</h1><a href=\"domain-1.html\" rel=\"noopener noreferrer nofollow\" target=\"_blank\">Domain 1: Design (30% of scored content)</a><a>no href</a><a href=\"/abs/domain-2.html\" rel=\"noopener noreferrer nofollow\" target=\"_blank\"> Domain 2:  Build </a><h2>Task 1.1</h2><ul><li>Skill in x</li></ul>",
+   "plainText": "Exam guideDomain 1: Design (30% of scored content)no href Domain 2: Build Task 1.1Skill in x",
+   "article": {
+    "articleHtml": "<h1>Exam guide</h1><a href=\"domain-1.html\">Domain 1: Design (30% of scored content)</a><a>no href</a><a href=\"/abs/domain-2.html\"> Domain 2:  Build </a><h2>Task 1.1</h2><ul><li>Skill in x</li></ul>",
+    "contentText": "Exam guideDomain 1: Design (30% of scored content)no href Domain 2:  Build Task 1.1Skill in x",
+    "images": []
+   },
+   "published": null
+  },
+  {
+   "name": "empty",
+   "fragment": false,
+   "html": "",
+   "rootHtml": "<html><head></head><body></body></html>",
+   "rootText": "",
+   "selectors": {
+    "*": {
+     "count": 3,
+     "tags": [
+      "html",
+      "head",
+      "body"
+     ],
+     "text": "",
+     "html": "<head></head><body></body>",
+     "firstText": "",
+     "attrs": {}
+    },
+    "a": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "body": {
+     "count": 1,
+     "tags": [
+      "body"
+     ],
+     "text": "",
+     "html": "",
+     "firstText": "",
+     "attrs": {},
+     "eachText": [
+      ""
+     ]
+    },
+    "h1": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "h2, h3, h4, li": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "h2, h3, li": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "img": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "time": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "title": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"description\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"twitter:image\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:description\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:title\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:image\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "script[type=\"application/ld+json\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"article:published_time\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[itemprop=\"datePublished\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"DC.date\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "nav, table, script, style": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "script, style, nav, header, footer, aside, iframe, .advertisement, .ad, .cookie-banner, .sidebar, .related-posts, .comments, .social-share, .newsletter-signup": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".markdown-body": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".post-content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "article": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "main article": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "[role=\"main\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".entry-content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "main": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "#content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    }
+   },
+   "afterRemoveHtml": "<html><head></head><body></body></html>",
+   "afterRemoveText": "",
+   "sanitized": "",
+   "plainText": "",
+   "article": {
+    "articleHtml": "",
+    "contentText": "",
+    "images": []
+   },
+   "published": null
+  },
+  {
+   "name": "text only",
+   "fragment": false,
+   "html": "just text & an ampersand < less",
+   "rootHtml": "<html><head></head><body>just text &amp; an ampersand &lt; less</body></html>",
+   "rootText": "just text & an ampersand < less",
+   "selectors": {
+    "*": {
+     "count": 3,
+     "tags": [
+      "html",
+      "head",
+      "body"
+     ],
+     "text": "just text & an ampersand < lessjust text & an ampersand < less",
+     "html": "<head></head><body>just text &amp; an ampersand &lt; less</body>",
+     "firstText": "just text & an ampersand < less",
+     "attrs": {}
+    },
+    "a": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "body": {
+     "count": 1,
+     "tags": [
+      "body"
+     ],
+     "text": "just text & an ampersand < less",
+     "html": "just text &amp; an ampersand &lt; less",
+     "firstText": "just text & an ampersand < less",
+     "attrs": {},
+     "eachText": [
+      "just text & an ampersand < less"
+     ]
+    },
+    "h1": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "h2, h3, h4, li": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "h2, h3, li": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "img": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "time": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "title": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"description\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"twitter:image\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:description\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:title\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:image\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "script[type=\"application/ld+json\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"article:published_time\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[itemprop=\"datePublished\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"DC.date\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "nav, table, script, style": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "script, style, nav, header, footer, aside, iframe, .advertisement, .ad, .cookie-banner, .sidebar, .related-posts, .comments, .social-share, .newsletter-signup": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".markdown-body": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".post-content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "article": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "main article": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "[role=\"main\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".entry-content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "main": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "#content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    }
+   },
+   "afterRemoveHtml": "<html><head></head><body>just text &amp; an ampersand &lt; less</body></html>",
+   "afterRemoveText": "just text & an ampersand < less",
+   "sanitized": "just text &amp; an ampersand &lt; less",
+   "plainText": "just text & an ampersand < less",
+   "article": {
+    "articleHtml": "just text &amp; an ampersand &lt; less",
+    "contentText": "just text & an ampersand < less",
+    "images": []
+   },
+   "published": null
+  },
+  {
+   "name": "fragment prose",
+   "fragment": true,
+   "html": "<p>Hello <strong>bold</strong> and <em>em</em></p><ul><li>one</li><li>two</li></ul><a href=\"https://example.com/x\" title=\"t\">link</a>",
+   "rootHtml": "<p>Hello <strong>bold</strong> and <em>em</em></p><ul><li>one</li><li>two</li></ul><a href=\"https://example.com/x\" title=\"t\">link</a>",
+   "rootText": "Hello bold and emonetwolink",
+   "selectors": {
+    "*": {
+     "count": 7,
+     "tags": [
+      "p",
+      "strong",
+      "em",
+      "ul",
+      "li",
+      "li",
+      "a"
+     ],
+     "text": "Hello bold and emboldemonetwoonetwolink",
+     "html": "Hello <strong>bold</strong> and <em>em</em>",
+     "firstText": "Hello bold and em",
+     "attrs": {}
+    },
+    "a": {
+     "count": 1,
+     "tags": [
+      "a"
+     ],
+     "text": "link",
+     "html": "link",
+     "firstText": "link",
+     "attrs": {
+      "href": "https://example.com/x"
+     },
+     "eachText": [
+      "link"
+     ]
+    },
+    "body": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "h1": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "h2, h3, h4, li": {
+     "count": 2,
+     "tags": [
+      "li",
+      "li"
+     ],
+     "text": "onetwo",
+     "html": "one",
+     "firstText": "one",
+     "attrs": {},
+     "eachText": [
+      "one",
+      "two"
+     ]
+    },
+    "h2, h3, li": {
+     "count": 2,
+     "tags": [
+      "li",
+      "li"
+     ],
+     "text": "onetwo",
+     "html": "one",
+     "firstText": "one",
+     "attrs": {},
+     "eachText": [
+      "one",
+      "two"
+     ]
+    },
+    "img": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "time": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "title": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"description\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"twitter:image\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:description\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:title\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:image\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "script[type=\"application/ld+json\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"article:published_time\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[itemprop=\"datePublished\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"DC.date\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "nav, table, script, style": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "script, style, nav, header, footer, aside, iframe, .advertisement, .ad, .cookie-banner, .sidebar, .related-posts, .comments, .social-share, .newsletter-signup": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".markdown-body": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".post-content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "article": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "main article": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "[role=\"main\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".entry-content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "main": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "#content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    }
+   },
+   "afterRemoveHtml": "<p>Hello <strong>bold</strong> and <em>em</em></p><ul><li>one</li><li>two</li></ul><a href=\"https://example.com/x\" title=\"t\">link</a>",
+   "afterRemoveText": "Hello bold and emonetwolink",
+   "sanitized": "<p>Hello <strong>bold</strong> and <em>em</em></p><ul><li>one</li><li>two</li></ul><a href=\"https://example.com/x\" title=\"t\" rel=\"noopener noreferrer nofollow\" target=\"_blank\">link</a>",
+   "plainText": "Hello bold and emonetwolink"
+  },
+  {
+   "name": "fragment table rows",
+   "fragment": true,
+   "html": "<tr><td colspan=\"2\">a</td><th rowspan=3>b</th></tr><caption>c</caption>",
+   "rootHtml": "<tr><td colspan=\"2\">a</td><th rowspan=\"3\">b</th></tr>c",
+   "rootText": "abc",
+   "selectors": {
+    "*": {
+     "count": 3,
+     "tags": [
+      "tr",
+      "td",
+      "th"
+     ],
+     "text": "abab",
+     "html": "<td colspan=\"2\">a</td><th rowspan=\"3\">b</th>",
+     "firstText": "ab",
+     "attrs": {}
+    },
+    "a": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "body": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "h1": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "h2, h3, h4, li": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "h2, h3, li": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "img": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "time": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "title": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"description\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"twitter:image\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:description\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:title\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:image\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "script[type=\"application/ld+json\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"article:published_time\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[itemprop=\"datePublished\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"DC.date\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "nav, table, script, style": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "script, style, nav, header, footer, aside, iframe, .advertisement, .ad, .cookie-banner, .sidebar, .related-posts, .comments, .social-share, .newsletter-signup": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".markdown-body": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".post-content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "article": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "main article": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "[role=\"main\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".entry-content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "main": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "#content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    }
+   },
+   "afterRemoveHtml": "<tr><td colspan=\"2\">a</td><th rowspan=\"3\">b</th></tr>c",
+   "afterRemoveText": "abc",
+   "sanitized": "<tr><td colspan=\"2\">a</td><th rowspan=\"3\">b</th></tr>c",
+   "plainText": "abc"
+  },
+  {
+   "name": "fragment with page tags",
+   "fragment": true,
+   "html": "<html><head><title>T</title></head><body class=\"x\"><p>body text</p></body></html>",
+   "rootHtml": "<title>T</title><p>body text</p>",
+   "rootText": "Tbody text",
+   "selectors": {
+    "*": {
+     "count": 2,
+     "tags": [
+      "title",
+      "p"
+     ],
+     "text": "Tbody text",
+     "html": "T",
+     "firstText": "T",
+     "attrs": {}
+    },
+    "a": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "body": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "h1": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "h2, h3, h4, li": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "h2, h3, li": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "img": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "time": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "title": {
+     "count": 1,
+     "tags": [
+      "title"
+     ],
+     "text": "T",
+     "html": "T",
+     "firstText": "T",
+     "attrs": {},
+     "eachText": [
+      "T"
+     ]
+    },
+    "meta[name=\"description\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"twitter:image\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:description\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:title\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:image\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "script[type=\"application/ld+json\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"article:published_time\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[itemprop=\"datePublished\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"DC.date\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "nav, table, script, style": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "script, style, nav, header, footer, aside, iframe, .advertisement, .ad, .cookie-banner, .sidebar, .related-posts, .comments, .social-share, .newsletter-signup": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".markdown-body": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".post-content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "article": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "main article": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "[role=\"main\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".entry-content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "main": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "#content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    }
+   },
+   "afterRemoveHtml": "<title>T</title><p>body text</p>",
+   "afterRemoveText": "Tbody text",
+   "sanitized": "T<p>body text</p>",
+   "plainText": "Tbody text"
+  },
+  {
+   "name": "fragment hostile",
+   "fragment": true,
+   "html": "<p onclick=\"x()\">keep</p><script>alert(1)</script><img src=\"javascript:alert(1)\" onerror=\"x\"><a href=\"java\tscript:alert(1)\">bad</a><a href=\"/rel\" target=\"_self\" rel=\"x\">rel</a><custom-el><b>inside</b><script>bad()</script><x-two><i onmouseover=1>deep</i></x-two></custom-el><iframe src=\"//evil\"></iframe><svg><script>1</script><p>svgp</p></svg><style>*{}</style><form><input name=a><button>b</button></form><div title=\"<script>x</script>\">attr</div><a href=\"data:text/html,x\">d</a><a href=\"mailto:a@example.com\">m</a><img src=\"https://example.com/i.png\" width=\"10\" height=20 style=\"x\" loading=\"lazy\">",
+   "rootHtml": "<p onclick=\"x()\">keep</p><script>alert(1)</script><img src=\"javascript:alert(1)\" onerror=\"x\"><a href=\"java\tscript:alert(1)\">bad</a><a href=\"/rel\" target=\"_self\" rel=\"x\">rel</a><custom-el><b>inside</b><script>bad()</script><x-two><i onmouseover=\"1\">deep</i></x-two></custom-el><iframe src=\"//evil\"></iframe><svg><script>1</script></svg><p>svgp</p><style>*{}</style><form><input name=\"a\"><button>b</button></form><div title=\"&lt;script&gt;x&lt;/script&gt;\">attr</div><a href=\"data:text/html,x\">d</a><a href=\"mailto:a@example.com\">m</a><img src=\"https://example.com/i.png\" width=\"10\" height=\"20\" style=\"x\" loading=\"lazy\">",
+   "rootText": "keepalert(1)badrelinsidebad()deep1svgp*{}battrdm",
+   "selectors": {
+    "*": {
+     "count": 22,
+     "tags": [
+      "p",
+      "script",
+      "img",
+      "a",
+      "a",
+      "custom-el",
+      "b",
+      "script",
+      "x-two",
+      "i",
+      "iframe",
+      "svg",
+      "script",
+      "p",
+      "style",
+      "form",
+      "input",
+      "button",
+      "div",
+      "a",
+      "a",
+      "img"
+     ],
+     "text": "keepalert(1)badrelinsidebad()deepinsidebad()deepdeep11svgp*{}bbattrdm",
+     "html": "keep",
+     "firstText": "keep",
+     "attrs": {}
+    },
+    "a": {
+     "count": 4,
+     "tags": [
+      "a",
+      "a",
+      "a",
+      "a"
+     ],
+     "text": "badreldm",
+     "html": "bad",
+     "firstText": "bad",
+     "attrs": {
+      "href": "java\tscript:alert(1)"
+     },
+     "eachText": [
+      "bad",
+      "rel",
+      "d",
+      "m"
+     ]
+    },
+    "body": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "h1": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "h2, h3, h4, li": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "h2, h3, li": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "img": {
+     "count": 2,
+     "tags": [
+      "img",
+      "img"
+     ],
+     "text": "",
+     "html": "",
+     "firstText": "",
+     "attrs": {
+      "src": "javascript:alert(1)"
+     },
+     "eachText": [
+      "",
+      ""
+     ]
+    },
+    "time": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "title": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"description\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"twitter:image\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:description\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:title\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:image\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "script[type=\"application/ld+json\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"article:published_time\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[itemprop=\"datePublished\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"DC.date\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "nav, table, script, style": {
+     "count": 4,
+     "tags": [
+      "script",
+      "script",
+      "script",
+      "style"
+     ],
+     "text": "alert(1)bad()1*{}",
+     "html": "alert(1)",
+     "firstText": "alert(1)",
+     "attrs": {},
+     "eachText": [
+      "alert(1)",
+      "bad()",
+      "1",
+      "*{}"
+     ]
+    },
+    "script, style, nav, header, footer, aside, iframe, .advertisement, .ad, .cookie-banner, .sidebar, .related-posts, .comments, .social-share, .newsletter-signup": {
+     "count": 5,
+     "tags": [
+      "script",
+      "script",
+      "iframe",
+      "script",
+      "style"
+     ],
+     "text": "alert(1)bad()1*{}",
+     "html": "alert(1)",
+     "firstText": "alert(1)",
+     "attrs": {},
+     "eachText": [
+      "alert(1)",
+      "bad()",
+      "",
+      "1",
+      "*{}"
+     ]
+    },
+    ".markdown-body": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".post-content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "article": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "main article": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "[role=\"main\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".entry-content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "main": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "#content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    }
+   },
+   "afterRemoveHtml": "<p onclick=\"x()\">keep</p><img src=\"javascript:alert(1)\" onerror=\"x\"><a href=\"java\tscript:alert(1)\">bad</a><a href=\"/rel\" target=\"_self\" rel=\"x\">rel</a><custom-el><b>inside</b><x-two><i onmouseover=\"1\">deep</i></x-two></custom-el><iframe src=\"//evil\"></iframe><svg></svg><p>svgp</p><form><input name=\"a\"><button>b</button></form><div title=\"&lt;script&gt;x&lt;/script&gt;\">attr</div><a href=\"data:text/html,x\">d</a><a href=\"mailto:a@example.com\">m</a><img src=\"https://example.com/i.png\" width=\"10\" height=\"20\" style=\"x\" loading=\"lazy\">",
+   "afterRemoveText": "keepbadrelinsidedeepsvgpbattrdm",
+   "sanitized": "<p>keep</p><img><a>bad</a><a href=\"/rel\" rel=\"noopener noreferrer nofollow\" target=\"_blank\">rel</a><b>inside</b><i>deep</i><p>svgp</p><div>attr</div><a>d</a><a href=\"mailto:a@example.com\" rel=\"noopener noreferrer nofollow\" target=\"_blank\">m</a><img src=\"https://example.com/i.png\" width=\"10\" height=\"20\">",
+   "plainText": "keepalert(1)badrelinsidebad()deep1svgp*{}battrdm"
+  },
+  {
+   "name": "fragment entities and comments",
+   "fragment": true,
+   "html": "a &amp; b &lt;c&gt; <!-- gone? --> &quot;q&quot; <br> <hr/> <span class=\"s\">s</span>",
+   "rootHtml": "a &amp; b &lt;c&gt; <!-- gone? --> \"q\" <br> <hr> <span class=\"s\">s</span>",
+   "rootText": "a & b <c>  \"q\"   s",
+   "selectors": {
+    "*": {
+     "count": 3,
+     "tags": [
+      "br",
+      "hr",
+      "span"
+     ],
+     "text": "s",
+     "html": "",
+     "firstText": "",
+     "attrs": {}
+    },
+    "a": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "body": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "h1": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "h2, h3, h4, li": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "h2, h3, li": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "img": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "time": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "title": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"description\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"twitter:image\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:description\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:title\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:image\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "script[type=\"application/ld+json\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"article:published_time\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[itemprop=\"datePublished\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"DC.date\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "nav, table, script, style": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "script, style, nav, header, footer, aside, iframe, .advertisement, .ad, .cookie-banner, .sidebar, .related-posts, .comments, .social-share, .newsletter-signup": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".markdown-body": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".post-content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "article": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "main article": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "[role=\"main\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".entry-content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "main": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "#content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    }
+   },
+   "afterRemoveHtml": "a &amp; b &lt;c&gt; <!-- gone? --> \"q\" <br> <hr> <span class=\"s\">s</span>",
+   "afterRemoveText": "a & b <c>  \"q\"   s",
+   "sanitized": "a &amp; b &lt;c&gt; <!-- gone? --> \"q\" <br> <hr> <span>s</span>",
+   "plainText": "a & b <c> \"q\" s"
+  },
+  {
+   "name": "fragment unknown nesting",
+   "fragment": true,
+   "html": "<a1><a2><a3><p>deep <font color=red>font</font></p></a3>tail</a2></a1><center>c</center><object><p>obj</p></object><noscript><b>ns</b></noscript><template><p>tp</p></template><math><mtext><b>m</b></mtext></math>",
+   "rootHtml": "<a1><a2><a3><p>deep <font color=\"red\">font</font></p></a3>tail</a2></a1><center>c</center><object><p>obj</p></object><noscript><b>ns</b></noscript><template><p>tp</p></template><math><mtext><b>m</b></mtext></math>",
+   "rootText": "deep fonttailcobj<b>ns</b>tpm",
+   "selectors": {
+    "*": {
+     "count": 14,
+     "tags": [
+      "a1",
+      "a2",
+      "a3",
+      "p",
+      "font",
+      "center",
+      "object",
+      "p",
+      "noscript",
+      "template",
+      "p",
+      "math",
+      "mtext",
+      "b"
+     ],
+     "text": "deep fonttaildeep fonttaildeep fontdeep fontfontcobjobj<b>ns</b>tptpmmm",
+     "html": "<a2><a3><p>deep <font color=\"red\">font</font></p></a3>tail</a2>",
+     "firstText": "deep fonttail",
+     "attrs": {}
+    },
+    "a": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "body": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "h1": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "h2, h3, h4, li": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "h2, h3, li": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "img": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "time": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "title": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"description\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"twitter:image\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:description\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:title\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"og:image\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "script[type=\"application/ld+json\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[property=\"article:published_time\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[itemprop=\"datePublished\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "meta[name=\"DC.date\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "nav, table, script, style": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "script, style, nav, header, footer, aside, iframe, .advertisement, .ad, .cookie-banner, .sidebar, .related-posts, .comments, .social-share, .newsletter-signup": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".markdown-body": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".post-content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "article": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "main article": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "[role=\"main\"]": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".entry-content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "main": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    "#content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    },
+    ".content": {
+     "count": 0,
+     "tags": [],
+     "text": "",
+     "html": null,
+     "firstText": "",
+     "attrs": {},
+     "eachText": []
+    }
+   },
+   "afterRemoveHtml": "<a1><a2><a3><p>deep <font color=\"red\">font</font></p></a3>tail</a2></a1><center>c</center><object><p>obj</p></object><noscript><b>ns</b></noscript><template><p>tp</p></template><math><mtext><b>m</b></mtext></math>",
+   "afterRemoveText": "deep fonttailcobj<b>ns</b>tpm",
+   "sanitized": "<p>deep font</p>tailc",
+   "plainText": "deep fonttailcobj<b>ns</b>tpm"
+  }
+ ]
+}

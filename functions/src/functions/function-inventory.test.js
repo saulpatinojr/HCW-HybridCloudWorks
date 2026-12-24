@@ -68,7 +68,6 @@ vi.mock('@aws-sdk/client-pricing', () => ({
 }));
 vi.mock('sharp', () => ({ default: vi.fn() }));
 vi.mock('@breezystack/lamejs', () => ({ default: {}, Mp3Encoder: class {} }));
-vi.mock('cheerio', () => ({ load: vi.fn() }));
 vi.mock('turndown', () => ({ default: class { addRule() {} turndown() { return ''; } } }));
 vi.mock('rss-parser', () => ({ default: class {} }));
 
