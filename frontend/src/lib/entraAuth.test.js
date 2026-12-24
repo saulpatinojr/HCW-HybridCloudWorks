@@ -57,6 +57,7 @@ vi.mock('@azure/msal-browser', () => ({
     LOGIN_SUCCESS: 'msal:loginSuccess',
     ACQUIRE_TOKEN_SUCCESS: 'msal:acquireTokenSuccess',
     LOGOUT_SUCCESS: 'msal:logoutSuccess',
+    ACTIVE_ACCOUNT_CHANGED: 'msal:activeAccountChanged',
   },
   // msalConfig.js imports this for its logger (#520). Without it here, the
   // whole module throws at import time and takes this file with it — the mock
@@ -190,6 +191,27 @@ describe('onAuthStateChanged — only a change of account is news', () => {
     onEvent({ eventType: 'msal:acquireTokenSuccess', payload: tokenResult({ ...ACCOUNT }) });
     onEvent({ eventType: 'msal:acquireTokenSuccess', payload: tokenResult({ ...ACCOUNT }) });
     expect(callback).toHaveBeenCalledTimes(1);
+  });
+
+  it('follows another tab that chose an account the browser already held', async () => {
+    // Fails if: this tab goes on showing one person while its requests carry
+    // another's token. The tabs share one sign-in, and for an account already
+    // held the library announces only this event.
+    const { callback, onEvent } = await subscribed();
+    onEvent({ eventType: 'msal:activeAccountChanged' });
+    expect(callback).toHaveBeenCalledTimes(1); // same account: not news
+
+    const other = { localAccountId: 'oid-2', username: 'b@example.com', name: 'B' };
+    mocks.getActiveAccount.mockReturnValue(other);
+    onEvent({ eventType: 'msal:activeAccountChanged' });
+    onEvent({ eventType: 'msal:activeAccountChanged' });
+    expect(callback).toHaveBeenCalledTimes(2);
+    expect(callback.mock.calls[1][0].uid).toBe('oid-2');
+
+    // To nobody is a sign-out, which has its own paths.
+    mocks.getActiveAccount.mockReturnValue(null);
+    onEvent({ eventType: 'msal:activeAccountChanged' });
+    expect(callback).toHaveBeenCalledTimes(2);
   });
 
   it('reports a token that arrives for a different account', async () => {
@@ -416,6 +438,35 @@ describe('signOut — local, the way Firebase did it', () => {
     const { signOutUser } = await freshModule();
     await signOutUser();
     expect(mocks.setActiveAccount).toHaveBeenCalledWith(null);
+  });
+
+  it('forgets that someone signed in here, so the next visit shows the card', async () => {
+    // Fails if: a sign-out on purpose is undone by the gate signing in again
+    // by itself on the next visit (signInMemory.js).
+    window.localStorage.setItem('hcw.admin.signed-in-on-this-browser', '1');
+    const { signOutUser } = await freshModule();
+    await signOutUser();
+    expect(window.localStorage.getItem('hcw.admin.signed-in-on-this-browser')).toBeNull();
+  });
+
+  it('forgets first and tells subscribers second', async () => {
+    // Fails if: the two are swapped. The gate would then hear "nobody" while
+    // the note still said "signed in here", and pressing Sign out would send
+    // the page straight back to Microsoft.
+    window.localStorage.setItem('hcw.admin.signed-in-on-this-browser', '1');
+    const { onAuthStateChanged, signOutUser } = await freshModule();
+    const noteWhenTold = [];
+    const callback = vi.fn((user) => {
+      if (user === null)
+        noteWhenTold.push(window.localStorage.getItem('hcw.admin.signed-in-on-this-browser'));
+    });
+    onAuthStateChanged(callback);
+    await vi.waitFor(() => expect(callback).toHaveBeenCalled());
+    noteWhenTold.length = 0;
+
+    await signOutUser();
+
+    expect(noteWhenTold).toEqual([null]);
   });
 
   it('tells subscribers, which MSAL will not do for a cache clear', async () => {

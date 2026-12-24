@@ -94,27 +94,32 @@ export const msalConfig = {
     },
   },
   cache: {
-    // sessionStorage, MSAL's own default for a single-page app, since #935
-    // (AP-F11). This was localStorage, chosen so a redirect sign-in would
-    // survive the round trip in strict browsers — the old Firebase guard had a
-    // whole error path for state lost in sessionStorage.
+    // localStorage, by the owner's decision of 2026-12-24: the sign-in is
+    // kept in the browser, not in one tab. A new tab is signed in, and so is
+    // the admin after the browser is closed, the laptop is restarted or the
+    // website is redeployed.
     //
-    // WHAT CHANGED, AND WHY. In localStorage the token pair outlived the tab:
-    // it sat readable by any script on the origin for as long as the refresh
-    // token lived, so a DOM XSS or a compromised dependency could lift a pair
-    // that then worked from anywhere, for its lifetime, against the API.
-    // sessionStorage is one tab's and is gone when that tab closes. It does
-    // survive a same-tab navigation away and back, which is the redirect flow
-    // this app uses (entraAuth.js, signIn): the browser goes to Entra and
-    // returns to the same tab with the request still cached.
+    // HOW LONG IT LASTS IS MICROSOFT'S. The library keeps the sign-in readable
+    // after the browser closes only when the person answered Yes to
+    // Microsoft's "Stay signed in?"; otherwise it is locked with a key that
+    // goes when the browser closes, and the admin's gate then signs in again
+    // by itself (signInMemory.js). The key that renews a sign-in lasts 24
+    // hours for a browser application and cannot be made longer; after that
+    // the page goes to Microsoft and back by itself, with no prompt while
+    // Microsoft still has its own session.
+    // https://learn.microsoft.com/entra/msal/javascript/browser/caching
+    // https://learn.microsoft.com/entra/identity-platform/refresh-tokens#token-lifetime
     //
-    // THE KNOWN RISK. An in-app browser that opens the identity provider in a
-    // separate web view, or one that drops session storage on the way back,
-    // returns to a page with no request in progress and the sign-in starts
-    // over — a loop at worst, never a wrong sign-in. The verification is the
-    // owner signing in on an iPhone after the deploy. The rollback is this
-    // one line back to 'localStorage'.
-    cacheLocation: 'sessionStorage',
+    // WHAT THIS GIVES UP. From #935 (AP-F11) until this decision the value was
+    // sessionStorage, so that a script injected into the page, or a
+    // compromised dependency, could not read a token that outlived the tab.
+    // In localStorage the tokens stay readable to any script on this origin
+    // for as long as they live: an access token for about an hour, the
+    // renewing key for at most 24 hours. The page's content security policy
+    // (staticwebapp.config.json), which allows scripts from this site and two
+    // named hosts and no inline script, is what stands in front of that.
+    // Going back is this one line set to 'sessionStorage'.
+    cacheLocation: 'localStorage',
     storeAuthStateInCookie: false,
   },
 };
@@ -125,14 +130,12 @@ export const API_SCOPE = import.meta.env.VITE_ENTRA_API_SCOPE || '';
 /**
  * Interactive sign-in request: identity claims + the API scope.
  *
- * No `prompt`, since the owner's decision of 2026-12-18. The sign-in is kept
- * in the tab only (`cacheLocation` above), so every new tab signs in again;
- * with `prompt: 'select_account'` that also meant picking the account each
- * time. Without it, Microsoft signs the person in with the session it already
- * has and shows nothing, and asks for a sign-in when it has none. With more
- * than one session what it does is Microsoft's to decide (it may pick one or
- * ask); `chooseAccountRequest` below is the one that always shows the
- * chooser. The tokens stay in the tab as before.
+ * No `prompt`, since the owner's decision of 2026-12-18: Microsoft signs the
+ * person in with the session it already has and shows nothing, and asks for
+ * a sign-in when it has none. With more than one session what it does is
+ * Microsoft's to decide (it may pick one or ask); `chooseAccountRequest`
+ * below is the one that always shows the chooser. This is also the request
+ * the admin's gate sends when it signs in by itself (signInMemory.js).
  */
 export const loginRequest = {
   scopes: ['openid', 'profile', 'email', ...(API_SCOPE ? [API_SCOPE] : [])],

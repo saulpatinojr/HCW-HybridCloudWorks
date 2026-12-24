@@ -123,18 +123,18 @@ describe('the redirect path', () => {
 });
 
 describe('the token cache', () => {
-  // AP-F11 (#935). sessionStorage, so a DOM XSS or a compromised dependency
-  // cannot read a token pair that outlives the tab; the reasoning, the known
-  // risk and the rollback sit on the setting itself. Pinned because
-  // `localStorage` is the value every MSAL tutorial pastes and the one this
-  // file held until #935, and nothing but a test distinguishes the two.
-  it('lives in sessionStorage and in no cookie', async () => {
+  // The owner's decision of 2026-12-24: the sign-in is kept in the browser,
+  // so a new tab, a browser restart and a redeploy all stay signed in. From
+  // #935 (AP-F11) until then it was `sessionStorage`; what the change gives
+  // up, and the way back, sit on the setting itself. Pinned because nothing
+  // but a test distinguishes the two values.
+  it('lives in the browser, shared by its tabs, and in no cookie', async () => {
     const { msalConfig } = await loadConfig({
       VITE_ENTRA_TENANT_ID: TENANT,
       VITE_ENTRA_CLIENT_ID: CLIENT,
     });
     expect(msalConfig.cache).toEqual({
-      cacheLocation: 'sessionStorage',
+      cacheLocation: 'localStorage',
       storeAuthStateInCookie: false,
     });
   });

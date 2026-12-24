@@ -43,6 +43,17 @@ This project has not cut a tagged release; entries are grouped under
   Three marks come from open icon sets and six are the icon each vendor's own site serves; every file's first
   line says which. Three of the new colours are taken darker on the light theme, by the 3 to 1 rule.
 
+- **Admin portal: the sign-in is kept in the browser, not in one tab (owner request 2026-12-24).** A new tab, a
+  closed browser, a restarted laptop and a redeployed website no longer start signed out. The sign-in library now
+  keeps the sign-in in the browser's storage, shared by its tabs (`cacheLocation: 'localStorage'` in
+  `frontend/src/lib/msalConfig.js`); it was one tab's since #935. When the admin opens and the sign-in is missing
+  on a browser that had one, the page signs in again by itself, once a tab, in place of showing the sign-in card;
+  Microsoft shows nothing while it still has its own session. Signing out shows the card on the next visit, and
+  signs the other open tabs out too, so save what is open in them first. How long Microsoft goes without asking is Microsoft's setting, not the
+  site's: answer **Yes** to its "Stay signed in?" question. What this gives up is written on the setting: the
+  tokens are now readable to any script on the site's origin for as long as they live (about an hour, and at most
+  24 hours for the key that renews them), where before they went with the tab.
+
 - **Admin portal: darker brand colours on the light theme (owner request 2026-12-24).** Twelve brand colours were
   light enough that their edge, ring and chip outline were hard to see on the light theme (an orange at 2.0 to 1
   against the page, for example). Each is now the same hue taken darker until it reaches 3 to 1; a test holds every

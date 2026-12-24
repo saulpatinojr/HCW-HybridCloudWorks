@@ -14,7 +14,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import AdminAuthGuard from './AdminAuthGuard';
 import { clearAdminStatusCache } from '@/hooks/useAdminAuth';
@@ -26,6 +26,7 @@ const signIn = vi.fn();
 const signOutUser = vi.fn();
 const reauthenticateForApi = vi.fn();
 
+let tellGate = () => {};
 let currentUser = { uid: 'oid-1', email: 'spatino@hybridcloudworks.com', displayName: 'Owner' };
 
 vi.mock('@/lib/api', () => ({
@@ -35,6 +36,7 @@ vi.mock('@/lib/api', () => ({
 
 vi.mock('@/lib/entraAuth', () => ({
   onAuthStateChanged: (callback) => {
+    tellGate = callback;
     callback(currentUser);
     return () => {};
   },
@@ -70,6 +72,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   clearAdminStatusCache();
   window.sessionStorage.clear();
+  window.localStorage.clear();
   currentUser = { uid: 'oid-1', email: 'spatino@hybridcloudworks.com', displayName: 'Owner' };
   // The auto-recovery redirect never resolves in a browser — the page
   // navigates away. Resolving is close enough and keeps the test finite.
@@ -78,6 +81,7 @@ beforeEach(() => {
 
 afterEach(() => {
   window.sessionStorage.clear();
+  window.localStorage.clear();
 });
 
 describe('a rejected or unobtainable token', () => {
@@ -318,6 +322,110 @@ describe('no session at all', () => {
     expect(alert).toHaveTextContent('The sign-in window was closed.');
     expect(alert).toHaveClass('text-bad');
     expect(alert).not.toHaveClass('text-destructive');
+  });
+});
+
+describe('a sign-in this browser had and lost (owner request 2026-12-24)', () => {
+  const SIGNED_IN_HERE = 'hcw.admin.signed-in-on-this-browser';
+  const TRIED = 'hcw.admin.own-sign-in-tried';
+
+  it('remembers that someone signed in, without keeping who', async () => {
+    answers({ isAdmin: true, role: 'super_admin', permissions: [] });
+    renderGuard();
+
+    expect(await screen.findByText('Admin portal')).toBeTruthy();
+    expect({ ...window.localStorage }).toEqual({ [SIGNED_IN_HERE]: '1' });
+  });
+
+  it('signs in again by itself, with no card to click and no account chooser', async () => {
+    // Fails if: the owner is shown "Admin Access Required" after closing the
+    // browser, which is what they asked not to see.
+    currentUser = null;
+    window.localStorage.setItem(SIGNED_IN_HERE, '1');
+    // The note that this tab tried must be written before the page leaves:
+    // without it the page would go to Microsoft and back for ever.
+    const triedWhenStarted = [];
+    signIn.mockReset();
+    signIn.mockImplementation(async () => {
+      triedWhenStarted.push(window.sessionStorage.getItem(TRIED));
+      return null;
+    });
+    renderGuard();
+
+    await waitFor(() => expect(signIn).toHaveBeenCalledTimes(1));
+    expect(triedWhenStarted).toEqual(['1']);
+    expect(signIn.mock.calls[0][0]).toBeUndefined();
+    expect(screen.queryByText('Admin Access Required')).toBeNull();
+    expect(screen.getByText('Signing you in')).toBeTruthy();
+  });
+
+  it('tries once a tab: a sign-in that came back with nobody shows the card', async () => {
+    // Fails if: the page goes to Microsoft and back for ever.
+    currentUser = null;
+    window.localStorage.setItem(SIGNED_IN_HERE, '1');
+    window.sessionStorage.setItem(TRIED, '1');
+    renderGuard();
+
+    expect(await screen.findByText('Admin Access Required')).toBeTruthy();
+    expect(signIn).not.toHaveBeenCalled();
+  });
+
+  it('shows the card, with the reason, when the sign-in could not start', async () => {
+    currentUser = null;
+    window.localStorage.setItem(SIGNED_IN_HERE, '1');
+    signIn.mockReset();
+    signIn.mockRejectedValue(new Error('The sign-in could not start.'));
+    renderGuard();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The sign-in could not start.');
+    expect(screen.getByRole('button', { name: 'Sign in with Microsoft' })).toBeTruthy();
+    expect(signIn).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not sign a first-time visitor in by itself', async () => {
+    currentUser = null;
+    renderGuard();
+
+    expect(await screen.findByText('Admin Access Required')).toBeTruthy();
+    expect(signIn).not.toHaveBeenCalled();
+  });
+
+  it('shows the card after a sign-out on purpose in this tab, and does not sign in again', async () => {
+    // Fails if: pressing Sign out sends the page straight back to Microsoft.
+    answers({ isAdmin: true, role: 'super_admin', permissions: [] });
+    renderGuard();
+    expect(await screen.findByText('Admin portal')).toBeTruthy();
+
+    // What signOutUser does, on the gate as it stands: forget the note, then
+    // report nobody.
+    const { forgetSignedIn } = await import('@/lib/signInMemory');
+    act(() => {
+      forgetSignedIn();
+      tellGate(null);
+    });
+
+    expect(await screen.findByText('Admin Access Required')).toBeTruthy();
+    expect(signIn).not.toHaveBeenCalled();
+  });
+
+  it('signs this tab out when another tab signs out', async () => {
+    answers({ isAdmin: true, role: 'super_admin', permissions: [] });
+    signOutUser.mockResolvedValue(undefined);
+    renderGuard();
+    expect(await screen.findByText('Admin portal')).toBeTruthy();
+
+    // Another tab's change to something else is not a sign-out.
+    const elsewhere = (key) =>
+      window.dispatchEvent(
+        new StorageEvent('storage', { key, newValue: null, storageArea: window.localStorage })
+      );
+    elsewhere('theme');
+    expect(signOutUser).not.toHaveBeenCalled();
+
+    // The other tab removed the note before the browser told this one.
+    window.localStorage.removeItem(SIGNED_IN_HERE);
+    elsewhere(SIGNED_IN_HERE);
+    await waitFor(() => expect(signOutUser).toHaveBeenCalledTimes(1));
   });
 });
 
