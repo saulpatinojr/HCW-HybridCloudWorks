@@ -19,6 +19,12 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Admin portal: darker brand colours on the light theme (owner request 2026-12-24).** Twelve brand colours were
+  light enough that their edge, ring and chip outline were hard to see on the light theme (an orange at 2.0 to 1
+  against the page, for example). Each is now the same hue taken darker until it reaches 3 to 1; a test holds every
+  brand colour to that on both themes. The dark theme and the logos themselves are unchanged. The
+  [admin design standard](docs/standards/admin-design-system.md) says so under "A brand's logo and colour".
+
 - **Admin portal: brand logos and colour across the Pages (owner request 2026-12-24).** Wherever the admin portal
   names an outside organisation, product or service, it now draws that brand's logo, and its colour as an edge or
   a chip's outline, where it used to draw a generic icon or plain grey text. One list holds about 50 brands (the

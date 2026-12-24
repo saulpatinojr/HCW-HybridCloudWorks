@@ -353,15 +353,19 @@ Four habits follow from "a colour means a state":
     agent keys, the lab host's own checks) has no brand and keeps its line
     icon.
   - **Each colour has a value for each theme.** A brand colour that is near
-    black is drawn near white on the dark theme, the way its logo is. A test
-    holds every colour to at least 3 to 1 against the dark canvas and 2 to 1
-    against the light one. The light figure is lower than 3 on purpose: two
-    brands' own colours are light (the lowest are an orange at 2.0 to 1 and
-    a light blue at 2.1 to 1 on the light canvas), and each is kept as the
-    brand draws it. That is acceptable only because the edge is never the only
-    sign. The wash does not cost the text its contrast: worked out on
-    2026-12-24 for every colour in the list, the grey secondary text on the
-    wash is at least 6.1 to 1 in both themes.
+    black is drawn near white on the dark theme, the way its logo is. A
+    brand colour that is light (an orange, a light blue, a bright green) is
+    drawn darker on the light theme: the same hue, taken down until it
+    reaches 3 to 1 against the light canvas (owner request 2026-12-24, after
+    the first version kept such colours as they were and their edges were
+    hard to see). The dark theme keeps the brand's own value. A test holds
+    every colour to at least 3 to 1 against the canvas of its theme, which
+    is the figure WCAG asks of a drawn part that carries meaning. Only the
+    edge, wash, ring and chip take the darker value; the logo is a picture
+    file and is never recoloured. The wash does not cost the text its
+    contrast: the grey secondary text on the wash is at least 6.1 to 1 in
+    both themes (worked out on 2026-12-24 with the lighter values, and a
+    darker wash colour at 8% changes it by less than 0.1).
   - **Where it lives.** The logos and colours are one list,
     `lib/organisationLogos.js`, read by name. Its `ALIASES` hold the other
     spellings a screen may use (a service's id, a longer name), so a brand
