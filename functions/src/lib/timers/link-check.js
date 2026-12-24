@@ -73,48 +73,70 @@ export async function probeUrl(url, fetchImpl = globalThis.fetch) {
   }
 }
 
+/** Resolve one alert, unless someone changed or deleted it since it was read. */
+async function resolveReplaced(store, alert, { nowIso, digestDate }) {
+  const updates = buildWorkflowAlertUpdates({
+    action: 'resolve',
+    nowIso,
+    actor: ALERT_SOURCE,
+    normalizedResolutionNote: `Replaced by the link check of ${digestDate}.`,
+    alertData: alert,
+  });
+  try {
+    await store.replaceDocIfMatch(
+      'workflow_alerts',
+      { ...alert, ...updates },
+      { partitionKey: alert.id }
+    );
+    return true;
+  } catch (error) {
+    // Their change stands, and the next check looks at the alert again.
+    if (isPreconditionFailed(error) || error?.code === 404) return false;
+    throw error;
+  }
+}
+
+/**
+ * Resolve the link alerts of earlier checks, all but `keepId`, writing the
+ * fields the Resolve button writes. Answers how many it closed.
+ */
+async function closeEarlierAlerts(store, keepId, stamp) {
+  const alerts = await store.queryDocs(
+    'workflow_alerts',
+    "SELECT * FROM c WHERE c.alertType = @type AND c.id != @keep AND (NOT IS_DEFINED(c.status) OR IS_NULL(c.status) OR c.status != 'resolved')",
+    [
+      { name: '@type', value: ALERT_TYPE },
+      { name: '@keep', value: keepId },
+    ]
+  );
+  const open = (alerts || []).filter((alert) => getWorkflowAlertStatus(alert) !== 'resolved');
+  let closed = 0;
+  for (const alert of open) {
+    if (await resolveReplaced(store, alert, stamp)) closed += 1;
+  }
+  return closed;
+}
+
+/** The targets that are gone (404, 410) or did not answer (0), each with its status. */
+async function findBroken(targets, fetchImpl) {
+  const broken = [];
+  for (let i = 0; i < targets.length; i += CONCURRENCY) {
+    const batch = targets.slice(i, i + CONCURRENCY);
+    const statuses = await Promise.all(batch.map((t) => probeUrl(t.url, fetchImpl)));
+    statuses.forEach((status, idx) => {
+      if (status === 404 || status === 410 || status === 0)
+        broken.push({ ...batch[idx], status });
+    });
+  }
+  return broken;
+}
+
 export function createLinkCheck({
   store,
   fetch: fetchImpl = globalThis.fetch,
   now = () => new Date(),
   log = {},
 }) {
-  /** Resolve the link alerts of earlier checks, writing the fields the Resolve button writes. */
-  async function closeEarlierAlerts(keepId, digestDate) {
-    const alerts = await store.queryDocs(
-      'workflow_alerts',
-      "SELECT * FROM c WHERE c.alertType = @type AND c.id != @keep AND (NOT IS_DEFINED(c.status) OR IS_NULL(c.status) OR c.status != 'resolved')",
-      [
-        { name: '@type', value: ALERT_TYPE },
-        { name: '@keep', value: keepId },
-      ]
-    );
-    let closed = 0;
-    for (const alert of alerts || []) {
-      if (getWorkflowAlertStatus(alert) === 'resolved') continue;
-      const updates = buildWorkflowAlertUpdates({
-        action: 'resolve',
-        nowIso: now().toISOString(),
-        actor: ALERT_SOURCE,
-        normalizedResolutionNote: `Replaced by the link check of ${digestDate}.`,
-        alertData: alert,
-      });
-      try {
-        await store.replaceDocIfMatch(
-          'workflow_alerts',
-          { ...alert, ...updates },
-          { partitionKey: alert.id }
-        );
-        closed += 1;
-      } catch (error) {
-        // Someone changed this alert since it was read, or it is gone: their
-        // change stands, and the next check looks at it again.
-        if (!isPreconditionFailed(error) && error?.code !== 404) throw error;
-      }
-    }
-    if (closed > 0) log.log?.(`[checkLiveLinks] Closed ${closed} earlier link alerts`);
-  }
-
   async function run() {
     const rows = await store.queryDocs(
       'content',
@@ -123,16 +145,7 @@ export function createLinkCheck({
     );
     const targets = (rows || []).flatMap((data) => collectLiveLinkTargets(data, data.id));
 
-    const broken = [];
-    for (let i = 0; i < targets.length; i += CONCURRENCY) {
-      const batch = targets.slice(i, i + CONCURRENCY);
-      const statuses = await Promise.all(batch.map((t) => probeUrl(t.url, fetchImpl)));
-      statuses.forEach((status, idx) => {
-        if (status === 404 || status === 410 || status === 0)
-          broken.push({ ...batch[idx], status });
-      });
-    }
-
+    const broken = await findBroken(targets, fetchImpl);
     const digestDate = digestDateOf(now());
     await mergeDigest(store, digestDate, {
       linkRot: {
@@ -166,7 +179,11 @@ export function createLinkCheck({
     // read no address, or that may not have read every piece.
     if (targets.length > 0 && rows.length < LIVE_PIECES_BOUND) {
       // A clean second run on one day closes that day's own alert as well.
-      await closeEarlierAlerts(broken.length > 0 ? todaysAlertId : '', digestDate);
+      const closed = await closeEarlierAlerts(store, broken.length > 0 ? todaysAlertId : '', {
+        nowIso: now().toISOString(),
+        digestDate,
+      });
+      if (closed > 0) log.log?.(`[checkLiveLinks] Closed ${closed} earlier link alerts`);
     } else {
       log.warn?.(
         `[checkLiveLinks] Earlier link alerts left open: ${targets.length} addresses from ${(rows || []).length} live pieces (reads at most ${LIVE_PIECES_BOUND})`
