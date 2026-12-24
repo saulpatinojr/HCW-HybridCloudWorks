@@ -79,7 +79,9 @@ const LINK_PARAM_NAMES = [
   'session',
   // One service's card on Integrations → Services, marked and scrolled to.
   'service',
-  // One document open in the Doc Vault, from a record that uses one of its files.
+  // One document open in the owner's private document store, from a record
+  // that uses one of its files. The link itself is made beside that store's
+  // shared code (vault-files/vaultFiles.js), which may name its address.
   'document',
 ];
 
@@ -114,13 +116,6 @@ export function certificationHref(id, { tab = null } = {}) {
   const at = tab ? `tab=${enc(tab)}&` : '';
   return `/admin/certifications?${at}${LINK_PARAMS.certification}=${enc(String(id))}`;
 }
-
-/**
- * One document open in the Doc Vault. The vault needs the publisher role, so
- * a Page open to editors draws this link only for a role that can follow it.
- */
-export const vaultDocumentHref = (documentId) =>
-  `/admin/doc-vault?${LINK_PARAMS.document}=${enc(String(documentId))}`;
 
 /** One image set open on the Image Prompts page. */
 export const imageSetHref = (name) => `/admin/image-prompts?set=${enc(String(name))}`;

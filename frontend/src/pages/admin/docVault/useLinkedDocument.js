@@ -1,6 +1,6 @@
 /**
  * The document a link names (`?document=<id>`, `vaultDocumentHref` in
- * lib/itemLinks.js): it is opened once the page may ask the server, the way a
+ * vault-files/vaultFiles.js): it is opened once the page may ask the server, the way a
  * press on its row opens it. A link followed while the vault is already open
  * changes the parameter, and the new document opens.
  *

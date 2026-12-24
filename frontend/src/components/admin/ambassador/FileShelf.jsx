@@ -16,7 +16,11 @@ import AdminLink from '@/components/admin/shared/AdminLink';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import FilePreviewDialog from '@/components/admin/shared/vault-files/FilePreviewDialog';
 import VaultFilePicker from '@/components/admin/shared/vault-files/VaultFilePicker';
-import { entryKind, refKey } from '@/components/admin/shared/vault-files/vaultFiles';
+import {
+  entryKind,
+  refKey,
+  vaultDocumentHref,
+} from '@/components/admin/shared/vault-files/vaultFiles';
 import {
   ATTACHMENT_ACCEPT,
   FILE_KINDS,
@@ -25,7 +29,6 @@ import {
 import { DOC_VAULT_MIN_ROLE } from '@/pages/admin/docVault/docVaultModel';
 import { satisfiesRole } from '@/config/adminNav';
 import { useAdminRole } from '@/hooks/useAdminRole';
-import { vaultDocumentHref } from '@/lib/itemLinks';
 import { DOCUMENT_TYPES, documentTypeOf, fileKey, groupByType } from './applicationFiles';
 import { storedFileHref } from './storedFileHref';
 import { isGone, readEntry } from './useFileShelf';
