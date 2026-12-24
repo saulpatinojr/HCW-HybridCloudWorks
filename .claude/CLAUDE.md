@@ -522,9 +522,10 @@ and Tab labels are in the
   [`frontend/src/lib/pageLinks.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/lib/pageLinks.js).
   A Page that opens one record from a link reads a named parameter from
   `LINK_PARAMS` (`?program=`, `?application=`, `?evidence=` for one
-  evidence row on Ambassador's Evidence tab, and `?service=` for one
-  service's card on Integrations → Services), so every link to it works
-  the same way. A record's name is drawn as a link with `RecordLink` when
+  evidence row on Ambassador's Evidence tab, `?service=` for one
+  service's card on Integrations → Services, and `?document=` for one
+  document in the Doc Vault), so every link to it works the same way. A
+  record's name is drawn as a link with `RecordLink` when
   the record is on the same Page (a real address whose ordinary click moves
   within the Page) and with `AdminLink` when it is on another Page; both are
   in `frontend/src/components/admin/shared/`.

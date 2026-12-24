@@ -23,6 +23,7 @@ vi.mock('@/lib/api', () => ({
 }));
 vi.mock('@/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
 
+const { AdminRoleProvider } = await import('@/hooks/useAdminRole');
 const { FilesSection } = await import('./WorkspaceSections');
 const { default: useApplicationUpload } = await import('./useApplicationUpload');
 
@@ -241,6 +242,38 @@ describe('the files kept', () => {
     expect(patchApplication.mock.calls[1][1]).toEqual({
       files: [{ name: 'Page', url: 'https://example.com/a' }],
     });
+  });
+
+  it('link a vault file to its document in the Doc Vault, in a new tab', async () => {
+    draw([
+      { name: 'Example agreement.pdf', vault: { documentId: 'doc 1', attachmentId: '0_att-1' } },
+    ]);
+    const link = await screen.findByRole('link', { name: /^Example agreement\.pdf/ });
+    expect(link.getAttribute('href')).toBe('/admin/doc-vault?document=doc%201');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.textContent).toMatch(/opens its document in the Doc Vault/);
+  });
+
+  it('leave the name plain for a reader whose role cannot open the vault', () => {
+    render(
+      <AdminRoleProvider value="editor">
+        <Window
+          application={{
+            id: 'application-1',
+            _etag: '"e1"',
+            files: [{ name: 'Example agreement.pdf', vault: { documentId: 'doc-1' } }],
+          }}
+        />
+      </AdminRoleProvider>
+    );
+    expect(screen.getByText('Example agreement.pdf')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Example agreement/ })).toBeNull();
+  });
+
+  it('leave the name plain when the file is gone from the vault', async () => {
+    draw([{ name: 'Lost.pdf', vault: { documentId: 'doc-9', attachmentId: 'x' } }]);
+    expect(await screen.findByText('Not in the vault')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Lost\.pdf/ })).toBeNull();
   });
 
   it('say when the vault no longer has one, and still open an older upload', async () => {
