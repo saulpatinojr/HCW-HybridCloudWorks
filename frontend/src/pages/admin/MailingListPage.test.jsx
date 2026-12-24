@@ -248,7 +248,8 @@ describe('The newsletter tab', () => {
     render(<MailingListPage />);
     const linked = await screen.findByRole('button', { name: '2026-09-08 Draft' });
     await waitFor(() => expect(linked).toHaveAttribute('aria-pressed', 'true'));
-    expect(getJSON).toHaveBeenCalledWith('cms/newsletters/issue-2026-09-08');
+    // The issue is asked for just after its button is marked, not together with it.
+    await waitFor(() => expect(getJSON).toHaveBeenCalledWith('cms/newsletters/issue-2026-09-08'));
   });
 
   it('opens Drafts without a build button or settings', async () => {
