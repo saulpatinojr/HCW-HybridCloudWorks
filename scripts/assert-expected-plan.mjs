@@ -398,16 +398,9 @@ export const TIMER_SCHEDULES_APPLIED = [
  * has applied. "Declaring an intended change" in the header has the rest.
  */
 export const DECLARED = [
-  // The Function App's Node.js line, 24 to 26. An in-place update: the
-  // provider writes functionAppConfig.runtime.version and replaces nothing.
-  // The way back ("26" to "24") is not declared; a rollback declares its own.
-  {
-    address: "azurerm_function_app_flex_consumption.hcw",
-    path: "runtime_version",
-    before: "24",
-    after: "26",
-    reason: "#2294: Node.js 26 on Flex Consumption",
-  },
+  // Applied and deleted here on 2026-12-24: #2294's Node.js line, 24 to 26, in
+  // run-Fg5ocVfHUMYLRCjG, whose plan tfc-plan-check.yml read as DECLARED. A
+  // return to 24 declares its own change.
   // Applied and deleted here on 2026-10-16, as the header asks. Each change,
   // with the reading that showed it live:
   // - #1216's resource_providers on alert-kv-config-write. Applied in
