@@ -156,6 +156,24 @@ const CANNOT_BE_UNDONE = 'This cannot be undone.';
 const COUNT_IS_MINIMUM = 'Some records could not all be read, so this is a minimum.';
 
 /**
+ * Why a count is a minimum: which records the server could not all read, and
+ * whether there were too many or the read failed ("Not counted in full: pages
+ * (too many to read), newsletters (could not be read)."). A server that does
+ * not say which gets the general sentence.
+ */
+function minimumWords(notRead) {
+  const kinds = (Array.isArray(notRead) ? notRead : [])
+    .filter((read) => read?.kind)
+    .map(
+      ({ kind, reason }) =>
+        `${kind} (${reason === 'full' ? 'too many to read' : 'could not be read'})`
+    );
+  return kinds.length > 0
+    ? `Not counted in full: ${kinds.join(', ')}. This is a minimum.`
+    : COUNT_IS_MINIMUM;
+}
+
+/**
  * The gallery tile's use count and its tooltip. When the server says a read
  * for the count failed or was full (`usageAtLeast`, #1977), the number is a
  * minimum, so it says "at least", and never "Unused". An older server never
@@ -166,7 +184,7 @@ export function usageWords(item = {}) {
   if (item.usageAtLeast) {
     return {
       text: count ? `Used in at least ${count}` : 'Use not fully counted',
-      title: COUNT_IS_MINIMUM,
+      title: minimumWords(item.usageNotRead),
     };
   }
   return count

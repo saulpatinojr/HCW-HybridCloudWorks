@@ -119,6 +119,8 @@ export function normalizeGalleryItem(item, sourceCollection) {
     // The count is a minimum (a read for it was full or failed, #1977). Only
     // `true` is kept; an older server never sends it.
     ...(data.usageAtLeast === true ? { usageAtLeast: true } : {}),
+    // Which reads those were. A server from before 2026-12-25 does not say.
+    ...(Array.isArray(data.usageNotRead) ? { usageNotRead: data.usageNotRead } : {}),
     duplicateOf: orNull(data.duplicateOf),
   };
 }

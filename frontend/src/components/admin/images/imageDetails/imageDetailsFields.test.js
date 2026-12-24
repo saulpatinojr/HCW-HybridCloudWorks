@@ -277,6 +277,13 @@ describe("the gallery tile's use count (#1977)", () => {
     expect(usageWords({ usageCount: 2, usageAtLeast: true }).text).toBe('Used in at least 2');
     expect(usageWords({ usageCount: 0, usageAtLeast: true }).text).toBe('Use not fully counted');
     expect(usageWords({ usageCount: 0, usageAtLeast: true }).title).toMatch(/minimum/);
+    const usageNotRead = [
+      { kind: 'pages', reason: 'full' },
+      { kind: 'newsletters', reason: 'failed' },
+    ];
+    expect(usageWords({ usageCount: 0, usageAtLeast: true, usageNotRead }).title).toBe(
+      'Not counted in full: pages (too many to read), newsletters (could not be read). This is a minimum.'
+    );
     expect(bulkUsageWords({ usageCount: 3, usageAtLeast: true })).toBe('used in at least 3');
   });
 });

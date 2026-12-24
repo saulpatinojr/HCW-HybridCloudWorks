@@ -40,7 +40,12 @@ import {
   parseGalleryListParams,
 } from './gallery-images.js';
 import { json, LIST_WINDOW, listAllHandler } from './http/admin-handler.js';
-import { readOtherRecords } from './gallery/listing-other-records.js';
+import {
+  USAGE_READ_LIMIT,
+  USAGE_READ_OPTIONS,
+  readOtherRecords,
+  shortReadsOf,
+} from './gallery/listing-other-records.js';
 import { createAiFeatureHandlers } from './admin-integrations/ai-features.js';
 import { createAiRoutingHandlers } from './admin-integrations/ai-routing.js';
 import { createAiTaskHandlers } from './admin-integrations/ai-tasks.js';
@@ -68,30 +73,28 @@ export {
 
 // ── image gallery reads (lib/imageGallery.js) ────────────────────────────────
 
-/** How many pages the list reads for its "Used in" count. */
-const CONTENT_USAGE_LIMIT = 2000;
-
 /**
  * The content documents using an image, when asked for. It asks for one
  * more than it keeps, so a full read is known: the counts are then
  * minimums, and so are they after a failed read (`incomplete`, #1977 review).
- * @returns {Promise<{ rows: object[], incomplete: boolean }>}
+ * @returns {Promise<{ key: string, rows: object[], incomplete: boolean, failed?: boolean }>}
  */
 function contentUsageRows(ctx, params, context) {
-  if (!params.usage) return Promise.resolve({ rows: [], incomplete: false });
+  if (!params.usage) return Promise.resolve({ key: 'page', rows: [], incomplete: false });
   return ctx.store
     .queryDocs(
       'content',
-      `SELECT TOP ${CONTENT_USAGE_LIMIT + 1} ${CONTENT_USAGE_PROJECTION} FROM c WHERE ${SQL_NOT_SOFT_DELETED} AND (IS_DEFINED(c.heroImageUrl) OR IS_DEFINED(c.altCoverImage) OR IS_DEFINED(c.contentImageUrl) OR IS_DEFINED(c.coverImage) OR IS_DEFINED(c["Cover Image"]) OR IS_DEFINED(c.aiImageUrls) OR IS_DEFINED(c.secondaryImageUrls))`,
-      []
+      `SELECT TOP ${USAGE_READ_LIMIT + 1} ${CONTENT_USAGE_PROJECTION} FROM c WHERE ${SQL_NOT_SOFT_DELETED} AND (IS_DEFINED(c.heroImageUrl) OR IS_DEFINED(c.altCoverImage) OR IS_DEFINED(c.contentImageUrl) OR IS_DEFINED(c.coverImage) OR IS_DEFINED(c["Cover Image"]) OR IS_DEFINED(c.aiImageUrls) OR IS_DEFINED(c.secondaryImageUrls))`,
+      [],
+      USAGE_READ_OPTIONS
     )
     .then((found) => {
       const rows = Array.isArray(found) ? found : [];
-      return { rows: rows.slice(0, CONTENT_USAGE_LIMIT), incomplete: rows.length > CONTENT_USAGE_LIMIT };
+      return { key: 'page', rows: rows.slice(0, USAGE_READ_LIMIT), incomplete: rows.length > USAGE_READ_LIMIT };
     })
     .catch((error) => {
       context.warn?.('listImages usage read failed:', errorFacts(error));
-      return { rows: [], incomplete: true };
+      return { key: 'page', rows: [], incomplete: true, failed: true };
     });
 }
 
@@ -139,12 +142,12 @@ async function listImages(ctx, request, context) {
       otherRecordUsageRows(ctx, params, context),
     ]);
     const content = pages.rows;
-    const usageIncomplete = pages.incomplete || otherRecords.some((reading) => reading.incomplete);
-    const listing = buildGalleryListing({ curated, generated, content, otherRecords, usageIncomplete }, params);
+    const usageNotRead = shortReadsOf([pages, ...otherRecords]);
+    const listing = buildGalleryListing({ curated, generated, content, otherRecords, usageNotRead }, params);
     // The compatibility arrays: every matching row of each collection,
     // newest first, capped at `limit`.
     const matching = buildGalleryListing(
-      { curated, generated, content, otherRecords, usageIncomplete },
+      { curated, generated, content, otherRecords, usageNotRead },
       { ...params, offset: 0, limit: GALLERY_MAX_LIMIT * 5 }
     ).items;
     return json(200, {

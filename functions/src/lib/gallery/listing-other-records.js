@@ -25,9 +25,43 @@ import { OLDER_RECORD_USE } from './legacy-blogs.js';
 import { PICKED_IMAGE_STORES, otherRecordUses } from './picked-image-stores.js';
 import { parseStorageRef } from './storage-ref.js';
 
-/** How many records (or values) of each kind the list reads. */
-export const OTHER_RECORD_READ_LIMIT = 2000;
-const TOP = `TOP ${OTHER_RECORD_READ_LIMIT + 1}`;
+/** How many pages, and how many records (or values) of each other kind, the list reads. */
+export const USAGE_READ_LIMIT = 10000;
+
+/**
+ * How the reads ask the database for their rows: a thousand a trip. Without
+ * it the database hands over a hundred at a time, and ten thousand rows
+ * would take a hundred trips.
+ */
+export const USAGE_READ_OPTIONS = Object.freeze({ maxItemCount: 1000 });
+
+/** What each kind is called when it could not all be read (`shortReadsOf`). */
+const KIND_WORDS = Object.freeze({
+  page: 'pages',
+  'older-record': 'older records',
+  newsletter: 'newsletters',
+  'book-cover': 'book covers',
+  certification: 'certifications',
+  'speaking-event': 'talks',
+  'ambassador-badge': 'badges',
+  'speaker-headshot': 'the speaker photo',
+  'blog-source': 'blog sources',
+  'default-hero': 'default covers',
+});
+
+/**
+ * The reads that fell short, for the words beside the count: which kind, and
+ * whether there were too many (`full`) or the read did not work (`failed`).
+ *
+ * @param {{ key: string, incomplete: boolean, failed?: boolean }[]} readings
+ * @returns {{ kind: string, reason: 'full' | 'failed' }[]}
+ */
+export const shortReadsOf = (readings) =>
+  readings
+    .filter((reading) => reading.incomplete)
+    .map(({ key, failed }) => ({ kind: KIND_WORDS[key] || 'other records', reason: failed ? 'failed' : 'full' }));
+
+const TOP = `TOP ${USAGE_READ_LIMIT + 1}`;
 
 /** Every address in a field that holds one, one object or a list of either, under `keys`. */
 function addressesIn(value, keys) {
@@ -56,6 +90,23 @@ function olderRecordAddresses(doc) {
   ];
 }
 
+/** An older record with any of the fields `olderRecordAddresses` reads; one without them shows no picture. */
+const OLDER_RECORD_HAS_IMAGE = [
+  'c.heroImageUrl',
+  'c.altCoverImage',
+  'c.contentImageUrl',
+  'c.coverImage',
+  'c["Cover Image"]',
+  'c.aiImageUrls',
+  'c.secondaryImageUrls',
+  'c.imageUrl',
+  'c.ImageUrl',
+  'c.thumbnail',
+  'c.coverImageUrl',
+]
+  .map((field) => `IS_DEFINED(${field})`)
+  .join(' OR ');
+
 /**
  * Each kind the list counts: the container, the read, and every address one
  * answer row shows a picture by. The same fields and shapes the file check
@@ -66,7 +117,7 @@ export const LISTED_OTHER_RECORDS = Object.freeze([
   Object.freeze({
     key: 'older-record',
     container: 'blogs',
-    query: `SELECT ${TOP} c.heroImageUrl, c.altCoverImage, c.contentImageUrl, c.coverImage, c["Cover Image"], c.aiImageUrls, c.secondaryImageUrls, c.imageUrl, c.ImageUrl, c.thumbnail, c.coverImageUrl FROM c`,
+    query: `SELECT ${TOP} c.heroImageUrl, c.altCoverImage, c.contentImageUrl, c.coverImage, c["Cover Image"], c.aiImageUrls, c.secondaryImageUrls, c.imageUrl, c.ImageUrl, c.thumbnail, c.coverImageUrl FROM c WHERE ${OLDER_RECORD_HAS_IMAGE}`,
     addressesOf: olderRecordAddresses,
   }),
   Object.freeze({
@@ -195,22 +246,23 @@ export function otherUsesOfRow(index, item) {
  *
  * @param {{ queryDocs: Function }} store
  * @param {(error: unknown) => void} [onError]
- * @returns {Promise<{ key: string, docs: unknown[], incomplete: boolean }[]>}
+ * @returns {Promise<{ key: string, docs: unknown[], incomplete: boolean, failed: boolean }[]>}
  */
 export async function readOtherRecords(store, onError) {
   return Promise.all(
     LISTED_OTHER_RECORDS.map(async ({ key, container, query }) => {
       try {
-        const rows = await store.queryDocs(container, query, []);
+        const rows = await store.queryDocs(container, query, [], USAGE_READ_OPTIONS);
         const docs = Array.isArray(rows) ? rows : [];
         return {
           key,
-          docs: docs.slice(0, OTHER_RECORD_READ_LIMIT),
-          incomplete: docs.length > OTHER_RECORD_READ_LIMIT,
+          docs: docs.slice(0, USAGE_READ_LIMIT),
+          incomplete: docs.length > USAGE_READ_LIMIT,
+          failed: false,
         };
       } catch (error) {
         onError?.(error);
-        return { key, docs: [], incomplete: true };
+        return { key, docs: [], incomplete: true, failed: true };
       }
     })
   );

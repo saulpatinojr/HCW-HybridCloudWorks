@@ -53,6 +53,16 @@ describe('normalizeGalleryItem', () => {
     ).not.toHaveProperty('usageAtLeast');
   });
 
+  it('keeps which records were not counted in full, when the server says', () => {
+    const usageNotRead = [{ kind: 'pages', reason: 'full' }];
+    expect(
+      normalizeGalleryItem({ id: 'a', usageAtLeast: true, usageNotRead }, 'x').usageNotRead
+    ).toEqual(usageNotRead);
+    expect(normalizeGalleryItem({ id: 'b', usageAtLeast: true }, 'x')).not.toHaveProperty(
+      'usageNotRead'
+    );
+  });
+
   it('keeps a stamped source and derives one otherwise', () => {
     expect(normalizeGalleryItem({ id: 'a', source: 'import' }, 'manual_upload').source).toBe(
       'import'
