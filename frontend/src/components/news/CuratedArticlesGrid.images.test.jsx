@@ -4,7 +4,9 @@ import { MemoryRouter } from 'react-router';
 import { expect, it, vi } from 'vitest';
 import CuratedArticlesGrid from './CuratedArticlesGrid';
 
-vi.mock('@/hooks/useGenerateCuratedImages', () => ({ useGenerateCuratedImages: () => ({ imageMap: {}, generateImagesForArticles: vi.fn() }) }));
+vi.mock('@/hooks/useGenerateCuratedImages', () => ({
+  useGenerateCuratedImages: () => ({ imageMap: {}, generateImagesForArticles: vi.fn() }),
+}));
 vi.mock('@/components/animations', () => ({ ScrollTrigger: ({ children }) => children }));
 
 const OLD =
