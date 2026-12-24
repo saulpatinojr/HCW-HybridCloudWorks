@@ -9,7 +9,6 @@ import React, { useId } from 'react';
 import MediaImage from '@/components/shared/MediaImage';
 import { Link } from 'react-router';
 import { Archive, ExternalLink, EyeOff, Loader2, PenLine } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import RoleGate from '@/components/admin/RoleGate';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
@@ -26,6 +25,7 @@ import {
   getPublicUrl,
   getTypeLabel,
 } from './editorItems';
+import BrandChip from '@/components/admin/shared/BrandChip';
 
 /**
  * The statuses the server unpublishes from: published and approved, under
@@ -112,9 +112,7 @@ export default function LiveItemRow({ item, onArchive, onUnpublish, actionId }) 
           </p>
           <div className="flex items-center gap-2 mt-0.5 flex-wrap">
             <StatusBadge content={item} size="xs" />
-            <Badge variant="outline" className="text-xs">
-              {provider}
-            </Badge>
+            <BrandChip name={provider} className="text-xs" />
             <span
               className={`inline-flex px-1.5 py-0.5 rounded text-xs font-medium ${TYPE_BADGE[type] || TYPE_BADGE.blog}`}
             >

@@ -8,6 +8,7 @@ import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import IntegrationBadge, { BRANDS, COMPOSITE_SERVICES, brandFor } from './IntegrationBadge';
 import { SERVICES } from '@/components/admin/integrations/serviceRegistry';
+import { organisationColour } from '@/lib/organisationLogos';
 
 describe('the registry', () => {
   it('has a name, a colour and a site for every entry, and a dark colour wherever the brand is black', () => {
@@ -58,7 +59,23 @@ describe('the badge', () => {
     // Readable text is never set in the brand colour (WCAG AA at badge sizes).
     expect(pill.className).toContain('text-foreground');
     expect(pill.className).not.toMatch(/(^|\s)text-\(--brand\)/);
-    expect(pill.querySelector('[aria-hidden="true"]').textContent).toBe('T');
+    // Telegram has a logo file, so the pill shows it in place of the letter.
+    const mark = pill.querySelector('[data-testid="logo-mark"]');
+    expect(mark.querySelector('img').getAttribute('src')).toBe('/icons/brands/telegram.svg');
+  });
+
+  it("takes the logo table's colour for a brand the table has, so pill and card edge match", () => {
+    render(<IntegrationBadge id="gemini" />);
+    const pill = screen.getByText(/Powered by Google Gemini/);
+    expect(pill.style.getPropertyValue('--brand')).toBe(organisationColour('gemini').light);
+    expect(pill.style.getPropertyValue('--brand-dark')).toBe(organisationColour('gemini').dark);
+  });
+
+  it('keeps the letter in the brand colour for a platform that has no logo file yet', () => {
+    render(<IntegrationBadge id="openai" />);
+    const pill = screen.getByText(/Powered by OpenAI/);
+    expect(pill.querySelector('[data-testid="logo-mark"]')).toBeNull();
+    expect(pill.querySelector('[aria-hidden="true"]').textContent).toBe('O');
   });
 
   it('takes another prefix where the relationship is more exact, and renders nothing for an unknown id', () => {

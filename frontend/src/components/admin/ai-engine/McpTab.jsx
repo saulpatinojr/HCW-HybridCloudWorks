@@ -26,6 +26,9 @@ import McpOAuthPanel, {
   usesOAuthConnect,
 } from './McpOAuth';
 import { StatusBadge } from './ServicesTab';
+import OrganisationLogo from '@/components/admin/shared/OrganisationLogo';
+import { organisationAccent, organisationLogo } from '@/lib/organisationLogos';
+import { cn } from '@/lib/utils';
 
 export function mcpCardStatus(server) {
   const oauth = usesOAuthConnect(server);
@@ -69,14 +72,22 @@ export function McpServerCard({ server, onToggle, onSync, onRemove }) {
     'hostinger-mcp',
     'publer-mcp',
   ].includes(server.id);
+  const accent = organisationAccent(server.id, 'org-card');
 
   return (
-    <Card className={server.enabled ? '' : 'border-dashed bg-muted/50'}>
+    <Card
+      className={cn(accent.className, !server.enabled && 'border-dashed bg-muted/50')}
+      style={accent.style}
+    >
       <CardContent className="pt-4">
         <div className="flex items-start gap-3">
-          <div className="mt-0.5">
-            <Server className="h-5 w-5 text-muted-foreground" />
-          </div>
+          {organisationLogo(server.id) ? (
+            <OrganisationLogo name={server.id} size="sm" />
+          ) : (
+            <div className="mt-0.5">
+              <Server className="h-5 w-5 text-muted-foreground" />
+            </div>
+          )}
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="font-semibold text-sm">{server.name}</span>

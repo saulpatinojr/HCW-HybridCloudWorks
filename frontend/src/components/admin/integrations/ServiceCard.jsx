@@ -42,6 +42,8 @@ import { resultStatus } from './integrationView';
 import { persistedVerdict } from './integrationStatus';
 import { DISCONNECT_NOTE } from './serviceRegistry';
 import { tabHref as costTabHref } from '@/components/admin/cost/tabs';
+import ServiceMark from '@/components/admin/integrations/ServiceMark';
+import { organisationAccent } from '@/lib/organisationLogos';
 
 /** The subscriptions ledger (ADR 0039), where a plan and its price are kept. */
 export const COST_LEDGER_HREF = costTabHref('services');
@@ -296,7 +298,7 @@ export default function ServiceCard({
   panels,
   children,
 }) {
-  const Icon = service.icon;
+  const accent = organisationAccent(service.id, 'org-card');
   const status = cardStatus(result, record);
   // A link that names this card (`?service=`): it is marked, and scrolled to
   // when the link is followed, also when the Services tab is already open.
@@ -310,12 +312,13 @@ export default function ServiceCard({
   return (
     <Card
       ref={cardRef}
-      className={`p-4 ${linked ? LINKED_CLASS : ''}`}
+      className={`p-4 ${accent.className} ${linked ? LINKED_CLASS : ''}`}
+      style={accent.style}
       data-service={service.id}
       {...(linked ? { 'data-linked': 'true', 'aria-current': 'true' } : {})}
     >
       <div className="flex items-start gap-3">
-        <Icon className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <ServiceMark service={service} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-semibold">{service.name}</p>

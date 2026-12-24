@@ -26,6 +26,7 @@ import {
   getPublishButtonContent,
 } from '@/components/admin/published/publishHelpers';
 import SetSlugPanel, { SetSlugButton } from '../SetSlugPanel';
+import BrandChip from '@/components/admin/shared/BrandChip';
 
 const getPublicUrl = getLiveUrl;
 
@@ -123,9 +124,7 @@ export function StagedRow({ item, images, workflow, imagesOpen, onToggleImages, 
             </p>
             <div className="flex flex-wrap items-center gap-2 mt-1">
               <StatusBadge content={displayItem} />
-              <Badge variant="outline" className="text-xs">
-                {getItemProvider(displayItem)}
-              </Badge>
+              <BrandChip name={getItemProvider(displayItem)} className="text-xs" />
               <Badge variant="secondary" className="text-xs">
                 {getItemTypeLabel(displayItem)}
               </Badge>
@@ -179,9 +178,7 @@ export function PublishedRow({ blog, slugOpen, onToggleSlug, onSlugApplied, tran
             </p>
             <div className="flex flex-wrap items-center gap-2 mt-1">
               <StatusBadge content={blog} />
-              <Badge variant="outline" className="text-xs">
-                {getItemProvider(blog)}
-              </Badge>
+              <BrandChip name={getItemProvider(blog)} className="text-xs" />
               <TaxonomyChips item={blog} className="max-w-full" />
               <span className="text-xs text-muted-foreground">
                 {formatPostDate(blog.blogPublishedAt)}

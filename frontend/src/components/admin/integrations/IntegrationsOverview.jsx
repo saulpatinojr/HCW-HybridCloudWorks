@@ -29,6 +29,8 @@ import { SERVICES } from './serviceRegistry';
 import { relativeTime } from './StateDot';
 import useServiceCards, { effectiveResult } from './useServiceCards';
 import { KeyStatusNotices } from './TabNotice';
+import ServiceMark from '@/components/admin/integrations/ServiceMark';
+import { organisationAccent } from '@/lib/organisationLogos';
 
 /** Sessionize takes its speaker id; every other test takes nothing. */
 export const testArgFor = (service) =>
@@ -62,11 +64,15 @@ function StatusLine({ status, result, testing }) {
 }
 
 function ServiceTile({ service, result, testing, onOpen }) {
-  const Icon = service.icon;
+  const accent = organisationAccent(service.id, 'org-card');
   return (
-    <Card className="h-full p-4" data-service={service.id}>
+    <Card
+      className={`h-full p-4 ${accent.className}`}
+      style={accent.style}
+      data-service={service.id}
+    >
       <div className="flex items-start gap-2">
-        <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <ServiceMark service={service} size="xs" iconClassName="h-4 w-4" />
         <div className="min-w-0 flex-1 space-y-1">
           <RecordLink
             href={serviceCardHref(service)}
