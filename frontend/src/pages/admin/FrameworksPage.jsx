@@ -5,6 +5,7 @@
  * is the framework card and the page's words.
  */
 import React from 'react';
+import MediaImage from '@/components/shared/MediaImage';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -117,14 +118,13 @@ export function FrameworkCard({ item, itemError, ...actions }) {
   return (
     <Card className="overflow-hidden">
       <div className="flex flex-col sm:flex-row gap-4 p-4">
-        {coverUrl && (
-          <img
-            src={coverUrl}
-            alt=""
-            className="w-full sm:w-32 h-24 object-cover rounded-md shrink-0"
-            loading="lazy"
-          />
-        )}
+        <MediaImage
+          src={coverUrl}
+          alt=""
+          className="w-full sm:w-32 h-24 object-cover rounded-md shrink-0"
+          loading="lazy"
+          fallback={false}
+        />
         {/* `min-w-0` lets the text column be narrower than a long word or a
             long chip, so both are cut inside the card and not by its edge. */}
         <div className="min-w-0 flex-1 space-y-2">

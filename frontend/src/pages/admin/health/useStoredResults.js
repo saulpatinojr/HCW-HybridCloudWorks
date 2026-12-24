@@ -123,6 +123,8 @@ export default function useStoredResults(authReady, { pollMs = POLL_MS } = {}) {
     results: stored.results,
     pulse: stored.pulse,
     loaded,
+    // The first read has not answered yet, one way or the other.
+    pending: !loaded && !error,
     error,
     now,
     refresh,

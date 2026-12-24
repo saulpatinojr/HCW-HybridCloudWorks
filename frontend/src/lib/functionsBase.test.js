@@ -96,7 +96,16 @@ describe('resolveMediaUrl', () => {
     );
   });
 
-  it('leaves absolute URLs from the source system untouched', async () => {
+  it('reads a picture of the old Google storage from its copy on the API', async () => {
+    const { resolveMediaUrl } = await loadWithBase('https://hcw-functions.azurewebsites.net/api');
+    expect(
+      resolveMediaUrl(
+        'https://storage.googleapis.com/hybridcloudworks-61e8d.appspot.com/covers/a.png'
+      )
+    ).toBe('https://hcw-functions.azurewebsites.net/api/public/media/covers/a.png');
+  });
+
+  it('leaves other absolute URLs untouched', async () => {
     const { resolveMediaUrl } = await loadWithBase('https://hcw-functions.azurewebsites.net/api');
     const legacy = 'https://firebasestorage.googleapis.com/v0/b/x/o/y.png';
     expect(resolveMediaUrl(legacy)).toBe(legacy);

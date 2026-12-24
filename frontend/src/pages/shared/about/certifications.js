@@ -100,10 +100,10 @@ const UPLOAD_URL_KEYS = ['downloadURL', 'downloadUrl', 'url', 'src', 'link'];
 // form into the Firebase REST form "so storage rules apply"; both point at
 // the same decommissioned project, so the rewrite produced one dead URL
 // from another. Undefined, so the caller's existing falsy branch omits the
-// image rather than rendering a broken frame. `http` and case-insensitive,
-// matching what blogUtils.js gets for free from `new URL().hostname` — the
-// two must agree or one page renders a broken image the other has already
-// learned to skip.
+// image rather than rendering a broken frame. The server points a badge at its
+// copy in Azure when it publishes, once it has checked the file is there
+// (functions/src/lib/snapshot-badges.js), so one still on the old host has no
+// copy. `http` and case-insensitive, to catch every spelling.
 const DEAD_STORAGE_URL = /^https?:\/\/(storage|firebasestorage)\.googleapis\.com\//i;
 // Case-insensitive: `startsWith('http')` treated `HTTPS://example.com/x` as
 // a relative path and prefixed it with `/`, producing a URL that resolves

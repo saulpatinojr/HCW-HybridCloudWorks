@@ -137,3 +137,17 @@ describe('ProviderBlogPage with articles', () => {
     expect(emptyState()).toBeNull();
   });
 });
+
+it('shows the article icon in place of a cover that fails to load', () => {
+  blogData.current = {
+    posts: [{ ...POST, imageUrl: '/m/gone.png' }],
+    loading: false,
+    error: null,
+  };
+  const { container } = renderBlog();
+  const covers = [...container.querySelectorAll('img[src="/m/gone.png"]')];
+  expect(covers.length).toBeGreaterThan(0);
+  covers.forEach((cover) => fireEvent.error(cover));
+  expect(container.querySelector('img[src="/m/gone.png"]')).toBeNull();
+  expect(screen.getAllByText('article').length).toBeGreaterThanOrEqual(covers.length);
+});

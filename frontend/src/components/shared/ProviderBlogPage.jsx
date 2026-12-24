@@ -1,3 +1,4 @@
+import MediaImage from '@/components/shared/MediaImage';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router';
@@ -6,7 +7,6 @@ import { Skeleton } from '@/components/performance/Skeleton';
 import NoIndex from '@/components/shared/NoIndex';
 import { PROVIDER_DISPLAY_NAMES } from '@/components/shared/providerNames';
 import { routes } from '@/lib/routeFactory';
-import { resolveMediaUrl } from '../../lib/functionsBase';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -234,14 +234,13 @@ function HeroCarousel({ posts, provider, accentColor, accentBorder }) {
       <div className="relative group bg-card/40 backdrop-blur-md border border-card/50 rounded-2xl overflow-hidden transition-all duration-300 hover:shadow-[0_0_30px_rgba(var(--primary-rgb),0.15)]">
         {/* Image strip */}
         <div className="relative h-64 bg-gradient-to-br from-slate-800 to-slate-900 overflow-hidden flex items-center justify-center">
-          {post.imageUrl ? (
-            <div
-              className="absolute inset-0 bg-cover bg-center transition-all duration-700"
-              style={{ backgroundImage: `url('${resolveMediaUrl(post.imageUrl)}')` }}
-            />
-          ) : (
-            <span className="text-7xl material-symbols-outlined text-slate-600">article</span>
-          )}
+          <MediaImage
+            src={post.imageUrl}
+            className="absolute inset-0 h-full w-full object-cover transition-all duration-700"
+            fallback={
+              <span className="text-7xl material-symbols-outlined text-slate-600">article</span>
+            }
+          />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 to-transparent" />
 
           {/* Dot nav */}
@@ -325,16 +324,16 @@ function BlogCard({ post, provider, accentHover }) {
       className={`group bg-card/40 backdrop-blur-md border border-card/50 rounded-2xl overflow-hidden transition-all duration-300 flex flex-col ${cardStyle.card} hover:shadow-[0_0_20px_rgba(var(--primary-rgb),0.12)]`}
     >
       <div className="relative h-44 bg-gradient-to-br from-slate-800 to-slate-900 overflow-hidden flex items-center justify-center">
-        {post.imageUrl ? (
-          <div
-            className="absolute inset-0 bg-cover bg-center group-hover:scale-105 transition-transform duration-500 opacity-80"
-            style={{ backgroundImage: `url('${resolveMediaUrl(post.imageUrl)}')` }}
-          />
-        ) : (
-          <span className="text-4xl material-symbols-outlined text-slate-600 group-hover:scale-110 transition-transform duration-300">
-            article
-          </span>
-        )}
+        <MediaImage
+          src={post.imageUrl}
+          loading="lazy"
+          className="absolute inset-0 h-full w-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-80"
+          fallback={
+            <span className="text-4xl material-symbols-outlined text-slate-600 group-hover:scale-110 transition-transform duration-300">
+              article
+            </span>
+          }
+        />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 to-transparent" />
       </div>
       <div className="p-5 flex flex-col flex-grow">
