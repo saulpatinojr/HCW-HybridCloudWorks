@@ -199,16 +199,28 @@ describe('matching', () => {
   it('is refused the routes that write notes about a stored file and that add, remove or rename a folder', () => {
     // Its neighbours are listed, so this is the list saying no, not a typo in the path.
     expect(matchPolicy('POST', 'cms/doc-vault')?.route).toBe('cms/doc-vault');
+    // Every row of the table whose template fits the path, whatever its method.
+    const rowsFitting = (path) =>
+      POLICY.filter((row) => row.pattern.test(path)).map((row) => `${row.method} ${row.route}`);
+    expect(rowsFitting('cms/doc-vault/abc/notes')).toEqual([]);
+    expect(rowsFitting('cms/doc-vault/folders/remove')).toEqual([]);
+    expect(rowsFitting('cms/doc-vault/folders/rename')).toEqual([]);
+    // `cms/doc-vault/folders` has the shape of one document's address, so the two
+    // rows for reading and saving a document fit it. Neither is a POST, the only
+    // method the folder route answers, and a document's id is never "folders"
+    // (doc-vault/folder-store.js), so those two answer "no such document".
+    expect(rowsFitting('cms/doc-vault/folders')).toEqual([
+      'GET cms/doc-vault/{id}',
+      'PUT cms/doc-vault/{id}',
+    ]);
     for (const path of [
       'cms/doc-vault/abc/notes',
       'cms/doc-vault/folders',
       'cms/doc-vault/folders/remove',
       'cms/doc-vault/folders/rename',
     ]) {
-      for (const method of ['GET', 'POST', 'PUT', 'DELETE']) {
-        expect(String(matchPolicy(method, path)?.route), `${method} ${path}`).not.toMatch(/notes|folders/);
-      }
       expect(matchPolicy('POST', path), path).toBeNull();
+      expect(matchPolicy('DELETE', path), path).toBeNull();
     }
   });
 

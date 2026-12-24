@@ -12,6 +12,12 @@
  * another folder's name; the same folder spelled with other capitals is
  * allowed. Unlike removing, renaming does not need the folder to be empty.
  *
+ * A new name needs room in the folder record while the documents move, so
+ * it is refused (FOLDER_LIMIT) when the vault already holds the most
+ * folders it can; changing only the capitals needs no room. A folder that
+ * an unfinished rename is still moving documents into is not renamed to
+ * something else until that rename is finished (FOLDER_RENAME_UNFINISHED).
+ *
  * THE ORDER OF WRITES, and what a failure at each point leaves:
  *   1. The folder record gains the new name beside the old one, under the
  *      record's etag (the stamp of the version that was read). A failure
@@ -28,10 +34,19 @@
  * finds its own note and changes nothing, step 2 moves what is left, step 3
  * runs. So a second press finishes the job and never does it twice.
  *
+ * THE NEW FOLDER CAN VANISH MEANWHILE. Another tab can remove the new
+ * folder while it is still empty, between step 1 and the first move. Step 3
+ * looks for it first: when it is gone it is put back with its note and the
+ * answer is `done: false`, so the old name is never dropped while documents
+ * sit under a name that is no folder.
+ *
  * ONE REQUEST MOVES A BOUNDED NUMBER. At most RENAME_MOVES_PER_CALL
  * documents, and none started after RENAME_BUDGET_MS, so the request stays
  * well inside the Function host's time limit. When documents are left it
- * answers `done: false` with how many, and the page calls again.
+ * answers `done: false` with how many, and the page calls again. Every
+ * query is bounded: one more document than a request may move is read (the
+ * extra one says "there are more"), how many are left is a count, and a
+ * title already taken in the new folder is looked up one key at a time.
  *
  * WHAT A MOVE CHANGES ON A DOCUMENT: its `category` and its `dedupeKey` (the
  * stored category-and-title key that stops two copies of one document), and
@@ -49,14 +64,16 @@
  * and the answer counts it in `left`.
  *
  * NOTHING HERE WRITES A NAME ANYWHERE BUT THE VAULT. The audit row carries
- * counts; no log line carries a folder name or a document id.
+ * counts; no log line carries a folder name or a document id. A request
+ * that fails after it wrote something still leaves its audit row, marked
+ * `failed`, so a part-way rename is on record.
  */
-import { CONTAINER, DOC_TYPES, dedupeKeyOf } from './model.js';
-import { cleanFolderName, folderList } from './folders.js';
-import { changeOwnFolders, folderHoldsDocuments, readOwnFolders } from './folder-store.js';
-import { FOLDER_NOT_FOUND, auditFolders, readFolderRequest } from './folder-routes.js';
-import { finishedRows, planRename } from './folder-rename-plan.js';
-import { isChangedOrGone, json, refuseIf } from './refusals.js';
+import { CONTAINER, DOC_TYPES, adminIdOf, dedupeKeyOf } from './model.js';
+import { cleanFolderName, ownFolderNames } from './folders.js';
+import { changeFolders, folderHoldsDocuments, readFolders } from './folder-store.js';
+import { FOLDER_NOT_FOUND, auditFolders, foldersAnswer, readFolderRequest } from './folder-routes.js';
+import { finishedRows, planRename, restoredRows, rowNamed } from './folder-rename-plan.js';
+import { Refusal, isChangedOrGone, json, refuseIf } from './refusals.js';
 import { readStored } from './vault-store.js';
 
 /** The most documents one request moves. */
@@ -64,26 +81,39 @@ export const RENAME_MOVES_PER_CALL = 100;
 /** No move is started later than this into a request. */
 export const RENAME_BUDGET_MS = 20_000;
 
-/** Every document filed under one exact name, Trash included: what a move needs of it, never its text. */
-export const FOLDER_DOCUMENTS_QUERY =
-  'SELECT c.id, c.title, c.dedupeKey, c._etag FROM c WHERE c.docType = @docType AND c.category = @category';
-/** The keys already held under a folder name, whatever its capitals: a key starts with the name in small letters. */
-export const KEYS_UNDER_FOLDER_QUERY =
-  'SELECT c.id, c.dedupeKey FROM c WHERE c.docType = @docType AND STARTSWITH(c.dedupeKey, @prefix)';
+/**
+ * The documents filed under one exact name, Trash included: what a move
+ * needs of each, never its text. One more than a request may move, so a
+ * full answer says there are more.
+ */
+export const FOLDER_DOCUMENTS_QUERY = `SELECT TOP ${RENAME_MOVES_PER_CALL + 1} c.id, c.title, c.dedupeKey, c._etag FROM c WHERE c.docType = @docType AND c.category = @category`;
+/** How many documents are filed under one exact name, Trash included. One row: a count. */
+export const FOLDER_COUNT_QUERY =
+  'SELECT VALUE COUNT(1) FROM c WHERE c.docType = @docType AND c.category = @category';
+/** Is this category-and-title key held by a document already? One row is enough to know. */
+export const KEY_HELD_QUERY =
+  'SELECT TOP 1 c.id FROM c WHERE c.docType = @docType AND c.dedupeKey = @key';
+
+const underName = (name) => [
+  { name: '@docType', value: DOC_TYPES.document },
+  { name: '@category', value: name },
+];
 
 const documentsIn = (deps, name) =>
-  deps.store.queryDocs(CONTAINER, FOLDER_DOCUMENTS_QUERY, [
-    { name: '@docType', value: DOC_TYPES.document },
-    { name: '@category', value: name },
-  ]);
+  deps.store.queryDocs(CONTAINER, FOLDER_DOCUMENTS_QUERY, underName(name));
 
-/** The keys the new folder's documents hold now, so a move never makes a second document with one of them. */
-async function takenKeys(deps, target) {
-  const rows = await deps.store.queryDocs(CONTAINER, KEYS_UNDER_FOLDER_QUERY, [
+async function countIn(deps, name) {
+  const [count] = await deps.store.queryDocs(CONTAINER, FOLDER_COUNT_QUERY, underName(name));
+  return Number.isFinite(count) ? count : 0;
+}
+
+/** Does a document hold this key already? Moving a second one there would make two documents with one key. */
+async function keyHeld(deps, key) {
+  const rows = await deps.store.queryDocs(CONTAINER, KEY_HELD_QUERY, [
     { name: '@docType', value: DOC_TYPES.document },
-    { name: '@prefix', value: `${target.toLowerCase()}|` },
+    { name: '@key', value: key },
   ]);
-  return new Set(rows.map((row) => row?.dedupeKey).filter((key) => typeof key === 'string'));
+  return rows.length > 0;
 }
 
 /**
@@ -92,10 +122,10 @@ async function takenKeys(deps, target) {
  *   has a document with this title; `changed`: the document was written
  *   somewhere else since it was read
  */
-async function writeMove(deps, doc, { target, taken }) {
+async function writeMove(deps, doc, target) {
   const key = dedupeKeyOf(target, doc.title);
   // A rename that only changes capitals keeps the key, and a document does not collide with itself.
-  if (key !== null && key !== doc.dedupeKey && taken.has(key)) return 'left';
+  if (key !== null && key !== doc.dedupeKey && (await keyHeld(deps, key))) return 'left';
   try {
     await deps.store.patchDoc(
       CONTAINER,
@@ -107,7 +137,6 @@ async function writeMove(deps, doc, { target, taken }) {
     if (!isChangedOrGone(error)) throw error;
     return 'changed';
   }
-  if (key !== null) taken.add(key);
   return 'moved';
 }
 
@@ -117,12 +146,12 @@ async function writeMove(deps, doc, { target, taken }) {
  *   somewhere else meanwhile, so there is nothing to move; `later`: changed
  *   twice in a row, left for the next request
  */
-async function moveDocument(deps, row, move) {
-  const first = await writeMove(deps, row, move);
+async function moveDocument(deps, row, { source, target }) {
+  const first = await writeMove(deps, row, target);
   if (first !== 'changed') return first;
   const latest = await readStored(deps, row.id, DOC_TYPES.document);
-  if (!latest || latest.category !== move.source) return 'gone';
-  const second = await writeMove(deps, latest, move);
+  if (!latest || latest.category !== source) return 'gone';
+  const second = await writeMove(deps, latest, target);
   return second === 'changed' ? 'later' : second;
 }
 
@@ -133,31 +162,34 @@ const outOfRoom = (deps, tally) =>
   tally.moved >= RENAME_MOVES_PER_CALL ||
   deps.now().getTime() - tally.started > RENAME_BUDGET_MS;
 
+/** What one request has done so far. `more`: documents are left for the next request. */
+const newTally = (started) => ({ started, moved: 0, more: false, left: new Map() });
+
 /** Move the documents of one old name, as far as this request may. */
-async function moveOutOf(deps, source, { target, taken, tally }) {
-  for (const row of await documentsIn(deps, source)) {
+async function moveOutOf(deps, source, { target, tally }) {
+  const rows = await documentsIn(deps, source);
+  // One more than a request may move came back: there are more than this request can take.
+  if (rows.length > RENAME_MOVES_PER_CALL) tally.more = true;
+  for (const row of rows) {
     if (!isMovable(row) || outOfRoom(deps, tally)) {
-      tally.remaining += 1;
+      tally.more = true;
       continue;
     }
-    const outcome = await moveDocument(deps, row, { source, target, taken });
+    const outcome = await moveDocument(deps, row, { source, target });
     if (outcome === 'moved') tally.moved += 1;
-    if (outcome === 'later') tally.remaining += 1;
+    if (outcome === 'later') tally.more = true;
     if (outcome === 'left') tally.left.set(source, (tally.left.get(source) ?? 0) + 1);
   }
 }
 
-/**
- * Step 2: move the documents out of every old name.
- * @returns {Promise<{ moved: number, remaining: number, left: Map<string, number> }>}
- *   `remaining` are for the next request; `left` cannot move at all, by old name
- */
-async function moveDocuments(deps, { sources, target }, started) {
-  const tally = { started, moved: 0, remaining: 0, left: new Map() };
-  if (sources.length === 0) return tally;
-  const taken = await takenKeys(deps, target);
-  for (const source of sources) await moveOutOf(deps, source, { target, taken, tally });
-  return tally;
+const sum = (numbers) => [...numbers].reduce((total, each) => total + each, 0);
+
+/** How many documents are still to move: those under the old names, less the ones that cannot move. */
+async function countRemaining(deps, sources, tally) {
+  let under = 0;
+  for (const source of sources) under += await countIn(deps, source);
+  // At least one: something is left, even when it is a document this request could not read as one.
+  return Math.max(under - sum(tally.left.values()), 1);
 }
 
 /** The old names that still hold a document, in the vault or in Trash. */
@@ -169,56 +201,88 @@ async function stillHolding(deps, names) {
 
 /**
  * Step 3: drop the old names from the record. Checked against what is stored
- * at that moment: a document filed under an old name since step 2 looked
- * means the rename is not done, and the record is left for the next request.
- * @returns {Promise<{ own: string[], done: boolean }>}
+ * at that moment. The new folder gone from the record is put back, and a
+ * document filed under an old name since step 2 looked means the rename is
+ * not done; either way the old names stay for the next request. So does a
+ * record that keeps changing under this write: the documents have moved, and
+ * only the tidying is left.
+ * @returns {Promise<{ folders: { own: string[], notes: Map }, done: boolean }>}
  */
-async function finish(deps, plan, tally) {
+async function finish(deps, plan, { tally, stamp }) {
   let late = false;
-  const own = await changeOwnFolders(deps, async (_names, rows) => {
+  const change = async (_names, rows) => {
+    late = !rowNamed(rows, plan.target);
+    if (late) return restoredRows(rows, plan, stamp);
     const keep = await stillHolding(deps, plan.sources);
     late = keep.some((name) => !tally.left.has(name));
     return late ? rows : finishedRows(rows, { ...plan, keep });
-  });
-  return { own, done: !late };
+  };
+  try {
+    return { folders: await changeFolders(deps, change), done: !late };
+  } catch (error) {
+    if (!(error instanceof Refusal)) throw error;
+    return { folders: await readFolders(deps), done: false };
+  }
 }
 
-const sum = (numbers) => [...numbers].reduce((total, each) => total + each, 0);
+/** Steps 2 and 3, and the counts the answer and the audit row carry. */
+async function moveAndFinish(deps, plan, run) {
+  const { tally } = run;
+  for (const source of plan.sources) await moveOutOf(deps, source, { target: plan.target, tally });
+  const end = tally.more
+    ? { folders: await readFolders(deps), done: false }
+    : await finish(deps, plan, run);
+  const remaining = end.done ? 0 : await countRemaining(deps, plan.sources, tally);
+  return { end, counts: { done: end.done, moved: tally.moved, remaining, left: sum(tally.left.values()) } };
+}
+
+/** Step 1: the record learns the new name. `wrote` says whether anything was written. */
+async function begin(deps, body, target) {
+  let plan = null;
+  let wrote = false;
+  await changeFolders(deps, (_names, rows) => {
+    plan = planRename(rows, body.name, target);
+    wrote = plan.rows !== rows;
+    return plan.rows;
+  });
+  return { plan, wrote };
+}
 
 /** POST cms/doc-vault/folders/rename — { name, newName } */
 async function renameFolder(deps, { request, context, user }) {
   const body = await readFolderRequest(request);
   const target = cleanFolderName(body?.newName);
   refuseIf(typeof body?.name !== 'string' && FOLDER_NOT_FOUND);
-  const started = deps.now().getTime();
-  let plan = null;
-  await changeOwnFolders(deps, (_names, rows) => {
-    plan = planRename(rows, body.name, target);
-    return plan.rows;
-  });
-  const tally = await moveDocuments(deps, plan, started);
-  const end =
-    tally.remaining === 0
-      ? await finish(deps, plan, tally)
-      : { own: await readOwnFolders(deps), done: false };
-  const counts = {
-    done: end.done,
-    moved: tally.moved,
-    // At least one when it is not done: a document arrived under the old name while this ran.
-    remaining: end.done ? 0 : Math.max(tally.remaining, 1),
-    left: sum(tally.left.values()),
+  const run = {
+    tally: newTally(deps.now().getTime()),
+    stamp: { addedAt: deps.now().toISOString(), addedBy: adminIdOf(user) },
   };
-  await auditFolders(deps, 'doc_vault_folder_renamed', {
-    user,
-    context,
-    count: end.own.length,
-    extra: counts,
-  });
+  const { plan, wrote } = await begin(deps, body, target);
+  const audit = (count, extra) =>
+    auditFolders(deps, 'doc_vault_folder_renamed', { user, context, count, extra });
+  let outcome;
+  try {
+    outcome = await moveAndFinish(deps, plan, run);
+  } catch (error) {
+    // Something was written before the failure: the part-way rename goes on record, by counts only.
+    if (wrote || run.tally.moved > 0) {
+      await audit(ownFolderNames({ folders: plan.rows }).length, {
+        failed: true,
+        done: false,
+        moved: run.tally.moved,
+      });
+    }
+    throw error;
+  }
+  const { end, counts } = outcome;
+  await audit(end.folders.own.length, counts);
   return json(200, {
     ok: true,
     ...counts,
     folder: { name: plan.target, builtIn: false },
-    folders: folderList(end.own),
+    // The names documents were moved out of, so a page that holds one of them can follow.
+    movedFrom: plan.sources,
+    folders: foldersAnswer(end.folders),
   });
 }
 

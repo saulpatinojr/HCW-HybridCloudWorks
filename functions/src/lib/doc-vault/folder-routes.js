@@ -25,12 +25,10 @@ import {
   findFolder,
   folderList,
   isBuiltInFolder,
+  sameFolderName,
 } from './folders.js';
-import {
-  FOLDERS_DOCUMENT_ID,
-  changeOwnFolders,
-  folderHoldsDocuments,
-} from './folder-store.js';
+import { FOLDERS_DOCUMENT_ID, changeFolders, folderHoldsDocuments } from './folder-store.js';
+import { earlierSpellings, forgetInNotes } from './folder-notes.js';
 import { Refusal, json, refuseIf } from './refusals.js';
 
 /** A folder request is one short name. */
@@ -88,19 +86,24 @@ export const auditFolders = (deps, action, { user, context, count, extra = {} })
     context,
   });
 
+/** The folder list an answer carries after a change, each unfinished rename marked. */
+export const foldersAnswer = ({ own, notes }) => folderList(own, undefined, notes);
+
 /** POST cms/doc-vault/folders — { name } */
 async function addFolder(deps, { request, context, user }) {
   const name = cleanFolderName(await readName(request));
-  const own = await changeOwnFolders(deps, (names, rows) => {
+  const after = await changeFolders(deps, (names, rows) => {
     refuseIf(findFolder(name, names) && FOLDER_EXISTS);
     refuseIf(names.length >= MAX_OWN_FOLDERS && FOLDER_LIMIT);
-    return [...rows, { name, addedAt: deps.now().toISOString(), addedBy: adminIdOf(user) }];
+    // A folder added afresh is never the source of an old rename: its name comes off every note.
+    const cleared = forgetInNotes(rows, (from) => sameFolderName(from, name));
+    return [...cleared, { name, addedAt: deps.now().toISOString(), addedBy: adminIdOf(user) }];
   });
-  await auditFolders(deps, 'doc_vault_folder_added', { user, context, count: own.length });
+  await auditFolders(deps, 'doc_vault_folder_added', { user, context, count: after.own.length });
   return json(201, {
     ok: true,
     folder: { name, builtIn: false, count: 0 },
-    folders: folderList(own),
+    folders: foldersAnswer(after),
   });
 }
 
@@ -113,33 +116,42 @@ function removable(wanted, names) {
 }
 
 /**
+ * Does the folder hold a document, in the vault or in Trash? A rename that
+ * only changed the folder's capitals and stopped part-way leaves documents
+ * under the earlier spelling (folder-notes.js); they are this folder's too,
+ * so each noted spelling is looked under as well.
+ */
+async function holdsDocuments(deps, rows, name) {
+  const row = rows.find((each) => each?.name === name);
+  for (const spelling of [name, ...earlierSpellings(row)]) {
+    if (await folderHoldsDocuments(deps, spelling)) return true;
+  }
+  return false;
+}
+
+/**
  * The rows without one folder. A rename that was never finished leaves a
  * note on its new folder of the names it was moving documents out of
- * (folder-rename.js `renamedFrom`); the removed name is taken off that note
- * too, so a folder added later under the same name is never mistaken for it.
+ * (folder-notes.js); the removed name is taken off every note too, so a
+ * folder added later under the same name is never mistaken for it.
  */
-function withoutFolder(rows, name) {
-  return rows
-    .filter((row) => row?.name !== name)
-    .map((row) => {
-      if (!Array.isArray(row?.renamedFrom) || !row.renamedFrom.includes(name)) return row;
-      const { renamedFrom, ...rest } = row;
-      const left = renamedFrom.filter((from) => from !== name);
-      return left.length > 0 ? { ...rest, renamedFrom: left } : rest;
-    });
-}
+const withoutFolder = (rows, name) =>
+  forgetInNotes(
+    rows.filter((row) => row?.name !== name),
+    (from) => sameFolderName(from, name)
+  );
 
 /** POST cms/doc-vault/folders/remove — { name } */
 async function removeFolder(deps, { request, context, user }) {
   const wanted = await readName(request);
   refuseIf(typeof wanted !== 'string' && FOLDER_NOT_FOUND);
-  const own = await changeOwnFolders(deps, async (names, rows) => {
+  const after = await changeFolders(deps, async (names, rows) => {
     const name = removable(wanted, names);
-    refuseIf((await folderHoldsDocuments(deps, name)) && FOLDER_NOT_EMPTY);
+    refuseIf((await holdsDocuments(deps, rows, name)) && FOLDER_NOT_EMPTY);
     return withoutFolder(rows, name);
   });
-  await auditFolders(deps, 'doc_vault_folder_removed', { user, context, count: own.length });
-  return json(200, { ok: true, removed: true, folders: folderList(own) });
+  await auditFolders(deps, 'doc_vault_folder_removed', { user, context, count: after.own.length });
+  return json(200, { ok: true, removed: true, folders: foldersAnswer(after) });
 }
 
 /** Handler name → what a failure says it was doing, the work (handlers.js ROUTES). */

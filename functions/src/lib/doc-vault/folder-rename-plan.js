@@ -9,10 +9,10 @@
  *   1. the record learns the new name (planRename);
  *   2. the documents are moved, a bounded number per request;
  *   3. the record forgets the old name (finishedRows).
- * Between 1 and 3 the new folder's row carries a note, `renamedFrom`: the
- * exact names documents are still being moved out of. The note is what lets
- * the same request, sent again, carry on where the last one stopped instead
- * of being refused because "that name exists".
+ * Between 1 and 3 the new folder's row carries a note, `renamedFrom`
+ * (folder-notes.js): the exact names documents are still being moved out
+ * of. The note is what lets the same request, sent again, carry on where
+ * the last one stopped instead of being refused because "that name exists".
  *
  * TWO SHAPES.
  *   - A new name ("Tax" to "Bills"): the new row is put right after the old
@@ -22,48 +22,71 @@
  *   - The same name spelled with other capitals ("tax" to "Tax"): it is one
  *     folder either way, so the row's name is changed where it stands and
  *     the note holds the earlier spelling.
+ *
+ * ONE RENAME AT A TIME PER FOLDER. A folder that an unfinished rename is
+ * still moving documents INTO cannot itself be renamed to something else
+ * (FOLDER_RENAME_UNFINISHED): finish the first rename, then rename again.
+ * Otherwise the second rename would have to guess whether the first one's
+ * documents come along. Naming such a folder with the name it has is how
+ * the first rename is finished from the new folder's own row.
  */
-import { findFolder, sameFolderName } from './folders.js';
+import { MAX_OWN_FOLDERS, findFolder, sameFolderName } from './folders.js';
+import {
+  earlierSpellings,
+  forgetInNotes,
+  otherSources,
+  renamedFrom,
+  withNote,
+} from './folder-notes.js';
 import { Refusal } from './refusals.js';
-import { FOLDER_EXISTS, FOLDER_NOT_FOUND } from './folder-routes.js';
+import { FOLDER_EXISTS, FOLDER_LIMIT, FOLDER_NOT_FOUND } from './folder-routes.js';
+
+export { renamedFrom };
 
 export const RENAME_BUILT_IN = {
   status: 409,
   code: 'FOLDER_BUILT_IN',
   error: 'That folder comes with the vault and cannot be renamed.',
 };
+export const RENAME_UNFINISHED = {
+  status: 409,
+  code: 'FOLDER_RENAME_UNFINISHED',
+  error:
+    'An earlier rename into that folder has not finished. Finish it first: rename the old folder to the same name again. Nothing was changed.',
+};
+export const RENAME_LIMIT = {
+  ...FOLDER_LIMIT,
+  error: `The vault already holds ${MAX_OWN_FOLDERS} folders of your own, and a rename needs room for the new name while documents move. Remove an empty folder first. Nothing was changed.`,
+};
 
-/** The names a row's unfinished rename is still moving documents out of. */
-export const renamedFrom = (row) =>
-  Array.isArray(row?.renamedFrom)
-    ? row.renamedFrom.filter((name) => typeof name === 'string' && name !== '')
-    : [];
-
-const rowNamed = (rows, name) =>
+/** The row of that folder, whatever its capitals, or null. */
+export const rowNamed = (rows, name) =>
   rows.find((row) => typeof row?.name === 'string' && sameFolderName(row.name, name)) ?? null;
 
 const unique = (names) => [...new Set(names)];
 
-/** A row without its rename note. */
-function withoutNote(row) {
-  const rest = { ...row };
-  delete rest.renamedFrom;
-  return rest;
-}
-
 /** The same folder in another spelling: its row is renamed where it stands. */
 function respelled(rows, from, target) {
-  const sources = unique([...renamedFrom(from), from.name]).filter((name) => name !== target);
-  if (from.name === target) return { rows, target, sources };
-  const row = { ...from, name: target, renamedFrom: sources };
+  // Named as it is: nothing to change in the record; whatever its note still names is finished.
+  if (from.name === target) return { rows, target, sources: renamedFrom(from) };
+  if (otherSources(from).length > 0) throw new Refusal(RENAME_UNFINISHED);
+  const sources = unique([...earlierSpellings(from), from.name]).filter((name) => name !== target);
+  const row = withNote({ ...from, name: target }, sources);
   return { rows: rows.map((each) => (each === from ? row : each)), target, sources };
 }
 
 /** A new name: its row goes in right after the old one, which stays until the documents have moved. */
 function alongside(rows, from, target) {
-  const sources = unique([from.name, ...renamedFrom(from)]);
+  if (otherSources(from).length > 0) throw new Refusal(RENAME_UNFINISHED);
+  if (rows.length >= MAX_OWN_FOLDERS) throw new Refusal(RENAME_LIMIT);
+  return inserted(rows, from, target);
+}
+
+/** The rows with the new name's row right after the old one, noting the old name and its earlier spellings. */
+function inserted(rows, from, target) {
+  const sources = unique([from.name, ...earlierSpellings(from)]);
   const at = rows.indexOf(from);
-  const row = { ...withoutNote(from), name: target, renamedFrom: sources };
+  const row = withNote({ ...from, name: target }, sources);
   return { rows: [...rows.slice(0, at + 1), row, ...rows.slice(at + 1)], target, sources };
 }
 
@@ -77,7 +100,8 @@ function alongside(rows, from, target) {
  *   the very array given when the record needs no change (a rename being
  *   carried on, or nothing to do); `sources` are the exact names to move
  *   documents out of, none when there is nothing to do
- * @throws {Refusal} FOLDER_NOT_FOUND, FOLDER_BUILT_IN or FOLDER_EXISTS
+ * @throws {Refusal} FOLDER_NOT_FOUND, FOLDER_BUILT_IN, FOLDER_EXISTS,
+ *   FOLDER_RENAME_UNFINISHED or FOLDER_LIMIT
  */
 export function planRename(rows, wanted, target) {
   const from = rowNamed(rows, wanted);
@@ -92,21 +116,49 @@ export function planRename(rows, wanted, target) {
 }
 
 /**
- * The record once the documents have moved: the old names are dropped and
- * the note comes off the new one. A name in `keep` still holds documents
- * that could not be moved (the new folder already has one with that title),
- * so it stays a folder and nothing is left filed under a name that is not.
+ * The record with the new name put back. Another tab can remove the new
+ * folder while it is still empty, in the moment between step 1 and the
+ * first document moving; the documents moved since would then be filed
+ * under a name that is no folder. The row goes back where it was, with its
+ * note, and the rename is carried on by the next request.
+ *
+ * @param {object[]} rows the record's rows as stored now
+ * @param {{ target: string, sources: string[] }} plan
+ * @param {{ addedAt: string, addedBy: string|null }} stamp for a row made afresh
+ */
+export function restoredRows(rows, plan, stamp) {
+  const from = rows.find(
+    (row) => plan.sources.includes(row?.name) && !sameFolderName(row.name, plan.target)
+  );
+  if (from) return inserted(rows, from, plan.target).rows;
+  const sources = plan.sources.filter((name) => name !== plan.target);
+  return [...rows, withNote({ name: plan.target, ...stamp }, sources)];
+}
+
+/**
+ * The record once the documents have moved: the old names are dropped, and
+ * they come off EVERY row's note, not only the new folder's. A name in
+ * `keep` still holds documents that could not be moved (the new folder
+ * already has one with that title), so its folder stays a folder, it stays
+ * on the note, and nothing is left filed under a name that is not a folder.
  *
  * @param {object[]} rows the record's rows as stored now
  * @param {{ target: string, sources: string[], keep: string[] }} done
  * @returns {object[]} the very `rows` given when there is nothing to change
  */
 export function finishedRows(rows, { target, sources, keep }) {
+  const kept = (name) => keep.some((held) => sameFolderName(held, name));
   const goes = (row) =>
-    row?.name !== target && sources.includes(row?.name) && !keep.includes(row?.name);
-  const noted = rows.some((row) => row?.name === target && 'renamedFrom' in row);
+    typeof row?.name === 'string' &&
+    !sameFolderName(row.name, target) &&
+    sources.includes(row.name) &&
+    !kept(row.name);
+  // A kept name stays noted: its documents are still waiting, and the same rename asked again takes them up.
+  const forgotten = (name) => sources.includes(name) && !keep.includes(name);
+  const noted = rows.some((row) => renamedFrom(row).some(forgotten));
   if (!noted && !rows.some(goes)) return rows;
-  return rows
-    .filter((row) => !goes(row))
-    .map((row) => (row?.name === target ? withoutNote(row) : row));
+  return forgetInNotes(
+    rows.filter((row) => !goes(row)),
+    forgotten
+  );
 }

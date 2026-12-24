@@ -92,16 +92,36 @@ export const isBuiltInFolder = (name) => CATEGORIES.includes(name);
  * The folder list an answer carries: built-in first, then the owner's, each
  * marked, with how many of the counted documents it holds.
  *
+ * A folder whose rename has not finished (folder-notes.js) is marked
+ * `renaming: true`, and its count includes the documents still filed under
+ * an earlier spelling of its own name: they are in this folder, and no
+ * other row counts them.
+ *
  * @param {string[]} own the owner's folder names, in the order added
  * @param {Map<string, number>} [counts] documents by folder name; omit for a list without counts
+ * @param {Map<string, string[]>} [notes] each folder's unfinished-rename note (folderNotes)
  */
-export function folderList(own, counts) {
-  return allFolderNames(own).map((name) => ({
-    name,
-    builtIn: isBuiltInFolder(name),
-    ...(counts ? { count: counts.get(name) ?? 0 } : {}),
-  }));
+export function folderList(own, counts, notes) {
+  return allFolderNames(own).map((name) => {
+    const note = notes?.get(name) ?? [];
+    const spellings = [name, ...note.filter((from) => sameFolderName(from, name))];
+    return {
+      name,
+      builtIn: isBuiltInFolder(name),
+      ...(counts ? { count: spellings.reduce((sum, each) => sum + (counts.get(each) ?? 0), 0) } : {}),
+      ...(note.length > 0 ? { renaming: true } : {}),
+    };
+  });
 }
+
+/**
+ * The exact category values a folder's documents may carry: its name, and
+ * the earlier spellings an unfinished rename still has documents under.
+ */
+export const folderSpellings = (name, notes) => [
+  name,
+  ...(notes?.get(name) ?? []).filter((from) => sameFolderName(from, name)),
+];
 
 /**
  * What an audit row says for a document's folder: a built-in name as it is,

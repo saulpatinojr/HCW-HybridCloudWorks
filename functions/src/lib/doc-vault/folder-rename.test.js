@@ -22,11 +22,14 @@ import { DOC_VAULT_ROLE, dedupeKeyOf } from './model.js';
 import { FOLDERS_DOCUMENT_ID } from './folder-store.js';
 import { MAX_FOLDER_REQUEST_BYTES } from './folder-routes.js';
 import {
+  FOLDER_COUNT_QUERY,
   FOLDER_DOCUMENTS_QUERY,
+  KEY_HELD_QUERY,
   RENAME_BUDGET_MS,
   RENAME_MOVES_PER_CALL,
 } from './folder-rename.js';
-import { finishedRows, planRename } from './folder-rename-plan.js';
+import { finishedRows, planRename, restoredRows } from './folder-rename-plan.js';
+import { MAX_OWN_FOLDERS } from './folders.js';
 
 const USER = { oid: 'admin-oid-1', sub: 'sub-1' };
 const NOW = new Date('2026-12-24T12:00:00.000Z');
@@ -80,6 +83,14 @@ function setup({ now = () => NOW } = {}) {
 
 describe('the plan for the folder record', () => {
   const rows = [{ name: 'Alpha', addedAt: 'a' }, { name: 'Beta', addedAt: 'b' }, { name: 'Gamma' }];
+  const code = (run) => {
+    try {
+      run();
+    } catch (error) {
+      return JSON.parse(error.response.body).code;
+    }
+    return null;
+  };
 
   it('puts a new name right after the old one, with a note of what it is moving out of', () => {
     const plan = planRename(rows, 'beta', 'Delta');
@@ -105,24 +116,54 @@ describe('the plan for the folder record', () => {
     expect(planRename(respelled, 'BETA', 'BETA')).toMatchObject({ rows: respelled, sources: ['Beta'] });
   });
 
-  it('a rename begun on top of an unfinished one moves the documents of both', () => {
+  it('a folder an unfinished rename is still filling is not renamed to something else', () => {
     const begun = planRename(rows, 'Beta', 'Delta').rows;
-    const plan = planRename(begun, 'Delta', 'Epsilon');
-    expect(plan.sources).toEqual(['Delta', 'Beta']);
+    expect(code(() => planRename(begun, 'Delta', 'Epsilon'))).toBe('FOLDER_RENAME_UNFINISHED');
+    expect(code(() => planRename(begun, 'Delta', 'DELTA'))).toBe('FOLDER_RENAME_UNFINISHED');
+    // Named as it is, it finishes the first rename from the new folder's own row.
+    expect(planRename(begun, 'delta', 'Delta')).toMatchObject({ rows: begun, sources: ['Beta'] });
+  });
+
+  it('a folder whose own respelling is unfinished takes its earlier spelling along, and no other folder’s', () => {
+    const respelled = planRename(rows, 'Beta', 'BETA').rows;
+    const plan = planRename(respelled, 'BETA', 'Epsilon');
+    expect(plan.sources).toEqual(['BETA', 'Beta']);
     const done = finishedRows(plan.rows, { ...plan, keep: [] });
     expect(done.map((row) => row.name)).toEqual(['Alpha', 'Epsilon', 'Gamma']);
-    expect(done[1]).not.toHaveProperty('renamedFrom');
+    expect(done.some((row) => 'renamedFrom' in row)).toBe(false);
+  });
+
+  it('a name that stops being a source comes off every note, not only the new folder’s', () => {
+    // Beta to Delta stops part-way; Beta to Epsilon then finishes.
+    const first = planRename(rows, 'Beta', 'Delta').rows;
+    const second = planRename(first, 'Beta', 'Epsilon');
+    const done = finishedRows(second.rows, { ...second, keep: [] });
+    expect(done.map((row) => row.name)).toEqual(['Alpha', 'Epsilon', 'Delta', 'Gamma']);
+    expect(done.some((row) => 'renamedFrom' in row)).toBe(false);
+  });
+
+  it(`refuses a new name when the vault already holds ${MAX_OWN_FOLDERS} folders, and still lets capitals change`, () => {
+    const full = Array.from({ length: MAX_OWN_FOLDERS }, (_unused, n) => ({ name: `Folder ${n}` }));
+    expect(code(() => planRename(full, 'Folder 3', 'Delta'))).toBe('FOLDER_LIMIT');
+    expect(planRename(full, 'Folder 3', 'FOLDER 3').rows).toHaveLength(MAX_OWN_FOLDERS);
+  });
+
+  it('puts a new folder that vanished back where it was, with its note', () => {
+    const plan = planRename(rows, 'Beta', 'Delta');
+    const without = plan.rows.filter((row) => row.name !== 'Delta');
+    const stamp = { addedAt: 'now', addedBy: 'someone' };
+    expect(restoredRows(without, plan, stamp)).toEqual(plan.rows);
+    // The old folder is gone as well: the new one is added afresh.
+    const neither = without.filter((row) => row.name !== 'Beta');
+    expect(restoredRows(neither, plan, stamp).at(-1)).toEqual({
+      name: 'Delta',
+      addedAt: 'now',
+      addedBy: 'someone',
+      renamedFrom: ['Beta'],
+    });
   });
 
   it('refuses a folder that is not there, a built-in one, and a name that is taken', () => {
-    const code = (run) => {
-      try {
-        run();
-      } catch (error) {
-        return JSON.parse(error.response.body).code;
-      }
-      return null;
-    };
     expect(code(() => planRename(rows, 'Nowhere', 'Delta'))).toBe('FOLDER_NOT_FOUND');
     expect(code(() => planRename(rows, 'letter', 'Delta'))).toBe('FOLDER_BUILT_IN');
     expect(code(() => planRename(rows, 'Beta', 'gamma'))).toBe('FOLDER_EXISTS');
@@ -133,7 +174,8 @@ describe('the plan for the folder record', () => {
     const plan = planRename(rows, 'Beta', 'Delta');
     const kept = finishedRows(plan.rows, { ...plan, keep: ['Beta'] });
     expect(kept.map((row) => row.name)).toEqual(['Alpha', 'Beta', 'Delta', 'Gamma']);
-    expect(kept[2]).not.toHaveProperty('renamedFrom');
+    // The kept name stays on the note: its documents still wait, and the same rename asked again takes them up.
+    expect(kept[2].renamedFrom).toEqual(['Beta']);
     expect(finishedRows(kept, { ...plan, keep: ['Beta'] })).toBe(kept);
   });
 });
@@ -586,8 +628,13 @@ describe('a document that cannot move', () => {
     const res = await rename(OLD, NEW);
     expect(res.body).toMatchObject({ done: true, moved: 1, remaining: 0, left: 1 });
     expect(names()).toEqual([OLD, NEW]);
-    expect(rows().some((row) => 'renamedFrom' in row)).toBe(false);
+    // The old name stays noted, so the same rename asked again takes the document up once its title is free.
+    expect(rows()[1].renamedFrom).toEqual([OLD]);
     expect(inFolder(OLD).map((doc) => doc.id)).toEqual([waiting.id]);
+    await store.patchDoc('doc_vault', twin.id, { title: 'Another title', dedupeKey: dedupeKeyOf(NEW, 'Another title') });
+    expect((await rename(OLD, NEW)).body).toMatchObject({ done: true, moved: 1, left: 0 });
+    expect(names()).toEqual([NEW]);
+    expect(rows().some((row) => 'renamedFrom' in row)).toBe(false);
     // One document per key, still.
     const keys = store.documents().map((doc) => doc.dedupeKey);
     expect(new Set(keys).size).toBe(keys.length);
@@ -611,9 +658,234 @@ describe('a folder name is private when a folder is renamed', () => {
       expect(logged()).not.toContain(word);
     }
     const renamed = store.audit.filter((row) => row.action === 'doc_vault_folder_renamed');
-    expect(renamed).toHaveLength(1);
-    expect(renamed[0].details).toEqual({ ownFolders: 1, done: true, moved: 1, remaining: 0, left: 0 });
+    // The request that failed after the record was written left its own row, marked, with counts only.
+    expect(renamed.map((row) => row.details)).toEqual([
+      { ownFolders: 2, failed: true, done: false, moved: 0 },
+      { ownFolders: 1, done: true, moved: 1, remaining: 0, left: 0 },
+    ]);
     // No document id in a log line either (the failed request logged one line).
     for (const doc of store.documents()) expect(logged()).not.toContain(doc.id);
   });
+});
+
+describe('a capitals-only rename that stopped part-way', () => {
+  /** "tax papers" became "Tax Papers" in the record, and both documents still carry the old spelling. */
+  async function stopped() {
+    const made = setup();
+    await made.add('tax papers');
+    await made.pasteMany(2, 'tax papers');
+    made.store.fail('patchDoc', failure(500));
+    expect((await made.rename('tax papers', 'Tax Papers')).status).toBe(500);
+    expect(made.inFolder('tax papers')).toHaveLength(2);
+    return made;
+  }
+  const folderNamed = (res, name) => res.body.folders.find((row) => row.name === name);
+
+  it('cannot be removed while documents sit under the earlier spelling', async () => {
+    const { remove, names, inFolder } = await stopped();
+    expect(await remove('Tax Papers')).toMatchObject({ status: 409, body: { code: 'FOLDER_NOT_EMPTY' } });
+    expect(names()).toEqual(['Tax Papers']);
+    expect(inFolder('tax papers')).toHaveLength(2);
+  });
+
+  it('counts those documents in the list, marks the folder, and shows them under it', async () => {
+    const { call } = await stopped();
+    const list = await call('list', request());
+    expect(folderNamed(list, 'Tax Papers')).toEqual({
+      name: 'Tax Papers',
+      builtIn: false,
+      count: 2,
+      renaming: true,
+    });
+    const filtered = await call('list', {
+      ...request(),
+      query: { get: (name) => (name === 'category' ? 'tax papers' : null) },
+    });
+    expect(filtered.body.documents).toHaveLength(2);
+    // The file list marks it too.
+    const files = await call('listFiles', request());
+    expect(folderNamed(files, 'Tax Papers')).toMatchObject({ renaming: true });
+  });
+
+  it('can be removed once it is finished and emptied, and is no longer marked', async () => {
+    const { rename, remove, call, store, inFolder } = await stopped();
+    const res = await rename('Tax Papers', 'Tax Papers');
+    expect(res.body).toMatchObject({ done: true, moved: 2 });
+    expect(folderNamed(res, 'Tax Papers')).toEqual({ name: 'Tax Papers', builtIn: false });
+    const list = await call('list', request());
+    expect(folderNamed(list, 'Tax Papers')).toEqual({ name: 'Tax Papers', builtIn: false, count: 2 });
+    for (const doc of inFolder('Tax Papers')) await store.deleteDoc('doc_vault', doc.id, doc.id);
+    expect((await remove('Tax Papers')).status).toBe(200);
+  });
+});
+
+describe('a note never outlives its rename', () => {
+  it('scenario A: a second rename of the same folder finishes, and a folder added later under the old name is its own folder', async () => {
+    const { add, rename, pasteMany, paste, rows, names, inFolder } = setup();
+    await add('Aaa');
+    await pasteMany(RENAME_MOVES_PER_CALL + 1, 'Aaa');
+    expect((await rename('Aaa', 'Bbb')).body).toMatchObject({ done: false, remaining: 1 });
+    expect((await rename('Aaa', 'Ccc')).body).toMatchObject({ done: true, moved: 1 });
+    expect(names()).toEqual(['Ccc', 'Bbb']);
+    expect(rows().some((row) => 'renamedFrom' in row)).toBe(false);
+
+    await add('Aaa');
+    await paste('A later paper', 'Aaa');
+    // Not a rename being carried on: the name is simply taken.
+    expect(await rename('Aaa', 'Bbb')).toMatchObject({ status: 409, body: { code: 'FOLDER_EXISTS' } });
+    // And renaming the other folder takes nothing out of the new one.
+    expect((await rename('Bbb', 'Eee')).body).toMatchObject({ done: true, moved: RENAME_MOVES_PER_CALL });
+    expect(names()).toEqual(['Ccc', 'Eee', 'Aaa']);
+    expect(inFolder('Aaa')).toHaveLength(1);
+  }, 30000);
+
+  it('adding a folder takes its name off every note', async () => {
+    const { add, rename, paste, store, rows } = setup();
+    await add('Aaa');
+    const doc = await paste('A paper', 'Aaa');
+    store.fail('patchDoc', failure(500));
+    await rename('Aaa', 'Bbb');
+    expect(rows()[1].renamedFrom).toEqual(['Aaa']);
+    // The record loses the old row some other way (an older build, a hand edit): the note is left behind.
+    await store.deleteDoc('doc_vault', doc.id, doc.id);
+    const record = store.get(FOLDERS_DOCUMENT_ID);
+    await store.replaceDocIfMatch('doc_vault', { ...record, folders: record.folders.slice(1) });
+    expect(rows()).toEqual([expect.objectContaining({ name: 'Bbb', renamedFrom: ['Aaa'] })]);
+
+    expect((await add('aaa')).status).toBe(201);
+    expect(rows().some((row) => 'renamedFrom' in row)).toBe(false);
+  });
+
+  it('scenario B: a folder still being filled is not renamed on, and its source keeps its documents', async () => {
+    const { add, rename, pasteMany, names, inFolder } = setup();
+    await add('Aaa');
+    await pasteMany(RENAME_MOVES_PER_CALL + 3, 'Aaa');
+    expect((await rename('Aaa', 'Bbb')).body.done).toBe(false);
+    const res = await rename('Bbb', 'Ddd');
+    expect(res).toMatchObject({ status: 409, body: { code: 'FOLDER_RENAME_UNFINISHED' } });
+    expect(res.body.error).toMatch(/rename the old folder to the same name again/);
+    expect(res.body.error).not.toMatch(/Aaa|Bbb|Ddd/);
+    expect(names()).toEqual(['Aaa', 'Bbb']);
+    expect(inFolder('Aaa')).toHaveLength(3);
+    // Finished first, it can then be renamed.
+    expect((await rename('Aaa', 'Bbb')).body.done).toBe(true);
+    expect((await rename('Bbb', 'Ddd')).body).toMatchObject({ done: false, moved: RENAME_MOVES_PER_CALL, remaining: 3 });
+    expect((await rename('Bbb', 'Ddd')).body).toMatchObject({ done: true, moved: 3 });
+    expect(names()).toEqual(['Ddd']);
+  }, 30000);
+});
+
+describe('the new folder removed in another tab while documents move', () => {
+  it('is put back, the old folder is kept, and the answer is not done', async () => {
+    const { add, remove, rename, pasteMany, store, names, rows, inFolder } = setup();
+    await add(OLD);
+    await pasteMany(3, OLD);
+    // The other tab removes the new, still empty folder just as the first document is about to move.
+    const patch = store.patchDoc.getMockImplementation();
+    let removed = false;
+    store.patchDoc.mockImplementation(async (...args) => {
+      if (!removed) {
+        removed = true;
+        expect((await remove(NEW)).status).toBe(200);
+      }
+      return patch(...args);
+    });
+    const res = await rename(OLD, NEW);
+    expect(res.body).toMatchObject({ ok: true, done: false, moved: 3 });
+    expect(res.body.remaining).toBeGreaterThanOrEqual(1);
+    // Every document is under a name that is a folder.
+    expect(names()).toEqual([OLD, NEW]);
+    expect(rows()[1].renamedFrom).toEqual([OLD]);
+    expect(inFolder(NEW)).toHaveLength(3);
+
+    expect((await rename(OLD, NEW)).body).toMatchObject({ done: true, moved: 0, remaining: 0 });
+    expect(names()).toEqual([NEW]);
+  });
+});
+
+describe('the limit on folders of the owner’s own', () => {
+  it('refuses a rename to a new name at the limit, with what to do, and writes nothing', async () => {
+    const { add, rename, names, store } = setup();
+    for (let n = 0; n < MAX_OWN_FOLDERS; n += 1) await add(`Folder ${n}`);
+    const writes = store.replaceDocIfMatch.mock.calls.length;
+    const res = await rename('Folder 3', NEW);
+    expect(res).toMatchObject({ status: 409, body: { code: 'FOLDER_LIMIT' } });
+    expect(res.body.error).toMatch(/Remove an empty folder first/);
+    expect(store.replaceDocIfMatch.mock.calls.length).toBe(writes);
+    expect(names()).toHaveLength(MAX_OWN_FOLDERS);
+    // Changing only the capitals needs no room.
+    expect((await rename('Folder 3', 'FOLDER 3')).body.done).toBe(true);
+    expect(names()).toHaveLength(MAX_OWN_FOLDERS);
+  });
+});
+
+describe('the audit row of a rename that fails', () => {
+  it('is written when the record or a document was written first, with counts and a failed mark', async () => {
+    const { add, rename, pasteMany, store } = setup();
+    await add(OLD);
+    await pasteMany(3, OLD);
+    // The second document's write fails: the record and one document were written.
+    const patch = store.patchDoc.getMockImplementation();
+    let calls = 0;
+    store.patchDoc.mockImplementation(async (...args) => {
+      calls += 1;
+      if (calls === 2) throw failure(500);
+      return patch(...args);
+    });
+    expect((await rename(OLD, NEW)).status).toBe(500);
+    const renamed = store.audit.filter((row) => row.action === 'doc_vault_folder_renamed');
+    expect(renamed.map((row) => row.details)).toEqual([
+      { ownFolders: 2, failed: true, done: false, moved: 1 },
+    ]);
+  });
+
+  it('is not written when nothing was written', async () => {
+    const { add, rename, store } = setup();
+    await add(OLD);
+    expect((await rename(OLD, 'Letter')).status).toBe(409);
+    store.fail('replaceDocIfMatch', failure(500));
+    expect((await rename(OLD, NEW)).status).toBe(500);
+    expect(store.audit.filter((row) => row.action === 'doc_vault_folder_renamed')).toEqual([]);
+  });
+});
+
+describe('the record changing under the last write', () => {
+  it('answers not done, since the documents have moved, and the next request tidies up', async () => {
+    const { add, rename, paste, store, names, inFolder } = setup();
+    await add(OLD);
+    await paste('A paper', OLD);
+    // Step 1 writes once; both tries of the last write lose their race.
+    const replace = store.replaceDocIfMatch.getMockImplementation();
+    let calls = 0;
+    store.replaceDocIfMatch.mockImplementation(async (...args) => {
+      calls += 1;
+      if (calls > 1) throw failure(412);
+      return replace(...args);
+    });
+    const res = await rename(OLD, NEW);
+    expect(res).toMatchObject({ status: 200, body: { done: false, moved: 1, remaining: 1 } });
+    store.replaceDocIfMatch.mockImplementation(replace);
+    expect((await rename(OLD, NEW)).body).toMatchObject({ done: true, moved: 0 });
+    expect(names()).toEqual([NEW]);
+    expect(inFolder(NEW)).toHaveLength(1);
+  });
+});
+
+describe('every query a rename makes is bounded', () => {
+  it('reads one more document than a request may move, counts what is left, and looks up one key at a time', () => {
+    expect(FOLDER_DOCUMENTS_QUERY).toContain(`SELECT TOP ${RENAME_MOVES_PER_CALL + 1} `);
+    expect(FOLDER_COUNT_QUERY).toContain('SELECT VALUE COUNT(1)');
+    expect(KEY_HELD_QUERY).toContain('SELECT TOP 1 ');
+  });
+
+  it('answers how many are left from a count, however many there are', async () => {
+    const { add, rename, pasteMany } = setup();
+    await add(OLD);
+    await pasteMany(RENAME_MOVES_PER_CALL * 2 + 7, OLD);
+    expect((await rename(OLD, NEW)).body).toMatchObject({
+      done: false,
+      moved: RENAME_MOVES_PER_CALL,
+      remaining: RENAME_MOVES_PER_CALL + 7,
+    });
+  }, 30000);
 });
