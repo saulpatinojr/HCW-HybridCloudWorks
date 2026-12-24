@@ -11,10 +11,17 @@
  * that new folders arrive with the next server deploy.
  *
  * On a phone the rail is one row that scrolls sideways.
+ *
+ * WHERE THE KEYBOARD GOES. A button that leaves the page takes the keyboard's
+ * place (the focus) with it, and a screen reader is then back at the top of
+ * the page. So when the name box closes (Escape, Cancel or a folder added)
+ * the focus returns to "New folder", and when a folder's cross removes its
+ * own row the focus moves to the folder that took its place, or the one
+ * before it, or "All documents".
  */
-import React, { useId, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { Files, Folder, FolderOpen, FolderPlus, Loader2, Trash2, X } from 'lucide-react';
-import { MAX_FOLDER_CHARS, folderNameProblem } from './docVaultModel';
+import { MAX_FOLDER_CHARS, folderNameProblem } from './foldersModel';
 
 /** What a screen reader hears: "Letter, 3 documents". The count beside it is for the eye. */
 const spoken = (label, count) =>
@@ -29,6 +36,7 @@ function RailButton({ icon: Icon, label, count, current, onClick, children }) {
       <button
         type="button"
         onClick={onClick}
+        data-rail-place=""
         aria-label={spoken(label, count)}
         aria-current={current ? 'true' : undefined}
         className={`flex min-w-0 flex-1 items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-left text-sm ${FOCUS} ${
@@ -53,6 +61,7 @@ function RemoveFolderButton({ name, busy, onRemove }) {
       type="button"
       onClick={() => onRemove(name)}
       disabled={busy}
+      data-rail-remove={name}
       aria-label={`Remove the folder ${name}`}
       title="Remove this empty folder"
       className={`shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-muted/60 hover:text-foreground ${FOCUS} disabled:opacity-50`}
@@ -76,6 +85,14 @@ function NewFolder({ folders, onAdd }) {
   const problemId = `${inputId}-problem`;
   const problem = name.trim() ? folderNameProblem(name, folders) : null;
   const words = problem || refusal;
+  const opener = useRef(null);
+  const wasOpen = useRef(false);
+
+  // The box has just closed: the button that opened it is back, and gets the focus.
+  useEffect(() => {
+    if (wasOpen.current && !open) opener.current?.focus();
+    wasOpen.current = open;
+  }, [open]);
 
   const close = () => {
     setOpen(false);
@@ -99,6 +116,7 @@ function NewFolder({ folders, onAdd }) {
     return (
       <li className="shrink-0">
         <button
+          ref={opener}
           type="button"
           onClick={() => setOpen(true)}
           className={`flex w-full items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-left text-sm text-muted-foreground hover:bg-muted/60 hover:text-foreground ${FOCUS}`}
@@ -158,6 +176,44 @@ function NewFolder({ folders, onAdd }) {
 }
 
 /**
+ * Keep the keyboard's place when a folder's cross is pressed. Once the
+ * removal has been answered: if the folder is gone, the focus moves to the
+ * folder now in its place, else the one before it, else "All documents"; if
+ * it is still there (the removal was refused), the focus goes back to its
+ * cross. Returns the function to call with the folder's name as the cross is
+ * pressed.
+ */
+function useFocusAfterRemoval({ list, folders, removing }) {
+  // { name, at }: the folder whose cross was pressed and its place among the folders.
+  const pressed = useRef(null);
+  useEffect(() => {
+    const was = pressed.current;
+    const rail = list.current;
+    if (!was || removing !== null || !rail) return;
+    // The owner has moved on to another part of the page: leave the focus there.
+    const active = document.activeElement;
+    if (active && active !== document.body && !rail.contains(active)) {
+      pressed.current = null;
+      return;
+    }
+    if (folders.some((folder) => folder.name === was.name)) {
+      // Still listed: refused, or the list has not been read again yet.
+      [...rail.querySelectorAll('[data-rail-remove]')]
+        .find((button) => button.dataset.railRemove === was.name)
+        ?.focus();
+      return;
+    }
+    pressed.current = null;
+    // Place 0 is "All documents" and folder n is place n + 1. Trash, the last, is never chosen.
+    const places = [...rail.querySelectorAll('[data-rail-place]')].slice(0, -1);
+    (places[was.at + 1] ?? places.at(-1))?.focus();
+  }, [list, folders, removing]);
+  return (name) => {
+    pressed.current = { name, at: folders.findIndex((folder) => folder.name === name) };
+  };
+}
+
+/**
  * @param {{
  *   view: 'active'|'trash',
  *   category: string,
@@ -189,9 +245,15 @@ export default function CategoryRail({
   removing = null,
 }) {
   const inTrash = view === 'trash';
+  const list = useRef(null);
+  const leaving = useFocusAfterRemoval({ list, folders, removing });
+  const remove = (name) => {
+    leaving(name);
+    onRemoveFolder(name);
+  };
   return (
     <nav aria-label="Categories" className="min-w-0 rounded-xl border bg-card p-2">
-      <ul className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
+      <ul ref={list} className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
         <RailButton
           icon={Files}
           label="All documents"
@@ -212,11 +274,7 @@ export default function CategoryRail({
               onClick={() => onCategory(name)}
             >
               {removable && (
-                <RemoveFolderButton
-                  name={name}
-                  busy={removing !== null}
-                  onRemove={onRemoveFolder}
-                />
+                <RemoveFolderButton name={name} busy={removing !== null} onRemove={remove} />
               )}
             </RailButton>
           );

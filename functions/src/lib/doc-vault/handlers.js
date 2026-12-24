@@ -129,8 +129,8 @@ import { FILE_ROUTES } from './files.js';
 import { SCAN_ROUTES } from './scan.js';
 import { FOLDER_ROUTES } from './folder-routes.js';
 import { NOTES_ROUTES } from './notes.js';
-import { UNKNOWN_CATEGORY, auditCategory, folderList } from './folders.js';
-import { readOwnFolders } from './folder-store.js';
+import { UNKNOWN_CATEGORY, auditCategory, findFolder, folderList } from './folders.js';
+import { foldersForDocument, readOwnFolders } from './folder-store.js';
 import { takeDailyCap as countDailyCap } from '../daily-cap.js';
 
 export {
@@ -392,7 +392,8 @@ async function updateDocument(deps, { request, context, user }) {
   refuseIf(current.deletedAt && IN_TRASH);
   const fields = validateFields(body.fields, {
     allowEmptyBody: current.fileRecord === true,
-    folders: await readOwnFolders(deps),
+    // The category it already has is always accepted, even after its folder was removed.
+    folders: foldersForDocument(await readOwnFolders(deps), current),
   });
   await refuseIfKeyTaken(deps, fields, current);
   const saved = await addVersion(deps, {
@@ -429,6 +430,20 @@ async function getVersion(deps, { request, context, user }) {
   return read(toVersionView(archived), false);
 }
 
+/**
+ * The fields an earlier version is restored with. A version remembers the
+ * folder the document was in then; if the owner has since removed that
+ * folder, the text, title, tags and link are restored and the document
+ * stays in the folder it is in now (`categoryKept`), because refusing the
+ * restore would lock the owner out of their own earlier text.
+ */
+function restoredFields(own, current, archived) {
+  const folders = foldersForDocument(own, current);
+  const wanted = fieldsOfVersion(archived);
+  if (findFolder(wanted.category, folders)) return { wanted, categoryKept: false, folders };
+  return { wanted: { ...wanted, category: current.category }, categoryKept: true, folders };
+}
+
 /** POST cms/doc-vault/{id}/restore-version — { version, etag } */
 async function restoreVersion(deps, { request, context, user }) {
   const { id, body, current } = await loadForWrite(deps, request);
@@ -439,10 +454,12 @@ async function restoreVersion(deps, { request, context, user }) {
   refuseIf(!withinWindow(current, number) && VERSION_NOT_FOUND);
   const archived = await readStored(deps, versionDocId(id, number), DOC_TYPES.version);
   refuseIf(!(archived && archived.documentId === id) && VERSION_NOT_FOUND);
-  const fields = validateFields(fieldsOfVersion(archived), {
-    allowEmptyBody: current.fileRecord === true,
-    folders: await readOwnFolders(deps),
-  });
+  const { wanted, categoryKept, folders } = restoredFields(
+    await readOwnFolders(deps),
+    current,
+    archived
+  );
+  const fields = validateFields(wanted, { allowEmptyBody: current.fileRecord === true, folders });
   await refuseIfKeyTaken(deps, fields, current);
   const saved = await addVersion(deps, {
     current,
@@ -459,7 +476,8 @@ async function restoreVersion(deps, { request, context, user }) {
       extra: { restoredFromVersion: number },
     });
   }
-  return savedAnswer(saved, { id });
+  // Said only when it happened, so an answer without it reads as before.
+  return savedAnswer(saved, { id, ...(categoryKept ? { categoryKept: true } : {}) });
 }
 
 /**

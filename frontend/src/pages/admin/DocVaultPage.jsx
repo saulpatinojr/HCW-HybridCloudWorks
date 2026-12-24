@@ -53,11 +53,8 @@ import {
   EMPTY_FILTERS,
   KEPT_VERSIONS,
   TRASH_DAYS,
-  canAddFolders,
   filesByDocument,
   filterDocuments,
-  folderNamesOf,
-  foldersOf,
   payloadFromForm,
   sortDocuments,
 } from './docVault/docVaultModel';
@@ -66,6 +63,7 @@ import { useDocForm } from './docVault/useDocForm';
 import { useDocUploads } from './docVault/useDocUploads';
 import { useDocVault } from './docVault/useDocVault';
 import { useVaultFolders } from './docVault/useVaultFolders';
+import { useVaultRail } from './docVault/useVaultRail';
 
 /**
  * The "How this works" lines. Kept short enough to fit a small phone without
@@ -149,23 +147,6 @@ function PageActions({ onPaste, onUpload, onRefresh, loading }) {
 }
 
 /** The vault laid out from its hooks, asking first on any exit that would lose typed text. */
-/**
- * The vault's own counts, kept while Trash is on screen (its list answers
- * Trash's). Set while rendering, not in an effect: the rail then never shows
- * a count one paint behind the list beside it. The counts are the vault's as
- * last read, so after a Put back in Trash they are one behind until the vault
- * is opened again. `folders` is the server's folder list, kept the same way;
- * null from a server that sends none.
- */
-function useVaultCounts({ list, view, loading, listError }) {
-  const [kept, setKept] = useState({ counts: null, folders: null, total: null });
-  const fresh = view === 'active' && !loading && !listError;
-  if (fresh && kept.counts !== list.counts) {
-    setKept({ counts: list.counts, folders: list.folders, total: list.total });
-  }
-  return kept;
-}
-
 /** A download or a write started from a list row. `busyRow` is the row whose answer is awaited. */
 function useRowWork({ toast, listHeading }) {
   const [busyRow, setBusyRow] = useState(null);
@@ -193,12 +174,6 @@ function useRowWork({ toast, listHeading }) {
   };
 
   return { busyRow, download, onRow };
-}
-
-/** Can a folder be added here: yes, not until the next server deploy, or not known yet. */
-function newFoldersState(vaultCounts) {
-  if (vaultCounts.counts === null) return 'unknown';
-  return canAddFolders(vaultCounts) ? 'yes' : 'later';
 }
 
 /** Do what a confirmed question asked: about a list row, or about the open document. */
@@ -246,11 +221,7 @@ function DocVaultDesk() {
   const { authReady } = useAuthReady();
   const { toast } = useToast();
   const vault = useDocVault({ authReady, toast });
-  const vaultCounts = useVaultCounts(vault);
-  // The folders a document may be filed in: the server's list when it sent
-  // one, the built-in categories from a server that does not yet.
-  const folders = useMemo(() => foldersOf(vaultCounts), [vaultCounts]);
-  const folderNames = useMemo(() => folderNamesOf(vaultCounts), [vaultCounts]);
+  const { vaultCounts, folders, folderNames, newFolders } = useVaultRail(vault);
   const editor = useDocForm(folderNames);
   const [pane, setPane] = useState('view');
   const [filters, setFilters] = useState(EMPTY_FILTERS);
@@ -421,7 +392,7 @@ function DocVaultDesk() {
               onAll={() => goTo('active')}
               onCategory={(name) => goTo('active', name)}
               onTrash={() => goTo('trash')}
-              newFolders={newFoldersState(vaultCounts)}
+              newFolders={newFolders}
               onAddFolder={ownFolders.add}
               onRemoveFolder={removeFolder}
               removing={ownFolders.removing}
@@ -466,6 +437,7 @@ function DocVaultDesk() {
                     vault={vault}
                     uploads={uploads}
                     categories={folderNames}
+                    startCategory={filters.category}
                     onSubmit={submit}
                     onCloseUpload={() => setPane('view')}
                     onAsk={setQuestion}

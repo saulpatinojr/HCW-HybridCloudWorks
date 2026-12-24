@@ -54,6 +54,7 @@ function FormWithNotes({ editor, documentId, ...rest }) {
  *   vault: ReturnType<typeof import('./useDocVault').useDocVault>,
  *   uploads: ReturnType<typeof import('./useDocUploads').useDocUploads>,
  *   categories: readonly string[],
+ *   startCategory?: string,
  *   onSubmit: () => void,
  *   onCloseUpload: () => void,
  *   onAsk: (question: { name: string, version?: number }) => void,
@@ -66,6 +67,7 @@ export default function DocPane({
   vault,
   uploads,
   categories,
+  startCategory,
   onSubmit,
   onCloseUpload,
   onAsk,
@@ -81,12 +83,19 @@ export default function DocPane({
         documentId={current?.document?.id ?? null}
         onSubmit={onSubmit}
         busy={vault.busy === 'save'}
-        categories={categories}
+        categories={editor.categories}
       />
     );
   }
   if (kind === 'upload') {
-    return <UploadPanel uploads={uploads} categories={categories} onClose={onCloseUpload} />;
+    return (
+      <UploadPanel
+        uploads={uploads}
+        categories={categories}
+        startCategory={startCategory}
+        onClose={onCloseUpload}
+      />
+    );
   }
   if (kind === 'opening') {
     return (

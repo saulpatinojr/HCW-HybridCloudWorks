@@ -60,15 +60,25 @@ function ResultList({ lines, summary, onDismiss }) {
  * @param {{
  *   uploads: ReturnType<typeof import('./useDocUploads').useDocUploads>,
  *   categories?: readonly string[],
+ *   startCategory?: string,
  *   onClose: () => void,
- * }} props
+ * }} props `startCategory` is the folder the list was showing when Upload
+ *   files was pressed; the pull-down starts on it, as the paste form does.
+ *   Left out, or not a folder there is, it starts on "Other".
  */
-export default function UploadPanel({ uploads, categories = CATEGORIES, onClose }) {
+export default function UploadPanel({
+  uploads,
+  categories = CATEGORIES,
+  startCategory = '',
+  onClose,
+}) {
   const ids = useId();
   const fileId = `${ids}-files`;
   const categoryId = `${ids}-category`;
   const [files, setFiles] = useState([]);
-  const [category, setCategory] = useState(DEFAULT_CATEGORY);
+  const [category, setCategory] = useState(
+    categories.includes(startCategory) ? startCategory : DEFAULT_CATEGORY
+  );
   // A file input cannot be emptied from React except by replacing it.
   const [pickerKey, setPickerKey] = useState(0);
   const { running, progress } = uploads;

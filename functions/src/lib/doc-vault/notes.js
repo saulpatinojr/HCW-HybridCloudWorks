@@ -19,10 +19,15 @@
  * provider whatever the settings say, and its default order puts the Claude
  * API first. The model router (ai/router.js) does the falling back: when the
  * Claude API holds no key or is switched off it is left out and Foundry is
- * asked, and when the Claude API is asked and cannot serve (a refused key, an
- * unknown model, an outage that survives its retries, no credit) the router
- * asks Foundry next, inside the same time budget. This is different from
- * filling a form from a document (scan.js), which stays on Foundry only.
+ * asked, and when the Claude API is asked and answers with any error (a
+ * refused key, an unknown model, an outage or an overload, no credit, or a
+ * refusal of the request itself, such as a picture or a text too large for
+ * it) the router asks Foundry next, inside the same time budget. The last
+ * of those is this task's own rule (`failoverOnRequestRefusal` in
+ * ai/tasks.js): for every other task a refused request is not sent on. If
+ * Foundry, asked second, also fails, the press fails; nothing else is tried.
+ * This is different from filling a form from a document (scan.js), which
+ * stays on Foundry only.
  *
  * THE FILE IS READ THE WAY THE SCAN READS IT (scan.js readStoredFile): a PDF
  * with text in it, a Word file, a text file, or a .png or .jpg picture, under
@@ -32,7 +37,10 @@
  *
  * LIMITS. The request is at most 2 KB. Model calls are capped per UTC day
  * across every admin (NOTES_PER_DAY), with the same counter the scan uses
- * under its own id. The answer is plain text of at most 1,500 characters.
+ * under its own id. A press is counted once the file has been read and the
+ * router says a provider is there to ask: a press refused because the switch
+ * is off or neither provider is set up is not counted, and one whose model
+ * call then fails is. The answer is plain text of at most 1,500 characters.
  *
  * WHAT IS RECORDED. One audit row per file sent to a model: the document id,
  * the file's id and kind, and counts. Never the notes, the text, a title or
@@ -124,7 +132,26 @@ function refusalForModelError(error) {
     AI_NOT_CONFIGURED: NOTES_NOT_CONFIGURED,
     AI_BUDGET_EXHAUSTED: NOTES_TIMED_OUT,
   }[error?.code];
-  return new Refusal(known ?? NOTES_MODEL_FAILED);
+  if (known) return new Refusal(known);
+  // The last provider asked did not answer inside its time: the router's own
+  // timeout is a 408 (router-transport.js), told apart from an outage here.
+  return new Refusal(Number(error?.status) === 408 ? NOTES_TIMED_OUT : NOTES_MODEL_FAILED);
+}
+
+/**
+ * Refuse before anything is counted when the router would send the file
+ * nowhere: the switch is off, or neither provider is set up. A router that
+ * cannot say (an older one, or a test's) is asked by the call itself.
+ */
+async function refuseIfNotServable(deps) {
+  if (typeof deps.ai.resolveProvider !== 'function') return;
+  try {
+    await deps.ai.resolveProvider('documentNotes');
+  } catch (error) {
+    const refusal = refusalForModelError(error);
+    // Only the two "sent nowhere" answers stop the press here; anything else is the call's to report.
+    if (NOT_SENT.includes(refusal.refusalCode)) throw refusal;
+  }
 }
 
 /** The refusals that mean the router sent the file nowhere: the switch is off, or no provider is set up. */
@@ -228,6 +255,7 @@ async function suggestNotes(deps, { request, context, user }) {
   refuseIf(!deps.ai?.generateTextResponse && NOTES_NOT_CONFIGURED);
   const budgetMs = Math.min(NOTES_AI_BUDGET_MS, budgetLeft() - AFTER_MODEL_MS);
   refuseIf(budgetMs < MIN_AI_MS && NOTES_TIMED_OUT);
+  await refuseIfNotServable(deps);
   await takeNotesCall(deps);
   const notes = await notesFor(deps, { user, context, doc, source, budgetMs });
   return json(200, {

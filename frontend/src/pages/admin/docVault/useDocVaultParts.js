@@ -27,6 +27,13 @@ const SAVED = {
   restored: { title: 'Brought back from Trash', description: 'It is in the vault again.' },
 };
 
+const RESTORED = 'The text it replaced is kept in History.';
+/** Said as well when that version was in a folder that has been removed since (the server's `categoryKept`). */
+export const FOLDER_KEPT =
+  'The folder that version was in has been removed, so the document stays in the folder it is in now.';
+const restoredWords = (answer) =>
+  answer?.categoryKept === true ? `${RESTORED} ${FOLDER_KEPT}` : RESTORED;
+
 export const NO_LIST = Object.freeze({
   documents: [],
   counts: {},
@@ -268,7 +275,7 @@ export function useVaultWrites({ listPart, docPart, view, toast }) {
       (answer) =>
         showSaved(answer, {
           title: `Version ${version} is the newest again`,
-          description: 'The text it replaced is kept in History.',
+          description: restoredWords(answer),
         })
     );
 

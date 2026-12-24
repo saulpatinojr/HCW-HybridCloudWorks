@@ -935,6 +935,33 @@ describe('history and restoring a version', () => {
     );
   });
 
+  it('says so when the version was in a folder that has been removed since', async () => {
+    const restored = makeDoc({
+      version: 4,
+      body: 'FIRST TEXT',
+      etag: '"e7"',
+      restoredFromVersion: 1,
+    });
+    postJSON.mockResolvedValue({
+      ok: true,
+      outcome: 'versioned',
+      document: restored,
+      categoryKept: true,
+    });
+    await openWithHistory();
+    fireEvent.click(screen.getByRole('button', { name: 'Restore version 1' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Restore this version' }));
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Version 1 is the newest again',
+          description:
+            'The text it replaced is kept in History. The folder that version was in has been removed, so the document stays in the folder it is in now.',
+        })
+      )
+    );
+  });
+
   it('restores from the version being read, too', async () => {
     postJSON.mockResolvedValue({
       ok: true,

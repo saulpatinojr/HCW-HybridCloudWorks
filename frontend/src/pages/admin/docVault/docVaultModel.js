@@ -53,86 +53,18 @@ export function categoriesOf(counts) {
   return known.length > 0 ? known : CATEGORIES;
 }
 
-/** The server's limits on a folder the owner adds (its doc-vault/folders.js). */
-export const MAX_OWN_FOLDERS = 30;
-export const MAX_FOLDER_CHARS = 40;
-
-const isFolderRow = (row) => typeof row?.name === 'string' && row.name !== '';
-
-/**
- * The folder list a list answer carries, or null when it carries none. A
- * server from before the owner could add folders sends no `folders` field;
- * null is how the page knows, and it then offers the built-in categories and
- * no "New folder".
- * @returns {{ name: string, builtIn: boolean, count: number|null }[]|null}
- */
-export function foldersFromAnswer(folders) {
-  if (!Array.isArray(folders)) return null;
-  return folders.filter(isFolderRow).map((row) => ({
-    name: row.name,
-    builtIn: row.builtIn !== false,
-    count: Number.isFinite(row.count) ? row.count : null,
-  }));
-}
-
-/**
- * The folders the page shows, in order: the server's list when it sent one
- * (the built-in categories, then the owner's own in the order added),
- * otherwise the built-in categories with the counts the list answered.
- * @param {{ folders?: object[]|null, counts?: Record<string, number>|null }} [list]
- */
-export function foldersOf(list) {
-  if (Array.isArray(list?.folders) && list.folders.length > 0) return list.folders;
-  const counts = list?.counts;
-  return categoriesOf(counts).map((name) => ({
-    name,
-    builtIn: true,
-    count: counts ? (counts[name] ?? 0) : null,
-  }));
-}
-
-/** The names a Category pull-down offers. */
-export const folderNamesOf = (list) => foldersOf(list).map((folder) => folder.name);
-
-/** Can this server keep a folder of the owner's own? Only one that answers the folder list. */
-export const canAddFolders = (list) => Array.isArray(list?.folders);
-
-const RESERVED_FOLDER_NAMES = ['trash', 'all documents'];
-const sameName = (a, b) => a.toLowerCase() === b.toLowerCase();
-/** A folder name as the server keeps it: trimmed, runs of spaces made one. */
-export const tidyFolderName = (value) =>
-  String(value ?? '')
-    .replace(/ +/g, ' ')
-    .trim();
-
-/** The folder name's checks, in order: each answers its problem, or nothing when it holds. */
-const FOLDER_CHECKS = [
-  (name) => !name && 'Give the folder a name.',
-  (name) =>
-    name.length > MAX_FOLDER_CHARS &&
-    `A folder name can be at most ${MAX_FOLDER_CHARS} characters.`,
-  (name) =>
-    /[\u0000-\u001f\u007f]/.test(name) && 'A folder name cannot hold a line break or a tab.',
-  (name) =>
-    RESERVED_FOLDER_NAMES.includes(name.toLowerCase()) && 'That name is already used by the page.',
-  (name, folders) =>
-    folders.some((folder) => sameName(folder.name, name)) &&
-    'There is already a folder with that name.',
-  (name, folders) =>
-    folders.filter((folder) => !folder.builtIn).length >= MAX_OWN_FOLDERS &&
-    `The vault can hold at most ${MAX_OWN_FOLDERS} folders of your own. Remove an empty one first.`,
-];
-
-/**
- * The plain-words reason a folder cannot be added, or null. The server checks
- * the same things again; this saves the round trip.
- * @param {string} value What is typed.
- * @param {{ name: string, builtIn: boolean }[]} folders The folders there are now.
- */
-export function folderNameProblem(value, folders = []) {
-  const name = tidyFolderName(value);
-  return FOLDER_CHECKS.reduce((found, check) => found || check(name, folders), null) || null;
-}
+// The folder rules live in foldersModel.js; they are passed on here for the
+// files that already read them from this one.
+export {
+  MAX_FOLDER_CHARS,
+  MAX_OWN_FOLDERS,
+  canAddFolders,
+  folderNameProblem,
+  folderNamesOf,
+  foldersFromAnswer,
+  foldersOf,
+  tidyFolderName,
+} from './foldersModel';
 
 export const MAX_TITLE_CHARS = 200;
 export const MAX_TAGS = 12;

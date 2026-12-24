@@ -129,9 +129,15 @@ export function parseJsonWithFallbacks(rawText = '') {
   throw new Error('Model response did not contain parseable JSON');
 }
 
+/**
+ * Whether a failure is a passing one: the same request may well succeed a
+ * moment later, or at the next provider. 529 is "the service is overloaded"
+ * (the Claude API's own status for it, and a status no provider uses for a
+ * request that is wrong), so it is read like a 503 (added 2026-12-24).
+ */
 export function isRetryableError(error) {
   const status = error?.status;
-  if ([408, 429, 500, 502, 503, 504].includes(status)) return true;
+  if ([408, 429, 500, 502, 503, 504, 529].includes(status)) return true;
   return /429|503|timeout|temporarily unavailable|rate/i.test(String(error?.message || ''));
 }
 

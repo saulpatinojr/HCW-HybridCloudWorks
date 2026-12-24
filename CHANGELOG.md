@@ -102,14 +102,21 @@ This project has not cut a tagged release; entries are grouped under
     pull-down. Up to 30 folders of your own, each name 1 to 40 characters and unlike any other (capitals ignored). An
     empty folder of yours has a small cross that removes it; a folder that still holds a document (one in Trash
     counts) cannot be removed, and a built-in category never can. The names are kept in one record in the vault's own
-    private store, and no log line or audit row carries one.
+    private store, and no log line or audit row carries one. Two names that only look different (full-width letters,
+    or an accented letter typed as two keys) are one name, and a name with an invisible character is refused. A folder
+    can be added or removed while Trash is shown. **Paste a document** and **Upload files** both start on the folder
+    the list is showing. Restoring an earlier version that was in a folder removed since keeps the document where it
+    is now and says so. After the name box closes, or a folder's cross removes its row, the keyboard's place stays on
+    the list of folders.
   - **Write notes with AI.** In the Edit form of a stored file, a button beside **Notes about this file** has a model
     read the file and write a few short lines: what it is, who issued it, its dates and numbers, anything that
     expires. Nothing is saved until you press **Save changes**. If the box already holds your own words they are not
     touched: the notes are shown under it with **Replace my notes** and **Add below**.
   - **Which AI service reads the file.** Owner decision 2026-12-24: the **Claude API first, Microsoft Foundry second**,
     and no other. That is different from filling a form from a document, which stays on Foundry only: with this
-    button, the file you press it on is sent to Anthropic unless the Claude API has no key or cannot answer. The task
+    button, the file you press it on is sent to Anthropic unless the Claude API has no key. If the Claude API answers
+    with any error (an outage, "overloaded", or a refusal of the file as too large or unreadable), the file goes to
+    Foundry next; for every other AI task a refused request still stops at the provider that refused it. The task
     is **Document notes** on [Admin → AI Engine](https://hybridcloudworks.com/admin/ai-engine), where it can be
     switched off or reordered, and it can never be given a third provider
     ([ADR 0034](docs/decisions/0034-ai-model-selection.md), amendment of 2026-12-24;
@@ -120,6 +127,9 @@ This project has not cut a tagged release; entries are grouped under
     list shows the built-in categories with "New folders arrive with the next server deploy", the notes button says
     the same, and everything else on the page works as before.
   - The yearly content archive now keeps the record of the folders you added, beside the documents filed in them.
+  - **One change that reaches every AI task:** an "overloaded" answer from a provider (HTTP 529) is now treated like
+    "temporarily unavailable" (503): the call is tried again and then handed to the next provider, where before it
+    failed at once.
 
 - **A document added to a form is read and fills it, and every vault document can be chosen.** Owner request
   2026-12-24, the website half of the change below. **Choose from the vault** (on an evidence item's Files and an

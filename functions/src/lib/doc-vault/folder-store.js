@@ -19,7 +19,7 @@
  */
 import { isLostWriteRace } from '../cosmos-precondition.js';
 import { CONTAINER, DOC_TYPES } from './model.js';
-import { ownFolderNames } from './folders.js';
+import { findFolder, ownFolderNames } from './folders.js';
 import { Refusal } from './refusals.js';
 
 export const FOLDERS_DOCUMENT_ID = 'vault-folders';
@@ -42,6 +42,21 @@ async function readRecord(deps) {
 
 /** The owner's folder names, in the order added. */
 export const readOwnFolders = async (deps) => ownFolderNames(await readRecord(deps));
+
+/**
+ * The folders one stored document may be saved in: the owner's own, and the
+ * category the document already carries even when that is no longer a
+ * folder. A folder can be removed in the instant a document is being filed
+ * in it; the document left behind must still open, save and be filed
+ * somewhere else, so its own category is never a reason to refuse its save.
+ * @param {string[]} own The owner's folder names (readOwnFolders).
+ * @param {{ category?: unknown }} current The document as stored.
+ */
+export function foldersForDocument(own, current) {
+  const held = current?.category;
+  if (typeof held !== 'string' || !held || findFolder(held, own)) return own;
+  return [...own, held];
+}
 
 /** Is a document filed in this folder, in the vault or in its Trash? */
 export async function folderHoldsDocuments(deps, name) {

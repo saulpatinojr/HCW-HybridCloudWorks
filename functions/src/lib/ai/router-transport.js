@@ -210,9 +210,23 @@ export async function postJson(fetchImpl, url, { headers, body, timeoutMs = CHAT
  * provider and the next one will very likely work. A malformed request will
  * be malformed for all three, and walking the whole chain to prove it just
  * spends money and time on the same failure.
+ *
+ * ONE KIND OF TASK READS A REFUSAL DIFFERENTLY (`refusalFailsOver`,
+ * 2026-12-24). A task that sends a whole file to two providers with
+ * different limits (tasks.js `failoverOnRequestRefusal`, today the document
+ * notes alone) is in NVIDIA's position below: the first provider's "too
+ * large", "could not process image" or "overloaded" (a 400, 413 or 529) says
+ * nothing about the second, which takes a larger picture and a longer text.
+ * For such a task any answer with an HTTP error status moves on. A part WE
+ * refused still stays put, and every other task is judged as before.
+ *
+ * @param {object} error
+ * @param {string|null} [provider]
+ * @param {{ refusalFailsOver?: boolean }} [options]
  */
-export function isProviderUnusable(error, provider = null) {
+export function isProviderUnusable(error, provider = null, { refusalFailsOver = false } = {}) {
   const status = Number(error?.status);
+  if (refusalFailsOver && status >= 400 && error?.code !== 'AI_PART_REFUSED') return true;
   // NVIDIA only: its models differ in context length and accepted
   // parameters, so its 400 is not evidence the request is bad everywhere
   // (header). A part we refused ourselves is, and stays put.

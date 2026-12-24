@@ -33,7 +33,9 @@ Foundry. When the owner presses **Write notes with AI** on a stored file, the
 `documentNotes` task sends that file (at most 60,000 characters of its text,
 or one `.png` or `.jpg` picture of at most 5 MB) to the **Claude API
 (Anthropic, section 1) first**, and to the configured Foundry provider second
-when the Claude API has no key, is switched off or cannot serve. No third
+when the Claude API has no key, is switched off, or answers with any error
+(an outage, an overload, or a refusal of the file itself, for example as too
+large). So a file the Claude API refused has still been sent to it. No third
 provider is tried: the task is locked to those two in code
 (`only: ['anthropic', 'foundry']` in `functions/src/lib/ai/tasks.js`), and no
 setting on the AI Engine page can add another. So a private document the

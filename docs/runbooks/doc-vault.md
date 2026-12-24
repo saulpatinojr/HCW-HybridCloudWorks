@@ -215,18 +215,22 @@ To add one:
    folder**. A small box opens in its place.
 3. Type the name and press **Add** (or Enter). You should see the folder at
    the end of the list with a `0` beside it, and a "Folder added" message.
-   **Cancel** (or Esc) closes the box without adding anything.
+   **Cancel** (or Esc) closes the box without adding anything. This works
+   while **Trash** is shown too: the folder appears on the list at once.
 4. To put a document in it, open the document, press **Edit**, choose the
    folder under **Category** and press **Save changes**. A new document can
    be filed there from the start: press the folder first, then **Paste a
-   document** or **Upload files**, and the form starts on that folder.
+   document** or **Upload files**. The paste form's **Category**, and the
+   upload panel's **Category for files that do not name one**, start on that
+   folder.
 
 If the box shows a red line under the name, nothing was added. It says which
 rule the name broke:
 
 | The line says | Why |
 |---|---|
-| "There is already a folder with that name." | Names are compared without regard to capitals, against the built-in categories and your own. `letter` is the built-in **Letter** |
+| "There is already a folder with that name." | Names are compared without regard to capitals, against the built-in categories and your own. `letter` is the built-in **Letter**. Letters that only look different are read as the same too: full-width letters (the wide forms some keyboards type) and an accented letter typed as two keys are stored in their ordinary form |
+| "A folder name cannot hold invisible characters. Type the name again." | The name held a character that is not shown, such as a zero-width space. It usually arrives with text copied from a web page; typing the name by hand removes it |
 | "That name is already used by the page." | **Trash** and **All documents** are places on the page, not folders |
 | "A folder name can be at most 40 characters." | Shorten it |
 | "The vault can hold at most 30 folders of your own." | Remove an empty one first (below) |
@@ -240,6 +244,11 @@ To remove a folder of yours:
    folder of your own that holds nothing. You should see "Folder removed".
    This cannot be undone, but an empty folder holds nothing to lose: add it
    again with the same name if you change your mind.
+
+If a document ever shows a category that is not on the list (a folder
+removed at the very moment the document was being filed in it), the document
+still opens and saves. Its **Category** pull-down shows that name first;
+choose another folder and press **Save changes** to move it.
 
 A built-in category has no cross and cannot be removed or renamed. A folder
 of yours cannot be renamed either: add the new name, move the documents, and
@@ -510,10 +519,13 @@ notes are at most 1,500 characters.
 **Where the file goes. This is different from reading a document to fill a
 form.** Owner decision 2026-12-24: the file's text (or the picture) is sent
 to the **Claude API** first, which is Anthropic's service, outside this
-site's own Azure subscription. If the Claude API has no key, is switched off
-or does not answer, the file is sent to **Microsoft Foundry** (the model in
-this site's own Azure subscription) and that answers in its place. No other
-provider is ever tried. What each of the two does with what it is sent is in
+site's own Azure subscription. If the Claude API has no key or is switched
+off, or it is asked and answers with any error (it is overloaded, it has no
+credit, or it refuses this file as too large or as a picture it cannot
+read), the file is sent to **Microsoft Foundry** (the model in this site's
+own Azure subscription) and that answers in its place. If Foundry also fails,
+the button answers with a red line and nothing changes. No other provider is
+ever tried. What each of the two does with what it is sent is in
 the [AI provider data-processing notes](../security/ai-data-processing-notes.md).
 Do not press the button on a file you would not want to leave this site's
 own subscription; type its notes by hand.
@@ -525,7 +537,9 @@ order, and they are the only two it can be given. Switched off, the button
 answers with a sentence that names the switch.
 
 **Limits.** At most 200 files are read for notes in one day (the count starts
-again at midnight UTC, and is separate from the form-filling count). It needs
+again at midnight UTC, and is separate from the form-filling count). A press
+that is refused because the task is switched off, or because neither service
+is set up, does not count; one whose file was sent and then failed does. It needs
 the publisher role, and an agent key cannot use it. The audit log records
 which document and file, what kind of file and how long the notes were;
 never the notes, the text, the title or a file name.
@@ -538,7 +552,7 @@ If the button answers with a red line, nothing changed:
 | "Document notes are switched off." | The **Document notes** task is off | Turn it on under [Admin → AI Engine](https://hybridcloudworks.com/admin/ai-engine) |
 | "No AI service is set up for document notes…" | Neither the Claude API nor Microsoft Foundry is ready | Check the Anthropic and Microsoft Foundry cards on [Admin → Integrations → Services](https://hybridcloudworks.com/admin/integrations?tab=services&group=gen-ai) |
 | "Today's limit for AI notes has been reached." | 200 files were read today | Try tomorrow, or type the notes |
-| "Reading the file took too long." | The model did not answer within about 50 seconds | Press the button again |
+| "Reading the file took too long." | The model did not answer in time (about 50 seconds for the whole press) | Press the button again |
 | "Writing notes with AI arrives with the next server deploy." | The website is ahead of the server | Type the notes by hand until the server is deployed |
 
 ## Versions
@@ -549,7 +563,10 @@ Each document keeps its newest ten versions, the current one included. Open
 - **View** shows an earlier version without changing anything, and says which
   version you are reading.
 - **Restore** makes that version the newest. It does not delete anything: the
-  text it replaces becomes the next entry in History.
+  text it replaces becomes the next entry in History. If that version was in
+  a folder of yours that you have removed since, its text, title, tags and
+  link are restored and the document stays in the folder it is in now; the
+  message says so.
 
 Two tabs cannot overwrite each other. If the document changed somewhere else
 while you were editing, the save is refused, your text stays in the form, and

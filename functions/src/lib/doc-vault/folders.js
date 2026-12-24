@@ -25,11 +25,24 @@ export const MAX_FOLDER_CHARS = 40;
 /** Names the page already uses for something that is not a folder. */
 const RESERVED_NAMES = Object.freeze(['trash', 'all documents']);
 
-const folded = (name) => String(name ?? '').trim().toLowerCase();
+/**
+ * One spelling for letters that look or mean the same (Unicode's NFKC form):
+ * a full-width "Ｔａｘ" becomes "Tax", and an "é" typed as "e" plus an accent
+ * becomes the single letter. Without it two folders could look identical on
+ * the rail and still be two.
+ */
+const oneSpelling = (name) => String(name ?? '').normalize('NFKC');
+
+/** A name as it is compared: one spelling, trimmed, capitals ignored. */
+const folded = (name) => oneSpelling(name).trim().toLowerCase();
+
+/** Characters that are not shown at all: a zero-width space, a right-to-left override. */
+const INVISIBLE = /\p{Cf}/u;
 
 /**
  * A folder name as it is kept: one line, spaces collapsed, 1 to 40
- * characters, no control characters, and not a name the page uses already.
+ * characters, no control or invisible characters, in one spelling
+ * (oneSpelling), and not a name the page uses already.
  *
  * @param {unknown} value
  * @returns {string}
@@ -40,7 +53,10 @@ export function cleanFolderName(value) {
   if (hasControlCharacter(value, { allowLayout: false })) {
     fail('A folder name cannot hold control characters.');
   }
-  const name = value.replace(/\s+/g, ' ').trim();
+  if (INVISIBLE.test(value)) {
+    fail('A folder name cannot hold invisible characters. Type the name again.');
+  }
+  const name = oneSpelling(value).replace(/\s+/g, ' ').trim();
   if (!name) fail('name is required: what to call the folder.');
   if (name.length > MAX_FOLDER_CHARS) {
     fail(`A folder name can be at most ${MAX_FOLDER_CHARS} characters.`);
@@ -63,7 +79,7 @@ export const allFolderNames = (own = []) => [...CATEGORIES, ...own];
 /** The folder of that name in the spelling it is kept in, or null. Capitals do not matter. */
 export function findFolder(value, own = []) {
   const wanted = folded(value);
-  return allFolderNames(own).find((name) => name.toLowerCase() === wanted) ?? null;
+  return allFolderNames(own).find((name) => folded(name) === wanted) ?? null;
 }
 
 export const isBuiltInFolder = (name) => CATEGORIES.includes(name);

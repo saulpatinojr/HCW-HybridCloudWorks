@@ -19,6 +19,7 @@ import {
   foldersOf,
   formProblem,
 } from './docVaultModel';
+import { categoryOptions, foldersWhileInTrash, tidyFolderName } from './foldersModel';
 import {
   NOTES_NOT_AVAILABLE_YET,
   notesAddedBelow,
@@ -208,5 +209,61 @@ describe('notes that did not arrive', () => {
       notesFailure(new Error('cms/doc-vault/x/notes timed out after 60s (https://example.com)'))
     ).toMatch(/took too long/);
     expect(notesFailure(new Error('Failed to fetch'))).toMatch(/could not be written this time/);
+  });
+});
+
+describe('the folder rules that live in foldersModel.js', () => {
+  const kept = [
+    { name: 'Letter', builtIn: true, count: 3 },
+    { name: 'Tax papers', builtIn: false, count: 2 },
+  ];
+
+  it('while Trash is shown, takes the folder names from its answer and keeps the counts of the vault', () => {
+    const inTrash = [
+      { name: 'Letter', builtIn: true, count: 9 },
+      { name: 'Tax papers', builtIn: false, count: 9 },
+      { name: 'House', builtIn: false, count: 0 },
+    ];
+    expect(foldersWhileInTrash(kept, inTrash)).toEqual([
+      ...kept,
+      { name: 'House', builtIn: false, count: 0 },
+    ]);
+    expect(foldersWhileInTrash(kept, inTrash.slice(0, 1))).toEqual([kept[0]]);
+  });
+
+  it('answers the very list it was given when the names are the same, or when either side has none', () => {
+    expect(
+      foldersWhileInTrash(
+        kept,
+        kept.map((row) => ({ ...row, count: 7 }))
+      )
+    ).toBe(kept);
+    expect(foldersWhileInTrash(kept, null)).toBe(kept);
+    expect(foldersWhileInTrash(null, kept)).toBeNull();
+  });
+
+  it("offers a document's own category first when it is not a folder any more, and only then", () => {
+    expect(categoryOptions(['Letter', 'Other'], 'Gone')).toEqual(['Gone', 'Letter', 'Other']);
+    const same = ['Letter', 'Other'];
+    expect(categoryOptions(same, 'Letter')).toBe(same);
+    expect(categoryOptions(same, undefined)).toBe(same);
+    expect(formProblem({ ...emptyForm('Gone'), title: 'T', body: 'B' }, same)).toBe(
+      'Choose a category.'
+    );
+    expect(
+      formProblem({ ...emptyForm('Gone'), title: 'T', body: 'B' }, categoryOptions(same, 'Gone'))
+    ).toBeNull();
+  });
+
+  it('keeps a name in one spelling, and names what is wrong with an invisible character', () => {
+    expect(tidyFolderName('  Ｔａｘ　ｐａｐｅｒｓ ')).toBe('Tax papers');
+    expect(tidyFolderName('Cafe\u0301')).toBe('Caf\u00e9');
+    expect(folderNameProblem('Tax\u200bpapers')).toMatch(/invisible characters/);
+    expect(folderNameProblem('Tax \u202esrepap')).toMatch(/invisible characters/);
+    expect(folderNameProblem('a\tb')).toMatch(/line break or a tab/);
+    expect(folderNameProblem('ｌｅｔｔｅｒ', [{ name: 'Letter', builtIn: true }])).toBe(
+      'There is already a folder with that name.'
+    );
+    expect(folderNameProblem('Ｔｒａｓｈ')).toBe('That name is already used by the page.');
   });
 });

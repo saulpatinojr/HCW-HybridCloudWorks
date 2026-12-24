@@ -314,6 +314,49 @@ describe('the refusals', () => {
     if (auditRows) expect(rows()[0].details).toMatchObject({ outcome: 'failed', chars: 0 });
   });
 
+  it('a last provider that ran out of its own time answers 504 TIMEOUT, not "the model failed"', async () => {
+    // The router's own timeout is a 408 with no code (router-transport.js).
+    const slow = () => {
+      throw Object.assign(new Error('timeout after 20000 ms'), { status: 408 });
+    };
+    const { storeFile, notes, rows } = setup({ answer: slow });
+    const { document } = await storeFile('a.txt', Buffer.from(FILE_TEXT));
+    expect(await notes(document.id)).toMatchObject({ status: 504, body: { code: 'TIMEOUT' } });
+    expect(rows()[0].details).toMatchObject({ outcome: 'failed' });
+  });
+
+  it.each([
+    ['AI_FEATURE_DISABLED', 409, 'NOTES_SWITCHED_OFF'],
+    ['AI_NOT_CONFIGURED', 503, 'AI_NOT_CONFIGURED'],
+  ])('a press refused with %s is not counted against the day', async (code, status, answerCode) => {
+    const generateTextResponse = vi.fn(async () => NOTES);
+    const resolveProvider = vi.fn(async () => {
+      throw Object.assign(new Error('refused'), { code });
+    });
+    const { storeFile, notes, rows, takeDailyCap } = setup({ ai: { generateTextResponse, resolveProvider } });
+    const { document } = await storeFile('a.txt', Buffer.from(FILE_TEXT));
+    expect(await notes(document.id)).toMatchObject({ status, body: { code: answerCode } });
+    expect(resolveProvider).toHaveBeenCalledWith('documentNotes');
+    expect(takeDailyCap).not.toHaveBeenCalled();
+    expect(generateTextResponse).not.toHaveBeenCalled();
+    expect(rows()).toEqual([]);
+  });
+
+  it('a press is counted once a provider is there to ask, and a check that fails oddly does not stop it', async () => {
+    const generateTextResponse = vi.fn(async () => NOTES);
+    for (const resolveProvider of [
+      vi.fn(async () => ({ provider: 'anthropic', model: null })),
+      vi.fn(async () => {
+        throw new Error('the settings could not be read');
+      }),
+    ]) {
+      const { storeFile, notes, takeDailyCap } = setup({ ai: { generateTextResponse, resolveProvider } });
+      const { document } = await storeFile('a.txt', Buffer.from(FILE_TEXT));
+      expect((await notes(document.id)).status).toBe(200);
+      expect(takeDailyCap).toHaveBeenCalledTimes(1);
+    }
+  });
+
   it('answers INVALID_ANSWER when the model answers nothing usable', async () => {
     for (const answer of ['', '   ', null, { notes: 'x' }]) {
       const { storeFile, notes } = setup({ answer });

@@ -380,6 +380,14 @@ models that a task or the priority list still names.
   What no setting can do: add a third provider. One thing to know: choosing
   **Global** for this task and saving stores no entry (that is how Global is
   stored), so the task goes back to its own order, not to the Priority list.
+  The task also carries `failoverOnRequestRefusal`: the router normally
+  stops when a provider refuses the request itself (a 400 or 413), because
+  the next provider would refuse the same request, but these two providers
+  accept different sizes of picture and text, so for this task alone any
+  error answer from the first moves the call to the second. No other task
+  carries the flag. Separately, a 529 ("overloaded") is now read as a
+  passing failure for every task, like a 503: it is tried again, then the
+  next provider is asked.
   This is the first place a private Doc Vault document can go to a provider
   outside this site's own Azure subscription; filling a form from a document
   (`documentScan`) and the Second Brain (`brainAssistant`) stay on Foundry

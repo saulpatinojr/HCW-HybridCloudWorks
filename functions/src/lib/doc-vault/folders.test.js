@@ -97,6 +97,41 @@ describe('a folder name', () => {
   });
 });
 
+describe('two names that look the same are one name', () => {
+  it('keeps one spelling: full-width letters become plain ones, and a letter typed as two becomes one', () => {
+    expect(cleanFolderName('Ｔａｘ　ｐａｐｅｒｓ')).toBe('Tax papers');
+    const decomposed = 'Cafe\u0301 bills';
+    expect(decomposed).not.toBe('Caf\u00e9 bills');
+    expect(cleanFolderName(decomposed)).toBe('Caf\u00e9 bills');
+  });
+
+  it.each([
+    ['a zero-width space', 'Tax\u200bpapers'],
+    ['a zero-width joiner', 'Tax\u200dpapers'],
+    ['a right-to-left override', 'Tax \u202esrepap'],
+    ['a byte-order mark', '\ufeffTax papers'],
+    ['a soft hyphen', 'Tax\u00adpapers'],
+  ])('refuses %s, which is not shown on the page', (_label, name) => {
+    expect(() => cleanFolderName(name)).toThrow(/invisible characters/);
+  });
+
+  it('finds a folder whichever way its letters were typed', () => {
+    expect(findFolder('Ｔａｘ ｐａｐｅｒｓ', ['Tax papers'])).toBe('Tax papers');
+    expect(findFolder('CAFE\u0301 BILLS', ['Caf\u00e9 bills'])).toBe('Caf\u00e9 bills');
+    expect(findFolder('ｌｅｔｔｅｒ')).toBe('Letter');
+  });
+
+  it('the add route refuses the look-alike of a folder that exists, and an invisible character', async () => {
+    const { add, store } = setup();
+    expect((await add('Caf\u00e9 bills')).status).toBe(201);
+    expect(await add('Cafe\u0301 bills')).toMatchObject({ status: 409, body: { code: 'FOLDER_EXISTS' } });
+    expect(await add('Ｃａｆé ｂｉｌｌｓ')).toMatchObject({ status: 409, body: { code: 'FOLDER_EXISTS' } });
+    expect(await add('ｌｅｔｔｅｒ')).toMatchObject({ status: 409, body: { code: 'FOLDER_EXISTS' } });
+    expect((await add('Caf\u00e9\u200b bills')).status).toBe(400);
+    expect(store.get(FOLDERS_DOCUMENT_ID).folders.map((row) => row.name)).toEqual(['Caf\u00e9 bills']);
+  });
+});
+
 describe('the folder list', () => {
   it('is the built-in categories first, then the own folders in the order added, each marked', () => {
     const list = folderList(['Zeta', 'Alpha'], new Map([['Letter', 2], ['Alpha', 1]]));
@@ -385,6 +420,107 @@ describe('filing a document in an own folder', () => {
     const list = await call('list', request());
     expect(list.body.folders.map((row) => row.name)).toEqual([...CATEGORIES]);
     expect(list.body.folders.every((row) => row.builtIn && row.count === 0)).toBe(true);
+  });
+});
+
+describe('a document whose folder is gone', () => {
+  const fieldsOf = (doc, changes = {}) => ({
+    title: doc.title,
+    category: doc.category,
+    tags: [],
+    body: 'Made-up text, edited.',
+    relatedLink: null,
+    ...changes,
+  });
+
+  /** A document filed in an own folder, whose folder then goes (as a removal racing the filing leaves it). */
+  async function orphan() {
+    const made = setup();
+    await made.add('Tax papers');
+    const { document } = (await made.paste({ title: 'A return', category: 'Tax papers' })).body;
+    made.store.get(FOLDERS_DOCUMENT_ID).folders = [];
+    return { ...made, document };
+  }
+
+  it('can still be saved where it is, and then filed somewhere else', async () => {
+    const { call, document } = await orphan();
+    const kept = await call(
+      'update',
+      request({ id: document.id, body: { etag: document.etag, fields: fieldsOf(document) } })
+    );
+    expect(kept).toMatchObject({ status: 200, body: { document: { category: 'Tax papers', version: 2 } } });
+    const moved = await call(
+      'update',
+      request({
+        id: document.id,
+        body: { etag: kept.body.document.etag, fields: fieldsOf(document, { category: 'Letter', body: 'Moved.' }) },
+      })
+    );
+    expect(moved).toMatchObject({ status: 200, body: { document: { category: 'Letter' } } });
+  });
+
+  it('gives nothing else a way into the missing folder: not another document, and not this one once it has left', async () => {
+    const { call, paste, document } = await orphan();
+    expect((await paste({ title: 'Another', category: 'Tax papers' })).status).toBe(400);
+    const other = (await paste({ title: 'A letter', category: 'Letter' })).body.document;
+    const sneak = await call(
+      'update',
+      request({ id: other.id, body: { etag: other.etag, fields: fieldsOf(other, { category: 'Tax papers' }) } })
+    );
+    expect(sneak.status).toBe(400);
+    const moved = await call(
+      'update',
+      request({ id: document.id, body: { etag: document.etag, fields: fieldsOf(document, { category: 'Letter' }) } })
+    );
+    const back = await call(
+      'update',
+      request({
+        id: document.id,
+        body: { etag: moved.body.document.etag, fields: fieldsOf(document, { body: 'Back again.' }) },
+      })
+    );
+    expect(back.status).toBe(400);
+  });
+});
+
+describe('restoring an earlier version whose folder was removed since', () => {
+  /** Version 1 in an own folder, version 2 in Letter, then the own folder removed. */
+  async function movedOut() {
+    const made = setup();
+    await made.add('Tax papers');
+    const first = (await made.paste({ title: 'A return', category: 'Tax papers' })).body.document;
+    const second = (
+      await made.call(
+        'update',
+        request({
+          id: first.id,
+          body: {
+            etag: first.etag,
+            fields: { title: 'A return', category: 'Letter', tags: [], body: 'Second text.', relatedLink: null },
+          },
+        })
+      )
+    ).body.document;
+    return { ...made, second };
+  }
+
+  it('restores the text and keeps the document in the folder it is in now, and says so', async () => {
+    const { call, remove, second } = await movedOut();
+    expect((await remove('Tax papers')).status).toBe(200);
+    const res = await call('restoreVersion', request({ id: second.id, body: { etag: second.etag, version: 1 } }));
+    expect(res.status).toBe(200);
+    expect(res.body.categoryKept).toBe(true);
+    expect(res.body.document).toMatchObject({ category: 'Letter', version: 3 });
+    const opened = await call('get', request({ id: second.id }));
+    expect(opened.body.document.body).toBe('Made-up text.');
+  });
+
+  it('restores the folder too while it still exists, and then says nothing about it', async () => {
+    const { call, second } = await movedOut();
+    const res = await call('restoreVersion', request({ id: second.id, body: { etag: second.etag, version: 1 } }));
+    expect(res.status).toBe(200);
+    expect(res.body).not.toHaveProperty('categoryKept');
+    expect(res.body.document.category).toBe('Tax papers');
   });
 });
 

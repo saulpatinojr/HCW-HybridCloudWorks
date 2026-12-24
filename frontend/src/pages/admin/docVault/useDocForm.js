@@ -6,13 +6,14 @@
  * machine by a form that was closed.
  */
 import { useCallback, useState } from 'react';
-import { emptyForm, formFromDocument, formProblem, isDirty } from './docVaultModel';
+import { CATEGORIES, emptyForm, formFromDocument, formProblem, isDirty } from './docVaultModel';
+import { categoryOptions } from './foldersModel';
 
 /**
  * @param {readonly string[]} [categories] The folders a document may be filed
  *   in: the server's list when it sent one. Left out, the built-in ones.
  */
-export function useDocForm(categories) {
+export function useDocForm(categories = CATEGORIES) {
   const [mode, setMode] = useState(null);
   const [form, setForm] = useState(emptyForm());
   const [original, setOriginal] = useState(emptyForm());
@@ -39,11 +40,17 @@ export function useDocForm(categories) {
 
   const cancel = useCallback(() => setMode(null), []);
 
+  // While editing, the document's own category is always on offer, even when
+  // its folder has been removed since: it can then still be saved and moved.
+  const offered = categoryOptions(categories, mode === 'edit' ? original.category : undefined);
+
   return {
     mode,
     form,
+    /** What the form's Category pull-down offers. */
+    categories: offered,
     dirty: mode !== null && isDirty(form, original),
-    problem: mode === null ? null : formProblem(form, categories),
+    problem: mode === null ? null : formProblem(form, offered),
     startNew,
     startEdit,
     change,

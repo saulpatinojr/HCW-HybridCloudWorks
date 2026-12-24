@@ -10,6 +10,8 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import { createAiRouter } from './router.js';
+import { isRetryableError } from './router-base.js';
+import { isProviderUnusable } from './router-transport.js';
 import { selectChain } from './select.js';
 import { AI_TASKS, defaultEntryFor, defaultModeFor } from './tasks.js';
 import { DEFAULT_PROVIDER_ORDER, KNOWN_PROVIDERS } from './provider-order.js';
@@ -165,7 +167,10 @@ describe('through the router', () => {
       const provider = HOSTS[new URL(url).host] ?? 'unknown';
       calls.push({ provider, body: JSON.parse(init.body) });
       if (failing[provider]) {
-        return { ok: false, status: failing[provider], text: async () => '{"error":{"message":"refused"}}' };
+        // A number is the status alone; `{ status, message }` also says what the provider answered.
+        const { status, message = 'refused' } =
+          typeof failing[provider] === 'number' ? { status: failing[provider] } : failing[provider];
+        return { ok: false, status, text: async () => JSON.stringify({ error: { message } }) };
       }
       return { ok: true, status: 200, text: async () => answerOf(`- notes from ${provider}`) };
     });
@@ -208,17 +213,52 @@ describe('through the router', () => {
     expect(fetchImpl.calls[0].body.model).toBe('gpt-5-mini');
   });
 
-  it.each([401, 403, 404, 429, 500, 503])(
+  /** Foundry answered, after the Claude API was asked first and nobody else was asked. */
+  const expectFellBackToFoundry = async (fetchImpl, extra) => {
+    expect(await ask(fetchImpl, KEYS, extra)).toBe('- notes from foundry');
+    const order = fetchImpl.providers();
+    expect(order[0]).toBe('anthropic');
+    expect(order.at(-1)).toBe('foundry');
+    expect(new Set(order)).toEqual(new Set(['anthropic', 'foundry']));
+  };
+
+  // 529 is the Claude API's "overloaded"; 413 is a request too large for it.
+  it.each([401, 403, 404, 413, 429, 500, 503, 529])(
     'falls back to Foundry when the Claude API answers %i',
     async (status) => {
-      const fetchImpl = network({ anthropic: status });
-      expect(await ask(fetchImpl)).toBe('- notes from foundry');
-      const order = fetchImpl.providers();
-      expect(order[0]).toBe('anthropic');
-      expect(order.at(-1)).toBe('foundry');
-      expect(new Set(order)).toEqual(new Set(['anthropic', 'foundry']));
+      await expectFellBackToFoundry(network({ anthropic: status }));
     }
   );
+
+  // What the Claude API says when it will not take this file. Foundry takes a
+  // larger picture and a longer text, so the file is offered to it.
+  it.each([
+    'image exceeds 5 MB maximum: 6291456 bytes > 5242880 bytes',
+    'Could not process image',
+    'prompt is too long: 250000 tokens > 200000 maximum',
+    'refused',
+  ])('falls back to Foundry when the Claude API refuses the request with a 400 (%s)', async (message) => {
+    await expectFellBackToFoundry(network({ anthropic: { status: 400, message } }));
+  });
+
+  it('a refused picture falls back too, and Foundry is sent the same picture', async () => {
+    const parts = [{ text: 'The file is the attached picture.' }, { inlineData: { mimeType: 'image/png', data: 'AAAA' } }];
+    const fetchImpl = network({ anthropic: { status: 400, message: 'image exceeds 5 MB maximum' } });
+    await expectFellBackToFoundry(fetchImpl, { parts });
+    expect(JSON.stringify(fetchImpl.calls.at(-1).body)).toContain('data:image/png;base64,AAAA');
+  });
+
+  it('a refused request is asked once, not retried, before Foundry is asked', async () => {
+    const fetchImpl = network({ anthropic: { status: 400, message: 'Could not process image' } });
+    await ask(fetchImpl);
+    expect(fetchImpl.providers()).toEqual(['anthropic', 'foundry']);
+  });
+
+  it('when Foundry, asked second, also refuses, the call fails with what Foundry answered', async () => {
+    const fetchImpl = network({ anthropic: 413, foundry: { status: 400, message: 'too large' } });
+    await expect(ask(fetchImpl)).rejects.toMatchObject({ status: 400 });
+    expect(fetchImpl.providers()).toEqual(['anthropic', 'foundry']);
+  });
 
   it('sends a picture to the Claude API, and to Foundry when the Claude API cannot serve', async () => {
     const parts = [{ text: 'The file is the attached picture.' }, { inlineData: { mimeType: 'image/png', data: 'AAAA' } }];
@@ -240,5 +280,61 @@ describe('through the router', () => {
     const none = network();
     await expect(ask(none, neither)).rejects.toMatchObject({ code: 'AI_NOT_CONFIGURED' });
     expect(none.calls).toEqual([]);
+  });
+});
+
+describe('moving on from a refused request is this task alone', () => {
+  const unusable = (error, provider, options) => isProviderUnusable(error, provider, options);
+
+  it('only the document notes carry the flag', () => {
+    const flagged = Object.entries(AI_TASKS)
+      .filter(([, task]) => task.failoverOnRequestRefusal === true)
+      .map(([name]) => name);
+    expect(flagged).toEqual(['documentNotes']);
+  });
+
+  it.each([400, 413, 422])('a %i is not a reason to move on for any other task', (status) => {
+    const error = { status, message: `${status} refused` };
+    for (const provider of ['anthropic', 'foundry', 'openai', 'gemini']) {
+      expect(unusable(error, provider), provider).toBe(false);
+      expect(unusable(error, provider, { refusalFailsOver: false }), provider).toBe(false);
+      expect(unusable(error, provider, { refusalFailsOver: true }), provider).toBe(true);
+    }
+  });
+
+  it('a part this server refused itself never moves on, flag or no flag', () => {
+    const error = { status: 400, code: 'AI_PART_REFUSED', message: 'Cannot send a prompt part' };
+    expect(unusable(error, 'anthropic', { refusalFailsOver: true })).toBe(false);
+    expect(unusable(error, 'nvidia', { refusalFailsOver: true })).toBe(false);
+  });
+
+  it('a failure with no HTTP status (a bug, a cancelled call) is judged as before', () => {
+    expect(unusable(new Error('boom'), 'anthropic', { refusalFailsOver: true })).toBe(false);
+  });
+
+  it('an overloaded service (529) is a passing failure for every provider', () => {
+    expect(isRetryableError({ status: 529 })).toBe(true);
+    expect(unusable({ status: 529, message: '529 overloaded' }, 'openai')).toBe(true);
+  });
+
+  /** A router asked for a draft, a task without the flag, with Foundry first and OpenAI behind it. */
+  const draft = (fetchImpl) =>
+    createAiRouter({
+      env: { OPENAI_API_KEY: 'o', FOUNDRY_ENDPOINT: 'https://ais-test.openai.azure.com/' },
+      fetch: fetchImpl,
+      sleep: vi.fn(async () => {}),
+      log: { warn: vi.fn() },
+      getToken: async () => ({ token: 'tok', expiresOnTimestamp: Date.now() + 3_600_000 }),
+      store: null,
+    }).generateTextResponse({ feature: 'forgeDrafting', purpose: 'drafting', systemPrompt: 's', prompt: 'p' });
+
+  it.each([400, 413])('through the router, a draft refused with %i still ends there', async (status) => {
+    const hosts = [];
+    const fetchImpl = vi.fn(async (url) => {
+      hosts.push(new URL(url).host);
+      return { ok: false, status, text: async () => '{"error":{"message":"refused"}}' };
+    });
+    await expect(draft(fetchImpl)).rejects.toMatchObject({ status });
+    expect(hosts).toHaveLength(1);
   });
 });

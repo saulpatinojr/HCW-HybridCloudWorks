@@ -164,10 +164,15 @@ export const AI_TASKS = Object.freeze({
   // A TASK WITH AN ORDER OF ITS OWN).
   documentNotes: task({
     label: 'Document notes',
-    description: 'Reads one file the owner stored and suggests a few short notes about it: what it is, who issued it, its dates and numbers.',
+    description: 'Reads one file the owner stored and suggests a few short notes about it: what it is, who issued it, its dates and numbers. This task has its own order: the Claude API first, then Microsoft Foundry, and no other provider, whatever the Priority list says.',
     route: 'The "Write notes with AI" button on a stored file in the Doc Vault. Off leaves the notes to be typed by hand.',
     modality: 'text', needs: ['text', 'vision'], public: false,
     only: ['anthropic', 'foundry'], defaultMode: 'custom',
+    // The two differ in what they take (the Claude API refuses a picture over
+    // 5 MB once encoded, and a text over its own length), so a refusal of
+    // the request by the first is not a reason to give up: the second is
+    // asked. Read where the router decides to fail over (router.js).
+    failoverOnRequestRefusal: true,
     defaultChain: Object.freeze([
       Object.freeze({ provider: 'anthropic', model: 'claude-haiku-4-5' }),
       Object.freeze({ provider: 'foundry', model: 'gpt-5-mini' }),

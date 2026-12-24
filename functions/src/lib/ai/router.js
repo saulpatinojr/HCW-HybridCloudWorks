@@ -579,7 +579,7 @@ async function callWithFailover(
       return result;
     } catch (error) {
       attempts.push({ provider, error });
-      await failOverOrThrow(ctx, provider, error, chain);
+      await failOverOrThrow(ctx, provider, error, { chain, feature });
     }
   }
 
@@ -606,14 +606,17 @@ function attemptArgs(ctx, provider, { args, collected, model, shareEnd }) {
  * provider's money is visible) or rethrow when there is none or the
  * failure is not the provider's.
  */
-async function failOverOrThrow(ctx, provider, error, chain) {
+async function failOverOrThrow(ctx, provider, error, { chain, feature }) {
   const status = Number(error?.status);
   // 401/403 ONLY. A 404 means the model id is wrong and a 429 means the
   // account is busy — neither says the credential is bad, and reporting
   // them would turn the light red for something no rotation can fix.
   if ([401, 403].includes(status)) await ctx.reportKeyVerdict(provider, { ok: false, status });
   const last = chain[chain.length - 1].provider === provider;
-  if (last || !isProviderUnusable(error, provider)) throw error;
+  // A task whose providers differ in what they accept moves on from a
+  // refusal of the request too (router-transport.js isProviderUnusable).
+  const refusalFailsOver = AI_TASKS[feature]?.failoverOnRequestRefusal === true;
+  if (last || !isProviderUnusable(error, provider, { refusalFailsOver })) throw error;
   ctx.log.warn?.(
     `[ai-router] ${provider} could not serve this call (${errorFacts(error)}); trying the next provider`
   );

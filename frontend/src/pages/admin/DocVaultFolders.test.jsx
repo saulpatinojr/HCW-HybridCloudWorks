@@ -56,13 +56,15 @@ const doc = (over) => ({
 /** What the fake serves. `folders: null` is a server from before the folder list. */
 let server;
 
-function listAnswer() {
-  const count = (name) => server.documents.filter((d) => d.category === name).length;
+/** The list of the vault, or of Trash: the server counts the folders of the view it answers. */
+function listAnswer(view = 'active') {
+  const inView = server.documents.filter((d) => Boolean(d.deletedAt) === (view === 'trash'));
+  const count = (name) => inView.filter((d) => d.category === name).length;
   return {
     ok: true,
-    view: 'active',
-    documents: server.documents.map(({ body: _body, ...row }) => row),
-    total: server.documents.length,
+    view,
+    documents: inView.map(({ body: _body, ...row }) => row),
+    total: inView.length,
     truncated: false,
     counts: Object.fromEntries(BUILT_IN.map((name) => [name, count(name)])),
     tags: [],
@@ -110,6 +112,7 @@ beforeEach(() => {
   };
   getJSON.mockReset().mockImplementation(async (route) => {
     if (route === 'cms/doc-vault') return listAnswer();
+    if (route === 'cms/doc-vault?view=trash') return listAnswer('trash');
     if (route === 'cms/doc-vault/files') throw refusal(404);
     if (/\/attachments$/.test(route)) return { ok: true, attachments: [], limit: 10 };
     const found = server.documents.find((d) => `cms/doc-vault/${d.id}` === route);
@@ -167,9 +170,11 @@ describe("folders of the owner's own, on the rail", () => {
       await within(rail()).findByRole('button', { name: 'House papers, 0 documents' })
     ).toBeInTheDocument();
     expect(postJSON).toHaveBeenCalledWith('cms/doc-vault/folders', { name: 'House papers' });
-    // The box closed, and the button is back for the next one.
+    // The box closed, and the button is back for the next one, with the keyboard on it.
+    await waitFor(() =>
+      expect(within(rail()).getByRole('button', { name: 'New folder' })).toHaveFocus()
+    );
     expect(within(rail()).queryByLabelText('Name of the new folder')).toBeNull();
-    expect(within(rail()).getByRole('button', { name: 'New folder' })).toBeInTheDocument();
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Folder added' }));
   });
 
@@ -189,7 +194,53 @@ describe("folders of the owner's own, on the rail", () => {
     }
     fireEvent.click(within(rail()).getByRole('button', { name: 'Cancel' }));
     expect(within(rail()).queryByLabelText('Name of the new folder')).toBeNull();
+    expect(within(rail()).getByRole('button', { name: 'New folder' })).toHaveFocus();
     expect(postJSON).not.toHaveBeenCalled();
+  });
+
+  it('Escape closes the name box and puts the keyboard back on New folder', async () => {
+    renderPage();
+    await ready();
+    fireEvent.click(within(rail()).getByRole('button', { name: 'New folder' }));
+    const box = within(rail()).getByLabelText('Name of the new folder');
+    fireEvent.change(box, { target: { value: 'House' } });
+    fireEvent.keyDown(box, { key: 'Escape' });
+    expect(within(rail()).queryByLabelText('Name of the new folder')).toBeNull();
+    expect(within(rail()).getByRole('button', { name: 'New folder' })).toHaveFocus();
+    expect(document.body).not.toHaveFocus();
+  });
+
+  it.each([
+    ['a zero-width space', 'Tax\u200bpapers'],
+    ['a right-to-left override', 'Bills \u202esexat'],
+  ])('refuses a name that holds %s before anything is sent', async (_label, typed) => {
+    renderPage();
+    await ready();
+    fireEvent.click(within(rail()).getByRole('button', { name: 'New folder' }));
+    fireEvent.change(within(rail()).getByLabelText('Name of the new folder'), {
+      target: { value: typed },
+    });
+    expect(within(rail()).getByRole('alert')).toHaveTextContent(/invisible characters/);
+    expect(within(rail()).getByRole('button', { name: 'Add' })).toBeDisabled();
+  });
+
+  it('reads a look-alike spelling as the folder it looks like, and sends a name in one spelling', async () => {
+    server.folders = ['Caf\u00e9 bills'];
+    renderPage();
+    await ready();
+    fireEvent.click(within(rail()).getByRole('button', { name: 'New folder' }));
+    const box = within(rail()).getByLabelText('Name of the new folder');
+    for (const typed of ['Cafe\u0301 bills', 'Ｃａｆ\u00e9 ｂｉｌｌｓ', 'ｌｅｔｔｅｒ']) {
+      fireEvent.change(box, { target: { value: typed } });
+      expect(within(rail()).getByRole('alert')).toHaveTextContent(
+        'There is already a folder with that name.'
+      );
+    }
+    fireEvent.change(box, { target: { value: 'Ｈｏｕｓｅ' } });
+    fireEvent.click(within(rail()).getByRole('button', { name: 'Add' }));
+    await waitFor(() =>
+      expect(postJSON).toHaveBeenCalledWith('cms/doc-vault/folders', { name: 'House' })
+    );
   });
 
   it("keeps the box open with the server's refusal in plain words", async () => {
@@ -241,6 +292,120 @@ describe("folders of the owner's own, on the rail", () => {
     await waitFor(() => expect(railNames()).not.toContain('Tax papers'));
     expect(postJSON).toHaveBeenCalledWith('cms/doc-vault/folders/remove', { name: 'Tax papers' });
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Folder removed' }));
+    // The cross went with its row: the keyboard is on the folder that took its place.
+    await waitFor(() =>
+      expect(within(rail()).getByRole('button', { name: 'House, 1 document' })).toHaveFocus()
+    );
+  });
+
+  it('after the last folder is removed, the keyboard is on the folder before it', async () => {
+    renderPage();
+    await ready();
+    const cross = within(rail()).getByRole('button', { name: 'Remove the folder Tax papers' });
+    cross.focus();
+    fireEvent.click(cross);
+    await waitFor(() => expect(railNames()).not.toContain('Tax papers'));
+    await waitFor(() =>
+      expect(within(rail()).getByRole('button', { name: /^Other, / })).toHaveFocus()
+    );
+  });
+
+  it('a folder added or removed while Trash is shown appears on, and leaves, the rail at once', async () => {
+    server.documents.push(
+      doc({ id: 'doc-9', title: 'Thrown away', deletedAt: '2026-12-20T09:00:00.000Z' })
+    );
+    renderPage();
+    await ready();
+    fireEvent.click(within(rail()).getByRole('button', { name: 'Trash' }));
+    await screen.findByText('Thrown away');
+
+    fireEvent.click(within(rail()).getByRole('button', { name: 'New folder' }));
+    fireEvent.change(within(rail()).getByLabelText('Name of the new folder'), {
+      target: { value: 'House' },
+    });
+    fireEvent.click(within(rail()).getByRole('button', { name: 'Add' }));
+    expect(
+      await within(rail()).findByRole('button', { name: 'House, 0 documents' })
+    ).toBeInTheDocument();
+    // Trash is still what is shown, and the vault's counts are the vault's, not Trash's.
+    expect(within(rail()).getByRole('button', { name: 'Trash' })).toHaveAttribute(
+      'aria-current',
+      'true'
+    );
+    expect(within(rail()).getByRole('button', { name: 'Letter, 1 document' })).toBeInTheDocument();
+    expect(
+      within(rail()).getByRole('button', { name: 'All documents, 1 document' })
+    ).toBeInTheDocument();
+
+    fireEvent.click(within(rail()).getByRole('button', { name: 'Remove the folder House' }));
+    await waitFor(() => expect(railNames()).not.toContain('House'));
+    fireEvent.click(within(rail()).getByRole('button', { name: 'Remove the folder Tax papers' }));
+    await waitFor(() => expect(railNames()).not.toContain('Tax papers'));
+    expect(railNames()).toEqual(['All documents', ...BUILT_IN, 'New folder', 'Trash']);
+  });
+
+  it('Upload files starts on the folder the list was showing, as Paste does', async () => {
+    renderPage();
+    await ready();
+    fireEvent.click(within(rail()).getByRole('button', { name: 'Tax papers, 0 documents' }));
+    fireEvent.click(screen.getByRole('button', { name: /Upload files/ }));
+    expect(await screen.findByLabelText('Category for files that do not name one')).toHaveValue(
+      'Tax papers'
+    );
+  });
+
+  it('Upload files starts on Other when no folder was chosen', async () => {
+    renderPage();
+    await ready();
+    fireEvent.click(screen.getByRole('button', { name: /Upload files/ }));
+    expect(await screen.findByLabelText('Category for files that do not name one')).toHaveValue(
+      'Other'
+    );
+  });
+
+  it('a document whose folder is gone still shows where it is, and can be saved or moved', async () => {
+    server.documents = [doc({ category: 'Gone folder' })];
+    sendJSON.mockImplementation(async (_route, _method, body) => ({
+      ok: true,
+      outcome: 'versioned',
+      document: doc({ ...body.fields, version: 2, etag: '"e2"' }),
+    }));
+    renderPage();
+    fireEvent.click(within(await ready()).getByRole('button', { name: /^Made-up certificate/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Edit$/ }));
+    const category = await screen.findByLabelText('Category');
+    expect(category).toHaveValue('Gone folder');
+    expect(
+      within(category)
+        .getAllByRole('option')
+        .map((o) => o.textContent)
+    ).toEqual(['Gone folder', ...BUILT_IN, 'Tax papers']);
+    expect(screen.queryByText('Choose a category.')).toBeNull();
+
+    fireEvent.change(screen.getByLabelText('Notes about this file (optional)'), {
+      target: { value: 'Typed by hand.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Save changes/ }));
+    await waitFor(() =>
+      expect(sendJSON).toHaveBeenCalledWith(
+        'cms/doc-vault/doc-1',
+        'PUT',
+        expect.objectContaining({ fields: expect.objectContaining({ category: 'Gone folder' }) })
+      )
+    );
+  });
+
+  it('a new document is never offered a folder that is gone', async () => {
+    server.documents = [doc({ category: 'Gone folder' })];
+    renderPage();
+    await ready();
+    fireEvent.click(screen.getByRole('button', { name: /Paste a document/ }));
+    const category = await screen.findByLabelText('Category');
+    expect(
+      within(category)
+        .getAllByRole('option')
+        .map((o) => o.textContent)
+    ).toEqual([...BUILT_IN, 'Tax papers']);
   });
 
   it('says why a folder was not removed, and leaves it on the rail', async () => {
