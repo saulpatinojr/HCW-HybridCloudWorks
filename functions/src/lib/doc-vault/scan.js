@@ -17,9 +17,13 @@
  *
  * THE DOCUMENT GOES TO MICROSOFT FOUNDRY AND NOWHERE ELSE. The model task is
  * `documentScan` (ai/tasks.js), which names Foundry as its only provider
- * (owner decision: private vault documents never go to a fallback provider).
+ * (owner decision: a vault document read to fill a form never goes to a
+ * fallback provider).
  * With Foundry off or not set up, the scan is refused; no other model is
  * tried. The AI Engine page's "Document reader" switch turns it off.
+ * That rule is this route's. Writing notes about a stored file (notes.js) is
+ * a different task, `documentNotes`, which the owner decided on 2026-12-24
+ * goes to the Claude API first and to Foundry second.
  *
  * NO GUESSING. The model is told to fill a field only from what the document
  * states, to leave out what it does not state, and never to invent a date, a

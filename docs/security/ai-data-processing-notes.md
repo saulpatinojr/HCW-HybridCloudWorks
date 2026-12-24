@@ -4,7 +4,7 @@
 
 **Models.** The model lines below are the code's defaults, from `DEFAULT_MODEL_TABLE`, `ADAPTER_MODELS` and `MEDIA_DEFAULT_MODELS` in `functions/src/lib/ai/model-tables.js` (read 2026-12-21). The owner can pick other models per provider on the AI Engine page, and a `CONTENTFORGE_*_MODEL` app setting overrides a default, so the live choice can differ. The vendors' training, retention and certification statements are summaries of their published terms and were not re-checked against those terms on that date.
 
-**Data Minimization Principle:** All prompts sent to external AI providers consist solely of public educational material, open documentation, and author-provided article drafts. **No subscriber personal data, customer passwords, or internal directory credentials are transmitted to any AI provider.** Pre-flight client scrubbers remove accidental API keys, GUIDs, and email addresses prior to network transmission.
+**Data Minimization Principle:** All prompts sent to external AI providers consist solely of public educational material, open documentation, and author-provided article drafts, with the exceptions set out in the three paragraphs below. **No subscriber personal data, customer passwords, or internal directory credentials are transmitted to any AI provider.** Pre-flight client scrubbers remove accidental API keys, GUIDs, and email addresses prior to network transmission.
 
 **Second Brain exception (2026-10-26):** Owner-requested questions can retrieve
 private, author-provided knowledge notes as well as creator content. The
@@ -27,12 +27,32 @@ the audit row holds ids and counts only. It is switched off with the
 **Document reader** task on the AI Engine page. See the
 [Doc Vault runbook](../runbooks/doc-vault.md#reading-a-document-to-fill-a-form).
 
+**Doc Vault notes exception (owner decision 2026-12-24):** The Doc Vault has
+a second task that reads a stored document, and it does **not** stay on
+Foundry. When the owner presses **Write notes with AI** on a stored file, the
+`documentNotes` task sends that file (at most 60,000 characters of its text,
+or one `.png` or `.jpg` picture of at most 5 MB) to the **Claude API
+(Anthropic, section 1) first**, and to the configured Foundry provider second
+when the Claude API has no key, is switched off or cannot serve. No third
+provider is tried: the task is locked to those two in code
+(`only: ['anthropic', 'foundry']` in `functions/src/lib/ai/tasks.js`), and no
+setting on the AI Engine page can add another. So a private document the
+owner chooses to press that button on leaves this site's own Azure
+subscription and is processed by Anthropic under the terms summarised in
+section 1. The material is the owner's own and is not scrubbed. The call has
+no tools and saves nothing: the notes go back to the form and are kept only
+if the owner saves it; the audit row holds ids and counts only. It is
+switched off with the **Document notes** task on the AI Engine page. Filling
+a form from a document (the paragraph above) is unchanged and stays on
+Foundry only. See the
+[Doc Vault runbook](../runbooks/doc-vault.md#write-notes-about-a-stored-file-with-ai).
+
 ---
 
 ## 1. Anthropic (Claude)
 
 - **Models (defaults):** `claude-sonnet-4-6` for drafting, analysis and multimodal work; `claude-haiku-4-5` for short general calls.
-- **Workloads:** ContentForge drafting assistant, article categorization, and SEO summary generation.
+- **Workloads:** ContentForge drafting assistant, article categorization, and SEO summary generation. Since 2026-12-24 also the Doc Vault's **Write notes with AI** button, for which Claude is the first provider (`claude-haiku-4-5` by default) and the material is the owner's private stored file (the Doc Vault notes exception above).
 - **Data in transit:** Transmitted over TLS 1.3 to `https://api.anthropic.com/v1/messages`.
 - **Training policy:** Anthropic Commercial Terms of Service explicitly guarantee that **customer prompts, completions, and code submitted via the API are NOT used to train Anthropic models**.
 - **Retention:** Commercial API data is retained ephemerally on Anthropic's secure servers for a maximum of 30 days solely to identify abuse and ensure trust and safety, after which it is purged.

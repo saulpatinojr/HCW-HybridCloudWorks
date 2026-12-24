@@ -155,7 +155,7 @@ export const AI_TASKS = Object.freeze({
     route: 'Adding a stored document to an evidence item or an application. Off leaves every field to be filled by hand.',
     modality: 'json', needs: ['text', 'json', 'vision'], public: false,
     only: ['foundry'], defaultMode: 'recommended',
-    recommended: foundryMini('Reads one private document, or one picture of it, and returns only what it states. Private documents stay on the existing Foundry content provider; no other provider is tried.'),
+    recommended: foundryMini('Reads one private document, or one picture of it, and returns only what it states. A document read to fill a form stays on the existing Foundry content provider; no other provider is tried.'),
   }),
   // Owner decision 2026-12-24: quick notes about a stored file go to the
   // Claude API first and to Microsoft Foundry second, and to no other

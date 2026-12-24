@@ -94,6 +94,33 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Doc Vault: folders of your own, and "Write notes with AI" on a stored file (owner request 2026-12-24).** Two
+  additions to [Admin → Doc Vault](https://hybridcloudworks.com/admin/doc-vault); steps for both are in the
+  [Doc Vault runbook](docs/runbooks/doc-vault.md#add-a-folder-of-your-own).
+  - **New folder.** The list of categories on the left is no longer fixed. **New folder**, above Trash, opens a name
+    box with **Add** and **Cancel**; the folder then works like a built-in category and is in every Category
+    pull-down. Up to 30 folders of your own, each name 1 to 40 characters and unlike any other (capitals ignored). An
+    empty folder of yours has a small cross that removes it; a folder that still holds a document (one in Trash
+    counts) cannot be removed, and a built-in category never can. The names are kept in one record in the vault's own
+    private store, and no log line or audit row carries one.
+  - **Write notes with AI.** In the Edit form of a stored file, a button beside **Notes about this file** has a model
+    read the file and write a few short lines: what it is, who issued it, its dates and numbers, anything that
+    expires. Nothing is saved until you press **Save changes**. If the box already holds your own words they are not
+    touched: the notes are shown under it with **Replace my notes** and **Add below**.
+  - **Which AI service reads the file.** Owner decision 2026-12-24: the **Claude API first, Microsoft Foundry second**,
+    and no other. That is different from filling a form from a document, which stays on Foundry only: with this
+    button, the file you press it on is sent to Anthropic unless the Claude API has no key or cannot answer. The task
+    is **Document notes** on [Admin → AI Engine](https://hybridcloudworks.com/admin/ai-engine), where it can be
+    switched off or reordered, and it can never be given a third provider
+    ([ADR 0034](docs/decisions/0034-ai-model-selection.md), amendment of 2026-12-24;
+    [data-processing notes](docs/security/ai-data-processing-notes.md)). At most 200 files a day; publisher role; closed
+    to agent keys. No new key: it uses the Anthropic key the site already holds.
+  - **Needs the server deploy.** The website part is live when this merges. Until the owner runs the
+    [server deploy](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml), the
+    list shows the built-in categories with "New folders arrive with the next server deploy", the notes button says
+    the same, and everything else on the page works as before.
+  - The yearly content archive now keeps the record of the folders you added, beside the documents filed in them.
+
 - **A document added to a form is read and fills it, and every vault document can be chosen.** Owner request
   2026-12-24, the website half of the change below. **Choose from the vault** (on an evidence item's Files and an
   application's Documents) now lists the documents written in the vault as text beside the stored files, with a

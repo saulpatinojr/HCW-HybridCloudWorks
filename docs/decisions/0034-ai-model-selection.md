@@ -363,6 +363,29 @@ models that a task or the priority list still names.
   settings pages lost their model fields as the consequences section says;
   `recordingTranscript`, `pageOcr` and `embeddings` are registered as planned
   with no provider, shown as "no eligible model".
+- **Amendment 2026-12-24 (owner decision): a task may carry an order of its
+  own.** The Doc Vault's "Write notes with AI" (`documentNotes`) is served by
+  the Claude API first and Microsoft Foundry second, and by no other
+  provider. `only: ['anthropic', 'foundry']` is the lock, as for the media
+  tasks above. The order needed something §2 did not have. A recommendation
+  could not promise it: a chat task's recommendation steps aside while the
+  catalogue has not confirmed its model (§3's strict reading), and the
+  Priority list, where the code defaults put Foundry first, would then
+  decide. So a task may declare `defaultChain`, and a task with one starts in
+  mode `custom` with that chain and "then the Priority list" off
+  (`defaultEntryFor` in `tasks.js`), until the owner edits it on the Tasks
+  tab; the settings migrated from the older format make no entry for such a
+  task, because they would put Foundry ahead of it. What the owner can still
+  do on the Tasks tab: reorder the two, drop one, or switch the task off.
+  What no setting can do: add a third provider. One thing to know: choosing
+  **Global** for this task and saving stores no entry (that is how Global is
+  stored), so the task goes back to its own order, not to the Priority list.
+  This is the first place a private Doc Vault document can go to a provider
+  outside this site's own Azure subscription; filling a form from a document
+  (`documentScan`) and the Second Brain (`brainAssistant`) stay on Foundry
+  only. The data-processing side is in
+  [AI provider data-processing notes](../security/ai-data-processing-notes.md).
+
 ## Alternatives considered
 
 - **Keep the three mechanisms and document the tie-break.** Rejected: the
