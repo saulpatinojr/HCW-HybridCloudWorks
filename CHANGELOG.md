@@ -19,6 +19,14 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Ambassador: each organisation's own colour (owner request 2026-12-24).** A program is now drawn in the colour of
+  the organisation that runs it: a coloured left edge on its row in the Settings table and on its Programs and
+  readiness cards, a soft wash of the same colour behind its name, and a coloured ring round its logo tile. Words,
+  chips and buttons are unchanged, and the colour is never a state. An organisation the list does not know stays grey.
+  The [admin design system](docs/standards/admin-design-system.md) now says so: the portal is grey with two
+  exceptions, the status colours and an organisation's logo and colour on Ambassador. Nothing stored changes, and no
+  server deploy is needed.
+
 - **Ambassador: organisation logos, and row buttons of one size (owner request 2026-12-24).** A program now shows the
   logo of the organisation that runs it, in its own colours, in a small tile beside the organisation's name: on the
   Settings table, a Programs card, a program's details, the Dashboard's readiness cards and an open application. An

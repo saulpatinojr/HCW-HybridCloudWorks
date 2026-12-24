@@ -548,6 +548,44 @@
   accent-color: hsl(var(--primary));
 }
 
+/*
+ * An organisation's own colour on Ambassador (owner request 2026-12-24).
+ *
+ * The element carries the two colours as `--org-accent` (light theme) and
+ * `--org-accent-dark`, set by `organisationAccent` in
+ * lib/organisationLogos.js; the theme picks one here. It is drawn three
+ * ways and no other: a 4px left edge, a soft wash (the colour at 8%, which
+ * leaves the text on it as readable as before) and the ring of the logo
+ * tile. It is never text and never a state. See "Colour" in
+ * docs/standards/admin-design-system.md.
+ */
+:root[data-admin] :is(.org-row, .org-card, .org-tile) {
+  --org-colour: var(--org-accent);
+  --org-wash: color-mix(in srgb, var(--org-colour) 8%, transparent);
+}
+
+:root.dark[data-admin] :is(.org-row, .org-card, .org-tile) {
+  --org-colour: var(--org-accent-dark, var(--org-accent));
+}
+
+:root[data-admin] tr.org-row > td:first-child {
+  box-shadow: inset 4px 0 0 var(--org-colour);
+  background-image: linear-gradient(var(--org-wash), var(--org-wash));
+}
+
+:root[data-admin] tr.org-row > td:nth-child(2) {
+  background-image: linear-gradient(90deg, var(--org-wash), transparent);
+}
+
+:root[data-admin] .org-card {
+  border-left: 4px solid var(--org-colour);
+  background-image: linear-gradient(135deg, var(--org-wash), transparent 55%);
+}
+
+:root[data-admin] .org-tile {
+  border-color: color-mix(in srgb, var(--org-colour) 60%, transparent);
+}
+
 .icon-solid {
   font-variation-settings:
     'FILL' 1,
