@@ -28,6 +28,15 @@ This project has not cut a tagged release; entries are grouped under
   hides a picture that fails before the page's code has started.
   Deleting a gallery picture keeps its file while a page still has the picture in its text.
 
+- **Ambassador: organisation logos, and row buttons of one size (owner request 2026-12-24).** A program now shows the
+  logo of the organisation that runs it, in its own colours, in a small tile beside the organisation's name: on the
+  Settings table, a Programs card, a program's details, the Dashboard's readiness cards and an open application. An
+  organisation with no logo gets the first letter of its name in a grey tile of the same size. On the Settings table,
+  the **Disable** and **Re-enable** buttons are now the same width and stay on one line, so "Re-enable" no longer
+  breaks in two and the buttons line up from row to row. Nothing stored changes, and no server deploy is needed. The
+  [admin design system](docs/standards/admin-design-system.md) records the logo as the one picture drawn in its own
+  colours.
+
 - **Health filters and pictures from the old storage (owner-approved 2026-12-24).** The five filters at the top of
   Health's Overview are now radio buttons of one size, and each always says Healthy, Degraded or Critical, with its
   count beside it. Open alerts and Publish failures used to show a bare number. Something that could not be read says

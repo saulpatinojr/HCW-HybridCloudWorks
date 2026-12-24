@@ -308,6 +308,20 @@ Four habits follow from "a colour means a state":
   It is drawn only as a dot or a coloured edge beside the event's name, which
   is always printed too, so the colour is never the only sign and never a
   state. The classes are kept in one file, listed in `admin-colour.test.js`.
+- **An organisation's logo is drawn in its own colours.** Owner request
+  2026-12-24. On Ambassador, a program shows the logo of the organisation
+  that runs it, in a small square tile beside the organisation's name: on the
+  Settings table, a Programs card, a program's details, the Dashboard's
+  readiness cards and an open application. The logo is a picture file, so it
+  keeps the organisation's colours; nothing else on the row takes a colour
+  from it, and it is never a state. The name is always printed beside it, so
+  the picture is never the only sign, and an organisation with no logo gets
+  the first letter of its name in a grey tile of the same size. A logo that
+  is near black has a second file for the dark theme. The tile is
+  `components/admin/shared/OrganisationLogo.jsx`, the list of logos is
+  `lib/organisationLogos.js`, and each file under
+  `public/icons/organisations/` names where it came from. This is not a way
+  to bring a picture character (an emoji) back: those are still refused.
 - **A stored setting is a kind, even when it sounds like a state.** On
   Speaking, "Visible" means the talk's "Show on site" box is ticked. It does
   not mean the talk is on the public page, which shows the last published

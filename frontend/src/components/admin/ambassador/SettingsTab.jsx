@@ -52,6 +52,7 @@ import {
   TextField,
   allLanded,
 } from './Parts';
+import OrganisationLogo from '@/components/admin/shared/OrganisationLogo';
 
 function RequirementsEditor({ rows, onChange }) {
   const update = (index, patch) =>
@@ -541,6 +542,12 @@ function programLinkTitle(application) {
   return isProfile(application) ? 'Open the profile' : 'Open the application';
 }
 
+/**
+ * The width of a row's Disable or Re-enable button: room for the longer
+ * word, "Re-enable", on one line, and the same for the shorter one.
+ */
+const TOGGLE_WIDTH = 'w-24';
+
 /** One program's row in the Settings table. */
 export function ProgramSettingsRow({
   program,
@@ -586,17 +593,22 @@ export function ProgramSettingsRow({
       <td className="px-4 py-3">
         {/* The name opens the program's application (its profile, once it is
             Accepted or Denied); with no application yet, the program's details. */}
-        <RecordLink
-          className="font-medium"
-          href={application ? applicationHref(application.id) : programHref(program.id)}
-          title={programLinkTitle(application)}
-          onOpen={onOpen}
-        >
-          {program.name}
-        </RecordLink>
-        <div className="text-xs text-muted-foreground">
-          {program.provider}
-          {gateNote(gate)}
+        <div className="flex items-start gap-3">
+          <OrganisationLogo name={program.provider} className="mt-0.5" />
+          <div className="min-w-0">
+            <RecordLink
+              className="font-medium"
+              href={application ? applicationHref(application.id) : programHref(program.id)}
+              title={programLinkTitle(application)}
+              onOpen={onOpen}
+            >
+              {program.name}
+            </RecordLink>
+            <div className="text-xs text-muted-foreground">
+              {program.provider}
+              {gateNote(gate)}
+            </div>
+          </div>
         </div>
       </td>
       <td className="px-4 py-3 text-xs">
@@ -621,14 +633,22 @@ export function ProgramSettingsRow({
         />
       </td>
       <td className="px-4 py-3 text-right">
-        <div className="flex justify-end gap-1">
-          <Button size="sm" variant="outline" className="h-7 px-2" onClick={() => onEdit(program)}>
+        {/* The three buttons stay on one line and keep their size in a narrow
+            table: the middle one is as wide for "Disable" as for "Re-enable",
+            so the buttons line up from row to row. */}
+        <div className="flex flex-nowrap justify-end gap-1">
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 shrink-0 whitespace-nowrap px-2"
+            onClick={() => onEdit(program)}
+          >
             <Pencil className="mr-1 h-3 w-3" /> Edit
           </Button>
           <Button
             size="sm"
             variant="outline"
-            className="h-7 px-2"
+            className={`h-7 shrink-0 whitespace-nowrap px-2 ${TOGGLE_WIDTH}`}
             disabled={busy}
             onClick={() => onPatch({ enabled: disabled })}
           >
@@ -637,7 +657,7 @@ export function ProgramSettingsRow({
           <Button
             size="sm"
             variant="outline"
-            className="h-7 px-2 text-destructive"
+            className="h-7 shrink-0 px-2 text-destructive"
             disabled={busy}
             onClick={() => onDelete(program)}
           >
