@@ -39,7 +39,7 @@ function TitleList({ heading, advice, titles }) {
       <p className="text-muted-foreground">{advice}</p>
       <ul className="max-h-40 list-disc space-y-0.5 overflow-y-auto pl-5">
         {titles.map((title, index) => (
-          <li key={`${title}-${index}`} className="break-words">
+          <li key={`${title}-${index}`} className="[overflow-wrap:anywhere]">
             {title}
           </li>
         ))}

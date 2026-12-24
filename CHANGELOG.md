@@ -26,6 +26,7 @@ This project has not cut a tagged release; entries are grouped under
   are left out, and it can be pressed again. A copied picture is public. The button needs the publisher role and the
   server deploy; until then it says so. The site also reads old addresses whose file name has spaces or symbols, and
   hides a picture that fails before the page's code has started.
+  Deleting a gallery picture keeps its file while a page still has the picture in its text.
 
 - **Health filters and pictures from the old storage (owner-approved 2026-12-24).** The five filters at the top of
   Health's Overview are now radio buttons of one size, and each always says Healthy, Degraded or Critical, with its
