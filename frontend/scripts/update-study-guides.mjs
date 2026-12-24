@@ -46,8 +46,8 @@
  * calendar. When this moves to the cron the runner's local clock IS UTC and
  * the two agree.
  *
- * THIS IMPORTS ACROSS PACKAGES. The parser and cheerio live under functions/,
- * so `node` resolves cheerio from functions/node_modules — run `npm ci` there
+ * THIS IMPORTS ACROSS PACKAGES. The parser and the HTML reader it uses (parse5)
+ * live under functions/, so `node` resolves parse5 from functions/node_modules — run `npm ci` there
  * once. No frontend script did this before; it is preferred to duplicating a
  * parser that was verified against live AZ-104, AZ-305 and GH-500 pages.
  */

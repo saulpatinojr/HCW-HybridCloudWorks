@@ -16,7 +16,7 @@
  *
  * Ported from Site-Main `functions/listen-and-learn/studyguide.js` (088f458).
  * The parsing is unchanged — it is pure HTML work with no Firebase surface —
- * beyond the move to ESM and to this repository's cheerio import style.
+ * beyond the move to ESM and to this repository's HTML reader (`../html.js`).
  */
 import { loadHtml } from '../html.js';
 import { DEFAULT_MAX_BODY_BYTES, guardedFetch } from '../http/guarded-fetch.js';
