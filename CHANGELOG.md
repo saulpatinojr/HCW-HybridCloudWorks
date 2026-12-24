@@ -24,9 +24,9 @@ This project has not cut a tagged release; entries are grouped under
   a chip's outline, where it used to draw a generic icon or plain grey text. One list holds about 50 brands (the
   clouds and technologies, the AI services, the social networks, certification issuers and the services the site
   connects to). What changed, by Page: the provider chip on Review Queue, Editor, Publish, Live Pages, Frameworks,
-  Listen & Learn, the Image Gallery and Link Hub; technology chips on Speaking and the record picker's rows;
-  the issuer chip on Certifications; logo tiles and a coloured edge on the Integrations cards and Overview tiles,
-  the AI Engine's service and server cards and the Health checks; the logo in the Cost page's Azure tile and AI
+  Listen & Learn, the Image Gallery and Link Hub; technology chips on Speaking;
+  the issuer chip on Certifications; logo tiles and a coloured edge on the Integrations cards and Overview tiles and
+  the AI Engine's service and server cards, and a logo tile on the Health checks; the logo in the Cost page's Azure tile and AI
   cards, the Coder tab, the Networking zone card and the sign-in button; and the "Powered by" pill shows the logo
   in place of a letter. A brand with no logo file yet looks as before. The
   [admin design standard](docs/standards/admin-design-system.md) now sets the rule for the whole portal

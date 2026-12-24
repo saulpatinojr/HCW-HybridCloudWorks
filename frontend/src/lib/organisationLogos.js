@@ -131,7 +131,6 @@ export const ALIASES = Object.freeze({
   'hostinger-mcp': 'hostinger',
   'drawio-mcp': 'draw.io',
   'copilot-review': 'github copilot',
-  'hybrid-lab': 'coder',
   twitter: 'x',
   broadcom: 'broadcom (vmware)',
   'finops foundation': 'finops',
@@ -215,26 +214,6 @@ const keyOf = (name) => {
   const key = typeof name === 'string' ? name.trim().toLowerCase() : '';
   return Object.hasOwn(ALIASES, key) ? ALIASES[key] : key;
 };
-
-/**
- * The brand a longer piece of text starts with, for a field that holds a
- * phrase and not a name ("Cloudflare API token", "GitHub App"). The longest
- * name that the text starts with, as whole words, wins; '' when none does.
- *
- * @param {unknown} text
- * @returns {string} a key of `ORGANISATION_LOGOS`, or ''
- */
-export function brandInText(text) {
-  const whole = typeof text === 'string' ? text.trim().toLowerCase() : '';
-  if (!whole) return '';
-  const names = [...Object.keys(ORGANISATION_LOGOS), ...Object.keys(ALIASES)].sort(
-    (a, b) => b.length - a.length
-  );
-  const found = names.find(
-    (name) => whole === name || (whole.startsWith(name) && !/[a-z0-9]/.test(whole[name.length]))
-  );
-  return found ? keyOf(found) : '';
-}
 
 /**
  * @param {unknown} name an organisation's name as a program stores it

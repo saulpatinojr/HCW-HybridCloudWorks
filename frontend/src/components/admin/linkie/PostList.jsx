@@ -13,7 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { AlertCircle, Loader2, Pencil, RefreshCw, Trash2 } from 'lucide-react';
-import { extractPostImage } from '@/lib/linkie';
+import { CONTENT_PUSH_PROVIDER, extractPostImage } from '@/lib/linkie';
 import { listState } from './linkieView';
 import BrandChip from '@/components/admin/shared/BrandChip';
 
@@ -106,7 +106,12 @@ function PostSummary({ post }) {
         <p className="mb-0 text-xs text-muted-foreground truncate" title={post.url}>
           {post.url}
         </p>
-        <BrandChip name={post.provider} className="text-xs mt-1">
+        {/* The site's own pieces are filed under the list's closest name
+            (lib/linkie.js); they are not that network's, so no logo. */}
+        <BrandChip
+          name={post.provider === CONTENT_PUSH_PROVIDER ? '' : post.provider}
+          className="text-xs mt-1"
+        >
           {post.provider} · {post.post_type}
         </BrandChip>
       </div>

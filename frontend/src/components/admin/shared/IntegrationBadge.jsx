@@ -38,7 +38,7 @@
  */
 import React from 'react';
 import { LogoMark } from '@/components/admin/shared/OrganisationLogo';
-import { organisationLogo } from '@/lib/organisationLogos';
+import { organisationColour, organisationLogo } from '@/lib/organisationLogos';
 
 /** service id → how the platform is credited. Ids match serviceRegistry.jsx and the AI providers. */
 export const BRANDS = Object.freeze({
@@ -209,11 +209,16 @@ export default function IntegrationBadge({
   const brand = brandFor(id);
   if (!brand) return null;
   const sizing = SIZES[size] ?? SIZES.sm;
-  const onDark = brand.onDark ?? brand.color;
+  // One brand, one colour: where the logo table has this brand, the pill
+  // takes the table's colour, so it matches the card's edge beside it. The
+  // colour written above is for a platform the table does not have yet.
+  const listed = organisationColour(brand.id);
+  const color = listed?.light ?? brand.color;
+  const onDark = listed?.dark ?? brand.onDark ?? brand.color;
   const style = {
-    '--brand': brand.color,
+    '--brand': color,
     '--brand-dark': onDark,
-    '--brand-ink': markInk(brand.color),
+    '--brand-ink': markInk(color),
     '--brand-ink-dark': markInk(onDark),
   };
   const label = `${prefix} ${brand.name}`;

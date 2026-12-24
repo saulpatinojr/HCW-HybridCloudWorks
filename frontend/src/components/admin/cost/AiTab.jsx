@@ -130,7 +130,9 @@ export function ProviderCard({ provider }) {
     <SectionCard
       title={
         <span className="flex flex-wrap items-baseline gap-2">
-          <LogoMark name={provider.id} className="h-4 w-4 self-center" />
+          <span className="inline-flex self-center">
+            <LogoMark name={provider.id} className="h-4 w-4" />
+          </span>
           {provider.label}
           {!provider.configured ? (
             <span className="text-xs font-normal text-muted-foreground">not configured</span>

@@ -20,6 +20,15 @@ describe('BrandChip', () => {
     expect(mark.querySelector('img')).toHaveAttribute('alt', '');
   });
 
+  it('is a span, so it may sit inside a paragraph or a label', () => {
+    render(
+      <p>
+        <BrandChip name="Docker" />
+      </p>
+    );
+    expect(screen.getByText('Docker').tagName).toBe('SPAN');
+  });
+
   it('shows the words it is given, and looks the brand up by the name', () => {
     render(<BrandChip name="aws">AWS</BrandChip>);
     expect(screen.getByText('AWS')).toHaveClass('org-chip');

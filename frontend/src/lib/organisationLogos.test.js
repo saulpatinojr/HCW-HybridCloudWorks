@@ -8,7 +8,6 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   ALIASES,
-  brandInText,
   ORGANISATION_COLOURS,
   ORGANISATION_LOGOS,
   organisationAccent,
@@ -160,23 +159,5 @@ describe('ALIASES', () => {
     const [[alias, key]] = Object.entries(ALIASES);
     expect(organisationLogo(alias)).toBe(ORGANISATION_LOGOS[key]);
     expect(organisationColour(alias.toUpperCase())).toBe(ORGANISATION_COLOURS[key]);
-  });
-});
-
-describe('brandInText', () => {
-  it('finds the name a phrase starts with, as whole words', () => {
-    expect(brandInText('Cloudflare API token')).toBe('cloudflare');
-    expect(brandInText('  GitHub App')).toBe('github');
-  });
-
-  it('prefers the longest name, and follows an alias', () => {
-    expect(brandInText('GitHub Copilot review')).toBe('github copilot');
-    expect(brandInText('Google Cloud key')).toBe('gcp');
-  });
-
-  it('does not match a name that is only the start of a longer word', () => {
-    expect(brandInText('Xylophone')).toBe('');
-    expect(brandInText('Example Organisation')).toBe('');
-    expect(brandInText(undefined)).toBe('');
   });
 });

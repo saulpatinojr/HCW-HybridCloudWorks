@@ -334,7 +334,8 @@ Four habits follow from "a colour means a state":
     technology, a certification's issuer, a Link Hub network). A bare logo in
     a line or a heading (`LogoMark`, and `logoIcon` where a heading takes an
     icon). And the vendor pill (`IntegrationBadge`), which shows the logo in
-    place of its letter where a file exists.
+    place of its letter where a file exists and takes the list's colour, so
+    a pill and the card edge beside it are one colour.
   - **The colour** is drawn four ways and no other: a 4px left edge on a row
     or a card, a soft wash behind the name (the colour at 8%, fading out),
     the ring of a logo tile, and the edge and faint ground of a chip (the

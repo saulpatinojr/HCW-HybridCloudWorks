@@ -1,5 +1,5 @@
 import React from 'react';
-import { Badge } from '@/components/ui/badge';
+import { badgeVariants } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { organisationAccent } from '@/lib/organisationLogos';
 import { LogoMark } from '@/components/admin/shared/OrganisationLogo';
@@ -13,6 +13,9 @@ import { LogoMark } from '@/components/admin/shared/OrganisationLogo';
  * words alone, so a list of chips keeps one shape. The words are always
  * there, so the logo is decoration and hidden from a screen reader.
  *
+ * It is a <span> with the Badge's own classes, not the Badge (a <div>), so
+ * it may sit inside a paragraph or a label, where a <div> is not allowed.
+ *
  * @param {object} props
  * @param {string} props.name   what the table is asked for: a name or an id
  * @param {React.ReactNode} [props.children] the words; `name` when left out
@@ -22,14 +25,13 @@ import { LogoMark } from '@/components/admin/shared/OrganisationLogo';
 export default function BrandChip({ name, children, variant = 'outline', className, ...rest }) {
   const accent = organisationAccent(name, 'org-chip');
   return (
-    <Badge
-      variant={variant}
+    <span
       style={accent.style}
-      className={cn('gap-1', accent.className, className)}
+      className={cn(badgeVariants({ variant }), 'gap-1', accent.className, className)}
       {...rest}
     >
       <LogoMark name={name} />
       {children ?? name}
-    </Badge>
+    </span>
   );
 }
