@@ -14,6 +14,8 @@ import FileShelf from './FileShelf';
 import { RESPONSE_MAX } from './applicationScan';
 import GuidedResponses from './GuidedResponses';
 import { LINK_SOURCES } from './linkRows';
+import RecordLink from './RecordLink';
+import { programHref } from '@/lib/itemLinks';
 import { Field, LinkList, TextAreaField, TextField, whenText } from './Parts';
 
 const DATE_FIELDS = [
@@ -47,7 +49,18 @@ export function WorkspaceHeader({ application, program, today, busy, actions, ch
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <CardTitle className="flex flex-wrap items-center gap-2 text-lg">
-            {program?.name || application.title}
+            {/* The program's name opens its details on the Programs tab. */}
+            {program ? (
+              <RecordLink
+                href={programHref(program.id)}
+                title="Open the program’s details"
+                onOpen={actions.onOpenProgram ? () => actions.onOpenProgram(program.id) : undefined}
+              >
+                {program.name}
+              </RecordLink>
+            ) : (
+              application.title
+            )}
             <StatusBadge status={ambassadorStatusInfo(application.status)} />
             {application.private !== false && <StatusBadge size="xs" status={PRIVATE} />}
           </CardTitle>

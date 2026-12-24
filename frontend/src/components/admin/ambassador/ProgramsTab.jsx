@@ -47,7 +47,8 @@ import {
   WINDOW_BADGE,
 } from './ProgramParts';
 import { DraftForProgramButton } from './ProgramPipeline';
-import { LINK_PARAMS } from '@/lib/itemLinks';
+import { LINK_PARAMS, applicationHref, programHref } from '@/lib/itemLinks';
+import RecordLink from './RecordLink';
 import { useToast } from '@/components/ui/use-toast';
 
 function membershipBadge(program) {
@@ -95,6 +96,12 @@ function applicationWords(application) {
   return ` · application ${label}${percent === undefined || percent === null ? '' : `, ${percent}%`}`;
 }
 
+/** What a card's name opens, said on hover and to a screen reader. */
+function cardLinkTitle(application) {
+  if (!application) return 'Open the program’s details';
+  return isProfile(application) ? 'Open the profile' : 'Open the application';
+}
+
 /** One program in the catalogue, with Details and its application. */
 export function ProgramCard({
   program,
@@ -106,13 +113,24 @@ export function ProgramCard({
   starting,
   onDetails,
   onStart,
+  onOpen,
 }) {
   const requirementCount = (program.requirements || []).length;
   return (
     <Card className="min-w-0" data-testid="program-card">
       <CardHeader className="pb-2">
         <CardTitle className="flex flex-wrap items-start justify-between gap-3 text-base">
-          <span className="min-w-0 flex-1 basis-40 break-words leading-snug">{program.name}</span>
+          {/* The name opens the program's application (its profile, once it is
+              Accepted or Denied); with no application yet, the program's details. */}
+          <span className="min-w-0 flex-1 basis-40 break-words leading-snug">
+            <RecordLink
+              href={application ? applicationHref(application.id) : programHref(program.id)}
+              title={cardLinkTitle(application)}
+              onOpen={onOpen ? () => onOpen(program, application) : undefined}
+            >
+              {program.name}
+            </RecordLink>
+          </span>
           <span className="flex flex-wrap gap-2">
             <StatusBadge size="xs" status={membershipBadge(program)} />
             <StatusBadge size="xs" status={WINDOW_BADGE[windowState(program, today)]} />
@@ -371,6 +389,12 @@ export default function ProgramsTab({ hub, nav }) {
     }
   };
 
+  // A card's name: the application the program has, or its details when it has none.
+  const openRecord = (program, application) => {
+    if (application) nav.openApplication(application.id);
+    else setDetailsId(program.id);
+  };
+
   // From the whole list, not just the cards shown: a link may name a program
   // whose card is hidden (a disabled program, or an additional program whose
   // parent membership is not held).
@@ -450,6 +474,7 @@ export default function ProgramsTab({ hub, nav }) {
                 starting={starting}
                 onDetails={setDetailsId}
                 onStart={start}
+                onOpen={openRecord}
               />
             ))}
           </div>

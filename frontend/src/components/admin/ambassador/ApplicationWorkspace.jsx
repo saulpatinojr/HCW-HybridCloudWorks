@@ -215,7 +215,14 @@ const exportName = (program, application) =>
 const CHANGED_WORDS =
   'This application was changed in another tab or on another device, so nothing was saved. What you typed is still here: press Save details again.';
 
-export default function ApplicationWorkspace({ application, program, evidence, hub, onClose }) {
+export default function ApplicationWorkspace({
+  application,
+  program,
+  evidence,
+  hub,
+  onClose,
+  onOpenProgram,
+}) {
   const { toast } = useToast();
   const startingDraft = () =>
     followStored(hub.drafts?.read(application.id) ?? freshDraft(application), application);
@@ -349,6 +356,7 @@ export default function ApplicationWorkspace({ application, program, evidence, h
     onExport: exportJson,
     onDelete: () => setConfirmDelete(true),
     onClose,
+    onOpenProgram,
   };
 
   return (

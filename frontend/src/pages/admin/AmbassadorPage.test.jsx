@@ -31,6 +31,7 @@ vi.mock('react-router', () => ({
   useSearchParams: () => [new URLSearchParams(searchParams), setSearchParams],
   useLocation: () => ({ pathname: '/admin/ambassador' }),
   useNavigate: () => navigate,
+  useInRouterContext: () => true,
   Link: ({ to, children, ...rest }) => (
     <a href={to} {...rest}>
       {children}
@@ -266,6 +267,30 @@ describe('header, tabs and the not-provisioned state', () => {
 });
 
 describe('Dashboard', () => {
+  it('links what is coming up to the record it names: a deadline to its application, a window to its program', async () => {
+    const windowed = PROGRAMS.map((p) =>
+      p.id === 'program-first'
+        ? { ...p, applicationWindow: { opens: inDays(10), closes: null, note: '' } }
+        : p
+    );
+    getJSON.mockImplementation(routes({ 'cms/ambassador/programs': { items: windowed } }));
+    render(<AmbassadorPage />);
+    const deadline = await panel().findByRole('link', { name: /submission deadline/ });
+    expect(deadline).toHaveAttribute(
+      'href',
+      '/admin/ambassador?tab=applications&application=application-1'
+    );
+    const opens = panel().getByRole('link', { name: /window opens/ });
+    expect(opens).toHaveAttribute('href', '/admin/ambassador?tab=programs&program=program-first');
+    fireEvent.click(opens);
+    expect(setSearchParams).toHaveBeenCalledWith({ tab: 'programs', program: 'program-first' });
+    // Evidence on file opens its own row on the Evidence tab.
+    const [row] = panel().getAllByRole('link', { name: 'KCDC talk' });
+    expect(row).toHaveAttribute('href', '/admin/ambassador?tab=evidence&evidence=evidence-1');
+    fireEvent.click(row);
+    expect(setSearchParams).toHaveBeenCalledWith({ tab: 'evidence', evidence: 'evidence-1' });
+  });
+
   it('counts programs and pursuits, asks for readiness per pursued program, and lists what to do next', async () => {
     render(<AmbassadorPage />);
     const overview = within(await screen.findByRole('group', { name: 'Overview' }));
@@ -372,6 +397,29 @@ describe('Programs', () => {
     });
   });
 
+  it("makes a card's name a link to its application, and to its details when it has none", async () => {
+    searchParams = 'tab=programs';
+    getJSON.mockImplementation(
+      routes({ 'cms/ambassador/programs': { items: PROGRAMS_FIRST_ACTIVE } })
+    );
+    render(<AmbassadorPage />);
+    const first = await panel().findByRole('link', { name: 'First Program' });
+    // A real address, so it can be opened in a new tab; a click stays on the page.
+    expect(first).toHaveAttribute(
+      'href',
+      '/admin/ambassador?tab=applications&application=application-1'
+    );
+    fireEvent.click(first);
+    expect(setSearchParams).toHaveBeenCalledWith({
+      tab: 'applications',
+      application: 'application-1',
+    });
+    expect(panel().getByRole('link', { name: 'Leadership Role' })).toHaveAttribute(
+      'href',
+      '/admin/ambassador?tab=programs&program=program-lead'
+    );
+  });
+
   it('filters and sorts the cards from the bar above them', async () => {
     searchParams = 'tab=programs';
     const extra = {
@@ -387,7 +435,7 @@ describe('Programs', () => {
     render(<AmbassadorPage />);
     const names = async () =>
       (await panel().findAllByTestId('program-card')).map(
-        (card) => card.querySelector('span').textContent
+        (card) => card.querySelector('a').textContent
       );
     expect(await names()).toEqual(['First Program', 'Leadership Role', 'A Third Program']);
 
@@ -1144,6 +1192,31 @@ describe('Settings', () => {
       statusNote: '',
       statusOverride: true,
     });
+  });
+
+  it("opens a program's application from its name, or its details when it has none", async () => {
+    searchParams = 'tab=settings';
+    render(<AmbassadorPage />);
+    const first = await panel().findByRole('link', { name: 'First Program' });
+    expect(first).toHaveAttribute(
+      'href',
+      '/admin/ambassador?tab=applications&application=application-1'
+    );
+    expect(first).toHaveAttribute('title', 'Open the application');
+    fireEvent.click(first);
+    expect(setSearchParams).toHaveBeenCalledWith({
+      tab: 'applications',
+      application: 'application-1',
+    });
+    // No application yet: the name opens the program's details on the Programs tab.
+    const another = panel().getByRole('link', { name: 'Another Program' });
+    expect(another).toHaveAttribute('title', 'Open the program’s details');
+    fireEvent.click(another);
+    expect(setSearchParams).toHaveBeenCalledWith({ tab: 'programs', program: 'program-another' });
+    // A click with a modifier key is left to the browser, which opens the address in a new tab.
+    setSearchParams.mockClear();
+    fireEvent.click(first, { ctrlKey: true });
+    expect(setSearchParams).not.toHaveBeenCalled();
   });
 
   it('says a program additional to another opens when that membership is held', async () => {

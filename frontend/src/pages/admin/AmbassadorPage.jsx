@@ -27,6 +27,7 @@ import { useToast } from '@/components/ui/use-toast';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import HubTabs from '@/components/admin/HubTabs';
 import { navItemById } from '@/config/adminNav';
+import { LINK_PARAMS } from '@/lib/itemLinks';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import DashboardTab from '@/components/admin/ambassador/DashboardTab';
 import ProgramsTab from '@/components/admin/ambassador/ProgramsTab';
@@ -101,7 +102,24 @@ export default function AmbassadorPage() {
     [setSearchParams]
   );
 
-  const nav = { setTab: (id) => id !== activeTab && setTab(id), openApplication };
+  // One program's details on the Programs tab, which follows the address (ProgramsTab.jsx).
+  const openProgram = useCallback(
+    (programId) => setSearchParams({ tab: 'programs', [LINK_PARAMS.program]: programId }),
+    [setSearchParams]
+  );
+
+  // One evidence row, marked on the Evidence tab.
+  const openEvidence = useCallback(
+    (evidenceId) => setSearchParams({ tab: 'evidence', [LINK_PARAMS.evidence]: evidenceId }),
+    [setSearchParams]
+  );
+
+  const nav = {
+    setTab: (id) => id !== activeTab && setTab(id),
+    openApplication,
+    openProgram,
+    openEvidence,
+  };
   const ActivePanel = PANELS[activeTab];
 
   return (

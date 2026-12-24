@@ -222,3 +222,31 @@ describe('the link to one evidence row', () => {
     expect(LINK_PARAMS.evidence).toBe('evidence');
   });
 });
+
+describe('links to Ambassador records', () => {
+  it('builds the same addresses as the server does for the Dashboard and reminders', async () => {
+    const server = await import('../../../functions/src/lib/decision-center/links.js');
+    const links = await import('./itemLinks');
+    expect(links.applicationHref('application 1')).toBe(server.ambassadorHref('application 1'));
+    expect(links.programHref('program-example')).toBe(
+      server.ambassadorProgramHref('program-example')
+    );
+  });
+
+  it('opens the record an evidence row was recorded from, and nothing for a row that names none', async () => {
+    const { evidenceSourceHref } = await import('./itemLinks');
+    expect(evidenceSourceHref({ sourceModule: 'speaking', sourceId: 'talk 1' })).toBe(
+      '/admin/speaking?talk=talk%201'
+    );
+    expect(evidenceSourceHref({ sourceModule: 'certifications', sourceId: 'cert-1' })).toBe(
+      '/admin/certifications?certification=cert-1'
+    );
+    expect(evidenceSourceHref({ sourceModule: 'content', sourceId: 'piece-1' })).toBe(
+      '/admin/review-queue/piece-1?source=content'
+    );
+    // Entered by hand, or made from a pasted file: the id names no record.
+    expect(evidenceSourceHref({ sourceModule: 'manual', sourceId: 'class:1' })).toBeNull();
+    expect(evidenceSourceHref({ sourceModule: 'speaking', sourceId: null })).toBeNull();
+    expect(evidenceSourceHref({ sourceModule: 'labs', sourceId: 'lab-1' })).toBeNull();
+  });
+});

@@ -28,6 +28,12 @@ This project has not cut a tagged release; entries are grouped under
   in Telegram counted closed alerts as open; and `/ack` and `/resolve` in Telegram did not save the time, and removed
   the date the alert last changed.
 
+- **Admin: record names open the record (owner request 2026-12-24).** Where a screen names something another screen holds, the name is now a link to it. Each is a real address, so it can also be opened in a new tab or copied.
+  - **Ambassador.** A program's name on the Settings table and on a Programs card opens its application (its profile, once it is Accepted or Denied), or the program's details when it has no application yet. The name in the Applications list opens the application. On the Dashboard, the readiness cards, **Coming up**, **Evidence aging out** and **Recent evidence** open the application, the program or the evidence row they name. An open application's heading and the Evidence tab's guide open the program. On an evidence card, the source (Speaking, Certifications, Published content) opens the talk, the certification or the live piece the row was recorded from.
+  - **Events.** In "Overlaps with", each event's name opens that event.
+  - **Recording Hub.** A stored recording named as a transcript's source opens on the Recordings tab.
+  - Nothing changes on the server, so all of this works as soon as the website deploys.
+
 - **Health: the Overview filters, and every card says how to resolve what it shows (owner request 2026-12-23).** Each
   item of the strip at the top (Runtime config, Open alerts, Publish failures, Identity, Labs probe) is now a button that
   shows only its own cards, and **Reset**, beside the question mark, shows them all again. The choice is kept in the

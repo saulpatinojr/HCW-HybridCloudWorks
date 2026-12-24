@@ -31,6 +31,7 @@ import {
   allowedTransitions,
   currentState,
   hasLifecycle,
+  isProfile,
   latestApplicationFor,
   membershipOf,
   programById,
@@ -39,6 +40,8 @@ import {
 } from './ambassadorModel';
 import { EMPTY_REQUIREMENT, programForm, programPayload } from './programFormModel';
 import DataTable from './DataTable';
+import RecordLink from './RecordLink';
+import { applicationHref, programHref } from '@/lib/itemLinks';
 import { DecisionDialog } from './StateControls';
 import {
   Field,
@@ -532,6 +535,12 @@ function EnabledChip() {
   return <SettingChip status={PROGRAM_STATE.enabled} icon={Check} />;
 }
 
+/** What the program's name opens, said on hover and to a screen reader. */
+function programLinkTitle(application) {
+  if (!application) return 'Open the program’s details';
+  return isProfile(application) ? 'Open the profile' : 'Open the application';
+}
+
 /** One program's row in the Settings table. */
 export function ProgramSettingsRow({
   program,
@@ -545,6 +554,7 @@ export function ProgramSettingsRow({
   onDelete,
   onPatch,
   onApplicationState,
+  onOpen,
 }) {
   const disabled = program.enabled === false;
   return (
@@ -574,7 +584,16 @@ export function ProgramSettingsRow({
         </div>
       </td>
       <td className="px-4 py-3">
-        <div className="font-medium">{program.name}</div>
+        {/* The name opens the program's application (its profile, once it is
+            Accepted or Denied); with no application yet, the program's details. */}
+        <RecordLink
+          className="font-medium"
+          href={application ? applicationHref(application.id) : programHref(program.id)}
+          title={programLinkTitle(application)}
+          onOpen={onOpen}
+        >
+          {program.name}
+        </RecordLink>
         <div className="text-xs text-muted-foreground">
           {program.provider}
           {gateNote(gate)}
@@ -631,7 +650,20 @@ export function ProgramSettingsRow({
   );
 }
 
-export default function SettingsTab({ hub }) {
+/**
+ * What a click on the program's name does: open its application when it has
+ * one, its details otherwise. Undefined without the hub's navigation, and the
+ * name is then an ordinary link.
+ */
+function programOpener(nav, applications, program) {
+  if (!nav) return undefined;
+  const application = latestApplicationFor(applications, program.id);
+  return application
+    ? () => nav.openApplication(application.id)
+    : () => nav.openProgram(program.id);
+}
+
+export default function SettingsTab({ hub, nav }) {
   const { programs, applications } = hub;
   const [editing, setEditing] = useState(null); // null | {} (new) | program
   const [confirmDelete, setConfirmDelete] = useState(null);
@@ -727,6 +759,7 @@ export default function SettingsTab({ hub }) {
                 onDelete={setConfirmDelete}
                 onPatch={(change) => hub.writes.patchProgram(program.id, change)}
                 onApplicationState={(value) => setApplicationState(program, value)}
+                onOpen={programOpener(nav, applications?.data, program)}
               />
             ))}
           </DataTable>

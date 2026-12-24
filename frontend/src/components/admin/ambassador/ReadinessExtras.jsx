@@ -8,7 +8,7 @@
  * panel is as it was.
  */
 import React from 'react';
-import { Link, useInRouterContext } from 'react-router';
+import AdminLink from '@/components/admin/shared/AdminLink';
 import { evidenceRowHref } from '@/lib/itemLinks';
 import {
   scoredPeriodText,
@@ -54,23 +54,6 @@ export function UnverifiedNote({ requirement }) {
     <p className="mb-0 w-full text-xs text-warn" data-testid="readiness-unverified-note">
       {text}
     </p>
-  );
-}
-
-/** A link inside the admin: the router's when there is one, a plain link otherwise. */
-function AdminLink({ to, children }) {
-  const routed = useInRouterContext();
-  if (!routed) {
-    return (
-      <a href={to} className="underline">
-        {children}
-      </a>
-    );
-  }
-  return (
-    <Link to={to} className="underline">
-      {children}
-    </Link>
   );
 }
 

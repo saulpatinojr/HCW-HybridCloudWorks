@@ -29,6 +29,8 @@ import {
   todayIso,
   upcomingDeadlines,
 } from './ambassadorModel';
+import RecordLink from './RecordLink';
+import { applicationHref, evidenceRowHref, programHref } from '@/lib/itemLinks';
 import { ReadinessPanel, ReadsStatus, allLanded, whenText } from './Parts';
 import useReadiness from './useReadiness';
 
@@ -54,7 +56,14 @@ function ProgramReadiness({ program, application, onLoaded, onOpen }) {
     <Card className="min-w-0">
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2 space-y-0 pb-2">
         <div className="min-w-0">
-          <CardTitle className="break-words text-base leading-snug">{program.name}</CardTitle>
+          <CardTitle className="break-words text-base leading-snug">
+            <RecordLink
+              href={applicationHref(application.id)}
+              onOpen={() => onOpen(application.id)}
+            >
+              {program.name}
+            </RecordLink>
+          </CardTitle>
           <CardDescription className="flex flex-wrap items-center gap-2">
             {program.provider}
             <StatusBadge size="xs" status={ambassadorStatusInfo(application.status)} />
@@ -212,7 +221,24 @@ export default function DashboardTab({ hub, nav }) {
                   key={`${item.kind}-${item.href}-${item.date}`}
                   className="flex justify-between gap-2"
                 >
-                  <span className="min-w-0 break-words">{item.label}</span>
+                  {/* A window is the program's; a deadline or a renewal is its application's. */}
+                  {item.kind === 'window' ? (
+                    <RecordLink
+                      className="min-w-0 break-words"
+                      href={programHref(item.href)}
+                      onOpen={() => nav.openProgram(item.href)}
+                    >
+                      {item.label}
+                    </RecordLink>
+                  ) : (
+                    <RecordLink
+                      className="min-w-0 break-words"
+                      href={applicationHref(item.href)}
+                      onOpen={() => nav.openApplication(item.href)}
+                    >
+                      {item.label}
+                    </RecordLink>
+                  )}
                   <span className="text-xs text-muted-foreground whitespace-nowrap">
                     {whenText(item.date, today)}
                   </span>
@@ -236,7 +262,13 @@ export default function DashboardTab({ hub, nav }) {
               empty="No evidence is ten to twelve months old."
               render={(item) => (
                 <li key={item.id} className="flex justify-between gap-2">
-                  <span className="min-w-0 break-words">{item.title}</span>
+                  <RecordLink
+                    className="min-w-0 break-words"
+                    href={evidenceRowHref(item.id)}
+                    onOpen={() => nav.openEvidence(item.id)}
+                  >
+                    {item.title}
+                  </RecordLink>
                   <span className="text-xs text-muted-foreground whitespace-nowrap">
                     {item.date}
                   </span>
@@ -250,7 +282,12 @@ export default function DashboardTab({ hub, nav }) {
               render={(item) => (
                 <li key={item.id} className="flex justify-between gap-2">
                   <span className="min-w-0 break-words">
-                    {item.title}{' '}
+                    <RecordLink
+                      href={evidenceRowHref(item.id)}
+                      onOpen={() => nav.openEvidence(item.id)}
+                    >
+                      {item.title}
+                    </RecordLink>{' '}
                     <span className="text-xs text-muted-foreground">
                       · {sourceLabel(item.sourceModule)}
                     </span>
