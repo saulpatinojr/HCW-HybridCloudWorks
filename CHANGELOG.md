@@ -28,6 +28,14 @@ This project has not cut a tagged release; entries are grouped under
   copy is still marked "Missing file", and an article leaves it out. That now includes a picture
   placed as a block in the text, which two articles showed broken. No record changes, and no server deploy is needed.
 
+- **Admin: more record names open the record (owner request 2026-12-24).** A second set of names that are now links, each a real address that can be opened in a new tab.
+  - **Calendar.** An unscheduled piece's title opens the piece where it is worked on. The row can still be dragged onto a day.
+  - **Certifications, Publishing tab.** Under "Not yet public" and "Changed", a certification's name opens its editor, and closing the editor returns to the Publishing tab. A name under "Still public, now hidden or deleted" stays plain text, because its record may be gone.
+  - **Social Hub (Published) and Link Hub (Push content).** A live piece's title opens it in the Editor; from the Link Hub it opens in a new tab, so a post being typed there is not lost.
+  - **Image Gallery.** The "Set" badge on a tile opens that image set on Image Prompts.
+  - **Ambassador.** On an evidence card, each program after "Counts for" opens that program's details; so do the additional programs and the parent named in a program's details.
+  - Nothing changes on the server.
+
 - **Old link alerts close themselves (owner-approved 2026-12-24).** The weekly link check raises an alert when a page or
   its source does not open, and that alert used to stay open until someone closed it, even after the link worked again.
   Now a check that read every live piece closes the link alerts of earlier weeks, recording "Replaced by the link check

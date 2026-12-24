@@ -250,3 +250,19 @@ describe('links to Ambassador records', () => {
     expect(evidenceSourceHref({ sourceModule: 'labs', sourceId: 'lab-1' })).toBeNull();
   });
 });
+
+describe('links to a piece, a certification and an image set', () => {
+  it('builds addresses the target pages read', async () => {
+    const { editorHref, certificationHref, imageSetHref, LINK_PARAMS } =
+      await import('./itemLinks');
+    expect(editorHref('piece 1')).toBe('/admin/editor/piece%201');
+    expect(certificationHref('cert 1')).toBe(
+      `/admin/certifications?${LINK_PARAMS.certification}=cert%201`
+    );
+    // With the tab it was clicked on, so closing the editor returns there.
+    expect(certificationHref('cert 1', { tab: 'publishing' })).toBe(
+      '/admin/certifications?tab=publishing&certification=cert%201'
+    );
+    expect(imageSetHref('Example Set')).toBe('/admin/image-prompts?set=Example%20Set');
+  });
+});

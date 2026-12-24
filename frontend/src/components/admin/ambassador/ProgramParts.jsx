@@ -2,6 +2,8 @@
  * The Programs tab's details dialog and the small pieces it shares with the
  * program cards (window badge, additional programs, upkeep line).
  */
+import AdminLink from '@/components/admin/shared/AdminLink';
+import { programHref } from '@/lib/itemLinks';
 import React, { useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -86,7 +88,7 @@ export function AdditionalPrograms({ program, additional, byId, asLine = false }
       <ul className="mt-1 space-y-0.5 text-sm">
         {additional.map((child) => (
           <li key={child.id} className="flex flex-wrap items-center gap-2">
-            <span>{child.name}</span>
+            <AdminLink to={programHref(child.id)}>{child.name}</AdminLink>
             <StatusBadge
               size="xs"
               status={
@@ -134,8 +136,14 @@ function ParentNote({ gate }) {
   if (!gate.gated) return null;
   return (
     <p className="text-xs text-muted-foreground" data-testid="program-parent">
-      Additional to {gate.parent.name || gate.parent.id}: the requirements and questions here come
-      on top of that program&apos;s, and its evidence counts here too.
+      Additional to{' '}
+      {gate.parent.name ? (
+        <AdminLink to={programHref(gate.parent.id)}>{gate.parent.name}</AdminLink>
+      ) : (
+        gate.parent.id
+      )}
+      : the requirements and questions here come on top of that program&apos;s, and its evidence
+      counts here too.
     </p>
   );
 }

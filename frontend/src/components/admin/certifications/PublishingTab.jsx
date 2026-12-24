@@ -13,6 +13,8 @@
  * page). The page bumps `publishCount` when a publish lands and this tab
  * re-reads the snapshot past every cache.
  */
+import AdminLink from '@/components/admin/shared/AdminLink';
+import { certificationHref } from '@/lib/itemLinks';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -45,6 +47,22 @@ function SnapshotSummary({ published }) {
       <dt className="text-muted-foreground">Certifications on the About page</dt>
       <dd>{items.length}</dd>
     </dl>
+  );
+}
+
+/**
+ * A certification that is in the collection, as a link to its editor. A row
+ * under "Still public, now hidden or deleted" stays plain text: its record
+ * may be gone.
+ */
+function CertLink({ cert }) {
+  return (
+    <AdminLink
+      to={certificationHref(cert._docId, { tab: 'publishing' })}
+      className="underline decoration-dotted underline-offset-4 hover:decoration-solid"
+    >
+      {certLabel(cert)}
+    </AdminLink>
   );
 }
 
@@ -84,12 +102,16 @@ function ChangesSince({ certs, snapshot }) {
       <ChangeList
         title="Not yet public"
         rows={diff.added.map((cert) => ({ key: cert._docId, cert }))}
-        describe={({ cert }) => certLabel(cert)}
+        describe={({ cert }) => <CertLink cert={cert} />}
       />
       <ChangeList
         title="Changed"
         rows={diff.changed.map(({ cert, fields }) => ({ key: cert._docId, cert, fields }))}
-        describe={({ cert, fields }) => `${certLabel(cert)} — ${fields.join(', ')}`}
+        describe={({ cert, fields }) => (
+          <>
+            <CertLink cert={cert} /> — {fields.join(', ')}
+          </>
+        )}
       />
       <ChangeList
         title="Still public, now hidden or deleted"
