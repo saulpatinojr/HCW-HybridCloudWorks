@@ -212,7 +212,8 @@ export function roleLabel(role) {
  *                                 writes (make, rotate, re-scope, revoke) are super_admin
  *                                 (developer-api/admin-handlers.js, ADR 0042)
  *   Image Prompts      editor     cms/image-prompts (cms/image-prompts/handlers.js)
- *   Image Gallery      editor     cms/images (admin-integrations.js), cms/images/bulk (gallery-images.js)
+ *   Image Gallery      editor     cms/images (admin-integrations.js), cms/images/bulk (gallery-images.js); cms/images/recover is
+ *                                 publisher (gallery/recover-old-files.js), gated
  *   Calendar           editor     cms/calendar (calendar.js); saveContentSchedule and unscheduleContent are publisher
  *                                 (content-workflow/schedule.js), gated
  *   Newsletter Hub     editor     cms/newsletters (newsletter/admin-handlers.js); approve, test, cancel, reschedule and

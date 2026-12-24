@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { normalizePublicImageUrl } from '@/lib/blogUtils';
+import { failedBeforePageStarted } from '@/lib/legacyImageUrl';
 import { resolveMediaUrl } from '@/lib/functionsBase';
 import { safeUrl } from '@/lib/safeUrl';
 
@@ -66,6 +67,11 @@ export default function ResponsiveCoverImage({
   const allSizes = buildSrcset(variants);
   const srcSet = failed.includes(allSizes) ? null : allSizes;
 
+  const fail = (event) => {
+    setFailed((earlier) => [...earlier, srcSet ?? resolvedSrc]);
+    if (!srcSet) onError?.(event);
+  };
+
   const imgProps = {
     src: resolvedSrc,
     alt,
@@ -74,10 +80,10 @@ export default function ResponsiveCoverImage({
     width,
     height,
     ...rest,
-    onError: (event) => {
-      setFailed((earlier) => [...earlier, srcSet ?? resolvedSrc]);
-      if (!srcSet) onError?.(event);
+    ref: (img) => {
+      if (failedBeforePageStarted(img)) fail({ target: img });
     },
+    onError: fail,
   };
   if (fetchPriority) imgProps.fetchPriority = fetchPriority;
   if (srcSet) {
@@ -85,5 +91,6 @@ export default function ResponsiveCoverImage({
     imgProps.sizes = sizes;
   }
 
-  return <img alt={alt} {...imgProps} />;
+  // A new element once the smaller sizes are dropped, so the old one's failure is not read again.
+  return <img key={srcSet ? 'sizes' : 'picture'} alt={alt} {...imgProps} />;
 }

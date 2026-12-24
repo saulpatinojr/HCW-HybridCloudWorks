@@ -29,6 +29,7 @@ import useGalleryListing from './imageGallery/useGalleryListing';
 import useGallerySelection from './imageGallery/useGallerySelection';
 import useGalleryActions from './imageGallery/useGalleryActions';
 import GalleryGrid from './imageGallery/GalleryGrid';
+import RecoverPictures from './imageGallery/RecoverPictures';
 import GalleryPager from './imageGallery/GalleryPager';
 import { GalleryCounts, GalleryMessage } from './imageGallery/GalleryNotices';
 
@@ -92,21 +93,24 @@ export default function ImageGalleryPage() {
         help={HELP}
         status={facets?.counts && <GalleryCounts counts={facets.counts} />}
         actions={
-          <Button
-            type="button"
-            variant={uploadOpen ? 'secondary' : 'outline'}
-            size="sm"
-            className="gap-1.5"
-            aria-expanded={uploadOpen}
-            onClick={() => setUploadOpen((was) => !was)}
-          >
-            {uploadOpen ? (
-              <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
-            ) : (
-              <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-            {uploadOpen ? 'Close panel' : 'Add images'}
-          </Button>
+          <>
+            <RecoverPictures onRecovered={refresh} />
+            <Button
+              type="button"
+              variant={uploadOpen ? 'secondary' : 'outline'}
+              size="sm"
+              className="gap-1.5"
+              aria-expanded={uploadOpen}
+              onClick={() => setUploadOpen((was) => !was)}
+            >
+              {uploadOpen ? (
+                <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              {uploadOpen ? 'Close panel' : 'Add images'}
+            </Button>
+          </>
         }
       />
 

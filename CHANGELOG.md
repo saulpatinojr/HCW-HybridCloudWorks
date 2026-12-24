@@ -19,6 +19,10 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Ambassador: bigger organisation logos (owner request 2026-12-24).** The logo tile beside a program's name is
+  larger: 44 pixels square on the Settings table (it was 32), and 32 pixels on a Programs card, a program's details,
+  the Dashboard's readiness cards and an open application (it was 24). Nothing else changes.
+
 - **Ambassador: each organisation's own colour (owner request 2026-12-24).** A program is now drawn in the colour of
   the organisation that runs it: a coloured left edge on its row in the Settings table and on its Programs and
   readiness cards, a soft wash of the same colour behind its name, and a coloured ring round its logo tile. Words,
@@ -41,6 +45,15 @@ This project has not cut a tagged release; entries are grouped under
   - **Directory:** each entry's **Set up** link opens its own card.
   - **Cost, Services:** on the subscriptions ledger, a row's vendor opens that vendor's card on Integrations when the name is the card's own name or one the card lists for the ledger ("Claude" for the Anthropic card, for example). Nothing is guessed from part of a name, so any other vendor stays plain text.
   - Nothing changes on the server.
+
+- **Bring back old pictures (owner-approved 2026-12-24).** The move to Azure put some of the older pictures in private
+  storage, so the Image Gallery and three published articles could not show them. A new button on the Image Gallery,
+  **Bring back old pictures**, copies the ones the gallery or a published page uses to the public pictures area, a batch
+  at a time, and names the ones it cannot find. Nothing is deleted or overwritten, no record changes, pictures in Trash
+  are left out, and it can be pressed again. A copied picture is public. The button needs the publisher role and the
+  server deploy; until then it says so. The site also reads old addresses whose file name has spaces or symbols, and
+  hides a picture that fails before the page's code has started.
+  Deleting a gallery picture keeps its file while a page still has the picture in its text.
 
 - **Health filters and pictures from the old storage (owner-approved 2026-12-24).** The five filters at the top of
   Health's Overview are now radio buttons of one size, and each always says Healthy, Degraded or Critical, with its

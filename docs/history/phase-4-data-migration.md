@@ -114,6 +114,9 @@ surfaced by the first live inventory on 2026-08-21.
 
 **Flag for the owner:** `published-images/` is publicly readable in Firebase; `content` is not in
 the API's public-media container list here. That is a disclosure decision for the API, not the copy.
+Decided 2026-12-24: the `content` container stays private. The owner can copy the pictures that the
+gallery or a published page still names in these folders to the same folder under `covers`, with
+**Bring back old pictures** on the Image Gallery (`functions/src/lib/gallery/recover-old-files.js`).
 
 The copy carries `contentType`/`cacheControl` and stamps `gcsmd5`/`gcsgeneration`/`gcssource`
 metadata; it is idempotent by `gcsmd5` match. `imageUrl`/`storagePath` values inside documents are

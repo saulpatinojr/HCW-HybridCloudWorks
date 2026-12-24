@@ -19,8 +19,8 @@ import { organisationAccent, organisationInitial, organisationLogo } from '@/lib
  * on <html> hides one, as `components/shared/ProviderLogo.jsx` explains.
  */
 const SIZES = {
-  sm: { tile: 'h-6 w-6', image: 'h-4 w-4', letter: 'text-xs' },
-  md: { tile: 'h-8 w-8', image: 'h-5 w-5', letter: 'text-sm' },
+  sm: { tile: 'h-8 w-8', image: 'h-5 w-5', letter: 'text-sm' },
+  md: { tile: 'h-11 w-11', image: 'h-7 w-7', letter: 'text-base' },
 };
 
 export default function OrganisationLogo({ name, size = 'md', className }) {

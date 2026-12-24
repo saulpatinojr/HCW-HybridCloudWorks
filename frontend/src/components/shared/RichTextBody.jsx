@@ -14,7 +14,7 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { hideFailedImage, sanitizeHtml } from '@/lib/sanitizeHtml';
+import { hideFailedImage, hideImagesAlreadyFailed, sanitizeHtml } from '@/lib/sanitizeHtml';
 import { markdownCodeComponents } from '@/components/shared/CodeBlock';
 import MediaImage from '@/components/shared/MediaImage';
 
@@ -43,6 +43,7 @@ export default function RichTextBody({ value, className }) {
     return (
       <div
         className={className}
+        ref={hideImagesAlreadyFailed}
         onErrorCapture={hideFailedImage}
         dangerouslySetInnerHTML={{ __html: sanitizeHtml(text) }}
       />

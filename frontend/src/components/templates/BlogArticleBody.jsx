@@ -2,7 +2,7 @@ import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { markdownComponents } from '@/components/shared/RichTextBody';
-import { hideFailedImage, sanitizeHtml } from '@/lib/sanitizeHtml';
+import { hideFailedImage, hideImagesAlreadyFailed, sanitizeHtml } from '@/lib/sanitizeHtml';
 import { ModuleContainer } from '@/components/modules/InlineModules';
 import { parseModulesFromMarkdown } from '@/lib/moduleParser';
 import { canPairModules, isHeadingOnlyTextSegment } from '@/lib/modulePairing';
@@ -27,6 +27,7 @@ function TextBlock({ text, isHtml }) {
     return (
       <div
         className={ARTICLE_PROSE_CLASS}
+        ref={hideImagesAlreadyFailed}
         onErrorCapture={hideFailedImage}
         dangerouslySetInnerHTML={{ __html: sanitizeHtml(text) }}
       />

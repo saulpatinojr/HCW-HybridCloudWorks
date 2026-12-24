@@ -11,15 +11,23 @@
  *   https://storage.googleapis.com/<bucket>/covers/a.png
  *     -> /api/public/media/covers/a.png
  *
- * Only this site's own bucket, and only the folders Azure serves to the public. Whether the file
- * is there is not known here, so whatever draws one hides a picture that fails to load. The server
- * reads the same addresses in functions/src/lib/gallery/storage-ref.js, and
+ * Only this site's own bucket. `blogs`, `covers` and `certifications` are served as they were
+ * copied. The folders in COPIED_PRIVATE went to private storage, and are served from a copy under
+ * `covers` once "Bring back old pictures" on the Image Gallery has made it. Whether a file is
+ * there is not known here, so whatever draws one hides a picture that fails to load. The server
+ * holds the same rules in functions/src/lib/gallery/legacy-storage.js, which says why, and
  * legacyImageUrl.test.js fails if the two differ.
  */
 const OLD_BUCKET = 'hybridcloudworks-61e8d.appspot.com';
 const PUBLIC_FOLDERS = new Set(['blogs', 'certifications', 'covers']);
-/** The characters the media route accepts in a file's path (functions/src/lib/blob-paths.js). */
-const FILE_PATH = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,299}$/;
+const COPIED_PRIVATE = new Set([
+  'character',
+  'draft-images',
+  'image-gallery',
+  'listen-and-learn',
+  'published-images',
+]);
+const MAX_PATH_LENGTH = 300;
 
 const HOSTS = {
   'firebasestorage.googleapis.com': `/v0/b/${OLD_BUCKET}/o/`,
@@ -45,14 +53,46 @@ const decode = (value) => {
 /** Any address on the two retired storage hosts, this site's bucket or not. */
 export const isRetiredStorageUrl = (value) => Object.hasOwn(HOSTS, parse(value)?.hostname ?? '');
 
+/** A file's path with every character the media route refuses replaced. */
+function servablePath(path) {
+  const clean = path.replace(/[^A-Za-z0-9._/-]/g, '_').replace(/\.(?=\.)/g, '_');
+  return /^[A-Za-z0-9]/.test(clean) ? clean : `x${clean}`;
+}
+
+const isPlainPath = (parts) =>
+  parts.every((part) => part !== '' && part !== '.' && part !== '..' && !part.includes('\\'));
+
+/** The container and path a file in the old bucket is served from, or null for any other folder. */
+function servedFrom([folder, ...rest]) {
+  if (rest.length === 0) return null;
+  if (COPIED_PRIVATE.has(folder)) return ['covers', [folder, ...rest].join('/')];
+  if (PUBLIC_FOLDERS.has(folder)) return [folder, rest.join('/')];
+  const [family, ...inner] = rest;
+  return folder === 'database' && inner.length > 0 && PUBLIC_FOLDERS.has(family)
+    ? [family, ['database', ...inner].join('/')]
+    : null;
+}
+
 /** The Azure address of a picture in the old bucket, or null when there is none. */
 export function recoverLegacyImageUrl(value) {
   if (!isRetiredStorageUrl(value)) return null;
   const { hostname, pathname } = parse(value);
   const prefix = HOSTS[hostname];
   if (!pathname.startsWith(prefix)) return null;
-  const [folder, ...rest] = decode(pathname.slice(prefix.length)).split('/');
-  const path = rest.join('/');
-  const usable = FILE_PATH.test(path) && !path.includes('..') && !path.endsWith('/');
-  return PUBLIC_FOLDERS.has(folder) && usable ? `/api/public/media/${folder}/${path}` : null;
+  const parts = decode(pathname.slice(prefix.length)).split('/');
+  const served = isPlainPath(parts) ? servedFrom(parts) : null;
+  if (!served) return null;
+  const path = servablePath(served[1]);
+  return path.length <= MAX_PATH_LENGTH ? `/api/public/media/${served[0]}/${path}` : null;
+}
+
+/**
+ * Whether a picture had already failed when the page's code took over a page that was sent ready
+ * drawn: its error event came too early for `onError`. A lazy picture is left alone, because one
+ * that has not been asked for yet looks the same, and so is an SVG, which may have no size.
+ */
+export function failedBeforePageStarted(img) {
+  const cannotTell =
+    img?.loading === 'lazy' || /\.svg(?:$|[?#])|^data:image\/svg/i.test(img?.currentSrc);
+  return Boolean(img?.currentSrc) && !cannotTell && img.complete && img.naturalWidth === 0;
 }

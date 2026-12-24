@@ -39,6 +39,8 @@ import {
   hasPendingReplace,
   refuse,
 } from './gallery/shared.js';
+import { recoverOldPicturesRoute } from './gallery/recover-old-files.js';
+import { pageTextNamesOldFile } from './gallery/old-file-in-text.js';
 import { parseStorageRef } from './gallery/storage-ref.js';
 import { buildContentUsageIndex, usesOfFile } from './gallery/listing.js';
 import { describeFile } from './gallery/file-addresses.js';
@@ -228,6 +230,8 @@ const FILE_KEPT_FOR_PAGE =
  *   - any page names it, in the trash or not (usage.js `pageStillNamesFile`:
  *     a page in the trash can be restored and must then show a file that
  *     exists);
+ *   - the file is known by an address of the old Google storage, and a
+ *     page has it anywhere in its text (old-file-in-text.js);
  *   - an older record names it (legacy-blogs.js);
  *   - a record another screen stored a picked gallery picture in names it
  *     (a newsletter, a book cover, a certification, a talk, a setting:
@@ -241,7 +245,9 @@ async function removeFileIfUnused({ store, storage }, { imageUrl, storagePath, e
   const file = describeFile({ imageUrl, storagePath }, storage);
   const sharedWith = await otherRowsSharing(store, file, excludeId, excludeCollection);
   if (sharedWith > 0) return { storageDeleted: false, sharedWith, kept: '' };
-  if (await pageStillNamesFile(store, file.addresses)) {
+  const onPage =
+    (await pageStillNamesFile(store, file.addresses)) || (await pageTextNamesOldFile(store, imageUrl));
+  if (onPage) {
     return { storageDeleted: false, sharedWith, kept: 'page' };
   }
   if (await olderRecordUsesImage(store, file.addresses)) {
@@ -468,6 +474,12 @@ export function createGalleryImageHandlers({
       'Failed to save folders',
       route(putGalleryFoldersRoute),
       { withMessage: false }
+    ),
+    recoverOldPictures: guarded(
+      'publisher',
+      'recoverOldPictures',
+      'Failed to bring back old pictures',
+      route(recoverOldPicturesRoute)
     ),
     importGalleryImage: guarded(
       'editor',
