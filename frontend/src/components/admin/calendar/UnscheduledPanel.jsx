@@ -3,6 +3,8 @@
  * slice). Each card drags onto a day on the grid, and each has a Schedule…
  * button that opens the same dialog — the keyboard route.
  */
+import AdminLink from '@/components/admin/shared/AdminLink';
+import { contentItemHref } from '@/lib/itemLinks';
 import React from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
@@ -80,7 +82,15 @@ export default function UnscheduledPanel({ items, loading, error, onRetry, onSch
             className="cursor-grab rounded-xl border border-border p-2 hover:bg-muted/40"
           >
             <p className="mb-0 truncate text-xs font-medium" title={item.Title || item.title}>
-              {item.Title || item.title || 'Untitled'}
+              {/* The title opens the piece where it is worked on. Not draggable itself, so a
+                  drag started on the title still moves the row. */}
+              <AdminLink
+                to={contentItemHref(item)}
+                className="underline decoration-dotted underline-offset-4 hover:decoration-solid"
+                draggable={false}
+              >
+                {item.Title || item.title || 'Untitled'}
+              </AdminLink>
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
               <StatusBadge content={item} size="xs" />
