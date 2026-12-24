@@ -14,6 +14,7 @@ import {
   LIVE_CONTENT_QUERY,
   LIVE_CONTENT_QUERY_WITH_SUMMARY,
   certificationCode,
+  certificationTechnology,
   isLiveContent,
   talkTechnologies,
 } from './import-readers.js';
@@ -207,6 +208,17 @@ describe('the certification reader', () => {
     for (const doc of [{}, null, undefined, { code: 104 }, { Code: ['EX-100'] }, { code: null, Code: '' }]) {
       expect(certificationCode(doc), JSON.stringify(doc)).toBe('');
     }
+  });
+
+  it('records the issuer as the technology, whether it is stored as text or as a list', () => {
+    const technologyOf = (fields) => IMPORT_READERS.certifications.toEvidence({ ...cert, ...fields }).technology;
+    expect(technologyOf({ issuer: ' Example Issuer ' })).toEqual(['Example Issuer']);
+    expect(technologyOf({ issuer: ['Example Issuer'] })).toEqual(['Example Issuer']);
+    expect(technologyOf({ vendor: 'Example Vendor', issuer: ['Example Issuer'] })).toEqual(['Example Vendor']);
+    for (const fields of [{}, { issuer: [] }, { issuer: [42, '  '] }, { issuer: 42 }, { issuer: null }]) {
+      expect(technologyOf(fields), JSON.stringify(fields)).toEqual([]);
+    }
+    expect(certificationTechnology(null)).toBe('');
   });
 
   it('lists whole records, so a code in either spelling reaches the list', () => {

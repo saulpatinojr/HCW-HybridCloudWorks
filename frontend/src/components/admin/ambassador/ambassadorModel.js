@@ -167,11 +167,15 @@ export function upcomingDeadlines(applications, programs, { today, days = 120 } 
 /**
  * Evidence about to leave a rolling twelve-month window: dated between ten
  * and twelve months ago. A renewal reads this as "what stops counting soon".
+ * A certification is left out: it counts whatever its issue date (the
+ * server's countsAtAnyDate, functions/src/lib/ambassador/readiness.js), so
+ * it never stops counting by its date.
  */
 export function expiringEvidence(evidence, { today } = {}) {
   const now = today || todayIso();
   return (evidence || [])
     .filter((item) => {
+      if (item.sourceModule === 'certifications') return false;
       const age = item.date ? -daysUntil(item.date, now) : null;
       return age !== null && age >= 305 && age <= 365;
     })

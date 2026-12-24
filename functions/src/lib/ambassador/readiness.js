@@ -4,65 +4,27 @@
  * explanation says how the number was computed and that acceptance is the
  * program's decision, never this page's promise.
  */
-import { programGate, toCalendarDate } from './model.js';
+import { programGate } from './model.js';
+// The period rules (which dates are scored, and which rows the dates bound)
+// are in readiness-period.js; they are re-exported here under the names
+// callers have always imported from this file.
+import {
+  ALL_TIME,
+  countsAtAnyDate,
+  inPeriod,
+  trailingYear,
+} from './readiness-period.js';
+
+export {
+  ALL_TIME,
+  countsAtAnyDate,
+  inPeriod,
+  parsePeriod,
+  readinessPeriod,
+  trailingYear,
+} from './readiness-period.js';
 
 const DAY_MS = 86_400_000;
-
-/** What `?period=` is sent as to ask for every date, with no bound at either end. */
-export const ALL_TIME = 'all';
-
-/**
- * `?period=` as `{ start, end }`: `2026`, `2026-01-01..2026-12-31`, or null
- * when it names no dates (empty, `all`, or text that is not a period). What
- * null then means is the caller's: the evidence list shows every date, and
- * readiness scores its default window (readinessPeriod).
- */
-export function parsePeriod(text) {
-  const value = String(text || '').trim();
-  if (!value || isAllTime(value)) return null;
-  if (/^\d{4}$/.test(value)) return { start: `${value}-01-01`, end: `${value}-12-31` };
-  const [start, end] = value.split('..').map((part) => toCalendarDate(part));
-  if (!start && !end) return null;
-  return { start, end };
-}
-
-/**
- * The twelve months that end on `today`, as `{ start, end }`: from the same
- * day a year earlier (29 February reads as 28 February) to today. This is
- * what readiness scores when no period is asked for.
- */
-export function trailingYear(today) {
-  const end = toCalendarDate(today) || new Date().toISOString().slice(0, 10);
-  const [year, month, day] = end.split('-').map(Number);
-  const before = new Date(Date.UTC(year - 1, month - 1, day));
-  // A day that does not exist a year earlier rolls into the next month; step back to the month's last day.
-  if (before.getUTCMonth() !== month - 1) before.setUTCDate(0);
-  return { start: before.toISOString().slice(0, 10), end };
-}
-
-/**
- * The period readiness scores for what `?period=` said: the dates it names;
- * `all` for every date, as readiness read before the default existed; and
- * otherwise (nothing sent, or text that names no dates) null, which
- * computeReadiness reads as the twelve months ending today.
- */
-export function readinessPeriod(text) {
-  return isAllTime(text) ? ALL_TIME : parsePeriod(text);
-}
-
-/** True for `all` in any letter case, with or without spaces around it (`ALL`, ` All `). */
-function isAllTime(text) {
-  return String(text || '').trim().toLowerCase() === ALL_TIME;
-}
-
-/** True when `day` falls inside `period`; no period means every day, no day means never. */
-export function inPeriod(day, period) {
-  if (!period) return true;
-  if (!day) return false;
-  if (period.start && day < period.start) return false;
-  if (period.end && day > period.end) return false;
-  return true;
-}
 
 /**
  * Does one evidence row count toward one program? When it names programs it
@@ -253,7 +215,10 @@ function expiringSoon(relevant, { rolling }) {
   const edge = Date.parse(`${rolling.start}T00:00:00Z`);
   const soon = new Date(edge + 60 * DAY_MS).toISOString().slice(0, 10);
   return relevant
-    .filter((item) => item.date && item.date >= rolling.start && item.date <= soon)
+    .filter(
+      (item) =>
+        !countsAtAnyDate(item) && item.date && item.date >= rolling.start && item.date <= soon
+    )
     .map((item) => ({ id: item.id, title: item.title, date: item.date, agesOutAfter: soon }));
 }
 
@@ -299,7 +264,8 @@ function unfiledWords(howMany) {
  * date, and null or absent for the default: the twelve months ending on
  * `today` (trailingYear). The answer's `period` says what was scored: the
  * dates, with `default: true` when they are the default window, or null
- * when every date was read.
+ * when every date was read. A certification is not held to the period
+ * (countsAtAnyDate); the explanation says so when one was counted.
  */
 export function computeReadiness(
   program,
@@ -316,7 +282,7 @@ export function computeReadiness(
     (item) =>
       !item.softDeletedAt &&
       evidenceRelevant(item, program.id, parentId) &&
-      inPeriod(item.date, scored)
+      (countsAtAnyDate(item) || inPeriod(item.date, scored))
   );
   const unit = readinessUnit(program);
   const rows = requirements.map((req) => scoreRequirement(req, relevant, unit));
@@ -336,6 +302,9 @@ export function computeReadiness(
 
   const explanation = [
     `${metRows.length} of ${rows.length} requirements met ${periodWords(scored, rolling)}.`,
+    ...(scored && relevant.some(countsAtAnyDate)
+      ? ['A certification counts whatever its issue date.']
+      : []),
     `Score is the weight of met requirements (${metWeight}) over the total weight (${totalWeight}), as a percentage.`,
     verifiedWords(restsOnUnverified, verifiedScore),
     ...unfiledWords(unfiledTotal),

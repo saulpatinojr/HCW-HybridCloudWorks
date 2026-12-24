@@ -17,6 +17,24 @@ This project has not cut a tagged release; entries are grouped under
 
 ## [Unreleased]
 
+### Fixed
+
+- **Evidence import: a certification is found under its issuer however the issuer was stored.** Older certifications
+  store their issuer as a list holding one name, and newer ones as plain text. The Certifications page reads both, but
+  the evidence import and the shared record picker read plain text only. So in the import's list, choosing an issuer
+  in the technology filter showed only the certifications saved the newer way, and a certification imported from the
+  older way was recorded with no technology. Both now read the issuer in one place
+  (`certificationTechnology` in `functions/src/lib/ambassador/import-readers.js`), the first name of a list included.
+  Nothing stored changes. Server code: it takes effect at the next server deploy.
+
+- **Ambassador: a certification counts for a program whatever its issue date (owner decision 2026-12-24).** A
+  program's readiness is scored on the last twelve months unless other dates are asked for, and a certification is
+  dated by the day it was issued. So a certification issued more than a year ago did not count, although it is still
+  held. A row imported from the Certifications page is no longer held to the period: it counts at any date, and with
+  no date, and the explanation says so when one was counted. It is also left out of the "Evidence aging out" list and
+  the server's list of rows about to stop counting. Every other kind of evidence is scored by its date as before. The
+  counting is server code and takes effect at the next server deploy; until then only the aging-out list changes.
+
 ### Changed
 
 - **Admin portal: logos for the nine services that still showed a letter (owner request 2026-12-24).** OpenAI,

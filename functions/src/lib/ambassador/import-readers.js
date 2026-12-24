@@ -177,6 +177,32 @@ export function certificationCode(doc) {
   return firstString(doc, ['code', 'Code']);
 }
 
+/** A stored value as one name: text without the spaces around it, or the first such text of a list; '' otherwise. */
+const firstName = (value) => {
+  for (const entry of Array.isArray(value) ? value : [value]) {
+    if (typeof entry === 'string' && entry.trim()) return entry.trim();
+  }
+  return '';
+};
+
+/**
+ * The technology a certification is recorded under: its `vendor`, or its
+ * `issuer` when no vendor is on file; '' when it has neither. Older
+ * certifications store the issuer as a list holding one name, and newer
+ * ones as text. The Certifications page reads the first name of a list
+ * (frontend certView.js issuerOf), and so does this, so a certification is
+ * found under its issuer however it was stored. Reading text only left
+ * every certification with a list out of the technology filter, and
+ * recorded it with no technology.
+ *
+ * This is the one place that reads the two fields. The import below records
+ * the name, and the shared record picker (record-sources/readers.js) lists
+ * and filters a certification by it, so the two cannot disagree.
+ */
+export function certificationTechnology(doc) {
+  return firstName(doc?.vendor) || firstName(doc?.issuer);
+}
+
 function certificationToEvidence(doc) {
   const title = firstString(doc, ['name', 'Name']) || `Certification ${doc.id}`;
   const date = toCalendarDate(doc.issueDate || doc.issue_date);
@@ -188,7 +214,7 @@ function certificationToEvidence(doc) {
     url,
     snapshot: { title, date, url },
     metrics: NO_METRICS(),
-    technology: [firstString(doc, ['vendor', 'issuer'])].filter(Boolean),
+    technology: [certificationTechnology(doc)].filter(Boolean),
     description: code ? `Exam ${code}` : '',
   };
 }
