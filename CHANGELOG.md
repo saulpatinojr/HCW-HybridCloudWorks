@@ -17,6 +17,16 @@ This project has not cut a tagged release; entries are grouped under
 
 ## [Unreleased]
 
+### Fixed
+
+- **Evidence import: a certification is found under its issuer however the issuer was stored.** Older certifications
+  store their issuer as a list holding one name, and newer ones as plain text. The Certifications page reads both, but
+  the evidence import and the shared record picker read plain text only. So in the import's list, choosing an issuer
+  in the technology filter showed only the certifications saved the newer way, and a certification imported from the
+  older way was recorded with no technology. Both now read the issuer in one place
+  (`certificationTechnology` in `functions/src/lib/ambassador/import-readers.js`), the first name of a list included.
+  Nothing stored changes. Server code: it takes effect at the next server deploy.
+
 ### Changed
 
 - **Admin portal: darker brand colours on the light theme (owner request 2026-12-24).** Twelve brand colours were

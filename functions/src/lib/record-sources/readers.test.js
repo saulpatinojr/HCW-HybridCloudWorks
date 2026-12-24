@@ -237,6 +237,19 @@ describe('the readers', () => {
     }
   });
 
+  it('reads an issuer stored as a list as its first name, as the Certifications page does', () => {
+    const cert = { id: 'cert-example', name: 'Example Certification' };
+    const technologyOf = (doc) => RECORD_READERS.certifications.toRow(doc).technology;
+    expect(technologyOf({ ...cert, issuer: ['Example Issuer'] })).toBe('Example Issuer');
+    expect(technologyOf({ ...cert, issuer: ['  ', 7, ' Example Issuer ', 'Second Issuer'] })).toBe('Example Issuer');
+    expect(technologyOf({ ...cert, vendor: ['Example Vendor'], issuer: 'Example Issuer' })).toBe('Example Vendor');
+    expect(technologyOf({ ...cert, issuer: [] })).toBe('');
+    // The row stays a one-name row, and the import records the same name.
+    const stored = { ...cert, issuer: ['Example Issuer'] };
+    expect(Object.hasOwn(RECORD_READERS.certifications.toRow(stored), 'technologies')).toBe(false);
+    expect(IMPORT_READERS.certifications.toEvidence(stored).technology).toEqual(['Example Issuer']);
+  });
+
   it('turns a live piece into a row whose technology is its provider, in either spelling of the field', () => {
     const piece = {
       id: 'piece-1',

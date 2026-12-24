@@ -65,11 +65,11 @@
  *                      rule for a live piece's address
  *                      (cms/piece-address.js), which the browser's Live
  *                      Pages and Link Hub follow as well
- *      certifications  the vendor, or the issuer when no vendor is on file:
- *                      the same order the import reads them in
- *                      (import-readers.js certificationToEvidence), so a
- *                      certification filters here under the technology it
- *                      is recorded with there
+ *      certifications  the vendor, or the issuer when no vendor is on file,
+ *                      read by the import's own function (import-readers.js
+ *                      certificationTechnology), so a certification filters
+ *                      here under the technology it is recorded with there.
+ *                      An issuer stored as a list reads as its first name
  *      speaking        the technologies chosen on the talk's edit form, read
  *                      by the import's own function (import-readers.js
  *                      talkTechnologies); none for a talk that has not
@@ -129,6 +129,7 @@ import {
   IMPORT_READERS,
   LIVE_CONTENT_QUERY_WITH_SUMMARY,
   certificationCode,
+  certificationTechnology,
   talkTechnologies,
 } from '../ambassador/import-readers.js';
 import { plainText } from '../newsletter/section-text.js';
@@ -166,7 +167,7 @@ const OWN_READERS = Object.freeze({
  */
 const IMPORTED_TECHNOLOGY = Object.freeze({
   speaking: talkTechnologies,
-  certifications: (doc) => text(doc.vendor) || text(doc.issuer),
+  certifications: certificationTechnology,
   content: (doc) => text(doc.cloudProvider) || text(doc['Cloud Provider']),
 });
 
