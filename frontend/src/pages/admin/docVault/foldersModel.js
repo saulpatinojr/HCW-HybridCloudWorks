@@ -21,7 +21,7 @@ const isFolderRow = (row) => typeof row?.name === 'string' && row.name !== '';
  * server from before the owner could add folders sends no `folders` field;
  * null is how the page knows, and it then offers the built-in categories and
  * no "New folder".
- * @returns {{ name: string, builtIn: boolean, count: number|null }[]|null}
+ * @returns {{ name: string, builtIn: boolean, count: number|null, renaming?: true }[]|null}
  */
 export function foldersFromAnswer(folders) {
   if (!Array.isArray(folders)) return null;
@@ -29,6 +29,8 @@ export function foldersFromAnswer(folders) {
     name: row.name,
     builtIn: row.builtIn !== false,
     count: Number.isFinite(row.count) ? row.count : null,
+    // A rename of this folder has not finished (the server says so on every answer).
+    ...(row.renaming === true ? { renaming: true } : {}),
   }));
 }
 
@@ -73,28 +75,39 @@ const INVISIBLE = /\p{Cf}/u;
 export const tidyFolderName = (value) => oneSpelling(value).replace(/\s+/g, ' ').trim();
 
 /**
- * The folder name's checks, in order: each answers its problem, or nothing
- * when it holds. `typed` is the name as typed, before it is tidied, because
- * tidying would hide a line break or a tab.
+ * What a folder name itself may be, in order: each check answers its
+ * problem, or nothing when it holds. `typed` is the name as typed, before it
+ * is tidied, because tidying would hide a line break or a tab.
  */
-const FOLDER_CHECKS = [
+const NAME_CHECKS = [
   (name) => !name && 'Give the folder a name.',
   (name) =>
     name.length > MAX_FOLDER_CHARS &&
     `A folder name can be at most ${MAX_FOLDER_CHARS} characters.`,
-  (_name, _folders, typed) =>
+  (_name, typed) =>
     /[\u0000-\u001f\u007f]/.test(typed) && 'A folder name cannot hold a line break or a tab.',
-  (_name, _folders, typed) =>
+  (_name, typed) =>
     INVISIBLE.test(typed) && 'A folder name cannot hold invisible characters. Type the name again.',
   (name) =>
     RESERVED_FOLDER_NAMES.includes(folded(name)) && 'That name is already used by the page.',
-  (name, folders) =>
-    folders.some((folder) => sameName(folder.name, name)) &&
-    'There is already a folder with that name.',
-  (name, folders) =>
-    folders.filter((folder) => !folder.builtIn).length >= MAX_OWN_FOLDERS &&
-    `The vault can hold at most ${MAX_OWN_FOLDERS} folders of your own. Remove an empty one first.`,
 ];
+
+export const FOLDER_NAME_TAKEN = 'There is already a folder with that name.';
+
+/** Is there a folder of that name among these? Capitals and look-alike spellings do not make a name different. */
+export const hasFolderNamed = (folders, name) =>
+  folders.some((folder) => sameName(folder.name, name));
+
+/**
+ * The plain-words reason a name cannot be a folder's name whatever folders
+ * there are, or null. Shared by adding a folder and renaming one.
+ * @param {string} value What is typed.
+ */
+export function folderNameRuleProblem(value) {
+  const typed = String(value ?? '');
+  const name = tidyFolderName(typed);
+  return NAME_CHECKS.reduce((found, check) => found || check(name, typed), null) || null;
+}
 
 /**
  * The plain-words reason a folder cannot be added, or null. The server checks
@@ -103,31 +116,16 @@ const FOLDER_CHECKS = [
  * @param {{ name: string, builtIn: boolean }[]} folders The folders there are now.
  */
 export function folderNameProblem(value, folders = []) {
-  const typed = String(value ?? '');
-  const name = tidyFolderName(typed);
-  return FOLDER_CHECKS.reduce((found, check) => found || check(name, folders, typed), null) || null;
+  const broken = folderNameRuleProblem(value);
+  if (broken) return broken;
+  if (hasFolderNamed(folders, tidyFolderName(value))) return FOLDER_NAME_TAKEN;
+  if (folders.filter((folder) => !folder.builtIn).length >= MAX_OWN_FOLDERS) {
+    return `The vault can hold at most ${MAX_OWN_FOLDERS} folders of your own. Remove an empty one first.`;
+  }
+  return null;
 }
 
-/**
- * The rail's folders while Trash is shown. Trash's list answer names every
- * folder too, but its counts are Trash's, so only the names are taken from
- * it: a folder added while Trash is shown appears (empty, as a new folder
- * is), one removed goes, and every other folder keeps the count the vault
- * last answered. Answers `kept` itself when the names are the same, so the
- * page has nothing to draw again.
- * @param {{ name: string, builtIn: boolean, count: number|null }[]|null} kept
- *   The folders as the vault last answered them.
- * @param {{ name: string, builtIn: boolean }[]|null} inTrash The folders
- *   Trash's answer names; null from a server that sends none.
- */
-export function foldersWhileInTrash(kept, inTrash) {
-  if (!Array.isArray(inTrash) || !Array.isArray(kept)) return kept;
-  const same =
-    inTrash.length === kept.length && inTrash.every((row, at) => row.name === kept[at].name);
-  if (same) return kept;
-  const counts = new Map(kept.map((row) => [row.name, row.count]));
-  return inTrash.map(({ name, builtIn }) => ({ name, builtIn, count: counts.get(name) ?? 0 }));
-}
+export { foldersWhileInTrash } from './foldersInTrash';
 
 /**
  * What a Category pull-down offers for one document: the folders there are,

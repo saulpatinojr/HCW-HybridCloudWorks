@@ -122,7 +122,8 @@ describe('which issues each tab shows', () => {
     render(<NewsletterIssues view="review" linkedIssueId="issue-2026-09-01" />);
     const linked = await screen.findByRole('button', { name: '2026-09-01 Rejected' });
     await waitFor(() => expect(linked).toHaveAttribute('aria-pressed', 'true'));
-    expect(getJSON).toHaveBeenCalledWith('cms/newsletters/issue-2026-09-01');
+    // The row is marked before its read is sent, so the read is waited for too.
+    await waitFor(() => expect(getJSON).toHaveBeenCalledWith('cms/newsletters/issue-2026-09-01'));
     expect(screen.getByRole('button', { name: '2026-09-14 Draft' })).toHaveAttribute(
       'aria-pressed',
       'false'

@@ -5,10 +5,12 @@ import { test, expect } from './fixtures/entra.js';
  * the owner adds on the rail and files a document in, and "Write notes with
  * AI" in the Edit form of a stored file. Then the same page against a server
  * from before both (no folder list in its answer, a bare 404 on the new
- * routes), which must stay usable.
+ * routes), which must stay usable. Renaming a folder came the same day: the
+ * pencil beside a folder, on a desktop and at a phone's width, and against a
+ * server that has folders but not yet the rename route.
  *
- * The unit tests (DocVaultFolders.test.jsx) cover each control and each
- * refusal. Only a browser shows the whole path: the name box takes the
+ * The unit tests (DocVaultFolders.test.jsx and DocVaultRename.test.jsx) cover
+ * each control and each refusal. Only a browser shows the whole path: the name box takes the
  * keyboard, the new folder is in the form's Category pull-down, and the
  * notes land in the box the owner then saves.
  *
@@ -42,9 +44,20 @@ const CERTIFICATE = doc('doc-cert', 'Example certificate', 'Other', {
 });
 const NOTES = '- An example certificate of completion.\n- Number EX-0042, issued 14 March 2026.';
 
-/** A small vault the routes below answer from, so an added folder is there on the next read. */
-function vault({ folders }) {
-  const state = { documents: [CERTIFICATE], own: folders ? [...folders] : null, posts: [] };
+/**
+ * A small vault the routes below answer from, so an added folder is there on
+ * the next read. `rename: false` is a server that has folders but not yet the
+ * route that renames one.
+ */
+function vault({ folders, rename = true }) {
+  const state = {
+    documents: [CERTIFICATE],
+    own: folders ? [...folders] : null,
+    posts: [],
+    renames: [],
+    unfinished: [],
+    rename,
+  };
   const count = (name) => state.documents.filter((d) => d.category === name).length;
   state.list = () => ({
     ok: true,
@@ -59,7 +72,13 @@ function vault({ folders }) {
       ? {
           folders: [
             ...BUILT_IN.map((name) => ({ name, builtIn: true, count: count(name) })),
-            ...state.own.map((name) => ({ name, builtIn: false, count: count(name) })),
+            ...state.own.map((name) => ({
+              name,
+              builtIn: false,
+              count: count(name),
+              // The server marks a folder whose rename stopped part-way.
+              ...(state.unfinished.includes(name) ? { renaming: true } : {}),
+            })),
           ],
         }
       : {}),
@@ -99,6 +118,28 @@ async function open(identity, state) {
       return { ok: true, folder: { name, builtIn: false, count: 0 } };
     });
     identity.answerApi('cms/doc-vault/doc-cert/notes', { ok: true, notes: NOTES });
+    if (state.rename) {
+      identity.answerApi('cms/doc-vault/folders/rename', (request) => {
+        const { name, newName } = request.postDataJSON();
+        state.renames.push({ name, newName });
+        state.own = state.own.map((each) => (each === name ? newName : each));
+        state.unfinished = state.unfinished.filter((each) => each !== name);
+        const moved = state.documents.filter((d) => d.category === name);
+        state.documents = state.documents.map((d) =>
+          d.category === name ? { ...d, category: newName, etag: `${d.etag}-moved` } : d
+        );
+        return {
+          ok: true,
+          done: true,
+          moved: moved.length,
+          remaining: 0,
+          left: 0,
+          folder: { name: newName, builtIn: false },
+        };
+      });
+    } else {
+      identity.answerApi('cms/doc-vault/folders/rename', {}, { status: 404 });
+    }
   } else {
     // What the host answers for a route the server does not have: no code of its own.
     for (const route of ['cms/doc-vault/folders', 'cms/doc-vault/doc-cert/notes']) {
@@ -189,4 +230,127 @@ test('stays usable against a server from before folders and notes', async ({ pag
   await expect(page.getByRole('button', { name: 'Save changes' })).toBeEnabled();
   // The Category pull-down offers the built-in folders the server counts.
   await expect(page.getByLabel('Category').getByRole('option')).toHaveCount(BUILT_IN.length);
+});
+
+// Fails if the pencil is gone, the names are not sent in the body, the rail
+// or the list keeps the old name, or the keyboard is lost when the box closes.
+test('renames a folder, and the list that was showing it follows', async ({ page, identity }) => {
+  const state = vault({ folders: ['Example papers', 'Example house'] });
+  state.documents.push(doc('doc-paper', 'Example return', 'Example papers'));
+  await open(identity, state);
+
+  await rail(page).getByRole('button', { name: 'Example papers, 1 document' }).click();
+  // A folder that holds a document can be renamed, though it cannot be removed.
+  await expect(
+    rail(page).getByRole('button', { name: 'Remove the folder Example papers' })
+  ).toHaveCount(0);
+  await rail(page).getByRole('button', { name: 'Rename the folder Example papers' }).click();
+  const box = rail(page).getByLabel('New name for the folder Example papers');
+  await expect(box).toBeFocused();
+  await expect(box).toHaveValue('Example papers');
+  await box.fill('Example bills');
+  await box.press('Enter');
+
+  const renamed = rail(page).getByRole('button', { name: 'Example bills, 1 document' });
+  await expect(renamed).toBeFocused();
+  await expect(renamed).toHaveAttribute('aria-current', 'true');
+  await expect(rail(page).getByRole('button', { name: /^Example papers, / })).toHaveCount(0);
+  expect(state.renames).toEqual([{ name: 'Example papers', newName: 'Example bills' }]);
+  await expect(page.getByRole('heading', { name: /^Example bills/ })).toBeVisible();
+  await expect(
+    page.getByRole('list', { name: 'Documents' }).getByRole('button', { name: /^Example return/ })
+  ).toBeVisible();
+
+  // Escape closes the box of another folder without sending anything.
+  await rail(page).getByRole('button', { name: 'Rename the folder Example house' }).click();
+  await rail(page).getByLabel('New name for the folder Example house').press('Escape');
+  await expect(
+    rail(page).getByRole('button', { name: 'Example house, 0 documents' })
+  ).toBeFocused();
+  expect(state.renames).toHaveLength(1);
+});
+
+// Fails if, at a phone's width, the pencil cannot be reached or the name box
+// is wider than the screen.
+test('the rename control and its name box fit a phone', async ({ page, identity }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  const state = vault({ folders: ['Example papers'] });
+  await open(identity, state);
+
+  const pencil = rail(page).getByRole('button', { name: 'Rename the folder Example papers' });
+  await pencil.scrollIntoViewIfNeeded();
+  await expect(pencil).toBeInViewport();
+  await expect(
+    rail(page).getByRole('button', { name: 'Remove the folder Example papers' })
+  ).toBeInViewport();
+  await pencil.click();
+
+  const box = rail(page).getByLabel('New name for the folder Example papers');
+  await expect(box).toBeInViewport();
+  const save = rail(page).getByRole('button', { name: 'Save' });
+  await save.scrollIntoViewIfNeeded();
+  for (const part of [box, save, rail(page).getByRole('button', { name: 'Cancel' })]) {
+    const at = await part.boundingBox();
+    expect(at.x).toBeGreaterThanOrEqual(0);
+    expect(at.x + at.width).toBeLessThanOrEqual(390);
+  }
+  await box.fill('Example bills');
+  await save.click();
+  await expect(
+    rail(page).getByRole('button', { name: 'Example bills, 0 documents' })
+  ).toBeVisible();
+});
+
+// Fails if the page breaks or hides the folder when the rename route answers
+// a bare 404, or does not say when renaming arrives.
+test('says renaming arrives with the next deploy against a server without the route', async ({
+  page,
+  identity,
+}) => {
+  const state = vault({ folders: ['Example papers'], rename: false });
+  await open(identity, state);
+
+  await rail(page).getByRole('button', { name: 'Rename the folder Example papers' }).click();
+  const box = rail(page).getByLabel('New name for the folder Example papers');
+  await box.fill('Example bills');
+  await box.press('Enter');
+  await expect(rail(page).getByRole('alert')).toContainText(
+    'Renaming a folder arrives with the next server deploy.'
+  );
+
+  await rail(page).getByRole('button', { name: 'Cancel' }).click();
+  const folder = rail(page).getByRole('button', { name: 'Example papers, 0 documents' });
+  await expect(folder).toBeFocused();
+  // The rail still works: the folder opens, and a new one can still be added.
+  await folder.click();
+  await expect(folder).toHaveAttribute('aria-current', 'true');
+  await expect(rail(page).getByRole('button', { name: 'New folder' })).toBeVisible();
+});
+
+// Fails if a folder whose rename stopped part-way is not marked, or pressing
+// rename and Save with the name as it is does not finish it.
+test('a rename that stopped part-way is marked on the rail and finished from there', async ({
+  page,
+  identity,
+}) => {
+  const state = vault({ folders: ['Example papers'] });
+  state.unfinished = ['Example papers'];
+  await open(identity, state);
+
+  const line = rail(page).getByText('Rename not finished: press rename and Save to finish.');
+  await expect(line).toBeVisible();
+  await expect(
+    rail(page).getByRole('button', { name: 'Example papers, 0 documents' })
+  ).toHaveAccessibleDescription('Rename not finished: press rename and Save to finish.');
+
+  await rail(page).getByRole('button', { name: 'Rename the folder Example papers' }).click();
+  await rail(page).getByRole('button', { name: 'Save' }).click();
+  await expect
+    .poll(() => state.renames)
+    .toEqual([{ name: 'Example papers', newName: 'Example papers' }]);
+  // The row is back, without the line.
+  await expect(
+    rail(page).getByRole('button', { name: 'Example papers, 0 documents' })
+  ).toBeFocused();
+  await expect(line).toHaveCount(0);
 });

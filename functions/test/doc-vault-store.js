@@ -26,6 +26,11 @@ import {
 } from '../src/lib/doc-vault/handlers.js';
 import { ALL_ATTACHMENTS_QUERY, ATTACHMENTS_QUERY } from '../src/lib/doc-vault/attachment-store.js';
 import { DOCUMENTS_IN_FOLDER_QUERY } from '../src/lib/doc-vault/folder-store.js';
+import {
+  FOLDER_DOCUMENTS_QUERY,
+  FOLDER_COUNT_QUERY,
+  KEY_HELD_QUERY,
+} from '../src/lib/doc-vault/folder-rename.js';
 
 const AUDIT = 'admin_audit_logs';
 const VAULT = 'doc_vault';
@@ -96,6 +101,21 @@ export function vaultStore(seed = []) {
     if (sql === DOCUMENTS_IN_FOLDER_QUERY) {
       return ofType
         .filter((doc) => doc.category === param(parameters, '@category'))
+        .slice(0, 1)
+        .map((doc) => ({ id: doc.id }));
+    }
+    if (sql === FOLDER_DOCUMENTS_QUERY) {
+      return ofType
+        .filter((doc) => doc.category === param(parameters, '@category'))
+        .slice(0, 101)
+        .map((doc) => ({ id: doc.id, title: doc.title, dedupeKey: doc.dedupeKey, _etag: doc._etag }));
+    }
+    if (sql === FOLDER_COUNT_QUERY) {
+      return [ofType.filter((doc) => doc.category === param(parameters, '@category')).length];
+    }
+    if (sql === KEY_HELD_QUERY) {
+      return ofType
+        .filter((doc) => doc.dedupeKey === param(parameters, '@key'))
         .slice(0, 1)
         .map((doc) => ({ id: doc.id }));
     }

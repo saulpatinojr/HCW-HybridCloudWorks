@@ -22,6 +22,7 @@
  *   POST   cms/doc-vault/{id}/notes                        suggest short notes about a stored file; saves nothing (notes.js)
  *   POST   cms/doc-vault/folders                           add a folder of the owner's own { name } (folder-routes.js)
  *   POST   cms/doc-vault/folders/remove                    remove an empty folder of the owner's own { name }
+ *   POST   cms/doc-vault/folders/rename                    rename a folder of the owner's own { name, newName } (folder-rename.js)
  *
  * Every route is behind requireRole at publisher (model.js DOC_VAULT_ROLE says
  * why): reads and writes alike, since a private letter is as private to read
@@ -128,9 +129,16 @@ import { ATTACHMENT_ROUTES } from './attachments.js';
 import { FILE_ROUTES } from './files.js';
 import { SCAN_ROUTES } from './scan.js';
 import { FOLDER_ROUTES } from './folder-routes.js';
+import { FOLDER_RENAME_ROUTES } from './folder-rename.js';
 import { NOTES_ROUTES } from './notes.js';
-import { UNKNOWN_CATEGORY, auditCategory, findFolder, folderList } from './folders.js';
-import { foldersForDocument, readOwnFolders } from './folder-store.js';
+import {
+  UNKNOWN_CATEGORY,
+  auditCategory,
+  findFolder,
+  folderList,
+  folderSpellings,
+} from './folders.js';
+import { foldersForDocument, readFolders, readOwnFolders } from './folder-store.js';
 import { takeDailyCap as countDailyCap } from '../daily-cap.js';
 
 export {
@@ -238,7 +246,7 @@ const route = (deps, what, work) => async (request, context) => {
  * client that wants a title kept out of it should do the same. They are here
  * for a tool that reads the vault (the Obsidian export) and does not mind.
  */
-function readFilters(request, folders) {
+function readFilters(request, { own: folders, notes }) {
   const get = (name) => String(request.query?.get?.(name) ?? '').trim();
   const view = get('view') || 'active';
   refuseIf(!['active', 'trash'].includes(view) && {
@@ -256,11 +264,14 @@ function readFilters(request, folders) {
     code: 'INVALID',
     error: 'That search is too long.',
   });
-  return { view, category: canonical, q: q.toLowerCase(), tag: tag.toLowerCase() };
+  // A folder whose capitals were changed by a rename that has not finished still has
+  // documents under the earlier spelling (folder-notes.js): they are shown in it too.
+  const categories = canonical ? folderSpellings(canonical, notes) : null;
+  return { view, category: canonical, categories, q: q.toLowerCase(), tag: tag.toLowerCase() };
 }
 
-const matchesSearch = (row, { category, q, tag }) => {
-  if (category && row.category !== category) return false;
+const matchesSearch = (row, { categories, q, tag }) => {
+  if (categories && !categories.includes(row.category)) return false;
   if (tag && !row.tags.some((t) => t.toLowerCase() === tag)) return false;
   if (!q) return true;
   return [row.title, row.category, ...row.tags].some((text) => text.toLowerCase().includes(q));
@@ -274,7 +285,7 @@ const countBy = (rows, pick) => {
 
 /** GET cms/doc-vault */
 async function listDocuments(deps, { request }) {
-  const folders = await readOwnFolders(deps);
+  const folders = await readFolders(deps);
   const filters = readFilters(request, folders);
   await purgeExpiredTrash(deps);
   const rows = await deps.store.queryDocs(
@@ -302,7 +313,7 @@ async function listDocuments(deps, { request }) {
     // Every folder, built-in first, then the owner's in the order added
     // (folders.js), each with its count. `counts` above stays as it was, for
     // a page from before folders.
-    folders: folderList(folders, categoryCounts),
+    folders: folderList(folders.own, categoryCounts, folders.notes),
     tags: [...tagCounts.entries()]
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
       .slice(0, MAX_TAG_FILTERS)
@@ -532,6 +543,7 @@ const ROUTES = Object.freeze({
   ...FILE_ROUTES,
   ...SCAN_ROUTES,
   ...FOLDER_ROUTES,
+  ...FOLDER_RENAME_ROUTES,
   ...NOTES_ROUTES,
 });
 

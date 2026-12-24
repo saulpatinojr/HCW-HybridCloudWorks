@@ -45,7 +45,7 @@ import {
 } from './attachments.js';
 import { listAllAttachmentItems } from './attachment-store.js';
 import { auditCategory, folderList } from './folders.js';
-import { readOwnFolders } from './folder-store.js';
+import { readFolders, readOwnFolders } from './folder-store.js';
 import {
   CONTAINER,
   DEFAULT_CATEGORY,
@@ -102,6 +102,9 @@ const textDocuments = (documents) =>
     .map(toSummary)
     .sort(newestFirst);
 
+/** The folder list without counts, each unfinished rename marked. */
+const foldersListed = ({ own, notes }) => folderList(own, undefined, notes);
+
 /** GET cms/doc-vault/files — no audit row: like the list, it returns no contents. */
 async function listFiles(deps) {
   const { rows, truncated, documents } = await readLibrary(deps);
@@ -114,7 +117,7 @@ async function listFiles(deps) {
     // Every folder a file can be filed in, built-in first (folders.js). A
     // server from before folders does not send this, and the page then
     // offers the built-in ones.
-    folders: folderList(await readOwnFolders(deps)),
+    folders: foldersListed(await readFolders(deps)),
   });
 }
 

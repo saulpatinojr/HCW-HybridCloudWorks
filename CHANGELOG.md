@@ -162,6 +162,20 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Doc Vault: rename a folder of your own (owner request 2026-12-24).** On the
+  [Doc Vault](https://hybridcloudworks.com/admin/doc-vault), a small pencil beside a folder you added turns its row
+  into a name box with Save and Cancel (Enter saves, Escape cancels). Every document filed in the folder moves to the
+  new name, documents in Trash included, and the page follows by itself: the list, the Category pull-downs and an open
+  document show the new name with no reload. A built-in category cannot be renamed. Renaming makes no new version of
+  a document and leaves its "last changed" date alone. A folder with more than 100 documents is moved over several
+  requests while the box says how many are left; if a rename stops part-way nothing is lost: the folder says "Rename
+  not finished" under its name, still shows and counts all its documents, cannot be removed while any is waiting, and
+  renaming it to the same name again finishes it. A rename to a new name is refused while the vault holds 30 folders
+  of your own (remove an empty one first); a change of capitals is not. New route `POST cms/doc-vault/folders/rename` (publisher role, closed to
+  agent keys); a folder name is still written to no log line and no audit row. The pencil needs the next server
+  deploy: until then the box says "Renaming a folder arrives with the next server deploy" and everything else works.
+  Steps: [Doc Vault runbook](docs/runbooks/doc-vault.md#add-a-folder-of-your-own).
+
 - **Doc Vault: folders of your own, and "Write notes with AI" on a stored file (owner request 2026-12-24).** Two
   additions to [Admin → Doc Vault](https://hybridcloudworks.com/admin/doc-vault); steps for both are in the
   [Doc Vault runbook](docs/runbooks/doc-vault.md#add-a-folder-of-your-own).

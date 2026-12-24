@@ -20,6 +20,7 @@
 import { isLostWriteRace } from '../cosmos-precondition.js';
 import { CONTAINER, DOC_TYPES } from './model.js';
 import { findFolder, ownFolderNames } from './folders.js';
+import { folderNotes } from './folder-notes.js';
 import { Refusal } from './refusals.js';
 
 export const FOLDERS_DOCUMENT_ID = 'vault-folders';
@@ -42,6 +43,15 @@ async function readRecord(deps) {
 
 /** The owner's folder names, in the order added. */
 export const readOwnFolders = async (deps) => ownFolderNames(await readRecord(deps));
+
+/** What a stored record says: the names in the order added, and each folder's unfinished-rename note. */
+const foldersOf = (record) => ({ own: ownFolderNames(record), notes: folderNotes(record?.folders) });
+
+/**
+ * The owner's folders with their notes, for an answer's folder list
+ * (folders.js folderList): `{ own, notes }`.
+ */
+export const readFolders = async (deps) => foldersOf(await readRecord(deps));
 
 /**
  * The folders one stored document may be saved in: the owner's own, and the
@@ -85,20 +95,24 @@ async function writeRecord(deps, record, folders) {
 /**
  * Change the folder list. `change(names, rows)` is given what is stored now
  * and answers the new rows, or throws a refusal; it runs again on what is
- * stored then if another write got in first, once.
+ * stored then if another write got in first, once. A `change` that hands
+ * back the very `rows` it was given changes nothing, and nothing is written.
  *
  * @param {object} deps
  * @param {(names: string[], rows: object[]) => Promise<object[]>|object[]} change
- * @returns {Promise<string[]>} the owner's folder names after the write
+ * @returns {Promise<{ own: string[], notes: Map<string, string[]> }>} the
+ *   owner's folders after the write, as readFolders gives them
  */
-export async function changeOwnFolders(deps, change) {
+export async function changeFolders(deps, change) {
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const record = await readRecord(deps);
     const rows = Array.isArray(record?.folders) ? record.folders : [];
     const next = await change(ownFolderNames(record), rows);
+    // The same rows handed back: nothing to change, so nothing is written.
+    if (next === rows) return foldersOf(record);
     try {
       await writeRecord(deps, record, next);
-      return ownFolderNames({ folders: next });
+      return foldersOf({ folders: next });
     } catch (error) {
       if (!isLostWriteRace(error)) throw error;
     }

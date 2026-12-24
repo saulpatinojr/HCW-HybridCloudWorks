@@ -250,9 +250,62 @@ removed at the very moment the document was being filed in it), the document
 still opens and saves. Its **Category** pull-down shows that name first;
 choose another folder and press **Save changes** to move it.
 
-A built-in category has no cross and cannot be removed or renamed. A folder
-of yours cannot be renamed either: add the new name, move the documents, and
-remove the old one.
+To rename a folder of yours:
+
+1. On the list on the left, press the small pencil beside the folder's name.
+   It is shown beside every folder of your own, whether or not the folder
+   holds documents. The folder's row turns into a box holding its name.
+2. Type the new name and press **Save** (or Enter). **Cancel** (or Escape)
+   closes the box and changes nothing. The name follows the same rules as a
+   new folder's name, in the table above.
+3. While the server moves the folder's documents the box says "Renaming…",
+   and for a folder with more than 100 documents it also says how many are
+   left. Leave the page open until it finishes. You should then see "Folder
+   renamed", and the folder under its new name in the same place on the
+   list, with the same number beside it.
+
+Everything filed in the folder moves with it, documents waiting in **Trash**
+included. The page follows by itself: if the list was showing that folder it
+now shows it under the new name, the **Category** pull-downs offer the new
+name, and an open document shows it. Renaming does not make a new version of
+any document and does not change its "last changed" date; only the folder
+name on the document changes. Changing only the capitals of a name ("house"
+to "House") is a rename like any other.
+
+If you see something else:
+
+| What the box says | What it means | What to do |
+|---|---|---|
+| "There is already a folder with that name." | A built-in category or another folder of yours has that name, capitals ignored | Choose another name |
+| "…The rename may have stopped part-way; nothing is lost…" | The request failed in a way that does not say how far the server got (a lost connection, a timeout, a server error). The page reads the list again so you see what the server has. Nothing is lost either way | Look at the list. **Both names are there:** press the pencil beside the **old** name, type the same new name and press **Save**. **One name with "Rename not finished" under it** (this is what a change of capitals looks like, or a new folder whose old one is already gone): press its pencil and press **Save** with the name as it is. **Neither:** nothing was changed; try again. Finishing carries on where it stopped and never moves a document twice |
+| "The documents could not all be moved this time." or "The server did not say whether the rename finished." | Three tries in a row moved nothing, or the answer was not one the page could read | Wait a minute, then finish it as in the row above |
+| "The vault already holds the most folders of your own it can…" | A rename to a new name needs room for one more name while the documents move, and the vault already holds 30 folders of your own. Changing only the capitals of a name needs no room and still works | Remove an empty folder (the small cross), then rename |
+| "An earlier rename into this folder has not finished…" | This folder is still being filled by a rename that stopped | Finish that one first: press **Save** with the name as it is. Then rename the folder |
+| "That folder is no longer there." | It was removed or renamed in another tab | Press **Refresh** |
+| "Renaming a folder arrives with the next server deploy. Nothing was changed." | The website is ahead of the server | Nothing to fix on the page: it works once the server is deployed (the owner's run of the [server deploy](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml)) |
+
+A folder with the line "Rename not finished: press rename and Save to
+finish." under its name has a rename that stopped part-way. Until you finish
+it, the folder still shows every one of its documents and counts them, and
+it cannot be removed while any of them is waiting to move.
+
+Two things to know after a rename:
+
+- A message that says some documents "stayed in the old folder" means the
+  new folder already held a document with the same title (this can only
+  happen when a rename is finished after a stop, and a document of that
+  title was added to the new folder in between). Those documents stay where
+  they were, the old folder stays on the list, and the new folder says
+  "Rename not finished". Open each one and change its title or its
+  **Category** by hand; renaming the old folder to the same name again then
+  finishes.
+- A document's **History** still shows the old folder name on the versions
+  saved before the rename. Restoring one of those versions restores its
+  text, title, tags and link and leaves the document in the folder it is in
+  now; the message says so.
+
+A built-in category has no pencil and no cross: it cannot be renamed or
+removed.
 
 If the list on the left shows "New folders arrive with the next server
 deploy" in place of **New folder**, the website is ahead of the server. The
@@ -564,7 +617,7 @@ Each document keeps its newest ten versions, the current one included. Open
   version you are reading.
 - **Restore** makes that version the newest. It does not delete anything: the
   text it replaces becomes the next entry in History. If that version was in
-  a folder of yours that you have removed since, its text, title, tags and
+  a folder of yours that you have removed or renamed since, its text, title, tags and
   link are restored and the document stays in the folder it is in now; the
   message says so.
 
@@ -683,6 +736,7 @@ browsers and proxies not to keep a copy.
 | A file line says "Not added: the file holds binary data" | The file is not text | Open it in a text editor and paste |
 | The list says "Only the newest 500 documents are listed" | The vault is bigger than one list | Search by title, tag or category |
 | "New folders arrive with the next server deploy", or "Writing notes with AI arrives with the next server deploy" | The website is newer than the server, which has no folder or notes routes yet | Nothing to fix on the page: both work once the server is deployed (the owner's run of the server deploy) |
+| "Renaming a folder arrives with the next server deploy" | The website is newer than the server, which has folders but not yet the route that renames one | Nothing to fix on the page: add, move and remove still work, and renaming works once the server is deployed |
 | "That folder still holds documents" | A folder of yours can be removed only while it is empty, and documents in Trash count | Move its documents to another folder, or delete them for good, then press the cross again |
 | "Attached files are not available yet" | The website is newer than the server, which has no attached-files routes yet | Nothing to fix on the page: it works once the server is deployed (the owner's run of the server deploy) |
 | "is named .pdf but is not a PDF file inside" (or another kind) | The file was renamed, or saved in another format | Open it in the program that made it and save it again |
@@ -700,7 +754,7 @@ browsers and proxies not to keep a copy.
 | Stored files and the list other pages choose from | [`functions/src/lib/doc-vault/files.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/files.js), and the kinds in [`file-kinds.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/file-kinds.js) |
 | Choosing and previewing a file on any admin page | [`frontend/src/components/admin/shared/vault-files/`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/frontend/src/components/admin/shared/vault-files) |
 | Reading a document to fill a form | [`functions/src/lib/doc-vault/scan.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/scan.js) (the route, the instructions to the model and the checks on its answer) and [`scan-text.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/scan-text.js) (getting the text out of a Word file or a PDF; a PDF is read in a separate thread, `scan-pdf-worker.js`, that is ended after 12 seconds or when it uses too much memory, so a damaged or hostile file cannot hold the server) |
-| Folders of your own | [`functions/src/lib/doc-vault/folders.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/folders.js) (what a name may be), [`folder-store.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/folder-store.js) (the one record that keeps them) and [`folder-routes.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/folder-routes.js); on the page, [`CategoryRail.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/docVault/CategoryRail.jsx) and [`useVaultFolders.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/docVault/useVaultFolders.js) |
+| Folders of your own | [`functions/src/lib/doc-vault/folders.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/folders.js) (what a name may be), [`folder-store.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/folder-store.js) (the one record that keeps them) and [`folder-routes.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/folder-routes.js), and for renaming one [`folder-rename.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/folder-rename.js), `folder-rename-plan.js` and `folder-notes.js` beside it; on the page, [`CategoryRail.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/docVault/CategoryRail.jsx) and [`useVaultFolders.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/docVault/useVaultFolders.js), with `FolderRow.jsx` and `useFolderRename.js` for the rename box |
 | Write notes with AI | [`functions/src/lib/doc-vault/notes.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/notes.js) (the route) and [`notes-prompt.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/notes-prompt.js) (the instructions to the model and the trimming of its answer); the order of the two providers is the `documentNotes` task in [`functions/src/lib/ai/tasks.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/ai/tasks.js); on the page, [`fileNotes.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/docVault/fileNotes.js) and [`useFileNotes.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/docVault/useFileNotes.js) |
 | The routes | [`functions/src/lib/doc-vault/handlers.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/handlers.js) and [`functions/src/functions/doc-vault-http.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/functions/doc-vault-http.js) |
 | The page | [`frontend/src/pages/admin/DocVaultPage.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/DocVaultPage.jsx) and the `docVault/` folder beside it |

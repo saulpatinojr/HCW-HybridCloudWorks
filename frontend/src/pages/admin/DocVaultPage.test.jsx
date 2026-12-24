@@ -956,7 +956,7 @@ describe('history and restoring a version', () => {
         expect.objectContaining({
           title: 'Version 1 is the newest again',
           description:
-            'The text it replaced is kept in History. The folder that version was in has been removed, so the document stays in the folder it is in now.',
+            'The text it replaced is kept in History. The folder that version was in has been removed or renamed, so the document stays in the folder it is in now.',
         })
       )
     );

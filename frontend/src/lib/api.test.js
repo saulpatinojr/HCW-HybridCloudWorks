@@ -163,6 +163,8 @@ describe('the Networking page’s timeouts (#1905)', () => {
     // Adding or removing a folder is a small write: the ordinary wait.
     expect(timeoutForFunction('cms/doc-vault/folders')).toBe(20000);
     expect(timeoutForFunction('cms/doc-vault/folders/remove')).toBe(20000);
+    // Renaming one moves its documents: more than twice the 20 s the server gives itself.
+    expect(timeoutForFunction('cms/doc-vault/folders/rename')).toBe(45000);
     expect(timeoutForFunction('cms/cloudflare/dns?zone=example.com&page=3')).toBe(50000);
     expect(timeoutForFunction('cms/cloudflare/status?zone=example.com')).toBe(35000);
     expect(timeoutForFunction(`cms/cloudflare/dns/${'a'.repeat(32)}?zone=example.com`)).toBe(50000);

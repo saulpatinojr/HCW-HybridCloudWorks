@@ -141,6 +141,13 @@ describe('the folder list', () => {
     expect(list.find((row) => row.name === 'Alpha')).toEqual({ name: 'Alpha', builtIn: false, count: 1 });
     expect(list.find((row) => row.name === 'Zeta').count).toBe(0);
     expect(folderList(['Zeta'])[0]).toEqual({ name: 'Template', builtIn: true });
+    // A folder whose rename has not finished is marked, and counts the documents under its earlier spelling.
+    const notes = new Map([['Zeta', ['zeta', 'Alpha']]]);
+    const counts = new Map([['Zeta', 1], ['zeta', 2], ['Alpha', 4]]);
+    expect(folderList(['Zeta', 'Alpha'], counts, notes).slice(-2)).toEqual([
+      { name: 'Zeta', builtIn: false, count: 3, renaming: true },
+      { name: 'Alpha', builtIn: false, count: 4 },
+    ]);
   });
 
   it('finds a folder ignoring capitals, in the spelling it is kept in', () => {
