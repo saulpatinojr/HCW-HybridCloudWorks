@@ -26,6 +26,7 @@ const signIn = vi.fn();
 const signOutUser = vi.fn();
 const reauthenticateForApi = vi.fn();
 
+let tellGate = () => {};
 let currentUser = { uid: 'oid-1', email: 'spatino@hybridcloudworks.com', displayName: 'Owner' };
 
 vi.mock('@/lib/api', () => ({
@@ -35,6 +36,7 @@ vi.mock('@/lib/api', () => ({
 
 vi.mock('@/lib/entraAuth', () => ({
   onAuthStateChanged: (callback) => {
+    tellGate = callback;
     callback(currentUser);
     return () => {};
   },
@@ -332,8 +334,7 @@ describe('a sign-in this browser had and lost (owner request 2026-12-24)', () =>
     renderGuard();
 
     expect(await screen.findByText('Admin portal')).toBeTruthy();
-    expect(window.localStorage.getItem(SIGNED_IN_HERE)).toBe('1');
-    expect(JSON.stringify({ ...window.localStorage })).not.toContain('hybridcloudworks.com');
+    expect({ ...window.localStorage }).toEqual({ [SIGNED_IN_HERE]: '1' });
   });
 
   it('signs in again by itself, with no card to click and no account chooser', async () => {
@@ -341,11 +342,18 @@ describe('a sign-in this browser had and lost (owner request 2026-12-24)', () =>
     // browser, which is what they asked not to see.
     currentUser = null;
     window.localStorage.setItem(SIGNED_IN_HERE, '1');
+    // The note that this tab tried must be written before the page leaves:
+    // without it the page would go to Microsoft and back for ever.
+    const triedWhenStarted = [];
     signIn.mockReset();
-    signIn.mockResolvedValue(null);
+    signIn.mockImplementation(async () => {
+      triedWhenStarted.push(window.sessionStorage.getItem(TRIED));
+      return null;
+    });
     renderGuard();
 
     await waitFor(() => expect(signIn).toHaveBeenCalledTimes(1));
+    expect(triedWhenStarted).toEqual(['1']);
     expect(signIn.mock.calls[0][0]).toBeUndefined();
     expect(screen.queryByText('Admin Access Required')).toBeNull();
     expect(screen.getByText('Signing you in')).toBeTruthy();
@@ -385,15 +393,16 @@ describe('a sign-in this browser had and lost (owner request 2026-12-24)', () =>
   it('shows the card after a sign-out on purpose in this tab, and does not sign in again', async () => {
     // Fails if: pressing Sign out sends the page straight back to Microsoft.
     answers({ isAdmin: true, role: 'super_admin', permissions: [] });
-    const view = renderGuard();
+    renderGuard();
     expect(await screen.findByText('Admin portal')).toBeTruthy();
 
-    // What signOutUser does: forget the note, then report nobody.
+    // What signOutUser does, on the gate as it stands: forget the note, then
+    // report nobody.
     const { forgetSignedIn } = await import('@/lib/signInMemory');
-    act(() => forgetSignedIn());
-    currentUser = null;
-    view.unmount();
-    renderGuard();
+    act(() => {
+      forgetSignedIn();
+      tellGate(null);
+    });
 
     expect(await screen.findByText('Admin Access Required')).toBeTruthy();
     expect(signIn).not.toHaveBeenCalled();
@@ -406,10 +415,16 @@ describe('a sign-in this browser had and lost (owner request 2026-12-24)', () =>
     expect(await screen.findByText('Admin portal')).toBeTruthy();
 
     // Another tab's change to something else is not a sign-out.
-    window.dispatchEvent(new StorageEvent('storage', { key: 'theme', newValue: null }));
+    const elsewhere = (key) =>
+      window.dispatchEvent(
+        new StorageEvent('storage', { key, newValue: null, storageArea: window.localStorage })
+      );
+    elsewhere('theme');
     expect(signOutUser).not.toHaveBeenCalled();
 
-    window.dispatchEvent(new StorageEvent('storage', { key: SIGNED_IN_HERE, newValue: null }));
+    // The other tab removed the note before the browser told this one.
+    window.localStorage.removeItem(SIGNED_IN_HERE);
+    elsewhere(SIGNED_IN_HERE);
     await waitFor(() => expect(signOutUser).toHaveBeenCalledTimes(1));
   });
 });

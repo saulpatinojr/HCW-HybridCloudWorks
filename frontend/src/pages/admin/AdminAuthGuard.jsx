@@ -121,6 +121,46 @@ function AccessUnknownCard({ unknownReason, onReauthenticate, onRecheck, onSignO
   );
 }
 
+/** The card a signed-out visitor sees, or the spinner while the gate signs in by itself. */
+function SignedOutView({ signingInByItself, error, onSignIn, onChooseAccount }) {
+  if (signingInByItself) {
+    return <Spinner size="lg" label="Signing you in" className="min-h-[60vh]" />;
+  }
+  return (
+    <div className="flex items-center justify-center min-h-[60vh]">
+      <Card className="w-full max-w-md">
+        <CardHeader className="text-center">
+          <ShieldAlert className="h-12 w-12 mx-auto text-muted-foreground mb-2" />
+          <CardTitle>Admin Access Required</CardTitle>
+          <CardDescription>Sign in with your Microsoft account to access the CMS.</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col items-center gap-4">
+          <Button onClick={onSignIn} className="gap-2">
+            <LogoMark name="microsoft" className="h-4 w-4" />
+            Sign in with Microsoft
+          </Button>
+          {/* Sign-in reuses the Microsoft session the browser already has,
+              so this is the way to sign in as someone else. */}
+          <Button variant="link" size="sm" onClick={onChooseAccount}>
+            Use another account
+          </Button>
+          {/* The bad status colour, not the destructive one: this card is drawn
+              before the admin shell turns the admin palette on, so destructive
+              is still the public site's dark red, 1.9 to 1 on the dark card
+              (#1968). The bad colour is set for the whole page in both themes.
+              An alert, so a screen reader says the message when it appears:
+              the colour is not the only thing that tells a failed sign-in. */}
+          {error && (
+            <p role="alert" className="text-sm text-bad">
+              {error}
+            </p>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 /**
  * The sign-in the browser keeps (owner request 2026-12-24; signInMemory.js).
  * Answers whether the gate is signing in by itself right now.
@@ -129,19 +169,22 @@ function useOwnSignIn({ authReady, signedIn, setError }) {
   // A sign-in this browser had and lost (it was closed, or its storage was
   // cleared) is started again without a click, once a tab (owner request
   // 2026-12-24; signInMemory.js). A sign-out on purpose, here or in another
-  // tab, forgets the note, so the card is shown; so does a sign-in that could
-  // not start. Whether this tab already tried is read once, when the gate is
+  // tab, forgets the note, so the card is shown. A sign-in that could not
+  // start shows the card too, and leaves the note as it is. Whether this tab already tried is read once, when the gate is
   // first drawn, so the spinner stays up while the page leaves.
   const signedInHere = useSyncExternalStore(watchSignedInHere, isSignedInHere, () => false);
   const [triedBefore] = useState(ownSignInWasTried);
   const [ownSignInFailed, setOwnSignInFailed] = useState(false);
-  const signingInByItself =
-    authReady && !signedIn && signedInHere && !triedBefore && !ownSignInFailed;
+  const signedOut = authReady && !signedIn;
+  const mayTry = signedInHere && !triedBefore && !ownSignInFailed;
+  const signingInByItself = signedOut && mayTry;
   useEffect(() => {
     if (authReady && signedIn) rememberSignedIn();
   }, [authReady, signedIn]);
   useEffect(() => {
-    if (!signingInByItself) return;
+    // Asked again here, not only when the gate was drawn: the effect can run
+    // twice for one page, and the sign-in must start once.
+    if (!signingInByItself || ownSignInWasTried()) return;
     noteOwnSignInTried();
     // The page leaves for Microsoft. If it could not, the card is shown with
     // the reason, and its button still works.
@@ -245,45 +288,14 @@ export default function AdminAuthGuard({ children }) {
   }
 
   // Not signed in
-  if (!user && signingInByItself) {
-    return <Spinner size="lg" label="Signing you in" className="min-h-[60vh]" />;
-  }
-
   if (!user) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Card className="w-full max-w-md">
-          <CardHeader className="text-center">
-            <ShieldAlert className="h-12 w-12 mx-auto text-muted-foreground mb-2" />
-            <CardTitle>Admin Access Required</CardTitle>
-            <CardDescription>
-              Sign in with your Microsoft account to access the CMS.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col items-center gap-4">
-            <Button onClick={handleSignIn} className="gap-2">
-              <LogoMark name="microsoft" className="h-4 w-4" />
-              Sign in with Microsoft
-            </Button>
-            {/* Sign-in reuses the Microsoft session the browser already has,
-                so this is the way to sign in as someone else. */}
-            <Button variant="link" size="sm" onClick={handleChooseAccount}>
-              Use another account
-            </Button>
-            {/* The bad status colour, not the destructive one: this card is drawn
-                before the admin shell turns the admin palette on, so destructive
-                is still the public site's dark red, 1.9 to 1 on the dark card
-                (#1968). The bad colour is set for the whole page in both themes.
-                An alert, so a screen reader says the message when it appears:
-                the colour is not the only thing that tells a failed sign-in. */}
-            {error && (
-              <p role="alert" className="text-sm text-bad">
-                {error}
-              </p>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+      <SignedOutView
+        signingInByItself={signingInByItself}
+        error={error}
+        onSignIn={handleSignIn}
+        onChooseAccount={handleChooseAccount}
+      />
     );
   }
 

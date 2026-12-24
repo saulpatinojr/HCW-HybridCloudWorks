@@ -88,8 +88,13 @@ export function onSignedOutInAnotherTab(callback) {
   // The browser raises `storage` in the other tabs only, never in the tab
   // that made the change. `key` is null when the whole storage was cleared.
   const listener = (event) => {
+    // The tab's own storage (sessionStorage) raises this event too, from a
+    // frame of the same site; only the browser-wide one is about a sign-out.
+    if (event.storageArea !== window.localStorage) return;
     const ours = event.key === SIGNED_IN_HERE || event.key === null;
-    if (ours && event.newValue === null) callback();
+    // Read the note as it is now: a tab the browser had put to sleep hears an
+    // old sign-out when it wakes, perhaps after someone has signed in again.
+    if (ours && event.newValue === null && !isSignedInHere()) callback();
   };
   window.addEventListener('storage', listener);
   return () => window.removeEventListener('storage', listener);

@@ -14,12 +14,11 @@
  * history for Back to re-submit. The provider's own error text is shown as
  * text, clipped, never as markup.
  *
- * Admin-guarded like its siblings: it sits under AdminAuthGuard in App.jsx,
- * and MSAL keeps its session in sessionStorage (#935), which survives a
- * same-tab navigation away and back. Connect leaves with `hardAssign`, in
- * this tab, and the vendor returns the same tab here, so the round trip does
- * not sign the owner out. A vendor opened in a new tab would land here with
- * no session; that is why Connect does not open one.
+ * Admin-guarded like its siblings: it sits under AdminAuthGuard in App.jsx.
+ * Connect leaves with `hardAssign`, in this tab, and the vendor returns the
+ * same tab here, so the round trip does not sign the owner out. (The sign-in
+ * is kept in the browser since 2026-12-24, msalConfig.js; before that it was
+ * one tab's, which is why Connect was built not to open a new tab.)
  */
 import React, { useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';

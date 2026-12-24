@@ -231,9 +231,16 @@ export function onAuthStateChanged(callback) {
   // On failure the user is reported as null, which is honest — MSAL could not
   // establish a session — and renders the sign-in card, which is the one thing
   // that can actually recover the situation.
+  // The account this subscriber was last told about. The tabs of a browser
+  // share one sign-in (msalConfig.js, `cacheLocation`), so another tab can
+  // change the active account under this one; see ACTIVE_ACCOUNT_CHANGED below.
+  let shown = null;
+
   initializeAuth()
     .then(() => {
-      if (!cancelled) deliver(callback, toUser(msal.getActiveAccount()));
+      if (cancelled) return;
+      shown = msal.getActiveAccount();
+      deliver(callback, toUser(shown));
     })
     .catch((error) => {
       console.error('[auth] MSAL initialisation failed; treating as signed out.', error);
@@ -256,6 +263,8 @@ export function onAuthStateChanged(callback) {
         event.eventType === EventType.LOGIN_SUCCESS ? event.payload : event.payload?.account;
       if (account?.homeAccountId || account?.localAccountId) {
         const previous = msal.getActiveAccount();
+        // Before setActiveAccount, which raises ACTIVE_ACCOUNT_CHANGED itself.
+        shown = account;
         msal.setActiveAccount(account);
         // A TOKEN RENEWAL IS NOT A SIGN-IN (QA-1, found by the browser journey
         // on 2026-10-07). MSAL emits ACQUIRE_TOKEN_SUCCESS for every silent
@@ -273,7 +282,19 @@ export function onAuthStateChanged(callback) {
       }
     }
     if (event.eventType === EventType.LOGOUT_SUCCESS) {
+      shown = null;
       callback(null);
+    }
+    // ANOTHER TAB CHOSE ANOTHER ACCOUNT. When a tab signs in as an account the
+    // browser already holds, the library announces only this event to the
+    // other tabs. Without it this tab would go on showing the first person's
+    // name and role while its requests carried the second person's token.
+    // A change to nobody is a sign-out, which has its own paths above.
+    if (event.eventType === EventType.ACTIVE_ACCOUNT_CHANGED) {
+      const now = msal.getActiveAccount();
+      const changed = Boolean(now) && !sameAccount(shown, now);
+      shown = now;
+      if (changed) callback(toUser(now));
     }
   });
 

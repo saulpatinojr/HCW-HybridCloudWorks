@@ -71,20 +71,30 @@ describe('what the browser remembers about the admin sign-in', () => {
   });
 
   it('hears a sign-out in another tab, and only that', () => {
+    const NOTE = 'hcw.admin.signed-in-on-this-browser';
     const heard = vi.fn();
     const stop = onSignedOutInAnotherTab(heard);
-    const tell = (init) => window.dispatchEvent(new StorageEvent('storage', init));
+    const tell = (init, storageArea = window.localStorage) =>
+      window.dispatchEvent(new StorageEvent('storage', { ...init, storageArea }));
 
     tell({ key: 'something-else', newValue: null });
-    tell({ key: 'hcw.admin.signed-in-on-this-browser', newValue: '1' });
+    tell({ key: NOTE, newValue: '1' });
+    // The tab's own storage being cleared, by a frame of the same site.
+    tell({ key: null, newValue: null }, window.sessionStorage);
     expect(heard).not.toHaveBeenCalled();
 
-    tell({ key: 'hcw.admin.signed-in-on-this-browser', newValue: null });
+    tell({ key: NOTE, newValue: null });
     tell({ key: null, newValue: null });
     expect(heard).toHaveBeenCalledTimes(2);
 
+    // An old sign-out heard late, after someone signed in again.
+    rememberSignedIn();
+    tell({ key: NOTE, newValue: null });
+    expect(heard).toHaveBeenCalledTimes(2);
+    forgetSignedIn();
+
     stop();
-    tell({ key: 'hcw.admin.signed-in-on-this-browser', newValue: null });
+    tell({ key: NOTE, newValue: null });
     expect(heard).toHaveBeenCalledTimes(2);
   });
 });

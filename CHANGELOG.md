@@ -25,7 +25,7 @@ This project has not cut a tagged release; entries are grouped under
   `frontend/src/lib/msalConfig.js`); it was one tab's since #935. When the admin opens and the sign-in is missing
   on a browser that had one, the page signs in again by itself, once a tab, in place of showing the sign-in card;
   Microsoft shows nothing while it still has its own session. Signing out shows the card on the next visit, and
-  signs the other open tabs out too. How long Microsoft goes without asking is Microsoft's setting, not the
+  signs the other open tabs out too, so save what is open in them first. How long Microsoft goes without asking is Microsoft's setting, not the
   site's: answer **Yes** to its "Stay signed in?" question. What this gives up is written on the setting: the
   tokens are now readable to any script on the site's origin for as long as they live (about an hour, and at most
   24 hours for the key that renews them), where before they went with the tab.
