@@ -164,7 +164,10 @@ const COUNT_IS_MINIMUM = 'Some records could not all be read, so this is a minim
 function minimumWords(notRead) {
   const kinds = (Array.isArray(notRead) ? notRead : [])
     .filter((read) => read?.kind)
-    .map(({ kind, reason }) => `${kind} (${reason === 'full' ? 'too many to read' : 'could not be read'})`);
+    .map(
+      ({ kind, reason }) =>
+        `${kind} (${reason === 'full' ? 'too many to read' : 'could not be read'})`
+    );
   return kinds.length > 0
     ? `Not counted in full: ${kinds.join(', ')}. This is a minimum.`
     : COUNT_IS_MINIMUM;
