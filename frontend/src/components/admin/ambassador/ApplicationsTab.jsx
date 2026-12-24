@@ -18,6 +18,8 @@ import {
   todayIso,
 } from './ambassadorModel';
 import ApplicationWorkspace from './ApplicationWorkspace';
+import RecordLink from './RecordLink';
+import { applicationHref } from '@/lib/itemLinks';
 import DataTable from './DataTable';
 import DuplicateApplications from './DuplicateApplications';
 import { duplicatePrograms } from './mergeApplications';
@@ -99,7 +101,9 @@ function ApplicationRow({ application: a, program, today, onOpen }) {
   return (
     <tr className="hover:bg-muted/30">
       <td className="px-4 py-3">
-        <div className="font-medium">{program?.name || a.title}</div>
+        <RecordLink className="font-medium" href={applicationHref(a.id)} onOpen={onOpen}>
+          {program?.name || a.title}
+        </RecordLink>
         {a.title && program && <div className="text-xs text-muted-foreground">{a.title}</div>}
       </td>
       <td className="px-4 py-3">
@@ -195,6 +199,7 @@ export default function ApplicationsTab({ hub, nav, selection }) {
           evidence={evidence.data}
           hub={hub}
           onClose={() => nav.openApplication(null)}
+          onOpenProgram={nav.openProgram}
         />
       )}
       {allLanded(reads) && !selected && (

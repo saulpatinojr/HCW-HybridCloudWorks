@@ -33,6 +33,8 @@ import LinkedRowGone from './LinkedRowGone';
 import { ScoredPeriod } from './ReadinessExtras';
 import { guidePrefill } from './evidenceRequirement';
 import useReadiness from './useReadiness';
+import RecordLink from './RecordLink';
+import { programHref } from '@/lib/itemLinks';
 import {
   EMPTY_EVIDENCE_FILTERS,
   GROUP_BY_OPTIONS,
@@ -191,14 +193,20 @@ function guideState(readiness, rows) {
 }
 
 /** One program in the guide: its requirements with have / need, the hint for each short one, and Add. */
-function GuideProgram({ program, refreshKey, onAdd }) {
+function GuideProgram({ program, refreshKey, onAdd, onOpenProgram }) {
   const readiness = useReadiness(program.id, '', { refreshKey });
   const rows = guideRows(program, readiness.data);
   const state = guideState(readiness, rows);
   return (
     <li className="min-w-0 space-y-1" data-testid="guide-program">
       <p className="break-words text-sm font-medium">
-        {program.name}
+        <RecordLink
+          href={programHref(program.id)}
+          title="Open the program’s details"
+          onOpen={onOpenProgram ? () => onOpenProgram(program.id) : undefined}
+        >
+          {program.name}
+        </RecordLink>
         {state && <span className="text-xs font-normal text-muted-foreground"> · {state}</span>}
       </p>
       {readiness.error && <p className="text-xs text-destructive">{readiness.error}</p>}
@@ -241,7 +249,7 @@ function GuideProgram({ program, refreshKey, onAdd }) {
 }
 
 /** "Needs by program": one entry per enabled program, from the readiness arithmetic. */
-function NeedsGuide({ programs, refreshKey, onAdd }) {
+function NeedsGuide({ programs, refreshKey, onAdd, onOpenProgram }) {
   const [open, setOpen] = useState(true);
   const enabled = programs.filter((p) => p.enabled !== false);
   return (
@@ -275,6 +283,7 @@ function NeedsGuide({ programs, refreshKey, onAdd }) {
                 program={program}
                 refreshKey={refreshKey}
                 onAdd={onAdd}
+                onOpenProgram={onOpenProgram}
               />
             ))}
           </ul>
@@ -283,7 +292,7 @@ function NeedsGuide({ programs, refreshKey, onAdd }) {
   );
 }
 
-export default function EvidenceTab({ hub }) {
+export default function EvidenceTab({ hub, nav }) {
   const { programs, evidence } = hub;
   const { toast } = useToast();
   const reads = [programs, evidence];
@@ -368,6 +377,7 @@ export default function EvidenceTab({ hub }) {
             refreshKey={evidence.loadedAt}
             // A hand-entered row opens already filed under the requirement its Add was on.
             onAdd={(prefill) => setEditing({ prefill })}
+            onOpenProgram={nav?.openProgram}
           />
           <div className="flex flex-wrap items-end justify-between gap-3">
             <EvidenceFilters

@@ -5,10 +5,11 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import AdminLink from '@/components/admin/shared/AdminLink';
+import { LINK_PARAMS, evidenceSourceHref } from '@/lib/itemLinks';
 import { CheckCircle2, ExternalLink, Pencil, Trash2 } from 'lucide-react';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import useLinkedItem from '@/hooks/useLinkedItem';
-import { LINK_PARAMS } from '@/lib/itemLinks';
 import { safeUrl } from '@/lib/safeUrl';
 import { VERIFICATION_STATUS, sourceLabel } from './ambassadorModel';
 
@@ -47,7 +48,18 @@ export default function EvidenceCard({ item, byId, busy, onEdit, onVerify, onDel
               {item.title}
             </p>
             <p className="mb-0 text-xs text-muted-foreground">
-              {item.date || 'undated'} · {sourceLabel(item.sourceModule)}
+              {item.date || 'undated'} ·{' '}
+              {/* The record this row was recorded from, when it is one: the talk, the certification or the live piece. */}
+              {evidenceSourceHref(item) ? (
+                <AdminLink
+                  to={evidenceSourceHref(item)}
+                  title="Open the record this was recorded from"
+                >
+                  {sourceLabel(item.sourceModule)}
+                </AdminLink>
+              ) : (
+                sourceLabel(item.sourceModule)
+              )}
               {technology}
             </p>
           </div>

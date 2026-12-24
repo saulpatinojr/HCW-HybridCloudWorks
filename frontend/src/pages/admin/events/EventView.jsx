@@ -32,6 +32,7 @@ import {
   payerOfLine,
   sessionHref,
   talkHref,
+  eventHref,
 } from './eventsModel';
 import { sessionName, talkName } from './useLinkChoices';
 
@@ -148,7 +149,16 @@ function Clashes({ event, events }) {
       role="note"
       className="rounded-lg border border-warn-border bg-warn-soft px-3 py-2 text-sm text-warn"
     >
-      Overlaps with {others.map((other) => other.name).join(', ')}. See both, and any talks, on the{' '}
+      Overlaps with{' '}
+      {others.map((other, index) => (
+        <React.Fragment key={other.id}>
+          {index > 0 && ', '}
+          <Link to={eventHref(other.id)} className="underline">
+            {other.name}
+          </Link>
+        </React.Fragment>
+      ))}
+      . See both, and any talks, on the{' '}
       <Link to="/admin/calendar" className="underline">
         Calendar
       </Link>

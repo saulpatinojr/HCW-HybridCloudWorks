@@ -6,6 +6,8 @@
  * and grouped by state on **Distribution**. One component, so the two cannot
  * describe the same record differently.
  */
+import AdminLink from '@/components/admin/shared/AdminLink';
+import { LINK_PARAMS } from '@/lib/itemLinks';
 import React from 'react';
 import { Link } from 'react-router';
 import { Badge } from '@/components/ui/badge';
@@ -54,9 +56,20 @@ export function SourceChip({ item }) {
   return (
     <span className="inline-flex items-center gap-1.5 text-xs">
       <Badge variant="secondary">{item.sourceKind || 'recording'}</Badge>
-      <span className="text-muted-foreground">
-        {item.sourceTitle || item.sourceId || 'Untitled recording'}
-      </span>
+      {/* A stored recording opens on the Recordings tab; any other source has no record here. */}
+      {item.sourceKind === 'recording' && item.sourceId ? (
+        <AdminLink
+          to={`/admin/recording-hub?tab=recordings&${LINK_PARAMS.recording}=${encodeURIComponent(item.sourceId)}`}
+          className="text-muted-foreground underline"
+          title="Open the recording"
+        >
+          {item.sourceTitle || item.sourceId}
+        </AdminLink>
+      ) : (
+        <span className="text-muted-foreground">
+          {item.sourceTitle || item.sourceId || 'Untitled recording'}
+        </span>
+      )}
     </span>
   );
 }

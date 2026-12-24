@@ -83,9 +83,38 @@ export const LINK_PARAMS = Object.freeze(
   Object.fromEntries(LINK_PARAM_NAMES.map((name) => [name, name]))
 );
 
+/** One application (or, once it is Accepted or Denied, the program's profile) open on the Ambassador Hub. */
+export function applicationHref(id) {
+  return `/admin/ambassador?tab=applications&${LINK_PARAMS.application}=${enc(String(id))}`;
+}
+
+/** One program's details open on the Ambassador Hub's Programs tab. */
+export function programHref(id) {
+  return `/admin/ambassador?tab=programs&${LINK_PARAMS.program}=${enc(String(id))}`;
+}
+
 /** One evidence row on the Ambassador Hub's Evidence tab: its card is marked and scrolled to. */
 export function evidenceRowHref(id) {
   return `/admin/ambassador?tab=evidence&${LINK_PARAMS.evidence}=${enc(String(id))}`;
+}
+
+/**
+ * Where the record an evidence row was recorded from opens: the talk on
+ * Speaking, the certification on Certifications, or the live piece in the
+ * Pipeline. Null for a row entered by hand or made from a pasted file (its
+ * `sourceId` names no record), and for a source with no page of its own.
+ */
+const EVIDENCE_SOURCE_PATHS = Object.freeze({
+  speaking: (id) => `/admin/speaking?${LINK_PARAMS.talk}=${enc(id)}`,
+  certifications: (id) => `/admin/certifications?${LINK_PARAMS.certification}=${enc(id)}`,
+  content: (id) => contentItemHref({ id, Live: true }),
+});
+
+export function evidenceSourceHref(item) {
+  const build = Object.hasOwn(EVIDENCE_SOURCE_PATHS, item?.sourceModule)
+    ? EVIDENCE_SOURCE_PATHS[item.sourceModule]
+    : null;
+  return build && item.sourceId ? build(String(item.sourceId)) : null;
 }
 
 /** An address inside the admin, and nothing that could leave it. */
