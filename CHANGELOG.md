@@ -37,6 +37,10 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Admin portal: the Podbean icon has a clear background (owner request 2026-12-24).** The icon Podbean serves
+  sits on a black square, which looked heavy on the light theme. The square is now clear; the mark itself is
+  unchanged.
+
 - **Admin portal: logos for the nine services that still showed a letter (owner request 2026-12-24).** OpenAI,
   Firecrawl, Aikido, Publer, Linkie, Podbean, StreamYard, Plaud and Community Days now show their own mark and
   colour on Integrations, AI Engine, Health and the "Powered by" pills, from the same brand list as the rest.
