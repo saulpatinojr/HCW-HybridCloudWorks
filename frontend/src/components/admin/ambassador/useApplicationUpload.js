@@ -62,7 +62,11 @@ async function storePrivately(applicationId, file) {
   };
 }
 
-export default function useApplicationUpload(application, hub, { program = null } = {}) {
+export default function useApplicationUpload(
+  application,
+  hub,
+  { program = null, onAdded = null } = {}
+) {
   const { toast } = useToast();
   // The newest stored copy: an upload takes a while, and the list it adds to
   // must be the one held when it ends, not when it began.
@@ -85,6 +89,7 @@ export default function useApplicationUpload(application, hub, { program = null 
     tags: program ? [program.name] : [],
     onAdd: async (entries) =>
       Boolean(await save((files) => ({ files: withFiles(files, entries) }))),
+    onAdded,
     storeOtherwise: (file) => storePrivately(application.id, file),
   });
 

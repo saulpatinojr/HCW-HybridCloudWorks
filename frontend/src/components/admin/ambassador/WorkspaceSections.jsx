@@ -11,6 +11,7 @@ import { ArrowLeft, Download, FileText, Loader2, Save, Trash2 } from 'lucide-rea
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { ambassadorStatusInfo } from './ambassadorModel';
 import FileShelf from './FileShelf';
+import { RESPONSE_MAX } from './applicationScan';
 import GuidedResponses from './GuidedResponses';
 import { LINK_SOURCES } from './linkRows';
 import { Field, LinkList, TextAreaField, TextField, whenText } from './Parts';
@@ -23,8 +24,6 @@ const DATE_FIELDS = [
   ['expirationDate', 'End date'],
   ['renewalDate', 'Renewal date'],
 ];
-
-const RESPONSE_MAX = 4000;
 
 const PRIVATE = {
   id: 'private',
@@ -132,7 +131,7 @@ export function DatesSection({ form, set, setForm }) {
  * gets the guided form (GuidedResponses.jsx); any other keeps the free list,
  * one entry per question with a character count on each answer.
  */
-export function ResponsesSection({ responses, onChange, program, evidence, title }) {
+export function ResponsesSection({ responses, onChange, program, evidence, title, needed }) {
   const questions = program?.applicationQuestions;
   if (Array.isArray(questions) && questions.length > 0) {
     return (
@@ -142,13 +141,14 @@ export function ResponsesSection({ responses, onChange, program, evidence, title
         onChange={onChange}
         evidence={evidence || []}
         title={title}
+        needed={needed}
       />
     );
   }
-  return <FreeResponses responses={responses} onChange={onChange} />;
+  return <FreeResponses responses={responses} onChange={onChange} needed={needed} />;
 }
 
-function FreeResponses({ responses, onChange }) {
+function FreeResponses({ responses, onChange, needed = false }) {
   const update = (index, patch) =>
     onChange(responses.map((x, i) => (i === index ? { ...x, ...patch } : x)));
   return (
@@ -198,6 +198,7 @@ function FreeResponses({ responses, onChange }) {
             rows={5}
             maxLength={RESPONSE_MAX}
             value={r.text}
+            needed={needed && Boolean(r.questionId.trim())}
             onChange={(v) => update(index, { text: v })}
           />
         </div>
@@ -214,7 +215,7 @@ function FreeResponses({ responses, onChange }) {
  * technologies, and that picker's filter starts on the first of them that
  * the chosen source names.
  */
-export function FilesSection({ application, files, form, set, busy, technology }) {
+export function FilesSection({ application, files, scan, form, set, busy, technology }) {
   return (
     <section aria-labelledby="workspace-files" className="space-y-4">
       <div>
@@ -224,12 +225,15 @@ export function FilesSection({ application, files, form, set, busy, technology }
         <p className="mb-0 text-xs text-muted-foreground">
           Agreements, certificates, invoices, pictures and anything else worth keeping. New files
           are stored in the Doc Vault. Removing one here leaves it there.
+          {scan?.available &&
+            ' A document added here is read, and what it says fills the written answers that are still empty. Nothing is saved until you press Save details.'}
         </p>
       </div>
       <FileShelf
         files={application.files || []}
         shelf={files}
         busy={busy}
+        scan={scan}
         onType={files.setType}
         onRemove={files.removeFile}
         empty="No documents yet. Choose one from the vault, or upload it here."

@@ -298,9 +298,13 @@ On the page, the **Attached files** box sits under an open document:
 On [Admin → Ambassador](https://hybridcloudworks.com/admin/ambassador), open a
 program's application and choose **Documents**.
 
-1. **Choose from the vault** lists every file here. Search by name, title or
-   tag, press the eye beside a file to look at it, tick the ones you want and
-   press **Add**.
+1. **Choose from the vault** lists everything here: the stored files and the
+   documents written here as text. Search by name, title or tag, narrow the
+   list with **Category** and **Type**, press the eye beside a row to look at
+   it, tick the ones you want and press the **Add** button (it says how many,
+   for example "Add 1 file"). A text document is kept by a
+   pointer to it, like a file, and downloads from the application as a `.md`
+   text file.
 2. **Upload files** stores new files here and adds them to the application in
    one step. Each is filed under a category guessed from its name and tagged
    with the program's name, so you can find it here too.
@@ -323,9 +327,43 @@ else on the page works as before.
 The server can read one document from the vault and suggest values for a form
 that is being filled in: the fields of an evidence item (its title,
 description, date, link, technology, tags and counts), or the answers to an
-application's questions. This is the server part only. The buttons that use it
-on the website arrive in a following change; until then nothing on the page
-calls it.
+application's questions.
+
+**How it works on the page.**
+
+1. On an evidence item (under **Files**) or in an application (under
+   **Documents**), add a document with **Choose from the vault** or **Upload
+   files**.
+2. The row says "Reading the document…", usually for a few seconds and at
+   most a minute, then what it
+   filled, for example "Filled from this document: Title, Date, Technology."
+   Several documents are read one after another.
+3. A box that is still empty after a reading is shown in light yellow with the
+   words **Still needed** under it. Type in it and the mark goes away.
+4. Nothing is saved by a reading. Press **Add**, **Save** or **Save details**
+   as usual to keep what you accept.
+
+A reading fills a box only when the box is empty. It never replaces what you
+typed, and it never replaces what another document filled. The small scan
+button on a file's row (its label is "Read", the file's name, "again") reads
+that document again, and can then correct only
+what that same document filled before. In an application, only the questions
+answered in free text are filled; a choice, a yes or no, a link and a profile
+field are yours to give. An answer longer than its question allows is not used
+and is never cut.
+
+Three cases where nothing is read, and no line appears on the row:
+
+- An application whose program has no question list, and where no question
+  has been typed under **Responses** yet. Type the questions first, then press
+  the scan button on the file's row.
+- A file that was uploaded by an admin without the publisher role, or while
+  the server was older than the vault's file routes. Such a file is kept in
+  the older private store, not in the vault.
+- An application that has been submitted. Its boxes are switched off.
+
+If the row says "Reading a document arrives with the next server deploy", the
+website is ahead of the server; the form works by hand until the deploy.
 
 **What it reads, and what it cannot.**
 

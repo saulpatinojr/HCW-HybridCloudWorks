@@ -9,6 +9,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Check, Copy, Plus, Trash2 } from 'lucide-react';
+import { toneClasses } from '@/lib/status';
+import { cn } from '@/lib/utils';
 import { TabError, TabLoading } from '@/components/admin/integrations/TabNotice';
 import PickRecordButton from '@/components/admin/shared/PickRecordButton';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
@@ -28,13 +30,32 @@ export function FieldError({ id, message }) {
   );
 }
 
-export function Field({ id, label, hint, error, className = '', children }) {
+/**
+ * How a box looks when a document was read for the form and this box is
+ * still empty (`needed`): a light yellow fill, with the words "Still needed"
+ * under it, so it is not told by colour alone. An error takes its place.
+ */
+const WARN = toneClasses('warn');
+export const NEEDED_BOX = `${WARN.border} ${WARN.bg}`;
+export const NEEDED_WORDS = 'Still needed';
+const neededId = (id) => `${id}-needed`;
+
+export function NeededNote({ id }) {
+  return (
+    <p id={neededId(id)} className={`mt-1 text-xs ${WARN.text}`}>
+      {NEEDED_WORDS}
+    </p>
+  );
+}
+
+export function Field({ id, label, hint, error, needed = false, className = '', children }) {
   return (
     <div className={`min-w-0 ${className}`}>
       <Label className="text-xs" htmlFor={id}>
         {label}
       </Label>
       {children}
+      {needed && !error && <NeededNote id={id} />}
       {hint && !error && (
         <p id={`${id}-hint`} className="mt-1 text-xs text-muted-foreground">
           {hint}
@@ -43,6 +64,12 @@ export function Field({ id, label, hint, error, className = '', children }) {
       <FieldError id={`${id}-error`} message={error} />
     </div>
   );
+}
+
+/** The line a text box is described by: its error, else the "Still needed" line when it shows. */
+function describedByNeeded(id, error, mark) {
+  if (error) return `${id}-error`;
+  return mark ? neededId(id) : undefined;
 }
 
 export function TextField({
@@ -57,9 +84,12 @@ export function TextField({
   className,
   min,
   max,
+  needed = false,
 }) {
+  // Marked only while the box is empty: typing in it takes the mark away.
+  const mark = needed && !String(value ?? '').trim();
   return (
-    <Field id={id} label={label} hint={hint} error={error} className={className}>
+    <Field id={id} label={label} hint={hint} error={error} needed={mark} className={className}>
       <Input
         id={id}
         type={type}
@@ -68,8 +98,9 @@ export function TextField({
         value={value ?? ''}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
+        className={cn(mark && !error && NEEDED_BOX)}
         aria-invalid={Boolean(error) || undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
+        aria-describedby={describedByNeeded(id, error, mark)}
       />
     </Field>
   );
@@ -86,10 +117,13 @@ export function TextAreaField({
   error,
   className,
   maxLength,
+  needed = false,
 }) {
   const { length } = String(value || '');
+  const mark = needed && !String(value ?? '').trim();
   return (
     <Field
+      needed={mark}
       id={id}
       label={label}
       hint={
@@ -106,8 +140,9 @@ export function TextAreaField({
         value={value ?? ''}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
+        className={cn(mark && !error && NEEDED_BOX)}
         aria-invalid={Boolean(error) || undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
+        aria-describedby={describedByNeeded(id, error, mark)}
       />
     </Field>
   );

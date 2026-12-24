@@ -88,6 +88,15 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **A document added to a form is read and fills it, and every vault document can be chosen.** Owner request
+  2026-12-24, the website half of the change below. **Choose from the vault** (on an evidence item's Files and an
+  application's Documents) now lists the documents written in the vault as text beside the stored files, with a
+  Type filter; before, it listed stored files only. A document added to either form is read by the server, and what
+  the reading finds goes into the boxes that are still empty: an evidence item's title, date, link, description,
+  technology, tags and counts, or an application's free-text answers. A reading never replaces typed text and saves
+  nothing; the form's own Save does. After a reading, a box that is still empty is shown in light yellow with the
+  words "Still needed". Against a server that has not been deployed yet, the picker lists stored files as before and
+  the row says the reading arrives with the next deploy.
 - **The server can read a Doc Vault document to help fill a form.** Owner request 2026-12-24. A new route,
   `POST cms/doc-vault/{id}/scan`, reads one stored document (a text document, a `.txt`, `.md` or `.csv` file, a Word
   `.docx`, a PDF that has text in it, or a `.png` or `.jpg` picture) and answers with suggested values: for an

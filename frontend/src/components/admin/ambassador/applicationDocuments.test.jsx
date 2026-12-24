@@ -111,7 +111,7 @@ describe('choosing from the vault', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Choose from the vault' }));
     const dialog = within(await screen.findByRole('dialog'));
     expect((await dialog.findByLabelText(/already added/)).disabled).toBe(true);
-    fireEvent.change(dialog.getByLabelText('Search the files'), {
+    fireEvent.change(dialog.getByLabelText('Search the vault'), {
       target: { value: 'badge exam' },
     });
     expect(dialog.queryByText('Example agreement.pdf')).toBeNull();

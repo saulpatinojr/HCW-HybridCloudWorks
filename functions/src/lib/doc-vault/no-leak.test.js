@@ -206,6 +206,10 @@ describe('lock 1: nothing outside the Doc Vault names its container or its code'
     'frontend/src/components/admin/shared/vault-files/useVaultFiles.js',
     'frontend/src/components/admin/shared/vault-files/VaultFilePicker.jsx',
     'frontend/src/components/admin/shared/vault-files/FilePreview.jsx',
+    // Reading one document for a form (owner request 2026-12-24): it names the
+    // vault's publisher-only scan route and nothing else. It keeps nothing of
+    // a document; the answer goes into a form the owner then saves or not.
+    'frontend/src/components/admin/shared/vault-files/documentScan.js',
     'frontend/src/components/admin/ambassador/applicationFiles.js',
     'frontend/src/components/admin/ambassador/useFileShelf.js',
     'frontend/src/components/admin/ambassador/useApplicationUpload.js',
