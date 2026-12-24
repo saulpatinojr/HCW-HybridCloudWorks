@@ -66,6 +66,11 @@ This project has not cut a tagged release; entries are grouped under
   larger: 44 pixels square on the Settings table (it was 32), and 32 pixels on a Programs card, a program's details,
   the Dashboard's readiness cards and an open application (it was 24). Nothing else changes.
 
+- **Image Gallery: the "Used in" count reads up to 10,000 records of each kind (owner report 2026-12-24).** Every tile
+  said "Use not fully counted". The most likely cause is that the count stopped at 2,000 pages or older records, so the
+  limit is higher, records without a picture are skipped, and rows come a thousand at a time. When something still cannot
+  be counted in full, pointing at the words now says which records and why. Server change: it needs a server deploy.
+
 - **Image Gallery: deleting a picture works again (owner report 2026-12-24).** Every delete failed with "failed (400)",
   because the database refused the question the server asks first: which pages use this picture. Eleven of the gallery's
   queries read a list in a form Cosmos DB does not accept. The same fault stopped **Replace file** and the "Used by" list

@@ -11,6 +11,19 @@ function storedFileOf(value) {
   return ref ? `${ref.container}/${ref.blobName}` : '';
 }
 
+const useKey = (entry) => `${entry.id}\n${entry.field}`;
+
+/**
+ * The uses with each page and field once, in the order first seen. By key,
+ * not by looking through the list for each one: thousands of pages can share
+ * one cover, and that took seconds.
+ */
+export function onePerField(entries) {
+  const byKey = new Map();
+  for (const entry of entries) if (!byKey.has(useKey(entry))) byKey.set(useKey(entry), entry);
+  return [...byKey.values()];
+}
+
 /**
  * The usage index regrouped by stored file: every address that parses to the
  * same file (file-addresses.js `sameFileMatcher` reads them the same way)
@@ -23,7 +36,7 @@ export function usageByStoredFile(index) {
     const key = storedFileOf(url);
     if (!key) continue;
     const list = byFile.get(key) || [];
-    list.push(...entries);
+    for (const entry of entries) list.push(entry);
     byFile.set(key, list);
   }
   return byFile;
@@ -39,9 +52,5 @@ export function usageByStoredFile(index) {
 export function usesOfRow(usage, byFile, item) {
   const files = new Set([item.storagePath, item.imageUrl].map(storedFileOf).filter(Boolean));
   const found = [usage.get(item.imageUrl.trim()) || [], ...[...files].map((f) => byFile.get(f) || [])];
-  const uses = [];
-  for (const entry of found.flat()) {
-    if (!uses.some((u) => u.id === entry.id && u.field === entry.field)) uses.push(entry);
-  }
-  return uses;
+  return onePerField(found.flat());
 }

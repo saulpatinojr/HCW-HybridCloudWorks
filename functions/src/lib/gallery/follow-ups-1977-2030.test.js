@@ -34,7 +34,8 @@ import { parseStorageRef } from './storage-ref.js';
 import { buildGalleryListing } from './listing.js';
 import {
   LISTED_OTHER_RECORDS,
-  OTHER_RECORD_READ_LIMIT,
+  USAGE_READ_LIMIT,
+  shortReadsOf,
   buildOtherRecordIndex,
   otherUsesOfRow,
   readOtherRecords,
@@ -298,7 +299,7 @@ describe("the gallery list's \"Used in\" counts every other kind of record (#197
 
   it('reads each kind once, and marks one that failed or was full as a minimum', async () => {
     const onError = vi.fn();
-    const full = Array.from({ length: OTHER_RECORD_READ_LIMIT + 1 }, () => URL_A);
+    const full = Array.from({ length: USAGE_READ_LIMIT + 1 }, () => URL_A);
     const store = {
       queryDocs: vi.fn(async (container) => {
         if (container === 'certifications') throw new Error('database unavailable');
@@ -310,10 +311,14 @@ describe("the gallery list's \"Used in\" counts every other kind of record (#197
     const readings = await readOtherRecords(store, onError);
     expect(readings.map((r) => r.key)).toEqual(LISTED_OTHER_RECORDS.map((entry) => entry.key));
     const byKey = Object.fromEntries(readings.map((r) => [r.key, r]));
-    expect(byKey['speaking-event']).toEqual({ key: 'speaking-event', docs: [{ eventImageUrl: URL_A }], incomplete: false });
-    expect(byKey.certification).toEqual({ key: 'certification', docs: [], incomplete: true });
-    expect(byKey['book-cover'].docs).toHaveLength(OTHER_RECORD_READ_LIMIT);
+    expect(byKey['speaking-event']).toEqual({ key: 'speaking-event', docs: [{ eventImageUrl: URL_A }], incomplete: false, failed: false });
+    expect(byKey.certification).toEqual({ key: 'certification', docs: [], incomplete: true, failed: true });
+    expect(byKey['book-cover'].docs).toHaveLength(USAGE_READ_LIMIT);
     expect(byKey['book-cover'].incomplete).toBe(true);
+    expect(shortReadsOf(readings)).toEqual([
+      { kind: 'book covers', reason: 'full' },
+      { kind: 'certifications', reason: 'failed' },
+    ]);
     expect(onError).toHaveBeenCalledTimes(1);
     expect(store.queryDocs).toHaveBeenCalledTimes(LISTED_OTHER_RECORDS.length);
   });
@@ -322,8 +327,23 @@ describe("the gallery list's \"Used in\" counts every other kind of record (#197
     const listed = LISTED_OTHER_RECORDS.map((entry) => entry.key);
     expect(listed).toEqual(['older-record', ...PICKED_IMAGE_STORES.map((entry) => entry.key)]);
     for (const entry of LISTED_OTHER_RECORDS) {
-      expect(entry.query, entry.key).toMatch(new RegExp(`^SELECT TOP ${OTHER_RECORD_READ_LIMIT + 1} `));
+      expect(entry.query, entry.key).toMatch(new RegExp(`^SELECT TOP ${USAGE_READ_LIMIT + 1} `));
+      expect(shortReadsOf([{ key: entry.key, incomplete: true }])[0].kind, entry.key).not.toBe('other records');
     }
+  });
+
+  it('leaves out only the older records that hold none of the fields it reads', () => {
+    const [, fields, where] = /^SELECT TOP \d+ (.+) FROM c WHERE (.+)$/.exec(LISTED_OTHER_RECORDS[0].query);
+    expect(where.split(' OR ')).toEqual(fields.split(', ').map((field) => `IS_DEFINED(${field})`));
+  });
+
+  it('counts ten thousand pages that share one cover, without looking through the list for each', () => {
+    const content = Array.from({ length: 10000 }, (_, i) => ({ id: `p${i}`, heroImageUrl: URL_A, coverImage: URL_A }));
+    const started = performance.now();
+    const listing = buildGalleryListing({ generated: [row], content }, listParams());
+    expect(listedRow(listing).usageCount).toBe(10000);
+    // About 0.1 s. Looking through the list took about 5 s with one field each.
+    expect(performance.now() - started).toBeLessThan(3000);
   });
 
   it('counts each other kind of record, in the order the details dialog lists them', () => {
@@ -344,8 +364,15 @@ describe("the gallery list's \"Used in\" counts every other kind of record (#197
   });
 
   it('marks every count "at least" when a read for it failed or was full', () => {
-    const listing = buildGalleryListing({ generated: [row], usageIncomplete: true }, listParams());
-    expect(listedRow(listing)).toMatchObject({ usageCount: 0, usageAtLeast: true });
+    const listing = buildGalleryListing(
+      { generated: [row], usageNotRead: [{ kind: 'pages', reason: 'full' }] },
+      listParams()
+    );
+    expect(listedRow(listing)).toMatchObject({
+      usageCount: 0,
+      usageAtLeast: true,
+      usageNotRead: [{ kind: 'pages', reason: 'full' }],
+    });
     const exact = buildGalleryListing({ generated: [row] }, listParams());
     expect(listedRow(exact).usageAtLeast).toBeUndefined();
   });

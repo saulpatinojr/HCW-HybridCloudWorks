@@ -7,7 +7,7 @@
 import { COVER_FIELDS, coverUrlsOf } from './cover-field.js';
 import { dateValue, matchesParams, sortItems } from './filters.js';
 import { cleanFolder, cleanTagList } from './shared.js';
-import { usageByStoredFile, usesOfRow } from './listing-usage.js';
+import { onePerField, usageByStoredFile, usesOfRow } from './listing-usage.js';
 import { buildOtherRecordIndex, otherUsesOfRow } from './listing-other-records.js';
 
 /** `sourceCollection` spellings → the gallery's source id. */
@@ -117,12 +117,12 @@ function imageReferencesOf(doc) {
   return refs;
 }
 
-/** Record one use of `url`, once per document and field. */
+/** Record one use of `url`. */
 function addUsage(index, url, entry) {
   const key = String(url || '').trim();
   if (!key) return;
   const list = index.get(key) || [];
-  if (!list.some((e) => e.id === entry.id && e.field === entry.field)) list.push(entry);
+  list.push(entry);
   index.set(key, list);
 }
 
@@ -139,6 +139,8 @@ export function buildContentUsageIndex(contentRows = []) {
     };
     for (const [url, field] of imageReferencesOf(doc)) addUsage(index, url, { ...base, field });
   }
+  // Once per document and field, however often it names the address there.
+  for (const [url, entries] of index) index.set(url, onePerField(entries));
   return index;
 }
 
@@ -151,14 +153,7 @@ export function buildContentUsageIndex(contentRows = []) {
  * @param {(value: string) => boolean} matches from file-addresses.js
  */
 export function usesOfFile(index, matches) {
-  const uses = [];
-  for (const [url, entries] of index) {
-    if (!matches(url)) continue;
-    for (const entry of entries) {
-      if (!uses.some((u) => u.id === entry.id && u.field === entry.field)) uses.push(entry);
-    }
-  }
-  return uses;
+  return onePerField([...index].flatMap(([url, entries]) => (matches(url) ? entries : [])));
 }
 
 /** The keys a row may be a duplicate under: its bytes, its URL. */
@@ -204,15 +199,16 @@ function facetsOf(all) {
  * The gallery listing from raw rows: normalise, attach usage, mark
  * duplicates, filter, sort, page. Pure — the handler does the reads.
  *
- * @param {{ generated?: object[], curated?: object[], content?: object[], otherRecords?: { key: string, docs: unknown[] }[], usageIncomplete?: boolean }} rows
+ * @param {{ generated?: object[], curated?: object[], content?: object[], otherRecords?: { key: string, docs: unknown[] }[], usageNotRead?: { kind: string, reason: string }[] }} rows
  *   `otherRecords`: the other records read for the count
- *   (listing-other-records.js `readOtherRecords`, #1977); `usageIncomplete`:
- *   a read for the count failed or was full, so every count is a minimum and
- *   each row says so (`usageAtLeast`)
+ *   (listing-other-records.js `readOtherRecords`, #1977); `usageNotRead`:
+ *   the reads for the count that failed or were full (`shortReadsOf` there).
+ *   With any, every count is a minimum, and each row says so
+ *   (`usageAtLeast`) and which reads they were (`usageNotRead`)
  * @param {ReturnType<typeof import('./filters.js').parseGalleryListParams>} params
  */
 export function buildGalleryListing(
-  { generated = [], curated = [], content = [], otherRecords = [], usageIncomplete = false },
+  { generated = [], curated = [], content = [], otherRecords = [], usageNotRead = [] },
   params
 ) {
   const all = [
@@ -231,7 +227,7 @@ export function buildGalleryListing(
     // is one use, not two.
     item.usageCount = new Set(users.map((u) => u.id)).size;
     // A read for the count failed or was full: the count is a minimum.
-    if (usageIncomplete) item.usageAtLeast = true;
+    if (usageNotRead.length > 0) Object.assign(item, { usageAtLeast: true, usageNotRead });
   }
   markDuplicates(all);
   const facets = facetsOf(all);

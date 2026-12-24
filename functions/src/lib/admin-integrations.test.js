@@ -354,7 +354,7 @@ describe('images', () => {
       const warn = vi.fn();
       const h = createAdminIntegrationHandlers({ guard: allowGuard, store: makeStore({ queryDocs }), ...fixed });
       const res = await h.listImages(makeRequest({ query: { usage: '1' } }), { ...context, warn });
-      return { body: JSON.parse(res.body), warn };
+      return { body: JSON.parse(res.body), warn, queryDocs };
     };
 
     const exact = await listOnce(answer(null));
@@ -362,17 +362,32 @@ describe('images', () => {
     expect(exact.body.items[0].usageAtLeast).toBeUndefined();
 
     const failed = await listOnce(answer('ambassador'));
-    expect(failed.body.items[0]).toMatchObject({ usageCount: 1, usageAtLeast: true });
+    expect(failed.body.items[0]).toMatchObject({
+      usageCount: 1,
+      usageAtLeast: true,
+      usageNotRead: [{ kind: 'badges', reason: 'failed' }],
+    });
     expect(failed.warn).toHaveBeenCalledTimes(1);
 
-    const pagesFull = await listOnce(
+    const pages = (length) =>
       vi.fn(async (container) => {
         if (container === 'generated_content_images') return [row];
-        if (container === 'content') return Array.from({ length: 2001 }, (_, i) => ({ id: `p${i}` }));
+        if (container === 'content') return Array.from({ length }, (_, i) => ({ id: `p${i}` }));
         return [];
-      })
-    );
-    expect(pagesFull.body.items[0]).toMatchObject({ usageCount: 0, usageAtLeast: true });
+      });
+    const pagesFull = await listOnce(pages(10001));
+    expect(pagesFull.body.items[0]).toMatchObject({
+      usageCount: 0,
+      usageAtLeast: true,
+      usageNotRead: [{ kind: 'pages', reason: 'full' }],
+    });
+    // The count used to stop at 2,000 pages.
+    const manyPages = await listOnce(pages(5000));
+    expect(manyPages.body.items[0].usageAtLeast).toBeUndefined();
+    expect(manyPages.body.items[0].usageNotRead).toBeUndefined();
+    const usageReads = manyPages.queryDocs.mock.calls.filter(([, query]) => query.includes(`TOP 10001`));
+    expect(usageReads).toHaveLength(10);
+    for (const [, , , options] of usageReads) expect(options).toEqual({ maxItemCount: 1000 });
   });
 
   it('single curated lookup answers 200 with item:null when missing', async () => {
