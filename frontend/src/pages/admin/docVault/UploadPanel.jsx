@@ -15,7 +15,7 @@ import { FileUp, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { DEFAULT_CATEGORY, MAX_BODY_BYTES, MAX_FILE_BYTES, categoriesOf } from './docVaultModel';
+import { CATEGORIES, DEFAULT_CATEGORY, MAX_BODY_BYTES, MAX_FILE_BYTES } from './docVaultModel';
 import { ATTACHMENT_ACCEPT, MAX_ATTACHMENT_BYTES, formatFileSize } from './attachmentsModel';
 
 const SELECT_CLASS =
@@ -59,11 +59,11 @@ function ResultList({ lines, summary, onDismiss }) {
 /**
  * @param {{
  *   uploads: ReturnType<typeof import('./useDocUploads').useDocUploads>,
- *   counts?: Record<string, number>,
+ *   categories?: readonly string[],
  *   onClose: () => void,
  * }} props
  */
-export default function UploadPanel({ uploads, counts, onClose }) {
+export default function UploadPanel({ uploads, categories = CATEGORIES, onClose }) {
   const ids = useId();
   const fileId = `${ids}-files`;
   const categoryId = `${ids}-category`;
@@ -126,7 +126,7 @@ export default function UploadPanel({ uploads, counts, onClose }) {
             disabled={running}
             onChange={(event) => setCategory(event.target.value)}
           >
-            {categoriesOf(counts).map((name) => (
+            {categories.map((name) => (
               <option key={name} value={name}>
                 {name}
               </option>

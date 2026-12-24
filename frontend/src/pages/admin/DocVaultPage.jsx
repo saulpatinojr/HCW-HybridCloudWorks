@@ -20,7 +20,10 @@
  * named by no public read (functions/src/lib/doc-vault/no-leak.test.js).
  *
  * THE LAYOUT (owner request 2026-12-23). The categories are a rail on the
- * left, the way a file manager shows folders, with Trash at its foot. The
+ * left, the way a file manager shows folders, with Trash at its foot. Since
+ * 2026-12-24 the owner can add folders of their own there ("New folder") and
+ * remove one while it is empty; a server from before that sends no folder
+ * list, and the rail then shows the built-in ones only. The
  * right is one thing at a time: the list (docVault/DocTable.jsx), or the
  * document, form or upload panel that was opened from it, full width, under a
  * "Back to the list" button.
@@ -50,8 +53,11 @@ import {
   EMPTY_FILTERS,
   KEPT_VERSIONS,
   TRASH_DAYS,
+  canAddFolders,
   filesByDocument,
   filterDocuments,
+  folderNamesOf,
+  foldersOf,
   payloadFromForm,
   sortDocuments,
 } from './docVault/docVaultModel';
@@ -59,6 +65,7 @@ import { downloadRow } from './docVault/rowDownload';
 import { useDocForm } from './docVault/useDocForm';
 import { useDocUploads } from './docVault/useDocUploads';
 import { useDocVault } from './docVault/useDocVault';
+import { useVaultFolders } from './docVault/useVaultFolders';
 
 /**
  * The "How this works" lines. Kept short enough to fit a small phone without
@@ -66,7 +73,7 @@ import { useDocVault } from './docVault/useDocVault';
  * line under the title, which stays on the page.
  */
 const HELP = [
-  'How it is laid out: the categories on the left work like folders, and Trash is at the bottom. The list can be searched, filtered by tag or type, put in another order, and shown as rows or tiles. Press a name to open it; the buttons at the end of a row download it or move it to Trash.',
+  'How it is laid out: the categories on the left work like folders, and Trash is at the bottom. Press New folder there to add a folder of your own; an empty one of yours can be removed with the small cross beside it. The list can be searched, filtered by tag or type, put in another order, and shown as rows or tiles. Press a name to open it; the buttons at the end of a row download it or move it to Trash.',
   'What goes here: agreements, certificates, invoices, pictures, letters, templates and notes. A PDF, picture or Office file is kept exactly as it is; text can be read and copied.',
   'An Ambassador application or evidence item can use any file kept here: press Choose from the vault there. The record of a contribution itself stays on the Evidence tab.',
   `Adding a document with the same title and category as one already here does not make a copy: it becomes the newest version. The newest ${KEPT_VERSIONS} versions are kept, and any of them can be restored.`,
@@ -147,12 +154,15 @@ function PageActions({ onPaste, onUpload, onRefresh, loading }) {
  * Trash's). Set while rendering, not in an effect: the rail then never shows
  * a count one paint behind the list beside it. The counts are the vault's as
  * last read, so after a Put back in Trash they are one behind until the vault
- * is opened again.
+ * is opened again. `folders` is the server's folder list, kept the same way;
+ * null from a server that sends none.
  */
 function useVaultCounts({ list, view, loading, listError }) {
-  const [kept, setKept] = useState({ counts: null, total: null });
+  const [kept, setKept] = useState({ counts: null, folders: null, total: null });
   const fresh = view === 'active' && !loading && !listError;
-  if (fresh && kept.counts !== list.counts) setKept({ counts: list.counts, total: list.total });
+  if (fresh && kept.counts !== list.counts) {
+    setKept({ counts: list.counts, folders: list.folders, total: list.total });
+  }
   return kept;
 }
 
@@ -183,6 +193,12 @@ function useRowWork({ toast, listHeading }) {
   };
 
   return { busyRow, download, onRow };
+}
+
+/** Can a folder be added here: yes, not until the next server deploy, or not known yet. */
+function newFoldersState(vaultCounts) {
+  if (vaultCounts.counts === null) return 'unknown';
+  return canAddFolders(vaultCounts) ? 'yes' : 'later';
 }
 
 /** Do what a confirmed question asked: about a list row, or about the open document. */
@@ -230,7 +246,12 @@ function DocVaultDesk() {
   const { authReady } = useAuthReady();
   const { toast } = useToast();
   const vault = useDocVault({ authReady, toast });
-  const editor = useDocForm();
+  const vaultCounts = useVaultCounts(vault);
+  // The folders a document may be filed in: the server's list when it sent
+  // one, the built-in categories from a server that does not yet.
+  const folders = useMemo(() => foldersOf(vaultCounts), [vaultCounts]);
+  const folderNames = useMemo(() => folderNamesOf(vaultCounts), [vaultCounts]);
+  const editor = useDocForm(folderNames);
   const [pane, setPane] = useState('view');
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [sort, setSort] = useState(DEFAULT_SORT);
@@ -254,7 +275,7 @@ function DocVaultDesk() {
   // A read that failed leaves the list of the view before it in state; that is
   // not this view's, so nothing of it is shown or counted.
   const documents = vault.listError ? NO_DOCUMENTS : list.documents;
-  const vaultCounts = useVaultCounts(vault);
+  const ownFolders = useVaultFolders({ reload: reloadAll, toast });
 
   const shown = useMemo(
     () => sortDocuments(filterDocuments(documents, filters, byDocument), sort, byDocument),
@@ -313,6 +334,12 @@ function DocVaultDesk() {
       );
       vault.setView(nextView);
     });
+
+  /** Remove an empty folder; if the list was showing it, show all documents instead. */
+  const removeFolder = async (name) => {
+    const gone = await ownFolders.remove(name);
+    if (gone && filters.category === name) setFilters((before) => ({ ...before, category: '' }));
+  };
 
   const chooseLayout = (next) => {
     setLayout(next);
@@ -389,11 +416,15 @@ function DocVaultDesk() {
             <CategoryRail
               view={vault.view}
               category={filters.category}
-              counts={vaultCounts.counts}
+              folders={folders}
               total={vaultCounts.total}
               onAll={() => goTo('active')}
               onCategory={(name) => goTo('active', name)}
               onTrash={() => goTo('trash')}
+              newFolders={newFoldersState(vaultCounts)}
+              onAddFolder={ownFolders.add}
+              onRemoveFolder={removeFolder}
+              removing={ownFolders.removing}
             />
             <div className="min-w-0 space-y-3">
               {kind === 'empty' ? (
@@ -434,6 +465,7 @@ function DocVaultDesk() {
                     editor={editor}
                     vault={vault}
                     uploads={uploads}
+                    categories={folderNames}
                     onSubmit={submit}
                     onCloseUpload={() => setPane('view')}
                     onAsk={setQuestion}

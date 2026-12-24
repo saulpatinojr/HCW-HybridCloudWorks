@@ -6,10 +6,10 @@
  */
 import React from 'react';
 import { Loader2 } from 'lucide-react';
-import { categoriesOf } from './docVaultModel';
 import DocForm from './DocForm';
 import DocViewer from './DocViewer';
 import UploadPanel from './UploadPanel';
+import { useFileNotes } from './useFileNotes';
 
 /** Which of the five things the column shows. */
 export function paneKind({ formMode, pane, opening, hasDocument }) {
@@ -20,11 +20,40 @@ export function paneKind({ formMode, pane, opening, hasDocument }) {
 }
 
 /**
+ * The form with "Write notes with AI" joined to it. The button is offered
+ * only while editing a document that is a stored file: that is the form
+ * whose text box is the file's Notes, and such a document always has a file
+ * to read.
+ */
+function FormWithNotes({ editor, documentId, ...rest }) {
+  const readable = editor.mode === 'edit' && editor.form.fileRecord ? documentId : null;
+  const { change } = editor;
+  const notes = useFileNotes({
+    documentId: readable ?? null,
+    body: editor.form.body,
+    onBody: (text) => change('body', text),
+  });
+  return (
+    <DocForm
+      mode={editor.mode}
+      form={editor.form}
+      onChange={editor.change}
+      onCancel={editor.cancel}
+      dirty={editor.dirty}
+      problem={editor.problem}
+      notes={notes}
+      {...rest}
+    />
+  );
+}
+
+/**
  * @param {{
  *   kind: ReturnType<typeof paneKind>,
  *   editor: ReturnType<typeof import('./useDocForm').useDocForm>,
  *   vault: ReturnType<typeof import('./useDocVault').useDocVault>,
  *   uploads: ReturnType<typeof import('./useDocUploads').useDocUploads>,
+ *   categories: readonly string[],
  *   onSubmit: () => void,
  *   onCloseUpload: () => void,
  *   onAsk: (question: { name: string, version?: number }) => void,
@@ -36,6 +65,7 @@ export default function DocPane({
   editor,
   vault,
   uploads,
+  categories,
   onSubmit,
   onCloseUpload,
   onAsk,
@@ -44,21 +74,19 @@ export default function DocPane({
   const { current } = vault;
   if (kind === 'form') {
     return (
-      <DocForm
-        mode={editor.mode}
-        form={editor.form}
-        onChange={editor.change}
+      <FormWithNotes
+        // A form for another document starts with nothing suggested.
+        key={`${editor.mode}:${current?.document?.id ?? ''}`}
+        editor={editor}
+        documentId={current?.document?.id ?? null}
         onSubmit={onSubmit}
-        onCancel={editor.cancel}
         busy={vault.busy === 'save'}
-        dirty={editor.dirty}
-        problem={editor.problem}
-        categories={categoriesOf(vault.list?.counts)}
+        categories={categories}
       />
     );
   }
   if (kind === 'upload') {
-    return <UploadPanel uploads={uploads} counts={vault.list?.counts} onClose={onCloseUpload} />;
+    return <UploadPanel uploads={uploads} categories={categories} onClose={onCloseUpload} />;
   }
   if (kind === 'opening') {
     return (

@@ -9,6 +9,7 @@ import { getJSON, postJSON, sendJSON } from '@/lib/api';
 import {
   DOC_VAULT_ROUTE,
   docRoute,
+  foldersFromAnswer,
   restoreVersionRoute,
   trashListRoute,
   untrashRoute,
@@ -29,6 +30,7 @@ const SAVED = {
 export const NO_LIST = Object.freeze({
   documents: [],
   counts: {},
+  folders: null,
   tags: [],
   total: 0,
   truncated: false,
@@ -42,6 +44,8 @@ const sentence = (error) => error?.message || 'Something went wrong; nothing was
 const listFromAnswer = (answer) => ({
   documents: Array.isArray(answer?.documents) ? answer.documents : [],
   counts: answer?.counts ?? {},
+  // Null from a server that cannot keep the owner's own folders yet.
+  folders: foldersFromAnswer(answer?.folders),
   tags: Array.isArray(answer?.tags) ? answer.tags : [],
   total: Number(answer?.total) || 0,
   truncated: Boolean(answer?.truncated),

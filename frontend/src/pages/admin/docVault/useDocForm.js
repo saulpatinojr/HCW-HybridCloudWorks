@@ -8,7 +8,11 @@
 import { useCallback, useState } from 'react';
 import { emptyForm, formFromDocument, formProblem, isDirty } from './docVaultModel';
 
-export function useDocForm() {
+/**
+ * @param {readonly string[]} [categories] The folders a document may be filed
+ *   in: the server's list when it sent one. Left out, the built-in ones.
+ */
+export function useDocForm(categories) {
   const [mode, setMode] = useState(null);
   const [form, setForm] = useState(emptyForm());
   const [original, setOriginal] = useState(emptyForm());
@@ -39,7 +43,7 @@ export function useDocForm() {
     mode,
     form,
     dirty: mode !== null && isDirty(form, original),
-    problem: mode === null ? null : formProblem(form),
+    problem: mode === null ? null : formProblem(form, categories),
     startNew,
     startEdit,
     change,
