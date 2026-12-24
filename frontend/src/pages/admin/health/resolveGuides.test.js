@@ -121,6 +121,27 @@ describe('alertGuide', () => {
     expect(alertGuide({ alertType: 'toString' }).fix).toBe(alertGuide(null).fix);
   });
 
+  it('gives only the advice for the kind of link the alert names', () => {
+    const fixFor = (...kinds) =>
+      alertGuide({
+        alertType: 'link_rot_detected',
+        sampleBroken: kinds.map((kind) => ({ kind, url: 'https://a.example.test/' })),
+      }).fix;
+    expect(fixFor('page')).toMatch(/your own pages/);
+    expect(fixFor('page')).not.toMatch(/another site/);
+    expect(fixFor('source')).toMatch(/another site/);
+    expect(fixFor('source')).not.toMatch(/your own pages/);
+    // Both kinds, and an alert that does not say, get both.
+    for (const fix of [fixFor('source', 'page'), fixFor(undefined), fixFor()]) {
+      expect(fix).toMatch(/your own pages.*another site/);
+    }
+    // More are broken than the alert lists, so the rest may be of the other kind.
+    const listed = [{ kind: 'source', url: 'https://a.example.test/' }];
+    expect(
+      alertGuide({ alertType: 'link_rot_detected', brokenCount: 2, sampleBroken: listed }).fix
+    ).toMatch(/your own pages/);
+  });
+
   it('counts what it does not list, and nothing when all are listed', () => {
     const ids = (n) => Array.from({ length: n }, (_, i) => `p${i}`);
     const cut = alertGuide({ sampleStagedIds: ids(24) });

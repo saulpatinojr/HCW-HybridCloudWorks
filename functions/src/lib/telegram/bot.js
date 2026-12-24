@@ -41,6 +41,7 @@ import { readKey } from '../ai/router.js';
 import { fetchWithTimeout } from '../http/fetch-with-timeout.js';
 import { recordedFailure, errorFacts } from '../http/error-response.js';
 import { COMMANDS, handleFreeform, isCommandEnabled, logActivity } from './commands.js';
+import { unresolvedAlerts } from './format.js';
 
 // What each command does lives in commands.js and how the read-only answers
 // are worded in format.js; exported again here so callers keep importing
@@ -132,8 +133,9 @@ export function isAuthorizedSender(chatId, env = process.env) {
 }
 
 export function formatAlerts(alerts = []) {
-  if (!alerts.length) return 'No open workflow alerts.';
-  return alerts
+  const open = unresolvedAlerts(alerts);
+  if (!open.length) return 'No open workflow alerts.';
+  return open
     .slice(0, 10)
     .map((a) => `• ${a.id} — ${a.title || a.message || 'untitled'} (${a.severity || 'info'})`)
     .join('\n');

@@ -8,7 +8,12 @@ import {
   deletionOrigin,
 } from './content-cleanup.js';
 import { STAGED_CANDIDATES_BOUND, createPublishingWatchdog } from './publishing-watchdog.js';
-import { createLinkCheck, collectLiveLinkTargets, probeUrl } from './link-check.js';
+import {
+  createLinkCheck,
+  collectLiveLinkTargets,
+  LIVE_PIECES_BOUND,
+  probeUrl,
+} from './link-check.js';
 import { createCertReverify, parseExpiryMs, isCredlyUrl } from './cert-reverify.js';
 import {
   createCertImageCleanup,
@@ -708,6 +713,12 @@ describe('link check', () => {
     });
     expect(await probeUrl('https://headhater', fetch)).toBe(200);
     expect(await probeUrl('https://dead', fetch)).toBe(0);
+    // HEAD refused, then the GET drops: no answer, and the rest of the check goes on.
+    const dropsGet = async (_url, { method }) => {
+      if (method === 'GET') throw new Error('ECONNRESET');
+      return { status: 404 };
+    };
+    expect(await probeUrl('https://drops', dropsGet)).toBe(0);
     const store = memStore({}, () => [
       { id: 'a', slugPageUrl: 'https://ok', sourceUrl: 'https://gone' },
       { id: 'b', publicUrl: 'https://flaky' },
@@ -723,6 +734,114 @@ describe('link check', () => {
         { docId: 'a', kind: 'source', url: 'https://gone', status: 404 },
         { docId: 'c', kind: 'page', url: 'https://dead', status: 0 },
       ],
+    });
+  });
+
+  describe('closing the alerts of earlier checks', () => {
+    const OLD = { id: 'link-rot-2026-08-14', alertType: 'link_rot_detected', active: true };
+    const LIVE = [{ id: 'a', slugPageUrl: 'https://page' }];
+    const alertStore = (alerts, pieces = LIVE) => {
+      const store = memStore({ workflow_alerts: alerts }, (container, query, params) => {
+        if (container === 'content') return pieces;
+        const value = Object.fromEntries(params.map((p) => [p.name, p.value]));
+        return alerts.filter((row) => row.alertType === value['@type'] && row.id !== value['@keep']);
+      });
+      return store;
+    };
+    const check = (store, status = 200) =>
+      createLinkCheck({ store, now, fetch: async () => ({ status }) }).run();
+    const saved = (store, id) => store.data.workflow_alerts.get(id);
+
+    it('resolves open and acknowledged ones after a clean check, and keeps who acknowledged', async () => {
+      const seen = {
+        ...OLD,
+        id: 'link-rot-2026-08-07',
+        status: 'acknowledged',
+        acknowledgedAt: 'then',
+        acknowledgedBy: 'someone',
+      };
+      const store = alertStore([OLD, seen]);
+      await check(store);
+      expect(saved(store, OLD.id)).toMatchObject({
+        status: 'resolved',
+        active: false,
+        resolvedAt: NOW.toISOString(),
+        resolvedBy: 'checkLiveLinks',
+        resolutionNote: 'Replaced by the link check of 2026-08-21.',
+      });
+      expect(saved(store, seen.id)).toMatchObject({
+        status: 'resolved',
+        acknowledgedBy: 'someone',
+      });
+      // The fake store filters by parameter only, so the clause is held here.
+      const [, sql] = store.queryDocs.mock.calls.find(([c]) => c === 'workflow_alerts');
+      expect(sql).toContain(
+        "(NOT IS_DEFINED(c.status) OR IS_NULL(c.status) OR c.status != 'resolved')"
+      );
+    });
+
+    it('leaves one open alert, the day’s own, when links are still broken', async () => {
+      const store = alertStore([OLD]);
+      await check(store, 404);
+      expect(saved(store, OLD.id).status).toBe('resolved');
+      const today = saved(store, 'link-rot-2026-08-21');
+      expect(today).toMatchObject({ active: true, brokenCount: 1 });
+      expect(today.status).toBeUndefined();
+    });
+
+    it('closes the day’s own alert when a second run that day is clean', async () => {
+      const store = alertStore([{ ...OLD, id: 'link-rot-2026-08-21' }]);
+      await check(store);
+      expect(saved(store, 'link-rot-2026-08-21').status).toBe('resolved');
+    });
+
+    it('goes on to the next alert when one was deleted, and reports any other fault', async () => {
+      const second = { ...OLD, id: 'link-rot-2026-08-07' };
+      const failOnce = (code) => {
+        const store = alertStore([OLD, second]);
+        store.replaceDocIfMatch.mockRejectedValueOnce(Object.assign(new Error('no'), { code }));
+        return store;
+      };
+      const store = failOnce(404);
+      await check(store);
+      expect(saved(store, second.id).status).toBe('resolved');
+      await expect(check(failOnce(503))).rejects.toThrow('no');
+    });
+
+    it('leaves other kinds of alert, and ones already resolved, alone', async () => {
+      const other = { id: 'watchdog', alertType: 'publishing_pipeline_stalled_items', active: true };
+      const done = { ...OLD, active: false, resolutionNote: 'Mine.' };
+      const store = alertStore([other, done]);
+      await check(store);
+      expect(saved(store, 'watchdog')).toBe(other);
+      expect(saved(store, OLD.id)).toBe(done);
+    });
+
+    it('closes nothing when it read no address, may have missed a piece, or failed', async () => {
+      const many = Array.from({ length: LIVE_PIECES_BOUND }, (_, i) => ({
+        id: `p${i}`,
+        slugPageUrl: 'https://page',
+      }));
+      for (const pieces of [[], many]) {
+        const store = alertStore([OLD], pieces);
+        await check(store);
+        expect(saved(store, OLD.id)).toBe(OLD);
+      }
+      const store = alertStore([OLD]);
+      store.createDoc.mockRejectedValue(new Error('down'));
+      await expect(check(store)).rejects.toThrow('down');
+      expect(saved(store, OLD.id)).toBe(OLD);
+    });
+
+    it('keeps a change made while it ran, and still closes the rest', async () => {
+      const mine = { ...OLD, _etag: 'read' };
+      const next = { ...OLD, id: 'link-rot-2026-08-07' };
+      const store = alertStore([mine, next]);
+      const changed = { ...mine, _etag: 'newer', status: 'acknowledged' };
+      store.data.workflow_alerts.set(mine.id, changed);
+      await check(store);
+      expect(saved(store, mine.id)).toBe(changed);
+      expect(saved(store, next.id).status).toBe('resolved');
     });
   });
 });
