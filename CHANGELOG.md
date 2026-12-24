@@ -25,7 +25,8 @@ This project has not cut a tagged release; entries are grouped under
   Degraded, never Healthy, and Labs probe keeps the result of its last run for a day. Pictures whose records still name
   the site's old Google storage, deleted after the move to Azure, are now read from their copy in Azure, so they come
   back in the Image Gallery and on four published articles. Only public folders are read this way; a picture with no
-  copy is still marked "Missing file", and an article leaves it out. No record changes, and no server deploy is needed.
+  copy is still marked "Missing file", and an article leaves it out. That now includes a picture
+  placed as a block in the text, which two articles showed broken. No record changes, and no server deploy is needed.
 
 - **Admin: more record names open the record (owner request 2026-12-24).** A second set of names that are now links, each a real address that can be opened in a new tab.
   - **Calendar.** An unscheduled piece's title opens the piece where it is worked on. The row can still be dragged onto a day.

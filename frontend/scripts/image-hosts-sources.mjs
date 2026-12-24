@@ -6,6 +6,7 @@
  * returns `{ url, where }` entries; check-image-hosts.mjs decides what they
  * mean, and reads the article bodies itself.
  */
+import { isRetiredStorageUrl, recoverLegacyImageUrl } from '../src/lib/legacyImageUrl.js';
 import { startTags, styleAttributeValues } from './stage-swa-config.mjs';
 
 const FONT_URL = /\.(woff2?|ttf|otf|eot)([?#]|$)|^data:(font\/|application\/(x-)?font)/i;
@@ -128,3 +129,6 @@ export function imageSourcesInCss(css) {
   }
   return found;
 }
+
+/** The address a page draws for a stored one: an old-storage address gives its copy, or null. */
+export const drawnUrl = (url) => (isRetiredStorageUrl(url) ? recoverLegacyImageUrl(url) : url);

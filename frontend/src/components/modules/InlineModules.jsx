@@ -15,7 +15,7 @@ import {
   Megaphone,
   Workflow,
 } from 'lucide-react';
-import { resolveMediaUrl } from '../../lib/functionsBase';
+import MediaImage, { resolveSafeMediaSrc } from '@/components/shared/MediaImage';
 import { getModuleLayoutClass, getPictureFrameClass, getYouTubeEmbedUrl } from './moduleLayout';
 import {
   CalloutModule,
@@ -281,7 +281,8 @@ export function LinksModule({ links = [], align = 'left', onEdit = null, onDelet
 }
 
 /**
- * PictureModule - Embedded image with caption
+ * PictureModule - Embedded image with caption. A picture whose file is gone is left out for a
+ * reader, with its frame when it has no caption, and marked "Missing file" in the editor.
  */
 export function PictureModule({
   imageUrl,
@@ -291,18 +292,25 @@ export function PictureModule({
   onEdit = null,
   onDelete = null,
 }) {
+  const [failedUrl, setFailedUrl] = useState(null);
+  const isEditing = Boolean(onEdit || onDelete);
+  const isGone = !resolveSafeMediaSrc(imageUrl) || failedUrl === imageUrl;
+  if (isGone && !caption && !isEditing) return null;
+
   return (
     <div className="my-4 w-full transition-all duration-200">
       <div className={getModuleLayoutClass(align, paired)}>
         <div
           className={`overflow-hidden rounded-lg border ${MODULE_TYPES.picture.color} ${getPictureFrameClass(align, paired)}`}
         >
-          {imageUrl && (
+          {imageUrl && (isEditing || !isGone) && (
             <div className="flex justify-center bg-black/10">
-              <img
-                src={resolveMediaUrl(imageUrl)}
+              <MediaImage
+                src={imageUrl}
                 alt={caption || 'Module image'}
-                className="block h-auto w-full object-contain"
+                className={isGone ? 'min-h-24 w-full' : 'block h-auto w-full object-contain'}
+                onError={() => setFailedUrl(imageUrl)}
+                showMissingBadge
               />
             </div>
           )}
