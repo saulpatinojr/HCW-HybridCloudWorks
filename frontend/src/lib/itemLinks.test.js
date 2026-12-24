@@ -14,6 +14,7 @@ import {
   evidenceRowHref,
   isAdminPath,
   isAllowedOutsideLink,
+  vaultDocumentHref,
 } from './itemLinks';
 import { CONTENT_STATUS, contentStatusInfo } from './status';
 import { statusParamFor } from '@/components/admin/TypedReviewList';
@@ -273,5 +274,13 @@ describe('a link to one service card on Integrations', () => {
     expect(serviceCardHref({ id: 'example-service', group: 'example group' })).toBe(
       `/admin/integrations?tab=services&group=example%20group&${LINK_PARAMS.service}=example-service`
     );
+  });
+});
+
+describe('vaultDocumentHref', () => {
+  it('opens one document in the Doc Vault, by the parameter the page reads', () => {
+    const url = new URL(vaultDocumentHref('doc 1'), 'https://example.com');
+    expect(url.pathname).toBe('/admin/doc-vault');
+    expect(url.searchParams.get(LINK_PARAMS.document)).toBe('doc 1');
   });
 });

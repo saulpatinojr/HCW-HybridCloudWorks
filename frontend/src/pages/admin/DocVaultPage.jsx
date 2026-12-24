@@ -63,6 +63,7 @@ import { useDocForm } from './docVault/useDocForm';
 import { useDocUploads } from './docVault/useDocUploads';
 import { useDocVault } from './docVault/useDocVault';
 import { useFolderActions } from './docVault/useFolderActions';
+import { useLinkedDocument } from './docVault/useLinkedDocument';
 import { useVaultRail } from './docVault/useVaultRail';
 
 /**
@@ -255,10 +256,21 @@ function DocVaultDesk() {
   );
   const { current } = vault;
 
-  /** Run `next` now, or after the owner agrees to drop what is typed. */
+  // A link can name one document (`?document=`); it opens like a pressed row.
+  const link = useLinkedDocument({ ready: authReady, open: vault.open });
+
+  /**
+   * Run `next` now, or after the owner agrees to drop what is typed. Every
+   * move inside the vault comes through here, so this is where a link's
+   * document stops being the one the address names.
+   */
   const guardSwitch = (next) => {
-    if (editor.dirty) setPendingSwitch(() => next);
-    else next();
+    const move = () => {
+      link.forget();
+      next();
+    };
+    if (editor.dirty) setPendingSwitch(() => move);
+    else move();
   };
 
   const select = (id) =>

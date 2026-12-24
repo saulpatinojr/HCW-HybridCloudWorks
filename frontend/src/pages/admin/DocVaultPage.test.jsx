@@ -11,7 +11,7 @@
  */
 import React from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { Link, MemoryRouter, Route, Routes } from 'react-router';
+import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import DocVaultPage from './DocVaultPage';
 import { AdminRoleProvider } from '@/hooks/useAdminRole';
@@ -202,15 +202,17 @@ afterEach(() => {
   Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
 });
 
-function renderPage({ role = null } = {}) {
+function renderPage({ role = null, search = '' } = {}) {
   return render(
-    <MemoryRouter initialEntries={['/admin/doc-vault']}>
+    <MemoryRouter initialEntries={[`/admin/doc-vault${search}`]}>
       <Routes>
         <Route
           path="/admin/doc-vault"
           element={
             <AdminRoleProvider value={role}>
               <Link to="/admin/ambassador">Ambassador</Link>
+              <Link to="/admin/doc-vault?document=doc-3">Other document</Link>
+              <Address />
               <DocVaultPage />
             </AdminRoleProvider>
           }
@@ -219,6 +221,11 @@ function renderPage({ role = null } = {}) {
       </Routes>
     </MemoryRouter>
   );
+}
+
+/** The query string the router holds, so a test can see a link's parameter come and go. */
+function Address() {
+  return <output data-testid="address">{useLocation().search}</output>;
 }
 
 const list = () => screen.findByRole('list', { name: 'Documents' });
@@ -261,6 +268,36 @@ describe('the page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back to the list' }));
     expect(await list()).toBeTruthy();
     expect(screen.queryByLabelText('Document text')).toBeNull();
+  });
+
+  it('opens the document a link names, and forgets the link once the owner goes back', async () => {
+    renderPage({ search: '?document=doc-2' });
+    expect(
+      await screen.findByRole('heading', { name: 'Example Program application' })
+    ).toBeTruthy();
+    expect(screen.getByTestId('address').textContent).toBe('?document=doc-2');
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the list' }));
+    expect(await list()).toBeTruthy();
+    expect(screen.getByTestId('address').textContent).toBe('');
+  });
+
+  it('opens another document when a link is followed while the vault is open', async () => {
+    renderPage({ search: '?document=doc-2' });
+    await screen.findByRole('heading', { name: 'Example Program application' });
+    fireEvent.click(screen.getByRole('link', { name: 'Other document' }));
+    expect(await screen.findByRole('heading', { name: 'Azure notes' })).toBeTruthy();
+  });
+
+  it('says so, and shows the list, when a link names a document that is not there', async () => {
+    renderPage({ search: '?document=doc-none' });
+    expect(await screen.findByText(/No such document/)).toBeTruthy();
+    expect(await list()).toBeTruthy();
+  });
+
+  it('asks nothing of the server for a linked document when the role cannot open the vault', async () => {
+    renderPage({ role: 'editor', search: '?document=doc-2' });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Doc Vault' })).toBeTruthy();
+    expect(getJSON).not.toHaveBeenCalled();
   });
 
   it('says what an empty vault is for', async () => {
