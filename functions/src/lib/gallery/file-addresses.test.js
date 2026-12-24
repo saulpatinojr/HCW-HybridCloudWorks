@@ -9,6 +9,7 @@
  * The database below matches a page only on the exact address it is asked
  * for, as the real one does.
  */
+import { TEXT_USES_QUERY } from './page-text.js';
 import { describe, expect, it, vi } from 'vitest';
 import sharp from 'sharp';
 import { createGalleryImageHandlers } from '../gallery-images.js';
@@ -59,6 +60,7 @@ function makeWorld({ pages = [], rows = [] } = {}) {
     readDoc: vi.fn(async (collection, id) => structuredClone(docs[collection]?.[id]) ?? null),
     queryDocs: vi.fn(async (collection, query, params = []) => {
       if (collection === 'blogs') return [];
+      if (query === TEXT_USES_QUERY) return []; // these pages have no text
       if (collection === 'content') {
         const url = param(params, '@u');
         const skipTrash = query.includes('c.softDeletedAt');

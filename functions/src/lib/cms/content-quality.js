@@ -10,7 +10,7 @@
  * primitives, publish-contracts for the per-type rubric).
  *
  * Nothing here touches Cosmos, the storage account, Key Vault, process.env, or
- * an HTTP request/response. `cheerio` (through `../html.js`) is the only third-party
+ * an HTTP request/response. The HTML reader (`../html.js`, on the `parse5` parser) is the only third-party
  * code and is used purely to strip HTML for a word count.
  */
 import { loadHtml } from '../html.js';

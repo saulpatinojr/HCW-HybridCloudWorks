@@ -79,7 +79,6 @@ vi.mock('@azure/storage-blob', () => ({ BlobServiceClient: class {} }));
 vi.mock('@aws-sdk/client-pricing', () => ({ PricingClient: class {}, GetProductsCommand: class {} }));
 vi.mock('sharp', () => ({ default: vi.fn() }));
 vi.mock('@breezystack/lamejs', () => ({ default: {}, Mp3Encoder: class {} }));
-vi.mock('cheerio', () => ({ load: vi.fn() }));
 vi.mock('turndown', () => ({ default: class { addRule() {} turndown() { return ''; } } }));
 vi.mock('rss-parser', () => ({ default: class {} }));
 

@@ -2,7 +2,7 @@
  * How the study-guide outlines are laid out on disk (#500), kept apart from
  * update-study-guides.mjs so that it imports nothing from functions/ — the
  * one-off migration, the tests and the updater all write through this, and
- * only the updater needs the parser and cheerio.
+ * only the updater needs the parser and its HTML reader.
  *
  * ONE MODULE PER GUIDE, PLUS AN INDEX. Until #500 every outline lived in one
  * 491 kB module that the Azure certification detail page imported, so each

@@ -9,6 +9,7 @@ import { isSoftDeleted } from '../public-read-rules.js';
 import { buildContentImageRemovalUpdates, slotUpdates } from './content-removal.js';
 import { COVER_FIELDS, asMatcher, coverHasUrl, coverWithUrlReplaced } from './cover-field.js';
 import { queryEachAddress, queryEachSpellingUpTo } from './file-addresses.js';
+import { parseStorageRef } from './storage-ref.js';
 import { REFERENCE_LIMIT } from './usage.js';
 
 /** The most pages one call moves (#2030): the size of one reference read. */
@@ -146,6 +147,10 @@ const editStampFor = (doc, { nowIso, who }) =>
  * `referenceQueries` is either one query, asked once for each address, or
  * the pair usage.js `REPLACE_REFERENCES_QUERIES` gives: the exact question,
  * and the one for an address followed by a query string (#2094 review).
+ * That second one is asked only for files this site stores. On another site
+ * `?w=800` can be another picture, and `file.matches` does not take it for
+ * this one, so a page found that way would never be moved and the replace
+ * would never finish.
  * @returns {Promise<object[]>}
  */
 export async function pagesNamingFile(store, referenceQueries, addresses) {
@@ -153,7 +158,13 @@ export async function pagesNamingFile(store, referenceQueries, addresses) {
     const found = await queryEachAddress(store, 'content', referenceQueries, addresses);
     return found.slice(0, PROPAGATE_BATCH);
   }
-  const { rows } = await queryEachSpellingUpTo(store, 'content', referenceQueries, addresses, PROPAGATE_BATCH);
+  const { rows } = await queryEachSpellingUpTo(
+    store,
+    'content',
+    { ...referenceQueries, suffixable: addresses.filter((address) => parseStorageRef(address)) },
+    addresses,
+    PROPAGATE_BATCH
+  );
   return rows;
 }
 

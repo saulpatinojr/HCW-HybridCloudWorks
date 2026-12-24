@@ -11,7 +11,8 @@ import {
   SHOWN_IMAGE_ON_ANY_HOST_CLAUSE,
   SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE,
 } from './cover-field.js';
-import { OLDER_RECORD_USE, olderRecordUsesImage } from './legacy-blogs.js';
+import { OLDER_RECORD_USE } from './legacy-blogs.js';
+import { articlesNamingInText, olderRecordNamesFile } from './page-text.js';
 import { otherRecordUses, storesNamingFile } from './picked-image-stores.js';
 import {
   anyDocumentNames,
@@ -208,10 +209,12 @@ export async function getImageUsageRoute(deps, { request }) {
   const usage = usesOfFile(buildContentUsageIndex(usedBy.rows), file.matches);
   // An older record that names the file is listed too, by no name of its
   // own, so the dialog warns before a delete (legacy-blogs.js).
-  if (await olderRecordUsesImage(store, file.addresses)) usage.push(OLDER_RECORD_USE);
+  if (await olderRecordNamesFile(store, file)) usage.push(OLDER_RECORD_USE);
   // So is a newsletter, book, certification, talk or setting that stored the
   // picture from a Pick button (picked-image-stores.js), one entry per kind.
   usage.push(...otherRecordUses(await storesNamingFile(store, file.addresses)));
+  // And an article that has the picture in its text (page-text.js).
+  usage.push(...(await articlesNamingInText(store, file)));
   const variants =
     item.contentId && item.slot
       ? await store.queryDocs('generated_content_images', VARIANTS_QUERY, [
