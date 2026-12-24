@@ -45,12 +45,7 @@ describe('questionsToAsk', () => {
 describe('fillResponses with an official list', () => {
   it('adds an answer for an unanswered question and says how many', () => {
     const answers = [{ questionId: 'work', text: 'I build things.' }];
-    const { responses, words } = fillResponses(
-      PROGRAM,
-      [],
-      {},
-      { answers, from: 'doc-1' }
-    );
+    const { responses, words } = fillResponses(PROGRAM, [], {}, { answers, from: 'doc-1' });
     expect(responses).toEqual([{ questionId: 'work', text: 'I build things.' }]);
     expect(words).toBe('Filled from this document: 1 answer.');
   });
@@ -58,12 +53,7 @@ describe('fillResponses with an official list', () => {
   it('keeps an answer already typed', () => {
     const held = [{ questionId: 'work', text: 'Mine.' }];
     const answers = [{ questionId: 'work', text: 'Theirs.' }];
-    const { responses, words } = fillResponses(
-      PROGRAM,
-      held,
-      {},
-      { answers, from: 'doc-1' }
-    );
+    const { responses, words } = fillResponses(PROGRAM, held, {}, { answers, from: 'doc-1' });
     expect(responses).toEqual(held);
     expect(words).toBe(
       'Nothing new was filled from this document. Already answered, left as it was: 1.'
@@ -72,12 +62,7 @@ describe('fillResponses with an official list', () => {
 
   it('does not use an answer longer than its question takes, and never cuts it', () => {
     const answers = [{ questionId: 'why', text: 'x'.repeat(51) }];
-    const { responses, words } = fillResponses(
-      PROGRAM,
-      [],
-      {},
-      { answers, from: 'doc-1' }
-    );
+    const { responses, words } = fillResponses(PROGRAM, [], {}, { answers, from: 'doc-1' });
     expect(responses).toEqual([]);
     expect(words).toMatch(/Too long for its question, not used: 1\.$/);
   });
@@ -88,9 +73,7 @@ describe('fillResponses with an official list', () => {
       { questionId: 'made-up', text: 'x' },
       { questionId: 'work' },
     ];
-    expect(fillResponses(PROGRAM, [], {}, { answers, from: 'doc-1' }).responses).toEqual(
-      []
-    );
+    expect(fillResponses(PROGRAM, [], {}, { answers, from: 'doc-1' }).responses).toEqual([]);
     expect(
       fillResponses(PROGRAM, [], {}, { answers: 'not a list', from: 'doc-1' }).responses
     ).toEqual([]);
@@ -134,8 +117,7 @@ describe('fillResponses with a free list', () => {
       { questionId: 'row-1', text: 'For the second.' },
     ];
     expect(
-      fillResponses({ id: 'p' }, now, {}, { answers, from: 'doc-1', asked })
-        .responses
+      fillResponses({ id: 'p' }, now, {}, { answers, from: 'doc-1', asked }).responses
     ).toEqual([{ questionId: 'Second question', text: 'For the second.' }]);
   });
 
@@ -144,16 +126,14 @@ describe('fillResponses with a free list', () => {
     const retyped = [{ questionId: 'New wording', text: '' }];
     const answers = [{ questionId: 'row-0', text: 'An answer.' }];
     expect(
-      fillResponses({ id: 'p' }, retyped, {}, { answers, from: 'doc-1', asked })
-        .responses
+      fillResponses({ id: 'p' }, retyped, {}, { answers, from: 'doc-1', asked }).responses
     ).toEqual(retyped);
     const twice = [
       { questionId: 'Old wording', text: '' },
       { questionId: 'Old wording', text: '' },
     ];
     expect(
-      fillResponses({ id: 'p' }, twice, {}, { answers, from: 'doc-1', asked })
-        .responses
+      fillResponses({ id: 'p' }, twice, {}, { answers, from: 'doc-1', asked }).responses
     ).toEqual(twice);
   });
 
