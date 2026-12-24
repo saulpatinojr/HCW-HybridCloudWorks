@@ -58,7 +58,7 @@ import {
 import { RankedList } from '@/components/admin/recording-hub/StatsTab';
 import { TranscriptDetail, TranscriptRow } from '@/components/admin/recording-hub/TranscriptsTab';
 import { ManualPaste } from '@/components/admin/recording-hub/uploadForms';
-import IntegrationBadge, { BRANDS, markInk } from '@/components/admin/shared/IntegrationBadge';
+import { BRANDS, markInk } from '@/components/admin/shared/IntegrationBadge';
 import { Row as InterviewRow } from '@/pages/admin/InterviewsPage';
 import {
   CHART_GREY,
@@ -1113,17 +1113,6 @@ describe('What the review of the last pass changed', () => {
     expect(markInk(BRANDS.nvidia.color)).toBe('#000000');
     expect(markInk(BRANDS.gemini.color)).toBe('#000000');
     expect(markInk(BRANDS.anthropic.color)).toBe('#000000');
-
-    // The badge hands both letter colours to its mark, one for each theme.
-    // A brand with no logo file, so its mark is still the letter.
-    const { container } = render(<IntegrationBadge id="perplexity" />);
-    const pill = container.querySelector('[data-brand="perplexity"]');
-    expect(pill.style.getPropertyValue('--brand-ink')).toBe(markInk(BRANDS.perplexity.color));
-    expect(pill.style.getPropertyValue('--brand-ink-dark')).toBe(markInk(BRANDS.perplexity.color));
-    const mark = pill.querySelector('[aria-hidden="true"]');
-    expect(mark.className).toMatch(/text-\(color:--brand-ink\)/);
-    expect(mark.className).toMatch(/dark:text-\(color:--brand-ink-dark\)/);
-    expect(mark.className).not.toMatch(/text-(?:white|black)/);
   });
 
   it('shows an email in one frame: white, and with an empty sandbox', () => {

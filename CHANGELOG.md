@@ -37,6 +37,10 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Admin portal: a logo for Perplexity (owner request 2026-12-24).** It was the last service on a "Powered by"
+  pill that still showed a letter. Its mark comes from an open icon set and its colour is the one the pill
+  already used.
+
 - **Admin portal: the Podbean icon has a clear background (owner request 2026-12-24).** The icon Podbean serves
   sits on a black square, which looked heavy on the light theme. The square is now clear; the mark itself is
   unchanged.
