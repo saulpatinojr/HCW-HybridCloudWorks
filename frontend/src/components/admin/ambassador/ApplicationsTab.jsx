@@ -18,7 +18,7 @@ import {
   todayIso,
 } from './ambassadorModel';
 import ApplicationWorkspace from './ApplicationWorkspace';
-import RecordLink from './RecordLink';
+import RecordLink from '@/components/admin/shared/RecordLink';
 import { applicationHref } from '@/lib/itemLinks';
 import DataTable from './DataTable';
 import DuplicateApplications from './DuplicateApplications';

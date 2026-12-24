@@ -29,7 +29,7 @@ import {
   todayIso,
   upcomingDeadlines,
 } from './ambassadorModel';
-import RecordLink from './RecordLink';
+import RecordLink from '@/components/admin/shared/RecordLink';
 import { applicationHref, evidenceRowHref, programHref } from '@/lib/itemLinks';
 import { ReadinessPanel, ReadsStatus, allLanded, whenText } from './Parts';
 import useReadiness from './useReadiness';

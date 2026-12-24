@@ -22,7 +22,8 @@
  * key, and the card says so instead of offering a button that would lie.
  */
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import { LINKED_CLASS } from '@/hooks/useLinkedItem';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
@@ -285,6 +286,8 @@ export function cardStatus(result, record) {
 
 export default function ServiceCard({
   service,
+  linked = false,
+  settled = true,
   result,
   record,
   testing,
@@ -295,8 +298,22 @@ export default function ServiceCard({
 }) {
   const Icon = service.icon;
   const status = cardStatus(result, record);
+  // A link that names this card (`?service=`): it is marked, and scrolled to
+  // when the link is followed, also when the Services tab is already open.
+  const cardRef = useRef(null);
+  // `settled` is false while the cards above are still growing (their key
+  // lines arrive with key status); the scroll waits, so it lands on the card.
+  useEffect(() => {
+    if (linked && settled)
+      cardRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+  }, [linked, settled]);
   return (
-    <Card className="p-4">
+    <Card
+      ref={cardRef}
+      className={`p-4 ${linked ? LINKED_CLASS : ''}`}
+      data-service={service.id}
+      {...(linked ? { 'data-linked': 'true', 'aria-current': 'true' } : {})}
+    >
       <div className="flex items-start gap-3">
         <Icon className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
         <div className="min-w-0 flex-1">

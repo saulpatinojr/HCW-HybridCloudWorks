@@ -14,7 +14,7 @@ import FileShelf from './FileShelf';
 import { RESPONSE_MAX } from './applicationScan';
 import GuidedResponses from './GuidedResponses';
 import { LINK_SOURCES } from './linkRows';
-import RecordLink from './RecordLink';
+import RecordLink from '@/components/admin/shared/RecordLink';
 import { programHref } from '@/lib/itemLinks';
 import { Field, LinkList, TextAreaField, TextField, whenText } from './Parts';
 import OrganisationLogo from '@/components/admin/shared/OrganisationLogo';

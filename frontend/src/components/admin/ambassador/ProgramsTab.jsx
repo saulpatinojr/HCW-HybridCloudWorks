@@ -48,7 +48,7 @@ import {
 } from './ProgramParts';
 import { DraftForProgramButton } from './ProgramPipeline';
 import { LINK_PARAMS, applicationHref, programHref } from '@/lib/itemLinks';
-import RecordLink from './RecordLink';
+import RecordLink from '@/components/admin/shared/RecordLink';
 import { useToast } from '@/components/ui/use-toast';
 import OrganisationLogo from '@/components/admin/shared/OrganisationLogo';
 import { organisationAccent } from '@/lib/organisationLogos';

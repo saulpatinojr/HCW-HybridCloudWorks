@@ -88,7 +88,7 @@ describe('the configuration', () => {
       group: 'communication',
       siteUrl: 'https://telegram.org',
       keyed: true,
-      setupHref: '/admin/integrations?tab=services&group=communication',
+      setupHref: '/admin/integrations?tab=services&group=communication&service=telegram',
     });
     expect(telegram.usedIn.length).toBeGreaterThan(0);
     expect(
@@ -230,7 +230,7 @@ describe('the tab', () => {
       within(telegram)
         .getByRole('link', { name: /Set up/ })
         .getAttribute('href')
-    ).toBe('/admin/integrations?tab=services&group=communication');
+    ).toBe('/admin/integrations?tab=services&group=communication&service=telegram');
     expect(within(telegram).getByRole('link', { name: /Docs/ }).getAttribute('href')).toBe(
       'https://core.telegram.org/bots/api'
     );

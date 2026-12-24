@@ -21,8 +21,8 @@
  * ADMIN ONLY, like everything that names a vendor (rule of 2026-09-28).
  */
 import { BRANDS } from '@/components/admin/shared/IntegrationBadge';
+import { serviceCardHref } from '@/lib/itemLinks';
 import { SERVICES } from '@/components/admin/integrations/serviceRegistry';
-import { tabHref } from '@/components/admin/integrations/tabs';
 import { serviceStatus } from '@/components/admin/integrations/integrationView';
 
 /** The categories, in the order the filter shows them. Payments and CRM are held for later. */
@@ -342,9 +342,9 @@ export function directoryEntries({
         // vendor's documentation, neither an "official site" (review of #922).
         siteUrl: brand?.site ?? null,
         keyed,
-        // Where it is set up here: the Services tab opened on its group,
-        // which shows its card, its lights and its test.
-        setupHref: `${tabHref('services')}&group=${encodeURIComponent(service.group)}`,
+        // Where it is set up here: its own card on the Services tab (the tab
+        // opened on its group, the card marked), with its lights and its test.
+        setupHref: serviceCardHref(service),
       };
     })
     .filter(Boolean);

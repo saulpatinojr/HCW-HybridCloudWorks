@@ -33,7 +33,7 @@ import LinkedRowGone from './LinkedRowGone';
 import { ScoredPeriod } from './ReadinessExtras';
 import { guidePrefill } from './evidenceRequirement';
 import useReadiness from './useReadiness';
-import RecordLink from './RecordLink';
+import RecordLink from '@/components/admin/shared/RecordLink';
 import { programHref } from '@/lib/itemLinks';
 import {
   EMPTY_EVIDENCE_FILTERS,
