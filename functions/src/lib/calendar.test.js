@@ -285,6 +285,11 @@ describe('collectors', () => {
     });
     const items = await collectCertifications({ store, from: FROM, to: TO });
     expect(items.map((i) => i.title)).toEqual(['Expires: AZ-104', 'Renew: AZ-104']);
+    // Each opens the certification itself, over the Renewals tab.
+    expect(items.map((i) => i.href)).toEqual([
+      '/admin/certifications?tab=renewals&certification=c1',
+      '/admin/certifications?tab=renewals&certification=c1',
+    ]);
     expect(items.every((i) => i.status === 'deadline')).toBe(true);
   });
 

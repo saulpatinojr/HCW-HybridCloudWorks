@@ -36,6 +36,8 @@ This project has not cut a tagged release; entries are grouped under
   - **Ambassador.** On an evidence card, each program after "Counts for" opens that program's details; so do the additional programs and the parent named in a program's details.
   - Nothing changes on the server.
 
+- **Calendar: a certification's date opens the certification (owner request 2026-12-24).** The **Open** button on a certification's expiry or renewal date used to open the Renewals list. It now opens that certification's editor, over the Renewals tab. This is a server change, so it takes effect after the next server deploy; until then the button opens the list as before.
+
 - **Old link alerts close themselves (owner-approved 2026-12-24).** The weekly link check raises an alert when a page or
   its source does not open, and that alert used to stay open until someone closed it, even after the link worked again.
   Now a check that read every live piece closes the link alerts of earlier weeks, recording "Replaced by the link check
