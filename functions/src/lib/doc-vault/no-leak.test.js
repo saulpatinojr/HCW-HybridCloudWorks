@@ -21,6 +21,11 @@
  *
  * Lock 3 is the strong one: it would catch a public route that returned
  * whatever its store gave it, which is a bug in that route, not in the vault.
+ *
+ * A fifth lock is about the one route that sends a document to a model
+ * (scan.js): nothing of the document, its title, a file name or a question
+ * reaches a log line or an audit row, when the scan works and each way it
+ * can fail.
  */
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -30,6 +35,7 @@ import { SQL_PUBLIC_CLAUSE, isPublicDocument } from '../public-reads.js';
 import { PUBLISHED_PREDICATE } from '../public-content-manifest.js';
 import { evaluatePredicate } from '../../../test/cosmos-predicate.js';
 import { buildArchivedVersion, buildNewDocument, buildNextDocument } from './model.js';
+import { PNG, docxOf, run, scanSetup, wordXml } from '../../../test/doc-vault-scan.js';
 
 // ── the poisoned store ─────────────────────────────────────────────────────
 
@@ -393,7 +399,7 @@ describe('lock 3: no public route serves a vault document, whatever store it rea
 
   it('serves the vault routes to no anonymous caller', () => {
     const vaultRoutes = [...httpRegistrations.values()].filter((o) => o.route.startsWith('cms/doc-vault'));
-    expect(vaultRoutes.length).toBe(9);
+    expect(vaultRoutes.length).toBe(10);
     expect(vaultRoutes.every((o) => !o.route.startsWith('public/'))).toBe(true);
   });
 });
@@ -425,5 +431,88 @@ describe('lock 4: the public site does not carry the page, its client or a way t
       expect(read(join(REPO, `scripts/lib/content-manifest-${part}.mjs`))).not.toMatch(/doc.?vault/i);
     }
     expect(read(join(REPO, 'frontend/scripts/generate-public-data.cjs'))).not.toMatch(/doc.?vault/i);
+  });
+});
+
+// ── 5. a scan leaves nothing of a document in a log or an audit row ────────
+
+describe('lock 5: reading a document for a form puts none of it in a log line or an audit row', () => {
+  /** Made-up phrases, each in one place a person writes: the text, the title, a file name, a question, the model's answer. */
+  const PHRASE = {
+    text: 'SCAN-TEXT-SENTINEL-71c4 a made-up private sentence',
+    title: 'SCAN-TITLE-SENTINEL-0be2',
+    file: 'SCAN-FILE-SENTINEL-5d90',
+    label: 'SCAN-LABEL-SENTINEL-c3a8 a made-up question',
+    help: 'SCAN-HELP-SENTINEL-88f1',
+    questionId: 'scan-question-sentinel-4e17',
+    answer: 'SCAN-ANSWER-SENTINEL-a6d3',
+  };
+  const QUESTIONS = [{ id: PHRASE.questionId, label: PHRASE.label, help: PHRASE.help }];
+  const fields = { title: PHRASE.title, body: PHRASE.text };
+  const fail = (error) => () => {
+    throw error;
+  };
+  /** A provider error that repeats the document, as a careless upstream might. */
+  const echoing = (extra) => Object.assign(new Error(`upstream echoed ${PHRASE.text} ${PHRASE.title} ${PHRASE.label}`), extra);
+
+  const CASES = [
+    ['works, for evidence', { answer: { title: PHRASE.answer, description: PHRASE.text } }, { target: 'evidence' }, 200],
+    ['works, for an application', { answer: { answers: [{ question: 'Q1', text: PHRASE.answer }] } }, { target: 'application', questions: QUESTIONS }, 200],
+    ['is refused for a bad question', {}, { target: 'application', questions: [{ ...QUESTIONS[0], id: `${PHRASE.questionId} x` }] }, 400],
+    ['finds the feature switched off', { answer: fail(echoing({ code: 'AI_FEATURE_DISABLED' })) }, { target: 'evidence' }, 409],
+    ['finds no provider set up', { answer: fail(echoing({ code: 'AI_NOT_CONFIGURED' })) }, { target: 'evidence' }, 503],
+    ['runs out of time', { answer: fail(echoing({ code: 'AI_BUDGET_EXHAUSTED', status: 504 })) }, { target: 'application', questions: QUESTIONS }, 504],
+    ['meets a provider failure', { answer: fail(echoing({ status: 500 })) }, { target: 'application', questions: QUESTIONS }, 502],
+    ['meets an error whose code is a sentence', { answer: fail(echoing({ code: PHRASE.text })) }, { target: 'evidence' }, 502],
+    ['gets an answer that is not an object', { answer: PHRASE.answer }, { target: 'evidence' }, 502],
+    ['gets an answer that is not JSON', { answer: fail(new SyntaxError(`Unexpected token in ${PHRASE.text}`)) }, { target: 'evidence' }, 502],
+  ];
+
+  const leaked = (setup, extra = '') => {
+    const written = `${setup.logged()} ${JSON.stringify(setup.store.audit)} ${JSON.stringify([...setup.store.counters.values()])} ${extra}`;
+    return Object.values(PHRASE).filter((phrase) => written.includes(phrase));
+  };
+
+  it.each(CASES)('when the scan %s', async (_what, options, body, status) => {
+    const setup = await scanSetup({ ...options, fields, realCap: true });
+    const res = await setup.scan(body);
+    expect(res.status).toBe(status);
+    expect(leaked(setup)).toEqual([]);
+    // A refusal says nothing of the document either; only a 200 carries the model's words back.
+    if (status !== 200) {
+      const said = JSON.stringify(res.body);
+      expect(Object.values(PHRASE).filter((phrase) => said.includes(phrase))).toEqual([]);
+    }
+  });
+
+  it('when the day’s scans are used up', async () => {
+    const setup = await scanSetup({ fields });
+    setup.takeDailyCap.mockResolvedValueOnce(false);
+    expect((await setup.scan({ target: 'application', questions: QUESTIONS })).status).toBe(429);
+    expect(leaked(setup)).toEqual([]);
+  });
+
+  it('when the file is a Word file, a picture or one that cannot be read', async () => {
+    const setup = await scanSetup({ answer: { title: PHRASE.answer }, fields, realCap: true });
+    const word = await setup.attach(`${PHRASE.file}.docx`, docxOf(wordXml(run(PHRASE.text))));
+    const picture = await setup.attach(`${PHRASE.file}.png`, PNG);
+    const broken = await setup.attach(`${PHRASE.file}-b.docx`, docxOf(wordXml(run(PHRASE.text)), { encrypted: true }));
+    const statuses = [];
+    for (const made of [word, picture, broken]) {
+      const res = await setup.scan({ target: 'evidence', attachmentId: made.body.attachment.id });
+      statuses.push(res.status);
+      if (res.status !== 200) expect(JSON.stringify(res.body)).not.toContain('SENTINEL');
+    }
+    expect(statuses).toEqual([200, 200, 422]);
+    expect(leaked(setup)).toEqual([]);
+    // The rows that were written are the three uploads' and the two scans'.
+    expect(setup.scanRows()).toHaveLength(2);
+  });
+
+  it('when the store fails while the document is read', async () => {
+    const setup = await scanSetup({ fields });
+    setup.store.fail('readDoc', echoing({ code: 500 }));
+    expect((await setup.scan({ target: 'evidence' })).status).toBe(500);
+    expect(leaked(setup)).toEqual([]);
   });
 });

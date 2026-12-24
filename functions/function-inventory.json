@@ -125,6 +125,7 @@
     "cmsDocVaultFiles",
     "cmsDocVaultItem",
     "cmsDocVaultRestoreVersion",
+    "cmsDocVaultScan",
     "cmsDocVaultUntrash",
     "cmsDocVaultUpload",
     "cmsDocVaultVersion",

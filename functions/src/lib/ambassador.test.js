@@ -1330,7 +1330,9 @@ describe('applications', () => {
             files: [
               { name: 'agreement.pdf', vault: { ...vault, extra: 1 }, documentType: 'Agreement', bytes: 9 },
               { name: 'bad', vault: { documentId: '../x', attachmentId: 'a' } },
-              { name: 'half', vault: { documentId: 'doc-1' } },
+              { name: 'bad file id', vault: { documentId: 'doc-1', attachmentId: '../x' } },
+              { name: 'file id is not text', vault: { documentId: 'doc-1', attachmentId: { id: 1 } } },
+              { name: 'no document', vault: { attachmentId: '0_file-1' } },
             ],
           },
         }),
@@ -1349,6 +1351,53 @@ describe('applications', () => {
         documentType: 'Agreement',
       },
     ]);
+  });
+
+  it('keeps a reference to a Doc Vault text document: the document id alone', async () => {
+    const { h } = await seeded();
+    const files = [
+      { name: 'Example letter', vault: { documentId: 'doc-1' }, documentType: 'Letter' },
+      // A missing file id (absent, or null) is "no file": the reference is to the document.
+      { name: 'Example notes', vault: { documentId: 'doc-2', attachmentId: null, extra: 1 } },
+      // A file id that is sent but empty, or spaces, is a file id that is wrong, so the whole reference goes.
+      { name: 'empty', vault: { documentId: 'doc-3', attachmentId: '' } },
+      { name: 'spaces', vault: { documentId: 'doc-4', attachmentId: '  ' } },
+    ];
+    const made = parse(await h.createApplication(makeRequest({ body: { programId: SEED_A, files } }), context));
+    expect(made.item.files.map((file) => [file.name, file.vault, file.url, file.path])).toEqual([
+      ['Example letter', { documentId: 'doc-1' }, null, null],
+      ['Example notes', { documentId: 'doc-2' }, null, null],
+    ]);
+    expect(made.item.files[0].documentType).toBe('Letter');
+
+    // Read back from the list, and saved again as it was read, the reference is unchanged.
+    const { items } = parse(await h.listApplications(makeRequest(), context));
+    const read = items.find((application) => application.id === made.item.id);
+    expect(read.files.map((file) => file.vault)).toEqual([{ documentId: 'doc-1' }, { documentId: 'doc-2' }]);
+    const saved = parse(
+      await h.patchApplication(makeRequest({ params: { id: made.item.id }, body: { files: read.files } }), context)
+    );
+    expect(saved.item.files.map((file) => [file.name, file.vault])).toEqual(read.files.map((file) => [file.name, file.vault]));
+  });
+
+  it('keeps a reference to a Doc Vault text document on an evidence item too', async () => {
+    const { h } = await seeded();
+    const made = parse(
+      await h.createEvidence(
+        makeRequest({
+          body: {
+            title: 'Example Session',
+            date: '2026-03-14',
+            files: [
+              { name: 'Example notes', vault: { documentId: 'doc-1' } },
+              { name: 'bad', vault: { documentId: 'doc-1', attachmentId: 'a/b' } },
+            ],
+          },
+        }),
+        context
+      )
+    );
+    expect(made.item.files.map((file) => file.vault)).toEqual([{ documentId: 'doc-1' }]);
   });
 
   it('deletes softly and only as publisher', async () => {

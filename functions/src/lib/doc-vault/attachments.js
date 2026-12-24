@@ -94,7 +94,7 @@ export const auditFile = (deps, action, { user, context, doc, item }) =>
   });
 
 /** The attachment item `attachmentId` names on document `id`, or the 404. */
-async function readAttachment(deps, id, attachmentId) {
+export async function readAttachment(deps, id, attachmentId) {
   const itemId = attachmentDocId(id, attachmentId);
   refuseIf(!itemId && ATTACHMENT_NOT_FOUND);
   const item = await readStored(deps, itemId, DOC_TYPES.attachment);

@@ -18,6 +18,7 @@
  *   POST   cms/doc-vault/{id}/attachments                  attach one file { filename, dataBase64 }
  *   GET    cms/doc-vault/{id}/attachments/{attachmentId}   one attached file, as a download
  *   DELETE cms/doc-vault/{id}/attachments/{attachmentId}   remove one attached file
+ *   POST   cms/doc-vault/{id}/scan                         read one document for a form; saves nothing (scan.js)
  *
  * Every route is behind requireRole at publisher (model.js DOC_VAULT_ROLE says
  * why): reads and writes alike, since a private letter is as private to read
@@ -122,6 +123,8 @@ import {
 import { addVersion, refuseIfKeyTaken, saveDocument } from './vault-save.js';
 import { ATTACHMENT_ROUTES } from './attachments.js';
 import { FILE_ROUTES } from './files.js';
+import { SCAN_ROUTES } from './scan.js';
+import { takeDailyCap as countDailyCap } from '../daily-cap.js';
 
 export {
   EXPIRED_TRASH_QUERY,
@@ -496,6 +499,7 @@ const ROUTES = Object.freeze({
   restoreVersion: ['restore the version', restoreVersion],
   ...ATTACHMENT_ROUTES,
   ...FILE_ROUTES,
+  ...SCAN_ROUTES,
 });
 
 /**
@@ -507,6 +511,10 @@ const ROUTES = Object.freeze({
  *   `createDoc` is create-only (409 when the id exists); `upsertDoc` writes the archived versions and the audit rows.
  * @param {{ uploadBlob: Function, readBlobForDelivery: Function, headBlobForDelivery: Function, deleteBlob: Function }} [deps.blobs]
  *   private blob storage for attached files (blob-storage.js); deleting a document for good removes its files there too.
+ * @param {{ generateJsonResponse: Function }} [deps.ai]
+ *   the model router (ai/router.js), for the scan route only; without it a scan answers 503.
+ * @param {Function} [deps.takeDailyCap] the scan's daily counter (daily-cap.js); it needs
+ *   `incrementIf` and `createDoc` on the store. Replaced in tests.
  * @param {() => Date} [deps.now]
  * @param {() => string} [deps.uuid]
  * @param {() => string} [deps.newSalt] a fresh secret for the id salt, the first time one is needed
@@ -516,11 +524,13 @@ export function createDocVaultHandlers({
   guard,
   store,
   blobs,
+  ai = null,
+  takeDailyCap = countDailyCap,
   now = () => new Date(),
   uuid = randomUUID,
   newSalt = () => randomBytes(32).toString('hex'),
 }) {
-  const deps = { guard, store, blobs, now, uuid, newSalt };
+  const deps = { guard, store, blobs, ai, takeDailyCap, now, uuid, newSalt };
   return Object.fromEntries(
     Object.entries(ROUTES).map(([name, [what, work]]) => [name, route(deps, what, work)])
   );

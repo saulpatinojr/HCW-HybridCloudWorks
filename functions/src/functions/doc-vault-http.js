@@ -2,7 +2,7 @@
  * doc-vault-http.js — the Doc Vault, /admin/doc-vault (owner request
  * 2026-10-26). Registration only; semantics in lib/doc-vault/handlers.js.
  *
- * Nine templates, so nine registrations, each through httpRouteByMethod so a
+ * Ten templates, so ten registrations, each through httpRouteByMethod so a
  * later verb on any of them is a new key in `handlers`, never a second
  * function on the same template (T-510, route-inventory property 4).
  * `cms/doc-vault/upload` and `cms/doc-vault/files` are literal segments beside the `cms/doc-vault/{id}`
@@ -17,12 +17,14 @@ import {
   createDoc,
   deleteDoc,
   deleteDocIfMatch,
+  incrementIf,
   patchDoc,
   queryDocs,
   readDoc,
   replaceDocIfMatch,
   upsertDoc,
 } from '../lib/cosmos-client.js';
+import * as ai from '../lib/ai/router.js';
 import { createDocVaultHandlers } from '../lib/doc-vault/handlers.js';
 import { deleteBlob, headBlobForDelivery, readBlobForDelivery, uploadBlob } from '../lib/blob-storage.js';
 
@@ -38,8 +40,12 @@ const handlers = () =>
       patchDoc,
       deleteDoc,
       deleteDocIfMatch,
+      // The scan's daily counter (lib/daily-cap.js).
+      incrementIf,
     },
     blobs: { uploadBlob, readBlobForDelivery, headBlobForDelivery, deleteBlob },
+    // The model router, used by the scan route alone.
+    ai,
   });
 
 httpRouteByMethod('cmsDocVault', {
@@ -119,5 +125,14 @@ httpRouteByMethod('cmsDocVaultAttachment', {
   handlers: {
     GET: (request, context) => handlers().downloadAttachment(request, context),
     DELETE: (request, context) => handlers().deleteAttachment(request, context),
+  },
+});
+
+// Read one document for a form (lib/doc-vault/scan.js): Microsoft Foundry only, and nothing is saved.
+httpRouteByMethod('cmsDocVaultScan', {
+  authLevel: 'anonymous',
+  route: 'cms/doc-vault/{id}/scan',
+  handlers: {
+    POST: (request, context) => handlers().scan(request, context),
   },
 });

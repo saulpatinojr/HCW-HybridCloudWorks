@@ -14,6 +14,12 @@
  * ZIP64 (archives over 4 GB, far above the 20 MB attachment limit) is not
  * read and answers null.
  *
+ * `readZipEntries` gives, beside each name, what is needed to read one
+ * entry's bytes without trusting it: how it is packed, whether it is
+ * encrypted, its packed and unpacked sizes as the index states them, and
+ * where its packed bytes start. Nothing here unpacks anything; scan-text.js
+ * does, for one named entry, under a size cap of its own.
+ *
  * The record layouts are those of PKWARE's APPNOTE.TXT, sections 4.3.7
  * (local file header), 4.3.12 (central directory header) and 4.3.16 (end of
  * central directory record).
@@ -69,12 +75,19 @@ function hasLocalEntry(bytes, { at, name, size }, limit) {
   return end <= limit && bytes.toString('utf8', start, start + nameBytes) === name;
 }
 
+/** Where an entry's packed bytes start: after its local header, its name and its extra field. */
+const dataStartOf = (bytes, at) =>
+  at + LOCAL_HEADER_BYTES + bytes.readUInt16LE(at + 26) + bytes.readUInt16LE(at + 28);
+
+/** Bit 0 of an entry's flags: its bytes are encrypted. */
+const ENCRYPTED_FLAG = 0x1;
+
 /** True when a whole central directory header, with a valid signature, starts at `at`. */
 const hasCentralHeader = (bytes, at, directory) =>
   at + CENTRAL_HEADER_BYTES <= directory.limit &&
   bytes.readUInt32LE(at) === CENTRAL_HEADER_SIGNATURE;
 
-/** One central directory header at `at`: `{ name, next }`, or null. */
+/** One central directory header at `at`: the entry and where the next header starts, or null. */
 function readEntry(bytes, at, directory) {
   if (!hasCentralHeader(bytes, at, directory)) return null;
   const nameBytes = bytes.readUInt16LE(at + 28);
@@ -83,7 +96,43 @@ function readEntry(bytes, at, directory) {
   const name = bytes.toString('utf8', start, Math.min(start + nameBytes, directory.limit));
   const local = { at: bytes.readUInt32LE(at + 42), name, size: bytes.readUInt32LE(at + 20) };
   const sound = next <= directory.limit && hasLocalEntry(bytes, local, directory.offset);
-  return sound ? { name, next } : null;
+  if (!sound) return null;
+  return {
+    name,
+    next,
+    // 0 is stored as it is, 8 is deflate; anything else is not read.
+    method: bytes.readUInt16LE(at + 10),
+    encrypted: (bytes.readUInt16LE(at + 8) & ENCRYPTED_FLAG) !== 0,
+    packedBytes: local.size,
+    // The size the index claims once unpacked. A claim, not a promise: whoever unpacks holds its own cap.
+    statedBytes: bytes.readUInt32LE(at + 24),
+    dataStart: dataStartOf(bytes, local.at),
+  };
+}
+
+/**
+ * The entries of a ZIP archive, in index order, or null: each
+ * `{ name, method, encrypted, packedBytes, statedBytes, dataStart }`.
+ *
+ * @param {Buffer} bytes
+ * @returns {Array<{ name: string, method: number, encrypted: boolean, packedBytes: number,
+ *   statedBytes: number, dataStart: number }> | null}
+ */
+export function readZipEntries(bytes) {
+  if (!Buffer.isBuffer(bytes) || bytes.length < END_RECORD_BYTES) return null;
+  const end = findEndRecord(bytes);
+  const directory = end < 0 ? null : readDirectory(bytes, end);
+  if (!directory) return null;
+  const entries = [];
+  let at = directory.offset;
+  for (let i = 0; i < directory.count; i += 1) {
+    const entry = readEntry(bytes, at, directory);
+    if (!entry) return null;
+    const { next, ...kept } = entry;
+    entries.push(kept);
+    at = next;
+  }
+  return entries;
 }
 
 /**
@@ -93,17 +142,5 @@ function readEntry(bytes, at, directory) {
  * @returns {string[] | null}
  */
 export function readZipEntryNames(bytes) {
-  if (!Buffer.isBuffer(bytes) || bytes.length < END_RECORD_BYTES) return null;
-  const end = findEndRecord(bytes);
-  const directory = end < 0 ? null : readDirectory(bytes, end);
-  if (!directory) return null;
-  const names = [];
-  let at = directory.offset;
-  for (let i = 0; i < directory.count; i += 1) {
-    const entry = readEntry(bytes, at, directory);
-    if (!entry) return null;
-    names.push(entry.name);
-    at = entry.next;
-  }
-  return names;
+  return readZipEntries(bytes)?.map((entry) => entry.name) ?? null;
 }

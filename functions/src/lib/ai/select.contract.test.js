@@ -43,9 +43,11 @@ import { AI_TASKS, TASK_NAMES, isMediaTask } from './tasks.js';
 // held by select.test.js and migrate-selection.test.js, not by this contract.
 // brainAssistant and deepReview are `only` one provider by product rule and
 // were added after the 2026-10-04 documents, so there is no "before" chain
-// for them to keep (ADR 0051 for deepReview).
+// for them to keep (ADR 0051 for deepReview). documentScan (2026-12-24) is
+// the same: Foundry only, and newer than the fixture.
+const AFTER_THE_FIXTURE = ['brainAssistant', 'deepReview', 'documentScan'];
 const CHAT_TASKS = TASK_NAMES.filter(
-  (task) => !isMediaTask(AI_TASKS[task]) && task !== 'brainAssistant' && task !== 'deepReview'
+  (task) => !isMediaTask(AI_TASKS[task]) && !AFTER_THE_FIXTURE.includes(task)
 );
 import {
   FEATURES,

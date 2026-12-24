@@ -189,6 +189,13 @@ describe('matching', () => {
     expect(matchPolicy('PUT', 'cms/drafts/abc')?.route).toBe('cms/drafts/{id}');
   });
 
+  it('is refused the route that reads a stored document for a form: it is not in the list', () => {
+    // Its neighbours are listed, so this is the list saying no, not a typo in the path.
+    expect(matchPolicy('GET', 'cms/doc-vault/abc/attachments')?.route).toBe('cms/doc-vault/{id}/attachments');
+    expect(matchPolicy('POST', 'cms/doc-vault/abc/scan')).toBeNull();
+    expect(matchPolicy('GET', 'cms/doc-vault/abc/scan')).toBeNull();
+  });
+
   it('opens the upload row through the section that owns the container asked for', () => {
     const uploads = matchPolicy('POST', 'cms/uploads/covers');
     expect(uploads.sections).toEqual(['admin.pipeline', 'admin.spotlight']);

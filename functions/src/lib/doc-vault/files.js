@@ -3,7 +3,8 @@
  * document of its own, and the list of every file, which other Pages pick
  * from (the Ambassador application window is the first).
  *
- *   GET  cms/doc-vault/files   every file of every document not in Trash
+ *   GET  cms/doc-vault/files   every file of every document not in Trash, and
+ *                              (`documents`) every text document not in Trash
  *   POST cms/doc-vault/files   one file { filename, dataBase64, title?, category?, tags? }
  *
  * A FILE RECORD is an ordinary document with no text and one attached file, so
@@ -21,6 +22,14 @@
  *
  * A Page that uses a file keeps the two ids, never a copy of the bytes. Audit
  * rows hold ids, the kind and the size, as everywhere in the vault.
+ *
+ * THE LIST ALSO NAMES THE TEXT DOCUMENTS. `documents` holds every document
+ * that is not in Trash and is not a file record, as its list row (title,
+ * category, tags, size; never the text), so a Page can offer a pasted letter
+ * beside a stored file. A Page keeps `{ documentId }` alone for one of those
+ * (ambassador/fields.js cleanVaultRef). A browser reads the presence of
+ * `documents` as "this server can keep a reference to a text document"; an
+ * older server sends no such key.
  */
 import { recordMutationAudit } from '../audit.js';
 import {
@@ -78,17 +87,28 @@ async function readLibrary(deps) {
       .filter((item) => byId.has(item.documentId))
       .map((item) => ({ item, doc: byId.get(item.documentId) })),
     truncated,
+    documents,
   };
 }
 
+const newestFirst = (a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
+
+/** The text documents among those read: not a file record, newest first, as list rows. */
+const textDocuments = (documents) =>
+  documents
+    .filter((doc) => doc.fileRecord !== true)
+    .map(toSummary)
+    .sort(newestFirst);
+
 /** GET cms/doc-vault/files — no audit row: like the list, it returns no contents. */
 async function listFiles(deps) {
-  const { rows, truncated } = await readLibrary(deps);
+  const { rows, truncated, documents } = await readLibrary(deps);
   return json(200, {
     ok: true,
     files: rows.map(({ item, doc }) => toLibraryFile(item, doc)),
     truncated,
     maxBytes: MAX_ATTACHMENT_BYTES,
+    documents: textDocuments(documents),
   });
 }
 
