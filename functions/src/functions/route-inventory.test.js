@@ -628,6 +628,7 @@ describe("the Drafts stage routes", () => {
     "cms/drafts/{id}": ["GET", "PUT", "DELETE"],
     "cms/drafts/{id}/send-to-review": ["POST"],
     "cms/drafts/{id}/back-to-drafts": ["POST"],
+    "cms/drafts/{id}/writer": ["POST"],
     "cms/drafts/from-markdown": ["POST"],
   };
 

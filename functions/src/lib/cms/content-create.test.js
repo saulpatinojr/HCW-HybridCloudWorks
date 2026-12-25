@@ -588,11 +588,13 @@ describe("createContentItem and the Deep review (ADR 0051)", () => {
     const handler = createContentCreateHandler({ guard: allowGuard, store, ...fixed });
     const res = await handler(
       makeRequest({
-        data: { Title: "T", deepReview: { status: "complete", verdict: "SIGN_OFF" } },
+        data: { Title: "T", deepReview: { status: "complete", verdict: "SIGN_OFF" }, draftWriter: { noteIds: ["n1"] } },
       }),
       context,
     );
     expect(res.status).toBe(200);
     expect(store.upsertDoc.mock.calls[0][1]).not.toHaveProperty("deepReview");
+    // Nor a writer record: its job trusts the note ids in it.
+    expect(store.upsertDoc.mock.calls[0][1]).not.toHaveProperty("draftWriter");
   });
 });

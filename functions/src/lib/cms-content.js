@@ -443,7 +443,9 @@ export function createCmsContentHandlers({
         const item = await store.readDoc("content", contentId, contentId);
         if (!item)
           return json(404, { error: `content ${contentId} not found` });
-        return json(200, { success: true, item });
+        // The draft writer's private record is for the Drafts page alone (ADR 0053).
+        const { draftWriter: _private, ...shown } = item;
+        return json(200, { success: true, item: shown });
       },
     ),
 

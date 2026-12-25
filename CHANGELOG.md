@@ -25,6 +25,17 @@ This project has not cut a tagged release; entries are grouped under
   inside a sample (between lines of three backticks or tildes, also when the sample starts on a list line) or inside
   a code block no longer starts a section. Editing or moving a section also used to change the empty lines between
   the other sections, and could add one inside a sample; text that was not edited now stays exactly as it was.
+- **Two deploy guard scripts no longer pass without checking when started through a symbolic link ([#2355](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2355)).**
+  `scripts/tfc-workspace-busy.mjs` (stops a server deploy while a Terraform apply is running) and
+  `scripts/check-functions-deploy-in-progress.mjs` (tells the registered-functions monitor whether a server deploy is in progress) each
+  decide whether they were started directly by comparing their own address with the path they were started with.
+  Started through a symbolic link (a shortcut to the file or to a folder above it), the two differed, so the script
+  took itself for an imported module, ran nothing and ended with exit 0, which a workflow step reads as "all clear".
+  Both now accept the path as started or as resolved, and so does the deploy's CI check from #2348, which resolved
+  only and so missed a start with Node's `--preserve-symlinks-main` setting (it keeps the link's own address). Each
+  of the three has a test that starts it through a link both ways. No workflow starts them through a link or with
+  that setting today, so nothing was let through. About thirty other scripts under `scripts/`, and a few under
+  `frontend/scripts/`, compare the old way and are not changed here. No server deploy is needed.
 - **Certifications: a name, exam code or issuer is saved without hidden characters or outer spaces.** A name pasted
   from a web page can carry a character that takes no room on the screen, or a space before or after it. Neither can
   be seen in the editor, and both made two names that look the same differ and sort out of place. The server now
@@ -307,6 +318,13 @@ This project has not cut a tagged release; entries are grouped under
   figure is left in an article. The preview on Drafts now draws the article with the public page's own renderer; until
   now a block showed there as raw text. A Deep review that stops because the prepaid Gemini credit is used up says so
   in plain words with the billing link, instead of "HTTP_402". Website only; no server deploy is needed.
+- **Draft writer, server half** ([ADR 0053](docs/decisions/0053-draft-writer.md)). A background job (`write-draft`) can write
+  a draft from a web link, suggest a better version of one, or list pages it could name as references. Personal
+  details come only from the owner's answers and the Second Brain notes they pick; with none, it writes no story.
+  It uses Microsoft Foundry and nothing else, adds content blocks, adds no links, and never replaces text until the
+  owner accepts. The voice rules now live in one file, so New Content and Forge Studio follow the same writing guide.
+  A source may be shown in an article when the owner ticks it. The Drafts page gets its buttons in the next change;
+  this half needs a server deploy.
 - **Working agreement: a server deploy waits for `main` to be green** (owner instruction 2026-12-25). `.claude/CLAUDE.md`
   now says that a run of `deploy-functions.yml` (the manual job that puts the server code live) is started only once the
   `CI` run on the head of `main` has finished green, and gives the one line that reads it. On 2026-12-24 two deploys were

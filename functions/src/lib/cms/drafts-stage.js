@@ -17,6 +17,7 @@ import {
   normalizeContentBodyFields,
 } from './content-quality.js';
 import { buildDedupFields } from './content-dedup.js';
+import { isWriterBusy } from '../content/draft-writer/model.js';
 import { DRAFTS_STAGE_STATUS, VALID_TRANSITIONS } from './content-status.js';
 
 export { DRAFTS_STAGE_STATUS };
@@ -121,6 +122,20 @@ export function saveRefusal(doc) {
   return null;
 }
 
+/** Null when the draft itself is complete and nobody is writing it, else what is missing. */
+function notReadyRefusal(doc) {
+  if (!String(doc.Title || doc.title || '').trim()) {
+    return refusal(422, 'NO_TITLE', 'Give the draft a title before sending it to In Review.');
+  }
+  if (!getPrimaryContentBody(doc)) {
+    return refusal(422, 'EMPTY_BODY', 'The draft has no body yet; write the article first.');
+  }
+  if (isWriterBusy(doc.draftWriter, Date.now())) {
+    return refusal(409, 'WRITER_BUSY', 'The AI writer is working on this draft. Wait for it to finish, then send it.');
+  }
+  return null;
+}
+
 /** Null when Send to In Review may go ahead, else why not. */
 export function sendToReviewRefusal(doc) {
   const blocked = saveRefusal(doc);
@@ -129,13 +144,7 @@ export function sendToReviewRefusal(doc) {
       ? { ...blocked, error: 'This article is already In Review.' }
       : blocked;
   if (!isAllowedEdge(statusOf(doc), REVIEW_STATUS)) return pastReview(doc, 'sending it to review');
-  if (!String(doc.Title || doc.title || '').trim()) {
-    return refusal(422, 'NO_TITLE', 'Give the draft a title before sending it to In Review.');
-  }
-  if (!getPrimaryContentBody(doc)) {
-    return refusal(422, 'EMPTY_BODY', 'The draft has no body yet; write the article first.');
-  }
-  return null;
+  return notReadyRefusal(doc);
 }
 
 /** Null when Back to Drafts may go ahead, else why not. */
@@ -188,6 +197,9 @@ export function buildSendToReviewPatch(doc, { editor, now = () => new Date() }) 
     imageReadiness,
     imageQuality: imageReadiness,
     ...(!doc.imageLineage && { imageLineage: buildImageLineage(merged) }),
+    // The writer's private answers and suggestion belong to Drafts only, so
+    // they are gone before anyone reviews or publishes the article.
+    ...(doc.draftWriter && { draftWriter: undefined }),
     sentToReviewAt: stamp,
     sentToReviewBy: editor,
     updatedAt: stamp,

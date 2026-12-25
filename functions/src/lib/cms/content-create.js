@@ -190,6 +190,8 @@ export async function createContentDocument({
     // The Deep review has one writer, the deep-review job (ADR 0051); a create
     // that carried one could plant a sign-off, or a review that never ends.
     deepReview: _deepReview,
+    // The same for the draft writer's record: its job trusts the note ids in it.
+    draftWriter: _draftWriter,
     ...rest
   } = data;
 
