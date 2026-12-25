@@ -14,6 +14,7 @@ import {
 } from './lifecycle.js';
 import { DECISION_DATES, moveUpdates, newCycleUpdates, trimmedHistory } from './save-updates.js';
 import { json } from './steps.js';
+import { deadlineMarkFor } from './deadline.js';
 
 /** The changes in profile mode that are written down as an event with its time. */
 const PROFILE_EVENT_FIELDS = [...DECISION_DATES, 'files', 'images', 'links', 'badgeImageUrl'];
@@ -90,7 +91,7 @@ function planNewCycle({ existing, program, state, move, updates, override, stamp
 }
 
 /** A move the owner asked for: the refusal, or the updates and the history row. */
-function planMove({ existing, state, move, updates, override, stamp, today, statusNote }) {
+function planMove({ existing, program, state, move, updates, override, stamp, today, statusNote }) {
   const refused =
     moveRefusal(state, move, override) ||
     (state === 'submitted' ? frozenRefusal(move, Object.keys(updates)) : null);
@@ -98,7 +99,7 @@ function planMove({ existing, state, move, updates, override, stamp, today, stat
   const target = move === 'open' ? 'preparing' : move;
   const corrected = !movesFrom(state).includes(target);
   return {
-    updates: { ...updates, ...moveUpdates(move, existing, updates, { stamp, today }) },
+    updates: { ...updates, ...moveUpdates(move, existing, updates, { stamp, today, program }) },
     rows: [{ to: target, note: statusNote || '', ...(corrected ? { override: true } : {}) }],
   };
 }
@@ -149,9 +150,26 @@ function carryOver(plan, { existing, state, shown }) {
  * @param {object|null} input.program its program, with its state worked out
  * @param {string} input.shown the state the application reads as today
  * @param {object} input.sent the cleaned body, control fields included
+ * @param {object|null} [input.deadlineProgram] the program a sent deadline is held against: the one the save moves the application to, when it moves it
  */
-export function planSave({ existing, program, shown, sent, override, stamp, today, actor }) {
-  const { statusNote, statusOverride: _override, newCycle, status, ...updates } = sent;
+export function planSave({
+  existing,
+  program,
+  deadlineProgram = program,
+  shown,
+  sent,
+  override,
+  stamp,
+  today,
+  actor,
+}) {
+  const { statusNote, statusOverride: _override, newCycle, status, ...fields } = sent;
+  // A deadline sent with the save is the owner's from now on; an empty one,
+  // or the program's own date, hands the box back to the program (deadline.js).
+  const updates =
+    'submissionDeadline' in fields
+      ? { ...fields, ...deadlineMarkFor(fields.submissionDeadline, deadlineProgram) }
+      : fields;
   const state = storedState(existing, program);
   const move = askedMove(status, state);
   const plan = planAsked({

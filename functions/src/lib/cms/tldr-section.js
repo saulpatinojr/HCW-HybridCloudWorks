@@ -37,7 +37,7 @@ function closes(line, { mark, item }) {
  * For each line, whether it is inside a sample or a code block. The line that
  * opens it is not counted, since it can never be a heading.
  */
-function codeLineFlags(lines) {
+export function codeLineFlags(lines) {
   const lastEnd = lines.findLastIndex((line) => line.includes(BLOCK_END));
   let sample = null;
   let inBlock = false;
@@ -68,7 +68,7 @@ export function getHeadingMatch(line = '') {
 }
 
 /** The heading on each line, or null. A `#` line inside code is a comment. */
-function headingsOf(lines) {
+export function headingsOf(lines) {
   const inCode = codeLineFlags(lines);
   return lines.map((line, index) => (inCode[index] ? null : getHeadingMatch(line)));
 }

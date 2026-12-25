@@ -4,6 +4,7 @@
  * the same record, sets, and how the history is kept to its limit.
  */
 import { HISTORY_MAX, PAST_CYCLES_MAX } from './lifecycle.js';
+import { deadlineAtSubmission, startingDeadline } from './deadline.js';
 
 /** The dates a decision carries; the only fields a frozen application takes, and only with the decision. */
 export const DECISION_DATES = ['decisionDate', 'startDate', 'expirationDate', 'renewalDate'];
@@ -47,7 +48,8 @@ export function newCycleUpdates(existing, state, program, stamp) {
     status: 'interested',
     submittedAt: null,
     applicationDate: null,
-    submissionDeadline: program?.applicationWindow?.closes || null,
+    // The program's closing date as it is now, followed from here (deadline.js).
+    ...startingDeadline(program),
     decisionDate: null,
     startDate: null,
     expirationDate: null,
@@ -65,7 +67,7 @@ export function newCycleUpdates(existing, state, program, stamp) {
 }
 
 /** What a move writes besides the state itself. */
-export function moveUpdates(move, existing, updates, { stamp, today }) {
+export function moveUpdates(move, existing, updates, { stamp, today, program = null }) {
   if (move === 'open') return { status: 'interested', submittedAt: null };
   const unset = (field) => !updates[field] && !existing[field];
   if (move === 'submitted') {
@@ -73,6 +75,8 @@ export function moveUpdates(move, existing, updates, { stamp, today }) {
       status: 'submitted',
       submittedAt: stamp,
       ...(unset('applicationDate') ? { applicationDate: today } : {}),
+      // The deadline that applied today is written down; a date sent with the move wins.
+      ...(updates.submissionDeadline ? {} : deadlineAtSubmission(existing, program, today)),
     };
   }
   return { status: move, ...(unset('decisionDate') ? { decisionDate: today } : {}) };

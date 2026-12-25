@@ -47,6 +47,7 @@ import {
   storedState,
 } from './application-state.js';
 import { newCycleGate } from './program-state.js';
+import { effectiveDeadline, followsProgram } from './deadline.js';
 
 export * from './application-state.js';
 export * from './program-state.js';
@@ -56,14 +57,22 @@ export * from './program-state.js';
  * `lifecycle` saying which mode the record is in and what may be done next.
  * `evidence` may be null when the caller did not read it; an open
  * application then reads as Interested with no percentage.
+ *
+ * `submissionDeadline` is answered as the date that applies today: the
+ * program's closing date while the application follows it (deadline.js), and
+ * `deadlineFollowsProgram` says whether it does. `deadlineFromProgram`, the
+ * server's own note of what the program wrote, is left out.
  */
 export function applicationView(application, { program = null, evidence = null, today, parent = null }) {
   const state = storedState(application, program);
   const open = state === 'open';
   const progress = open && evidence ? completion(program, application, evidence, { today, parent }) : null;
   const gate = newCycleGate(application, state, today);
+  const { deadlineFromProgram: _mark, ...stored } = application;
   return {
-    ...application,
+    ...stored,
+    submissionDeadline: effectiveDeadline(application, program, today),
+    deadlineFollowsProgram: followsProgram(application, program),
     status: open ? openStateFor(progress?.percent ?? 0) : state,
     lifecycle: {
       model: STATE_MODEL,

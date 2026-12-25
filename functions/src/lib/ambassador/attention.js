@@ -6,7 +6,9 @@
  *
  * Two kinds of item:
  *
- *   deadline  an application's submission deadline while it is open, and a
+ *   deadline  an application's submission deadline while it is open (the
+ *             program's closing date until the owner types their own,
+ *             deadline.js), and a
  *             held membership's renewal date or expiry. Said from the program's own lead time:
  *             `reminders.daysBeforeDeadline` for a submission,
  *             `reminders.daysBeforeRenewal` for a renewal or expiry
@@ -29,6 +31,7 @@ import {
   programsWithState,
   storedState,
 } from "./lifecycle.js";
+import { effectiveDeadline } from "./deadline.js";
 import { MAX_LEAD_DAYS } from "../reminders/settings.js";
 import {
   ambassadorHref,
@@ -53,9 +56,9 @@ export const APPLICATION_DATES = Object.freeze([
 ]);
 
 /** The date an item is due on, or null when it does not matter today. */
-function dueDate(date, application, state, membership) {
+function dueDate(date, application, state, membership, { program, today }) {
   if (date.when === "open") {
-    return state === "open" ? application[date.field] : null;
+    return state === "open" ? effectiveDeadline(application, program, today) : null;
   }
   // Expired stays listed, overdue, until a new application is accepted.
   if (![...HELD_PROGRAM_STATES, "expired"].includes(membership.state)) return null;
@@ -87,7 +90,7 @@ function applicationItems(application, program, today) {
   const membership = programState({ program, application, today });
   return APPLICATION_DATES.map((date) => ({
     date,
-    due: dueDate(date, application, state, membership),
+    due: dueDate(date, application, state, membership, { program, today }),
   }))
     .filter(({ due }) => typeof due === "string" && due)
     .map(({ date, due }) => ({

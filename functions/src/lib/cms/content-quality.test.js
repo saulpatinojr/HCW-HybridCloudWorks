@@ -323,4 +323,12 @@ describe('TL;DR shaping and counters', () => {
   it('countHeadings counts h2-h4 only', () => {
     expect(countHeadings('# h1\n## h2\n### h3\n#### h4\n##### h5')).toBe(3);
   });
+
+  it.each([
+    '```bash\n## note\naz login\n```',
+    '- ~~~sh\n## note\n  ~~~',
+    '<module type="code" align="left">az login\n## note</module>',
+  ])('countHeadings leaves out a comment in code: %j', (code) => {
+    expect(countHeadings(`## Run\n\n${code}\n\n## End`)).toBe(2);
+  });
 });
