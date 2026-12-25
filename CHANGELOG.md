@@ -301,6 +301,13 @@ This project has not cut a tagged release; entries are grouped under
   figure is left in an article. The preview on Drafts now draws the article with the public page's own renderer; until
   now a block showed there as raw text. A Deep review that stops because the prepaid Gemini credit is used up says so
   in plain words with the billing link, instead of "HTTP_402". Website only; no server deploy is needed.
+- **Draft writer, server half** ([ADR 0053](docs/decisions/0053-draft-writer.md)). A background job (`write-draft`) can write
+  a draft from a web link, suggest a better version of one, or list pages it could name as references. Personal
+  details come only from the owner's answers and the Second Brain notes they pick; with none, it writes no story.
+  It uses Microsoft Foundry and nothing else, adds content blocks, adds no links, and never replaces text until the
+  owner accepts. The voice rules now live in one file, so New Content and Forge Studio follow the same writing guide.
+  A source may be shown in an article when the owner ticks it. The Drafts page gets its buttons in the next change;
+  this half needs a server deploy.
 - **Working agreement: a server deploy waits for `main` to be green** (owner instruction 2026-12-25). `.claude/CLAUDE.md`
   now says that a run of `deploy-functions.yml` (the manual job that puts the server code live) is started only once the
   `CI` run on the head of `main` has finished green, and gives the one line that reads it. On 2026-12-24 two deploys were

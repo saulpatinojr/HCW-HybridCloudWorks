@@ -4,7 +4,7 @@
 
 **Models.** The model lines below are the code's defaults, from `DEFAULT_MODEL_TABLE`, `ADAPTER_MODELS` and `MEDIA_DEFAULT_MODELS` in `functions/src/lib/ai/model-tables.js` (read 2026-12-21). The owner can pick other models per provider on the AI Engine page, and a `CONTENTFORGE_*_MODEL` app setting overrides a default, so the live choice can differ. The vendors' training, retention and certification statements are summaries of their published terms and were not re-checked against those terms on that date.
 
-**Data Minimization Principle:** All prompts sent to external AI providers consist solely of public educational material, open documentation, and author-provided article drafts, with the exceptions set out in the three paragraphs below. **No subscriber personal data, customer passwords, or internal directory credentials are transmitted to any AI provider.** Pre-flight client scrubbers remove accidental API keys, GUIDs, and email addresses prior to network transmission.
+**Data Minimization Principle:** All prompts sent to external AI providers consist solely of public educational material, open documentation, and author-provided article drafts, with the exceptions set out in the paragraphs below. **No subscriber personal data, customer passwords, or internal directory credentials are transmitted to any AI provider.** Pre-flight client scrubbers remove accidental API keys, GUIDs, and email addresses prior to network transmission.
 
 **Second Brain exception (2026-10-26):** Owner-requested questions can retrieve
 private, author-provided knowledge notes as well as creator content. The
@@ -26,6 +26,16 @@ saves nothing; its answer is checked field by field before it is shown, and
 the audit row holds ids and counts only. It is switched off with the
 **Document reader** task on the AI Engine page. See the
 [Doc Vault runbook](../runbooks/doc-vault.md#reading-a-document-to-fill-a-form).
+
+**Draft writer exception (2026-12-25, [ADR 0053](../decisions/0053-draft-writer.md)):**
+When the owner asks the Drafts page to write or improve an article, the
+`draftWriter` task sends the source page or the draft, the owner's own
+answers to four questions, and at most five Second Brain notes they ticked
+(5,000 characters of each) to the configured Foundry provider only. No other
+provider is tried. The answers and note picks are kept on the private draft,
+never in a job record or a log, and are removed when the draft goes to
+review. Finding references sends Google the draft's title and tags, and
+nothing else. Notes also need `BRAIN_AI_ENABLED`.
 
 **Doc Vault notes exception (owner decision 2026-12-24):** The Doc Vault has
 a second task that reads a stored document, and it does **not** stay on

@@ -88,6 +88,7 @@ import "./cost-http.js";
 import "./community-days-http.js";
 import "./interviews-jobs.js";
 import "./deep-review-jobs.js";
+import "./write-draft-jobs.js";
 import "./interviews-upload-http.js";
 import "./interviews-admin-http.js";
 

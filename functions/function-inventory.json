@@ -136,6 +136,7 @@
     "cmsDraftBackToDrafts",
     "cmsDraftItem",
     "cmsDraftSendToReview",
+    "cmsDraftWriter",
     "cmsDrafts",
     "cmsDraftsFromMarkdown",
     "cmsForgeAssist",

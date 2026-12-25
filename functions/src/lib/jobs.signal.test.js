@@ -239,7 +239,7 @@ function passesSignalOn(worker) {
   return false;
 }
 
-/** Every job type the registry must hold, today twenty-two plus noop. */
+/** Every job type the registry must hold, today twenty-four plus noop. */
 const EXPECTED_TYPES = [
   'batch-inspect',
   'build-newsletter-issue',
@@ -265,6 +265,7 @@ const EXPECTED_TYPES = [
   'sync-search-console',
   'transcribe-recording-upload',
   'voice-calibration',
+  'write-draft',
 ];
 
 /** Every module that registers them; lib/jobs.js registers noop itself. */
@@ -281,6 +282,7 @@ const EXPECTED_MODULES = [
   'functions/publish-jobs.js',
   'functions/rss-jobs.js',
   'functions/search-console-http.js',
+  'functions/write-draft-jobs.js',
 ];
 
 describe('the job modules and types are all found (#942)', () => {

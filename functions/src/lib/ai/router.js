@@ -566,7 +566,7 @@ async function callWithFailover(
       const result = await withRetry(
         ctx.clock,
         () =>
-          callWith(ctx, provider, attemptArgs(ctx, provider, { args, collected, model, shareEnd })),
+          callWith(ctx, provider, attemptArgs(ctx, provider, { args, collected, model, shareEnd, feature })),
         { provider, shareEnd }
       );
       await ctx.reportKeyVerdict(provider, { ok: true });
@@ -590,12 +590,14 @@ async function callWithFailover(
 /**
  * One attempt's arguments. Under a budget, the provider's own timeout is
  * cut to what is left of its share; withRetry starts no attempt once less
- * than MIN_ATTEMPT_MS is left.
+ * than MIN_ATTEMPT_MS is left. With no budget, a background task that writes
+ * long answers may name a longer limit of its own (tasks.js attemptTimeoutMs).
  */
-function attemptArgs(ctx, provider, { args, collected, model, shareEnd }) {
+function attemptArgs(ctx, provider, { args, collected, model, shareEnd, feature }) {
+  const ownLimit = AI_TASKS[feature]?.attemptTimeoutMs;
   const timeout =
     shareEnd === null
-      ? {}
+      ? { ...(ownLimit && { timeoutMs: ownLimit }) }
       : { timeoutMs: Math.min(providerTimeoutMs(ctx, provider), shareEnd - ctx.now()) };
   return { ...args, usageOut: collected, model, ...timeout };
 }

@@ -47,7 +47,7 @@ import { AI_TASKS, TASK_NAMES, isMediaTask } from './tasks.js';
 // the same: Foundry only, and newer than the fixture. documentNotes
 // (2026-12-24) is locked to the Claude API and Foundry, in that order, and is
 // newer than the fixture too.
-const AFTER_THE_FIXTURE = ['brainAssistant', 'deepReview', 'documentScan', 'documentNotes'];
+const AFTER_THE_FIXTURE = ['brainAssistant', 'deepReview', 'documentScan', 'documentNotes', 'draftWriter'];
 const CHAT_TASKS = TASK_NAMES.filter(
   (task) => !isMediaTask(AI_TASKS[task]) && !AFTER_THE_FIXTURE.includes(task)
 );

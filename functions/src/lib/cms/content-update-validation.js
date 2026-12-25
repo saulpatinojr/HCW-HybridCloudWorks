@@ -158,6 +158,10 @@ export const FORBIDDEN_CONTENT_UPDATE_KEYS = new Set([
   // could set it could turn CHANGES_REQUIRED into a sign-off and walk past
   // the publish gate.
   "deepReview",
+  // The draft writer's record (content/draft-writer/model.js) has two writers,
+  // the Drafts page's writer route and its job. The job trusts the note ids in
+  // it, because the route checked who asked for them.
+  "draftWriter",
   // The recording an AI draft was written from (content/draft-from-recording.js)
   // is written once, at the create. An agent key never sees it (#2096,
   // page-links/origin-pages.js `hiddenFields`), so a save must not let a key

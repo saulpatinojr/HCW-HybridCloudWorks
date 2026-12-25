@@ -56,6 +56,7 @@ import {
 import { resolveIdeaOrigin, resolveKind } from "./taxonomy.js";
 import { ARTICLE_TOPICS, isArticleTopic } from "./article-topics.js";
 import { originRefOf } from "../page-links/origin-ref.js";
+import { writerView } from "../content/draft-writer/model.js";
 
 // The stage half lives in ./drafts-stage.js; re-exported so callers import
 // the Drafts stage from one place.
@@ -402,7 +403,7 @@ export function toDraftSummary(doc = {}) {
 }
 
 /** The open draft: the summary plus the eight editor fields. */
-export function toDraftView(doc = {}) {
+export function toDraftView(doc = {}, viewer = null) {
   const front = doc.frontMatter || {};
   const tags = Array.isArray(doc.Tags)
     ? doc.Tags
@@ -413,6 +414,10 @@ export function toDraftView(doc = {}) {
     ...toDraftSummary(doc),
     // The Deep review stored on the draft (ADR 0051), for the page's review card.
     deepReview: doc.deepReview && typeof doc.deepReview === "object" ? doc.deepReview : null,
+    // The writer's record. Its private parts are only for the person who asked
+    // (model.js writerView), and none of it is for an agent key
+    // (page-links/answer-clean-up.js).
+    draftWriter: writerView(doc, viewer),
     fields: {
       title: String(doc.Title || doc.title || ""),
       subtitle: String(doc.Summary ?? doc.summary ?? ""),

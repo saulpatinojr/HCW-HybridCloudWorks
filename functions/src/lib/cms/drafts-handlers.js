@@ -11,6 +11,7 @@
  *   DELETE cms/drafts/{id}                  delete { etag }
  *   POST   cms/drafts/{id}/send-to-review   drafting → in_review { etag }
  *   POST   cms/drafts/{id}/back-to-drafts   in_review → drafting { etag }
+ *   POST   cms/drafts/{id}/writer           the AI writer { etag, action } (drafts-writer.js)
  *
  * Every route is behind requireRole at editor, the role that creates and
  * reviews content everywhere else (createContentItem, transitionContentStatus,
@@ -62,6 +63,7 @@ import {
   parseMarkdownDraft,
   readMarkdownRequest,
 } from "./drafts-markdown.js";
+import { planWriterAction } from "./drafts-writer.js";
 import { buildDedupFields, normalizeTitleForDedup } from "./content-dedup.js";
 import { PREVIEWABLE_STATUSES, previewPathFor } from "../public-preview.js";
 import { normalizeCurrentStatusForBlogOnly } from "./content-update-validation.js";
@@ -462,9 +464,9 @@ async function listDrafts(deps) {
 }
 
 /** GET cms/drafts/{id} */
-async function getDraft(deps, { request }) {
+async function getDraft(deps, { request, user }) {
   const doc = await readDraft(deps, readId(request));
-  return json(200, { ok: true, draft: withLinks(deps, toDraftView(doc)) });
+  return json(200, { ok: true, draft: withLinks(deps, toDraftView(doc, user)) });
 }
 
 /**
@@ -499,7 +501,7 @@ async function createDraft(deps, { request, user }) {
     contentId: doc.id,
     title: doc.Title,
   });
-  return json(201, { ok: true, draft: withLinks(deps, toDraftView(created)) });
+  return json(201, { ok: true, draft: withLinks(deps, toDraftView(created, user)) });
 }
 
 /** A draft already on the desk (or put forward from it) under this title, or null. */
@@ -662,7 +664,7 @@ async function saveDraft(deps, { request, user, id, body, etag, current }) {
     title: fields.title,
     details: { updatedFields: Object.keys(update) },
   });
-  return json(200, { ok: true, draft: withLinks(deps, toDraftView(written)) });
+  return json(200, { ok: true, draft: withLinks(deps, toDraftView(written, user)) });
 }
 
 /**
@@ -727,7 +729,7 @@ async function sendToReview(deps, { request, user, id, etag, current }) {
   });
   return json(200, {
     ok: true,
-    draft: withLinks(deps, toDraftView(written)),
+    draft: withLinks(deps, toDraftView(written, user)),
     reviewPath: `/admin/review-queue/${encodeURIComponent(id)}`,
   });
 }
@@ -747,7 +749,32 @@ async function backToDrafts(deps, { request, user, id, etag, current }) {
     from: REVIEW_STATUS,
     to: DRAFTS_STAGE_STATUS,
   });
-  return json(200, { ok: true, draft: withLinks(deps, toDraftView(written)) });
+  return json(200, { ok: true, draft: withLinks(deps, toDraftView(written, user)) });
+}
+
+/**
+ * POST cms/drafts/{id}/writer — { etag, action, request? } (drafts-writer.js).
+ * The audit row says what was asked in counts, never the words.
+ */
+async function writerAction(deps, { request, user, id, body, etag, current }) {
+  const { refusal, patch, details } = planWriterAction({
+    current,
+    body,
+    user,
+    editor: editorOf(user),
+    env: deps.env,
+    now: deps.now,
+  });
+  refuseIf(refusal);
+  const written = await patchUnderEtag(deps, id, patch, etag);
+  await audit(deps, "content_draft_writer", {
+    user,
+    request,
+    contentId: id,
+    title: current.Title || current.title || "",
+    details: { action: body.action, ...details },
+  });
+  return json(200, { ok: true, draft: withLinks(deps, toDraftView(written, user)) });
 }
 
 /** Handler name → what a failure says it was doing, whether it writes an existing draft, the work. */
@@ -764,6 +791,7 @@ const ROUTES = Object.freeze({
   remove: ["delete the draft", writeRoute, deleteDraft],
   sendToReview: ["send the draft to review", writeRoute, sendToReview],
   backToDrafts: ["move the article back to Drafts", writeRoute, backToDrafts],
+  writer: ["update the AI writer", writeRoute, writerAction],
 });
 
 /**
