@@ -186,8 +186,45 @@ function cleanCertLists(out) {
   return null;
 }
 
+/**
+ * Characters that take no room on the screen: the zero-width space, joiner
+ * and non-joiner, the word joiner and the byte-order mark. They arrive when
+ * a name is pasted from a web page, cannot be seen in the editor, and make
+ * two names that look the same differ.
+ */
+const INVISIBLE = /[\u200B-\u200D\u2060\uFEFF]/g;
+
+/** Text without invisible characters and without the spaces around it. Nothing inside it is changed. */
+const tidy = (text) => text.replace(INVISIBLE, '').trim();
+
+/**
+ * The name, the exam code and the issuer, cleaned in place when the body
+ * sends them as text: no invisible characters and no spaces around them. An
+ * issuer sent as a list (the older shape) has each of its names cleaned the
+ * same way. A name that is empty after that is refused, so a save cannot
+ * blank the one required field; a code that is empty after that is saved as
+ * no code, which is what the editor sends for an empty box.
+ */
+function cleanCertNames(out) {
+  for (const key of ['name', 'code', 'issuer']) {
+    if (typeof out[key] === 'string') out[key] = tidy(out[key]);
+  }
+  if (Array.isArray(out.issuer)) {
+    out.issuer = out.issuer.map((entry) => (typeof entry === 'string' ? tidy(entry) : entry));
+  }
+  if (out.code === '') out.code = null;
+  return out.name === '' ? 'name is required' : null;
+}
+
 /** In the order their errors are reported. */
-const CERT_STEPS = [cleanCertDates, cleanCertUrls, cleanStudyGuideUrl, cleanDisplayOrder, cleanCertLists];
+const CERT_STEPS = [
+  cleanCertNames,
+  cleanCertDates,
+  cleanCertUrls,
+  cleanStudyGuideUrl,
+  cleanDisplayOrder,
+  cleanCertLists,
+];
 
 /**
  * A POST body as the certification it creates: `{ value }` or `{ error }`.
