@@ -19,6 +19,19 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **Ambassador: an application's submission deadline follows its program.** A new application used to copy its
+  program's closing date once. When that date was corrected later, or a program that had no date got one, the
+  application kept the old value, and the Dashboard, the Calendar and the Telegram reminders said the old day, or
+  nothing. An open application now follows its program's closing date until a date is typed into its Submission
+  deadline box; a typed date is kept, and emptying the box hands it back to the program. The date that applied is
+  written down when the application is submitted. The box says where its date comes from and, when it holds another
+  date, shows the program's with a button that fills it in. The Calendar also names the program as it is called
+  today, as the Dashboard and the reminders already did, in place of the application's own title. An application
+  that already stores a date keeps following only while that date is the one its program names; a different date is
+  kept, because it cannot be told from a typed one, and the screen shows the program's date beside it. A closing date
+  that has already passed is not taken up by an application that never held it, so nothing becomes overdue for a day
+  it was never given. The server's half takes effect at the next server deploy; until then the screen shows the
+  program's date beside the box, and the button fills it in as a plain date.
 - **Editor: a code sample stays in one section.** The article Editor cuts an article into sections at each line that
   starts with `#`. It took a comment line inside a code sample, such as `# note` in a bash script, for a heading. The
   sample was then cut in two, and the preview showed the broken halves as ordinary text and headings. A `#` line

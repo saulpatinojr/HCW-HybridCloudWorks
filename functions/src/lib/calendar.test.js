@@ -336,6 +336,65 @@ describe('collectors', () => {
     ]);
   });
 
+  it("ambassador: an open application is listed on its program's closing date until the owner types their own", async () => {
+    const program = (id, name, closes) => ({
+      id,
+      name,
+      applicationWindow: { opens: null, closes, note: "" },
+    });
+    const open = (id, programId, extra) => ({
+      id,
+      programId,
+      title: "An older name",
+      stateModel: 2,
+      status: "interested",
+      ...extra,
+    });
+    const programs = [
+      program("program-example", "Example Program", "2026-10-20"),
+      program("program-second", "Second Program", "2027-06-30"),
+    ];
+    const applications = [
+      // Started before the program had a date: nothing stored.
+      open("empty", "program-example", { submissionDeadline: null }),
+      // Still holds the date the program gave it; the program has since moved outside the window.
+      open("moved", "program-second", {
+        submissionDeadline: "2026-10-22",
+        deadlineFromProgram: "2026-10-22",
+      }),
+      // The owner's own date stays.
+      open("typed", "program-second", {
+        submissionDeadline: "2026-10-25",
+        deadlineFromProgram: null,
+      }),
+      open("orphan", "program-gone", {
+        submissionDeadline: "2026-10-26",
+        deadlineFromProgram: "2026-10-26",
+      }),
+    ];
+    const store = {
+      queryDocs: vi.fn(async (_container, query) =>
+        query.includes("c.docType = 'program'") ? programs : applications,
+      ),
+    };
+    const at = (day) => () => new Date(`${day}T12:00:00.000Z`);
+    const items = await collectAmbassadorDeadlines({ store, from: FROM, to: TO, now: at("2026-10-05") });
+    expect(
+      items.map((i) => `${i.sourceId} ${i.start.slice(0, 10)} ${i.title}`).sort(),
+    ).toEqual([
+      "empty 2026-10-20 Submit: Example Program",
+      // A program that could not be read leaves the stored date and the application's own title.
+      "orphan 2026-10-26 Submit: An older name",
+      "typed 2026-10-25 Submit: Second Program",
+    ]);
+    // Once the program's closing day has passed, an application that never held it is not listed on it.
+    const later = await collectAmbassadorDeadlines({ store, from: FROM, to: TO, now: at("2026-10-28") });
+    expect(later.map((i) => i.sourceId).sort()).toEqual(["orphan", "typed"]);
+    // The applications of a program that closes inside the window are asked for by its id.
+    const [, , params] = store.queryDocs.mock.calls[1];
+    expect(params.find((p) => p.name === "@closing").value).toEqual(["program-example"]);
+  });
+
   it("ambassador: shows a deadline only while the application is open, and a membership's dates from the cycle that was accepted", async () => {
     const row = (id, extra) => ({
       id,
