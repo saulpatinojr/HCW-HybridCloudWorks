@@ -277,6 +277,15 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Certifications: evidence can be a document kept in the Doc Vault.** The Evidence box in the certification editor
+  has two buttons where it had one. **From URL** adds a label and a link, as "Add evidence" did. **From Docs** opens
+  the Doc Vault's list (stored files and documents written as text); what is ticked there is added as a row that
+  links to the document in the vault. The certification keeps a reference to each document, never a copy, so
+  **Remove** takes it off the certification only and the file stays in the vault; a row says when its document is no
+  longer there. The references are part of the private admin record and are not in the public certification list.
+  Choosing from the vault needs the publisher role, as the vault itself does. Needs a server deploy: until then a
+  save that adds or removes a vault document is refused, the editor says why, and every other save works as before.
+
 - **The server deploy checks for itself that `main` is green** (owner instruction 2026-12-25). `deploy-functions.yml` (the
   manual job that puts the server code live) has a new step, "Refuse to deploy until CI is green on this commit", run by
   [`scripts/ci-green-for-commit.mjs`](scripts/ci-green-for-commit.mjs). It reads the `CI` run of the exact commit being

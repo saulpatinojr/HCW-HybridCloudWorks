@@ -6,6 +6,7 @@
  */
 import { isHttpUrl, toCalendarDate } from './model.js';
 import { isValidBlobPath } from '../blob-paths.js';
+import { cleanVaultRef } from '../vault-ref.js';
 
 export const str = (value, max = 4000) =>
   typeof value === 'string' ? value.trim().slice(0, max) : '';
@@ -52,29 +53,6 @@ export function cleanLinks(value) {
 }
 
 /** The ids that name a document or a file in the Doc Vault, in the shapes its own routes accept. */
-const VAULT_ID = /^[A-Za-z0-9_-]{1,128}$/;
-
-/**
- * A reference to something kept in the Doc Vault, or null. Two shapes:
- * `{ documentId, attachmentId }` names a stored file, and `{ documentId }`
- * alone names a text document (a pasted or uploaded letter, which has no
- * file). Only a missing `attachmentId` (the key absent, or null) means a text
- * document. One that is sent but is not a valid id, an empty string included,
- * makes the whole reference invalid; it is never quietly turned into a
- * document reference, so a browser that lost a file's id cannot store a
- * pointer to the wrong thing.
- * Only the shape is checked: the vault's own routes decide who may read the
- * file or the document, and answer 404 for one that is gone.
- */
-function cleanVaultRef(value) {
-  if (!isRecord(value)) return null;
-  const documentId = str(value.documentId, 200);
-  if (!VAULT_ID.test(documentId)) return null;
-  if (value.attachmentId === undefined || value.attachmentId === null) return { documentId };
-  const attachmentId = str(value.attachmentId, 200);
-  return VAULT_ID.test(attachmentId) ? { documentId, attachmentId } : null;
-}
-
 /**
  * A stored file is one of three things: a reference to a file or a text
  * document in the Doc Vault (`vault`, since 2026-12-23), a URL (a public container's delivery URL,
