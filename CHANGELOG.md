@@ -19,6 +19,12 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **Editor: a code sample stays in one section.** The article Editor cuts an article into sections at each line that
+  starts with `#`. It took a comment line inside a code sample, such as `# note` in a bash script, for a heading. The
+  sample was then cut in two, and the preview showed the broken halves as ordinary text and headings. A `#` line
+  inside a sample (between lines of three backticks or tildes, also when the sample starts on a list line) or inside
+  a code block no longer starts a section. Editing or moving a section also used to change the empty lines between
+  the other sections, and could add one inside a sample; text that was not edited now stays exactly as it was.
 - **Certifications: a name, exam code or issuer is saved without hidden characters or outer spaces.** A name pasted
   from a web page can carry a character that takes no room on the screen, or a space before or after it. Neither can
   be seen in the editor, and both made two names that look the same differ and sort out of place. The server now
