@@ -19,6 +19,14 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **A screen reader now reads the hint under a box on the Ambassador Page ([#2370](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2370)).** A screen reader (software
+  that reads the page aloud) reads a box together with the lines the box names as its description. The shared form
+  fields named the hint line only on a read-only box, so on a box that can be typed in the hint was on screen and
+  never read. Every field now names each line drawn under it: the error alone when there is one, otherwise the
+  "Still needed" line and the hint. The "Use the program's date" button under an application's Submission deadline
+  box moved out of the hint, so its label is not read as part of the box's description, and is now a standard small
+  button with the usual keyboard focus ring. The "Counts for" tick boxes on the evidence form are one named group,
+  described by their hint, as in the two import dialogs. Browser-only; nothing changes on the server.
 - **A script started on a Node.js that is too old now stops and says so ([#2364](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2364)).** The scripts decide "was I
   started directly?" with `import.meta.main`, a flag Node.js has only from 24.2.0 (and from 22.18.0 in the 22 line;
   [Node.js documentation](https://nodejs.org/api/esm.html#importmetamain)). On an older Node.js the flag is missing,
