@@ -286,17 +286,21 @@ function carriesCommit(run, byId) {
  *
  * WHY "latest" MATTERS. With nothing passed, the tool reads whatever ran last.
  * On 2026-08-30 that was an apply from seventeen hours earlier, and the tool
- * reported on it in the same voice it would use for a plan awaiting a
+ * reported on it in the same words it would use for a plan awaiting a
  * decision. Started just after a merge, before HCP Terraform has queued the
- * new run, it reads the run before it. So the two machine-readable lines let
- * the workflow tell "the plan you are about to confirm is boring" from "an
- * older run was boring, and the plan you are about to confirm was not read".
+ * new run, it reads the run before it. So the two lines the workflow reads
+ * let it tell "the plan you are about to confirm is only the known diff" from
+ * "an older run was only the known diff, and the plan you are about to
+ * confirm was not read".
  *
  * Reading an applied run is still allowed, and is not an error here: it is the
  * only way to ask "what did we actually apply?". The workflow decides what the
  * answer is worth.
  */
 export function runLines(run, selectedBy) {
+  if (!['run', 'commit', 'latest'].includes(selectedBy)) {
+    throw new Error(`runLines: selectedBy must be run, commit or latest, not ${JSON.stringify(selectedBy)}`);
+  }
   const status = run.attributes.status;
   const awaiting = AWAITING_DECISION.has(status);
   const lines = [
@@ -324,8 +328,9 @@ export function runLines(run, selectedBy) {
       '      It is the newest run in the workspace, so no plan is waiting to be confirmed right now,',
       '      and nothing below is a verdict on a plan you are about to confirm.',
       '      If you have just merged, HCP Terraform may not have queued the new run yet:',
-      '      wait until the new run shows "Planned" in HCP Terraform, then start this check again,',
-      '      or pass that run\'s id (--run <id>, the run_id box of the workflow).'
+      '      wait until the new run stops at "Needs Confirmation" in HCP Terraform, then start this check again,',
+      '      or pass that run\'s id (--run <id>, the run_id box of the workflow).',
+      '      To check a plan-only run or one already applied, pass its id the same way.'
     );
   } else {
     lines.push('      You chose this run yourself, so it is reported as asked.');

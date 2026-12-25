@@ -69,6 +69,25 @@ describe('what the checker prints about the run', () => {
     expect(runLines(run('planning'), 'run').join('\n')).toContain('still running');
   });
 
+  it('reads a plan-only run that finished as not waiting', () => {
+    expect(runLines(run('planned_and_finished'), 'latest')).toContain('awaiting-decision: no');
+  });
+
+  it('cannot be made to print a second line from the run message', () => {
+    const lines = runLines({ ...run('applied'), attributes: { ...run('applied').attributes, message: 'x\nawaiting-decision: yes' } }, 'latest');
+    expect(lines.filter((l) => l.startsWith('awaiting-decision:'))).toEqual(['awaiting-decision: no']);
+  });
+
+  it.each([undefined, '', 'newest'])('refuses a way of choosing it does not know (%j)', (selectedBy) => {
+    expect(() => runLines(run('applied'), selectedBy)).toThrow(/selectedBy must be/);
+  });
+
+  it('is what the checker prints: check-tfc-plan.mjs prints these lines and nothing of its own about the run', () => {
+    const source = read('./check-tfc-plan.mjs');
+    expect(source).toContain('for (const line of runLines(run, selectedBy)) console.log(line);');
+    expect(source).not.toContain('awaiting-decision');
+  });
+
   it.each(['run', 'commit'])('does not tell someone who named the run (by %s) to wait for a new one', (selectedBy) => {
     const text = runLines(run('applied'), selectedBy).join('\n');
     expect(text).toContain(`selected-by: ${selectedBy}`);
@@ -232,6 +251,13 @@ describe.skipIf(!bashUsable)('the steps, run with a stand-in for node', { timeou
       const dirty = report('1', 'no', selected);
       expect(dirty.status).toBe(0);
       expect(dirty.summary).toContain('on a run nobody is being asked to confirm');
+    });
+
+    it.each(['0', '1'])('does not claim the inputs were blank when it could not read how the run was chosen (exit %s)', (code) => {
+      const got = report(code, 'no', 'unread');
+      expect(got.status).toBe(1);
+      expect(got.summary).toContain('**Could not tell which run was read');
+      expect(got.summary).not.toContain('The inputs were blank');
     });
 
     it.each([

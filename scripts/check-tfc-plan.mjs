@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 /**
  * Fetch the latest HCP Terraform plan and assert it carries ONLY the known
- * permanent diff.
+ * permanent diff. It also prints whether that run is waiting to be confirmed
+ * and how it was chosen (`runLines` in lib/tfc-run-select.mjs);
+ * tfc-plan-check.yml reads both and says "Safe to confirm" only for a run
+ * that is waiting.
  *
  * ## Why this exists
  *

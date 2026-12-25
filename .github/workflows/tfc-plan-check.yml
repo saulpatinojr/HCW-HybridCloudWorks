@@ -92,7 +92,7 @@ on:
     # checkov:skip=CKV_GHA_7: read-only plan check; run id is pattern-validated by the script, commit is only compared. docs/security/scanner-triage.md#checkov
     inputs:
       run_id:
-        description: 'HCP Terraform run to check, e.g. run-AbCdEf1234567890. Leave blank for the workspace latest.'
+        description: 'HCP Terraform run to check, e.g. run-AbCdEf1234567890. Leave blank for the newest run; the job then ends red if that run is not waiting to be confirmed.'
         required: false
         default: ''
       commit:
@@ -232,9 +232,10 @@ jobs:
       #     and the inputs were blank, so this is just the workspace's newest
       #       run ......... RED, "nothing was checked for the plan you are
       #       about to confirm"
-      #   the plan could not be read, or a marker line was missing ... RED
+      #   the plan could not be read, or one of the two lines the checker
+      #     prints for this job was missing ... RED
       #
-      # WHY BLANK INPUTS ON A RUN THAT IS NOT WAITING IS RED (#2368). Until
+      # WHY BLANK INPUTS ON A RUN THAT IS NOT WAITING IS RED (#2369). Until
       # then it was green, and when the older run's plan happened to be the
       # known diff the headline said "Safe to confirm". Started a moment after
       # a merge, before HCP Terraform has queued the new run, the check read
@@ -264,7 +265,7 @@ jobs:
             1:yes:*) outcome=unexpected ;;
             0:no:run | 0:no:commit) outcome=history-expected ;;
             1:no:run | 1:no:commit) outcome=history-unexpected ;;
-            0:no:* | 1:no:*) outcome=not-waiting ;;
+            0:no:latest | 1:no:latest) outcome=not-waiting ;;
             0:* | 1:*) outcome=unread-marker ;;
             2:*) outcome=unreadable ;;
             *) outcome=unrecognised ;;
@@ -289,7 +290,7 @@ jobs:
                 echo "**UNEXPECTED.** The plan contains changes beyond the known permanent diff. Read it before confirming."
                 ;;
               history-expected)
-                echo "**This run is not waiting for a confirmation.** You named it, so it is reported as asked: its plan carried only the known permanent diff and any declared change. This says nothing about a plan you are about to confirm."
+                echo "**This run is not waiting for a confirmation.** You named it, so it is reported as asked: its plan carried only the known permanent diff and any declared change, as judged by the checker in \`${GITHUB_REF}\`. This says nothing about a plan you are about to confirm."
                 ;;
               history-unexpected)
                 echo "**Unexpected content, on a run nobody is being asked to confirm.** You named this run, so it is reported, not failed. See the note in the output for what state the run is in."
@@ -297,10 +298,10 @@ jobs:
               not-waiting)
                 echo "**Not checked: no plan is waiting for a confirmation.** The inputs were blank, so this read the newest run in the workspace, and that run is not waiting for anyone (the note in the output says what state it is in). Nothing was checked for the plan you are about to confirm. Do not confirm anything on the strength of this run."
                 echo ""
-                echo "What to do: open the [runs page](https://app.terraform.io/app/hcw/workspaces/hcw-azure/runs). If you have just merged, the new run may not be queued yet. Wait until it shows **Planned**, then start this check again, or paste that run's id into the \`run_id\` box."
+                echo "What to do: open the [runs page](https://app.terraform.io/app/hcw/workspaces/hcw-azure/runs). If you have just merged, the new run may not be queued yet. Wait until it stops at **Needs Confirmation**, then start this check again, or paste that run's id into the \`run_id\` box. If you meant to check a plan-only run or one that was already applied, paste its id into the \`run_id\` box."
                 ;;
               unread-marker)
-                echo "**Could not tell which run was read, or whether it is waiting for a confirmation.** The checker did not print the lines this job looks for (\`awaiting-decision:\` and \`selected-by:\`), so its verdict is not passed on. Treat the plan as unread."
+                echo "**Could not tell which run was read, or whether it is waiting for a confirmation.** The checker did not print the lines this job looks for (\`awaiting-decision:\` and \`selected-by:\`), so this job does not repeat the checker's answer. Treat the plan as unread."
                 ;;
               unreadable)
                 echo "**Could not read the plan.** This is NOT a verdict on the plan — the run, the token or the API was the problem. Nothing was asserted either way."
@@ -321,7 +322,7 @@ jobs:
           case "${outcome}" in
             expected | history-expected | history-unexpected) exit 0 ;;
             not-waiting)
-              echo "::error::No plan is waiting for a confirmation, so nothing was checked for the plan you are about to confirm. Wait for the new run to show Planned and start this again, or pass its run id."
+              echo "::error::No plan is waiting for a confirmation, so nothing was checked for the plan you are about to confirm. Wait for the new run to stop at Needs Confirmation and start this again, or pass a run id."
               exit 1
               ;;
             *) exit 1 ;;
