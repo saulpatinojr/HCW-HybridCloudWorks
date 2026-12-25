@@ -2,6 +2,8 @@
 // lines of ``` or ~~~) or a <module type="code"> block. A `#` at the start of
 // such a line is a comment, not a heading. Pure text work, used by the
 // Editor's sections (useSections.js) and the TL;DR move (contentDraft.js).
+// The server's copy is functions/src/lib/cms/code-lines.js; change both
+// (tldrMirror.test.js fails when they answer differently).
 
 // The opening tag as moduleParser.js reads it.
 const BLOCK_TAG = /<module\s+type="(\w+)"(?:\s+align="[^"]*")?\s*>/g;
