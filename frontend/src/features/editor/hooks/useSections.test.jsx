@@ -78,6 +78,27 @@ describe('while a fence is being typed', () => {
   );
 });
 
+describe('a fence that could pair with the wrong mark', () => {
+  const PLAIN = '```\nplain\n```';
+
+  it('leaves the sections below alone while one is typed above a plain sample', () => {
+    const text = `## Run\n\n\`\`\`\n\n## Mid\n\ntext\n\n## Next\n\n${PLAIN}\n\n## End`;
+    expect(titles(text)).toEqual(['Run', 'Mid', 'Next', 'End']);
+  });
+
+  it.each([1, 2])('reads a sample under a step closed at a smaller indent, times %i', (times) => {
+    const step = '1. Step\n\n    ```bash\n# note\n   ```\n\n## Mid\n\n';
+    const text = `## Run\n\n${step.repeat(times)}${PLAIN}\n\n## End`;
+    expect(titles(text)).toEqual(['Run', ...Array(times).fill('Mid'), 'End']);
+  });
+
+  it('takes a block tag named in a sentence as text', () => {
+    const fact = '<module type="fact">x</module>';
+    const text = `## Run\n\nUse \`<module type="code">\` here.\n\n## Next\n\n${fact}\n\n## End`;
+    expect(titles(text)).toEqual(['Run', 'Next', 'End']);
+  });
+});
+
 describe('joinSectionsToDraft', () => {
   const texts = [
     ...Object.values({ ...CODE_CASES, ...PLAIN_CASES }).map(article),
@@ -99,6 +120,12 @@ describe('joinSectionsToDraft', () => {
     const [intro, b, c] = splitDraftIntoSections('intro\n## B\n## C');
     expect(joinSectionsToDraft([c, intro, b])).toBe('## C\n\nintro\n## B');
     expect(joinSectionsToDraft([intro, c])).toBe('intro\n\n## C');
+  });
+
+  it('shows the indent of the first line, and does not add it to new text', () => {
+    const [intro, b] = splitDraftIntoSections('\n    code\n\n## B');
+    expect(intro.content).toBe('    code');
+    expect(joinSectionsToDraft([{ ...intro, content: 'Hello' }, b])).toBe('\nHello\n\n## B');
   });
 
   it('puts an empty line before a section that lost its heading', () => {

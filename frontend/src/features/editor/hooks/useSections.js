@@ -12,11 +12,17 @@ import {
 
 const HEADING = /^#{1,6}\s+/;
 
+// A section's text without the empty lines around it. The first line keeps its
+// own indent, which can be part of its meaning (an indented code line).
+function trimEmptyLines(text) {
+  return text.replace(/^(?:[^\S\n]*\n)+/, '').trimEnd();
+}
+
 // The sections with the white space around each one kept beside its content:
 // `lead` before the first, `tail` after each. joinSectionsToDraft puts it back.
 function withGaps(sections) {
   return sections.map(({ raw, ...section }, position) => {
-    const content = raw.trim();
+    const content = trimEmptyLines(raw);
     const start = content ? raw.indexOf(content) : raw.length;
     return {
       ...section,
@@ -82,7 +88,7 @@ function gapBetween(section, next) {
  */
 export function joinSectionsToDraft(sections = []) {
   const kept = sections
-    .map((s) => ({ ...s, content: String(s.content || '').trim() }))
+    .map((s) => ({ ...s, content: trimEmptyLines(String(s.content || '')) }))
     .filter((s) => s.content);
 
   return kept
