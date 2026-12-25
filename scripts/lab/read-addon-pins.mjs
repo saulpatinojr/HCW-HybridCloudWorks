@@ -10,6 +10,7 @@
  *
  *   node scripts/lab/read-addon-pins.mjs        prints {"include":[{"id":..., "image":"docker.io/...@sha256:..."}]}
  */
+import '../lib/require-new-node.mjs';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

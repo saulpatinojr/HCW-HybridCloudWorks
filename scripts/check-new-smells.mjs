@@ -21,6 +21,7 @@
  * Exit 0: nothing new. Exit 1: one or more new smells, each printed as a GitHub annotation on its file and line.
  * Exit 2: the command was used wrongly or a file could not be read.
  */
+import './lib/require-new-node.mjs';
 import { readFileSync } from 'node:fs';
 import { parseTriageBlocks, triage } from './lib/qlty-triage.mjs';
 

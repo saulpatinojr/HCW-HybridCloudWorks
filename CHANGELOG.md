@@ -19,6 +19,22 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **A script started on a Node.js that is too old now stops and says so ([#2364](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2364)).** The scripts decide "was I
+  started directly?" with `import.meta.main`, a flag Node.js has only from 24.2.0 (and from 22.18.0 in the 22 line;
+  [Node.js documentation](https://nodejs.org/api/esm.html#importmetamain)). On an older Node.js the flag is missing,
+  so a script ran nothing, printed nothing and ended with exit 0, which reads as "all clear". Nothing here runs the
+  scripts on such a Node.js (every workflow and the lab host use Node.js 26); the risk was a person starting one by
+  hand on an old machine. Each script that uses the flag now also takes a small check
+  (`scripts/lib/require-new-node.mjs`, which the website's build scripts import too): on a Node.js without the
+  flag it prints "This Node.js (v20.20.2) is too old to run this script: it needs Node.js 26.13 or newer. Nothing was
+  run." and ends with exit 1. Two scripts cannot import the shared check and have it written into the file itself:
+  `lab-images.mjs`, which the lab host's role keeps inside the role, and `scripts/addons/check-guide-drift.mjs`,
+  which the add-on repositories fetch with only its two neighbours. On such a Node.js a script also refuses to be
+  imported, because there an import cannot be told from a direct start. The check looks for the flag itself and not
+  at the version number, so a Node.js from 22.18 to 25 still runs a script started by hand. On Node.js 26 nothing
+  changes. The two `entrypoint-form` tests fail when a script uses the flag without the check. The list of files that
+  makes CI run the website's tests (the frontend filter in `ci.yml`) gains the new file, because a website test
+  and the website's build scripts import it. No server code changes, so no server deploy is needed.
 - **Terraform plan check: no "Safe to confirm" about a run nobody is being asked to confirm.** The plan check
   (`tfc-plan-check.yml`, started by hand before a Terraform run is confirmed) reads the newest run in HCP Terraform
   when its inputs are left blank. Started a moment after a merge, before the new run was queued, it read the run

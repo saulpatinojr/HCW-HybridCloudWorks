@@ -147,6 +147,7 @@
  * "the plan is empty", which this already handles.
  */
 
+import './lib/require-new-node.mjs';
 import { readFileSync } from "node:fs";
 
 import {

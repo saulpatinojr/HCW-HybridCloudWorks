@@ -28,6 +28,7 @@
  *        node scripts/open-lab-pin-pr.mjs --set <set> --evidence <file> [--notes <file>]
  *   env: GH_TOKEN (the App token), GITHUB_REPOSITORY, GITHUB_SERVER_URL, GITHUB_RUN_ID
  */
+import './lib/require-new-node.mjs';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 

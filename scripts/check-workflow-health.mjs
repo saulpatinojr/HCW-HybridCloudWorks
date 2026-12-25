@@ -150,6 +150,7 @@
  * run history could not be read at all — "I could not look" and "I looked and
  * it is fine" are opposite conclusions and a single exit code would merge them.
  */
+import './lib/require-new-node.mjs';
 import { assessAll, assessWorkflow, hasFinding, MAX_PER_PAGE, selfWorkflowPath } from './lib/workflow-health-assess.mjs';
 import { renderReport } from './lib/workflow-health-report.mjs';
 import { listingRefusal, partitionByPresence, readDefaultBranchTree, readFailingDetails, readOrStop, readTuning, readWorkflowRuns, stop } from './lib/workflow-health-github.mjs';

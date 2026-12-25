@@ -49,6 +49,8 @@
  * GitHub could not be read.
  */
 
+import './lib/require-new-node.mjs';
+
 const API = 'https://api.github.com';
 export const CI_WORKFLOW = 'ci.yml';
 /** How long a deploy waits for a `CI` run that is still going. */

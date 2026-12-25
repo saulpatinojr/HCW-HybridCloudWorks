@@ -100,6 +100,7 @@
  * find the deployed commit.
  */
 
+import './lib/require-new-node.mjs';
 import { DEPLOY_WORKFLOW } from './check-registered-functions.mjs';
 
 const API = 'https://api.github.com';

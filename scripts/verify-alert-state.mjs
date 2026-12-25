@@ -84,6 +84,7 @@
  * could not run at all (no token, an unreadable configuration). Exit 2 is never
  * reported as health.
  */
+import './lib/require-new-node.mjs';
 import { appendFileSync } from 'node:fs';
 
 import { parseArgs } from './lib/cli.mjs';

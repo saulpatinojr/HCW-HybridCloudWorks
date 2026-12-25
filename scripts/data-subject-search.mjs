@@ -12,6 +12,7 @@
  *   node scripts/data-subject-search.mjs --help
  */
 
+import './lib/require-new-node.mjs';
 import process from 'node:process';
 import { parseArgs } from 'node:util';
 

@@ -36,6 +36,7 @@
  *        node scripts/cloudflare-ranges.mjs --bump [--dry-run] [--evidence <file>]
  *                                                                   exit 0 either way; writes the file when behind
  */
+import './lib/require-new-node.mjs';
 import { readFileSync, writeFileSync, appendFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
