@@ -271,7 +271,7 @@ seeds them as secrets.
 Two things follow from GitHub's rules for secrets. A job's `if:` cannot read
 `secrets` ([GitHub Docs, "Example: Using
 secrets"](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#example-using-secrets)),
-so the five workflows that skip themselves while their client id is unset
+so the five workflows that test their client-id secret first, and fail when it is empty
 (`monitor-functions-registered.yml`, `monitor-unresolved-secrets.yml`,
 `verify-alert-state.yml`, `publish-content-manifest.yml`,
 `remove-ci-access-windows.yml`) each have a small `armed` job that reads the

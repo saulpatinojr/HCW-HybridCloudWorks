@@ -365,7 +365,8 @@ load-bearing, and only one order is safe:
 
 The reverse is the trap: move the secret to `automation` while the job has no
 `environment:` key and it resolves EMPTY. The job then reports "not set:
-skipping" and passes green while the automation is dead: the #630 shape, a
+skipping" and passes green (or, for `tfc-plan-check.yml` since 2026-12-25,
+fails) while the automation is dead: the #630 shape, a
 silent no-op behind a passing check.
 
 Stated explicitly because the opposite order is an easy and costly thing to

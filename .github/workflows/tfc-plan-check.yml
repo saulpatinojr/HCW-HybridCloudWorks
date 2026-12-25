@@ -169,7 +169,6 @@ jobs:
           fi
 
       - name: Setup Node
-        if: steps.token.outputs.armed == 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '26'
@@ -180,7 +179,6 @@ jobs:
       # dependencies to run it would pull a dependency tree this job never
       # touches, into a job holding a workspace-admin token.
       - name: Check the plan
-        if: steps.token.outputs.armed == 'true'
         id: check
         env:
           TFC_TOKEN: ${{ secrets.TFC_TOKEN }}
@@ -258,7 +256,6 @@ jobs:
       # being read. With blank inputs there IS something to act on (wait for
       # the new run, or pass its id), and the summary says so.
       - name: Report
-        if: steps.token.outputs.armed == 'true'
         env:
           CODE: ${{ steps.check.outputs.code }}
           AWAITING: ${{ steps.check.outputs.awaiting }}

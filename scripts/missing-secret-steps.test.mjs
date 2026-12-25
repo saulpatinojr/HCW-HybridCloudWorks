@@ -101,6 +101,8 @@ describe.skipIf(!bashUsable)('the step, run as a runner runs it', { timeout: 300
       expect(error).toContain('https://github.com/example-owner/example-repo/settings/secrets/actions');
       expect(error).toContain('docs/standards/required-inputs.md');
       if (gate.environment) {
+        // This one is started by a person waiting for an answer, so its summary says there is none.
+        expect(readFileSync(join(scratch, 'summary.md'), 'utf8')).toContain('**Not checked: the TFC_TOKEN secret is empty.**');
         expect(error).toContain('https://github.com/example-owner/example-repo/settings/environments');
         expect(error).toContain(`\`${gate.environment}\``);
       } else {
@@ -116,6 +118,8 @@ describe('every other step that goes on without its secret is named here', () =>
   // none is a production monitor, and whether they should fail too is the
   // owner's decision (asked on the pull request that added this test). The
   // list is here so that a new step of this shape is argued for, not missed.
+  // It sees only steps that write `armed=false`. A step that tests a secret
+  // under another name (addon-image-scout.yml writes `set=false`) is outside it.
   const APP = 'Opens a pull request with the repository App; without the App it warns and opens none.';
   const TOLERANT = new Map([
     ['cloudflare-ranges.yml / pull-request / Is the App configured?', APP],
@@ -137,7 +141,8 @@ describe('every other step that goes on without its secret is named here', () =>
       for (const job of parseJobs(text)) {
         for (const step of job.steps) {
           if (!step.run?.includes('armed=false')) continue;
-          const failsWhenEmpty = /armed=false[\s\S]*?\n\s*exit 1\n/.test(`${step.run}\n`);
+          // `exit 1` must come after armed=false and before the `fi` that ends that branch.
+          const failsWhenEmpty = /armed=false(?:(?!\n\s*fi\b)[\s\S])*?\n\s*exit 1\n/.test(`${step.run}\n`);
           if (!failsWhenEmpty) found.push(`${file} / ${job.key} / ${step.name}`);
         }
       }

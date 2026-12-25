@@ -153,7 +153,7 @@ jobs:
             echo "armed=true" >> "$GITHUB_OUTPUT"
           else
             echo "armed=false" >> "$GITHUB_OUTPUT"
-            echo "::error title=MANIFEST_WINDOW_CLIENT_ID is not set::The repository secret MANIFEST_WINDOW_CLIENT_ID is empty, so this run could not sign in to Azure and checked nothing. Set it at ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/settings/secrets/actions (Settings, Secrets and variables, Actions). It must be a repository secret, not an environment secret, because this job declares no environment. What it holds is in docs/standards/required-inputs.md, section 4.3."
+            echo "::error title=MANIFEST_WINDOW_CLIENT_ID is not set::The repository secret MANIFEST_WINDOW_CLIENT_ID is empty, so this run could not sign in to Azure and the content manifest was not rebuilt. Set it at ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/settings/secrets/actions (Settings, Secrets and variables, Actions). It must be a repository secret, not an environment secret, because this job declares no environment. What it holds is in docs/standards/required-inputs.md, section 4.3."
             exit 1
           fi
 
@@ -418,7 +418,8 @@ jobs:
           echo "changed=true" >> "$GITHUB_OUTPUT"
           echo "routes=${routes}" >> "$GITHUB_OUTPUT"
 
-      # Self-arming, like the reader workflows: before the App exists this
+      # Self-arming, like the other steps that open a pull request with the
+      # App: before the App exists this
       # reports honestly that it did not run rather than failing every night
       # and training everyone to ignore a red X. `secrets` is not available to
       # a job-level `if`, so the test happens in a step.

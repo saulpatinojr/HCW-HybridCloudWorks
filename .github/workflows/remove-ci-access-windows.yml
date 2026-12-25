@@ -108,7 +108,7 @@ jobs:
             echo "armed=true" >> "$GITHUB_OUTPUT"
           else
             echo "armed=false" >> "$GITHUB_OUTPUT"
-            echo "::error title=MANIFEST_WINDOW_CLIENT_ID is not set::The repository secret MANIFEST_WINDOW_CLIENT_ID is empty, so this run could not sign in to Azure and checked nothing. Set it at ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/settings/secrets/actions (Settings, Secrets and variables, Actions). It must be a repository secret, not an environment secret, because this job declares no environment. What it holds is in docs/standards/required-inputs.md, section 4.3."
+            echo "::error title=MANIFEST_WINDOW_CLIENT_ID is not set::The repository secret MANIFEST_WINDOW_CLIENT_ID is empty, so this run could not sign in to Azure and no leftover firewall window was removed. Set it at ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/settings/secrets/actions (Settings, Secrets and variables, Actions). It must be a repository secret, not an environment secret, because this job declares no environment. What it holds is in docs/standards/required-inputs.md, section 4.3."
             exit 1
           fi
 

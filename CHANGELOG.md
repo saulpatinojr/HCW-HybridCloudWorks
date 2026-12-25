@@ -20,7 +20,7 @@ This project has not cut a tagged release; entries are grouped under
 ### Fixed
 
 - **Six jobs no longer go green when their secret is missing.** Six jobs start by asking whether their secret is
-  set: the two hourly and six-hourly monitors that sign in to Azure (`monitor-functions-registered.yml`,
+  set: the hourly and the six-hourly monitor that sign in to Azure (`monitor-functions-registered.yml`,
   `monitor-unresolved-secrets.yml`), the weekly alert check (`verify-alert-state.yml`), the hourly clean-up of
   firewall windows (`remove-ci-access-windows.yml`), the nightly content manifest (`publish-content-manifest.yml`)
   and the Terraform plan check (`tfc-plan-check.yml`). An empty secret used to print a notice, skip the real work

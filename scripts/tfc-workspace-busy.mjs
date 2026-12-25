@@ -39,7 +39,7 @@
  * ## Fails closed (PLAT-3, #963)
  *
  * No `TFC_TOKEN` means this cannot check, and it says so and exits 1. It
- * used to exit 0 on the self-arming pattern the reader workflows use, so
+ * used to exit 0 on the self-arming pattern the reader workflows used then, so
  * that a missing secret would not stop releases; the 2026-10-06 estate
  * review found that this left the guard "silently off" from the outside,
  * because a deploy log reads the same whether the token was absent or the
