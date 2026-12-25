@@ -7,7 +7,9 @@
  * Remove takes the file off this record only. The file stays in the vault.
  *
  * A vault file's name opens its document in the Doc Vault, for a reader whose
- * role can open the vault.
+ * role can open the vault. The name itself is read from the vault's list each
+ * time (`shownEntry`), so a document renamed there is shown under its new
+ * name; the name kept on the record is shown while the list cannot say.
  */
 import React, { useRef, useState } from 'react';
 import { Download, Eye, FolderOpen, Loader2, ScanText, Trash2, Upload } from 'lucide-react';
@@ -17,8 +19,9 @@ import StatusBadge from '@/components/admin/shared/StatusBadge';
 import FilePreviewDialog from '@/components/admin/shared/vault-files/FilePreviewDialog';
 import VaultFilePicker from '@/components/admin/shared/vault-files/VaultFilePicker';
 import {
-  entryKind,
+  kindOf,
   refKey,
+  shownEntry,
   vaultDocumentHref,
 } from '@/components/admin/shared/vault-files/vaultFiles';
 import {
@@ -120,7 +123,8 @@ function ScanLine({ state }) {
   );
 }
 
-function FileRow({ file, gone, busy, scan, onType, onView, onDownload, onRemove }) {
+/** `file` is the entry as it is shown; `kept` is the entry as the record keeps it. */
+function FileRow({ file, kept, gone, busy, scan, onType, onView, onDownload, onRemove }) {
   const scanState = scan?.states[refKey(file.vault)];
   const stored = Boolean(file.vault || file.path);
   const facts = [
@@ -155,10 +159,10 @@ function FileRow({ file, gone, busy, scan, onType, onView, onDownload, onRemove 
             label={`Read ${file.name} again`}
             icon={ScanText}
             disabled={gone || busy || scanState?.status === 'reading'}
-            onClick={() => scan.run([file])}
+            onClick={() => scan.run([kept])}
           />
         )}
-        {stored && FILE_KINDS[entryKind(file)]?.show && (
+        {stored && FILE_KINDS[kindOf(file)]?.show && (
           <IconButton label={`View ${file.name}`} icon={Eye} disabled={gone} onClick={onView} />
         )}
         {stored && (
@@ -280,19 +284,23 @@ export default function FileShelf({
             {type.label} ({rows.length})
           </h4>
           <ul className="space-y-1" aria-label={type.label}>
-            {rows.map((file) => (
-              <FileRow
-                key={fileKey(file)}
-                file={file}
-                gone={isGone(file, shelf.library)}
-                busy={busy}
-                scan={scan}
-                onType={onType}
-                onView={() => setViewing(file)}
-                onDownload={() => shelf.download(file)}
-                onRemove={() => onRemove(fileKey(file))}
-              />
-            ))}
+            {rows.map((kept) => {
+              const file = shownEntry(kept, shelf.library);
+              return (
+                <FileRow
+                  key={fileKey(kept)}
+                  file={file}
+                  kept={kept}
+                  gone={isGone(kept, shelf.library)}
+                  busy={busy}
+                  scan={scan}
+                  onType={onType}
+                  onView={() => setViewing(file)}
+                  onDownload={() => shelf.download(file)}
+                  onRemove={() => onRemove(fileKey(kept))}
+                />
+              );
+            })}
           </ul>
         </div>
       ))}

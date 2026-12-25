@@ -142,6 +142,31 @@ export function refKey(ref) {
   return isTextRef(ref) ? String(ref.documentId) : `${ref.documentId}/${ref.attachmentId}`;
 }
 
+/**
+ * The vault's own row for a reference, or null. Null also means "cannot
+ * say": the list has not landed, could not be read, was cut short before
+ * this row, or comes from a server that does not list text documents.
+ * @param {{ documentId: string, attachmentId?: string }} ref
+ * @param {{ status?: string, rows?: object[] }} library what useVaultFiles answers
+ */
+export function listedRow(ref, library) {
+  if (!ref?.documentId || library?.status !== 'ready') return null;
+  const key = refKey(ref);
+  return (library.rows ?? []).find((file) => refKey(refOf(file)) === key) ?? null;
+}
+
+/**
+ * The name to show for an entry a record keeps. The vault owns the name, so
+ * it is read from the vault's list each time: a text document's name is its
+ * title, which can be edited there. The name kept on the record is what the
+ * file was called when it was chosen; it is shown only when the list cannot
+ * say (see listedRow), and it is never rewritten from here.
+ */
+export function liveName(entry, library) {
+  const name = listedRow(entry?.vault, library)?.name;
+  return typeof name === 'string' && name.trim() ? name : entry?.name;
+}
+
 /** Stored files and text documents as one list, newest first. */
 export function libraryRows({ files = [], documents = null } = {}) {
   if (!documents?.length) return files;
@@ -169,6 +194,18 @@ export const entryFor = (file, extra = {}) => ({
 
 /** A listed row's kind, or the kind of an entry kept on a record. */
 export const kindOf = (file) => file?.kind || entryKind(file);
+
+/**
+ * An entry as a screen draws it: the name read live (liveName), and the kind
+ * fixed from the entry as it is kept, so a new name never changes how the
+ * file is previewed or what extension its download gets. For the screen
+ * only; a save sends the entry as the record keeps it. An entry that is not
+ * a vault reference is answered as it is.
+ */
+export function shownEntry(entry, library) {
+  if (!entry?.vault) return entry;
+  return { ...entry, name: liveName(entry, library), kind: entryKind(entry) };
+}
 
 const TYPE_OF_KIND = Object.freeze({ pdf: 'pdf', docx: 'office', xlsx: 'office', pptx: 'office' });
 
