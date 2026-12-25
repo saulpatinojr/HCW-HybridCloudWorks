@@ -48,7 +48,7 @@ export function judge(raw) {
   return { ok: false, reason: `not one IPv4 address: '${shown}'${value.length > 80 ? '…' : ''}` };
 }
 
-const isMain = process.argv[1] && import.meta.url === new URL(`file://${process.argv[1].replace(/\\/g, '/')}`).href;
+const isMain = import.meta.main;
 if (isMain) {
   const input = process.argv[2] !== undefined ? process.argv[2] : readFileSync(0, 'utf8');
   const verdict = judge(input);

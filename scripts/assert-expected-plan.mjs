@@ -1094,6 +1094,6 @@ function main(argv) {
 }
 
 // Only run when invoked directly, so the exports above stay importable.
-if (process.argv[1] && process.argv[1].endsWith("assert-expected-plan.mjs")) {
+if (import.meta.main) {
   process.exit(main(process.argv));
 }

@@ -83,6 +83,11 @@ trips. The session is the orchestrator of a team of agents and does the work.
   the question whether a new session should be started for it. The owner
   decides. The session does not start that work on its own, and does not
   bury the finding in a sentence.
+  Where the line falls (a session's reading, not the owner's words): a
+  point that can be fixed inside the files the pull request already
+  touches is fixed there, as "Do not open a new ticket for a small point a
+  review finds" says. A point that needs other files, or that is one case
+  of a fault repeated elsewhere, goes to the owner this way.
 - **GitHub administration is yours.** Rulesets, board fields and views,
   labels, issue and pull request housekeeping, variables, closing and
   reopening, merging a pull request whose checks and reviews are in order: do

@@ -23,7 +23,6 @@
  */
 import { readdirSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { IDEA_STATUSES, IDEA_TYPES, checkNote } from './idea-notes.mjs';
 import { readNoteFile } from './read-note-file.mjs';
 
@@ -150,6 +149,6 @@ function main(argv) {
   return stats.bad === 0 ? 0 : 1;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   process.exit(main(process.argv.slice(2)));
 }

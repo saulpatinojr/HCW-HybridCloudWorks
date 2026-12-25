@@ -150,7 +150,6 @@
  * run history could not be read at all — "I could not look" and "I looked and
  * it is fine" are opposite conclusions and a single exit code would merge them.
  */
-import { pathToFileURL } from 'node:url';
 import { assessAll, assessWorkflow, hasFinding, MAX_PER_PAGE, selfWorkflowPath } from './lib/workflow-health-assess.mjs';
 import { renderReport } from './lib/workflow-health-report.mjs';
 import { listingRefusal, partitionByPresence, readDefaultBranchTree, readFailingDetails, readOrStop, readTuning, readWorkflowRuns, stop } from './lib/workflow-health-github.mjs';
@@ -230,11 +229,11 @@ export async function runGuarded(fn, exit = process.exit) {
   }
 }
 
-// pathToFileURL, not a `file://` template: on Windows argv[1] is `C:\...` and
-// the template form never matches, so the script would exit 0 having run
-// nothing. That exact bug shipped in smoke-deployed.mjs; scripts/entrypoint-
-// guards.test.mjs spawns this file to prove the guard still fires.
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// import.meta.main is Node's own answer to "is this the file node was started
+// with". Comparing addresses by hand failed on a Windows path, on a path with a
+// space and through a symbolic link: each time the script took itself for an
+// imported module, ran nothing and ended with exit 0 (#2355).
+if (import.meta.main) {
   await runGuarded(main);
 }
 /* c8 ignore stop */

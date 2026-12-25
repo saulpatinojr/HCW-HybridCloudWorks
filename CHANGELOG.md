@@ -19,6 +19,15 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **Editor: a code sample stays in one section.** The article Editor cuts an article into sections at each line that
+  starts with `#`. It took a comment line inside a code sample, such as `# note` in a bash script, for a heading. The
+  sample was then cut in two, and the preview showed the broken halves as ordinary text and headings. A `#` line
+  inside a sample (between lines of three backticks or tildes, also when the sample starts on a list line) or inside
+  a code block no longer starts a section. Editing or moving a section also used to change the empty lines between
+  the other sections, and could add one inside a sample; text that was not edited now stays exactly as it was.
+  The step that moves the TL;DR section to the end of an article made the same mistake, and could cut a sample in
+  that section in two. It is fixed in the browser and in the server's copy, which runs on save; a test holds the two
+  copies together. The server's half takes effect at the next server deploy.
 - **Two deploy guard scripts no longer pass without checking when started through a symbolic link ([#2355](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2355)).**
   `scripts/tfc-workspace-busy.mjs` (stops a server deploy while a Terraform apply is running) and
   `scripts/check-functions-deploy-in-progress.mjs` (tells the registered-functions monitor whether a server deploy is in progress) each
@@ -84,6 +93,22 @@ This project has not cut a tagged release; entries are grouped under
     its own Page. A save that sends one of those fields is answered with the fields it did not keep (`passedOver`).
   The rule is written into the working agreement ("A record is kept once; another Page links to it and reads it
   live") for the next hand-off. Needs a server deploy: until then the Ambassador page behaves exactly as before.
+- **Every script now asks Node itself whether it was started directly ([#2360](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2360)).**
+  A script that also lends functions to its tests runs its own work only when it is the file `node` was started
+  with. About 60 scripts worked that out by comparing their own address with the path they were started with, in
+  about ten hand-built forms, and each form failed somewhere: a Windows path, a path with a space, and a symbolic link
+  (#2355). Each time the script took itself for an imported module, ran nothing and ended with exit code 0, which a
+  workflow reads as "all clear". They now all use `import.meta.main`, Node's built-in answer to that question, which
+  was checked through a folder link, a file link and Node's `--preserve-symlinks-main` setting. It covers the
+  scripts under `scripts/`, the website's build scripts under `frontend/scripts/` and the lab host's
+  `lab-images.mjs`. Two new tests (`scripts/entrypoint-form.test.mjs` and its twin under `frontend/scripts/`) fail when a script goes back to comparing by
+  hand. One thing to know: the flag exists from Node.js 24.2, so a script started by hand on an older Node.js does
+  nothing and says nothing; every workflow here uses Node.js 26 and each package asks for 26.13 or newer. The
+  working agreement also gains one sentence on which review points are fixed in place and which go to the owner.
+  No server code changed, so no server deploy is needed.
+- **Public pages: the FinOps logo is a drawing, not a picture.** The cube was a picture file cut from the FinOps
+  Foundation's logo. It is now the cube as the Foundation draws it in the header of its own site, as a vector (a
+  drawing that stays sharp at any size), in the green that site uses. The admin portal shows the same file.
 
 - **The deploy's guard steps no longer take a silent exit for "all clear" ([#2357](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2357)).**
   Three workflow steps run a guard script and went ahead whenever it ended with exit code 0 (the number a program

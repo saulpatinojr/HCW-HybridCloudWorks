@@ -304,7 +304,7 @@ async function main(argv) {
   process.exitCode = exitCode;
 }
 
-if (process.argv[1] && process.argv[1].endsWith('lab-pins-upstream.mjs')) {
+if (import.meta.main) {
   main(process.argv.slice(2)).catch((error) => {
     console.error(error?.message || error);
     process.exitCode = 2;

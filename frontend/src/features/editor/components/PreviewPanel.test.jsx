@@ -9,6 +9,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { PreviewPanel } from './PreviewPanel';
 import { useEditor } from '../context/EditorContext';
+import { splitDraftIntoSections } from '../hooks/useSections';
 
 vi.mock('../context/EditorContext', () => ({ useEditor: vi.fn() }));
 
@@ -41,5 +42,26 @@ describe('PreviewPanel, diff mode', () => {
     useEditor.mockReturnValue(editorState('# Title\nSame.', '# Title\nSame.'));
     render(<PreviewPanel />);
     expect(screen.getByText('No differences detected yet.')).toBeInTheDocument();
+  });
+});
+
+describe('PreviewPanel, a code sample with a comment line', () => {
+  it('draws the sample whole, and reads nothing in it as Markdown', () => {
+    const draft = '## Run\n\n```bash\naz login\n# note\n[text](https://example.com)\n```\n\nAfter.';
+    const sections = splitDraftIntoSections(draft);
+    useEditor.mockReturnValue({
+      ...editorState(draft, draft),
+      sections,
+      selectedSection: sections[0],
+      sectionModuleOffsets: sections.map(() => 0),
+      editorMode: 'visual',
+    });
+    const { container } = render(<PreviewPanel />);
+    const samples = container.querySelectorAll('pre');
+    expect(samples).toHaveLength(1);
+    expect(samples[0]).toHaveTextContent('az login # note [text](https://example.com)');
+    expect(screen.queryByRole('heading', { name: 'note' })).toBeNull();
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.getByText('After.')).toBeInTheDocument();
   });
 });

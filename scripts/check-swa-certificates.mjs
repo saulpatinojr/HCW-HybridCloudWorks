@@ -56,7 +56,6 @@
  *          [--name <site name>]... [--warn-days <n>] [--summary <file>]
  */
 import { writeFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
 import { readCertificate } from './lib/swa-cert-read.mjs';
 import { ACT_DAYS, WARN_DAYS, clean, consoleLine, renderMarkdown } from './lib/swa-cert-report.mjs';
 
@@ -271,8 +270,10 @@ export async function run(argv, deps) {
   }
 }
 
-// pathToFileURL rather than a hand-built file:// string: a Windows path does
-// not round-trip through the latter (entrypoint-guards.test.mjs).
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// import.meta.main is Node's own answer to "is this the file node was started
+// with". Comparing addresses by hand failed on a Windows path, on a path with a
+// space and through a symbolic link: each time the script took itself for an
+// imported module, ran nothing and ended with exit 0 (#2355).
+if (import.meta.main) {
   process.exitCode = await run(process.argv.slice(2));
 }
