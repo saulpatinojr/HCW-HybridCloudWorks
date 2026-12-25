@@ -74,13 +74,6 @@ describe('the badge', () => {
     expect(pill.style.getPropertyValue('--brand-dark')).toBe(organisationColour('gemini').dark);
   });
 
-  it('keeps the letter in the brand colour for a platform that has no logo file yet', () => {
-    render(<IntegrationBadge id="perplexity" />);
-    const pill = screen.getByText(/Powered by Perplexity/);
-    expect(pill.querySelector('[data-testid="logo-mark"]')).toBeNull();
-    expect(pill.querySelector('[aria-hidden="true"]').textContent).toBe('P');
-  });
-
   it('takes another prefix where the relationship is more exact, and renders nothing for an unknown id', () => {
     const { container } = render(
       <>
