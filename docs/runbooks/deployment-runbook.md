@@ -433,7 +433,11 @@ integrations that read nothing.
   reports that it cannot check and refuses the deploy, naming the secret to
   seed. `TFC_TOKEN` has been a repository secret since 2026-10-08, so its
   absence is a fault to fix, not a reason to deploy unguarded; the step's
-  log says "armed" when the guard could read the workspace.
+  log says "armed" when the guard could read the workspace. The step does
+  not take the script's word from its exit code alone: it passes only when
+  the script also printed that it is safe to deploy, because a script that
+  starts but runs none of its check ends with the same exit code as one that
+  checked and found nothing.
 - After the deploy, `scripts/assert-live-app-settings.mjs` compares the live
   settings against every Key Vault reference Terraform declares and fails the
   job naming what is absent. This is the half that catches a run which
