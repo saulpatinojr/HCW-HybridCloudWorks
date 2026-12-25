@@ -1,6 +1,6 @@
 /**
  * A certification's name, exam code and issuer are cleaned when it is saved
- * (certification-rules.js cleanCertNames). The other save rules are tested
+ * (cert-values.js cleanCertNames, a step of certification-rules.js). The other save rules are tested
  * in ../admin-crud.test.js.
  */
 import { describe, it, expect } from 'vitest';
