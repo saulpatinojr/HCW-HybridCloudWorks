@@ -55,27 +55,32 @@ function selfSigned() {
   };
 }
 
-const ROUTES = {
-  '/page': (request, response) => {
-    let sent = '';
-    request.on('data', (chunk) => (sent += chunk));
-    request.on('end', () => response.end(`${request.method} ${sent}`));
-  },
-  // Never ends its own body, which nobody reads.
-  '/redirect': (_request, response) => {
-    response.writeHead(302, { location: '/page' });
-    response.write('moved');
-  },
-  // Says it is too large, and sends only the start of it.
-  '/declared': (_request, response) => {
-    response.writeHead(200, { 'content-length': '5000000' });
-    response.write('x');
-  },
-  // Says nothing, and is too large.
-  '/large': (_request, response) => response.end('x'.repeat(50000)),
-  // Sends the start and then nothing more.
-  '/stall': (_request, response) => response.write('x'),
-};
+/** Answers with the method and the body it was sent. */
+function echo(request, response) {
+  let sent = '';
+  request.on('data', (chunk) => (sent += chunk));
+  request.on('end', () => response.end(`${request.method} ${sent}`));
+}
+
+/** The local site: one answer per path. */
+function answer(request, response) {
+  switch (request.url) {
+    case '/page':
+      return echo(request, response);
+    case '/redirect': // never ends its own body, which nobody reads
+      response.writeHead(302, { location: '/page' });
+      return response.write('moved');
+    case '/declared': // says it is too large, and sends only the start of it
+      response.writeHead(200, { 'content-length': '5000000' });
+      return response.write('x');
+    case '/large': // says nothing, and is too large
+      return response.end('x'.repeat(50000));
+    case '/stall': // sends the start and then nothing more
+      return response.write('x');
+    default:
+      return response.writeHead(404).end();
+  }
+}
 
 describe('the guarded fetch over HTTP/2', () => {
   const trusted = tls.getCACertificates('default');
@@ -90,7 +95,7 @@ describe('the guarded fetch over HTTP/2', () => {
     // HTTP/1.1 is on offer too, as it is on a real site.
     server = http2.createSecureServer({ key, cert, allowHTTP1: true }, (request, response) => {
       seen.push(`${request.httpVersion} ${request.url}`);
-      ROUTES[request.url](request, response);
+      answer(request, response);
     });
     server.on('secureConnection', (socket) => {
       sockets.add(socket);
