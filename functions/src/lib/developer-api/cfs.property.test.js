@@ -11,7 +11,7 @@
  * are about what happens to text this site did not write.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { MAX_CURSOR_CHARS, MAX_LISTED, REVIEW_DECISIONS, decodeListCursor, encodeListCursor, readListPaging } from './cfs.js';
 import { DeveloperApiInputError } from './keys.js';
 

@@ -186,7 +186,12 @@ describe('the readers of outside HTML', () => {
   });
 
   // The shapes the six advisories describe. Each is a fraction of a second
-  // here; the ceiling is wide so a busy test machine does not fail it.
+  // on its own. CI runs these while measuring coverage, which makes them
+  // about four times slower: the wide page took 2.1 to 3.3 seconds there,
+  // and failed a 3 second ceiling on 2026-12-25 with nothing wrong. The
+  // ceiling is there to catch a walk that grows with the square of the page
+  // (minutes, not seconds), so it is set well clear of a busy machine.
+  const CEILING_MS = 15_000;
   const within = (ms, work) => {
     const started = performance.now();
     work();
@@ -194,7 +199,7 @@ describe('the readers of outside HTML', () => {
   };
   it('are quick on a very deep page', () => {
     const page = deep(20_000, '<a id="x" href="/x">t</a>');
-    within(3000, () => {
+    within(CEILING_MS, () => {
       const $ = loadHtml(page);
       $('div, a').each((_, el) => $(el).text());
       $('main div').text();
@@ -206,14 +211,14 @@ describe('the readers of outside HTML', () => {
   it('are quick on one element with a great many attributes', () => {
     const names = Array.from({ length: 40_000 }, (_, i) => `a${i}`).join(' ');
     for (const tag of ['p', 'img', 'x-y']) {
-      within(3000, () => {
+      within(CEILING_MS, () => {
         expect(sanitizeSubmittedHtml(`<${tag} ${names} title="t">x</${tag}>`)).not.toContain('a1');
       });
     }
   });
   it('are quick on a very wide page', () => {
     const wide = '<x-y onclick="a"><b>t</b></x-y><link><i>k</i>'.repeat(20_000);
-    within(3000, () => {
+    within(CEILING_MS, () => {
       const $ = loadHtml(wide);
       $('b, i, x-y').each((_, el) => $(el).text());
       $('x-y').remove();

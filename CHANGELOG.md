@@ -45,6 +45,17 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **The server's property-test library moves to its next major version ([#2350](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2350)).**
+  `fast-check` (a test-only library of `functions/` that makes up hundreds of inputs to try to break a rule) goes from
+  `4.11.1` to `5.0.1`. Version 5 no longer has a default export (the single object a file gets from
+  `import fc from 'fast-check'`), so the four property test files failed before running a single test, and Dependabot's
+  own pull request ([#2343](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2343)) stayed red. They now
+  import the library as `import * as fc from 'fast-check'`, and nothing else in them changed: the same 24 rules run
+  and pass. Version 5 needs Node 22.12 or newer; the server runs Node 26. Tests only, so no server deploy is needed.
+  The same pull request stops a timing test from failing by chance: `html.test.js` checks that three awkward page
+  shapes are read quickly, with a 3 second ceiling, and under CI's coverage measuring the widest one took 2.1 to 3.3
+  seconds, so it failed once with nothing wrong. The ceiling is now 15 seconds, still far below what the slow walk it
+  guards against would take.
 - **Public pages: VMware shows its own wordmark (owner request 2026-12-25).** The home page's provider strip
   and design cards showed the site's own drawing of a cloud for VMware. They now show the brand's wordmark,
   the same files the admin portal uses, at a smaller height so the word is no wider than the logos beside
