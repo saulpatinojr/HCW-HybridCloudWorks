@@ -144,10 +144,15 @@ already deleted this one. Use the new token from section 3.
    <https://app.terraform.io/app/hcw/workspaces/hcw-azure/runs>, choose
    **New run**, pick **Plan only**, and start it. A plan only reads; nothing is
    changed and there is nothing to confirm.
-2. When the plan has finished, run the plan check from `main`:
+2. When the plan has finished, copy the run's id from its page (it starts
+   with `run-`), then run the plan check from `main`:
    <https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/tfc-plan-check.yml>
-   → **Run workflow** (a session can do this for you). **Worked:** the run is
-   green and its summary says the plan is expected. **Failed with "could not
+   → **Run workflow**, with the id pasted into the `run_id` box (a session
+   can do this for you). The id is needed because a plan-only run is never
+   waiting to be confirmed, and with the box empty the check ends red with
+   "Not checked: no plan is waiting for a confirmation". **Worked:** the run
+   is green and its summary begins "This run is not waiting for a
+   confirmation" and says its plan carried only the known permanent diff. **Failed with "could not
    be read" or an authentication error:** the token is wrong or missing a
    permission; compare it with section 3.
 3. Run the edge and DNS verification suite:
@@ -291,8 +296,9 @@ adding the permission back.
    five permissions in the table above, then **Update token**. The token's
    value does not change, so nothing in HCP Terraform needs updating.
 6. Prove nothing broke: steps 1 and 2 of section 5 (a plan-only run in
-   `hcw-azure`, then the plan check). **Worked:** the plan check is green and
-   says the plan is expected. A plan exercises the reads (records, the rule,
+   `hcw-azure`, then the plan check with that run's id). **Worked:** the plan
+   check is green and says the run's plan carried only the known permanent
+   diff. A plan exercises the reads (records, the rule,
    the Web Analytics site); the three Edit permissions kept above are the
    ones the next real apply uses, and none of them was touched.
    **If the plan fails with "Authentication error (10000)":** add back the

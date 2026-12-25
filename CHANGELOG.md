@@ -35,7 +35,16 @@ This project has not cut a tagged release; entries are grouped under
   changes. The two `entrypoint-form` tests fail when a script uses the flag without the check. The list of files that
   makes CI run the website's tests (the frontend filter in `ci.yml`) gains the new file, because a website test
   and the website's build scripts import it. No server code changes, so no server deploy is needed.
-
+- **Terraform plan check: no "Safe to confirm" about a run nobody is being asked to confirm.** The plan check
+  (`tfc-plan-check.yml`, started by hand before a Terraform run is confirmed) reads the newest run in HCP Terraform
+  when its inputs are left blank. Started a moment after a merge, before the new run was queued, it read the run
+  before it. When that older run's plan was the known diff, the job went green and its headline said "Safe to
+  confirm", about a plan it had never seen. With blank inputs, a newest run that is not waiting for a confirmation
+  now ends the job red, with the headline "Not checked: no plan is waiting for a confirmation" and what to do (wait
+  for the new run to stop at Needs Confirmation and start again, or pass a run id). A run named by id or commit is
+  still reported as history and stays green, without the words "Safe to confirm". The stolen DNS token runbook
+  checks a plan-only run, which is never waiting, so its steps now paste that run's id. The job now says "Safe to confirm" only
+  when the checker printed that the run is waiting and how it was chosen; a missing line is a red run.
 - **Ambassador: an application's submission deadline follows its program.** A new application used to copy its
   program's closing date once. When that date was corrected later, or a program that had no date got one, the
   application kept the old value, and the Dashboard, the Calendar and the Telegram reminders said the old day, or
