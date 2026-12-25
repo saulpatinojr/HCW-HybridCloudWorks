@@ -39,6 +39,7 @@
  * the file exists, or the output folder is inside the repository. 2: could not
  * run (usage, no vault, unreadable note).
  */
+import '../lib/require-new-node.mjs';
 import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { checkNote, planPromotion } from './idea-notes.mjs';

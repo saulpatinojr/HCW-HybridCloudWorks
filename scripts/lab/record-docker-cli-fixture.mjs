@@ -35,6 +35,7 @@
  *
  * Usage: node scripts/lab/record-docker-cli-fixture.mjs [--codename resolute] [--force]
  */
+import '../lib/require-new-node.mjs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

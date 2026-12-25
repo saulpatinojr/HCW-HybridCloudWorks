@@ -21,6 +21,7 @@
  * set, also writes `count=<n>` there for the workflow. Always exits 0 on a
  * clean run: a row coming due is news, not a failure.
  */
+import '../../scripts/lib/require-new-node.mjs';
 import { appendFileSync, writeFileSync } from 'node:fs';
 
 import { CATALOGUES } from '../src/data/catalogues.js';

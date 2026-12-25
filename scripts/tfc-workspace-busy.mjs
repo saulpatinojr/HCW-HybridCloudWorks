@@ -48,6 +48,7 @@
  * fix, not a reason to deploy unguarded. The run prints "armed" when it can
  * check, so the log says which of the two happened.
  */
+import './lib/require-new-node.mjs';
 import { FINISHED } from './check-tfc-plan.mjs';
 
 const API = 'https://app.terraform.io/api/v2';

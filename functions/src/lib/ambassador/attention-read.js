@@ -59,12 +59,12 @@ export async function readAmbassadorAttention(store, today, { log = null } = {})
   const read = await Promise.all([
     rows(
       store,
-      `SELECT TOP ${limit} c.id, c.name, c.enabled, c.membershipStatus, c.upkeep, c.reminders, c.softDeletedAt FROM c WHERE c.docType = 'program' AND ${NOT_DELETED} ORDER BY c._ts DESC`,
+      `SELECT TOP ${limit} c.id, c.name, c.enabled, c.membershipStatus, c.upkeep, c.reminders, c.applicationWindow, c.softDeletedAt FROM c WHERE c.docType = 'program' AND ${NOT_DELETED} ORDER BY c._ts DESC`,
       [],
     ),
     rows(
       store,
-      `SELECT TOP ${limit} c.id, c.programId, c.title, c.status, c.stateModel, c.standing, c.updatedAt, c.submissionDeadline, c.startDate, c.renewalDate, c.expirationDate, c.softDeletedAt FROM c WHERE c.docType = 'application' AND ${NOT_DELETED} ORDER BY c._ts DESC`,
+      `SELECT TOP ${limit} c.id, c.programId, c.title, c.status, c.stateModel, c.standing, c.updatedAt, c.submissionDeadline, c.deadlineFromProgram, c.startDate, c.renewalDate, c.expirationDate, c.softDeletedAt FROM c WHERE c.docType = 'application' AND ${NOT_DELETED} ORDER BY c._ts DESC`,
       [],
     ),
     // Upkeep counts the current quarter or year; both start on or after 1 January.

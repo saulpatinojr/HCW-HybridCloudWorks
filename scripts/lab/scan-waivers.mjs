@@ -35,6 +35,7 @@
  *
  * Then read the diff before committing it: every line is a decision.
  */
+import '../lib/require-new-node.mjs';
 import { readFileSync } from 'node:fs';
 import { kubectlReason } from './kubectl-waiver.mjs';
 

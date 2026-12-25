@@ -24,6 +24,8 @@
  * naming the setting, so the cause is legible without reading this file.
  */
 
+import './lib/require-new-node.mjs';
+
 const API = 'https://api.github.com';
 const GRAPHQL = 'https://api.github.com/graphql';
 

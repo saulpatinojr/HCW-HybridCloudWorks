@@ -47,6 +47,7 @@
  * database, which is cleaner evidence.
  */
 
+import './lib/require-new-node.mjs';
 import process from 'node:process';
 import { results } from './lib/smoke-runner.mjs';
 import { noteFirewallWaits } from './lib/smoke-origin.mjs';

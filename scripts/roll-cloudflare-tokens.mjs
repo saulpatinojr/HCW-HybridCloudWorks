@@ -29,6 +29,7 @@
  *   node scripts/roll-cloudflare-tokens.mjs [--target <azure|lab|caddy|all>] [--dry-run] [--check] [--token-id <id>]
  */
 
+import './lib/require-new-node.mjs';
 import {
   CLOUDFLARE_TARGETS,
   TOKEN_OWNERS,

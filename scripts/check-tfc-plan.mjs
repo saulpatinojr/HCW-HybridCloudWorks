@@ -52,6 +52,7 @@
  */
 
 
+import './lib/require-new-node.mjs';
 import { EXPECTED, checkPlan, declarationLines } from './assert-expected-plan.mjs';
 import { AWAITING_DECISION, describeRunWindow, FINISHED, normaliseRunId, selectRunForCommit } from './lib/tfc-run-select.mjs';
 // The parts below now live in their own files; they are exported from here too, so callers keep their imports.

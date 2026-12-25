@@ -52,6 +52,7 @@
  * CLOUDFLARE_CADDY_TOKEN_NAME and TFC_TOKEN (secret); ENV (in lib/dns-audit-settings.mjs) says what each
  * one does.
  */
+import './lib/require-new-node.mjs';
 import { writeFileSync } from 'node:fs';
 import { ACME_CHALLENGE_PREFIX, APPLY_LEAD_MS, APPLY_TAIL_MS, AuditReadError, CADDY_PRODUCTION_ZONE_ACCESS_ENDED, CLOUDFLARE_DCV_CHALLENGE_NAME, ENV, HCP_TERRAFORM_TOKEN_NAME, isCloudflareSystemActor, LAB_SUFFIX, TERRAFORM_USER_AGENT_PREFIX, TFC_ORGANIZATION, TFC_WORKSPACE, ZONE_NAME } from './lib/dns-audit-settings.mjs';
 import { dnsRecordChanges, str } from './lib/dns-audit-entries.mjs';

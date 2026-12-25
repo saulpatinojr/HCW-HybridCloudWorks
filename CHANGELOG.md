@@ -30,6 +30,36 @@ This project has not cut a tagged release; entries are grouped under
   does not hold the document, and on a server that does not list text documents. Nothing is written back, and a save
   sends what it sent before. Website only; no server change.
 
+- **A script started on a Node.js that is too old now stops and says so ([#2364](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2364)).** The scripts decide "was I
+  started directly?" with `import.meta.main`, a flag Node.js has only from 24.2.0 (and from 22.18.0 in the 22 line;
+  [Node.js documentation](https://nodejs.org/api/esm.html#importmetamain)). On an older Node.js the flag is missing,
+  so a script ran nothing, printed nothing and ended with exit 0, which reads as "all clear". Nothing here runs the
+  scripts on such a Node.js (every workflow and the lab host use Node.js 26); the risk was a person starting one by
+  hand on an old machine. Each script that uses the flag now also takes a small check
+  (`scripts/lib/require-new-node.mjs`, which the website's build scripts import too): on a Node.js without the
+  flag it prints "This Node.js (v20.20.2) is too old to run this script: it needs Node.js 26.13 or newer. Nothing was
+  run." and ends with exit 1. Two scripts cannot import the shared check and have it written into the file itself:
+  `lab-images.mjs`, which the lab host's role keeps inside the role, and `scripts/addons/check-guide-drift.mjs`,
+  which the add-on repositories fetch with only its two neighbours. On such a Node.js a script also refuses to be
+  imported, because there an import cannot be told from a direct start. The check looks for the flag itself and not
+  at the version number, so a Node.js from 22.18 to 25 still runs a script started by hand. On Node.js 26 nothing
+  changes. The two `entrypoint-form` tests fail when a script uses the flag without the check. The list of files that
+  makes CI run the website's tests (the frontend filter in `ci.yml`) gains the new file, because a website test
+  and the website's build scripts import it. No server code changes, so no server deploy is needed.
+
+- **Ambassador: an application's submission deadline follows its program.** A new application used to copy its
+  program's closing date once. When that date was corrected later, or a program that had no date got one, the
+  application kept the old value, and the Dashboard, the Calendar and the Telegram reminders said the old day, or
+  nothing. An open application now follows its program's closing date until a date is typed into its Submission
+  deadline box; a typed date is kept, and emptying the box hands it back to the program. The date that applied is
+  written down when the application is submitted. The box says where its date comes from and, when it holds another
+  date, shows the program's with a button that fills it in. The Calendar also names the program as it is called
+  today, as the Dashboard and the reminders already did, in place of the application's own title. An application
+  that already stores a date keeps following only while that date is the one its program names; a different date is
+  kept, because it cannot be told from a typed one, and the screen shows the program's date beside it. A closing date
+  that has already passed is not taken up by an application that never held it, so nothing becomes overdue for a day
+  it was never given. The server's half takes effect at the next server deploy; until then the screen shows the
+  program's date beside the box, and the button fills it in as a plain date.
 - **Editor: a code sample stays in one section.** The article Editor cuts an article into sections at each line that
   starts with `#`. It took a comment line inside a code sample, such as `# note` in a bash script, for a heading. The
   sample was then cut in two, and the preview showed the broken halves as ordinary text and headings. A `#` line
@@ -39,6 +69,10 @@ This project has not cut a tagged release; entries are grouped under
   The step that moves the TL;DR section to the end of an article made the same mistake, and could cut a sample in
   that section in two. It is fixed in the browser and in the server's copy, which runs on save; a test holds the two
   copies together. The server's half takes effect at the next server deploy.
+- **Quality score and Deep review: a comment in a code sample is no longer counted as a heading.** The quality score
+  counts an article's section headings, and Deep review checks that the last one is the TL;DR. Both took a line such
+  as `## note` inside a sample for a heading, so an article could score too high, or be told that its TL;DR was
+  missing. An article that only had enough headings because of such lines is now asked for more. Needs a server deploy.
 - **Two deploy guard scripts no longer pass without checking when started through a symbolic link ([#2355](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2355)).**
   `scripts/tfc-workspace-busy.mjs` (stops a server deploy while a Terraform apply is running) and
   `scripts/check-functions-deploy-in-progress.mjs` (tells the registered-functions monitor whether a server deploy is in progress) each

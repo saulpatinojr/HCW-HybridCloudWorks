@@ -32,6 +32,7 @@
  *
  * The offline logic is in cloud-module-pins.mjs; this file is the fetching.
  */
+import '../../scripts/lib/require-new-node.mjs';
 import { writeFileSync } from 'node:fs';
 
 import { AWS_MODULES } from '../src/lib/landingZone/hcl/aws/moduleVersions.js';

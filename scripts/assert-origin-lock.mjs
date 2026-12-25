@@ -62,6 +62,7 @@
  * could not be read. Every line is Markdown for a job summary, on stdout.
  */
 
+import './lib/require-new-node.mjs';
 import { INFRA, terraformSource } from './terraform-source.mjs';
 import { addressesOf, declaredCloudflareRanges, headerFilterOf, isAllow, MIN_DECLARED_RANGES, parseRestrictions, RANGES_VARIABLE, shadowingDeny } from './lib/origin-lock-rules.mjs';
 import { lockProblems } from './lib/origin-lock-problems.mjs';

@@ -26,6 +26,7 @@ import {
 } from './publish-contracts.js';
 import { describeCopiedSourceSign } from './copied-source.js';
 import {
+  codeLineFlags,
   ensureTldrSectionAtEnd,
   getHeadingMatch,
   moveTldrSectionToEnd,
@@ -72,10 +73,11 @@ export function countWords(value = '') {
   return loadHtml(withoutModules, null, false).text().split(/\s+/).filter(Boolean).length;
 }
 
+/** The section headings (## to ####). A `##` line inside code is a comment. */
 export function countHeadings(markdown = '') {
-  return String(markdown || '')
-    .split('\n')
-    .filter((line) => /^#{2,4}\s+\S/.test(line.trim())).length;
+  const lines = String(markdown || '').split('\n');
+  const inCode = codeLineFlags(lines);
+  return lines.filter((line, index) => !inCode[index] && /^#{2,4}\s+\S/.test(line.trim())).length;
 }
 
 export function hasPlaceholderContent(markdown = '') {

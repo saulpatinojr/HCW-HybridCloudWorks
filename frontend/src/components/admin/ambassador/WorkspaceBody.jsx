@@ -129,7 +129,13 @@ export default function WorkspaceBody({
             <Section id="dates">
               <fieldset disabled={frozen} className="m-0 min-w-0 border-0 p-0">
                 <div className="space-y-6">
-                  <DatesSection form={form} set={set} setForm={setForm} />
+                  <DatesSection
+                    form={form}
+                    set={set}
+                    setForm={setForm}
+                    application={application}
+                    program={program}
+                  />
                   <NotesSection form={form} set={set} />
                 </div>
               </fieldset>

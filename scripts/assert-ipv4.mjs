@@ -25,6 +25,7 @@
  * No dependencies: the deploy job holds an OIDC token, and the rule there is
  * that nothing third-party runs in it that does not have to.
  */
+import './lib/require-new-node.mjs';
 import { readFileSync } from 'node:fs';
 
 /** True for exactly one dotted-quad IPv4 address, each octet 0..255, no leading or trailing text. */

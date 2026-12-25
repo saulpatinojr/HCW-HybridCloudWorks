@@ -37,6 +37,7 @@
  * The regenerated blocks are run through Prettier with the repository config,
  * so a run that changes nothing but the date produces a one-line diff.
  */
+import '../../scripts/lib/require-new-node.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';

@@ -28,6 +28,7 @@
  * is no longer the argv buildDockerArgs builds, which is the signal to run
  * this again.
  */
+import '../lib/require-new-node.mjs';
 import { spawn, execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
