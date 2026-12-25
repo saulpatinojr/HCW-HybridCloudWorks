@@ -158,12 +158,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # The self-arming test, as a job of its own (#1618). The client id is a
+  # Is the secret there? A job of its own (#1618). The client id is a
   # repository SECRET, so the public log prints it as ***, and GitHub does not
   # let a job's `if:` read `secrets` (GitHub Docs, workflow syntax, "Example:
   # Using secrets"). This job reads it into `env`, answers only true or false,
   # and the job below runs when the answer is true. It holds no token and
   # checks nothing out.
+  #
+  # A MISSING SECRET FAILS THE RUN (#PRTWO). Until then an empty
+  # secret printed a notice, skipped the job below and ended GREEN. That was
+  # right before the estate was deployed, when there was no identity to sign
+  # in as. It is deployed now, so an empty secret means it was deleted,
+  # renamed, or moved to an environment this workflow does not declare, and
+  # a green run would hide that the job below has stopped. The run now ends
+  # red and names the secret and the page where it is set. A fork has no
+  # secrets, so these jobs fail there too; that is accurate, since a fork
+  # has nothing to sign in to.
   armed:
     name: Is READER_CLIENT_ID set?
     runs-on: ubuntu-26.04
@@ -182,15 +192,15 @@ jobs:
             echo "armed=true" >> "$GITHUB_OUTPUT"
           else
             echo "armed=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::The repository secret READER_CLIENT_ID is not set, so the job that signs in to Azure is skipped (docs/standards/required-inputs.md, section 4.3)."
+            echo "::error title=READER_CLIENT_ID is not set::The repository secret READER_CLIENT_ID is empty, so this run could not sign in to Azure and checked nothing. Set it at ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/settings/secrets/actions (Settings, Secrets and variables, Actions). It must be a repository secret, not an environment secret, because this job declares no environment. What it holds is in docs/standards/required-inputs.md, section 4.3."
+            exit 1
           fi
 
   check:
     name: Check the expected functions are registered
-    # Self-arming, as verify-alert-state.yml is: before the first apply there
-    # is no identity to log in as, and an hourly red run would read as a
-    # permissions bug while actually meaning "not deployed yet". The `armed`
-    # job above makes the test, since a job's `if:` cannot read a secret.
+    # Runs only when the `armed` job above found the secret, since a job's
+    # `if:` cannot read a secret. When the secret is missing that job fails,
+    # so the run is red and this job does not start with an empty client id.
     needs: armed
     if: needs.armed.outputs.armed == 'true'
     permissions:
