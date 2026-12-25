@@ -26,8 +26,8 @@ describe('PROVIDER_LOGOS', () => {
     }
   });
 
-  it('gives AWS, Ansible and GitHub a separate file for each theme', () => {
-    for (const provider of ['aws', 'ansible', 'github']) {
+  it('gives AWS, Ansible, GitHub and VMware a separate file for each theme', () => {
+    for (const provider of ['aws', 'ansible', 'github', 'vmware']) {
       expect(PROVIDER_LOGOS[provider].light, provider).not.toBe(PROVIDER_LOGOS[provider].dark);
     }
   });
@@ -35,6 +35,8 @@ describe('PROVIDER_LOGOS', () => {
   it.each([
     ['aws', 'light', ['aws.amazon.com', 'trademark']],
     ['ansible', 'dark', ['Simple Icons 16.33.0', 'CC0-1.0', 'trademark']],
+    ['vmware', 'light', ['Simple Icons 16.41.0', 'CC0-1.0', 'trademark']],
+    ['vmware', 'dark', ['Simple Icons 16.41.0', 'CC0-1.0', 'trademark']],
   ])('the %s %s variant names where it came from', (provider, theme, phrases) => {
     const svg = readFileSync(join(PUBLIC, PROVIDER_LOGOS[provider][theme]), 'utf8');
     expect(svg.startsWith('<!--'), 'the source note comes first').toBe(true);

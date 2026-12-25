@@ -10,6 +10,7 @@ import Eyebrow from '@/components/shared/Eyebrow';
 import NumberedSection from '@/components/shared/NumberedSection';
 import StatBlock from '@/components/shared/StatBlock';
 import ProviderLogo from '@/components/shared/ProviderLogo';
+import { WORDMARK_PROVIDERS } from '@/lib/providerLogos';
 import ProviderStrip from '@/components/home/ProviderStrip';
 import BuiltByBand from '@/components/home/BuiltByBand';
 import WorkbenchShowcase from '@/components/home/WorkbenchShowcase';
@@ -245,6 +246,12 @@ const checkedAtLabel = (checkedAt) => {
 
 /** How many blueprint cards the carousel shows at once. */
 const CAROUSEL_WINDOW = 4;
+
+/** A design card's logo height: a wordmark is wide, so it gets less. */
+function cardLogoHeight(provider) {
+  if (WORDMARK_PROVIDERS.has(provider)) return 'h-4 py-[3px]';
+  return provider === 'finops' ? 'h-6' : 'h-4';
+}
 
 export default function HomePage() {
   const [startIndex, setStartIndex] = useState(0);
@@ -730,7 +737,7 @@ export default function HomePage() {
                         alt={`${design.provider} logo`}
                         loading="lazy"
                         decoding="async"
-                        className={`${design.provider === 'finops' || design.provider === 'vmware' ? 'h-6' : 'h-4'} w-auto object-contain`}
+                        className={`${cardLogoHeight(design.provider)} w-auto object-contain`}
                         onError={(e) => {
                           e.target.style.display = 'none';
                         }}
