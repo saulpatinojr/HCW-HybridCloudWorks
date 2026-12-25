@@ -398,6 +398,11 @@ describe('a sign-in this browser had and lost (owner request 2026-12-24)', () =>
     renderGuard();
     expect(await screen.findByText('Admin portal')).toBeTruthy();
 
+    // Signed in for good only once the note is written, in an effect that can
+    // run after the text is on the page. Signing out before it would let the
+    // late note start a new sign-in.
+    await waitFor(() => expect(window.localStorage.getItem(SIGNED_IN_HERE)).toBe('1'));
+
     // What signOutUser does, on the gate as it stands: forget the note, then
     // report nobody.
     const { forgetSignedIn } = await import('@/lib/signInMemory');
@@ -415,6 +420,8 @@ describe('a sign-in this browser had and lost (owner request 2026-12-24)', () =>
     signOutUser.mockResolvedValue(undefined);
     renderGuard();
     expect(await screen.findByText('Admin portal')).toBeTruthy();
+
+    await waitFor(() => expect(window.localStorage.getItem(SIGNED_IN_HERE)).toBe('1'));
 
     // Another tab's change to something else is not a sign-out.
     const elsewhere = (key) =>
