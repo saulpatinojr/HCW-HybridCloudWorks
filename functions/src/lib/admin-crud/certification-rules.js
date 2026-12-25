@@ -7,6 +7,7 @@
 import { isValidBlobPath } from '../blob-paths.js';
 import {
   STUDY_GUIDE_URL_MAX_CHARS,
+  cleanCertNames,
   cleanLinkList,
   isHttpUrl,
   isHttpsUrl,
@@ -187,7 +188,14 @@ function cleanCertLists(out) {
 }
 
 /** In the order their errors are reported. */
-const CERT_STEPS = [cleanCertDates, cleanCertUrls, cleanStudyGuideUrl, cleanDisplayOrder, cleanCertLists];
+const CERT_STEPS = [
+  cleanCertNames,
+  cleanCertDates,
+  cleanCertUrls,
+  cleanStudyGuideUrl,
+  cleanDisplayOrder,
+  cleanCertLists,
+];
 
 /**
  * A POST body as the certification it creates: `{ value }` or `{ error }`.

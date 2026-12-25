@@ -19,6 +19,13 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **Certifications: a name, exam code or issuer is saved without hidden characters or outer spaces.** A name pasted
+  from a web page can carry a character that takes no room on the screen, or a space before or after it. Neither can
+  be seen in the editor, and both made two names that look the same differ and sort out of place. The server now
+  takes them out whenever a certification is saved, for the name, the exam code and the issuer (each name of an
+  issuer stored as a list too). A name that is empty once cleaned is refused, and a code that is empty once cleaned
+  is saved as no code. Text inside a name is not changed, and certifications already stored change only when they
+  are next saved. Needs a server deploy.
 - **Evidence import: one vendor's certifications are listed under one technology name.** A certification is saved
   with its issuer's name, and only a few also have a vendor on file. The evidence import and the shared record picker
   filed the few under the vendor's short key and the rest under the issuer's full name, so the technology filter
