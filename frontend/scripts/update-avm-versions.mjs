@@ -74,6 +74,7 @@
  * summary (#1845). Both are re-exported here so a test imports from one
  * place.
  */
+import './require-new-node.mjs';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';

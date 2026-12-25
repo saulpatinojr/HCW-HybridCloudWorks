@@ -21,6 +21,7 @@
  *   node scripts/roll-cloud-credentials.mjs [--target <gemini|youtube|billing|google-all|aws|all>] [--dry-run] [--check]
  */
 
+import './lib/require-new-node.mjs';
 import {
   GOOGLE_TARGETS,
   verifyGoogleApiKey,

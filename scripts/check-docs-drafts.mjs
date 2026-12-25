@@ -19,6 +19,7 @@
  *
  * Exit 0 and one line when clean; exit 1 naming each file otherwise.
  */
+import './lib/require-new-node.mjs';
 import { execFileSync } from 'node:child_process';
 import { closeSync, constants, fstatSync, openSync, readSync } from 'node:fs';
 import { dirname, join } from 'node:path';

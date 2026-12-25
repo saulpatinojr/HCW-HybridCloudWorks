@@ -79,6 +79,7 @@
  * `az` prints each name as `<app>/<function>`; the prefix is ignored, as is
  * case, because the host treats function names case-insensitively.
  */
+import './lib/require-new-node.mjs';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';

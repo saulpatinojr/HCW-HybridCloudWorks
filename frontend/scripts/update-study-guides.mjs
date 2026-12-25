@@ -51,6 +51,7 @@
  * once. No frontend script did this before; it is preferred to duplicating a
  * parser that was verified against live AZ-104, AZ-305 and GH-500 pages.
  */
+import './require-new-node.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';

@@ -19,6 +19,21 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **A script started on a Node.js that is too old now stops and says so (PRNUM).** The scripts decide "was I
+  started directly?" with `import.meta.main`, a flag Node.js has only from 24.2.0 (and from 22.18.0 in the 22 line;
+  [Node.js documentation](https://nodejs.org/api/esm.html#importmetamain)). On an older Node.js the flag is missing,
+  so a script ran nothing, printed nothing and ended with exit 0, which reads as "all clear". Nothing here runs the
+  scripts on such a Node.js (every workflow and the lab host use Node.js 26); the risk was a person starting one by
+  hand on an old machine. Each script that uses the flag now also takes a small check
+  (`scripts/lib/require-new-node.mjs`, with the website's own copy in `frontend/scripts/`): on a Node.js without the
+  flag it prints "This Node.js (v20.20.2) is too old to run this script: it needs Node.js 26.13 or newer. Nothing was
+  run." and ends with exit 1. Two scripts that are copied or fetched without their folder (`lab-images.mjs` and
+  `scripts/addons/check-guide-drift.mjs`) carry the same check inline. On such a Node.js a script also refuses to be
+  imported, because there an import cannot be told from a direct start. On Node.js 26 nothing changes. The two
+  `entrypoint-form` tests fail when a script uses the flag without the check. The website's CI filter gains the new
+  file, because a website test imports a script that imports it. No server code changes, so no server deploy is
+  needed.
+
 - **Editor: a code sample stays in one section.** The article Editor cuts an article into sections at each line that
   starts with `#`. It took a comment line inside a code sample, such as `# note` in a bash script, for a heading. The
   sample was then cut in two, and the preview showed the broken halves as ordinary text and headings. A `#` line

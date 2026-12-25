@@ -34,6 +34,7 @@
  *   --allow-production-target   write to an account whose name has -prod- in it
  *   --help
  */
+import './lib/require-new-node.mjs';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';

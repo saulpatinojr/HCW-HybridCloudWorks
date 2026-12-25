@@ -56,6 +56,7 @@
  * filesystem or the clock; lib/version-floor-proposals.mjs owns the decisions
  * and is re-exported here so a test imports from one place.
  */
+import './lib/require-new-node.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

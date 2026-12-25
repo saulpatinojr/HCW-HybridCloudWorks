@@ -93,6 +93,7 @@
  * is honoured.
  */
 
+import './lib/require-new-node.mjs';
 import { API, DEFAULT_THRESHOLD_HOURS, RETRY_DELAY_MS, SERVICES, TIMEOUT_MS } from './lib/deploy-drift-settings.mjs';
 import { ageHours, isStale, oldestCommit, parseCommitDate } from './lib/deploy-drift-baselines.mjs';
 import { appliedBaseline, collectPathCommits, compareWithMain, ghJson, workflowBaseline } from './lib/deploy-drift-github.mjs';

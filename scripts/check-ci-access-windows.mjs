@@ -55,6 +55,8 @@
  * not run.
  */
 
+import './lib/require-new-node.mjs';
+
 const API = 'https://api.github.com';
 
 /** The prefix every workflow's per-run window is named with. */

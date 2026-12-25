@@ -217,6 +217,14 @@ export async function main(args) {
   });
 }
 
+// This file travels without the rest of the scripts folder, so it carries its own copy of the check in
+// scripts/lib/require-new-node.mjs: on a Node.js too old to have import.meta.main the guard below would never be
+// true, and the script would run nothing and end with exit 0. On such a Node.js it stops here, imported or started.
+if (typeof import.meta.main !== 'boolean') {
+  process.stderr.write(`This Node.js (${process.version}) is too old to run this script: it needs Node.js 26.13 or newer. Nothing was run.\n`);
+  process.exit(1);
+}
+
 if (import.meta.main) {
   main(process.argv.slice(2)).then(
     (plan) => process.stdout.write(`${JSON.stringify(plan)}\n`),

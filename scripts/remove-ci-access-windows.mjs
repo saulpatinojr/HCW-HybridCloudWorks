@@ -102,6 +102,7 @@
  * the storage restore failed (named); 2 when the check could not run, which
  * says nothing about the windows.
  */
+import './lib/require-new-node.mjs';
 import { formatUnreadable, WRITE_PAUSES_MS } from './lib/ci-windows-decide.mjs';
 import { runAz, Unreadable, withRetry } from './lib/ci-windows-az.mjs';
 import { closeAppWindows, closeStorageWindow } from './lib/ci-windows-close.mjs';

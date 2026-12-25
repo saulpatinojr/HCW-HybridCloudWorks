@@ -55,6 +55,7 @@
  * Usage: node scripts/check-swa-certificates.mjs [--host <name>.azurestaticapps.net]
  *          [--name <site name>]... [--warn-days <n>] [--summary <file>]
  */
+import './lib/require-new-node.mjs';
 import { writeFileSync } from 'node:fs';
 import { readCertificate } from './lib/swa-cert-read.mjs';
 import { ACT_DAYS, WARN_DAYS, clean, consoleLine, renderMarkdown } from './lib/swa-cert-report.mjs';

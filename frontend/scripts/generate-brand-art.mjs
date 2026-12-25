@@ -33,6 +33,7 @@
  * Palettes come from the provider accents in src/index.css
  * (--color-<provider>-primary and the .theme-<provider> blocks).
  */
+import './require-new-node.mjs';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

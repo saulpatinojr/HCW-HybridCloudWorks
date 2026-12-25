@@ -34,6 +34,7 @@
  * window through `cosmos_admin_ip_rules` (ADR 0025).
  */
 
+import './lib/require-new-node.mjs';
 import process from 'node:process';
 
 // The definition lives in lib/cosmos-sort-date.mjs since #816, shared with the

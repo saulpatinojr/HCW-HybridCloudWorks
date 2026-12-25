@@ -64,6 +64,7 @@
  * credential. That workflow is the exception on purpose, and says so at its
  * own mint step.
  */
+import './lib/require-new-node.mjs';
 import { createSign } from 'node:crypto';
 
 const API = 'https://api.github.com';

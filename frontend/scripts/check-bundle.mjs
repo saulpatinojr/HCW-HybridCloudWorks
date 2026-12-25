@@ -24,6 +24,7 @@
  *
  * Run: node scripts/check-bundle.mjs [distDir]   (default: dist)
  */
+import './require-new-node.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { LAZY_ONLY_PACKAGES } from './lazy-only-packages.mjs';

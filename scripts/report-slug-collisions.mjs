@@ -28,6 +28,7 @@
  * non-zero only when the manifest is missing or is not valid JSON, which is a
  * checkout problem rather than a finding.
  */
+import './lib/require-new-node.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';

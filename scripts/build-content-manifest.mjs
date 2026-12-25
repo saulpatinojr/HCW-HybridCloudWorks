@@ -33,6 +33,7 @@
  *   FUNCTION_ORIGIN   required — the Function App's own hostname, reached
  *                     through a per-run IP window. NOT the Cloudflare host.
  */
+import './lib/require-new-node.mjs';
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

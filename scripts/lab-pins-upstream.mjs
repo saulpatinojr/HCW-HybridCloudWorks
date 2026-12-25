@@ -65,6 +65,7 @@
  *        node scripts/lab-pins-upstream.mjs --bump <set> [--dry-run]
  *             [--evidence <file>] [--notes <file>] [--runner <ref> --full <ref>]
  */
+import './lib/require-new-node.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';

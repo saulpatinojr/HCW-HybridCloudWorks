@@ -9,11 +9,19 @@
  * nothing and ended with exit 0, which a workflow reads as "all clear".
  * import.meta.main is Node's own answer and has none of those cases. This
  * test fails when a script goes back to comparing by hand.
+ *
+ * The flag has one gap of its own: a Node.js older than 24.2.0 (22.18.0 in
+ * the 22 line) does not have it, so there the guard is never true and the
+ * script again ends with exit 0 having done nothing. Every script that uses
+ * the flag therefore also takes the check in lib/require-new-node.mjs, which
+ * stops such a Node.js with a message and exit 1. This test fails when a
+ * script uses the flag without it.
  */
 import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { NEEDED } from './lib/require-new-node.mjs';
 
 const SCRIPTS = fileURLToPath(new URL('.', import.meta.url));
 const LAB_HOST = fileURLToPath(new URL('../lab-host', import.meta.url));
@@ -34,6 +42,20 @@ const files = [
   ...scriptsUnder(LAB_HOST).map((name) => ({ name: `lab-host/${name}`, code: withoutComments(readFileSync(join(LAB_HOST, name), 'utf8')) })),
 ];
 
+/** The shared check. A script imports it; importing it is the check. */
+const CHECK = 'scripts/lib/require-new-node.mjs';
+
+/** Scripts that are copied or fetched without their folder, so they cannot import the check and carry it inline. */
+const TRAVELS_ALONE = [
+  // Copied to the lab host on its own by the lab_images role.
+  'lab-host/ansible/roles/lab_images/files/lab-images.mjs',
+  // Fetched with two siblings by the add-on repositories (the sparse checkout in addon-guide-check.yml).
+  'scripts/addons/check-guide-drift.mjs',
+];
+
+/** The first line of the inline form. */
+const INLINE_CHECK = "if (typeof import.meta.main !== 'boolean') {";
+
 describe('how a script tells it was started directly', () => {
   it('finds the scripts', () => {
     expect(files.length).toBeGreaterThan(100);
@@ -53,10 +75,37 @@ describe('how a script tells it was started directly', () => {
     }
   });
 
-  it('runs on a Node.js that has import.meta.main (24.2 or newer; every package here asks for 26.13)', () => {
-    // On an older Node.js the flag is undefined, and every guarded script would do nothing and exit 0.
-    const [major, minor] = process.versions.node.split('.').map(Number);
-    expect(major > 24 || (major === 24 && minor >= 2)).toBe(true);
-    expect(JSON.parse(readFileSync(join(SCRIPTS, 'package.json'), 'utf8')).engines.node).toMatch(/^>=26\./);
+  it('each of them stops on a Node.js too old to have the flag, by importing the check or carrying it inline', () => {
+    // Without this, on an old Node.js the flag is undefined: the guard is never true and the script ends with exit 0.
+    const guarded = files.filter((file) => /import\.meta\.main/.test(file.code) && file.name !== CHECK);
+    const unchecked = guarded.filter((file) => {
+      if (TRAVELS_ALONE.includes(file.name)) return !file.code.includes(INLINE_CHECK);
+      const imported = file.code.match(/^import '(\.{1,2}\/(?:lib\/)?require-new-node\.mjs)';$/m);
+      // The path has to lead to the check itself, from the folder the script is in.
+      return !imported || join(dirname(file.name), imported[1]).replaceAll('\\', '/') !== CHECK;
+    });
+    expect(unchecked.map((file) => file.name)).toEqual([]);
+    for (const name of TRAVELS_ALONE) expect(guarded.map((file) => file.name), name).toContain(name);
+  });
+
+  it('a script that travels alone does not import the check, which would not be there', () => {
+    const importing = files.filter((file) => TRAVELS_ALONE.includes(file.name) && /require-new-node\.mjs'/.test(file.code));
+    expect(importing.map((file) => file.name)).toEqual([]);
+  });
+
+  it('the bare flag without the check is caught (the rule above, tried on made-up scripts)', () => {
+    const bare = "import { x } from './lib/x.mjs';\nif (import.meta.main) main();\n";
+    expect(/^import '(\.{1,2}\/(?:lib\/)?require-new-node\.mjs)';$/m.test(bare)).toBe(false);
+    expect(bare.includes(INLINE_CHECK)).toBe(false);
+  });
+
+  it('the version the check names is the one the package asks for', () => {
+    const engines = JSON.parse(readFileSync(join(SCRIPTS, 'package.json'), 'utf8')).engines.node;
+    expect(engines).toMatch(/^>=26\./);
+    expect(engines.startsWith(`>=${NEEDED}.`)).toBe(true);
+    // The inline copies spell the same version out.
+    for (const file of files.filter((entry) => TRAVELS_ALONE.includes(entry.name))) {
+      expect(file.code, file.name).toContain(`it needs Node.js ${NEEDED} or newer`);
+    }
   });
 });
