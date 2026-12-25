@@ -35,7 +35,7 @@
  */
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { ARTICLE_SLUG, providerOf, slugOf, STRICT_SLUG } from './lib/content-manifest-items.mjs';
 import { fetchPublished } from './lib/content-manifest-fetch.mjs';
 import {
@@ -293,11 +293,11 @@ export async function main() {
   for (const reason of manifest.skipped) console.log(`  skipped ${reason}`);
 }
 
-// pathToFileURL, not `new URL(`file://${argv[1]}`)`: a Windows `C:\...` argv[1]
-// parses to a URL with host `C` that never matches import.meta.url, so the
-// build would exit 0 without writing the manifest. Same fix as
-// check-deploy-drift.mjs.
-const invokedDirectly = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+// import.meta.main is Node's own answer to "is this the file node was started
+// with". Comparing addresses by hand failed on a Windows path, on a path with a
+// space and through a symbolic link: each time the script took itself for an
+// imported module, ran nothing and ended with exit 0 (#2355).
+const invokedDirectly = import.meta.main;
 if (invokedDirectly || process.env.FORCE_RUN === '1') {
   main().catch((error) => {
     console.error(`[content-manifest] FAILED: ${error?.message || error}`);

@@ -54,8 +54,6 @@
  * cannot be found.
  */
 
-import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { LAB_REPOSITORY_PATTERN, formatReference, parseReference, readPins } from './lab-images-pins.mjs';
 
 // Reading the pins (the capability images and each Coder template's image) is
@@ -219,7 +217,7 @@ export async function main(args) {
   });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+if (import.meta.main) {
   main(process.argv.slice(2)).then(
     (plan) => process.stdout.write(`${JSON.stringify(plan)}\n`),
     (error) => {

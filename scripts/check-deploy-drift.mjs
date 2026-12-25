@@ -92,7 +92,6 @@
  * late alert, never a missed one. Saying so is better than pretending the cron
  * is honoured.
  */
-import { pathToFileURL } from 'node:url';
 
 import { API, DEFAULT_THRESHOLD_HOURS, RETRY_DELAY_MS, SERVICES, TIMEOUT_MS } from './lib/deploy-drift-settings.mjs';
 import { ageHours, isStale, oldestCommit, parseCommitDate } from './lib/deploy-drift-baselines.mjs';
@@ -284,7 +283,7 @@ export async function main() {
   return failed ? 1 : 0;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   main()
     .then((code) => process.exit(code))
     .catch((error) => {

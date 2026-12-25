@@ -56,7 +56,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 import { decodeAttribute, filesUnder } from './stage-swa-config.mjs';
 import { allowedBy, imageOrigin, imgSrcOf } from './image-hosts-policy.mjs';
@@ -228,7 +228,7 @@ function main() {
 
 // Guarded so the pure functions above can be imported by check-image-hosts.test.js
 // without the import reading dist.
-const invokedDirectly = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+const invokedDirectly = import.meta.main;
 if (invokedDirectly) {
   try {
     main();

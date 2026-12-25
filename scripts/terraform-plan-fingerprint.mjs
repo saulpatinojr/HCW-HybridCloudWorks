@@ -239,6 +239,6 @@ export function main(argv) {
   return changes === null ? 2 : mode(changes, argv[4]);
 }
 
-if (process.argv[1] && process.argv[1].endsWith('terraform-plan-fingerprint.mjs')) {
+if (import.meta.main) {
   process.exit(main(process.argv));
 }

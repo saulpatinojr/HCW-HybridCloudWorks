@@ -48,7 +48,6 @@
  */
 
 import process from 'node:process';
-import { pathToFileURL } from 'node:url';
 import { results } from './lib/smoke-runner.mjs';
 import { noteFirewallWaits } from './lib/smoke-origin.mjs';
 import { tierAnonymous, tierAuthed, tierCosmos } from './lib/smoke-tiers.mjs';
@@ -116,11 +115,11 @@ async function main() {
   process.exit(failed.length ? 1 : 0);
 }
 
-// Only run when executed directly, so the unit test can import the helpers.
-// pathToFileURL, not `file://${argv[1]}`: on Windows argv[1] is `C:\...`, which
-// never string-matches import.meta.url — the smoke test would exit 0 from
-// PowerShell having checked nothing. Same fix as check-deploy-drift.mjs.
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// import.meta.main is Node's own answer to "is this the file node was started
+// with". Comparing addresses by hand failed on a Windows path, on a path with a
+// space and through a symbolic link: each time the script took itself for an
+// imported module, ran nothing and ended with exit 0 (#2355).
+if (import.meta.main) {
   main().catch((err) => {
     console.error(err);
     process.exit(1);

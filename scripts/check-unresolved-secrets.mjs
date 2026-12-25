@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { pathToFileURL } from "node:url";
 import { EXPECTED_UNRESOLVED } from "../functions/src/lib/expected-unresolved.js";
 
 // Report app settings whose Key Vault reference is NOT resolving (T-720).
@@ -242,18 +241,15 @@ async function main() {
   process.exit(1);
 }
 
-// pathToFileURL, not a `file://` template — matching check-tfc-plan.mjs:301.
-// Node resolves process.argv[1] to an absolute path, so the naive form does
-// match for an ordinary invocation. It stops matching when the path needs
-// escaping: pathToFileURL percent-encodes a space, and string concatenation
-// does not, so the two URLs differ and main() silently never runs. The process
-// then exits 0 having checked nothing — a monitor reporting healthy because it
-// did not execute, which is the same failure this file's shape assertion
-// exists to prevent, one layer up. check-unresolved-secrets.invocation.test.mjs
-// pins it by spawning the script for real.
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
-) {
+// import.meta.main is Node's own answer to "is this the file node was started
+// with". Comparing addresses by hand went wrong twice: a `file://` template
+// stopped matching when the path held a space, and any compare stopped
+// matching through a symbolic link. Each time main() silently never ran and
+// the process exited 0 having checked nothing: a monitor reporting healthy
+// because it did not execute, which is the same failure this file's shape
+// assertion exists to prevent, one layer up.
+// check-unresolved-secrets.invocation.test.mjs pins it by spawning the script
+// for real.
+if (import.meta.main) {
   main();
 }

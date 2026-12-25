@@ -85,7 +85,6 @@
  * reported as health.
  */
 import { appendFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
 
 import { parseArgs } from './lib/cli.mjs';
 import { declaredAlertRules, environmentSuffix } from './lib/alert-declarations.mjs';
@@ -202,7 +201,10 @@ async function compareLive(rules, { token, knownIds, summary }) {
   return runFails(verdicts, groups, live.subscriptionsRead, stale) ? 1 : 0;
 }
 
-// pathToFileURL, not a `file://` template: see entrypoint-guards.test.mjs.
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// import.meta.main is Node's own answer to "is this the file node was started
+// with". Comparing addresses by hand failed on a Windows path, on a path with a
+// space and through a symbolic link: each time the script took itself for an
+// imported module, ran nothing and ended with exit 0 (#2355).
+if (import.meta.main) {
   main(process.argv.slice(2)).then((code) => process.exit(code));
 }

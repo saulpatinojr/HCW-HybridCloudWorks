@@ -41,7 +41,6 @@
  */
 import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { checkNote, planPromotion } from './idea-notes.mjs';
 import { readNoteFile } from './read-note-file.mjs';
 import { chooseDraftsFolder, isInside, realPathOf, REPO_ROOT } from './promote-paths.mjs';
@@ -187,7 +186,7 @@ function printNotes(notes) {
   console.log('');
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   process.exit(main(process.argv.slice(2)));
 }
 

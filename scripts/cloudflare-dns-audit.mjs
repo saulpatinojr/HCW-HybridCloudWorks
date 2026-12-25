@@ -53,7 +53,6 @@
  * one does.
  */
 import { writeFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
 import { ACME_CHALLENGE_PREFIX, APPLY_LEAD_MS, APPLY_TAIL_MS, AuditReadError, CADDY_PRODUCTION_ZONE_ACCESS_ENDED, CLOUDFLARE_DCV_CHALLENGE_NAME, ENV, HCP_TERRAFORM_TOKEN_NAME, isCloudflareSystemActor, LAB_SUFFIX, TERRAFORM_USER_AGENT_PREFIX, TFC_ORGANIZATION, TFC_WORKSPACE, ZONE_NAME } from './lib/dns-audit-settings.mjs';
 import { dnsRecordChanges, str } from './lib/dns-audit-entries.mjs';
 import { fetchAuditLog } from './lib/dns-audit-cloudflare.mjs';
@@ -454,9 +453,11 @@ export async function audit({ options, env, io, now, log }) {
   return unexpected > 0 ? 2 : 0;
 }
 
-// pathToFileURL rather than a hand-built file:// string: a Windows path does
-// not round-trip through the latter (entrypoint-guards.test.mjs).
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// import.meta.main is Node's own answer to "is this the file node was started
+// with". Comparing addresses by hand failed on a Windows path, on a path with a
+// space and through a symbolic link: each time the script took itself for an
+// imported module, ran nothing and ended with exit 0 (#2355).
+if (import.meta.main) {
   main(process.argv.slice(2)).then(
     (code) => {
       process.exitCode = code;

@@ -33,7 +33,6 @@
  * The offline logic is in cloud-module-pins.mjs; this file is the fetching.
  */
 import { writeFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
 
 import { AWS_MODULES } from '../src/lib/landingZone/hcl/aws/moduleVersions.js';
 import { GCP_MODULES } from '../src/lib/landingZone/hcl/gcp/moduleVersions.js';
@@ -221,7 +220,7 @@ export async function main(argv = process.argv.slice(2), { fetchImpl = fetch } =
   return exit;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   main().then(
     (code) => {
       process.exitCode = code;

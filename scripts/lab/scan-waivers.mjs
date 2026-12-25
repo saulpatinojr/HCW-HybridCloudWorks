@@ -36,7 +36,6 @@
  * Then read the diff before committing it: every line is a decision.
  */
 import { readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
 import { kubectlReason } from './kubectl-waiver.mjs';
 
 /** Who must ship the fix, by where the finding was found. First match wins. */
@@ -193,7 +192,7 @@ export function pinnedKubectl(text = readFileSync(new URL('../../lab-image/versi
   return /^KUBECTL_VERSION=(\S+)$/m.exec(text)?.[1] ?? null;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   try {
     const options = parseArgs(process.argv.slice(2));
     const reports = options.files.map((f) => JSON.parse(readFileSync(f, 'utf8')));
