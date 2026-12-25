@@ -2,7 +2,7 @@
  * drafts-http.js — the Drafts stage, /admin/drafts (owner request
  * 2026-10-03). Semantics in lib/cms/drafts-handlers.js and lib/cms/drafts.js.
  *
- * Five templates, so five registrations, each through httpRouteByMethod so a
+ * Six templates, so six registrations, each through httpRouteByMethod so a
  * later verb on any of them is a new key in `handlers`, never a second
  * function on the same template (T-510, route-inventory property 4).
  * `cms/drafts/from-markdown` is a literal segment beside the `cms/drafts/{id}`
@@ -82,5 +82,13 @@ httpRouteByMethod('cmsDraftBackToDrafts', {
   route: 'cms/drafts/{id}/back-to-drafts',
   handlers: {
     POST: (request, context) => handlers(context).backToDrafts(request, context),
+  },
+});
+
+httpRouteByMethod('cmsDraftWriter', {
+  authLevel: 'anonymous',
+  route: 'cms/drafts/{id}/writer',
+  handlers: {
+    POST: (request, context) => handlers(context).writer(request, context),
   },
 });

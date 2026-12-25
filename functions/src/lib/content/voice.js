@@ -13,6 +13,7 @@
  * an ingest.
  */
 import { mergeBannedPhrases } from '../cms/content-modules.js';
+import { NOT_LIKE_AI, NO_INVENTED_STORY, OWNER_VOICE } from './owner-voice.js';
 
 export const VERTICAL_VOICE = Object.freeze({
   aws: 'Write as an AWS-focused practitioner. Reference actual service names, tiers, and quotas (e.g. "m6i.2xlarge", "gp3 volumes", specific IAM actions) rather than generic "cloud compute" language. Where the source supports it, include real CLI commands (aws ...) or console navigation steps.',
@@ -237,6 +238,11 @@ export function buildVoiceAndFormatBlock(cloudProvider, format, overrides = {}) 
   const styleClause = buildStyleRulesClause(overrides.styleRules || {});
 
   return `${masterPrefix ? `${masterPrefix}\n\n` : ''}Voice: ${voice}
+
+The author's own voice (the site's writing guide):
+${OWNER_VOICE}
+${NO_INVENTED_STORY}
+${NOT_LIKE_AI}
 
 Format for this article: "${chosenFormat.label}" (internal key: ${chosenFormat.key}).
 Structure: ${chosenFormat.structure}

@@ -188,6 +188,9 @@ export function buildSendToReviewPatch(doc, { editor, now = () => new Date() }) 
     imageReadiness,
     imageQuality: imageReadiness,
     ...(!doc.imageLineage && { imageLineage: buildImageLineage(merged) }),
+    // The writer's private answers and suggestion belong to Drafts only, so
+    // they are gone before anyone reviews or publishes the article.
+    ...(doc.draftWriter && { draftWriter: undefined }),
     sentToReviewAt: stamp,
     sentToReviewBy: editor,
     updatedAt: stamp,
