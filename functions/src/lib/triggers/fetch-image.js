@@ -18,6 +18,7 @@
  * `Content-Type`, which is strictly stronger than an extension guess.
  */
 import { isPrivateIp, pinnedDispatcher, validateFetchUrl } from '../http/guarded-fetch.js';
+import { releaseHop } from '../http/fetch-hops.js';
 import { withUpstreamStatus } from '../http/error-response.js';
 
 // The SSRF guard lives in lib/http/guarded-fetch.js since the 2026-10-06
@@ -161,7 +162,7 @@ export async function fetchImage(
 ) {
   let current = url;
   for (let hop = 0; hop <= maxRedirects; hop += 1) {
-    const { response, timer } = await openHop(fetchImpl, current, { resolve, timeoutMs });
+    const { response, timer, dispatcher } = await openHop(fetchImpl, current, { resolve, timeoutMs });
     try {
       const next = redirectTarget(response, current, hop === maxRedirects);
       if (next !== null) {
@@ -171,6 +172,7 @@ export async function fetchImage(
       return await readImage(response, current, maxBytes);
     } finally {
       clearTimeout(timer);
+      releaseHop(response, dispatcher);
     }
   }
   throw new Error(`Too many redirects fetching ${url}`);
@@ -180,7 +182,8 @@ export async function fetchImage(
  * One request, on a connection pinned to the address the guard validated
  * (PR #889 review): a rebinding host cannot answer the check with a public
  * address and the connect with a private one. Returns the response and the
- * timeout's timer, which the caller clears once it has read the response.
+ * timeout's timer and the connection, which the caller releases once it has
+ * read the response or decided not to.
  */
 async function openHop(fetchImpl, current, { resolve, timeoutMs }) {
   const { address } = await validateFetchUrl(current, resolve ? { resolve } : {});
@@ -194,7 +197,7 @@ async function openHop(fetchImpl, current, { resolve, timeoutMs }) {
       dispatcher,
       headers: { 'User-Agent': 'Mozilla/5.0 HybridCloudWorks-Bot/1.0' },
     });
-    return { response, timer };
+    return { response, timer, dispatcher };
   } catch (error) {
     clearTimeout(timer);
     dispatcher.close().catch(() => {});

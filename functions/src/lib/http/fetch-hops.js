@@ -62,7 +62,7 @@ export async function requestWithRedirects(
     const dispatcher = dispatcherFor(address);
     const response = await sendHop(fetchImpl, current, { method, headers, body, signal, dispatcher });
     if (!REDIRECT_STATUSES.has(response.status)) return { response, dispatcher, url: current };
-    closeQuietly(dispatcher);
+    releaseHop(response, dispatcher);
     current = nextHop(response, current, hop === maxRedirects);
   }
   /* istanbul ignore next -- the loop returns or throws on its last hop */
@@ -71,6 +71,15 @@ export async function requestWithRedirects(
 
 /** Close a dispatcher without waiting, and without a failure to close becoming one. */
 const closeQuietly = (dispatcher) => dispatcher?.close?.().catch?.(() => {});
+
+/** Give up a body nobody will read. Without this its connection stays open, waiting for a reader. */
+export const cancelBody = (response) => response?.body?.cancel?.()?.catch?.(() => {});
+
+/** Done with a response: drop what is left of its body, then close its connection. */
+export function releaseHop(response, dispatcher) {
+  cancelBody(response);
+  closeQuietly(dispatcher);
+}
 
 /** The checks every hop makes before it is resolved: https when asked, and the caller's host rule. */
 function checkHop(current, { httpsOnly, allowHost }) {
