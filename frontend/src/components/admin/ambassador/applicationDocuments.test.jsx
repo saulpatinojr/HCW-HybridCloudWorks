@@ -10,7 +10,7 @@
  *   - several uploads are one save, made against the copy on screen.
  */
 import React from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 const api = { getJSON: vi.fn(), postJSON: vi.fn(), authedFetch: vi.fn() };
@@ -41,6 +41,10 @@ const listed = (n, over = {}) => ({
 });
 const AGREEMENT = listed(1, { name: 'Example agreement.pdf', category: 'Agreement' });
 const BADGE = listed(2, { name: 'Badge.png', kind: 'png', category: 'Image', tags: ['Example'] });
+const AGREEMENT_ENTRY = {
+  name: 'Example agreement.pdf',
+  vault: { documentId: 'doc-1', attachmentId: '0_att-1' },
+};
 const pdf = (name) => new File(['%PDF-1.7\n%stub'], name, { type: 'application/pdf' });
 const refusal = (status, code) => Object.assign(new Error('refused'), { status, code });
 
@@ -268,6 +272,82 @@ describe('the files kept', () => {
     );
     expect(screen.getByText('Example agreement.pdf')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Example agreement/ })).toBeNull();
+  });
+
+  describe('a text document renamed in the vault', () => {
+    const KEPT = { name: 'Cover note', documentType: 'letter', vault: { documentId: 'doc-7' } };
+    const NOW = 'Cover note, second draft';
+    let clicked;
+    let spies;
+
+    const renamedTo = (title) =>
+      api.getJSON.mockImplementation(async (route) =>
+        route === 'cms/doc-vault/doc-7'
+          ? { document: { body: 'Hello from the note' } }
+          : { files: [AGREEMENT], documents: [{ id: 'doc-7', title, category: 'Letter' }] }
+      );
+
+    beforeEach(() => {
+      clicked = [];
+      spies = [
+        vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x'),
+        vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function note() {
+          clicked.push(this.download);
+        }),
+      ];
+    });
+    afterEach(() => spies.forEach((spy) => spy.mockRestore()));
+
+    it('is shown under its name today, everywhere the row names it', async () => {
+      renamedTo(NOW);
+      draw([KEPT]);
+      // Until the vault's list lands, the name kept on the record is shown.
+      expect(screen.getByText('Cover note')).toBeInTheDocument();
+      const link = await screen.findByRole('link', { name: /^Cover note, second draft/ });
+      expect(link.getAttribute('href')).toBe('/admin/doc-vault?document=doc-7');
+      expect(screen.getByLabelText(`What ${NOW} is`)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: `Remove file ${NOW}` })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: `Download file ${NOW}` }));
+      await waitFor(() => expect(clicked).toEqual(['Cover note, second draft.md']));
+    });
+
+    it('is previewed under that name, as the text it is', async () => {
+      renamedTo(NOW);
+      draw([KEPT]);
+      // Opened before the vault's list has landed: the dialog still gets the live name.
+      fireEvent.click(screen.getByRole('button', { name: 'View Cover note' }));
+      const dialog = await screen.findByRole('dialog', { name: NOW });
+      expect(await within(dialog).findByDisplayValue('Hello from the note')).toBeInTheDocument();
+    });
+
+    it('keeps its kind when the new name ends like another kind of file', async () => {
+      renamedTo('Notes.pdf');
+      draw([KEPT]);
+      fireEvent.click(await screen.findByRole('button', { name: 'Download file Notes.pdf' }));
+      await waitFor(() => expect(clicked).toEqual(['Notes.pdf.md']));
+    });
+
+    it('is saved as the record keeps it: the name kept, and nothing added', async () => {
+      renamedTo(NOW);
+      draw([KEPT]);
+      fireEvent.change(await screen.findByLabelText(`What ${NOW} is`), {
+        target: { value: 'agreement' },
+      });
+      await waitFor(() => expect(patchApplication).toHaveBeenCalledTimes(1));
+      expect(patchApplication.mock.calls[0][1]).toEqual({
+        files: [{ ...KEPT, documentType: 'agreement' }],
+      });
+    });
+  });
+
+  it('keep showing the name kept when the server lists no text documents', async () => {
+    draw([
+      AGREEMENT_ENTRY,
+      { name: 'Cover note', documentType: 'letter', vault: { documentId: 'doc-7' } },
+    ]);
+    await screen.findByRole('link', { name: /^Example agreement\.pdf/ });
+    expect(screen.getByRole('link', { name: /^Cover note/ })).toBeInTheDocument();
+    expect(screen.queryByText('Not in the vault')).toBeNull();
   });
 
   it('leave the name plain when the file is gone from the vault', async () => {
