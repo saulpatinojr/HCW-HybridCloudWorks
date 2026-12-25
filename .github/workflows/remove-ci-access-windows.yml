@@ -81,7 +81,7 @@ jobs:
   # and the job below runs when the answer is true. It holds no token and
   # checks nothing out.
   #
-  # A MISSING SECRET FAILS THE RUN (#PRTWO). Until then an empty
+  # A MISSING SECRET FAILS THE RUN (2026-12-25). Until then an empty
   # secret printed a notice, skipped the job below and ended GREEN. That was
   # right before the estate was deployed, when there was no identity to sign
   # in as. It is deployed now, so an empty secret means it was deleted,

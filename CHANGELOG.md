@@ -19,6 +19,19 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **Six jobs no longer go green when their secret is missing.** Six jobs start by asking whether their secret is
+  set: the two hourly and six-hourly monitors that sign in to Azure (`monitor-functions-registered.yml`,
+  `monitor-unresolved-secrets.yml`), the weekly alert check (`verify-alert-state.yml`), the hourly clean-up of
+  firewall windows (`remove-ci-access-windows.yml`), the nightly content manifest (`publish-content-manifest.yml`)
+  and the Terraform plan check (`tfc-plan-check.yml`). An empty secret used to print a notice, skip the real work
+  and end green. That suited the time before the estate was deployed. Since then it meant a secret that was
+  deleted, renamed, or moved to an environment the job does not declare would stop a production monitor with no
+  red run and no email. An empty secret now fails the run, and the error names the secret, the settings page
+  where it is set and the documentation that says what it holds. Every one of the six read its secret and did
+  its work on its latest run before this change (read from the runs' job lists on 2026-12-25), so none turns red
+  because of it. Nine other steps of the same shape (seven that open pull requests with the repository App, two
+  in the Copilot review setup) are unchanged and listed in `scripts/missing-secret-steps.test.mjs`. No credential
+  was added, changed or removed.
 - **A script started on a Node.js that is too old now stops and says so ([#2364](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2364)).** The scripts decide "was I
   started directly?" with `import.meta.main`, a flag Node.js has only from 24.2.0 (and from 22.18.0 in the 22 line;
   [Node.js documentation](https://nodejs.org/api/esm.html#importmetamain)). On an older Node.js the flag is missing,
