@@ -48,6 +48,7 @@
  * fix, not a reason to deploy unguarded. The run prints "armed" when it can
  * check, so the log says which of the two happened.
  */
+import { realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { FINISHED } from './check-tfc-plan.mjs';
 
@@ -179,10 +180,28 @@ async function main() {
   return 0;
 }
 
+/**
+ * Whether this file is the script node was started with. The path is
+ * resolved first: started through a symbolic link (a shortcut to the file or
+ * to a folder above it), the two addresses would differ, the check would not
+ * run, and the step would end with exit 0 having checked nothing.
+ */
+function startedDirectly() {
+  if (!process.argv[1]) return false;
+  // As started: node keeps a link's own address when it is run with
+  // --preserve-symlinks-main, so the unresolved path has to match too.
+  if (import.meta.url === pathToFileURL(process.argv[1]).href) return true;
+  try {
+    return import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
+  } catch {
+    return false;
+  }
+}
+
 // Guarded so the module can be imported without firing main(), and via
 // pathToFileURL rather than a hand-built file:// string — a Windows path does
 // not survive template interpolation into a URL.
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (startedDirectly()) {
   main()
     .then((code) => process.exit(code))
     .catch((error) => {

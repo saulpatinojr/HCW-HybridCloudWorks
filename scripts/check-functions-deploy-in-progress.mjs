@@ -99,6 +99,7 @@
  * The token needs `actions: read`, which the monitor's job already holds to
  * find the deployed commit.
  */
+import { realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 import { DEPLOY_WORKFLOW } from './check-registered-functions.mjs';
@@ -227,7 +228,25 @@ export async function run({ args = [], env = {}, fetchImpl = fetch, retryDelayMs
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+/**
+ * Whether this file is the script node was started with. The path is
+ * resolved first: started through a symbolic link (a shortcut to the file or
+ * to a folder above it), the two addresses would differ, the check would not
+ * run, and the step would end with exit 0 having checked nothing.
+ */
+function startedDirectly() {
+  if (!process.argv[1]) return false;
+  // As started: node keeps a link's own address when it is run with
+  // --preserve-symlinks-main, so the unresolved path has to match too.
+  if (import.meta.url === pathToFileURL(process.argv[1]).href) return true;
+  try {
+    return import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
+  } catch {
+    return false;
+  }
+}
+
+if (startedDirectly()) {
   run({ args: process.argv.slice(2), env: process.env })
     .then(({ code, lines }) => {
       process.stdout.write(`${lines.join('\n')}\n`);

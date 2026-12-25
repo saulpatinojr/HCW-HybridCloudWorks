@@ -106,17 +106,17 @@ const WALKS_IMPORTS =
   'and the app code it follows does not import from outside the package.';
 
 const REVIEWED_READS = [
-  // The deploy's CI check asks where its own file really is (following any symbolic link in the path it was
-  // started with), to tell whether it is the script that was started. It opens no file and reads no content, and
-  // the path is the script's own, so no other repository file can change what it does.
-  {
-    file: 'scripts/ci-green-for-commit.mjs',
+  // The deploy's three guard scripts each ask where their own file really is (following any symbolic link in the
+  // path they were started with), to tell whether they are the script that was started. That opens no file and
+  // reads no content, and the path is the script's own, so no other repository file can change what it does.
+  ...['ci-green-for-commit.mjs', 'tfc-workspace-busy.mjs', 'check-functions-deploy-in-progress.mjs'].map((name) => ({
+    file: `scripts/${name}`,
     expression: 'realpathSync(process.argv[1])',
     reason:
       'It resolves the path the script itself was started with, to compare it with the module\'s own address. It ' +
-      'reads no file content, and the only file it names is ci-green-for-commit.mjs, which the scripts row already ' +
-      'watches (every file under scripts/).',
-  },
+      `reads no file content, and the only file it names is ${name}, which the scripts row already watches (every ` +
+      'file under scripts/).',
+  })),
   // The Agentic AI worker reads its own settings file and its own log file on the computer it runs on. The paths
   // come from that computer's settings (HCW_AGENTIC_CONFIG, LOCALAPPDATA, the log path), never from this
   // repository, and the tests hand in a fake reader or a file in a temporary folder, so no repository file is read.

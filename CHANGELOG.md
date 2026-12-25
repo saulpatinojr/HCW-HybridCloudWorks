@@ -19,6 +19,17 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **Two deploy guard scripts no longer pass without checking when started through a symbolic link ([#2355](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2355)).**
+  `scripts/tfc-workspace-busy.mjs` (stops a server deploy while a Terraform apply is running) and
+  `scripts/check-functions-deploy-in-progress.mjs` (tells the registered-functions monitor whether a server deploy is in progress) each
+  decide whether they were started directly by comparing their own address with the path they were started with.
+  Started through a symbolic link (a shortcut to the file or to a folder above it), the two differed, so the script
+  took itself for an imported module, ran nothing and ended with exit 0, which a workflow step reads as "all clear".
+  Both now accept the path as started or as resolved, and so does the deploy's CI check from #2348, which resolved
+  only and so missed a start with Node's `--preserve-symlinks-main` setting (it keeps the link's own address). Each
+  of the three has a test that starts it through a link both ways. No workflow starts them through a link or with
+  that setting today, so nothing was let through. About thirty other scripts under `scripts/`, and a few under
+  `frontend/scripts/`, compare the old way and are not changed here. No server deploy is needed.
 - **Certifications: a name, exam code or issuer is saved without hidden characters or outer spaces.** A name pasted
   from a web page can carry a character that takes no room on the screen, or a space before or after it. Neither can
   be seen in the editor, and both made two names that look the same differ and sort out of place. The server now
