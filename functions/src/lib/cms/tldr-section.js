@@ -7,34 +7,58 @@
  * to the end of the text here, as Markdown says, while the Editor stops it
  * early because it reads text that is still being typed.
  */
-import { MODULE_TAG_REGEX } from './content-modules.js';
+const CODE_BLOCK = /<module\s+type="code"[^>]{0,200}>(?!.*<\/module>)/;
+const BLOCK_TAG = /<module\s[^>]{0,200}>|<\/module>/g;
+const BLOCK_END = '</module>';
+// The indent, any list marks ("- ", "1. "), a fence mark, the language.
+const LINE = /^([ \t]*)((?:(?:[-*+]|\d{1,9}[.)])[ \t]+)*)(?:(`{3,}|~{3,})(.*))?/;
 
-const BLOCK_TAG = /<module\s[^>\n]{0,200}>|<\/module>/g;
-// The indent and any list marks ("- ", "1. "), the fence mark, the language.
-const FENCE = /^([ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)*)(`{3,}|~{3,})(.*)$/;
-
-/**
- * The text line for line, with code blocks emptied and the other block tags
- * taken out: a closing mark with </module> after it would not close a sample.
- * Inline code goes first, so a tag named in a sentence is not taken for one.
- */
-function withoutBlocks(source) {
-  return source
-    .replace(/`[^`\n]+`/g, '`x`')
-    .replace(MODULE_TAG_REGEX, (raw, type) =>
-      type === 'code' ? '\n'.repeat(raw.split('\n').length - 1) : raw
-    )
-    .replace(BLOCK_TAG, '');
+/** How far the text of the list item around a line is indented; 0 outside a list. */
+function itemAfter(line, item) {
+  const [, indent, marks] = LINE.exec(line);
+  if (marks && indent.length <= item + 3) return indent.length + marks.length;
+  return line.trim() && !indent ? 0 : item;
 }
 
-/** The sample that is open after `line`, or null. `open` is the one open before it. */
-function sampleAfter(line, open) {
-  const [, before, mark, after] = FENCE.exec(line.trimEnd()) ?? [];
-  if (!mark) return open;
+/** The sample a line opens, or null. Marks further in than three spaces are plain text. */
+function sampleOpenedBy(line, item) {
+  const [, indent, , mark, language] = LINE.exec(line);
+  if (!mark || indent.length > item + 3) return null;
   // Backticks later on the same line make it inline code: ```like this```.
-  if (!open) return mark[0] === '`' && after.includes('`') ? null : { mark, indent: before.length };
-  const closes = !after && !before.trim() && mark.startsWith(open.mark) && before.length <= open.indent + 3;
-  return closes ? null : open;
+  return mark[0] === '`' && language.includes('`') ? null : { mark, item };
+}
+
+function closes(line, { mark, item }) {
+  const [, indent, marks, found, after] = LINE.exec(line);
+  return Boolean(found?.startsWith(mark)) && !after && !marks && indent.length <= item + 3;
+}
+
+/**
+ * For each line, whether it is inside a sample or a code block. The line that
+ * opens it is not counted, since it can never be a heading.
+ */
+function codeLineFlags(lines) {
+  const lastEnd = lines.findLastIndex((line) => line.includes(BLOCK_END));
+  let sample = null;
+  let inBlock = false;
+  let item = 0;
+
+  return lines.map((raw, index) => {
+    const wasCode = Boolean(sample) || inBlock;
+    if (inBlock && !raw.includes(BLOCK_END)) return true;
+    // Inline code goes first, so a tag named in a sentence is not taken for one.
+    const text = raw.trimEnd().replace(/`[^`]+`/g, '`x`');
+    inBlock = !sample && index < lastEnd && CODE_BLOCK.test(text);
+    // The tags go too: a mark with </module> after it still closes a sample.
+    const line = text.replace(BLOCK_TAG, '').trimEnd();
+    if (sample) {
+      if (closes(line, sample)) sample = null;
+    } else if (!inBlock) {
+      item = itemAfter(line, item);
+      sample = sampleOpenedBy(line, item);
+    }
+    return wasCode;
+  });
 }
 
 export function getHeadingMatch(line = '') {
@@ -44,15 +68,9 @@ export function getHeadingMatch(line = '') {
 }
 
 /** The heading on each line, or null. A `#` line inside code is a comment. */
-function headingsOf(source, lines) {
-  let sample = null;
-  return withoutBlocks(source)
-    .split('\n')
-    .map((line, index) => {
-      const isText = !sample && line.trim();
-      sample = sampleAfter(line, sample);
-      return isText ? getHeadingMatch(lines[index]) : null;
-    });
+function headingsOf(lines) {
+  const inCode = codeLineFlags(lines);
+  return lines.map((line, index) => (inCode[index] ? null : getHeadingMatch(line)));
 }
 
 export function moveTldrSectionToEnd(markdown = '') {
@@ -60,7 +78,7 @@ export function moveTldrSectionToEnd(markdown = '') {
   if (!source.trim()) return source;
 
   const lines = source.split('\n');
-  const headings = headingsOf(source, lines);
+  const headings = headingsOf(lines);
   let startIndex = -1;
   let headingLevel = 0;
 

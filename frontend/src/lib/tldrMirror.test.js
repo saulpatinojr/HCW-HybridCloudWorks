@@ -19,6 +19,10 @@ const PIECES = {
   'inline code': `${TICKS}az login${TICKS} signs in.`,
   'a code block': '<module type="code" align="left">az login\n# note</module>',
   'a framed fence': `<module type="text" align="left">${TICKS}bash\n# note\n${TICKS}</module>`,
+  'an opening tag shown in a sample': `${TICKS}html\n<module type="code">\n# note\n${TICKS}`,
+  'a closing tag shown in a sample': `${TICKS}html\n# note\n</module>\n${TICKS}`,
+  'a tag over two lines': '<module\n type="callout">Text.</module>',
+  'marks in indented text': `Text:\n\n    ${TICKS}\n\nMore.`,
   'a block tag in a sentence': 'Use `<module type="code">` here.',
 };
 
