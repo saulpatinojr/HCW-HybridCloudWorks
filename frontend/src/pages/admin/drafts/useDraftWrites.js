@@ -18,6 +18,18 @@ import {
 
 const isConflict = (err) => err?.status === 412 || err?.code === 'CONFLICT';
 
+const WRITER_TOASTS = Object.freeze({
+  accept: {
+    title: 'New version in the draft',
+    description: 'It is saved. Your earlier version is kept.',
+  },
+  dismiss: { title: 'Suggestion discarded', description: 'Your draft was not changed.' },
+  restore: {
+    title: 'Earlier version is back',
+    description: 'The one it replaced is kept, so you can swap again.',
+  },
+});
+
 /**
  * @param {{
  *   editor: ReturnType<typeof import('./useOpenDraft').useOpenDraft>,
@@ -54,15 +66,19 @@ export function useDraftWrites({ editor, list, toast }) {
   };
 
   /** A write that answers `{ draft }`: show it as saved and put it in the list. */
-  const showAnswer = (message) => (result) => {
-    const draft = answeredDraft(result);
-    if (!draft) {
-      setActionError(WRITE_ANSWER_INCOMPLETE);
-      return;
-    }
-    editor.show(draft);
-    list.upsert(draft);
-    if (message) toast(message);
+  const showAnswer = (message) => {
+    const stillHere = editor.holdPlace();
+    return (result) => {
+      const draft = answeredDraft(result);
+      if (!draft) {
+        setActionError(WRITE_ANSWER_INCOMPLETE);
+        return;
+      }
+      // Another draft may be open by now, with typing in it.
+      if (stillHere()) editor.show(draft);
+      list.upsert(draft);
+      if (message) toast(message);
+    };
   };
 
   const save = () => {
@@ -97,6 +113,14 @@ export function useDraftWrites({ editor, list, toast }) {
       'back',
       () => postJSON(`${draftRoute(target.id)}/back-to-drafts`, { etag: target.etag }),
       showAnswer({ title: 'Back in Drafts', description: 'It is editable here again.' })
+    );
+
+  /** Use, discard or swap back a version from the AI writer (ADR 0053). */
+  const writerAction = (action) =>
+    runWrite(
+      'writer',
+      () => postJSON(`${draftRoute(current.id)}/writer`, { etag: current.etag, action }),
+      showAnswer(WRITER_TOASTS[action])
     );
 
   /** Delete asks first; a live or past-review article is refused here, as the API would. */
@@ -140,6 +164,7 @@ export function useDraftWrites({ editor, list, toast }) {
     save,
     sendToReview,
     backToDrafts,
+    writerAction,
     askDelete,
     confirmDelete,
     cancelDelete: () => setConfirmingDelete(false),

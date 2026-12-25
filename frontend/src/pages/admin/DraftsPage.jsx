@@ -37,12 +37,16 @@ import { useToast } from '@/components/ui/use-toast';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import DraftList from './drafts/DraftList';
 import DraftEditor from './drafts/DraftEditor';
+import DraftWriterCard, { WRITER_CARD_ID } from './drafts/DraftWriterCard';
+import NewDraftDialog from './drafts/NewDraftDialog';
 import DeepReviewPanel from '@/components/admin/deep-review/DeepReviewPanel';
 import MarkdownDraftPanel from './drafts/MarkdownDraftPanel';
 import { deleteConfirmCopy, describeSaveState } from './drafts/draftForm';
 import { useDraftList } from './drafts/useDraftList';
 import { useOpenDraft } from './drafts/useOpenDraft';
 import { useDraftWrites } from './drafts/useDraftWrites';
+import { useDraftWriter } from './drafts/useDraftWriter';
+import { NEW_STORY } from './drafts/useWriterStories';
 import { useMarkdownDrafts } from './drafts/useMarkdownDrafts';
 import { LEAVE_CONFIRM, useUnsavedGuard } from './drafts/useUnsavedGuard';
 
@@ -63,7 +67,8 @@ function Alert({ tone = 'error', children }) {
 
 const DRAFTS_HELP = [
   'What this page is: the writing desk before the pipeline. Articles written here are saved in the site from any device; nothing is published from this page.',
-  'New draft starts one; Paste or upload brings in whole markdown files from your vault (or one pasted draft). Save keeps your text; two tabs cannot overwrite each other.',
+  'New draft starts a blank one, or writes a first version from a web link you paste. Improve this draft suggests a better version of one you have; nothing changes until you accept it.',
+  'Paste or upload brings in whole markdown files from your vault (or one pasted draft). Save keeps your text; two tabs cannot overwrite each other.',
   'Kind and idea origin classify the draft (what it becomes, how it started); set them before sending it on so downstream tools pick it up correctly.',
   'Where it goes next: Send to In Review puts the draft on the Review Queue under In Review. Back to Drafts brings it here again until it is approved.',
 ];
@@ -130,7 +135,56 @@ function DraftDeepReview({ draft, dirty, reopen }) {
   );
 }
 
-/** The Drafts stage laid out from its four hooks, asking first on any exit that would lose edits. */
+/** The AI writer card under the editor, for a saved draft that can still be edited (ADR 0053). */
+function DraftAiWriter({ editor, writes, writer, onRefresh }) {
+  const { current, form, dirty } = editor;
+  if (editor.opening || !current?.id || !current.actions?.edit) return null;
+  return (
+    <div className="mt-4">
+      <DraftWriterCard
+        draft={current}
+        body={form.body}
+        dirty={dirty}
+        busy={Boolean(writes.busy)}
+        running={writer.runningOn(current.id)}
+        error={writer.errorOn(current.id)}
+        story={writer.storyOf(current)}
+        onStory={(story) => writer.setStory(current.id, story)}
+        onRun={(request) => {
+          writes.clearErrors();
+          writer.run(current, request);
+        }}
+        onAction={writes.writerAction}
+        onBody={(body) => editor.change('body', body)}
+        onRefresh={onRefresh}
+      />
+    </div>
+  );
+}
+
+/**
+ * Says when the writer starts and ends. The region is always on the page,
+ * because a screen reader misses one that appears together with its words.
+ * The button that was pressed goes away while the writer works, so focus that
+ * fell off the page is put on the card.
+ */
+function WriterNews({ news, currentId }) {
+  const heard = useRef(null);
+  useEffect(() => {
+    if (!news || heard.current === news) return;
+    heard.current = news;
+    if (news.id === currentId && document.activeElement === document.body) {
+      document.getElementById(WRITER_CARD_ID)?.focus();
+    }
+  }, [news, currentId]);
+  return (
+    <p aria-live="polite" className="sr-only">
+      {news?.text}
+    </p>
+  );
+}
+
+/** The Drafts stage laid out from its hooks, asking first on any exit that would lose edits. */
 export default function DraftsPage() {
   const { authReady } = useAuthReady();
   const { toast } = useToast();
@@ -145,13 +199,16 @@ export default function DraftsPage() {
   const linkOpened = useRef(false);
   const writes = useDraftWrites({ editor, list, toast });
   const markdownDrafts = useMarkdownDrafts({ list, toast });
+  const writer = useDraftWriter({ editor, list });
+  const [choosingNew, setChoosingNew] = useState(false);
   // A pending switch away from unsaved changes: () => void, run on confirm.
   const [pendingSwitch, setPendingSwitch] = useState(null);
 
   const { current, dirty } = editor;
+  const currentId = current?.id ?? null;
   // A link out of the page with unsaved changes asks first, below, with the
   // same modal the in-page switch uses (AP-F12, #936).
-  const leave = useUnsavedGuard(dirty);
+  const leave = useUnsavedGuard(dirty || writer.hasUnsent);
 
   /** Run `next` now, or after the owner agrees to drop unsaved changes. */
   const guardSwitch = (next) => {
@@ -179,19 +236,25 @@ export default function DraftsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- open once, when the list first loads with no write in flight
   }, [linkedId, list.loading, writes.busy, writes.actionError, writes.conflict]);
 
+  /** Open a draft fresh: its own record says how the writer's last run went. */
+  const reopen = (id) => {
+    writer.clearError(id);
+    editor.open(id);
+  };
+
   const handleSelect = (id) => {
-    if (current?.id !== id) guardSwitch(() => editor.open(id));
+    if (currentId !== id) guardSwitch(() => reopen(id));
   };
 
   /** Back to Drafts on another article than the open one leaves the open one. */
   const handleBackToDrafts = (target) => {
-    if (target.id === current?.id) writes.backToDrafts(target);
+    if (target.id === currentId) writes.backToDrafts(target);
     else guardSwitch(() => writes.backToDrafts(target));
   };
 
   const handleReloadLatest = () => {
     writes.clearErrors();
-    if (current?.id) editor.open(current.id);
+    if (currentId) editor.open(current.id);
     list.reload();
   };
 
@@ -207,7 +270,7 @@ export default function DraftsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        onNew={() => guardSwitch(editor.startNew)}
+        onNew={() => guardSwitch(() => setChoosingNew(true))}
         onRefresh={list.reload}
         refreshing={list.loading}
       />
@@ -215,7 +278,7 @@ export default function DraftsPage() {
       {/* Cards sit 16px apart; the header keeps its 24px. */}
       <div className="space-y-4">
         <MarkdownDraftPanel uploads={markdownDrafts} />
-        <BrainContextPanel contentId={current?.id} />
+        <BrainContextPanel contentId={currentId} />
 
         {list.error && <Alert>{list.error}</Alert>}
         {writes.conflict && (
@@ -240,7 +303,7 @@ export default function DraftsPage() {
           <DraftList
             drafts={list.drafts}
             loading={list.loading}
-            selectedId={current?.id || null}
+            selectedId={currentId}
             unsavedNew={editor.isNew}
             busy={Boolean(writes.busy)}
             onSelect={handleSelect}
@@ -254,7 +317,7 @@ export default function DraftsPage() {
             )}
             {!editor.opening && current && (
               <DraftEditor
-                draft={current}
+                draft={writer.lock(current)}
                 form={editor.form}
                 onChange={editor.change}
                 saveState={saveState}
@@ -266,7 +329,14 @@ export default function DraftsPage() {
                 onBackToDrafts={() => writes.backToDrafts(current)}
               />
             )}
-            {!editor.opening && current?.id && (
+            <DraftAiWriter
+              key={`writer-${currentId}`}
+              editor={editor}
+              writes={writes}
+              writer={writer}
+              onRefresh={() => guardSwitch(() => reopen(current.id))}
+            />
+            {!editor.opening && currentId && (
               <DraftDeepReview
                 key={current.id}
                 draft={current}
@@ -283,6 +353,21 @@ export default function DraftsPage() {
         </div>
       </div>
 
+      <WriterNews news={writer.news} currentId={currentId} />
+      <NewDraftDialog
+        open={choosingNew}
+        story={writer.newStory}
+        onStory={(story) => writer.setStory(NEW_STORY, story)}
+        onClose={() => setChoosingNew(false)}
+        onBlank={() => {
+          setChoosingNew(false);
+          editor.startNew();
+        }}
+        onWrite={async (from) => {
+          await writer.startFromLink(from);
+          setChoosingNew(false);
+        }}
+      />
       <ConfirmModal
         open={writes.confirmingDelete}
         title={deleteCopy.title}

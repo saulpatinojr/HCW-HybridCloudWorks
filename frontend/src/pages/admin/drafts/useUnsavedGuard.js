@@ -34,11 +34,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
-export const UNSAVED_MESSAGE = 'This draft has unsaved changes. Leave without saving them?';
+export const UNSAVED_MESSAGE = 'This page has text that is not saved. Leave without saving it?';
 
 /** What the page's ConfirmModal shows for a pending leave. */
 export const LEAVE_CONFIRM = {
-  title: 'Leave this draft?',
+  title: 'Leave this page?',
   description: UNSAVED_MESSAGE,
   confirmLabel: 'Leave without saving',
 };

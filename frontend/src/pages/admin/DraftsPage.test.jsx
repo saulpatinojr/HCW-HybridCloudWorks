@@ -396,6 +396,7 @@ describe('DraftsPage', () => {
     postJSON.mockResolvedValue({ ok: true, draft: created });
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: /New draft/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Start blank' }));
     expect(screen.getByRole('status')).toHaveTextContent('Not saved yet');
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Fresh' } });
     fireEvent.change(screen.getByLabelText('Body (markdown)'), { target: { value: 'Words.' } });
@@ -731,13 +732,13 @@ describe('DraftsPage', () => {
       await openFirstDraft();
       fireEvent.change(screen.getByLabelText('Body (markdown)'), { target: { value: 'edit' } });
       fireEvent.click(screen.getByRole('link', { name: 'Review Queue' }));
-      const dialog = await screen.findByRole('dialog', { name: 'Leave this draft?' });
-      expect(dialog).toHaveTextContent(/unsaved changes/);
+      const dialog = await screen.findByRole('dialog', { name: 'Leave this page?' });
+      expect(dialog).toHaveTextContent(/text that is not saved/);
       expect(screen.queryByText('Queue page')).not.toBeInTheDocument();
 
       fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
       await waitFor(() =>
-        expect(screen.queryByRole('dialog', { name: 'Leave this draft?' })).not.toBeInTheDocument()
+        expect(screen.queryByRole('dialog', { name: 'Leave this page?' })).not.toBeInTheDocument()
       );
       expect(screen.queryByText('Queue page')).not.toBeInTheDocument();
       expect(screen.getByLabelText('Body (markdown)')).toHaveValue('edit');
@@ -748,7 +749,7 @@ describe('DraftsPage', () => {
       await openFirstDraft();
       fireEvent.change(screen.getByLabelText('Body (markdown)'), { target: { value: 'edit' } });
       fireEvent.click(screen.getByRole('link', { name: 'Review Queue' }));
-      const dialog = await screen.findByRole('dialog', { name: 'Leave this draft?' });
+      const dialog = await screen.findByRole('dialog', { name: 'Leave this page?' });
       fireEvent.click(within(dialog).getByRole('button', { name: 'Leave without saving' }));
       expect(await screen.findByText('Queue page')).toBeInTheDocument();
     });
