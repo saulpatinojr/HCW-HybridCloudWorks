@@ -63,6 +63,10 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Public pages: the FinOps logo is a drawing, not a picture.** The cube was a picture file cut from the FinOps
+  Foundation's logo. It is now the cube as the Foundation draws it in the header of its own site, as a vector (a
+  drawing that stays sharp at any size), in the green that site uses. The admin portal shows the same file.
+
 - **Public pages: FinOps and Terraform show their own logos.** The FinOps logo was the site's own drawing of the cube;
   it is now the cube cut from the FinOps Foundation's own logo file. The Terraform logo was the version from before
   2021 in its old colour; it is now the current mark in its purple. The other logos on the public pages were already
