@@ -47,6 +47,8 @@ describe('the Submission deadline box', () => {
     expect(box()).toHaveValue('2027-03-31');
     expect(box()).toHaveAccessibleDescription(/It moves with the program until you type your own/);
     expect(screen.queryByRole('button', { name: 'Use the program’s date' })).toBeNull();
+    // With no button, nothing is drawn after the line: no empty gap under it.
+    expect(document.getElementById('application-submissionDeadline-hint').nextSibling).toBeNull();
   });
 
   it('shows the program’s date beside another date, and the button puts it in the box', () => {

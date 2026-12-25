@@ -3,7 +3,7 @@
  * inputs with inline errors, a label+URL list editor, the readiness panel,
  * the reads' loading and error lines, and a date in words.
  */
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -55,7 +55,7 @@ const hintId = (id) => `${id}-hint`;
  * control is described by it (`describedBy` below), so a screen reader reads
  * it with the box. A button that goes with the hint is passed as `action`
  * and drawn under the hint, outside it, so its label is not read out as part
- * of the description.
+ * of the description. The action stays when an error takes the hint's place.
  */
 export function Field({
   id,
@@ -332,12 +332,16 @@ export function CopyButton({ value, label, disabled = false, children = 'Copy', 
  * dialogs so the wording and the toggle are written once.
  */
 export function ProgramsFieldset({ programs, value, onChange }) {
+  // The group is described by the line under its name, so it is read with the tick boxes.
+  const hint = useId();
   const toggle = (id) =>
     onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
   return (
-    <fieldset className="space-y-1">
+    <fieldset className="space-y-1" aria-describedby={hint}>
       <legend className="text-xs font-medium">Counts for</legend>
-      <p className="text-xs text-muted-foreground">Leave clear to count for every program.</p>
+      <p id={hint} className="text-xs text-muted-foreground">
+        Leave clear to count for every program.
+      </p>
       <div className="flex flex-wrap gap-2">
         {programs.map((p) => (
           <label key={p.id} className="flex items-center gap-1.5 text-xs">

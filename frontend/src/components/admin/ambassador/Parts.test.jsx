@@ -7,7 +7,7 @@ import React from 'react';
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
-import { NEEDED_WORDS, SelectField, TextAreaField, TextField } from './Parts';
+import { NEEDED_WORDS, ProgramsFieldset, SelectField, TextAreaField, TextField } from './Parts';
 
 const noop = () => {};
 
@@ -95,5 +95,18 @@ describe('a field and the lines under it', () => {
       />
     );
     expect(screen.getByLabelText('Choice')).toHaveAccessibleDescription('A hint.');
+  });
+
+  it('describes the group of program tick boxes by the line under its name', () => {
+    render(
+      <ProgramsFieldset
+        programs={[{ id: 'program-example', name: 'Example Program' }]}
+        value={[]}
+        onChange={noop}
+      />
+    );
+    expect(screen.getByRole('group', { name: 'Counts for' })).toHaveAccessibleDescription(
+      'Leave clear to count for every program.'
+    );
   });
 });

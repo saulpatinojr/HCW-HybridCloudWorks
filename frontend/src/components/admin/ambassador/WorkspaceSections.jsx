@@ -112,40 +112,34 @@ function deadlineHint(note) {
   return `The program closes on ${note.closes}.`;
 }
 
-/**
- * The button under that line when the box holds another date than the
- * program's: it puts the program's date in the box. It only fills the box;
- * Save stores it, like anything typed. The server does not take up a closing
- * date that is already past for an application that never held it, so an
- * empty box can stay empty beside one. It sits outside the hint, so its
- * label is not read out as part of the box's description.
- */
-function UseProgramDateButton({ note, onUse }) {
-  if (!note || note.kind === 'follows') return null;
-  return (
-    <Button type="button" size="sm" variant="outline" onClick={onUse}>
-      Use the program’s date
-    </Button>
-  );
-}
-
 /** Title, the qualification period and every dated field. */
 export function DatesSection({ form, set, setForm, application, program }) {
   const setPeriod = (key) => (value) =>
     setForm((f) => ({ ...f, qualificationPeriod: { ...f.qualificationPeriod, [key]: value } }));
   const note = deadlineNote(application, program, form.submissionDeadline);
   const hints = { submissionDeadline: deadlineHint(note) };
+  // The button under that line when the box holds another date than the
+  // program's: it puts the program's date in the box. It only fills the box;
+  // Save stores it, like anything typed. The server does not take up a closing
+  // date that is already past for an application that never held it, so an
+  // empty box can stay empty beside one. It is passed as the field's action,
+  // so it sits outside the hint and is not read as part of the box's description.
   const actions = {
-    submissionDeadline: (
-      <UseProgramDateButton
-        note={note}
-        onUse={() => {
-          set('submissionDeadline')(note.closes);
-          // The button goes once the box holds the date: keep the focus on the box.
-          document.getElementById('application-submissionDeadline')?.focus();
-        }}
-      />
-    ),
+    submissionDeadline:
+      note?.kind === 'differs' ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            set('submissionDeadline')(note.closes);
+            // The button goes once the box holds the date: keep the focus on the box.
+            document.getElementById('application-submissionDeadline')?.focus();
+          }}
+        >
+          Use the program’s date
+        </Button>
+      ) : undefined,
   };
   return (
     <section aria-labelledby="workspace-dates">
