@@ -19,16 +19,16 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
-- **Ambassador and Certifications: a Doc Vault document is shown under its name today.** When a Page keeps a
-  document from the Doc Vault, it keeps a reference to it and the name the document had when it was chosen. The
-  application window's Documents, an evidence item's Files and a certification's Evidence box drew that kept name,
-  so a text document renamed in the vault (its name is its title) kept its old name on those screens. They now read
-  the name from the vault's own list each time, through one shared lookup (`liveName` in `vaultFiles.js`). The link
-  text, the labels a screen reader reads ("Remove file …", "View …"), the preview's title and the download's file
-  name all follow it; how a file is previewed and the extension it is downloaded with do not change. The kept name
-  is still shown while the vault's list is loading, could not be read, or does not hold the document, and on a
-  server that does not list text documents. Nothing is written back, and a save sends what it sent before. Website
-  only; no server change.
+- **Ambassador and Certifications: a Doc Vault document is shown under its name today.** When a Page keeps a document
+  from the Doc Vault, it keeps a reference to it and the name the document had when it was chosen. The application
+  window's Documents and its printable packet, an evidence item's Files and a certification's Evidence box drew that
+  kept name, so a text document renamed in the vault (its name is its title) kept its old name on those screens. They
+  now read the name from the vault's own list, which is read each time the screen is opened, through one shared lookup
+  (`liveName` in `vaultFiles.js`). The link text, the labels a screen reader reads ("Remove file …", "View …"), the
+  preview's title and the download's file name all follow it; how a file is previewed and the extension it is
+  downloaded with do not change. The kept name is still shown while the vault's list is loading, could not be read, or
+  does not hold the document, and on a server that does not list text documents. Nothing is written back, and a save
+  sends what it sent before. Website only; no server change.
 
 - **Editor: a code sample stays in one section.** The article Editor cuts an article into sections at each line that
   starts with `#`. It took a comment line inside a code sample, such as `# note` in a bash script, for a heading. The

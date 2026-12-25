@@ -6,8 +6,8 @@
  *
  * `useEvidenceDocs` holds what the two parts share. `EvidenceDocRows` is the
  * list, drawn with the link rows, each under the name the vault gives the
- * document today (`liveName`), or the name kept when the list cannot say; `EvidenceDocsButton` sits beside "From
- * URL". The picker's dialog holds no <form>, so it may open inside the
+ * document today (`liveName`), or the name kept when the list cannot say;
+ * `EvidenceDocsButton` sits beside "From URL". The picker's dialog holds no <form>, so it may open inside the
  * editor's form without sending it.
  *
  * The vault's list is read only once it is wanted: when the picker is opened,

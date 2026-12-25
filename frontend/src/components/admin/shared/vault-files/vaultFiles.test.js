@@ -11,7 +11,7 @@
  *   - the kind of a shown entry comes from the entry as kept, never the new name.
  */
 import { describe, expect, it } from 'vitest';
-import { documentRow, libraryRows, listedRow, liveName, shownEntry } from './vaultFiles';
+import { documentRow, kindOf, libraryRows, listedRow, liveName, shownEntry } from './vaultFiles';
 
 const FILE = { id: 'att-1', documentId: 'doc-1', name: 'Report.pdf', kind: 'pdf' };
 const NOTE = { id: 'doc-2', title: 'Cover note, second draft' };
@@ -84,6 +84,16 @@ describe('shownEntry', () => {
     expect(shownEntry(NOTE_ENTRY, renamed).kind).toBe('md');
     const odd = library({ files: [{ ...FILE, name: 'Report.docx' }] });
     expect(shownEntry(FILE_ENTRY, odd)).toMatchObject({ name: 'Report.docx', kind: 'pdf' });
+  });
+
+  it('gives no kind from the new name when the name kept had none', () => {
+    const kept = { name: 'Report', vault: FILE_ENTRY.vault };
+    const shown = shownEntry(kept, library({ files: [{ ...FILE, name: 'Report.docx' }] }));
+    expect(shown.name).toBe('Report.docx');
+    expect(kindOf(shown)).toBeNull();
+    // An entry as kept, with no kind of its own, is still read from its name.
+    expect(kindOf({ name: 'Report.docx', vault: FILE_ENTRY.vault })).toBe('docx');
+    expect(kindOf(FILE)).toBe('pdf');
   });
 
   it('answers an entry that is not a vault reference as it is', () => {

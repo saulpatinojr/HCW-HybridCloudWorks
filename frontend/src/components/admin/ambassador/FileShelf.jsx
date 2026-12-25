@@ -7,11 +7,11 @@
  * Remove takes the file off this record only. The file stays in the vault.
  *
  * A vault file's name opens its document in the Doc Vault, for a reader whose
- * role can open the vault. The name itself is read from the vault's list each
- * time (`shownEntry`), so a document renamed there is shown under its new
+ * role can open the vault. The name itself is read from the vault's list, which
+ * is read each time the screen is opened (`shownEntry`), so a document renamed there is shown under its new
  * name; the name kept on the record is shown while the list cannot say.
  */
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Download, Eye, FolderOpen, Loader2, ScanText, Trash2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import AdminLink from '@/components/admin/shared/AdminLink';
@@ -145,7 +145,7 @@ function FileRow({ file, kept, gone, busy, scan, onType, onView, onDownload, onR
             className={TYPE_SELECT}
             value={documentTypeOf(file).id}
             disabled={busy}
-            onChange={(event) => onType(fileKey(file), event.target.value)}
+            onChange={(event) => onType(fileKey(kept), event.target.value)}
           >
             {DOCUMENT_TYPES.map((type) => (
               <option key={type.id} value={type.id}>
@@ -248,7 +248,11 @@ export default function FileShelf({
   onRemove,
   empty,
 }) {
+  // The entry as kept; it is shown under the name the vault gives it now, so a
+  // preview opened before the vault's list landed still gets the live name.
   const [viewing, setViewing] = useState(null);
+  const { library } = shelf;
+  const viewed = useMemo(() => (viewing ? shownEntry(viewing, library) : null), [viewing, library]);
   const [choosing, setChoosing] = useState(false);
   const groups = groupByType(files);
   return (
@@ -295,7 +299,7 @@ export default function FileShelf({
                   busy={busy}
                   scan={scan}
                   onType={onType}
-                  onView={() => setViewing(file)}
+                  onView={() => setViewing(kept)}
                   onDownload={() => shelf.download(file)}
                   onRemove={() => onRemove(fileKey(kept))}
                 />
@@ -306,7 +310,7 @@ export default function FileShelf({
       ))}
       <FilePreviewDialog
         key={fileKey(viewing)}
-        file={viewing}
+        file={viewed}
         read={readEntry}
         onDownload={shelf.download}
         onClose={() => setViewing(null)}

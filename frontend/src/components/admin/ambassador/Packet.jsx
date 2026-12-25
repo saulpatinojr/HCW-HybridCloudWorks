@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Printer } from 'lucide-react';
 import { ambassadorStatusInfo, evidenceForApplication, sourceLabel } from './ambassadorModel';
 import { answerText, questionSections, responsesMap } from './applicationQuestions';
+import { liveName } from '@/components/admin/shared/vault-files/vaultFiles';
 import { groupByType, fileKey } from './applicationFiles';
 
 /** Free-list responses as the packet prints them: the question id, then the answer. */
@@ -70,7 +71,7 @@ export function PacketResponses({ application, program, attached }) {
   );
 }
 
-export default function Packet({ application, program, evidence, onClose }) {
+export default function Packet({ application, program, evidence, library = null, onClose }) {
   const attached = evidenceForApplication(application, evidence);
   return (
     <Dialog
@@ -109,7 +110,7 @@ export default function Packet({ application, program, evidence, onClose }) {
                 {groupByType(application.files).flatMap(({ type, files }) =>
                   files.map((file) => (
                     <li key={fileKey(file)}>
-                      {type.label}: {file.name}
+                      {type.label}: {liveName(file, library)}
                     </li>
                   ))
                 )}

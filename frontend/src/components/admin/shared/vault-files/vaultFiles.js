@@ -157,7 +157,8 @@ export function listedRow(ref, library) {
 
 /**
  * The name to show for an entry a record keeps. The vault owns the name, so
- * it is read from the vault's list each time: a text document's name is its
+ * it is read from the vault's list, which a screen reads each time it is
+ * opened: a text document's name is its
  * title, which can be edited there. The name kept on the record is what the
  * file was called when it was chosen; it is shown only when the list cannot
  * say (see listedRow), and it is never rewritten from here.
@@ -192,8 +193,12 @@ export const entryFor = (file, extra = {}) => ({
   ...extra,
 });
 
-/** A listed row's kind, or the kind of an entry kept on a record. */
-export const kindOf = (file) => file?.kind || entryKind(file);
+/**
+ * A listed row's kind, or the kind of an entry kept on a record. A kind that
+ * is given is taken as it is, even when it is empty, so a shown entry
+ * (shownEntry) is never given a kind from its new name.
+ */
+export const kindOf = (file) => (file && 'kind' in file ? file.kind : entryKind(file));
 
 /**
  * An entry as a screen draws it: the name read live (liveName), and the kind
