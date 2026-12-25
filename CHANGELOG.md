@@ -332,6 +332,16 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Events: an event says when its talk on Speaking has another day or web page.** An event and its talk each keep
+  their own date and event web page. They were copied once, when one was made from the other, so correcting one page
+  left the other as it was, and the Calendar could draw the two on different days with nothing saying so. On the
+  Events page, a talk listed under an event now carries a note when its day is outside the event's days, or when the
+  two have different event web pages, for example "The talk on Speaking says Mar 14, 2031. This event says May 12,
+  2031." Each note has two buttons: one takes the talk's value into the event, the other writes the event's value to
+  the talk through Speaking's own save, under the version of the talk the page read. A talk on a later day of a
+  longer event is not a difference, and nothing is shown when the talks could not be read. The name and the place
+  are not compared, because each page words them its own way. Website only; it needs no server deploy.
+
 - **The server deploy checks for itself that `main` is green** (owner instruction 2026-12-25). `deploy-functions.yml` (the
   manual job that puts the server code live) has a new step, "Refuse to deploy until CI is green on this commit", run by
   [`scripts/ci-green-for-commit.mjs`](scripts/ci-green-for-commit.mjs). It reads the `CI` run of the exact commit being

@@ -658,7 +658,21 @@ Session Catalog sessions given there (`talks` on the event,
 private event only, never on a talk, because a talk can be published; each
 side links to the others (`?event=`, `?talk=`, `?session=`), and the two
 hand-offs (an event from a talk, a talk from an event) use ids worked out
-from their source, so a second press finds the first result. Still to come,
+from their source, so a second press finds the first result. Each of those
+hand-offs copies the shared facts once, and after that the event and the
+talk each keep their own. They are not kept in step by the server, because a
+talk can be published and nothing about an event may reach it unasked.
+Instead the Events page compares the two each time it is opened and says
+where they differ, beside the talk, with a button for each direction
+(`frontend/src/pages/admin/events/talkDrift.js`): the talk's day when it is
+outside the event's days, and the event web page when both have one. The
+name and the place are not compared, because each page words them its own
+way. The note is on the Events page only (Speaking is open to editors, who
+may not read Events). A Page that copies facts at a hand-off does the same:
+it compares only what can be compared without a false alarm, shows the
+difference on the Page whose readers may see both records, and writes the
+other record only through that record's own save, under the version it
+read. Still to come,
 in later phases of #1886: hand-offs from the other Pages. Until a phase is merged, do not describe its part as working.
 
 **Checklist: adding a Page, program or request type to the flow.** Go down

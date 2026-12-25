@@ -9,11 +9,19 @@
  * links to Speaking, each session given there to the Session Catalog, and
  * both of those link back here. An event made from a talk, or a talk made
  * from this event, carries a note until the owner presses Done.
+ *
+ * A talk also carries a note when its day or its event web page is no longer
+ * the event's (talkDrift.js), with a button for each direction: take the
+ * talk's value here (an ordinary save of this event), or write this event's
+ * value to the talk (Speaking's own save, `upsertSpeakerEvent`, sending that
+ * one field and the version of the talk this page read, exactly as a row on
+ * Speaking changes one setting).
  */
 import React from 'react';
 import { ExternalLink, Mic2, Pencil, Trash2 } from 'lucide-react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
+import { postJSON } from '@/lib/api';
 import TripItems from './TripItems';
 import {
   APPROVAL_LABELS,
@@ -34,7 +42,8 @@ import {
   talkHref,
   eventHref,
 } from './eventsModel';
-import { sessionName, talkName } from './useLinkChoices';
+import { eventPatchFor, talkDrift, talkPatchFor } from './talkDrift';
+import { sessionName, talkName, talkRecord } from './useLinkChoices';
 
 function Detail({ label, children }) {
   if (!children) return null;
@@ -182,6 +191,126 @@ function Note({ children, action }) {
 /** Save the event with one change laid over what is stored, under the version on screen. */
 const saveWith = (data, event, patch) => data.update(event, fieldsWith(event, patch));
 
+export const TALK_CHANGED =
+  'This talk was changed or deleted on Speaking after this page read it, so nothing was saved. Try again if it is still needed.';
+
+/** What each difference says, and what its two buttons are called. */
+const DIFFERENCE_WORDS = {
+  day: (difference) => ({
+    says: `The talk on Speaking says ${formatDays(difference.talkValue)}. This event says ${formatDays(
+      difference.eventValue,
+      difference.eventEnd
+    )}.`,
+    more: difference.eventEnd
+      ? " Using the talk's day here moves the whole event and keeps its length."
+      : '',
+    here: `Use ${formatDays(difference.talkValue)} here`,
+    there: `Use ${formatDays(difference.eventValue)} on Speaking`,
+  }),
+  webPage: (difference) => ({
+    says: `The talk on Speaking has another event web page: ${difference.talkValue}`,
+    more: '',
+    here: "Use the talk's web page here",
+    there: "Use this event's web page on Speaking",
+  }),
+};
+
+/**
+ * Where this event and one of its talks no longer agree, each with its two
+ * buttons. Nothing is drawn when they agree, or when the talk's record could
+ * not be read. The talk is written only under the version this page read
+ * (`_etag`); a record without one gets a link to Speaking in place of the
+ * button, because a save that names no version could bring back a talk that
+ * was deleted meanwhile.
+ */
+function TalkDifferences({ event, talk, choices, data }) {
+  const record = talkRecord(choices, talk.id);
+  const [saving, setSaving] = React.useState(false);
+  // The ref stops a second press that lands before the first has drawn the button as busy.
+  const sending = React.useRef(false);
+  const [error, setError] = React.useState('');
+  const differences = talkDrift(event, record);
+  if (differences.length === 0 && !error) return null;
+
+  const busy = saving || data.busy;
+  const takeHere = (difference) => {
+    setError('');
+    return saveWith(data, event, eventPatchFor(event, difference));
+  };
+  const writeThere = async (difference) => {
+    if (sending.current) return;
+    sending.current = true;
+    setSaving(true);
+    setError('');
+    try {
+      await postJSON('upsertSpeakerEvent', {
+        docId: talk.id,
+        data: talkPatchFor(difference),
+        merge: true,
+        ifMatch: record._etag,
+      });
+    } catch (err) {
+      setError(
+        err?.status === 412
+          ? TALK_CHANGED
+          : 'The talk could not be changed. Try again, or change it on Speaking.'
+      );
+    }
+    // Read again either way, so the note shows the talk as it is stored now.
+    await choices.reload?.();
+    sending.current = false;
+    setSaving(false);
+  };
+
+  return (
+    <>
+      {differences.map((difference) => {
+        const words = DIFFERENCE_WORDS[difference.fact](difference);
+        return (
+          <Note
+            key={difference.fact}
+            action={
+              <span className="flex flex-wrap gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => takeHere(difference)}
+                  disabled={busy}
+                >
+                  {words.here}
+                </Button>
+                {record._etag ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => writeThere(difference)}
+                    disabled={busy}
+                  >
+                    {words.there}
+                  </Button>
+                ) : (
+                  <Link to={talkHref(talk.id)} className="underline">
+                    Change it on Speaking
+                  </Link>
+                )}
+              </span>
+            }
+          >
+            <span className="break-words">{words.says}</span>
+            {words.more} A change to the talk reaches the public site at the next Publish on
+            Speaking.
+          </Note>
+        );
+      })}
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </>
+  );
+}
+
 function TalkEntry({ event, talk, choices, data }) {
   const done = () =>
     saveWith(data, event, {
@@ -222,6 +351,7 @@ function TalkEntry({ event, talk, choices, data }) {
           it to add its sessions and description, then press Done.
         </Note>
       )}
+      <TalkDifferences event={event} talk={talk} choices={choices} data={data} />
     </li>
   );
 }

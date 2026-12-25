@@ -6,8 +6,12 @@
  * Both reads are best effort. A list that cannot be read leaves the event
  * readable and editable: a link already stored still shows (by its id), and
  * the form says the list could not be read.
+ *
+ * `talkRecords` keeps each talk as Speaking's list answered it, by id, so an
+ * event can say where it and its talk no longer agree (talkDrift.js). It is
+ * null when the list could not be read: then nothing is compared.
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { getJSON } from '@/lib/api';
 
 /** A talk on Speaking as a choice: its id and the name the Speaking page shows. */
@@ -28,29 +32,43 @@ async function readChoices() {
     getJSON('cms/speakerevents'),
     getJSON('cms/session-catalog'),
   ]);
+  const talkItems = talks.status === 'fulfilled' ? talks.value?.items || [] : null;
   return {
-    talks: talks.status === 'fulfilled' ? (talks.value?.items || []).map(talkChoice) : null,
+    talks: talkItems ? talkItems.map(talkChoice) : null,
+    talkRecords: talkItems ? new Map(talkItems.map((item) => [item.id, item])) : null,
     sessions:
       sessions.status === 'fulfilled' ? (sessions.value?.items || []).map(sessionChoice) : null,
   };
 }
 
-/** `{ talks, sessions }`: each a list, or null when it could not be read; both [] until read. */
+/**
+ * `{ talks, sessions, talkRecords, reload }`: each list, or null when it
+ * could not be read; both lists [] until read. `reload` reads them again
+ * (after a talk was changed from this page); the newest read wins.
+ */
 export function useLinkChoices({ authReady }) {
   const [choices, setChoices] = useState({ talks: [], sessions: [], loaded: false });
+  const newest = useRef(0);
+  const reload = useCallback(async () => {
+    const mine = (newest.current += 1);
+    const read = await readChoices();
+    if (mine === newest.current) setChoices({ ...read, loaded: true });
+  }, []);
   useEffect(() => {
     if (!authReady) return undefined;
-    let live = true;
     (async () => {
-      const read = await readChoices();
-      if (live) setChoices({ ...read, loaded: true });
+      await reload();
     })();
     return () => {
-      live = false;
+      // A read still out when the page closes is dropped.
+      newest.current += 1;
     };
-  }, [authReady]);
-  return choices;
+  }, [authReady, reload]);
+  return { ...choices, reload };
 }
+
+/** A talk's stored record as Speaking's list answered it, or null when there is none to read. */
+export const talkRecord = (choices, id) => choices?.talkRecords?.get?.(id) || null;
 
 /** A name for a talk id: its name when the list has it, else a plain note. */
 export const talkName = (choices, id) =>
