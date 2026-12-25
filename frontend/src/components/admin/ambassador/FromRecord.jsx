@@ -52,11 +52,11 @@ export function RecordEvidence({ record }) {
         From the record on <PageLink record={record}>{record.page}</PageLink>
       </p>
       <ul className="m-0 flex list-none flex-wrap gap-x-3 gap-y-1 p-0 text-xs">
-        {record.links.map((link) => {
+        {record.links.map((link, index) => {
           const url = safeUrl(link.url);
           if (!url) return null;
           return (
-            <li key={`link:${link.url}`}>
+            <li key={`link:${index}`}>
               <a href={url} target="_blank" rel="noopener noreferrer" className="underline">
                 <ExternalLink className="mr-1 inline h-3 w-3" aria-hidden="true" />
                 {link.label || link.url}

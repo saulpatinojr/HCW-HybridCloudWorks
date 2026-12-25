@@ -42,17 +42,18 @@ async function rows(store, query, parameters) {
  * is the site's own (the Dashboard list and the reminders timer), and only
  * dates leave it.
  */
-async function thisYear(store, stored, since) {
-  const rows = await overlayLiveSource({ store }, stored);
+export async function evidenceThisYear(store, stored, since, log = null) {
+  const rows = await overlayLiveSource({ store, log }, stored);
   return rows.filter((row) => String(row.date || "") >= since);
 }
 
 /**
  * @param {{ queryDocs: Function, readDoc: Function }} store
  * @param {string} today YYYY-MM-DD (UTC)
+ * @param {{ log?: object|null }} [options] where a source that could not be read is written down
  * @returns {Promise<{ items: ReturnType<typeof ambassadorAttention>, truncated: boolean, missing: boolean }>}
  */
-export async function readAmbassadorAttention(store, today) {
+export async function readAmbassadorAttention(store, today, { log = null } = {}) {
   const limit = ATTENTION_READ_LIMIT;
   const since = `${today.slice(0, 4)}-01-01`;
   const read = await Promise.all([
@@ -68,10 +69,12 @@ export async function readAmbassadorAttention(store, today) {
     ),
     // Upkeep counts the current quarter or year; both start on or after 1 January.
     // A row linked to a record on another Page is read whatever date it
-    // stores, because its date is the record's (thisYear, below).
+    // stores, because its date is the record's (evidenceThisYear, above).
+    // Only the three Pages a row can be linked to (import-readers.js
+    // IMPORT_READERS): a row from a pasted file has an id too, but no record.
     rows(
       store,
-      `SELECT TOP 2000 c.id, c.date, c.programIds, c.sourceModule, c.sourceId, c.softDeletedAt FROM c WHERE c.docType = 'evidence' AND (c.date >= @since OR (IS_DEFINED(c.sourceId) AND NOT IS_NULL(c.sourceId))) AND ${NOT_DELETED} ORDER BY c._ts DESC`,
+      `SELECT TOP 2000 c.id, c.date, c.programIds, c.sourceModule, c.sourceId, c.softDeletedAt FROM c WHERE c.docType = 'evidence' AND (c.date >= @since OR (IS_DEFINED(c.sourceId) AND NOT IS_NULL(c.sourceId) AND c.sourceModule IN ('speaking', 'certifications', 'content'))) AND ${NOT_DELETED} ORDER BY c._ts DESC`,
       [{ name: "@since", value: since }],
     ),
   ]);
@@ -79,7 +82,7 @@ export async function readAmbassadorAttention(store, today) {
   const [programs, applications, stored] = read.map((list) =>
     list === MISSING ? [] : list,
   );
-  const evidence = await thisYear(store, stored, since);
+  const evidence = await evidenceThisYear(store, stored, since, log);
   return {
     missing,
     items: ambassadorAttention({ programs, applications, evidence, today }),

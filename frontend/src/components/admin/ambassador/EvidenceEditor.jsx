@@ -193,7 +193,9 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
 
   const submit = async (event) => {
     event.preventDefault();
-    const next = validateEvidenceForm(form, requirement);
+    // A box that is the record's is not checked here: it cannot be changed
+    // here, so a fault in it must never hold the save of the row's own fields.
+    const next = withoutRecordFields(validateEvidenceForm(form, requirement), record);
     setErrors(next);
     if (Object.keys(next).length) return;
     // The requirement goes only when it was changed here (requirementChange says why).

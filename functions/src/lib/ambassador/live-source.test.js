@@ -7,7 +7,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { createAmbassadorHandlers } from './handlers.js';
 import { importedEvidenceId } from './record-once.js';
 import { overlayLiveSource, isLinked, RECORD_OWNED } from './live-source.js';
-import { readAmbassadorAttention } from './attention-read.js';
+import { evidenceThisYear } from './attention-read.js';
 import { AGENT_USER, defaultCapabilities } from '../agent-content/keys.js';
 import { sanitizeCertification } from '../snapshots-publish.js';
 
@@ -173,16 +173,49 @@ describe('a linked row reads its record', () => {
     expect(row.source.owned).toEqual(['title', 'url', 'technology']);
   });
 
+  /** `count` rows, each linked to its own made-up certification that is not stored. */
+  const manyRows = (count) =>
+    Array.from({ length: count }, (_, i) => ({
+      id: `evidence-many-${i}`,
+      docType: 'evidence',
+      title: `Many ${i}`,
+      sourceModule: 'certifications',
+      sourceId: `cert-many-${i}`,
+    }));
+
+  it('reads a few records one by one, and many with one list', async () => {
+    const store = seeded();
+    const row = store.data.get('ambassador').get(CERT_ROW);
+    await overlayLiveSource({ store }, [row]);
+    expect(store.readDoc).toHaveBeenCalledWith('certifications', 'cert-example', 'cert-example');
+    expect(store.queryDocs).not.toHaveBeenCalled();
+
+    store.readDoc.mockClear();
+    const [first] = await overlayLiveSource({ store }, [row, ...manyRows(6)]);
+    expect(first.source.found).toBe(true);
+    expect(store.queryDocs).toHaveBeenCalledTimes(1);
+    expect(store.readDoc).not.toHaveBeenCalled();
+  });
+
   it('reads a record by id when the full list did not hold it', async () => {
     const store = seeded();
     const others = Array.from({ length: 500 }, (_, i) => ({ id: `other-${i}`, name: `Other ${i}` }));
-    const all = store.queryDocs.getMockImplementation();
-    store.queryDocs.mockImplementation(async (name, query, params) =>
-      name === 'certifications' ? others : all(name, query, params)
-    );
-    const [row] = await overlayLiveSource({ store }, [store.data.get('ambassador').get(CERT_ROW)]);
+    store.queryDocs.mockImplementation(async () => others);
+    const rows = [store.data.get('ambassador').get(CERT_ROW), ...manyRows(6)];
+    const [row, missing] = await overlayLiveSource({ store }, rows);
     expect(row.source.found).toBe(true);
+    expect(missing.source.found).toBe(false);
     expect(store.readDoc).toHaveBeenCalledWith('certifications', 'cert-example', 'cert-example');
+  });
+
+  it('gives the same row the same answer when it is listed twice, in order', async () => {
+    const store = seeded();
+    const row = store.data.get('ambassador').get(CERT_ROW);
+    const hand = store.data.get('ambassador').get('evidence-hand');
+    const [a, b, c] = await overlayLiveSource({ store }, [row, hand, row]);
+    expect(a.title).toBe('Example Certification (renamed)');
+    expect(b).toBe(hand);
+    expect(c).toEqual(a);
   });
 
   it('holds a piece to its Page\'s rule: one that is no longer live reads as not found', async () => {
@@ -198,10 +231,10 @@ describe('a linked row reads its record', () => {
 
   it('answers the rows as stored, and logs, when a source cannot be read', async () => {
     const store = seeded();
-    const all = store.queryDocs.getMockImplementation();
-    store.queryDocs.mockImplementation(async (name, query, params) => {
+    const read = store.readDoc.getMockImplementation();
+    store.readDoc.mockImplementation(async (name, ...rest) => {
       if (name === 'certifications') throw new Error('unreachable');
-      return all(name, query, params);
+      return read(name, ...rest);
     });
     const log = { warn: vi.fn() };
     const rows = [store.data.get('ambassador').get(CERT_ROW)];
@@ -219,10 +252,9 @@ describe('a linked row reads its record', () => {
       requirements: [],
       criteria: [],
     });
-    const spy = vi.spyOn(store, 'queryDocs');
     const res = await handlers(store).readiness(request({ params: { programId: 'program-example' } }), context);
     expect(res.status).toBe(200);
-    expect(spy.mock.calls.some(([name]) => name === 'certifications')).toBe(true);
+    expect(store.readDoc).toHaveBeenCalledWith('certifications', 'cert-example', 'cert-example');
   });
 });
 
@@ -239,7 +271,27 @@ describe('an agent key', () => {
     const row = rowOf(await listed(store, AGENT_USER), CERT_ROW);
     expect(row.title).toBe('Example Certification');
     expect(row.source).toBeUndefined();
+    expect(store.readDoc.mock.calls.some(([name]) => name === 'certifications')).toBe(false);
     expect(store.queryDocs.mock.calls.some(([name]) => name === 'certifications')).toBe(false);
+  });
+
+  it('is not shown a live piece when its switch for that Page is off, whatever else is on', async () => {
+    const id = importedEvidenceId('content', 'piece-1');
+    const store = memStore({
+      admin_config: [
+        {
+          id: 'agent_content_key:koda',
+          capabilities: { ...defaultCapabilities(), 'admin.spotlight': true, 'admin.pipeline': false },
+        },
+      ],
+      content: [{ id: 'piece-1', Title: 'Example piece (renamed)', Live: true }],
+      ambassador: [
+        { id, docType: 'evidence', title: 'Example piece', date: '2026-01-01', sourceModule: 'content', sourceId: 'piece-1' },
+      ],
+    });
+    const row = rowOf(await listed(store, AGENT_USER), id);
+    expect(row.title).toBe('Example piece');
+    expect(row.source).toBeUndefined();
   });
 
   it('reads the record when that switch is on', async () => {
@@ -270,6 +322,18 @@ describe('a save on a linked row', () => {
     expect(parse(res).item.title).toBe('Example Certification (renamed)');
   });
 
+  it('names what it passed over, and writes nothing when nothing is left to save', async () => {
+    const store = seeded();
+    const res = parse(await save(store, { title: 'Typed over' }));
+    expect(res).toMatchObject({ success: true, unchanged: true, passedOver: ['title'] });
+    expect(res.item.title).toBe('Example Certification (renamed)');
+    expect(store.patchDoc).not.toHaveBeenCalled();
+    expect(store.upsertDoc).not.toHaveBeenCalled();
+    const kept = parse(await save(store, { title: 'Typed over', notes: 'n' }));
+    expect(kept.passedOver).toEqual(['title']);
+    expect(kept.unchanged).toBeUndefined();
+  });
+
   it('stores a field the record has no value for', async () => {
     const store = seeded();
     delete store.data.get('certifications').get('cert-example').issueDate;
@@ -288,23 +352,39 @@ describe('a save on a linked row', () => {
 });
 
 describe('the dates the reminders read', () => {
+  const since = '2026-01-01';
+  const linked = (date) => ({
+    id: CERT_ROW,
+    docType: 'evidence',
+    date,
+    sourceModule: 'certifications',
+    sourceId: 'cert-example',
+  });
+  const ids = (rows) => rows.map((row) => row.id);
+
   it('counts a linked row in the year its record names now', async () => {
+    // Filed with last year's date; the certification names this year.
+    expect(ids(await evidenceThisYear(seeded(), [linked('2025-03-02')], since))).toEqual([CERT_ROW]);
+  });
+
+  it('leaves out a linked row whose record now names an earlier year', async () => {
     const store = seeded();
-    // Filed with last year's date; the certification now names this year.
-    store.data.get('ambassador').get(CERT_ROW).date = '2025-03-02';
-    const seen = [];
-    const all = store.queryDocs.getMockImplementation();
-    store.queryDocs.mockImplementation(async (name, query, params) => {
-      if (name !== 'ambassador') return all(name, query, params);
-      if (/docType = 'evidence'/.test(query)) {
-        seen.push(query);
-        return [...store.data.get('ambassador').values()].filter((r) => r.docType === 'evidence');
-      }
-      return [];
-    });
-    await readAmbassadorAttention(store, '2026-10-03');
-    expect(seen[0]).toMatch(/c\.sourceId/);
-    expect(store.queryDocs.mock.calls.some(([name]) => name === 'certifications')).toBe(true);
+    store.data.get('certifications').get('cert-example').issueDate = '2024-03-02';
+    expect(await evidenceThisYear(store, [linked('2026-03-02')], since)).toEqual([]);
+  });
+
+  it('reads a row typed by hand by its own date, as before', async () => {
+    const hand = { id: 'evidence-hand', docType: 'evidence', date: '2026-05-05', sourceModule: 'manual' };
+    const old = { ...hand, id: 'evidence-old', date: '2025-05-05' };
+    expect(await evidenceThisYear(seeded(), [hand, old], since)).toEqual([hand]);
+  });
+
+  it('writes it down when a source could not be read, and counts the row as stored', async () => {
+    const store = seeded();
+    store.readDoc.mockRejectedValue(new Error('unreachable'));
+    const log = { warn: vi.fn() };
+    expect(ids(await evidenceThisYear(store, [linked('2026-03-02')], since, log))).toEqual([CERT_ROW]);
+    expect(log.warn).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -317,8 +397,12 @@ describe('what stays private', () => {
     const published = sanitizeCertification({
       id: 'cert-example',
       name: 'Example Certification',
+      display: true,
       evidenceFiles: [{ name: 'Score report', vault: VAULT }],
     });
+    // Published at all (a certification that is not shown answers null, which would prove nothing).
+    expect(published).toMatchObject({ name: 'Example Certification' });
+    expect(published).not.toHaveProperty('evidenceFiles');
     expect(JSON.stringify(published)).not.toContain('Score report');
   });
 });

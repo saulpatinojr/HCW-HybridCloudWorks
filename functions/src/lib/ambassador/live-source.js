@@ -32,6 +32,16 @@ export const RECORD_OWNED = Object.freeze(['title', 'date', 'url', 'technology',
 /** A source's list reads at most this many records (import-readers.js, `TOP 500`). */
 const LIST_LIMIT = 500;
 
+/**
+ * Up to this many records of one source are read one by one, by id, which
+ * costs less than listing the whole source: the answer to one saved row
+ * reads one record, not five hundred.
+ */
+const READ_BY_ID_MAX = 5;
+
+/** The longest title a snapshot keeps (validate.js cleanSnapshot). */
+const SNAPSHOT_TITLE_MAX = 300;
+
 const readerOf = (sourceModule) =>
   Object.hasOwn(IMPORT_READERS, sourceModule) ? IMPORT_READERS[sourceModule] : null;
 
@@ -52,20 +62,18 @@ function liveFields(seed) {
 function changedSinceFiled(row, seed) {
   const filed = row.snapshot;
   if (!filed || typeof filed !== 'object') return false;
-  return ['title', 'date', 'url'].some((key) => (filed[key] ?? null) !== (seed.snapshot[key] ?? null));
+  // A snapshot keeps at most SNAPSHOT_TITLE_MAX characters of a title, so a
+  // longer title is compared over the same length and never reads as changed.
+  const now = { ...seed.snapshot, title: String(seed.snapshot.title || '').slice(0, SNAPSHOT_TITLE_MAX) };
+  return ['title', 'date', 'url'].some((key) => (filed[key] ?? null) !== (now[key] ?? null));
 }
 
-const NOT_FOUND = Object.freeze({
-  found: false,
-  owned: [],
-  changedSinceFiled: false,
-  links: [],
-  files: [],
-});
+/** The block of a row whose record is not there; fresh lists each time, so no two rows share one. */
+const notFound = () => ({ found: false, owned: [], changedSinceFiled: false, links: [], files: [] });
 
 /** One linked row with what its record says now, or as stored when the record is gone. */
 function overlay(row, reader, record) {
-  if (!record) return { ...row, source: { ...NOT_FOUND } };
+  if (!record) return { ...row, source: notFound() };
   const seed = reader.toEvidence(record);
   const { links = [], files = [] } = reader.attachments?.(record) || {};
   const live = liveFields(seed);
@@ -84,22 +92,33 @@ function overlay(row, reader, record) {
   };
 }
 
+/** Read each of these ids on its own, into `byId`, leaving out the ones already there. */
+async function readEach(store, reader, ids, byId) {
+  for (const id of ids) {
+    if (byId.has(id)) continue;
+    const doc = await store.readDoc(reader.container, id, id);
+    if (doc) byId.set(id, doc);
+  }
+}
+
 /**
- * The records of one source that these ids name, by id. One list query
- * (the reader's own, so a record is held to the same rule as the import).
- * That query reads at most LIST_LIMIT records in no promised order, so when
- * it came back full, an id it did not hold is read on its own: a record
- * must not be reported gone only because the list was cut.
+ * The records of one source that these ids name, by id, each held to the
+ * reader's own rule (so a record counts exactly when the import would take
+ * it). A few ids are read one by one. More are read with one list query,
+ * the reader's own; that query reads at most LIST_LIMIT records in no
+ * promised order, so when it came back full, an id it did not hold is read
+ * on its own: a record must not be reported gone only because the list was
+ * cut.
  */
 async function recordsById(store, reader, ids) {
-  const docs = (await store.queryDocs(reader.container, reader.listQuery, [])) || [];
-  const byId = new Map(docs.map((doc) => [String(doc.id), doc]));
-  if (docs.length >= LIST_LIMIT) {
-    for (const id of ids) {
-      if (byId.has(id)) continue;
-      const doc = await store.readDoc(reader.container, id, id);
-      if (doc) byId.set(id, doc);
-    }
+  const wanted = [...new Set(ids)];
+  const byId = new Map();
+  if (wanted.length <= READ_BY_ID_MAX) {
+    await readEach(store, reader, wanted, byId);
+  } else {
+    const docs = (await store.queryDocs(reader.container, reader.listQuery, [])) || [];
+    for (const doc of docs) byId.set(String(doc.id), doc);
+    if (docs.length >= LIST_LIMIT) await readEach(store, reader, wanted, byId);
   }
   const accepted = (doc) => doc && (!reader.accepts || reader.accepts(doc));
   return new Map([...byId].filter(([, doc]) => accepted(doc)));
@@ -168,9 +187,13 @@ export function withLiveSource(ctx, rows, user) {
  * not refused, because a page from before this still sends the whole form.
  * A field the record has no value for (a talk with no date) still saves.
  * When the record is gone, or cannot be read, everything saves as before.
- * Always answers null: this step never refuses a save.
+ * The fields taken out are noted as `passedOver`, so the answer can name
+ * them (steps.js patchHandler). Always answers null: this step never
+ * refuses a save. It keeps a row and its record from disagreeing; it is not
+ * an access check.
  */
-export async function dropRecordOwned(ctx, { existing, updates }) {
+export async function dropRecordOwned(ctx, loaded) {
+  const { existing, updates } = loaded;
   if (!isLinked(existing) || !RECORD_OWNED.some((key) => key in updates)) return null;
   const reader = readerOf(existing.sourceModule);
   const id = String(existing.sourceId);
@@ -181,6 +204,8 @@ export async function dropRecordOwned(ctx, { existing, updates }) {
     ctx.log?.warn?.('[ambassador] a linked source could not be read', errorFacts(error));
   }
   if (!record || (reader.accepts && !reader.accepts(record))) return null;
-  for (const key of Object.keys(liveFields(reader.toEvidence(record)))) delete updates[key];
+  const owned = Object.keys(liveFields(reader.toEvidence(record))).filter((key) => key in updates);
+  for (const key of owned) delete updates[key];
+  if (owned.length > 0) loaded.passedOver = owned;
   return null;
 }

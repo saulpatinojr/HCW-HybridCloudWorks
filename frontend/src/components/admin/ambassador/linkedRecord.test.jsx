@@ -140,7 +140,7 @@ describe('the editor of a linked row', () => {
     expect(screen.getByLabelText('Tags')).not.toHaveAttribute('readonly');
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
-    const sent = onSave.mock.calls[0][0];
+    const [[sent]] = onSave.mock.calls;
     for (const key of LINKED.source.owned) expect(sent).not.toHaveProperty(key);
     expect(sent.notes).toBe('my note');
   });

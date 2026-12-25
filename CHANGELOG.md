@@ -78,6 +78,10 @@ This project has not cut a tagged release; entries are grouped under
   - The row keeps the dated note of what the record said when it was filed. When the record has changed since, the
     row says so and shows the earlier title; when the record is gone, the row says so and shows what it last held.
   - A row typed by hand, or imported from a pasted file, is unchanged.
+  - One thing to know: until now a linked row's title, description and technology could be typed over on the
+    Ambassador page. Anything typed there earlier is still stored on the row, but it is no longer shown or scored
+    while the record has a value for that field; the record's value is. To change what shows, change the record on
+    its own Page. A save that sends one of those fields is answered with the fields it did not keep (`passedOver`).
   The rule is written into the working agreement ("A record is kept once; another Page links to it and reads it
   live") for the next hand-off. Needs a server deploy: until then the Ambassador page behaves exactly as before.
 
