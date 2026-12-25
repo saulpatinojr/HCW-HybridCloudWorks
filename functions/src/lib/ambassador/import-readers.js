@@ -9,6 +9,7 @@ import { pieceAddress } from '../cms/piece-address.js';
 import { namedTechnologies } from '../cms/stored-technologies.js';
 import { SQL_PUBLIC_DOCUMENT, isPublicDocument } from '../public-read-rules.js';
 import { parseCsv } from './csv.js';
+import { vendorForIssuer } from '../admin-crud/cert-vendors.js';
 
 export { parseCsv } from './csv.js';
 
@@ -186,21 +187,33 @@ const firstName = (value) => {
 };
 
 /**
- * The technology a certification is recorded under: its `vendor`, or its
- * `issuer` when no vendor is on file; '' when it has neither. Older
- * certifications store the issuer as a list holding one name, and newer
- * ones as text. The Certifications page reads the first name of a list
- * (frontend certView.js issuerOf), and so does this, so a certification is
- * found under its issuer however it was stored. Reading text only left
- * every certification with a list out of the technology filter, and
- * recorded it with no technology.
+ * The technology a certification is recorded under; '' when it has neither
+ * a vendor nor an issuer. In order:
+ *
+ *   1. its `vendor`, when one is on file;
+ *   2. the vendor its issuer belongs to (admin-crud/cert-vendors.js), which
+ *      is the vendor the Certifications page shows it under. Most
+ *      certifications have no vendor on file, and without this step the same
+ *      vendor's certifications were split between two names in the
+ *      technology filter: the vendor's short key for the few that have one
+ *      on file, and the issuer's full name for the rest;
+ *   3. the issuer's own name, for an issuer that belongs to no vendor on
+ *      that list.
+ *
+ * Older certifications store the issuer as a list holding one name, and
+ * newer ones as text; the first name of a list is read, as the
+ * Certifications page does.
  *
  * This is the one place that reads the two fields. The import below records
  * the name, and the shared record picker (record-sources/readers.js) lists
  * and filters a certification by it, so the two cannot disagree.
  */
 export function certificationTechnology(doc) {
-  return firstName(doc?.vendor) || firstName(doc?.issuer);
+  const vendor = firstName(doc?.vendor);
+  if (vendor) return vendor;
+  const issuer = firstName(doc?.issuer);
+  const known = vendorForIssuer(issuer);
+  return known === 'other' ? issuer : known;
 }
 
 function certificationToEvidence(doc) {
