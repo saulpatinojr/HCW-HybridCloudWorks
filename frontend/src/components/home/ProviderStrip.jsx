@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { cn } from '@/lib/utils';
 import { routes } from '@/lib/routeFactory';
 import ProviderLogo from '@/components/shared/ProviderLogo';
+import { WORDMARK_PROVIDERS } from '@/lib/providerLogos';
 import {
   PROVIDER_GUIDE,
   PROVIDER_GUIDE_DEFAULT,
@@ -133,7 +134,9 @@ export default function ProviderStrip() {
                       loading="lazy"
                       decoding="async"
                       className={cn(
-                        'h-7 w-auto object-contain transition-all',
+                        // A wordmark keeps the row's height and is drawn at half of it.
+                        WORDMARK_PROVIDERS.has(entry.provider) ? 'h-7 py-[7px]' : 'h-7',
+                        'w-auto object-contain transition-all',
                         isSelected
                           ? 'opacity-100 grayscale-0'
                           : 'opacity-60 grayscale group-hover/provider:opacity-100 group-hover/provider:grayscale-0 group-focus-visible/provider:opacity-100 group-focus-visible/provider:grayscale-0'

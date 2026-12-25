@@ -17,6 +17,10 @@
  *     the disc disappears into the page. ansible-on-dark.svg is the reversed
  *     mark: a white disc with the A cut out.
  *   - GitHub's Invertocat comes in black and white from GitHub's own kit.
+ *   - VMware's own logo is a wordmark (the word in its lettering), in grey.
+ *     vmware-on-dark.svg is the same mark in a lighter grey. The admin portal
+ *     shows the same two files. Until 2026-12-25 the public pages showed
+ *     the site's own drawing of a cloud.
  * Each SVG names its source in a comment at its top.
  *
  * THE THEME IS CHOSEN BY CSS, NOT BY REACT. See `ProviderLogo`: both variants
@@ -33,7 +37,7 @@ export const PROVIDER_LOGOS = Object.freeze({
   azure: either('azure.png'),
   aws: Object.freeze({ light: `${DIR}aws-on-light.svg`, dark: `${DIR}aws.png` }),
   gcp: either('gcp.png'),
-  vmware: either('vmware.svg'),
+  vmware: Object.freeze({ light: `${DIR}vmware.svg`, dark: `${DIR}vmware-on-dark.svg` }),
   github: Object.freeze({
     light: `${DIR}GitHub_Invertocat_Black_Clearspace.svg`,
     dark: `${DIR}GitHub_Invertocat_White_Clearspace.svg`,
@@ -43,3 +47,10 @@ export const PROVIDER_LOGOS = Object.freeze({
   docker: either('docker.svg'),
   ansible: Object.freeze({ light: `${DIR}ansible.svg`, dark: `${DIR}ansible-on-dark.svg` }),
 });
+
+/**
+ * Providers whose logo is a wordmark: about five times as wide as it is
+ * tall. A screen that sizes logos by height gives these a smaller height,
+ * so the word is no wider than the logos beside it.
+ */
+export const WORDMARK_PROVIDERS = Object.freeze(new Set(['vmware']));
