@@ -25,6 +25,11 @@ import {
   getMissingContractFields,
 } from './publish-contracts.js';
 import { describeCopiedSourceSign } from './copied-source.js';
+import {
+  ensureTldrSectionAtEnd,
+  getHeadingMatch,
+  moveTldrSectionToEnd,
+} from './tldr-section.js';
 import { PRIMARY_BODY_FIELDS, copiedSourceSignsOf } from './copied-source-document.js';
 
 export const MIN_ARTICLE_WORDS_FOR_PUBLISH = 650;
@@ -39,54 +44,8 @@ export {
   normalizeSlotTemplates,
 } from './image-readiness.js';
 
-export function getHeadingMatch(line = '') {
-  const match = String(line).match(/^(#{1,6})\s+(.+?)\s*$/);
-  if (!match) return null;
-  return { level: match[1].length, title: match[2].trim() };
-}
-
-export function moveTldrSectionToEnd(markdown = '') {
-  const source = String(markdown || '');
-  if (!source.trim()) return source;
-
-  const lines = source.split('\n');
-  let startIndex = -1;
-  let headingLevel = 0;
-
-  for (let index = 0; index < lines.length; index += 1) {
-    const heading = getHeadingMatch(lines[index]);
-    if (heading && /^tl;?dr\b/i.test(heading.title)) {
-      startIndex = index;
-      headingLevel = heading.level;
-      break;
-    }
-  }
-
-  if (startIndex < 0) return source;
-
-  let endIndex = lines.length;
-  for (let index = startIndex + 1; index < lines.length; index += 1) {
-    const heading = getHeadingMatch(lines[index]);
-    if (heading && heading.level <= headingLevel) {
-      endIndex = index;
-      break;
-    }
-  }
-
-  const before = lines.slice(0, startIndex).join('\n').trimEnd();
-  const section = lines.slice(startIndex, endIndex).join('\n').trim();
-  const after = lines.slice(endIndex).join('\n').trim();
-
-  if (!section) return source;
-
-  return [before, after, section].filter(Boolean).join('\n\n').trim();
-}
-
-export function ensureTldrSectionAtEnd(markdown = '') {
-  const source = String(markdown || '').trim();
-  if (!source) return '';
-  return moveTldrSectionToEnd(source);
-}
+// The TL;DR move is in tldr-section.js; re-exported for the same reason.
+export { ensureTldrSectionAtEnd, getHeadingMatch, moveTldrSectionToEnd };
 
 export function normalizeContentBodyFields(data = {}) {
   const normalized = { ...data };

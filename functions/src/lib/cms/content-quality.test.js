@@ -288,6 +288,20 @@ describe('TL;DR shaping and counters', () => {
     expect(moved.indexOf('TL;DR')).toBeGreaterThan(moved.indexOf('Body'));
   });
 
+  it.each([
+    '```bash\naz login\n# note\naz logout\n```',
+    '<module type="code" align="left">az login\n# note\naz logout</module>',
+  ])('keeps code with a # comment whole in the TL;DR section: %j', (code) => {
+    const tldr = `## TL;DR\n\n${code}\n\nDone.`;
+    expect(ensureTldrSectionAtEnd(`Intro.\n\n${tldr}`)).toBe(`Intro.\n\n${tldr}`);
+    expect(ensureTldrSectionAtEnd(`${tldr}\n\n## Next\n\nText.`)).toBe(`## Next\n\nText.\n\n${tldr}`);
+  });
+
+  it('does not take a TL;DR line inside a sample for the section', () => {
+    const md = '## Template\n\n```md\n## TL;DR\n\nYour summary.\n```\n\n## End\n\nText.';
+    expect(moveTldrSectionToEnd(md)).toBe(md);
+  });
+
   it('ensureTldrSectionAtEnd is a no-op on empty and idempotent', () => {
     expect(ensureTldrSectionAtEnd('')).toBe('');
     const md = '## Body\n\nText.\n\n## TL;DR\n\nSummary.';

@@ -21,8 +21,8 @@
  *     vmware-on-dark.svg is the same mark in a lighter grey. The admin portal
  *     shows the same two files. Until 2026-12-25 the public pages showed
  *     the site's own drawing of a cloud.
- *   - FinOps and Terraform (2026-12-25): finops-mark.png is the cube cut out
- *     of the FinOps Foundation's own logo file (FinOps.png beside it), and
+ *   - FinOps and Terraform (2026-12-25): finops-mark.svg is the cube as the
+ *     FinOps Foundation draws it in the header of its own site, and
  *     terraform.svg is the current mark in its purple. Until then the pages
  *     showed the site's own drawing of the cube and the pre-2021 Terraform
  *     mark in its old colour.
@@ -47,7 +47,7 @@ export const PROVIDER_LOGOS = Object.freeze({
     light: `${DIR}GitHub_Invertocat_Black_Clearspace.svg`,
     dark: `${DIR}GitHub_Invertocat_White_Clearspace.svg`,
   }),
-  finops: either('finops-mark.png'),
+  finops: either('finops-mark.svg'),
   terraform: either('terraform.svg'),
   docker: either('docker.svg'),
   ansible: Object.freeze({ light: `${DIR}ansible.svg`, dark: `${DIR}ansible-on-dark.svg` }),
