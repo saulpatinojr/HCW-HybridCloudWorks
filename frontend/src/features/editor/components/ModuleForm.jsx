@@ -44,6 +44,62 @@ function getPrimaryLabel({ isEditing, atMax }) {
   return 'Add to Article';
 }
 
+/**
+ * The form itself: the type, the alignment and the type's own boxes. It holds
+ * nothing, so the Drafts page's "Add a block" dialog draws the same one.
+ */
+export function ModuleFields({ form, onField, onType, imageCandidates = [] }) {
+  const { type, align } = form;
+  return (
+    <>
+      {/* Type selector — 4 across */}
+      <div className="grid grid-cols-4 gap-1">
+        {MODULE_TYPES.map(({ key, label, icon: Icon }) => (
+          <Button
+            key={key}
+            type="button"
+            variant={type === key ? 'default' : 'outline'}
+            size="sm"
+            // Tall enough for the icon and the word under it: at 32px the
+            // word sat across the button's bottom edge.
+            className="h-10 flex-col gap-0.5 text-xs px-1"
+            onClick={() => onType(key)}
+          >
+            <Icon className="h-3.5 w-3.5" />
+            {label}
+          </Button>
+        ))}
+      </div>
+
+      {/* Align row (full-width types pin their own align) */}
+      {!FULL_WIDTH_MODULE_TYPES.includes(type) && (
+        <div className="flex items-center gap-1">
+          <span className="text-xs text-muted-foreground w-10 shrink-0">Align</span>
+          {ALIGN_OPTIONS.map((a) => (
+            <Button
+              key={a}
+              type="button"
+              variant={align === a ? 'default' : 'outline'}
+              size="sm"
+              className="h-7 px-3 text-xs"
+              onClick={() => onField('align', a)}
+            >
+              {a.charAt(0).toUpperCase() + a.slice(1)}
+            </Button>
+          ))}
+        </div>
+      )}
+
+      {/* Type-specific inputs */}
+      <ModuleTypeInputs
+        form={form}
+        setModuleFormField={onField}
+        imageCandidates={imageCandidates}
+      />
+    </>
+  );
+}
+
 export function ModuleForm() {
   const {
     moduleItems,
@@ -57,7 +113,7 @@ export function ModuleForm() {
     imageCandidates,
   } = useEditor();
 
-  const { type, align } = moduleForm;
+  const { type } = moduleForm;
   const isEditing = editingModuleIndex >= 0;
   const atMax = moduleItems.length >= MAX_MODULES;
 
@@ -85,48 +141,10 @@ export function ModuleForm() {
         </Badge>
       </div>
 
-      {/* Type selector — 4 across */}
-      <div className="grid grid-cols-4 gap-1">
-        {MODULE_TYPES.map(({ key, label, icon: Icon }) => (
-          <Button
-            key={key}
-            type="button"
-            variant={type === key ? 'default' : 'outline'}
-            size="sm"
-            // Tall enough for the icon and the word under it: at 32px the
-            // word sat across the button's bottom edge.
-            className="h-10 flex-col gap-0.5 text-xs px-1"
-            onClick={() => handleTypeSelect(key)}
-          >
-            <Icon className="h-3.5 w-3.5" />
-            {label}
-          </Button>
-        ))}
-      </div>
-
-      {/* Align row (full-width types pin their own align) */}
-      {!FULL_WIDTH_MODULE_TYPES.includes(type) && (
-        <div className="flex items-center gap-1">
-          <span className="text-xs text-muted-foreground w-10 shrink-0">Align</span>
-          {ALIGN_OPTIONS.map((a) => (
-            <Button
-              key={a}
-              type="button"
-              variant={align === a ? 'default' : 'outline'}
-              size="sm"
-              className="h-7 px-3 text-xs"
-              onClick={() => setModuleFormField('align', a)}
-            >
-              {a.charAt(0).toUpperCase() + a.slice(1)}
-            </Button>
-          ))}
-        </div>
-      )}
-
-      {/* Type-specific inputs */}
-      <ModuleTypeInputs
+      <ModuleFields
         form={moduleForm}
-        setModuleFormField={setModuleFormField}
+        onField={setModuleFormField}
+        onType={handleTypeSelect}
         imageCandidates={imageCandidates}
       />
 
