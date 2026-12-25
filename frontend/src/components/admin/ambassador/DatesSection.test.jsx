@@ -45,6 +45,8 @@ describe('the Submission deadline box', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Use the program’s date' }));
     expect(box()).toHaveValue('2027-03-31');
     expect(screen.queryByRole('button', { name: 'Use the program’s date' })).toBeNull();
+    // The button is gone; the focus is on the box it filled.
+    expect(box()).toHaveFocus();
   });
 
   it('says nothing once the application is submitted', () => {

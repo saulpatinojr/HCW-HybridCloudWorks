@@ -76,7 +76,7 @@ export function moveUpdates(move, existing, updates, { stamp, today, program = n
       submittedAt: stamp,
       ...(unset('applicationDate') ? { applicationDate: today } : {}),
       // The deadline that applied today is written down; a date sent with the move wins.
-      ...('submissionDeadline' in updates ? {} : deadlineAtSubmission(existing, program)),
+      ...(updates.submissionDeadline ? {} : deadlineAtSubmission(existing, program, today)),
     };
   }
   return { status: move, ...(unset('decisionDate') ? { decisionDate: today } : {}) };

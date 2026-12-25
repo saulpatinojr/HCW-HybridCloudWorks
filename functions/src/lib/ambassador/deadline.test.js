@@ -61,6 +61,26 @@ describe('the deadline that applies today', () => {
     expect(effectiveDeadline(application(), program('2027-07-31'))).toBe('2027-07-31');
   });
 
+  it('follows from here when a record from before the mark holds the very date the program names', () => {
+    const older = application({ submissionDeadline: '2027-07-31' });
+    expect(followsProgram(older, program('2027-07-31'))).toBe(true);
+    // A record written since always has the mark: null says the date is the owner's.
+    const typed = application({ submissionDeadline: '2027-07-31', deadlineFromProgram: null });
+    expect(followsProgram(typed, program('2027-07-31'))).toBe(false);
+  });
+
+  it('does not take up a closing date that is already past, and keeps one it already holds', () => {
+    const today = '2026-12-25';
+    // Started when the program had no date, or emptied: a window that closed is not this application's.
+    expect(effectiveDeadline(application(), program('2026-10-31'), today)).toBeNull();
+    expect(effectiveDeadline(application(), program('2026-12-25'), today)).toBe('2026-12-25');
+    // It held the date and the day passed: still listed, overdue, as before.
+    const held = application(startingDeadline(program('2026-10-31')));
+    expect(effectiveDeadline(held, program('2026-10-31'), today)).toBe('2026-10-31');
+    // The program moved to another day that is also past.
+    expect(effectiveDeadline(held, program('2026-11-30'), today)).toBeNull();
+  });
+
   it('follows only while the application is open', () => {
     for (const status of ['submitted', 'accepted', 'denied']) {
       const record = application({ status, ...startingDeadline(program('2027-03-31')) });
@@ -104,6 +124,13 @@ describe('the move to Submitted', () => {
     expect(deadlineAtSubmission(started, program('2027-02-28'))).toEqual({
       submissionDeadline: '2027-02-28',
       deadlineFromProgram: '2027-02-28',
+    });
+  });
+
+  it('writes no date when the only one on offer had already passed', () => {
+    expect(deadlineAtSubmission(application(), program('2026-10-31'), '2026-12-25')).toEqual({
+      submissionDeadline: null,
+      deadlineFromProgram: null,
     });
   });
 

@@ -14,7 +14,7 @@ import { KINDS, byUpdatedDesc, json, loadCreate, loadPatch, stamped } from './st
 import { str } from './fields.js';
 import { applicationExists, createOnce, openProgram } from './one-application.js';
 import { withLiveSource } from './live-source.js';
-import { startingDeadline } from './deadline.js';
+import { deadlineMarkFor, startingDeadline } from './deadline.js';
 
 /**
  * What an application's state is worked out from: every program with its
@@ -103,7 +103,7 @@ export async function createApplication(ctx, request, auth) {
       // (deadline.js). A date sent with the create is the owner's already.
       ...startingDeadline(program),
       ...fields,
-      ...('submissionDeadline' in fields ? { deadlineFromProgram: null } : {}),
+      ...('submissionDeadline' in fields ? deadlineMarkFor(fields.submissionDeadline, program) : {}),
       status,
       stateModel: STATE_MODEL,
       history: [
@@ -181,6 +181,9 @@ export async function patchApplication(ctx, request, auth) {
   const plan = planSave({
     existing,
     program: around.byId.get(existing.programId) || null,
+    // A save that moves the application to another program: a deadline sent
+    // with it is held against that program's closing date.
+    deadlineProgram: around.byId.get(loaded.updates.programId ?? existing.programId) || null,
     shown: viewOf(existing, around).status,
     sent: loaded.updates,
     override: Boolean(loaded.updates.statusOverride),

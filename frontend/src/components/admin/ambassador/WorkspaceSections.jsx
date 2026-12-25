@@ -101,13 +101,15 @@ export function WorkspaceHeader({ application, program, today, busy, actions, ch
  * The line under the Submission deadline box (deadlineNote.js): that the date
  * is the program's and moves with it, or what the program says when the box
  * holds another date, with a button that puts the program's date in the box.
- * The button only fills the box; Save stores it, like anything typed.
+ * The button only fills the box; Save stores it, like anything typed. The
+ * server does not take up a closing date that is already past for an
+ * application that never held it, so an empty box can stay empty beside one.
  */
 function DeadlineHint({ note, onUseProgramDate }) {
   if (!note) return undefined;
   if (note.kind === 'follows') {
     return note.closes
-      ? 'The program’s closing date. It moves with the program until you type your own.'
+      ? 'The program’s closing date. It moves with the program until you type your own; empty the box to go back to it.'
       : 'The program names no closing date yet. This fills in when it does, unless you type your own.';
   }
   return (
@@ -128,7 +130,11 @@ export function DatesSection({ form, set, setForm, application, program }) {
   const hints = {
     submissionDeadline: DeadlineHint({
       note,
-      onUseProgramDate: () => set('submissionDeadline')(note.closes),
+      onUseProgramDate: () => {
+        set('submissionDeadline')(note.closes);
+        // The button goes once the box holds the date: keep the focus on the box.
+        document.getElementById('application-submissionDeadline')?.focus();
+      },
     }),
   };
   return (

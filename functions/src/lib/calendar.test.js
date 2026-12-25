@@ -367,19 +367,29 @@ describe('collectors', () => {
         submissionDeadline: "2026-10-25",
         deadlineFromProgram: null,
       }),
+      open("orphan", "program-gone", {
+        submissionDeadline: "2026-10-26",
+        deadlineFromProgram: "2026-10-26",
+      }),
     ];
     const store = {
       queryDocs: vi.fn(async (_container, query) =>
         query.includes("c.docType = 'program'") ? programs : applications,
       ),
     };
-    const items = await collectAmbassadorDeadlines({ store, from: FROM, to: TO });
+    const at = (day) => () => new Date(`${day}T12:00:00.000Z`);
+    const items = await collectAmbassadorDeadlines({ store, from: FROM, to: TO, now: at("2026-10-05") });
     expect(
       items.map((i) => `${i.sourceId} ${i.start.slice(0, 10)} ${i.title}`).sort(),
     ).toEqual([
       "empty 2026-10-20 Submit: Example Program",
+      // A program that could not be read leaves the stored date and the application's own title.
+      "orphan 2026-10-26 Submit: An older name",
       "typed 2026-10-25 Submit: Second Program",
     ]);
+    // Once the program's closing day has passed, an application that never held it is not listed on it.
+    const later = await collectAmbassadorDeadlines({ store, from: FROM, to: TO, now: at("2026-10-28") });
+    expect(later.map((i) => i.sourceId).sort()).toEqual(["orphan", "typed"]);
     // The applications of a program that closes inside the window are asked for by its id.
     const [, , params] = store.queryDocs.mock.calls[1];
     expect(params.find((p) => p.name === "@closing").value).toEqual(["program-example"]);

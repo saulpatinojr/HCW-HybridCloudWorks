@@ -150,9 +150,26 @@ function carryOver(plan, { existing, state, shown }) {
  * @param {object|null} input.program its program, with its state worked out
  * @param {string} input.shown the state the application reads as today
  * @param {object} input.sent the cleaned body, control fields included
+ * @param {object|null} [input.deadlineProgram] the program a sent deadline is held against: the one the save moves the application to, when it moves it
  */
-export function planSave({ existing, program, shown, sent, override, stamp, today, actor }) {
-  const { statusNote, statusOverride: _override, newCycle, status, ...updates } = sent;
+export function planSave({
+  existing,
+  program,
+  deadlineProgram = program,
+  shown,
+  sent,
+  override,
+  stamp,
+  today,
+  actor,
+}) {
+  const { statusNote, statusOverride: _override, newCycle, status, ...fields } = sent;
+  // A deadline sent with the save is the owner's from now on; an empty one,
+  // or the program's own date, hands the box back to the program (deadline.js).
+  const updates =
+    'submissionDeadline' in fields
+      ? { ...fields, ...deadlineMarkFor(fields.submissionDeadline, deadlineProgram) }
+      : fields;
   const state = storedState(existing, program);
   const move = askedMove(status, state);
   const plan = planAsked({
@@ -168,11 +185,6 @@ export function planSave({ existing, program, shown, sent, override, stamp, toda
     statusNote,
   });
   if (plan.refusal) return plan;
-  // A deadline sent with the save is the owner's from now on; an empty one,
-  // or the program's own date, hands the box back to the program (deadline.js).
-  if ('submissionDeadline' in updates) {
-    Object.assign(plan.updates, deadlineMarkFor(updates.submissionDeadline, program));
-  }
   carryOver(plan, { existing, state, shown });
   if (plan.rows.length) {
     const history = Array.isArray(existing.history) ? existing.history : [];

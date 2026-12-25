@@ -327,6 +327,16 @@ describe("a submission deadline follows the program's closing date until the own
     expect(submitDay(closing("2026-12-03"), started)).toBe("2026-12-03");
   });
 
+  it("does not list an application as overdue for a closing day it never held", () => {
+    expect(submitDay(closing("2026-10-31"), open())).toBeUndefined();
+    // One that held the date and let it pass stays listed.
+    const held = open({
+      submissionDeadline: "2026-10-31",
+      deadlineFromProgram: "2026-10-31",
+    });
+    expect(submitDay(closing("2026-10-31"), held)).toBe("2026-10-31");
+  });
+
   it("keeps a date the owner typed", () => {
     const typed = open({
       submissionDeadline: "2026-12-20",

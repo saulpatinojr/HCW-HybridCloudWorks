@@ -1102,6 +1102,65 @@ describe('applications', () => {
       expect(reopened).toMatchObject({ submissionDeadline: '2028-02-28', deadlineFollowsProgram: true });
     });
 
+    it('a submit that sends an empty deadline still writes down the program’s date; one that sends a date keeps it', async () => {
+      const { h, store } = await seeded();
+      await setCloses(store, SEED_B, '2027-03-31');
+      const first = await opened(h, SEED_B);
+      await first.save({ status: 'submitted', submissionDeadline: null });
+      expect(stored(store, first.id)).toMatchObject({
+        submissionDeadline: '2027-03-31',
+        deadlineFromProgram: '2027-03-31',
+      });
+
+      await setCloses(store, SEED_C, '2027-03-31');
+      const second = await opened(h, SEED_C);
+      await second.save({ status: 'submitted', submissionDeadline: '2027-04-15' });
+      expect(stored(store, second.id)).toMatchObject({
+        submissionDeadline: '2027-04-15',
+        deadlineFromProgram: null,
+      });
+    });
+
+    it('a new application in the same record starts from the program’s date as it is then', async () => {
+      const { h, store } = await seeded('super_admin');
+      await setCloses(store, SEED_B, '2027-03-31');
+      const { id, save } = await opened(h, SEED_B);
+      await save({ submissionDeadline: '2027-04-15' });
+      await save({ status: 'submitted' });
+      await save({ status: 'accepted' });
+      await setCloses(store, SEED_B, '2028-03-31');
+      const again = await save({ newCycle: true, statusOverride: true });
+      expect(again.status).toBe(200);
+      expect(stored(store, id)).toMatchObject({
+        submissionDeadline: '2028-03-31',
+        deadlineFromProgram: '2028-03-31',
+      });
+      expect(again.item).toMatchObject({ submissionDeadline: '2028-03-31', deadlineFollowsProgram: true });
+    });
+
+    it('a deadline sent while moving to another program is held against that program', async () => {
+      const { h, store } = await seeded();
+      await setCloses(store, SEED_B, '2027-03-31');
+      await setCloses(store, SEED_C, '2027-06-30');
+      const { id, save } = await opened(h, SEED_B);
+      const moved = await save({ programId: SEED_C, submissionDeadline: '2027-06-30' });
+      expect(moved.status).toBe(200);
+      expect(stored(store, id).deadlineFromProgram).toBe('2027-06-30');
+      expect(moved.item.deadlineFollowsProgram).toBe(true);
+    });
+
+    it('a create that sends the program’s own date follows it, as a save does', async () => {
+      const { h, store } = await seeded();
+      await setCloses(store, SEED_B, '2027-03-31');
+      const made = parse(
+        await h.createApplication(
+          makeRequest({ body: { programId: SEED_B, submissionDeadline: '2027-03-31' } }),
+          context
+        )
+      );
+      expect(made.item.deadlineFollowsProgram).toBe(true);
+    });
+
     it('a date sent with the create is the owner’s, and a client cannot set the program’s mark', async () => {
       const { h, store } = await seeded();
       await setCloses(store, SEED_B, '2027-03-31');

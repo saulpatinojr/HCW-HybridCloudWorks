@@ -34,37 +34,50 @@ export const closingDate = (program) => {
 
 /**
  * Whether the application's deadline is the program's to fill: the box is
- * empty, or it still holds exactly the date the program gave it. An older
- * record has no `deadlineFromProgram`; a date in it cannot be told from one
- * the owner typed, so it is kept.
+ * empty, or it still holds exactly the date the program gave it.
+ *
+ * A record from before this rule has no `deadlineFromProgram` at all (a
+ * record written since always has one, a date or null). Its date cannot be
+ * told from one the owner typed, so it is kept, unless it is the very date
+ * the program names today: then the two agree, and it follows from here.
  */
-export function holdsProgramDate(application) {
+export function holdsProgramDate(application, program = null) {
   const own = application?.submissionDeadline || null;
   if (!own) return true;
-  return own === (application?.deadlineFromProgram || null);
+  const marked = application?.deadlineFromProgram !== undefined;
+  return own === (marked ? application.deadlineFromProgram || null : closingDate(program));
 }
 
 /** Whether the application's deadline follows its program's closing date today. */
 export function followsProgram(application, program) {
   if (!program || storedState(application, program) !== 'open') return false;
-  return holdsProgramDate(application);
+  return holdsProgramDate(application, program);
 }
 
 /**
  * The submission deadline that applies today: the program's closing date
  * while the application follows it, otherwise the date stored on the
  * application. A program that is gone leaves the stored date as it is.
+ *
+ * A closing date that is already past is not taken up: it belongs to a
+ * window that closed before this application held it, and saying it would
+ * list the application as overdue for a day it was never given. A past date
+ * the application already holds stays, overdue, as it always was. `today` is
+ * a day (YYYY-MM-DD); without one, no date counts as past.
  */
-export function effectiveDeadline(application, program) {
-  return followsProgram(application, program)
-    ? closingDate(program)
-    : application?.submissionDeadline || null;
+export function effectiveDeadline(application, program, today = null) {
+  const own = application?.submissionDeadline || null;
+  if (!followsProgram(application, program)) return own;
+  const closes = closingDate(program);
+  return closes && today && closes < today && closes !== own ? null : closes;
 }
 
 /**
  * What a save that sends `submissionDeadline` writes beside it. A sent date
  * is the owner's from then on, so the program's mark is cleared; an empty
  * box, or the program's own date sent back, hands it back to the program.
+ * (A tab that sends back a date the program has since moved away from keeps
+ * that date as the owner's: it was sent, so it is what was meant.)
  */
 export function deadlineMarkFor(sent, program) {
   const closes = closingDate(program);
@@ -83,7 +96,8 @@ export function startingDeadline(program) {
  * keeps the program's mark, so an application set back to Preparing follows
  * the program again. Nothing when the application has its own date.
  */
-export function deadlineAtSubmission(application, program) {
+export function deadlineAtSubmission(application, program, today = null) {
   if (!followsProgram(application, program)) return {};
-  return startingDeadline(program);
+  const applied = effectiveDeadline(application, program, today);
+  return { submissionDeadline: applied, deadlineFromProgram: applied };
 }

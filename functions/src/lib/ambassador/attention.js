@@ -56,9 +56,9 @@ export const APPLICATION_DATES = Object.freeze([
 ]);
 
 /** The date an item is due on, or null when it does not matter today. */
-function dueDate(date, application, state, membership, program) {
+function dueDate(date, application, state, membership, { program, today }) {
   if (date.when === "open") {
-    return state === "open" ? effectiveDeadline(application, program) : null;
+    return state === "open" ? effectiveDeadline(application, program, today) : null;
   }
   // Expired stays listed, overdue, until a new application is accepted.
   if (![...HELD_PROGRAM_STATES, "expired"].includes(membership.state)) return null;
@@ -90,7 +90,7 @@ function applicationItems(application, program, today) {
   const membership = programState({ program, application, today });
   return APPLICATION_DATES.map((date) => ({
     date,
-    due: dueDate(date, application, state, membership, program),
+    due: dueDate(date, application, state, membership, { program, today }),
   }))
     .filter(({ due }) => typeof due === "string" && due)
     .map(({ date, due }) => ({

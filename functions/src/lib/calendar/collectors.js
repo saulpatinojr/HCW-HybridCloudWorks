@@ -371,11 +371,12 @@ function ambassadorItem(row, when, field) {
  * The submission deadline is the one that applies today: the program's
  * closing date until the owner types their own (ambassador/deadline.js).
  * `program` is the application's program, or null when it could not be read;
- * the application's stored date is then used as it is.
+ * the application's stored date is then used as it is. `today` is a day; a
+ * closing date before it is not taken up by an application that never held it.
  */
-export function ambassadorCalendarDates(row, program = null) {
+export function ambassadorCalendarDates(row, program = null, today = null) {
   const named = program?.name ? { ...row, programName: program.name } : row;
-  const deadline = effectiveDeadline(row, program);
+  const deadline = effectiveDeadline(row, program, today);
   if (row.stateModel !== 2) return { ...named, submissionDeadline: deadline };
   return datesByState({ ...named, submissionDeadline: deadline });
 }
@@ -415,7 +416,7 @@ const AMBASSADOR_LIVE = '(NOT IS_DEFINED(c.softDeletedAt) OR IS_NULL(c.softDelet
  * calendar when its program closes inside the window, so the applications of
  * those programs are read too, whatever date they store.
  */
-export async function collectAmbassadorDeadlines({ store, from, to }) {
+export async function collectAmbassadorDeadlines({ store, from, to, now = () => new Date() }) {
   let programs;
   let rows;
   try {
@@ -442,8 +443,9 @@ export async function collectAmbassadorDeadlines({ store, from, to }) {
     throw error;
   }
   const byId = new Map((programs || []).map((program) => [program.id, program]));
+  const today = now().toISOString().slice(0, 10);
   return itemsPerDate(
-    (rows || []).map((row) => ambassadorCalendarDates(row, byId.get(row.programId) || null)),
+    (rows || []).map((row) => ambassadorCalendarDates(row, byId.get(row.programId) || null, today)),
     { from, to },
     Object.keys(AMBASSADOR_DEADLINES),
     ambassadorItem

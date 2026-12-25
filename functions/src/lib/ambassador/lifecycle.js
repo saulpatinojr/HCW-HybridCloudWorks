@@ -71,7 +71,7 @@ export function applicationView(application, { program = null, evidence = null, 
   const { deadlineFromProgram: _mark, ...stored } = application;
   return {
     ...stored,
-    submissionDeadline: effectiveDeadline(application, program),
+    submissionDeadline: effectiveDeadline(application, program, today),
     deadlineFollowsProgram: followsProgram(application, program),
     status: open ? openStateFor(progress?.percent ?? 0) : state,
     lifecycle: {
