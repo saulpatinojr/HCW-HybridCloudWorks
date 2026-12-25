@@ -189,7 +189,7 @@ async function parentRefusal(ctx, parentId, selfId) {
  * PATCH {kind}/{id}: the cleaned fields over the stored document, audited.
  * `check(ctx, loaded)` may answer a response to refuse the write after the
  * body passed its validator — the program parent rule lives there.
- * `answer(item, ctx)` (it may be async) shapes the saved document for the response, for a kind
+ * `answer(item, ctx, auth)` (it may be async) shapes the saved document for the response, for a kind
  * whose routes all answer it one way (a program's `technologies` is always a
  * list); without it the document is answered as stored.
  */
@@ -199,12 +199,22 @@ export function patchHandler(kind, { action, details, check = null, answer = (it
     if (loaded.error) return loaded.error;
     const refused = check ? await check(ctx, loaded) : null;
     if (refused) return refused;
+    // Fields a check took out of the save because they are not this
+    // document's to change (a linked evidence row's record facts); named in
+    // the answer so a caller is never told a field was kept when it was not.
+    const passedOver = loaded.passedOver?.length ? { passedOver: loaded.passedOver } : {};
+    // Nothing left to save: nothing is written, the change time does not
+    // move and no audit row is made.
+    if (Object.keys(loaded.updates).length === 0) {
+      const item = await answer(loaded.existing, ctx, auth);
+      return json(200, { success: true, item, unchanged: true, ...passedOver });
+    }
     const updated = await ctx.store.patchDoc(CONTAINER, loaded.id, {
       ...loaded.updates,
       updatedAt: ctx.nowIso(),
     });
     await ctx.audit(action, auth, request, details(loaded));
-    return json(200, { success: true, item: await answer(updated, ctx) });
+    return json(200, { success: true, item: await answer(updated, ctx, auth), ...passedOver });
   };
 }
 

@@ -1913,8 +1913,10 @@ describe('evidence', () => {
 
     // The owner edits the imported row, then a second import whose pre-check
     // read the list before the first landed (stale: no evidence) races in.
+    // The edit is to the row's own notes: its title is the record's
+    // (live-source.js), so a title sent here would not be saved.
     await h.patchEvidence(
-      makeRequest({ params: { id }, body: { title: 'KCDC (my title)' } }),
+      makeRequest({ params: { id }, body: { notes: 'my own note' } }),
       context
     );
     const listEvidence = store.queryDocs.getMockImplementation();
@@ -1930,7 +1932,7 @@ describe('evidence', () => {
     expect(second.created).toEqual([]);
     expect(second.existing).toEqual([id]);
     expect(store.createDoc).toHaveBeenCalledTimes(2);
-    expect(store.data.get('ambassador').get(id).title).toBe('KCDC (my title)');
+    expect(store.data.get('ambassador').get(id).notes).toBe('my own note');
     expect([...store.data.get('ambassador').values()].filter((e) => e.sourceId === 'event-1'))
       .toHaveLength(1);
   });

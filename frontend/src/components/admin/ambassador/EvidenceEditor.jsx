@@ -4,6 +4,12 @@
  * it has been verified. Imported items are edited here too; their snapshot
  * (what the source said at import) is shown but not editable.
  *
+ * A row filed from a record on another Page is a link to that record
+ * (linkedRecord.js). The record's facts (title, date, link, technology,
+ * description) are read from it each time, so their boxes are read-only
+ * here and say where to change them. A server from before that sends no
+ * such block, and the boxes then work as they always did.
+ *
  * A document added under Files is read, and what the reading finds is put in
  * the boxes that are still empty (evidenceScan.js); nothing is saved until
  * Add or Save is pressed. Once a document has been read, the boxes a reading
@@ -29,6 +35,8 @@ import { fillEvidence } from './evidenceScan';
 import { EVIDENCE_SOURCES, sourceLabel } from './ambassadorModel';
 import { Field, LinkList, SelectField, TextAreaField, TextField } from './Parts';
 import RequirementField from './RequirementField';
+import { RecordEvidence, RecordNotice } from './FromRecord';
+import { linkedRecord, withoutRecordFields } from './linkedRecord';
 import {
   formRequirementId,
   requirementChange,
@@ -146,6 +154,12 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
   };
   const isNew = !item?.id;
   const imported = Boolean(item?.sourceId);
+  // The record this row links to, and which of its boxes are the record's (none on an older server).
+  const record = linkedRecord(item);
+  const fromRecord = (key, hint) =>
+    record?.owned.has(key)
+      ? { readOnly: true, needed: false, hint: `From the record. Change it on ${record.page}.` }
+      : { hint };
   // Whether a requirement must be picked, may be, or is not asked for, as the form stands now.
   const requirement = requirementState(form, programs, imported);
 
@@ -179,12 +193,15 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
 
   const submit = async (event) => {
     event.preventDefault();
-    const next = validateEvidenceForm(form, requirement);
+    // A box that is the record's is not checked here: it cannot be changed
+    // here, so a fault in it must never hold the save of the row's own fields.
+    const next = withoutRecordFields(validateEvidenceForm(form, requirement), record);
     setErrors(next);
     if (Object.keys(next).length) return;
     // The requirement goes only when it was changed here (requirementChange says why).
     const payload = {
-      ...evidencePayload(form),
+      // The record's facts are not the row's to save (linkedRecord.js).
+      ...withoutRecordFields(evidencePayload(form), record),
       ...requirementChange(form, item?.requirementId, requirement),
     };
     // The source is fixed by the import; a hand-made item keeps whatever was chosen.
@@ -216,6 +233,8 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
               {item.snapshot.date ? `(${item.snapshot.date})` : ''}
             </p>
           )}
+          <RecordNotice record={record} />
+          <RecordEvidence record={record} />
           <div className="grid gap-3 md:grid-cols-2">
             <TextField
               id="evidence-title"
@@ -225,6 +244,7 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
               onChange={set('title')}
               error={errors.title}
               className="md:col-span-2"
+              {...fromRecord('title')}
             />
             <TextField
               id="evidence-date"
@@ -234,6 +254,7 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
               value={form.date}
               onChange={set('date')}
               error={errors.date}
+              {...fromRecord('date')}
             />
             <SelectField
               id="evidence-source"
@@ -253,6 +274,7 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
               onChange={set('url')}
               error={errors.url}
               className="md:col-span-2"
+              {...fromRecord('url')}
             />
             <TextAreaField
               id="evidence-description"
@@ -261,6 +283,7 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
               value={form.description}
               onChange={set('description')}
               className="md:col-span-2"
+              {...fromRecord('description')}
             />
             <TextField
               id="evidence-technology"
@@ -269,6 +292,7 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
               placeholder="Azure, Terraform (comma separated)"
               value={form.technology}
               onChange={set('technology')}
+              {...fromRecord('technology')}
             />
             <TextField
               id="evidence-tags"
