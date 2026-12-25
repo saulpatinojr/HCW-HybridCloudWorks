@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback } from 'react';
+import { codeLineFlags } from '@/lib/codeLines';
 import { parseModulesFromMarkdown } from '@/lib/moduleParser';
 import {
   alignedFrameContent,
@@ -9,43 +10,101 @@ import {
 
 // ── Pure helpers (module-private) ────────────────────────────────────────────
 
+const HEADING = /^#{1,6}\s+/;
+
+// A section's text without the empty lines around it. The first line keeps its
+// own indent, which can be part of its meaning (an indented code line).
+function trimEmptyLines(text) {
+  return text.replace(/^(?:[^\S\n]*\n)+/, '').trimEnd();
+}
+
+// The sections with the white space around each one kept beside its content:
+// `lead` before the first, `tail` after each. joinSectionsToDraft puts it back.
+function withGaps(sections) {
+  return sections.map(({ raw, ...section }, position) => {
+    const content = trimEmptyLines(raw);
+    const start = content ? raw.indexOf(content) : raw.length;
+    return {
+      ...section,
+      content,
+      position,
+      lead: raw.slice(0, start),
+      tail: raw.slice(start + content.length),
+      isLast: position === sections.length - 1,
+    };
+  });
+}
+
+/**
+ * The article cut at its headings. A `#` line inside code is not a heading
+ * (lib/codeLines.js), so a sample always stays whole.
+ */
 export function splitDraftIntoSections(text = '') {
-  const lines = String(text).split('\n');
+  const source = String(text || '');
+  const lines = source.split('\n');
+  const inCode = codeLineFlags(lines);
   const headingIndexes = [];
 
   lines.forEach((line, index) => {
-    if (/^#{1,6}\s+/.test(line)) headingIndexes.push(index);
+    if (HEADING.test(line) && !inCode[index]) headingIndexes.push(index);
   });
 
   if (headingIndexes.length === 0) {
-    return [{ title: 'Body', level: 0, content: String(text || '') }];
+    return withGaps([{ title: 'Body', level: 0, raw: source }]);
   }
 
-  const sections = [];
-  if (headingIndexes[0] > 0) {
-    const intro = lines.slice(0, headingIndexes[0]).join('\n').trim();
-    if (intro) sections.push({ title: 'Intro', level: 0, content: intro });
-  }
+  // Every line but the last gives its line break back to the piece it is in.
+  const rawBetween = (start, end) =>
+    lines.slice(start, end).join('\n') + (end < lines.length ? '\n' : '');
 
-  headingIndexes.forEach((startIndex, position) => {
-    const endIndex = headingIndexes[position + 1] ?? lines.length;
-    const sectionLines = lines.slice(startIndex, endIndex);
-    const heading = sectionLines[0] || '';
+  const sections = headingIndexes.map((startIndex, position) => {
+    const heading = lines[startIndex];
     const level = (heading.match(/^#+/) || [''])[0].length;
-    const title = heading.replace(/^#{1,6}\s+/, '').trim() || `Section ${position + 1}`;
-    sections.push({ title, level, content: sectionLines.join('\n').trimEnd() });
+    const title = heading.replace(HEADING, '').trim() || `Section ${position + 1}`;
+    const endIndex = headingIndexes[position + 1] ?? lines.length;
+    return { title, level, raw: rawBetween(startIndex, endIndex) };
   });
 
-  return sections.length > 0
-    ? sections
-    : [{ title: 'Body', level: 0, content: String(text || '') }];
+  if (headingIndexes[0] > 0) {
+    const before = rawBetween(0, headingIndexes[0]);
+    if (before.trim()) sections.unshift({ title: 'Intro', level: 0, raw: before });
+    else sections[0].raw = before + sections[0].raw;
+  }
+  return withGaps(sections);
 }
 
+// What goes between two sections: the white space they were cut at while they
+// are still neighbours and the second still starts with a heading, and one
+// empty line otherwise.
+function gapBetween(section, next) {
+  const together = next.position === section.position + 1 && HEADING.test(next.content);
+  return together ? section.tail : '\n\n';
+}
+
+/**
+ * The sections as one text again. Sections that were not changed give back
+ * exactly the text they were cut from, except that an article of white space
+ * only gives an empty text.
+ */
 export function joinSectionsToDraft(sections = []) {
-  return sections
-    .map((s) => String(s.content || '').trim())
-    .filter(Boolean)
-    .join('\n\n');
+  const kept = sections
+    .map((s) => ({ ...s, content: trimEmptyLines(String(s.content || '')) }))
+    .filter((s) => s.content);
+
+  return kept
+    .map((section, index) => {
+      const next = kept[index + 1];
+      const before = index === 0 ? section.lead || '' : '';
+      const end = section.isLast ? section.tail : '';
+      return before + section.content + (next ? gapBetween(section, next) : end);
+    })
+    .join('');
+}
+
+// A section put aside (hidden or deleted). It comes back at the end, so it
+// does not keep the white space of its old place.
+function setAside({ title, level, content }) {
+  return { title, level, content };
 }
 
 const TEXT_FRAME_REGEX =
@@ -54,7 +113,7 @@ const TEXT_FRAME_REGEX =
 export function getSectionFrameDetails(sectionContent = '') {
   const content = String(sectionContent || '').trim();
   const lines = content.split('\n');
-  const hasHeading = /^#{1,6}\s+/.test(lines[0] || '');
+  const hasHeading = HEADING.test(lines[0] || '');
   const heading = hasHeading ? lines[0] : '';
   const body = hasHeading ? lines.slice(1).join('\n').trim() : content;
   const match = body.match(TEXT_FRAME_REGEX);
@@ -167,7 +226,7 @@ export function useSections(draft, setDraft) {
       const next = sections.filter((_, i) => i !== clampedIndex);
       setDraft(joinSectionsToDraft(next));
       setSelectedSectionIndex(Math.max(0, clampedIndex - 1));
-      setDeletedSections((prev) => [...prev, selectedSection]);
+      setDeletedSections((prev) => [...prev, setAside(selectedSection)]);
     }
   }, [sections, selectedSection, clampedIndex, setDraft]);
 
@@ -191,7 +250,7 @@ export function useSections(draft, setDraft) {
         const next = sections.filter((_, i) => i !== index);
         setDraft(joinSectionsToDraft(next));
         setSelectedSectionIndex(Math.max(0, index > 0 ? index - 1 : 0));
-        setDisabledSections((prev) => [...prev, toDisable]);
+        setDisabledSections((prev) => [...prev, setAside(toDisable)]);
       }
     },
     [sections, setDraft]
