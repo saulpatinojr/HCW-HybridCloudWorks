@@ -30,6 +30,14 @@ import { readNotes } from './notes.js';
 const MAX_ID_CHARS = 200;
 const MAX_SOURCE_LINKS = 60;
 const EDITOR = 'draft-writer';
+/**
+ * How long each try may take, its retries included. Together with reading the
+ * page they fit inside the job's fifteen minutes, so a slow second try cannot
+ * take the first article down with it.
+ */
+const FIRST_TRY_MS = 8 * 60 * 1000;
+const SECOND_TRY_MS = 4 * 60 * 1000;
+const MAX_WRITE_TRIES = 4;
 
 /** The payload rule: `{ contentId }`. */
 export function parseWriteDraftPayload(payload) {
@@ -44,10 +52,13 @@ export function writeDraftRefusal(doc, { jobId, now }) {
   if (!doc) return 'That draft no longer exists.';
   const refused = saveRefusal(doc);
   if (refused) return refused.error;
-  if (!doc.draftWriter?.request) return 'Nothing was asked of the writer. Start again from the Drafts page.';
-  if (doc.draftWriter.jobId !== jobId && isWriterBusy(doc.draftWriter, now().getTime())) {
-    return 'The writer is already working on this draft. Wait for it to finish.';
-  }
+  const record = doc.draftWriter;
+  const resumed = record?.status === 'running' && record.jobId === jobId;
+  if (resumed) return null;
+  if (isWriterBusy(record, now().getTime())) return 'The writer is already working on this draft. Wait for it to finish.';
+  // A request is used once. Whether its notes may be read was settled for the
+  // person who made it, so nobody can run it again later.
+  if (record?.status !== 'requested' || !record.request) return 'Nothing was asked of the writer. Start again from the Drafts page.';
   return null;
 }
 
@@ -91,18 +102,20 @@ async function writeVersion({ request, fields, material, notes, deps }) {
   const hasPersonal = Boolean(personal);
   const systemPrompt = writerSystemPrompt({ mode: request.mode, voiceBlock: await voiceFor({ request, fields, deps }), hasPersonal });
   const prompt = buildWriterPrompt({ mode: request.mode, source: material.source, personal });
-  const ask = async (text) =>
-    checkedVersion(await ai.generateJsonResponse({ prompt: text, systemPrompt, purpose: 'draft', feature: 'draftWriter', signal }), {
-      keepLinksOf: request.mode === 'improve' ? fields.body : '',
-    });
-  // An improved draft may already hold the author's own story, and that is theirs to keep.
-  const issuesOf = (version) => writerIssues({ body: version.body, hasPersonal: hasPersonal || request.mode === 'improve' });
+  // An improved draft may already hold the author's own links and stories, and those are theirs to keep.
+  const original = request.mode === 'improve' ? fields.body : '';
+  const ask = async (text, limitMs) => {
+    const within = AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(limitMs)]);
+    const answer = await ai.generateJsonResponse({ prompt: text, systemPrompt, purpose: 'draft', feature: 'draftWriter', signal: within });
+    return checkedVersion(answer, { keepLinksOf: original });
+  };
+  const issuesOf = (version) => writerIssues(version, { hasPersonal, original });
 
-  const first = await ask(prompt);
+  const first = await ask(prompt, FIRST_TRY_MS);
   const issues = issuesOf(first);
   if (!issues.length) return { version: first, issues };
   try {
-    const second = await ask(buildFixPrompt({ prompt, answer: first, issues }));
+    const second = await ask(buildFixPrompt({ prompt, answer: first, issues }), SECOND_TRY_MS);
     const left = issuesOf(second);
     return left.length <= issues.length ? { version: second, issues: left } : { version: first, issues };
   } catch (error) {
@@ -113,7 +126,8 @@ async function writeVersion({ request, fields, material, notes, deps }) {
 }
 
 /** The draft's fields with the new article in them; a title or subtitle the owner typed stays. */
-function filledFields(fields, version, replaceTitle) {
+function filledFields(fields, version, madeUpTitle) {
+  const replaceTitle = Boolean(madeUpTitle) && fields.title === madeUpTitle;
   return {
     ...fields,
     title: replaceTitle && version.title ? version.title : fields.title,
@@ -122,6 +136,9 @@ function filledFields(fields, version, replaceTitle) {
     body: version.body,
   };
 }
+
+/** A finished request keeps no note ids: they were for that one run. */
+const spent = (request) => (request.noteIds ? { ...request, noteIds: [] } : request);
 
 async function runWriter({ doc, etag, record, deps }) {
   const { store, now, contentId } = deps;
@@ -132,7 +149,7 @@ async function runWriter({ doc, etag, record, deps }) {
   const { version, issues } = await writeVersion({ request, fields, material, notes, deps });
 
   const finishedAt = now().toISOString();
-  const done = { ...record, status: 'complete', error: null, issues: [], finishedAt, ...(material.page && { source: material.page }) };
+  const done = { ...record, status: 'complete', request: spent(request), error: null, issues: [], finishedAt, ...(material.page && { source: material.page }) };
   const wasEmpty = request.mode === 'write' && !fields.body.trim();
   if (wasEmpty) {
     try {
@@ -140,8 +157,7 @@ async function runWriter({ doc, etag, record, deps }) {
         'content',
         contentId,
         {
-          ...buildDraftUpdate(filledFields(fields, version, request.replaceTitle), { current: doc, editor: EDITOR, now }),
-          sourceUrl: request.url,
+          ...buildDraftUpdate(filledFields(fields, version, request.madeUpTitle), { current: doc, editor: EDITOR, now }),
           draftWriter: { ...done, suggestion: null, issues },
         },
         { ifMatch: etag }
@@ -163,8 +179,42 @@ async function runReferences({ doc, record, deps }) {
   return { references: found.references.length };
 }
 
-/** Write the record alone. The text and every other field of the draft stay as they are. */
-const keep = ({ store, contentId }, draftWriter) => store.patchDoc('content', contentId, { draftWriter });
+/**
+ * Write the record alone, and only while this run still owns it. A draft that
+ * went to review, was deleted, or was asked something new since then is left as
+ * it is, so private words never come back onto a draft that had them removed.
+ */
+async function keep({ store, contentId, jobId }, draftWriter) {
+  for (let attempt = 0; attempt < MAX_WRITE_TRIES; attempt += 1) {
+    const doc = await store.readDoc('content', contentId, contentId);
+    const held = doc?.draftWriter;
+    if (!doc || saveRefusal(doc) || held?.status !== 'running' || held.jobId !== jobId) return false;
+    try {
+      await store.patchDoc('content', contentId, { draftWriter }, { ifMatch: doc._etag });
+      return true;
+    } catch (error) {
+      if (!isPreconditionFailed(error)) throw error;
+    }
+  }
+  throw new JobFailedError('The draft kept changing while the writer finished. Your draft was not changed. Try again.');
+}
+
+/** Take the request: mark it running for this job. A save in the same instant is read again. */
+async function start({ store, contentId, jobId, now }) {
+  for (let attempt = 0; attempt < MAX_WRITE_TRIES; attempt += 1) {
+    const doc = await store.readDoc('content', contentId, contentId);
+    const refusal = writeDraftRefusal(doc, { jobId, now });
+    if (refusal) throw new JobFailedError(refusal);
+    const record = { ...doc.draftWriter, status: 'running', jobId, startedAt: now().toISOString(), error: null };
+    try {
+      const marked = await store.patchDoc('content', contentId, { draftWriter: record }, { ifMatch: doc._etag });
+      return { doc, record, etag: marked?._etag };
+    } catch (error) {
+      if (!isPreconditionFailed(error)) throw error;
+    }
+  }
+  throw new JobFailedError('The draft kept changing, so the writer did not start. Save it and try again.');
+}
 
 /**
  * @param {object} payload
@@ -176,25 +226,18 @@ export async function runWriteDraftJob(payload, { now = () => new Date(), env = 
   const parsed = parseWriteDraftPayload(payload);
   if (parsed.error) throw new JobFailedError(parsed.error);
   const { contentId } = parsed.value;
-  const deps = { scrapeToSource, ...rest, env, now, contentId };
-  const jobId = job?.id || null;
-
-  const doc = await deps.store.readDoc('content', contentId, contentId);
-  const refusal = writeDraftRefusal(doc, { jobId, now });
-  if (refusal) throw new JobFailedError(refusal);
-
-  const record = { ...doc.draftWriter, status: 'running', jobId, startedAt: now().toISOString(), error: null };
-  const marked = await deps.store.patchDoc('content', contentId, { draftWriter: record }, { ifMatch: doc._etag });
+  const deps = { scrapeToSource, ...rest, env, now, contentId, jobId: job?.id || null };
+  const { doc, record, etag } = await start(deps);
 
   try {
     const run = record.request.mode === 'references' ? runReferences : runWriter;
-    const result = await run({ doc, etag: marked?._etag, record, deps });
+    const result = await run({ doc, etag, record, deps });
     deps.log?.log?.(`draft-writer: ${record.request.mode} finished (${result.issues ?? 0} issues, ${result.references ?? 0} references)`);
     return { contentId, mode: record.request.mode, ...result };
   } catch (error) {
     const sentence = storedFailure(error, 'The writer could not finish. Your draft was not changed.');
     try {
-      await keep(deps, { ...record, status: 'failed', error: sentence, finishedAt: now().toISOString() });
+      await keep(deps, { ...record, request: spent(record.request), status: 'failed', error: sentence, finishedAt: now().toISOString() });
     } catch {
       // A write after the job's own time limit is refused; the page then reads
       // a run that never ended as failed (model.js writerView).

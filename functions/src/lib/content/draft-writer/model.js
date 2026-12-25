@@ -96,7 +96,8 @@ export function cleanWriterRequest(input) {
     url: mode === 'write' ? cleanLink(input.url) : null,
     answers: cleanAnswers(input.answers),
     noteIds: cleanNoteIds(input.noteIds),
-    // The page made up a title so the draft could be saved; the writer's own replaces it.
+    // The page made up a title so the draft could be saved; the writer's own replaces it
+    // (drafts-writer.js stores which title that was).
     ...(mode === 'write' && { replaceTitle: input.replaceTitle === true }),
   };
 }
@@ -105,21 +106,31 @@ export function cleanWriterRequest(input) {
 export const isWriterBusy = (record, nowMs) => record?.status === 'running' && isLiveRun(record, nowMs);
 
 /**
- * The record as the Drafts page reads it, or null. The replaced text stays on
- * the server; the page only needs to know there is one to go back to.
+ * Whether this person asked for what the record holds. Their answers, their
+ * notes and a version written from them are shown to nobody else, whatever
+ * role the other person has.
  */
-export function writerView(doc = {}, nowMs = Date.now()) {
+export const isAsker = (record, user) => Boolean(record?.by) && record.by === askerId(user);
+export const askerId = (user) => user?.oid || user?.sub || null;
+
+/**
+ * The record as the Drafts page reads it, or null. The replaced text stays on
+ * the server; the page only needs to know there is one to go back to. Without
+ * a `viewer` who asked for it, the private parts are left out.
+ */
+export function writerView(doc = {}, viewer = null, nowMs = Date.now()) {
   const record = doc?.draftWriter;
   if (!isObject(record)) return null;
   const dead = record.status === 'running' && !isLiveRun(record, nowMs);
+  const mine = isAsker(record, viewer);
   return {
     status: dead ? 'failed' : record.status || null,
     mode: record.request?.mode || null,
     error: dead ? 'The writer stopped before it finished. Your draft was not changed. Try again.' : record.error || null,
-    request: record.request || null,
-    answers: record.answers || {},
-    noteIds: record.noteIds || [],
-    suggestion: record.suggestion || null,
+    url: mine ? record.request?.url || null : null,
+    answers: (mine && record.answers) || {},
+    noteIds: (mine && record.noteIds) || [],
+    suggestion: (mine && record.suggestion) || null,
     issues: record.issues || [],
     references: Array.isArray(record.references) ? record.references : [],
     referencesNote: record.referencesNote || null,

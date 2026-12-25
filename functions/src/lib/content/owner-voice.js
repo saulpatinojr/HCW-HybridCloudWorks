@@ -17,7 +17,7 @@ export const OWNER_VOICE = `- First person ("I", "my lab") talking to "you". Con
  * The limit on the voice above. A model told to write "I" and "my lab" will
  * make up a lab unless it is told where a personal detail may come from.
  */
-export const NO_INVENTED_STORY = `- Never invent the author's experience. A test he ran, a class he taught, a question a student asked, a mistake he made or an opinion he holds may appear only when the material you were given says so. Without that, explain it to "you" and leave "I" out.`;
+export const NO_INVENTED_STORY = `- Never invent the author's experience. A test they ran, a class they taught, a question a student asked, a mistake they made or an opinion they hold may appear only when the material you were given says so. Without that, explain it to "you" and leave "I" out.`;
 
 export const NOT_LIKE_AI = `- No em dashes or en dashes. Use commas, periods or parentheses.
 - No opening about how fast the cloud is changing. Open with the thing only this post can say: a number, an error, a question a student asked, a decision.

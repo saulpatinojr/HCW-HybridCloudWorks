@@ -12,7 +12,6 @@ import { writingGuide } from '../../agent-content/writing-guide.js';
 import { NO_INVENTED_STORY, NOT_LIKE_AI, OWNER_VOICE } from '../owner-voice.js';
 import { buildVoiceAndFormatBlock } from '../voice.js';
 import { buildFixPrompt, buildWriterPrompt } from './prompt.js';
-import { withoutUnchosenLinks } from './check.js';
 
 const ALL = [...KNOWN_PROVIDERS];
 
@@ -82,9 +81,9 @@ describe('Foundry only', () => {
 it.each(HOSTILE_FENCE_TEXT)('no source, answer or note can close the fence: %s', (_what, text) => {
   const count = (prompt, mark) => prompt.split(mark).length - 1;
   const prompt = buildWriterPrompt({ mode: 'write', source: { title: text, subtitle: text, body: text }, personal: text });
-  expect([count(prompt, ARTICLE_OPEN), count(prompt, ARTICLE_CLOSE)]).toEqual([1, 1]);
+  expect([count(prompt, ARTICLE_OPEN), count(prompt, ARTICLE_CLOSE)]).toEqual([2, 2]);
   const fix = buildFixPrompt({ prompt, answer: { body: text }, issues: ['short'] });
-  expect([count(fix, ARTICLE_OPEN), count(fix, ARTICLE_CLOSE)]).toEqual([2, 2]);
+  expect([count(fix, ARTICLE_OPEN), count(fix, ARTICLE_CLOSE)]).toEqual([3, 3]);
 });
 
 it('the writing guide, New Content and Forge Studio share one voice', () => {
@@ -93,12 +92,3 @@ it('the writing guide, New Content and Forge Studio share one voice', () => {
   }
 });
 
-it('takes out links the owner did not choose, and leaves code samples alone', () => {
-  const kept = 'https://learn.microsoft.com/a';
-  const code = '```bash\ncurl [x](https://example.com/b)\n```';
-  const body = `See [A](${kept}) and [B](https://example.com/b). ![pic](https://example.com/p.png)\n\n<module type="links">{"links":[{"title":"A","url":"${kept}"},{"title":"B","url":"https://example.com/b"}]}</module>\n\n${code}`;
-  expect(withoutUnchosenLinks(body, [kept])).toBe(
-    `See [A](${kept}) and B. \n\n<module type="links">{"links":[{"title":"A","url":"${kept}"}]}</module>\n\n${code}`
-  );
-  expect(withoutUnchosenLinks('<module type="links">{"links":[{"url":"https://example.com/b"}]}</module>', [])).toBe('');
-});

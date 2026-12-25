@@ -13,7 +13,7 @@
  * signed-in person reaches it: it is on no agent key's list of routes.
  */
 import { ownerEnabled } from "../brain/model.js";
-import { cleanWriterRequest, isWriterBusy } from "../content/draft-writer/model.js";
+import { askerId, cleanWriterRequest, isAsker, isWriterBusy } from "../content/draft-writer/model.js";
 import { notesEnabled } from "../content/draft-writer/notes.js";
 import { buildDraftUpdate, saveRefusal, toDraftView } from "./drafts.js";
 
@@ -31,27 +31,47 @@ function notesRefusal(request, { user, env }) {
   return null;
 }
 
-function requestWork({ record, body, ...who }) {
-  const request = cleanWriterRequest(body.request);
+/** What stays from the last run. Someone else's words, and a version made from them, do not. */
+const carriedOver = (record, user) =>
+  isAsker(record, user) ? record : { ...record, answers: {}, noteIds: [], suggestion: null };
+
+function requestWork({ current, record, body, ...who }) {
+  const { replaceTitle, ...request } = cleanWriterRequest(body.request);
   const denied = notesRefusal(request, who);
   if (denied) return denied;
-  const words = request.mode === "references" ? {} : { answers: request.answers, noteIds: request.noteIds };
+  const words =
+    request.mode === "references"
+      ? {}
+      : { ...carriedOver(record, who.user), by: askerId(who.user), answers: request.answers, noteIds: request.noteIds };
   return {
-    patch: { draftWriter: { ...record, ...words, version: 1, request, status: "requested", jobId: null, error: null, finishedAt: null } },
+    patch: {
+      draftWriter: {
+        ...record,
+        ...words,
+        version: 1,
+        // Only the title that is there now may be replaced: one typed later is the owner's.
+        request: { ...request, ...(replaceTitle && { madeUpTitle: toDraftView(current).fields.title }) },
+        status: "requested",
+        jobId: null,
+        error: null,
+        finishedAt: null,
+      },
+    },
     details: { mode: request.mode, answers: Object.keys(request.answers || {}).length, notes: request.noteIds?.length || 0 },
   };
 }
 
-/** Put `version` into the draft and keep what it replaces. */
-function swapIn({ current, record, version, editor, now }) {
-  const { fields } = toDraftView(current);
-  const next = {
-    ...fields,
-    title: version.title || fields.title,
-    subtitle: version.subtitle || fields.subtitle,
-    tags: version.tags?.length ? version.tags : fields.tags,
-    body: version.body,
-  };
+/** A suggestion that has no title, subtitle or tags of its own leaves the draft's. */
+const suggestedVersion = (suggestion, fields) => ({
+  title: suggestion.title || fields.title,
+  subtitle: suggestion.subtitle || fields.subtitle,
+  tags: suggestion.tags?.length ? suggestion.tags : fields.tags,
+  body: suggestion.body,
+});
+
+/** Put `version` into the draft, exactly, and keep what it replaces. */
+function swapIn({ current, fields, record, version, editor, now }) {
+  const next = { ...fields, ...versionOf(version) };
   return {
     patch: {
       ...buildDraftUpdate(next, { current, editor, now }),
@@ -64,8 +84,8 @@ function swapIn({ current, record, version, editor, now }) {
 const ACTIONS = Object.freeze({
   request: requestWork,
   accept: (args) =>
-    args.record.suggestion
-      ? swapIn({ ...args, version: args.record.suggestion })
+    args.record.suggestion && isAsker(args.record, args.user)
+      ? swapIn({ ...args, version: suggestedVersion(args.record.suggestion, args.fields) })
       : refuse(409, "NO_SUGGESTION", "There is no suggestion to use any more. Reload the draft."),
   dismiss: ({ record }) => ({ patch: { draftWriter: { ...record, suggestion: null } }, details: {} }),
   restore: (args) =>
@@ -89,5 +109,6 @@ export function planWriterAction({ current, body, user, editor, env = process.en
   if (isWriterBusy(record, now().getTime())) {
     return refuse(409, "WRITER_BUSY", "The writer is working on this draft. Wait for it to finish.");
   }
-  return ACTIONS[body.action]({ current, record, body, user, editor, env, now });
+  const { fields } = toDraftView(current);
+  return ACTIONS[body.action]({ current, fields, record, body, user, editor, env, now });
 }

@@ -17,6 +17,7 @@ import {
   normalizeContentBodyFields,
 } from './content-quality.js';
 import { buildDedupFields } from './content-dedup.js';
+import { isWriterBusy } from '../content/draft-writer/model.js';
 import { DRAFTS_STAGE_STATUS, VALID_TRANSITIONS } from './content-status.js';
 
 export { DRAFTS_STAGE_STATUS };
@@ -134,6 +135,9 @@ export function sendToReviewRefusal(doc) {
   }
   if (!getPrimaryContentBody(doc)) {
     return refusal(422, 'EMPTY_BODY', 'The draft has no body yet; write the article first.');
+  }
+  if (isWriterBusy(doc.draftWriter, Date.now())) {
+    return refusal(409, 'WRITER_BUSY', 'The AI writer is working on this draft. Wait for it to finish, then send it.');
   }
   return null;
 }

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { planWriterAction } from './drafts-writer.js';
 import { buildSendToReviewPatch, toDraftView } from './drafts.js';
+import { sendToReviewRefusal } from './drafts-stage.js';
 import { withoutHiddenOrigins } from '../page-links/answer-clean-up.js';
 
 const now = () => new Date('2026-12-25T12:00:00Z');
@@ -19,7 +20,7 @@ describe('a request', () => {
   it('is stored on the draft, and touches nothing else', () => {
     const { patch, details } = ask({ ...WRITE, answers: { happened: ' It broke. ', opinion: '' }, noteIds: ['n1'], replaceTitle: true });
     expect(Object.keys(patch)).toEqual(['draftWriter']);
-    expect(patch.draftWriter).toMatchObject({ status: 'requested', answers: { happened: 'It broke.' }, noteIds: ['n1'], request: { replaceTitle: true } });
+    expect(patch.draftWriter).toMatchObject({ status: 'requested', answers: { happened: 'It broke.' }, noteIds: ['n1'], by: 'owner-1', request: { madeUpTitle: 'Mine' } });
     // What the audit row gets: counts.
     expect(details).toEqual({ mode: 'write', answers: 1, notes: 1 });
   });
@@ -62,10 +63,11 @@ describe('a request', () => {
 });
 
 describe('a suggestion', () => {
+  const by = 'owner-1';
   const suggestion = { title: 'Better', subtitle: '', tags: [], body: 'New text', issues: [] };
 
   it('replaces the draft only when accepted, and the old text can be put back', () => {
-    const accepted = plan({ action: 'accept' }, { current: draft({ suggestion }) }).patch;
+    const accepted = plan({ action: 'accept' }, { current: draft({ by, suggestion }) }).patch;
     expect(accepted).toMatchObject({ title: 'Better', Summary: 'S', Tags: ['a'], postContent: 'New text' });
     expect(accepted.draftWriter).toMatchObject({ suggestion: null, previous: { title: 'Mine', body: 'Old text' } });
 
@@ -74,21 +76,47 @@ describe('a suggestion', () => {
     expect(back.draftWriter.previous.body).toBe('New text');
   });
 
+  it('goes back exactly, to no subtitle and no tags too', () => {
+    const bare = draft({ by, suggestion: { ...suggestion, subtitle: 'AI', tags: ['ai'] } }, { Summary: '', Tags: [] });
+    const accepted = plan({ action: 'accept' }, { current: bare }).patch;
+    expect(accepted).toMatchObject({ Summary: 'AI', Tags: ['ai'] });
+    const back = plan({ action: 'restore' }, { current: { ...bare, ...accepted } }).patch;
+    expect(back).toMatchObject({ Summary: '', Tags: [] });
+  });
+
+  it('is used only by the person who asked for it, and is not handed on by a new request', () => {
+    const current = draft({ by, suggestion, answers: { happened: 'private words' }, noteIds: ['n1'] });
+    const user = { oid: 'someone', tid: 'tenant-1' };
+    expect(plan({ action: 'accept' }, { current, user }).refusal.code).toBe('NO_SUGGESTION');
+    const { draftWriter } = ask(WRITE, { current, user }).patch;
+    expect(draftWriter).toMatchObject({ by: 'someone', suggestion: null, answers: {}, noteIds: [] });
+  });
+
   it('is dropped by dismiss with the draft untouched, and cannot be used when there is none', () => {
-    expect(plan({ action: 'dismiss' }, { current: draft({ suggestion }) }).patch).toEqual({ draftWriter: { suggestion: null } });
+    expect(plan({ action: 'dismiss' }, { current: draft({ by, suggestion }) }).patch).toEqual({ draftWriter: { by, suggestion: null } });
     expect(plan({ action: 'accept' }).refusal.code).toBe('NO_SUGGESTION');
     expect(plan({ action: 'restore' }).refusal.code).toBe('NO_PREVIOUS');
   });
 });
 
 describe('who sees the record', () => {
-  const record = { status: 'complete', answers: { happened: 'private words' }, noteIds: ['n1'], previous: { title: 'T', body: 'old body', savedAt: 'x' } };
+  const record = { by: 'owner-1', status: 'complete', suggestion: { title: 'T', body: 'made from private words' }, answers: { happened: 'private words' }, noteIds: ['n1'], previous: { title: 'T', body: 'old body', savedAt: 'x' } };
 
-  it('the Drafts page does, without the replaced text; an agent key never does', () => {
-    const view = toDraftView(draft(record));
+  it('the person who asked does, without the replaced text; another editor and an agent key do not', () => {
+    const view = toDraftView(draft(record), OWNER);
+    for (const other of [undefined, null, {}, { oid: 'someone' }]) {
+      expect(JSON.stringify(toDraftView(draft(record), other))).not.toMatch(/private words|n1/);
+      expect(toDraftView(draft({ ...record, by: null }), other).draftWriter.suggestion).toBeNull();
+    }
     expect(view.draftWriter).toMatchObject({ answers: { happened: 'private words' }, previous: { title: 'T' } });
     expect(JSON.stringify(view)).not.toContain('old body');
     expect(JSON.stringify(withoutHiddenOrigins({ drafts: [view, draft(record)] }, ['recording-hub']))).not.toMatch(/private words|n1/);
+  });
+
+  it('a draft being written cannot be sent to review', () => {
+    const busy = { status: 'running', startedAt: new Date().toISOString() };
+    expect(sendToReviewRefusal(draft(busy)).code).toBe('WRITER_BUSY');
+    expect(sendToReviewRefusal(draft(record))).toBeNull();
   });
 
   it('is removed when the draft goes to review', () => {

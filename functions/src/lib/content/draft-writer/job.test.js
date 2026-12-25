@@ -67,7 +67,7 @@ async function run(doc, { answers = [answer()], ...extra } = {}) {
   return { ...outcome, store, ai, log, deps, stored: store.state.doc };
 }
 
-const WRITE = { mode: 'write', url: PAGE, answers: {}, noteIds: [], replaceTitle: true };
+const WRITE = { mode: 'write', url: PAGE, answers: {}, noteIds: [], madeUpTitle: 'New draft' };
 const IMPROVE = { mode: 'improve', url: null, answers: {}, noteIds: [] };
 
 describe('writing from a web link', () => {
@@ -79,13 +79,17 @@ describe('writing from a web link', () => {
     expect(stored.postContent).not.toContain('http');
     expect(stored.contentStatus).toBe('drafting');
     expect(stored.Live).toBe(false);
-    expect(stored.sourceUrl).toBe(PAGE);
+    // `sourceUrl` can appear in a public answer; the owner has not ticked this page.
+    expect(stored.sourceUrl).toBeUndefined();
     expect(stored.draftWriter).toMatchObject({ status: 'complete', suggestion: null, source: { url: PAGE, links: [LEARN] } });
     expect(result).toEqual({ contentId: 'd1', mode: 'write', applied: true, issues: 0 });
   });
 
   it('keeps a title the owner typed', async () => {
-    expect((await run(draft({ ...WRITE, replaceTitle: false }))).stored.title).toBe('New draft');
+    expect((await run(draft({ ...WRITE, madeUpTitle: undefined }))).stored.title).toBe('New draft');
+    // Typed while the job waited its turn: the made-up title is no longer there to replace.
+    const typed = draft(WRITE, { title: 'Mine', Title: 'Mine' });
+    expect((await run(typed)).stored.title).toBe('Mine');
   });
 
   it('never writes over text: a draft with a body gets a suggestion', async () => {
@@ -211,13 +215,77 @@ describe('improving a draft', () => {
   });
 });
 
+describe('a run that no longer owns the draft', () => {
+  const body = 'My words.';
+  /** The job with something else happening to the draft while the model is writing. */
+  async function during(change) {
+    const store = storeOf(withText(body, { ...IMPROVE, answers: { opinion: SECRET } }));
+    const ai = {
+      generateJsonResponse: vi.fn(async () => {
+        await change(store);
+        return answer();
+      }),
+    };
+    const deps = { store, ai, config, env: {}, job: { id: 'j1' }, now };
+    const outcome = await runWriteDraftJob({ contentId: 'd1' }, deps).catch((error) => ({ error }));
+    return { outcome, stored: store.state.doc };
+  }
+
+  it('does not put private words back on a draft that went to review', async () => {
+    const { stored } = await during((store) => store.patchDoc('content', 'd1', { contentStatus: 'in_review', draftWriter: undefined }));
+    expect(stored.draftWriter).toBeUndefined();
+    expect(JSON.stringify(stored)).not.toContain(SECRET);
+  });
+
+  it('does the same when it fails', async () => {
+    const { outcome, stored } = await during(async (store) => {
+      await store.patchDoc('content', 'd1', { contentStatus: 'in_review', draftWriter: undefined });
+      throw new Error('model down');
+    });
+    expect(outcome.error).toBeTruthy();
+    expect(stored.draftWriter).toBeUndefined();
+  });
+
+  it('leaves a newer request as it was asked', async () => {
+    const newer = { request: IMPROVE, answers: { opinion: 'new' }, status: 'requested', jobId: null };
+    const { stored } = await during((store) => store.patchDoc('content', 'd1', { draftWriter: newer }));
+    expect(stored.draftWriter).toEqual(newer);
+  });
+
+  it('still stores its suggestion when the draft was only saved', async () => {
+    const { stored } = await during((store) => store.patchDoc('content', 'd1', { Content: 'Saved.', content: 'Saved.', postContent: 'Saved.' }));
+    expect(stored.postContent).toBe('Saved.');
+    expect(stored.draftWriter.suggestion.title).toBe('Ten widgets is the limit');
+  });
+});
+
+it('uses a request once, and forgets its notes, so nobody can run it again', async () => {
+  const first = await run(withText('My words.', IMPROVE));
+  expect(first.stored.draftWriter.request.noteIds).toEqual([]);
+  const again = await run(first.stored);
+  expect(again.error.message).toContain('Nothing was asked');
+  expect(again.ai.generateJsonResponse).not.toHaveBeenCalled();
+});
+
+it('starts when a save lands in the same instant', async () => {
+  const store = storeOf(withText('My words.', IMPROVE));
+  const real = store.patchDoc.getMockImplementation();
+  store.patchDoc.mockImplementationOnce(async () => {
+    throw Object.assign(new Error('changed'), { code: 412 });
+  });
+  store.patchDoc.mockImplementation(real);
+  const ai = { generateJsonResponse: vi.fn(async () => answer()) };
+  await runWriteDraftJob({ contentId: 'd1' }, { store, ai, config, env: {}, job: { id: 'j1' }, now });
+  expect(store.state.doc.draftWriter.status).toBe('complete');
+});
+
 describe('finding references', () => {
   const REFS = { mode: 'references', links: ['https://example.com/mine'] };
   const doc = () =>
     withText('Some text.', REFS, {
       Tags: ['azure'],
       deepReview: { claims: [{ source: `${LEARN}/reviewed` }], sources: [{ url: `${LEARN}/unread`, read: false }] },
-      draftWriter: { request: REFS, answers: { happened: SECRET }, source: { url: PAGE, links: [LEARN, 'https://blog.example.com/x'] } },
+      draftWriter: { status: 'requested', request: REFS, answers: { happened: SECRET }, source: { url: PAGE, links: [LEARN, 'https://blog.example.com/x'] } },
     });
   const opens = vi.fn(async (url) => ({ response: { ok: !url.includes('mine'), status: 404 }, text: () => '<title>A  page</title>' }));
 
