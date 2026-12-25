@@ -129,7 +129,7 @@ jobs:
       # wait, and before the firewall windows open, so a refusal leaves
       # nothing to unwind.
       - name: Refuse to deploy until CI is green on this commit
-        timeout-minutes: 17 # the script waits at most 15 min, asking every 30 s
+        timeout-minutes: 17 # the script starts no read later than 15 min in, and a read is given 20 s
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/ci-green-for-commit.mjs

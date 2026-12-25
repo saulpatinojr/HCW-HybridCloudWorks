@@ -1202,7 +1202,11 @@ so it is recorded here, where every session reads it.
     minutes for one that is still going, and stops the deploy when it is
     red, cancelled or cannot be read. The check above is still made first,
     so the owner is not asked to approve a run that will then refuse. The
-    step has no override; adding one is the owner's decision.
+    step has no override; adding one is the owner's decision. A deploy is
+    always started with **Run workflow** on `main`, never with **Re-run
+    jobs** on an older deploy run: a re-run keeps that run's old commit and
+    its old copy of the workflow, so a run made before 2026-12-25 would
+    deploy without this check, and a refused run would be refused again.
 - **Create the PR ready for review.** Copilot reviews either state, CI runs
   on either state, and nothing in this repository keys on draft.
 - **The PR title is one line, at most about 72 characters, in the shape

@@ -1205,7 +1205,8 @@ first, it would take away the sign-in both deploys still used.
    normal deploy would (it refuses to start while a Terraform run is going
    or waiting, so do this after step 6; since 2026-12-25 it also reads the
    `CI` run of the commit it is deploying, waits up to 15 minutes for one
-   that is still going, and stops if that run is red or was cancelled), and
+   that is still going, and stops if that run is red, was cancelled or
+   cannot be read), and
    **Reject** deploys nothing. If
    the run goes straight on to its steps without **Waiting**, the
    environment has lost its reviewers: cancel the run at once (the

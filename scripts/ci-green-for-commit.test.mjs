@@ -6,10 +6,13 @@
  * state or ending this does not know, a missing run, a missing input and a
  * GitHub error must each stop or hold the deploy, never let it through.
  */
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it, expect } from 'vitest';
-import { CI_WORKFLOW, POLL_SECONDS, WAIT_MINUTES, decide, listCiRuns, missingInputMessage, newestRun, waitForGreen } from './ci-green-for-commit.mjs';
+import { CI_WORKFLOW, POLL_SECONDS, START_AGAIN, WAIT_MINUTES, decide, listCiRuns, missingInputMessage, newestRun, waitForGreen } from './ci-green-for-commit.mjs';
 
 const SHA = 'a'.repeat(40);
 const OTHER = 'b'.repeat(40);
@@ -47,7 +50,11 @@ describe('decide', () => {
     const answer = decide([run('completed', 'cancelled')]);
     expect(answer.verdict).toBe('refuse');
     expect(answer.reason).toMatch(/newer push to main/);
-    expect(answer.reason).toMatch(/Start the deploy again/);
+    expect(answer.reason).toContain(START_AGAIN);
+    // A run someone cancelled by hand, with nothing newer merged, has its own way out.
+    expect(answer.reason).toMatch(/re-run it first/);
+    // "Re-run jobs" keeps the refused commit, so the advice must not send anyone there.
+    expect(START_AGAIN).toMatch(/Run workflow button on main \(not Re-run jobs/);
   });
 
   it('refuses every other ending, known or not', () => {
@@ -55,6 +62,7 @@ describe('decide', () => {
       const answer = decide([run('completed', conclusion)]);
       expect(answer.verdict, String(conclusion)).toBe('refuse');
       expect(answer.reason, String(conclusion)).toMatch(/main is not green/);
+      expect(answer.reason, String(conclusion)).toContain(START_AGAIN);
     }
   });
 
@@ -137,6 +145,13 @@ describe('listCiRuns', () => {
     await expect(listCiRuns({ token: 't', repository: 'example/repo', sha: SHA, fetchImpl: answer(200, {}) })).rejects.toThrow(/without a list/);
     await expect(listCiRuns({ token: 't', repository: 'example/repo', sha: SHA, fetchImpl: answer(200, null) })).rejects.toThrow(/without a list/);
   });
+
+  it('throws when the request itself fails (no network, or abandoned as too slow)', async () => {
+    const fetchImpl = async () => {
+      throw new Error('fetch failed');
+    };
+    await expect(listCiRuns({ token: 't', repository: 'example/repo', sha: SHA, fetchImpl })).rejects.toThrow(/fetch failed/);
+  });
 });
 
 describe('waitForGreen', () => {
@@ -151,23 +166,35 @@ describe('waitForGreen', () => {
     };
     return { list, calls: () => calls };
   };
+  /** A clock that only a sleep (and `tick`) moves, so a test runs in no time. */
   const sleeper = () => {
     const slept = [];
-    return { sleep: async (ms) => void slept.push(ms), slept };
+    let clock = 0;
+    return {
+      sleep: async (ms) => {
+        slept.push(ms);
+        clock += ms;
+      },
+      now: () => clock,
+      tick: (ms) => {
+        clock += ms;
+      },
+      slept,
+    };
   };
 
   it('goes ahead at once on a green run, without sleeping', async () => {
     const { list, calls } = sequence([run('completed', 'success')]);
-    const { sleep, slept } = sleeper();
-    expect((await waitForGreen({ list, sleep })).verdict).toBe('green');
+    const { sleep, slept, now } = sleeper();
+    expect((await waitForGreen({ list, sleep, now })).verdict).toBe('green');
     expect(calls()).toBe(1);
     expect(slept).toEqual([]);
   });
 
   it('waits through a run that is going and goes ahead when it turns green', async () => {
     const { list, calls } = sequence([], [run('queued', null)], [run('in_progress', null)], [run('completed', 'success')]);
-    const { sleep, slept } = sleeper();
-    expect((await waitForGreen({ list, sleep })).verdict).toBe('green');
+    const { sleep, slept, now } = sleeper();
+    expect((await waitForGreen({ list, sleep, now })).verdict).toBe('green');
     expect(calls()).toBe(4);
     expect(slept).toEqual([POLL_SECONDS * 1000, POLL_SECONDS * 1000, POLL_SECONDS * 1000]);
   });
@@ -175,41 +202,96 @@ describe('waitForGreen', () => {
   it('stops waiting the moment the run ends red or cancelled', async () => {
     for (const conclusion of ['failure', 'cancelled']) {
       const { list, calls } = sequence([run('in_progress', null)], [run('completed', conclusion)]);
-      const { sleep } = sleeper();
-      expect((await waitForGreen({ list, sleep })).verdict, conclusion).toBe('refuse');
+      const { sleep, now } = sleeper();
+      expect((await waitForGreen({ list, sleep, now })).verdict, conclusion).toBe('refuse');
       expect(calls(), conclusion).toBe(2);
     }
   });
 
   it('refuses when the run is still going after the wait, and never waits longer than the wait', async () => {
     const { list, calls } = sequence([run('in_progress', null)]);
-    const { sleep, slept } = sleeper();
-    const answer = await waitForGreen({ list, sleep });
+    const { sleep, slept, now } = sleeper();
+    const answer = await waitForGreen({ list, sleep, now });
     expect(answer.verdict).toBe('refuse');
     expect(answer.reason).toMatch(new RegExp(`after ${WAIT_MINUTES} minutes`));
+    expect(answer.reason).toContain(START_AGAIN);
     expect(calls()).toBe((WAIT_MINUTES * 60) / POLL_SECONDS + 1);
     expect(slept.reduce((sum, ms) => sum + ms, 0)).toBe(WAIT_MINUTES * 60 * 1000);
   });
 
+  it('measures the wait on the clock, so slow answers from GitHub cannot stretch it', async () => {
+    // Every read takes 20 s, the longest a request is given.
+    const clock = sleeper();
+    let calls = 0;
+    const list = async () => {
+      calls += 1;
+      clock.tick(20_000);
+      return [run('in_progress', null)];
+    };
+    const answer = await waitForGreen({ list, sleep: clock.sleep, now: clock.now });
+    expect(answer.verdict).toBe('refuse');
+    // No read starts after the wait is over, so the whole thing ends within the wait plus one read.
+    expect(clock.now()).toBeLessThanOrEqual(WAIT_MINUTES * 60 * 1000 + 20_000);
+    expect(calls).toBeLessThan((WAIT_MINUTES * 60) / POLL_SECONDS + 1);
+  });
+
   it('refuses when no run ever appears', async () => {
     const { list } = sequence([]);
-    const answer = await waitForGreen({ list, sleep: async () => {}, waitMinutes: 1, pollSeconds: 30 });
+    const { sleep, now } = sleeper();
+    const answer = await waitForGreen({ list, sleep, now, waitMinutes: 1, pollSeconds: 30 });
     expect(answer.verdict).toBe('refuse');
     expect(answer.reason).toMatch(/no CI run is listed/);
   });
 
   it('asks once more after one failed read, and throws on two in a row', async () => {
     const once = sequence(new Error('GitHub answered 502'), [run('completed', 'success')]);
-    expect((await waitForGreen({ list: once.list, sleep: async () => {} })).verdict).toBe('green');
+    const first = sleeper();
+    expect((await waitForGreen({ list: once.list, sleep: first.sleep, now: first.now })).verdict).toBe('green');
 
     const twice = sequence(new Error('GitHub answered 502'), new Error('GitHub answered 503'), [run('completed', 'success')]);
-    await expect(waitForGreen({ list: twice.list, sleep: async () => {} })).rejects.toThrow(/503/);
+    const second = sleeper();
+    await expect(waitForGreen({ list: twice.list, sleep: second.sleep, now: second.now })).rejects.toThrow(/503/);
     expect(twice.calls()).toBe(2);
   });
 
   it('throws when the only read left fails, and never reports green from a failed read', async () => {
     const { list } = sequence(new Error('GitHub answered 500'));
-    await expect(waitForGreen({ list, sleep: async () => {}, waitMinutes: 0 })).rejects.toThrow(/500/);
+    const { sleep, now } = sleeper();
+    await expect(waitForGreen({ list, sleep, now, waitMinutes: 0 })).rejects.toThrow(/500/);
+  });
+});
+
+describe('started as a script, it never ends quietly without checking', () => {
+  const SCRIPT = fileURLToPath(new URL('./ci-green-for-commit.mjs', import.meta.url));
+  /** Run the script with exactly these inputs and nothing inherited that could stand in for them. */
+  const start = (path, env) => spawnSync(process.execPath, [path], { env: { PATH: process.env.PATH, ...env }, encoding: 'utf8', timeout: 20_000 });
+
+  it('exits 1 with an error line when it has no token', () => {
+    const result = start(SCRIPT, { GITHUB_REPOSITORY: 'example/repo', GITHUB_SHA: SHA });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toMatch(/^::error::GITHUB_TOKEN is not set/);
+  });
+
+  it('exits 1 when the commit is not a full commit id', () => {
+    const result = start(SCRIPT, { GITHUB_TOKEN: 't', GITHUB_REPOSITORY: 'example/repo', GITHUB_SHA: 'abc1234' });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toMatch(/GITHUB_SHA/);
+  });
+
+  // Started through a symbolic link, an unresolved path would not match the
+  // module's own address, main() would not run, and the step would pass
+  // having checked nothing.
+  it('still runs, and still refuses, when started through a symbolic link to its folder', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'ci-green-link-'));
+    try {
+      const link = join(folder, 'scripts');
+      symlinkSync(dirname(SCRIPT), link, 'dir');
+      const result = start(join(link, 'ci-green-for-commit.mjs'), { GITHUB_REPOSITORY: 'example/repo', GITHUB_SHA: SHA });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toMatch(/^::error::GITHUB_TOKEN is not set/);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 });
 
@@ -217,7 +299,7 @@ describe('deploy-functions.yml runs the check before anything is changed', () =>
   const workflow = readFileSync(fileURLToPath(new URL('../.github/workflows/deploy-functions.yml', import.meta.url)), 'utf8').replace(/\r\n/g, '\n');
   const NAME = 'Refuse to deploy until CI is green on this commit';
   const at = (text) => workflow.indexOf(text);
-  const step = workflow.slice(at(`- name: ${NAME}`), at('- name: Install dependencies'));
+  const step = workflow.slice(at(`- name: ${NAME}`), at('- name: Refuse to deploy while a Terraform apply is running'));
 
   it('has the step, and it runs this script with the run token, the repository and the commit', () => {
     expect(at(`- name: ${NAME}`)).toBeGreaterThan(-1);
@@ -233,9 +315,13 @@ describe('deploy-functions.yml runs the check before anything is changed', () =>
     expect(step).not.toMatch(/continue-on-error/);
   });
 
-  it('runs before the Azure sign-in and before any firewall window opens', () => {
+  it('runs after the checkout and Node.js are there, and before the Terraform check, the Azure sign-in and any firewall window', () => {
     const mine = at(`- name: ${NAME}`);
-    for (const later of ['uses: azure/login@', 'access-restriction add', 'network-rule add']) {
+    for (const earlier of ['- name: Checkout', '- name: Setup Node.js']) {
+      expect(at(earlier), earlier).toBeGreaterThan(-1);
+      expect(at(earlier), earlier).toBeLessThan(mine);
+    }
+    for (const later of ['- name: Refuse to deploy while a Terraform apply is running', 'uses: azure/login@', 'access-restriction add', 'network-rule add']) {
       expect(at(later), later).toBeGreaterThan(mine);
     }
   });

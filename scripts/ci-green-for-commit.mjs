@@ -48,6 +48,7 @@
  * cancelled, still not green after the wait, or a missing input). Exit 2:
  * GitHub could not be read.
  */
+import { realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const API = 'https://api.github.com';
@@ -58,6 +59,13 @@ export const WAIT_MINUTES = 15;
 export const POLL_SECONDS = 30;
 /** A request that takes longer than this is abandoned. */
 const TIMEOUT_MS = 20_000;
+
+/**
+ * How to try again. "Re-run jobs" on a refused deploy run keeps the same
+ * commit, so it would be refused for the same reason every time.
+ */
+export const START_AGAIN =
+  'Start a new deploy with the Run workflow button on main (not Re-run jobs, which keeps this same commit): it deploys the newest commit on main and waits for its CI.';
 
 /** When a run was created, as a number; NaN when unknown. */
 const createdAt = (run) => Date.parse(run?.created_at ?? '');
@@ -108,13 +116,13 @@ export function decide(runs) {
       verdict: 'refuse',
       reason:
         'the CI run on this commit was cancelled. That usually means a newer push to main replaced it. ' +
-        'Start the deploy again: a new run deploys the newest commit on main, and waits for its CI.',
+        `${START_AGAIN} If nothing newer was merged, someone cancelled the CI run: re-run it first.`,
       url,
     };
   }
   return {
     verdict: 'refuse',
-    reason: `the CI run on this commit ended "${run.conclusion || 'unknown'}", so main is not green. Fix main, then start the deploy again.`,
+    reason: `the CI run on this commit ended "${run.conclusion || 'unknown'}", so main is not green. Fix main first. ${START_AGAIN}`,
     url,
   };
 }
@@ -156,35 +164,42 @@ export async function listCiRuns({ token, repository, sha, fetchImpl = fetch }) 
 /**
  * Ask until the answer is green or refuse, or the wait runs out.
  *
+ * The wait is measured on the clock, not by counting polls, so slow answers
+ * from GitHub cannot stretch it: no read starts later than `waitMinutes`
+ * after the first, and the step's own limit in the workflow covers that plus
+ * one read.
+ *
  * One failed read is tried again at the next poll; two in a row are thrown,
  * so a GitHub outage stops the deploy and is not waited through as if CI
- * were still going.
+ * were still going. A failed read with no time left for another is thrown
+ * too.
  *
- * @param {{list: () => Promise<Array<object>>, sleep: (ms: number) => Promise<void>, log?: (line: string) => void, waitMinutes?: number, pollSeconds?: number}} input
+ * @param {{list: () => Promise<Array<object>>, sleep: (ms: number) => Promise<void>, now?: () => number, log?: (line: string) => void, waitMinutes?: number, pollSeconds?: number}} input
  * @returns {Promise<{verdict: 'green'|'refuse', reason: string, url: string}>}
  */
-export async function waitForGreen({ list, sleep, log = () => {}, waitMinutes = WAIT_MINUTES, pollSeconds = POLL_SECONDS }) {
-  const polls = Math.max(1, Math.floor((waitMinutes * 60) / pollSeconds) + 1);
+export async function waitForGreen({ list, sleep, now = Date.now, log = () => {}, waitMinutes = WAIT_MINUTES, pollSeconds = POLL_SECONDS }) {
+  const pollMs = pollSeconds * 1000;
+  const deadline = now() + waitMinutes * 60 * 1000;
   let last = { verdict: 'wait', reason: 'the CI run was not read', url: '' };
   let failedBefore = false;
-  for (let poll = 1; poll <= polls; poll += 1) {
+  for (;;) {
+    const timeForAnother = now() + pollMs <= deadline;
     try {
       last = decide(await list());
       failedBefore = false;
     } catch (error) {
-      if (failedBefore || poll === polls) throw error;
+      if (failedBefore || !timeForAnother) throw error;
       failedBefore = true;
       log('GitHub could not be read; asking once more.');
     }
     if (last.verdict !== 'wait') return last;
-    if (poll < polls) {
-      if (!failedBefore) log(`Waiting: ${last.reason}.`);
-      await sleep(pollSeconds * 1000);
-    }
+    if (now() + pollMs > deadline) break;
+    if (!failedBefore) log(`Waiting: ${last.reason}.`);
+    await sleep(pollMs);
   }
   return {
     verdict: 'refuse',
-    reason: `after ${waitMinutes} minutes ${last.reason}. Start the deploy again once CI on main has finished green.`,
+    reason: `after ${waitMinutes} minutes ${last.reason}. Once CI on main has finished green: ${START_AGAIN}`,
     url: last.url,
   };
 }
@@ -212,8 +227,23 @@ async function main() {
   return 1;
 }
 
+/**
+ * Whether this file is the script node was started with. The path is
+ * resolved first: started through a symbolic link (a shortcut to the file or
+ * to a folder above it), the two addresses would differ, main() would not
+ * run, and the step would end with exit 0 having checked nothing.
+ */
+function startedDirectly() {
+  if (!process.argv[1]) return false;
+  try {
+    return import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
+  } catch {
+    return false;
+  }
+}
+
 // Guarded so the module can be imported without running main().
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (startedDirectly()) {
   main()
     .then((code) => process.exit(code))
     .catch((error) => {

@@ -253,7 +253,9 @@ This project has not cut a tagged release; entries are grouped under
   a merge does not have to be started a second time. Red, cancelled (a newer merge replaced that run) or unreadable: the
   deploy stops before anything in Azure is touched, and the message says what to do. The step has no override. To make
   room for the wait, the job's time limit goes from 61 to 78 minutes, and the job's token may now read workflow runs
-  (`actions: read`). Until now this was only a rule in `.claude/CLAUDE.md` that sessions followed; the rule and the
+  (`actions: read`). One thing this changes: **Re-run jobs** on an older deploy run (which redeploys that run's commit)
+  now goes ahead only if that commit's own `CI` run ended green, so a commit whose `CI` run was replaced by a newer merge
+  can no longer be redeployed that way; start a new deploy from `main` instead. Until now this was only a rule in `.claude/CLAUDE.md` that sessions followed; the rule and the
   deployment runbook now say the workflow holds it too.
 
 - **Working agreement: a server deploy waits for `main` to be green** (owner instruction 2026-12-25). `.claude/CLAUDE.md`
