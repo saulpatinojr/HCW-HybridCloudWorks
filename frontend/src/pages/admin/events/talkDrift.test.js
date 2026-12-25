@@ -93,7 +93,13 @@ describe('talkDrift', () => {
 
   it('names the day when the talk is on another day', () => {
     expect(talkDrift(event(), talk({ date: '2031-03-14' }))).toEqual([
-      { fact: 'day', talkValue: '2031-03-14', eventValue: '2031-05-12', eventEnd: '' },
+      {
+        fact: 'day',
+        talkValue: '2031-03-14',
+        eventValue: '2031-05-12',
+        eventEnd: '',
+        fitsEvent: true,
+      },
     ]);
   });
 
@@ -110,7 +116,13 @@ describe('talkDrift', () => {
       expect(talkDrift(long, talk({ date }))).toEqual([]);
     }
     expect(talkDrift(long, talk({ date: '2031-05-15' }))).toEqual([
-      { fact: 'day', talkValue: '2031-05-15', eventValue: '2031-05-12', eventEnd: '2031-05-14' },
+      {
+        fact: 'day',
+        talkValue: '2031-05-15',
+        eventValue: '2031-05-12',
+        eventEnd: '2031-05-14',
+        fitsEvent: true,
+      },
     ]);
     expect(talkDrift(long, talk({ date: '2031-05-11' }))).toHaveLength(1);
   });
@@ -127,11 +139,20 @@ describe('talkDrift', () => {
         fact: 'webPage',
         talkValue: 'https://summit.example/2032',
         eventValue: 'https://summit.example/2031',
+        fitsEvent: true,
       },
     ]);
     expect(talkDrift(event(), talk({ eventUrl: 'https://summit.example/2031/' }))).toEqual([]);
     expect(talkDrift(event(), talk({ eventUrl: null }))).toEqual([]);
     expect(talkDrift(event({ websiteUrl: '' }), talk())).toEqual([]);
+  });
+
+  it('marks a talk web page the event could not keep, so only the other direction is offered', () => {
+    const long = `https://summit.example/${'a'.repeat(500)}`;
+    for (const eventUrl of [long, 'summit.example/2032', 'ftp://summit.example/2032']) {
+      const [found] = talkDrift(event(), talk({ eventUrl }));
+      expect([found.fact, found.fitsEvent], eventUrl.slice(0, 30)).toEqual(['webPage', false]);
+    }
   });
 
   it('never compares the name or the place, which each side words its own way', () => {

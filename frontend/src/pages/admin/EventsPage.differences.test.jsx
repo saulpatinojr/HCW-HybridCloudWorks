@@ -114,7 +114,11 @@ describe('An event whose talk says something else', () => {
     expect(note).toHaveTextContent(
       'The talk on Speaking says Mar 14, 2031. This event says May 12, 2031.'
     );
-    expect(note).toHaveTextContent('at the next Publish on Speaking');
+    expect(note).toHaveTextContent('Reminders and trip items keep their own dates.');
+    expect(note).not.toHaveTextContent('moves the whole event');
+    expect(note).toHaveTextContent(
+      'If the talk is shown on the public site, a change to it appears there at the next Publish on Speaking.'
+    );
     // The web pages differ only by a closing slash, and the names and places
     // are worded differently: none of those is a difference.
     expect(within(article).getAllByRole('note')).toHaveLength(1);
@@ -143,8 +147,10 @@ describe('An event whose talk says something else', () => {
     stored = makeEvent({ endDate: '2031-05-14' });
     sendJSON.mockResolvedValue({ ok: true, event: stored });
     const article = await openEvent();
-    expect(within(article).getByText(NOTE).closest('[role="note"]')).toHaveTextContent(
-      "This event says May 12, 2031 to May 14, 2031. Using the talk's day here moves the whole event and keeps its length."
+    const note = within(article).getByText(NOTE).closest('[role="note"]');
+    expect(note).toHaveTextContent('This event says May 12, 2031 to May 14, 2031.');
+    expect(note).toHaveTextContent(
+      "Using the talk's day here moves the whole event and keeps its length. Reminders and trip items keep their own dates."
     );
     fireEvent.click(within(article).getByRole('button', { name: 'Use Mar 14, 2031 here' }));
     await waitFor(() => expect(sendJSON).toHaveBeenCalledTimes(1));
@@ -167,8 +173,13 @@ describe('An event whose talk says something else', () => {
     // The event itself is not saved.
     expect(sendJSON).not.toHaveBeenCalled();
     await waitFor(() => expect(within(article).queryByText(NOTE)).not.toBeInTheDocument());
+    // Said in words too, because the note and the pressed button are gone.
+    expect(within(article).getByRole('status')).toHaveTextContent(
+      'The talk on Speaking now says May 12, 2031.'
+    );
   });
 
+  // The first press draws both buttons as busy, which is what stops the second here.
   it('a second press while the talk is being saved sends nothing more', async () => {
     let release;
     postJSON.mockImplementation(
@@ -228,11 +239,10 @@ describe('An event whose talk says something else', () => {
     sendJSON.mockResolvedValue({ ok: true, event: stored });
     postJSON.mockResolvedValue({ success: true });
     const article = await openEvent();
-    expect(
-      within(article).getByText(
-        'The talk on Speaking has another event web page: https://summit.example/2032'
-      )
-    ).toBeInTheDocument();
+    const note = within(article)
+      .getByText(/The talk on Speaking has another event web page:/)
+      .closest('[role="note"]');
+    expect(within(note).getByText('https://summit.example/2032')).toBeInTheDocument();
     fireEvent.click(within(article).getByRole('button', { name: "Use the talk's web page here" }));
     await waitFor(() => expect(sendJSON).toHaveBeenCalledTimes(1));
     expect(sendJSON.mock.calls[0][2].fields.websiteUrl).toBe('https://summit.example/2032');
@@ -247,6 +257,23 @@ describe('An event whose talk says something else', () => {
       merge: true,
       ifMatch: '"t1"',
     });
+  });
+});
+
+describe('A talk web page an event cannot keep', () => {
+  it('offers only the other direction, and says why', async () => {
+    talks = [
+      makeTalk({ date: '2031-05-12', eventUrl: `https://summit.example/${'a'.repeat(500)}` }),
+    ];
+    const article = await openEvent();
+    const note = within(article)
+      .getByText(/The talk on Speaking has another event web page:/)
+      .closest('[role="note"]');
+    expect(note).toHaveTextContent('That address is not one an event can keep');
+    expect(within(note).queryByRole('button', { name: /here$/ })).not.toBeInTheDocument();
+    expect(
+      within(note).getByRole('button', { name: "Use this event's web page on Speaking" })
+    ).toBeInTheDocument();
   });
 });
 

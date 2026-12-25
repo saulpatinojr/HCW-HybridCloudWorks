@@ -201,19 +201,64 @@ const DIFFERENCE_WORDS = {
       difference.eventValue,
       difference.eventEnd
     )}.`,
-    more: difference.eventEnd
-      ? " Using the talk's day here moves the whole event and keeps its length."
-      : '',
+    value: '',
+    more: `${
+      difference.eventEnd
+        ? "Using the talk's day here moves the whole event and keeps its length. "
+        : ''
+    }Reminders and trip items keep their own dates.`,
     here: `Use ${formatDays(difference.talkValue)} here`,
     there: `Use ${formatDays(difference.eventValue)} on Speaking`,
+    saved: `The talk on Speaking now says ${formatDays(difference.eventValue)}.`,
   }),
   webPage: (difference) => ({
-    says: `The talk on Speaking has another event web page: ${difference.talkValue}`,
-    more: '',
+    says: 'The talk on Speaking has another event web page:',
+    value: difference.talkValue,
+    more: difference.fitsEvent
+      ? ''
+      : 'That address is not one an event can keep, so it can only be replaced on Speaking.',
     here: "Use the talk's web page here",
     there: "Use this event's web page on Speaking",
+    saved: "The talk on Speaking now has this event's web page.",
   }),
 };
+
+const TALK_NOT_CHANGED = 'The talk could not be changed. Try again, or change it on Speaking.';
+
+/**
+ * Write one value of this event to a talk, through Speaking's own save and
+ * under the version of the talk this page read. Then the talks are read
+ * again either way, so the note shows the talk as it is stored now. One
+ * write at a time; `message` says how the last one ended.
+ */
+function useTalkWrite(talkId, record, reload) {
+  const [saving, setSaving] = React.useState(false);
+  const [message, setMessage] = React.useState(null);
+  // Stops a second press that lands before the first has drawn the buttons as busy.
+  const sending = React.useRef(false);
+  const write = async (difference, saved) => {
+    if (sending.current) return;
+    sending.current = true;
+    setSaving(true);
+    setMessage(null);
+    let ended = { role: 'status', text: saved };
+    try {
+      await postJSON('upsertSpeakerEvent', {
+        docId: talkId,
+        data: talkPatchFor(difference),
+        merge: true,
+        ifMatch: record._etag,
+      });
+    } catch (err) {
+      ended = { role: 'alert', text: err?.status === 412 ? TALK_CHANGED : TALK_NOT_CHANGED };
+    }
+    await reload?.();
+    sending.current = false;
+    setSaving(false);
+    setMessage(ended);
+  };
+  return { saving, message, write, clear: () => setMessage(null) };
+}
 
 /**
  * Where this event and one of its talks no longer agree, each with its two
@@ -225,41 +270,14 @@ const DIFFERENCE_WORDS = {
  */
 function TalkDifferences({ event, talk, choices, data }) {
   const record = talkRecord(choices, talk.id);
-  const [saving, setSaving] = React.useState(false);
-  // The ref stops a second press that lands before the first has drawn the button as busy.
-  const sending = React.useRef(false);
-  const [error, setError] = React.useState('');
+  const talkWrite = useTalkWrite(talk.id, record, choices.reload);
   const differences = talkDrift(event, record);
-  if (differences.length === 0 && !error) return null;
+  if (differences.length === 0 && !talkWrite.message) return null;
 
-  const busy = saving || data.busy;
+  const busy = talkWrite.saving || data.busy;
   const takeHere = (difference) => {
-    setError('');
+    talkWrite.clear();
     return saveWith(data, event, eventPatchFor(event, difference));
-  };
-  const writeThere = async (difference) => {
-    if (sending.current) return;
-    sending.current = true;
-    setSaving(true);
-    setError('');
-    try {
-      await postJSON('upsertSpeakerEvent', {
-        docId: talk.id,
-        data: talkPatchFor(difference),
-        merge: true,
-        ifMatch: record._etag,
-      });
-    } catch (err) {
-      setError(
-        err?.status === 412
-          ? TALK_CHANGED
-          : 'The talk could not be changed. Try again, or change it on Speaking.'
-      );
-    }
-    // Read again either way, so the note shows the talk as it is stored now.
-    await choices.reload?.();
-    sending.current = false;
-    setSaving(false);
   };
 
   return (
@@ -270,20 +288,22 @@ function TalkDifferences({ event, talk, choices, data }) {
           <Note
             key={difference.fact}
             action={
-              <span className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => takeHere(difference)}
-                  disabled={busy}
-                >
-                  {words.here}
-                </Button>
+              <span className="flex flex-wrap items-center gap-2">
+                {difference.fitsEvent && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => takeHere(difference)}
+                    disabled={busy}
+                  >
+                    {words.here}
+                  </Button>
+                )}
                 {record._etag ? (
                   <Button
                     size="sm"
                     variant="outline"
-                    onClick={() => writeThere(difference)}
+                    onClick={() => talkWrite.write(difference, words.saved)}
                     disabled={busy}
                   >
                     {words.there}
@@ -296,15 +316,21 @@ function TalkDifferences({ event, talk, choices, data }) {
               </span>
             }
           >
-            <span className="break-words">{words.says}</span>
-            {words.more} A change to the talk reaches the public site at the next Publish on
-            Speaking.
+            {words.says}
+            {words.value && <span className="block break-all">{words.value}</span>}
+            <span className="block">
+              {words.more} If the talk is shown on the public site, a change to it appears there at
+              the next Publish on Speaking.
+            </span>
           </Note>
         );
       })}
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
+      {talkWrite.message && (
+        <p
+          role={talkWrite.message.role}
+          className={`text-sm ${talkWrite.message.role === 'alert' ? 'text-destructive' : 'text-muted-foreground'}`}
+        >
+          {talkWrite.message.text}
         </p>
       )}
     </>

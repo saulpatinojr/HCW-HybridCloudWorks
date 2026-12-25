@@ -49,19 +49,22 @@ async function readChoices() {
 export function useLinkChoices({ authReady }) {
   const [choices, setChoices] = useState({ talks: [], sessions: [], loaded: false });
   const newest = useRef(0);
+  const closed = useRef(false);
   const reload = useCallback(async () => {
+    // Nothing is read once the page has closed (a save that ends afterwards still asks).
+    if (closed.current) return;
     const mine = (newest.current += 1);
     const read = await readChoices();
-    if (mine === newest.current) setChoices({ ...read, loaded: true });
+    if (mine === newest.current && !closed.current) setChoices({ ...read, loaded: true });
   }, []);
   useEffect(() => {
     if (!authReady) return undefined;
+    closed.current = false;
     (async () => {
       await reload();
     })();
     return () => {
-      // A read still out when the page closes is dropped.
-      newest.current += 1;
+      closed.current = true;
     };
   }, [authReady, reload]);
   return { ...choices, reload };

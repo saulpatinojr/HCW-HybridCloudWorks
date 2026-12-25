@@ -101,20 +101,46 @@ function dayDifference(event, talk) {
   if (!start || !talkDay) return null;
   const end = DAY.test(event.endDate || '') && event.endDate > start ? event.endDate : start;
   if (talkDay >= start && talkDay <= end) return null;
-  return { fact: 'day', talkValue: talkDay, eventValue: start, eventEnd: end === start ? '' : end };
+  return {
+    fact: 'day',
+    talkValue: talkDay,
+    eventValue: start,
+    eventEnd: end === start ? '' : end,
+    fitsEvent: true,
+  };
+}
+
+/** The longest web address an event keeps (functions/src/lib/attend-events/field-checks.js LIMITS.url). */
+const EVENT_URL_MAX = 500;
+
+/** True when the event's own save would take this address: http(s), and short enough. */
+function eventTakes(address) {
+  if (address.length > EVENT_URL_MAX) return false;
+  try {
+    return /^https?:$/.test(new URL(address).protocol);
+  } catch {
+    return false;
+  }
 }
 
 function webPageDifference(event, talk) {
   const eventPage = text(event.websiteUrl);
   const talkPage = text(talk.eventUrl);
   if (!eventPage || !talkPage || sameWebPage(eventPage, talkPage)) return null;
-  return { fact: 'webPage', talkValue: talkPage, eventValue: eventPage };
+  // `fitsEvent` false: the talk's address is one an event cannot keep, so only the other direction is offered.
+  return {
+    fact: 'webPage',
+    talkValue: talkPage,
+    eventValue: eventPage,
+    fitsEvent: eventTakes(talkPage),
+  };
 }
 
 /**
  * The facts an event and one of its talks no longer agree on: a list of
- * `{ fact, talkValue, eventValue }`, empty when they agree or when nothing
- * can be said. `talk` is the talk's stored record as Speaking's list answers
+ * `{ fact, talkValue, eventValue, fitsEvent }`, empty when they agree or when
+ * nothing can be said. `fitsEvent` is false when the event could not keep the
+ * talk's value, so that direction is not offered. `talk` is the talk's stored record as Speaking's list answers
  * it; with no record (the list could not be read, or the talk is gone) the
  * answer is empty, because there is nothing to compare with.
  */
