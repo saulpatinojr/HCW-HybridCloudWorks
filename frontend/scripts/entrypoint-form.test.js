@@ -17,7 +17,7 @@ import { describe, expect, it } from 'vitest';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 
-const withoutComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+const withoutComments = (text) => text.replace(/^\s*(\/\/|\/\*|\*).*$/gm, '');
 
 const files = readdirSync(HERE, { recursive: true })
   .map((name) => String(name).replaceAll('\\', '/'))

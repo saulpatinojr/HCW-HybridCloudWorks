@@ -24,8 +24,8 @@ const scriptsUnder = (folder) =>
     .map((name) => String(name).replaceAll('\\', '/'))
     .filter((name) => /\.(mjs|js|cjs)$/.test(name) && !/\.test\.[a-z]+$/.test(name) && !name.split('/').includes('node_modules'));
 
-/** A file's code with comments taken out, so a comment that names the old form is not a finding. */
-const withoutComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+/** A file's code with its comment lines taken out (a whole line that starts with //, /* or *), so a comment that names the old form is not a finding. */
+const withoutComments = (text) => text.replace(/^\s*(\/\/|\/\*|\*).*$/gm, '');
 
 // The website's own build scripts are held to the same rule by frontend/scripts/entrypoint-form.test.js,
 // which runs with the website's tests.
@@ -55,7 +55,6 @@ describe('how a script tells it was started directly', () => {
 
   it('runs on a Node.js that has import.meta.main (24.2 or newer; every package here asks for 26.13)', () => {
     // On an older Node.js the flag is undefined, and every guarded script would do nothing and exit 0.
-    expect(typeof import.meta.main === 'boolean' || import.meta.main === undefined).toBe(true);
     const [major, minor] = process.versions.node.split('.').map(Number);
     expect(major > 24 || (major === 24 && minor >= 2)).toBe(true);
     expect(JSON.parse(readFileSync(join(SCRIPTS, 'package.json'), 'utf8')).engines.node).toMatch(/^>=26\./);

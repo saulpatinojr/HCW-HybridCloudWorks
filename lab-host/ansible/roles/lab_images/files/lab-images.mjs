@@ -54,7 +54,6 @@
  * cannot be found.
  */
 
-import path from 'node:path';
 import { LAB_REPOSITORY_PATTERN, formatReference, parseReference, readPins } from './lab-images-pins.mjs';
 
 // Reading the pins (the capability images and each Coder template's image) is
