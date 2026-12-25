@@ -421,6 +421,7 @@ export default function ApplicationWorkspace({
           application={application}
           program={program}
           evidence={evidence}
+          library={files.library}
           onClose={() => setPacket(false)}
         />
       )}

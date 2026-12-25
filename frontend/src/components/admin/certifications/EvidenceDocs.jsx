@@ -5,8 +5,9 @@
  * takes the document off this certification only.
  *
  * `useEvidenceDocs` holds what the two parts share. `EvidenceDocRows` is the
- * list, drawn with the link rows; `EvidenceDocsButton` sits beside "From
- * URL". The picker's dialog holds no <form>, so it may open inside the
+ * list, drawn with the link rows, each under the name the vault gives the
+ * document today (`liveName`), or the name kept when the list cannot say;
+ * `EvidenceDocsButton` sits beside "From URL". The picker's dialog holds no <form>, so it may open inside the
  * editor's form without sending it.
  *
  * The vault's list is read only once it is wanted: when the picker is opened,
@@ -22,6 +23,7 @@ import VaultFilePicker from '@/components/admin/shared/vault-files/VaultFilePick
 import useVaultFiles from '@/components/admin/shared/vault-files/useVaultFiles';
 import {
   isTextRef,
+  liveName,
   readVaultFile,
   refKey,
   refOf,
@@ -94,6 +96,7 @@ export function EvidenceDocRows({ docs }) {
       {docs.rows.map((row) => {
         const key = refKey(row.vault);
         const gone = isGone(row, docs.library);
+        const name = liveName(row, docs.library);
         return (
           <li
             key={key}
@@ -102,7 +105,7 @@ export function EvidenceDocRows({ docs }) {
             <span className="min-w-0 flex-1">
               <span className="mr-2 text-xs text-muted-foreground">Doc Vault</span>
               {gone ? (
-                <span className="break-words font-medium">{row.name}</span>
+                <span className="break-words font-medium">{name}</span>
               ) : (
                 <AdminLink
                   to={vaultDocumentHref(row.vault.documentId)}
@@ -111,7 +114,7 @@ export function EvidenceDocRows({ docs }) {
                   className="break-words font-medium underline decoration-dotted underline-offset-4"
                   title="Open this document in the Doc Vault (new tab)"
                 >
-                  {row.name}
+                  {name}
                   <span className="sr-only"> (opens in the Doc Vault, in a new tab)</span>
                 </AdminLink>
               )}
@@ -126,7 +129,7 @@ export function EvidenceDocRows({ docs }) {
               size="sm"
               variant="ghost"
               className="h-8 px-2 text-bad"
-              aria-label={`Remove document ${row.name}`}
+              aria-label={`Remove document ${name}`}
               onClick={() => docs.remove(key)}
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />

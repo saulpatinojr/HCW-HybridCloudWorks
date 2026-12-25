@@ -145,6 +145,38 @@ describe('the Evidence box: From URL and From Docs', () => {
     expect(sendJSON.mock.calls.every(([, method]) => method === 'PATCH')).toBe(true);
   });
 
+  it('shows the name the vault gives a document today, and saves nothing for it', async () => {
+    const kept = [{ name: 'Old cover note', vault: { documentId: 'doc-2' } }];
+    openEditor({ ...STORED, evidenceFiles: kept });
+    const list = within(evidence()).getByRole('list', { name: 'Evidence from the Doc Vault' });
+    // Until the vault's list lands, the name kept on the certification is shown.
+    expect(within(list).getByRole('link', { name: /Old cover note/ })).toBeInTheDocument();
+    const link = await within(list).findByRole('link', { name: /^Cover note/ });
+    expect(link).toHaveAttribute('href', '/admin/doc-vault?document=doc-2');
+    expect(within(list).queryByText(/Old cover note/)).toBeNull();
+    expect(
+      within(list).getByRole('button', { name: 'Remove document Cover note' })
+    ).toBeInTheDocument();
+    // The name kept is not rewritten: a save that left the list alone does not name it.
+    await pressSave();
+    expect(patched()).not.toHaveProperty('evidenceFiles');
+  });
+
+  it('keeps the name kept for a text document when the server lists none', async () => {
+    getJSON.mockResolvedValue({ files: [REPORT], truncated: false });
+    openEditor({
+      ...STORED,
+      evidenceFiles: [
+        { name: 'Score report.pdf', vault: REPORT_REF },
+        { name: 'Old cover note', vault: { documentId: 'doc-2' } },
+      ],
+    });
+    const list = within(evidence()).getByRole('list', { name: 'Evidence from the Doc Vault' });
+    await act(async () => {});
+    expect(within(list).getByRole('link', { name: /Old cover note/ })).toBeInTheDocument();
+    expect(within(list).queryByText(/Not in the vault/)).toBeNull();
+  });
+
   it('says so when a stored document is no longer in the vault', async () => {
     getJSON.mockResolvedValue({ files: [], documents: [], truncated: false });
     await act(async () => {

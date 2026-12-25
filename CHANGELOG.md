@@ -19,6 +19,17 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **Ambassador and Certifications: a Doc Vault document is shown under its name today.** When a Page keeps a document
+  from the Doc Vault, it keeps a reference to it and the name the document had when it was chosen. The application
+  window's Documents and its printable packet, an evidence item's Files and a certification's Evidence box drew that
+  kept name, so a text document renamed in the vault (its name is its title) kept its old name on those screens. They
+  now read the name from the vault's own list, which is read each time the screen is opened, through one shared lookup
+  (`liveName` in `vaultFiles.js`). The link text, the labels a screen reader reads ("Remove file …", "View …"), the
+  preview's title and the download's file name all follow it; how a file is previewed and the extension it is
+  downloaded with do not change. The kept name is still shown while the vault's list is loading, could not be read, or
+  does not hold the document, and on a server that does not list text documents. Nothing is written back, and a save
+  sends what it sent before. Website only; no server change.
+
 - **A script started on a Node.js that is too old now stops and says so ([#2364](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2364)).** The scripts decide "was I
   started directly?" with `import.meta.main`, a flag Node.js has only from 24.2.0 (and from 22.18.0 in the 22 line;
   [Node.js documentation](https://nodejs.org/api/esm.html#importmetamain)). On an older Node.js the flag is missing,

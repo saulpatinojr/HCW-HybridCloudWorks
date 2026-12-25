@@ -18,9 +18,9 @@ import { useToast } from '@/components/ui/use-toast';
 import useVaultFiles from '@/components/admin/shared/vault-files/useVaultFiles';
 import {
   entryFor,
-  entryKind,
   filesRouteMissing,
   isTextRef,
+  kindOf,
   readVaultFile,
   refKey,
   refOf,
@@ -193,10 +193,12 @@ export default function useFileShelf({
     /** Keep references to files ticked in the picker. */
     pick: (chosen) =>
       keep(chosen.map((file) => entryFor(file, { documentType: typeOfVaultFile(file) }))),
+    // `kindOf` takes the kind a shown entry carries (shownEntry), so the name read
+    // from the vault names the download and never changes its extension.
     download: (entry) =>
       saveFile({
         name: entry.name,
-        kind: entryKind(entry),
+        kind: kindOf(entry),
         read: () => readEntry(entry),
         toast,
       }),
