@@ -9,7 +9,7 @@
  * the waiting rule is shell code and the defect was in the order of reads.
  */
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -249,6 +249,22 @@ describe('the CLI actually executes', () => {
     const got = spawnSync(process.execPath, [SCRIPT], { encoding: 'utf8', cwd: ROOT, env: { PATH: process.env.PATH } });
     expect(got.status).toBe(2);
     expect(got.stdout.split('\n')[0]).toBe('unreadable');
+  });
+
+  it('still runs when started through a symbolic link to its folder', () => {
+    // Started through a link, the script once took itself for an imported
+    // module, ran nothing and ended with exit 0, which a step reads as "no
+    // deploy in progress".
+    const folder = mkdtempSync(join(tmpdir(), 'deploy-in-progress-link-'));
+    try {
+      const link = join(folder, 'scripts');
+      symlinkSync(HERE, link, 'dir');
+      const got = spawnSync(process.execPath, [join(link, 'check-functions-deploy-in-progress.mjs')], { encoding: 'utf8', cwd: ROOT, env: { PATH: process.env.PATH } });
+      expect(got.status).toBe(2);
+      expect(got.stdout.split('\n')[0]).toBe('unreadable');
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 });
 

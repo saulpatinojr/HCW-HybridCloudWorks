@@ -6,6 +6,11 @@
  * not symmetric: refusing a safe deploy costs one re-dispatch, while allowing
  * a raced one costs the whole app-settings map and is found days later (#454).
  */
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, it, expect } from 'vitest';
 import { FINISHED } from './check-tfc-plan.mjs';
 import {
@@ -125,5 +130,33 @@ describe('missingTokenMessage (PLAT-3, #963)', () => {
 
   it('is silent when TFC_TOKEN is set, so an armed guard goes on to read the workspace', () => {
     expect(missingTokenMessage({ TFC_TOKEN: 'user-token' })).toBeNull();
+  });
+});
+
+describe('the script, started as the deploy starts it', () => {
+  const SCRIPT = fileURLToPath(new URL('./tfc-workspace-busy.mjs', import.meta.url));
+  // No TFC_TOKEN: the script must stop at its first check, before any request.
+  const start = (path) => spawnSync(process.execPath, [path], { env: { PATH: process.env.PATH }, encoding: 'utf8', timeout: 20_000 });
+
+  it('refuses with exit 1 when it has no token', () => {
+    const result = start(SCRIPT);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toMatch(/^::error::TFC_TOKEN is not set/);
+  });
+
+  it('still runs, and still refuses, when started through a symbolic link to its folder', () => {
+    // Started through a link, the script once took itself for an imported
+    // module, ran nothing and ended with exit 0, which the deploy reads as
+    // "no apply is running".
+    const folder = mkdtempSync(join(tmpdir(), 'tfc-busy-link-'));
+    try {
+      const link = join(folder, 'scripts');
+      symlinkSync(dirname(SCRIPT), link, 'dir');
+      const result = start(join(link, 'tfc-workspace-busy.mjs'));
+      expect(result.status).toBe(1);
+      expect(result.stderr).toMatch(/^::error::TFC_TOKEN is not set/);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 });
