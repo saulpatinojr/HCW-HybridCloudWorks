@@ -397,6 +397,10 @@ describe('a sign-in this browser had and lost (owner request 2026-12-24)', () =>
     answers({ isAdmin: true, role: 'super_admin', permissions: [] });
     renderGuard();
     expect(await screen.findByText('Admin portal')).toBeTruthy();
+    // The note is written in an effect, after the page is drawn. Signing out
+    // before it lands would leave the note behind, and the gate would read it
+    // as a sign-in that was lost.
+    await waitFor(() => expect(window.localStorage.getItem(SIGNED_IN_HERE)).toBe('1'));
 
     // What signOutUser does, on the gate as it stands: forget the note, then
     // report nobody.
