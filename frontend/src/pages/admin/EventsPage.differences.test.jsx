@@ -247,9 +247,12 @@ describe('An event whose talk says something else', () => {
     await waitFor(() => expect(sendJSON).toHaveBeenCalledTimes(1));
     expect(sendJSON.mock.calls[0][2].fields.websiteUrl).toBe('https://summit.example/2032');
     expect(sendJSON.mock.calls[0][2].fields.startDate).toBe('2031-05-12');
-    fireEvent.click(
-      within(article).getByRole('button', { name: "Use this event's web page on Speaking" })
-    );
+    // The buttons are busy while the event is being saved; the next press waits for that to end.
+    const there = within(article).getByRole('button', {
+      name: "Use this event's web page on Speaking",
+    });
+    await waitFor(() => expect(there).not.toBeDisabled());
+    fireEvent.click(there);
     await waitFor(() => expect(postJSON).toHaveBeenCalledTimes(1));
     expect(postJSON.mock.calls[0][1]).toEqual({
       docId: TALK,
