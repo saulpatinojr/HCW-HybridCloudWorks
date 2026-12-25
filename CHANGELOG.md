@@ -67,6 +67,19 @@ This project has not cut a tagged release; entries are grouped under
   Foundation's logo. It is now the cube as the Foundation draws it in the header of its own site, as a vector (a
   drawing that stays sharp at any size), in the green that site uses. The admin portal shows the same file.
 
+
+- **The deploy's guard steps no longer take a silent exit for "all clear" ([#2357](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2357)).**
+  Three workflow steps run a guard script and went ahead whenever it ended with exit code 0 (the number a program
+  returns to say "no problem"). A script that starts but runs none of its check also ends with 0, which is what
+  happened when one was started through a symbolic link (#2355). Each step now also requires the line the script
+  prints after a real check: in `deploy-functions.yml`, "Refuse to deploy until CI is green on this commit" and
+  "Refuse to deploy while a Terraform apply is running" pass only when the script printed that it is safe to deploy,
+  and in `monitor-functions-registered.yml` an exit 0 is read as "no deploy in progress" only with the line `none`
+  (anything else is reported as a check that could not answer). A new test file, `scripts/deploy-guard-steps.test.mjs`,
+  runs both deploy steps with a stand-in for the script: silent, saying something else, failing, and passing. The
+  working agreement also gains the owner's instruction of 2026-12-25 on how a session reports a finding that is
+  wider than its task. No server code changed, so no server deploy is needed; the next server deploy is the first
+  real run of the changed steps.
 - **Public pages: FinOps and Terraform show their own logos.** The FinOps logo was the site's own drawing of the cube;
   it is now the cube cut from the FinOps Foundation's own logo file. The Terraform logo was the version from before
   2021 in its old colour; it is now the current mark in its purple. The other logos on the public pages were already

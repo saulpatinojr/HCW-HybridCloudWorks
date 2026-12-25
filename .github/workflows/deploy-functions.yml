@@ -132,7 +132,13 @@ jobs:
         timeout-minutes: 17 # the script starts no read later than 15 min in, and a read is given 20 s
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: node scripts/ci-green-for-commit.mjs
+        # Exit 0 alone is not believed: a script that starts but runs none of
+        # its check also ends with 0. The step passes only when the script
+        # also printed the line it prints after a real check.
+        run: |
+          set -o pipefail
+          node scripts/ci-green-for-commit.mjs | tee "$RUNNER_TEMP/ci-green.out"
+          grep -qF 'safe to deploy' "$RUNNER_TEMP/ci-green.out" || { echo "::error::The CI check ended without saying it is safe to deploy, so it checked nothing. Not deploying."; exit 1; }
 
       # `concurrency: function-app-host` above serialises deploys against each
       # other and knows nothing about Terraform, which runs in HCP Terraform
@@ -150,7 +156,12 @@ jobs:
         timeout-minutes: 2 # slowest 3 s
         env:
           TFC_TOKEN: ${{ secrets.TFC_TOKEN }}
-        run: node scripts/tfc-workspace-busy.mjs
+        # As in the step above: exit 0 is believed only with the line the
+        # script prints after it really read the workspace.
+        run: |
+          set -o pipefail
+          node scripts/tfc-workspace-busy.mjs | tee "$RUNNER_TEMP/apply-guard.out"
+          grep -qF 'safe to deploy' "$RUNNER_TEMP/apply-guard.out" || { echo "::error::The Terraform apply check ended without saying it is safe to deploy, so it checked nothing. Not deploying."; exit 1; }
 
       - name: Install dependencies
         timeout-minutes: 2 # slowest 12 s

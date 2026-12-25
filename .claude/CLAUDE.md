@@ -68,6 +68,21 @@ trips. The session is the orchestrator of a team of agents and does the work.
   ticket says, name the difference in your message with its link, say whether
   it looks deliberate (and where that is written down) or like an oversight,
   and give the fix. Do not quietly fix it or quietly leave it.
+- **A finding outside the task is put to the owner as a decision.** Owner
+  instruction 2026-12-25, in the owner's words: "these are the kind of
+  things I actually need you to steer me in correctly, when you find stuff
+  like this, point out why it should be fixed and why not and request if a
+  new session should be created, i will then decide." It was given after a
+  session fixed two scripts and mentioned, in passing, that about thirty
+  others had the same weakness and that the workflows calling them trusted
+  a silent exit. So when work turns up something wider than the task (a
+  weakness repeated across files, a follow-up a review suggests, a class of
+  fault and not one case), the closing summary gives it a short block of
+  its own: what it is, with its link; why it should be fixed; why it might
+  not be (cost, risk, how little it can reach today); a recommendation; and
+  the question whether a new session should be started for it. The owner
+  decides. The session does not start that work on its own, and does not
+  bury the finding in a sentence.
 - **GitHub administration is yours.** Rulesets, board fields and views,
   labels, issue and pull request housekeeping, variables, closing and
   reopening, merging a pull request whose checks and reviews are in order: do

@@ -307,7 +307,7 @@ describe('deploy-functions.yml runs the check before anything is changed', () =>
 
   it('has the step, and it runs this script with the run token, the repository and the commit', () => {
     expect(at(`- name: ${NAME}`)).toBeGreaterThan(-1);
-    expect(step).toMatch(/run: node scripts\/ci-green-for-commit\.mjs/);
+    expect(step).toMatch(/^\s+node scripts\/ci-green-for-commit\.mjs \| tee /m);
     expect(step).toMatch(/GITHUB_TOKEN: \$\{\{ github\.token \}\}/);
     // GITHUB_REPOSITORY and GITHUB_SHA are set by the runner; the step must not replace them.
     expect(step).not.toMatch(/GITHUB_SHA:/);
