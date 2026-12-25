@@ -11,6 +11,10 @@ import {
   getVendorForIssuer,
   ISSUERS,
 } from './certIssuers';
+import {
+  ISSUER_VENDORS,
+  vendorForIssuer,
+} from '../../../functions/src/lib/admin-crud/cert-vendors.js';
 
 describe('the registry', () => {
   it('has one entry per id, each with the fields the editor reads', () => {
@@ -56,5 +60,32 @@ describe('what a cert gets from its issuer', () => {
   it('a typed label that contains a known name still routes to its vendor page', () => {
     expect(getVendorForIssuer('Microsoft Azure')).toBe('azure');
     expect(getVendorForIssuer('Anthropic Academy')).toBe('other');
+  });
+});
+
+/**
+ * The server keeps its own copy of the list and of the rule
+ * (functions/src/lib/admin-crud/cert-vendors.js), so it can file a
+ * certification under the vendor this page shows it under. The two must not
+ * drift apart.
+ */
+describe("the server's copy", () => {
+  it('lists the same issuers, aliases and vendors, in the same order', () => {
+    const here = ISSUERS.map(({ name, aliases, vendor }) => ({ name, aliases, vendor }));
+    expect(ISSUER_VENDORS).toEqual(here);
+  });
+
+  it('answers the same vendor for every kind of name', () => {
+    const names = [
+      ...ISSUERS.flatMap((issuer) => [issuer.name, ...issuer.aliases]),
+      ...ISSUERS.flatMap((issuer) => [`${issuer.name} Training`, `Example ${issuer.aliases[0]}`]),
+      'Microsoft Azure',
+      'Example Issuer',
+      '  AWS ',
+      '',
+    ];
+    for (const name of names) {
+      expect(vendorForIssuer(name), name).toBe(getVendorForIssuer(name));
+    }
   });
 });

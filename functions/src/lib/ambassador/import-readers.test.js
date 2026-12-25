@@ -221,6 +221,18 @@ describe('the certification reader', () => {
     expect(certificationTechnology(null)).toBe('');
   });
 
+  it('records a certification under its issuer\'s vendor, so one vendor has one name', () => {
+    const technologyOf = (fields) => IMPORT_READERS.certifications.toEvidence({ ...cert, ...fields }).technology;
+    // With no vendor on file, the issuer's vendor is the technology, however the issuer is stored.
+    expect(technologyOf({ issuer: 'Amazon Web Services' })).toEqual(['aws']);
+    expect(technologyOf({ issuer: ['Amazon Web Services'] })).toEqual(['aws']);
+    expect(technologyOf({ issuer: 'Microsoft Azure' })).toEqual(['azure']);
+    // The same name as a certification that does have its vendor on file.
+    expect(technologyOf({ vendor: 'aws', issuer: 'Amazon Web Services' })).toEqual(['aws']);
+    // An issuer on the list that belongs to no vendor keeps its own name.
+    expect(technologyOf({ issuer: 'HashiCorp' })).toEqual(['HashiCorp']);
+  });
+
   it('lists whole records, so a code in either spelling reaches the list', () => {
     expect(IMPORT_READERS.certifications.listQuery).toBe('SELECT TOP 500 * FROM c');
   });

@@ -19,6 +19,14 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **Evidence import: one vendor's certifications are listed under one technology name.** A certification is saved
+  with its issuer's name, and only a few also have a vendor on file. The evidence import and the shared record picker
+  filed the few under the vendor's short key and the rest under the issuer's full name, so the technology filter
+  offered the same vendor twice and each choice showed only part of that vendor's certifications. The server now works
+  out the vendor from the issuer with the same list and rule the Certifications page uses (a new server copy,
+  `functions/src/lib/admin-crud/cert-vendors.js`, held to the browser's `certIssuers.js` by a test), so every
+  certification of a vendor is listed, filtered and recorded under one name. An issuer that belongs to no vendor on
+  that list keeps its own name. Evidence already recorded is not changed. Needs a server deploy.
 - **Evidence import: a certification is found under its issuer however the issuer was stored.** Older certifications
   store their issuer as a list holding one name, and newer ones as plain text. The Certifications page reads both, but
   the evidence import and the shared record picker read plain text only. So in the import's list, choosing an issuer

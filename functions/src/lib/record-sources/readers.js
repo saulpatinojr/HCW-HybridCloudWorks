@@ -65,7 +65,9 @@
  *                      rule for a live piece's address
  *                      (cms/piece-address.js), which the browser's Live
  *                      Pages and Link Hub follow as well
- *      certifications  the vendor, or the issuer when no vendor is on file,
+ *      certifications  the vendor on file, or else the vendor the issuer
+ *                      belongs to (admin-crud/cert-vendors.js), or else the
+ *                      issuer's own name,
  *                      read by the import's own function (import-readers.js
  *                      certificationTechnology), so a certification filters
  *                      here under the technology it is recorded with there.
