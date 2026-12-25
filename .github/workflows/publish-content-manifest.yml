@@ -119,12 +119,22 @@ concurrency:
 # exist to prevent.
 
 jobs:
-  # The self-arming test, as a job of its own (#1618). The client id is a
+  # Is the secret there? A job of its own (#1618). The client id is a
   # repository SECRET, so the public log prints it as ***, and GitHub does not
   # let a job's `if:` read `secrets` (GitHub Docs, workflow syntax, "Example:
   # Using secrets"). This job reads it into `env`, answers only true or false,
   # and the job below runs when the answer is true. It holds no token and
   # checks nothing out.
+  #
+  # A MISSING SECRET FAILS THE RUN (2026-12-25). Until then an empty
+  # secret printed a notice, skipped the job below and ended GREEN. That was
+  # right before the estate was deployed, when there was no identity to sign
+  # in as. It is deployed now, so an empty secret means it was deleted,
+  # renamed, or moved to an environment this workflow does not declare, and
+  # a green run would hide that the job below has stopped. The run now ends
+  # red and names the secret and the page where it is set. A fork has no
+  # secrets, so these jobs fail there too; that is accurate, since a fork
+  # has nothing to sign in to.
   armed:
     name: Is MANIFEST_WINDOW_CLIENT_ID set?
     runs-on: ubuntu-26.04
@@ -143,7 +153,8 @@ jobs:
             echo "armed=true" >> "$GITHUB_OUTPUT"
           else
             echo "armed=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::The repository secret MANIFEST_WINDOW_CLIENT_ID is not set, so the job that signs in to Azure is skipped (docs/standards/required-inputs.md, section 4.3)."
+            echo "::error title=MANIFEST_WINDOW_CLIENT_ID is not set::The repository secret MANIFEST_WINDOW_CLIENT_ID is empty, so this run could not sign in to Azure and the content manifest was not rebuilt. Set it at ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/settings/secrets/actions (Settings, Secrets and variables, Actions). It must be a repository secret, not an environment secret, because this job declares no environment. What it holds is in docs/standards/required-inputs.md, section 4.3."
+            exit 1
           fi
 
   build:
@@ -156,12 +167,10 @@ jobs:
     # ran as github_reader from T-728 until #1098, which left the reader
     # holding this write beside its app-settings read (infra/oidc.tf).
     #
-    # The self-arming gate matches monitor-functions-registered and
-    # verify-alert-state: until the apply lands and the secret is set (the
-    # `armed` job above tests it, since a job's `if:` cannot read a secret),
-    # this skips rather than failing at azure/login on an empty client-id. `commit`
-    # needs this job, so it skips with it and the manifest simply stays at its
-    # last committed version.
+    # Runs only when the `armed` job above found the secret, since a job's
+    # `if:` cannot read a secret. When the secret is missing that job fails,
+    # so the run is red and this job does not start with an empty client id.
+    # `commit` needs this job, so it does not start either.
     needs: armed
     if: needs.armed.outputs.armed == 'true'
     runs-on: ubuntu-26.04
@@ -409,7 +418,8 @@ jobs:
           echo "changed=true" >> "$GITHUB_OUTPUT"
           echo "routes=${routes}" >> "$GITHUB_OUTPUT"
 
-      # Self-arming, like the reader workflows: before the App exists this
+      # Self-arming, like the other steps that open a pull request with the
+      # App: before the App exists this
       # reports honestly that it did not run rather than failing every night
       # and training everyone to ignore a red X. `secrets` is not available to
       # a job-level `if`, so the test happens in a step.

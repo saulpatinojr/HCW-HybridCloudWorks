@@ -117,7 +117,7 @@ jobs:
       # in docs/standards/required-inputs.md). Copying the secrets into a store
       # the extension can see would only double every rotation.
       #
-      # Self-arming, like the App step below and the reader workflows: while
+      # Self-arming, like the App step below: while
       # any of the three is unresolved in the runner that is executing this
       # file, the login is skipped with a notice instead of failing the setup
       # — Copilot then reports the review without Azure context rather than

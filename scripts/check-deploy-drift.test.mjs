@@ -985,8 +985,7 @@ describe('SERVICES', () => {
   });
 
   // F4 (#963). tfc-plan-check.yml is a dispatch-only READ of a plan and goes
-  // green with the token unset, on an unconfirmed plan, and on a plan nobody
-  // applied. It is not evidence of an apply and must not come back as one.
+  // green on an unconfirmed plan, and on a named plan nobody applied. It is not evidence of an apply and must not come back as one.
   it('does not key any row on tfc-plan-check.yml', () => {
     expect(SERVICES.some((s) => s.workflow === 'tfc-plan-check.yml')).toBe(false);
   });

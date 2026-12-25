@@ -128,10 +128,9 @@ jobs:
     # and what `azure/login`'s own guidance means by "use environment secrets
     # instead of repository secrets".
     #
-    # ORDER MATTERS, and the wrong order is silent. This job self-arms: an
-    # absent secret makes it report "not set — skipping" and pass GREEN. Move
-    # the secret to the environment before this file declares it and the
-    # automation stops dead with every check still passing.
+    # ORDER MATTERS. This job fails when its secret is empty (the "Is the
+    # token set?" step). Move the secret to the environment before this file
+    # declares it and every run fails until the two agree.
     #
     # No `azure/login` in this job, so no OIDC subject changes here. That trap
     # is real and infra/oidc.tf records it (AADSTS700213) — it applies to jobs
@@ -143,11 +142,14 @@ jobs:
         with:
           persist-credentials: false
 
-      # Self-arming, like the reader workflows: before TFC_TOKEN is seeded this
-      # reports honestly that it did not run, rather than failing and training
-      # everyone to ignore a red X. `secrets` is not available to a job-level
-      # `if`, so the test happens in a step.
-      - name: Is the token seeded?
+      # A MISSING TOKEN FAILS THE RUN (2026-12-25). Until then an empty TFC_TOKEN
+      # printed "not set, skipping" and the job ended GREEN. Someone starts
+      # this job to learn whether a plan is safe to confirm; a green run that
+      # read nothing is the wrong answer to that. The token has been set
+      # since 2026-08-30, so an empty one now means it was deleted, renamed,
+      # or moved to an environment this job does not name. `secrets` is not
+      # available to a job-level `if`, so the test happens in a step.
+      - name: Is the token set?
         id: token
         env:
           TFC_TOKEN: ${{ secrets.TFC_TOKEN }}
@@ -157,11 +159,16 @@ jobs:
             echo "armed=true" >> "$GITHUB_OUTPUT"
           else
             echo "armed=false" >> "$GITHUB_OUTPUT"
-            echo "TFC_TOKEN is not set — skipping. Seed it at Settings -> Secrets and variables -> Actions." | tee -a "$GITHUB_STEP_SUMMARY"
+            {
+              echo "## TFC plan check"
+              echo ""
+              echo "**Not checked: the TFC_TOKEN secret is empty.** No plan was read, so this is NOT a verdict on any plan. Do not confirm a run on the strength of this."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error title=TFC_TOKEN is not set::The secret TFC_TOKEN is empty, so no plan was read. Set it as a repository secret at ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/settings/secrets/actions (Settings, Secrets and variables, Actions), or as a secret of the \`automation\` environment at ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/settings/environments. This job reads either. What it holds is in docs/standards/required-inputs.md, section 4.3."
+            exit 1
           fi
 
       - name: Setup Node
-        if: steps.token.outputs.armed == 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '26'
@@ -172,7 +179,6 @@ jobs:
       # dependencies to run it would pull a dependency tree this job never
       # touches, into a job holding a workspace-admin token.
       - name: Check the plan
-        if: steps.token.outputs.armed == 'true'
         id: check
         env:
           TFC_TOKEN: ${{ secrets.TFC_TOKEN }}
@@ -250,7 +256,6 @@ jobs:
       # being read. With blank inputs there IS something to act on (wait for
       # the new run, or pass its id), and the summary says so.
       - name: Report
-        if: steps.token.outputs.armed == 'true'
         env:
           CODE: ${{ steps.check.outputs.code }}
           AWAITING: ${{ steps.check.outputs.awaiting }}

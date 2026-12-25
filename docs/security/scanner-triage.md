@@ -350,8 +350,10 @@ readable from a job in any environment. The control arrives when the secret
 becomes an *environment* secret on `automation`.
 
 Each of these three jobs self-arms: an absent secret makes it report "not set
-— skipping" and pass **green**. So the order is load-bearing, and only one
-order is safe:
+— skipping" and pass **green**. (Since 2026-12-25 `tfc-plan-check.yml` is the
+exception: an empty `TFC_TOKEN` fails its run and the error names the secret
+and where it is set. The other two still pass green.) So the order is
+load-bearing, and only one order is safe:
 
 1. **This PR first.** A job that declares an environment can still read a
    REPOSITORY secret: environment secrets *override* repository ones, which
@@ -363,7 +365,8 @@ order is safe:
 
 The reverse is the trap: move the secret to `automation` while the job has no
 `environment:` key and it resolves EMPTY. The job then reports "not set:
-skipping" and passes green while the automation is dead: the #630 shape, a
+skipping" and passes green (or, for `tfc-plan-check.yml` since 2026-12-25,
+fails) while the automation is dead: the #630 shape, a
 silent no-op behind a passing check.
 
 Stated explicitly because the opposite order is an easy and costly thing to

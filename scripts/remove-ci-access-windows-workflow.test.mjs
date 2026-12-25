@@ -61,7 +61,7 @@ describe('remove-ci-access-windows.yml', () => {
     expect(commandLines.some((line) => /^\s+environment:/.test(line))).toBe(false);
   });
 
-  it('is gated on the client-id secret, so an unseeded repository skips rather than fails at login', () => {
+  it('is gated on the client-id secret, so a missing secret fails in the armed job, not at login with an empty client id', () => {
     // A job's `if:` cannot read `secrets`, so the armed job reads it into env
     // and answers true or false, holding no permission at all (#1618).
     expect(job.lines).toContain('    needs: armed');

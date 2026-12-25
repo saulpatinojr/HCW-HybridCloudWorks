@@ -151,10 +151,11 @@ describe('Azure ids come from secrets, so public logs show ***', () => {
     expect(readersOf(name).sort()).toEqual(expected.sort());
   });
 
-  it('a self-arming gate tests the secret in a job of its own, since a job if: cannot read secrets', () => {
+  it('the secret is tested in a job of its own, since a job if: cannot read secrets', () => {
     // GitHub refuses `secrets` in a job-level `if:`, so these five each have
     // an `armed` job that reads the secret into env and answers true or false,
-    // and the Azure job needs it (#1618).
+    // and the Azure job needs it (#1618). An empty secret fails that job
+    // (missing-secret-steps.test.mjs).
     for (const [file, name] of [
       ['monitor-functions-registered.yml', 'READER_CLIENT_ID'],
       ['monitor-unresolved-secrets.yml', 'READER_CLIENT_ID'],

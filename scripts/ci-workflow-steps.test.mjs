@@ -915,9 +915,9 @@ const LEFT_OUT = new Map([
   ['claude.yml / claude', 'Checks out, then runs only the Claude Code action; no shell step of this workflow runs code from this repository. It has its own limit anyway (60 minutes).'],
   ['dependency-review.yml / dependency-review', 'Its only step after the checkout is the dependency-review action; there is no shell step that runs code from this repository.'],
   ['docs-pages.yml / deploy', 'Never checks out the repository: it hands the site the build job made to the Pages deploy action, with no shell step.'],
-  // The self-arming gates (#1618): a job's `if:` cannot read `secrets`, so
-  // each of these reads one client-id secret into env and answers true or
-  // false for the Azure job that needs it.
+  // The "is the secret set?" jobs (#1618): a job's `if:` cannot read
+  // `secrets`, so each of these reads one client-id secret into env, answers
+  // true for the Azure job that needs it, and fails when the secret is empty.
   ...['monitor-functions-registered.yml', 'monitor-unresolved-secrets.yml', 'publish-content-manifest.yml', 'remove-ci-access-windows.yml', 'verify-alert-state.yml'].map((file) => [
     `${file} / armed`,
     'Never checks out: its one shell step only tests whether a client-id secret is set, and holds no permission. It has its own limit anyway (2 minutes).',
