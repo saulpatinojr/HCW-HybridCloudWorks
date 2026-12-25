@@ -39,10 +39,11 @@
  * Exit 0 and one line when clean; exit 1 with `file:line: text` for every
  * occurrence otherwise.
  */
+import './lib/require-new-node.mjs';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -160,7 +161,7 @@ export function describeFinding({ file, line, text }) {
   return `${file}:${line}: ${text.length > 200 ? `${text.slice(0, 200)}…` : text}`;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   const files = listGuardedFiles();
   const findings = findFormerOwnerUrls(files, readTracked());
   if (findings.length === 0) {

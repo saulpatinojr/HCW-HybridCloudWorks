@@ -31,6 +31,7 @@
  * an id or an email address, so the markdown masks those the way
  * scripts/lib/plan-report.mjs does.
  */
+import './lib/require-new-node.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
@@ -239,6 +240,6 @@ export function main(argv) {
   return changes === null ? 2 : mode(changes, argv[4]);
 }
 
-if (process.argv[1] && process.argv[1].endsWith('terraform-plan-fingerprint.mjs')) {
+if (import.meta.main) {
   process.exit(main(process.argv));
 }

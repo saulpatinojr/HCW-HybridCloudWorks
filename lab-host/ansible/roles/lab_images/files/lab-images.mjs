@@ -54,8 +54,7 @@
  * cannot be found.
  */
 
-import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { writeSync } from 'node:fs';
 import { LAB_REPOSITORY_PATTERN, formatReference, parseReference, readPins } from './lab-images-pins.mjs';
 
 // Reading the pins (the capability images and each Coder template's image) is
@@ -219,7 +218,22 @@ export async function main(args) {
   });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+// The role keeps what this helper needs inside the role, so it does not import the check in
+// scripts/lib/require-new-node.mjs and has it written out here. On a Node.js too old to have import.meta.main
+// the guard below would never be true, and the script would run nothing and end with exit 0. On such a Node.js
+// it stops here, whether it was started or imported.
+if (typeof import.meta.main !== 'boolean') {
+  const tooOld = `This Node.js (${process.version}) is too old to run this script: it needs Node.js 26.13 or newer. Nothing was run.\n`;
+  // writeSync(2, ...) waits until the message is written; process.stderr.write can be cut off by process.exit.
+  try {
+    writeSync(2, tooOld);
+  } catch {
+    process.stderr.write(tooOld);
+  }
+  process.exit(1);
+}
+
+if (import.meta.main) {
   main(process.argv.slice(2)).then(
     (plan) => process.stdout.write(`${JSON.stringify(plan)}\n`),
     (error) => {

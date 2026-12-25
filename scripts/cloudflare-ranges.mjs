@@ -36,9 +36,10 @@
  *        node scripts/cloudflare-ranges.mjs --bump [--dry-run] [--evidence <file>]
  *                                                                   exit 0 either way; writes the file when behind
  */
+import './lib/require-new-node.mjs';
 import { readFileSync, writeFileSync, appendFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 import { declaredCloudflareRanges, MIN_DECLARED_RANGES, RANGES_VARIABLE } from './assert-origin-lock.mjs';
 
@@ -227,7 +228,7 @@ function bumpRanges({ argv, source, declared, published, date, write, log, recor
   record(true);
 }
 
-const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+const isMain = import.meta.main;
 if (isMain) {
   main(process.argv.slice(2)).then(
     (code) => process.exit(code),

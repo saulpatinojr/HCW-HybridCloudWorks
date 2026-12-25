@@ -23,7 +23,8 @@
  * better one than a red nightly job and no manifest. It is reported as a notice
  * naming the setting, so the cause is legible without reading this file.
  */
-import { pathToFileURL } from 'node:url';
+
+import './lib/require-new-node.mjs';
 
 const API = 'https://api.github.com';
 const GRAPHQL = 'https://api.github.com/graphql';
@@ -154,7 +155,7 @@ async function main() {
   return 0;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   main()
     .then((code) => process.exit(code))
     .catch((error) => {

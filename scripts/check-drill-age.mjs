@@ -32,9 +32,10 @@
  * Usage: node scripts/check-drill-age.mjs [--runbook <file>] [--today YYYY-MM-DD]
  *          [--max-age-days <n>] [--summary <file>]
  */
+import './lib/require-new-node.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const RUNBOOK = join(REPO, 'docs', 'runbooks', 'cosmos-restore.md');
@@ -275,8 +276,10 @@ export function main(argv) {
   return result.status === 'current' ? 0 : 1;
 }
 
-// pathToFileURL rather than a hand-built file:// string: a Windows path does
-// not round-trip through the latter (entrypoint-guards.test.mjs).
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// import.meta.main is Node's own answer to "is this the file node was started
+// with". Comparing addresses by hand failed on a Windows path, on a path with a
+// space and through a symbolic link: each time the script took itself for an
+// imported module, ran nothing and ended with exit 0 (#2355).
+if (import.meta.main) {
   process.exitCode = main(process.argv.slice(2));
 }

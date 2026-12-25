@@ -75,8 +75,8 @@
  * between the estate and a silent retiming.
  */
 
+import './lib/require-new-node.mjs';
 import process from 'node:process';
-import { pathToFileURL } from 'node:url';
 
 export const DEFAULT_BASE = 'https://api-azure.hybridcloudworks.com/api';
 
@@ -229,7 +229,8 @@ async function main() {
   process.exit(verdict.fresh ? 0 : 1);
 }
 
-// pathToFileURL, not string concatenation: on Windows argv[1] is `C:\...`, and
-// `file://C:\...` never equals import.meta.url, so the script would exit 0
-// having done nothing — the worst possible failure for a gate.
-if (import.meta.url === pathToFileURL(process.argv[1]).href) main();
+// import.meta.main is Node's own answer to "is this the file node was started
+// with". Comparing addresses by hand failed on a Windows path, on a path with a
+// space and through a symbolic link: each time the script took itself for an
+// imported module, ran nothing and ended with exit 0 (#2355).
+if (import.meta.main) main();

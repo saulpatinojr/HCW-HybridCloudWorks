@@ -15,8 +15,8 @@
  * Can be run against Azure CLI JSON output via stdin or file flags:
  *   node scripts/check-storage-keyvault-deny.mjs --keyvault kv.json --storage stor.json --roles roles.json
  */
+import './lib/require-new-node.mjs';
 import { readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
 import { verifyKeyVaultPosture, verifyStoragePosture } from './lib/storage-keyvault-posture.mjs';
 import { verifyNoStandingGrants } from './lib/standing-grants.mjs';
 // The parts below now live in their own files; they are exported from here too, so callers keep their imports.
@@ -63,7 +63,7 @@ export function runAllPostureChecks({ keyVault, storage, roleAssignments, roleOp
 }
 
 // CLI runner
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   const args = process.argv.slice(2);
   if (args.includes('--help') || args.includes('-h')) {
     console.log(`Usage: node check-storage-keyvault-deny.mjs [options]

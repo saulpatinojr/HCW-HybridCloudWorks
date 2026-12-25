@@ -12,6 +12,7 @@
  *   node scripts/data-subject-search.mjs --help
  */
 
+import './lib/require-new-node.mjs';
 import process from 'node:process';
 import { parseArgs } from 'node:util';
 
@@ -215,7 +216,7 @@ export async function main(argv = process.argv.slice(2)) {
   return 0;
 }
 
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/'))) {
+if (import.meta.main) {
   main().then(
     (code) => process.exit(code ?? 0),
     (err) => {

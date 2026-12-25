@@ -37,6 +37,7 @@
  * The regenerated blocks are run through Prettier with the repository config,
  * so a run that changes nothing but the date produces a one-line diff.
  */
+import '../../scripts/lib/require-new-node.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -334,7 +335,7 @@ async function main(argv = process.argv.slice(2)) {
   console.log(summary);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   main().catch((error) => {
     // One sentence for a source failure; the stack only for a bug.
     if (error instanceof SourceError) {

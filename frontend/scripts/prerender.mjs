@@ -40,6 +40,7 @@
  * the failure this whole file exists to prevent, so it is not something to warn
  * about and continue past.
  */
+import '../../scripts/lib/require-new-node.mjs';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -402,7 +403,7 @@ async function main() {
 // Only when run as a script. `splitHead` and `injectIntoTemplate` are imported
 // by prerender.test.js, and an unguarded main() would kick off a full SSR build
 // the moment the test file loaded.
-const invokedDirectly = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+const invokedDirectly = import.meta.main;
 
 if (invokedDirectly) {
   main().catch((error) => {

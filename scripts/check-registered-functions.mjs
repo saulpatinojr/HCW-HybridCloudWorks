@@ -79,9 +79,10 @@
  * `az` prints each name as `<app>/<function>`; the prefix is ignored, as is
  * case, because the host treats function names case-insensitively.
  */
+import './lib/require-new-node.mjs';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { DEPLOY_STEP, DEPLOY_WORKFLOW, fetchInventoryAt, findDeployedCommit, INVENTORY_PATH, MAX_PAGES, MAX_RUNS } from './lib/registered-functions-github.mjs';
 // The parts below now live in their own files; they are exported from here too, so callers keep their imports.
 export { INVENTORY_PATH, DEPLOY_WORKFLOW, DEPLOY_STEP, MAX_RUNS, MAX_PAGES, findDeployedCommit, fetchInventoryAt } from './lib/registered-functions-github.mjs';
@@ -367,7 +368,7 @@ async function readStdin() {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   readStdin()
     .then((input) => run({ args: process.argv.slice(2), input, env: process.env }))
     .then(({ code, lines }) => {

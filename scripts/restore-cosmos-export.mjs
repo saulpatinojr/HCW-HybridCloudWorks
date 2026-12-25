@@ -34,11 +34,12 @@
  *   --allow-production-target   write to an account whose name has -prod- in it
  *   --help
  */
+import './lib/require-new-node.mjs';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { createGunzip } from 'node:zlib';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 import { parseArgs, splitList } from './lib/cli.mjs';
 import {
@@ -363,7 +364,7 @@ function logTotals(out, { opts, totals, containers, elapsedMs }) {
   }
 }
 
-const invokedDirectly = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+const invokedDirectly = import.meta.main;
 if (invokedDirectly) {
   main().then(
     (code) => process.exit(code),

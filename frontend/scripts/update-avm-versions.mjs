@@ -74,11 +74,12 @@
  * summary (#1845). Both are re-exported here so a test imports from one
  * place.
  */
+import '../../scripts/lib/require-new-node.mjs';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import prettier from 'prettier';
 
 import { AVM_MODULES, AVM_REQUIRED_INPUTS } from '../src/lib/landingZone/avmVersions.js';
@@ -478,7 +479,7 @@ export async function main(argv = process.argv.slice(2)) {
 const isOperatorError = (error) =>
   [RegistryError, EditRefused, VendorError, TypeError].some((kind) => error instanceof kind);
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   main().catch((error) => {
     console.error(isOperatorError(error) ? error.message : error);
     process.exit(1);

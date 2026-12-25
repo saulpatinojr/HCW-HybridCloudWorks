@@ -92,7 +92,7 @@ export async function syncAmbassadorReminders({
   const plan = async () => {
     const [reminderDoc, attention] = await Promise.all([
       readReminderDoc(store),
-      readAmbassadorAttention(store, dateOnly(now().getTime())),
+      readAmbassadorAttention(store, dateOnly(now().getTime()), { log }),
     ]);
     if (attention.missing) {
       // A list that could not be read says nothing about what is due.

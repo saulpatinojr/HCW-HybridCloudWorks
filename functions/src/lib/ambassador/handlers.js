@@ -13,7 +13,14 @@
 import { randomUUID } from 'node:crypto';
 import { createFileDownload } from './files.js';
 import { createApplication, listApplications, patchApplication } from './applications.js';
-import { createEvidence, importEvidence, listEvidence, listImportSources } from './evidence.js';
+import {
+  createEvidence,
+  evidenceAnswer,
+  importEvidence,
+  listEvidence,
+  listImportSources,
+} from './evidence.js';
+import { dropRecordOwned, withLiveSource } from './live-source.js';
 import { CONTAINER } from './model.js';
 import { programsWithState, readProgramWithState } from './lifecycle.js';
 import { programAnswer } from './program-technologies.js';
@@ -98,13 +105,14 @@ async function createProgram(ctx, request, auth) {
  * reads every date, as this route did before that default; a year (`2026`)
  * or a range (`2026-01-01..2026-06-30`) scores those dates.
  */
-async function readiness(ctx, request) {
+async function readiness(ctx, request, auth) {
   const programId = str(request.params?.programId, 200);
   if (!programId) return json(400, { error: 'programId required' });
   const program = await ctx.readKind('program', programId);
   if (!program) return json(404, { error: `Program ${programId} not found` });
   const period = readinessPeriod(request.query?.get?.('period'));
-  const evidence = await ctx.listKind('evidence');
+  // Scored on what each linked row's record says now (live-source.js).
+  const evidence = await withLiveSource(ctx, await ctx.listKind('evidence'), auth.user);
   const parent = await readProgramWithState(ctx, program.parentProgramId);
   return json(200, {
     success: true,
@@ -182,6 +190,9 @@ export function createAmbassadorHandlers({
       patchHandler(KINDS.evidence, {
         action: 'ambassador_evidence_updated',
         details: ({ id, updates }) => ({ evidenceId: id, fields: Object.keys(updates) }),
+        // On a linked row the record's facts are not saved (live-source.js).
+        check: dropRecordOwned,
+        answer: evidenceAnswer,
       })
     ),
     deleteEvidence: guarded(

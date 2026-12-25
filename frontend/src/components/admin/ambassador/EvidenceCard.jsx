@@ -12,6 +12,8 @@ import StatusBadge from '@/components/admin/shared/StatusBadge';
 import useLinkedItem from '@/hooks/useLinkedItem';
 import { safeUrl } from '@/lib/safeUrl';
 import { VERIFICATION_STATUS, sourceLabel } from './ambassadorModel';
+import { RecordEvidence, RecordNotice } from './FromRecord';
+import { linkedRecord } from './linkedRecord';
 
 /** One program an item counts for: a link to its details, or plain text when it is deleted or unknown. */
 function CountedProgram({ program, id }) {
@@ -44,6 +46,8 @@ function metricsText(metrics) {
 export default function EvidenceCard({ item, byId, busy, onEdit, onVerify, onDelete }) {
   const url = safeUrl(item.url);
   const verified = item.verificationStatus === 'verified';
+  // The record this row is a link to, read live by the server; null for a row typed by hand.
+  const record = linkedRecord(item);
   const technology = item.technology?.length ? ` · ${item.technology.join(', ')}` : '';
   // `?evidence=<id>` marks this card and scrolls to it (the readiness panel links here).
   const { ref, linkedProps, linkedClassName } = useLinkedItem(LINK_PARAMS.evidence, item.id);
@@ -84,6 +88,8 @@ export default function EvidenceCard({ item, byId, busy, onEdit, onVerify, onDel
         {item.description && (
           <p className="line-clamp-2 text-sm text-muted-foreground">{item.description}</p>
         )}
+        <RecordNotice record={record} />
+        <RecordEvidence record={record} />
         <p className="break-words text-xs text-muted-foreground">
           Counts for <CountsFor item={item} byId={byId} />
           {metricsText(item.metrics)}

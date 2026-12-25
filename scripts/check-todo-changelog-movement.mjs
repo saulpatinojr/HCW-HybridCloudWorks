@@ -18,9 +18,9 @@
 // Usage: node scripts/check-todo-changelog-movement.mjs --base <ref>
 // Exit codes: 0 = rule holds, 1 = violation (ids named), 2 = cannot evaluate.
 
+import './lib/require-new-node.mjs';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
 
 const T_ID = /\bT-\d+\b/g;
 
@@ -80,6 +80,6 @@ function main() {
   );
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   main();
 }

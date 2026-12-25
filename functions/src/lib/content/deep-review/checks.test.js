@@ -14,6 +14,15 @@ describe('rule-based findings', () => {
     expect(run('## A\n\n```\nx \u2014 y\n```\n\n## TL;DR :)\n\nok').some((f) => /long dash/.test(f.issue))).toBe(false);
   });
 
+  it.each(['```bash\n## note\naz login\n```', '<module type="code">az login\n## note</module>'])(
+    'does not take a comment in code for the last section: %j',
+    (code) => {
+      const asks = (body) => run(body).some((f) => /TL;DR/.test(f.issue));
+      expect(asks(`## A\n\ntext\n\n## TL;DR :)\n\n${code}`)).toBe(false);
+      expect(asks(`## A\n\n${code.replace('## note', '## TL;DR')}`)).toBe(true);
+    }
+  );
+
   it('asks for the closing TL;DR', () => {
     expect(run('## A\n\ntext').some((f) => /TL;DR/.test(f.issue))).toBe(true);
     expect(run('## A\n\ntext\n\n## TL;DR :)\n\nend').some((f) => /TL;DR/.test(f.issue))).toBe(false);

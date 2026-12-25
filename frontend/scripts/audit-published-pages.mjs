@@ -41,9 +41,9 @@
  *   AUDIT_CHANNEL    optional Playwright browser channel (e.g. msedge)
  *   AUDIT_CONCURRENCY default 3
  */
+import '../../scripts/lib/require-new-node.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { chromium } from '@playwright/test';
 import { toMarkdown } from './audit-pages-report.mjs';
 import { PROVIDER_NAMES, judgeRecord } from './audit-pages-verdict.mjs';
@@ -436,7 +436,7 @@ async function main() {
 // Run only when executed directly, so the test file can import the pure
 // helpers without starting a crawl.
 const invokedDirectly =
-  process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+  import.meta.main;
 if (invokedDirectly) {
   main().catch((error) => {
     console.error(`audit failed: ${error?.message || error}`);

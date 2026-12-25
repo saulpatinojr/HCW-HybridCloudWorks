@@ -33,8 +33,9 @@
  * Palettes come from the provider accents in src/index.css
  * (--color-<provider>-primary and the .theme-<provider> blocks).
  */
+import '../../scripts/lib/require-new-node.mjs';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { HERO_COMPOSITIONS, rings } from './brand-art-compositions.mjs';
@@ -266,10 +267,7 @@ async function main(argv) {
   if (check && stale > 0) process.exit(1);
 }
 
-const invokedDirectly =
-  import.meta.url.startsWith('file:') &&
-  process.argv[1] &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const invokedDirectly = import.meta.main;
 
 if (invokedDirectly) {
   main(process.argv.slice(2)).catch((error) => {

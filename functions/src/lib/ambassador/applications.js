@@ -13,18 +13,22 @@ import { planSave } from './save-plan.js';
 import { KINDS, byUpdatedDesc, json, loadCreate, loadPatch, stamped } from './steps.js';
 import { str } from './fields.js';
 import { applicationExists, createOnce, openProgram } from './one-application.js';
+import { withLiveSource } from './live-source.js';
+import { deadlineMarkFor, startingDeadline } from './deadline.js';
 
 /**
  * What an application's state is worked out from: every program with its
  * own state (a program additional to another reads its parent's), and the
  * evidence on file.
  */
-async function readSurroundings(ctx) {
-  const [programs, applications, evidence] = await Promise.all([
+async function readSurroundings(ctx, user) {
+  const [programs, applications, stored] = await Promise.all([
     ctx.listPrograms(),
     ctx.listKind('application'),
     ctx.listKind('evidence'),
   ]);
+  // Each linked row as its record reads now (live-source.js).
+  const evidence = await withLiveSource(ctx, stored, user);
   const today = ctx.today();
   const byId = new Map(programsWithState(programs, applications, today).map((p) => [p.id, p]));
   return { byId, applications, evidence, today };
@@ -38,10 +42,10 @@ function viewOf(application, { byId, evidence, today }) {
 }
 
 /** GET cms/ambassador/applications?programId=&status= */
-export async function listApplications(ctx, request) {
+export async function listApplications(ctx, request, auth) {
   const programId = str(request.query?.get?.('programId'), 200);
   const status = str(request.query?.get?.('status'), 40);
-  const around = await readSurroundings(ctx);
+  const around = await readSurroundings(ctx, auth.user);
   let items = around.applications.map((application) => viewOf(application, around));
   if (programId) items = items.filter((a) => a.programId === programId);
   if (status) items = items.filter((a) => a.status === status);
@@ -95,8 +99,11 @@ export async function createApplication(ctx, request, auth) {
     {
       ...applicationDefaults(),
       title: program.name,
-      submissionDeadline: program.applicationWindow?.closes || null,
+      // The program's closing date, followed until the owner types their own
+      // (deadline.js). A date sent with the create is the owner's already.
+      ...startingDeadline(program),
       ...fields,
+      ...('submissionDeadline' in fields ? deadlineMarkFor(fields.submissionDeadline, program) : {}),
       status,
       stateModel: STATE_MODEL,
       history: [
@@ -112,7 +119,7 @@ export async function createApplication(ctx, request, auth) {
     programId: doc.programId,
     status,
   });
-  return json(200, { success: true, id: doc.id, item: viewOf(doc, await readSurroundings(ctx)) });
+  return json(200, { success: true, id: doc.id, item: viewOf(doc, await readSurroundings(ctx, auth.user)) });
 }
 
 /**
@@ -169,11 +176,14 @@ export async function patchApplication(ctx, request, auth) {
     olderCopyRefusal(request, existing) ||
     (await patchRefusal(ctx, { auth, updates: loaded.updates, existing }));
   if (refused) return refused;
-  const around = await readSurroundings(ctx);
+  const around = await readSurroundings(ctx, auth.user);
   const stamp = ctx.nowIso();
   const plan = planSave({
     existing,
     program: around.byId.get(existing.programId) || null,
+    // A save that moves the application to another program: a deadline sent
+    // with it is held against that program's closing date.
+    deadlineProgram: around.byId.get(loaded.updates.programId ?? existing.programId) || null,
     shown: viewOf(existing, around).status,
     sent: loaded.updates,
     override: Boolean(loaded.updates.statusOverride),

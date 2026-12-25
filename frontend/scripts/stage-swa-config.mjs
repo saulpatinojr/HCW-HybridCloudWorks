@@ -59,10 +59,11 @@
  * This runs as `postbuild`, so it is part of `npm run build` rather than a step
  * a workflow has to remember. Any deploy path that builds gets a complete dist.
  */
+import '../../scripts/lib/require-new-node.mjs';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 const STYLE_ELEMENT = /<style\b[^>]*>([\s\S]*?)<\/style>/gi;
 // A start tag: its name, then everything up to the `>` that closes it. A
@@ -343,7 +344,7 @@ function main() {
 
 // Guarded so the pure functions above can be imported by stage-swa-config.test.js
 // without the import writing into dist.
-const invokedDirectly = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+const invokedDirectly = import.meta.main;
 if (invokedDirectly) {
   try {
     main();

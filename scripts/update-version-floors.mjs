@@ -56,9 +56,10 @@
  * filesystem or the clock; lib/version-floor-proposals.mjs owns the decisions
  * and is re-exported here so a test imports from one place.
  */
+import './lib/require-new-node.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 import { parseArgs } from './lib/cli.mjs';
 import {
@@ -220,7 +221,7 @@ async function main(argv) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   main(process.argv.slice(2)).then(
     (code) => process.exit(code),
     (err) => {

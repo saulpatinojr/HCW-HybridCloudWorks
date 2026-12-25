@@ -25,6 +25,7 @@
  * No dependencies: the deploy job holds an OIDC token, and the rule there is
  * that nothing third-party runs in it that does not have to.
  */
+import './lib/require-new-node.mjs';
 import { readFileSync } from 'node:fs';
 
 /** True for exactly one dotted-quad IPv4 address, each octet 0..255, no leading or trailing text. */
@@ -48,7 +49,7 @@ export function judge(raw) {
   return { ok: false, reason: `not one IPv4 address: '${shown}'${value.length > 80 ? '…' : ''}` };
 }
 
-const isMain = process.argv[1] && import.meta.url === new URL(`file://${process.argv[1].replace(/\\/g, '/')}`).href;
+const isMain = import.meta.main;
 if (isMain) {
   const input = process.argv[2] !== undefined ? process.argv[2] : readFileSync(0, 'utf8');
   const verdict = judge(input);

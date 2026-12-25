@@ -51,6 +51,7 @@
  * once. No frontend script did this before; it is preferred to duplicating a
  * parser that was verified against live AZ-104, AZ-305 and GH-500 pages.
  */
+import '../../scripts/lib/require-new-node.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -244,7 +245,7 @@ async function main(argv = process.argv.slice(2)) {
   console.log(summary);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   main().catch((error) => {
     if (error instanceof SourceError) {
       console.error(error.message);

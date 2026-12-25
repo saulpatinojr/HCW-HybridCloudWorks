@@ -19,10 +19,11 @@
  *
  * Exit 0 and one line when clean; exit 1 naming each file otherwise.
  */
+import './lib/require-new-node.mjs';
 import { execFileSync } from 'node:child_process';
 import { closeSync, constants, fstatSync, openSync, readSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -104,7 +105,7 @@ export function readUnder(root = REPO) {
   };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   const files = listDocsMarkdown();
   const found = findDraftShaped(files, readUnder());
   if (found.length === 0) {

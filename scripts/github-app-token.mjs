@@ -64,8 +64,8 @@
  * credential. That workflow is the exception on purpose, and says so at its
  * own mint step.
  */
+import './lib/require-new-node.mjs';
 import { createSign } from 'node:crypto';
-import { pathToFileURL } from 'node:url';
 
 const API = 'https://api.github.com';
 
@@ -324,11 +324,11 @@ async function main() {
   return 0;
 }
 
-// pathToFileURL, not string concatenation: it percent-encodes, and a path
-// containing a space would otherwise never match, so the script would exit 0
-// having minted nothing. That exact defect was found in review on
-// check-unresolved-secrets.mjs and is not worth rediscovering here.
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// import.meta.main is Node's own answer to "is this the file node was started
+// with". Comparing addresses by hand failed on a Windows path, on a path with a
+// space and through a symbolic link: each time the script took itself for an
+// imported module, ran nothing and ended with exit 0 (#2355).
+if (import.meta.main) {
   // The token arrives by environment, never argv: an argument is visible to
   // anything that can list processes on the runner.
   (process.argv.includes('--revoke') ? revokeMain() : main())

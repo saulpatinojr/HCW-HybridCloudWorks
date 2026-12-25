@@ -48,8 +48,8 @@
  * cancelled, still not green after the wait, or a missing input). Exit 2:
  * GitHub could not be read.
  */
-import { realpathSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+
+import './lib/require-new-node.mjs';
 
 const API = 'https://api.github.com';
 export const CI_WORKFLOW = 'ci.yml';
@@ -227,26 +227,12 @@ async function main() {
   return 1;
 }
 
-/**
- * Whether this file is the script node was started with. The path is
- * resolved first: started through a symbolic link (a shortcut to the file or
- * to a folder above it), the two addresses would differ, main() would not
- * run, and the step would end with exit 0 having checked nothing.
- */
-function startedDirectly() {
-  if (!process.argv[1]) return false;
-  // As started: node keeps a link's own address when it is run with
-  // --preserve-symlinks-main, so the unresolved path has to match too.
-  if (import.meta.url === pathToFileURL(process.argv[1]).href) return true;
-  try {
-    return import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
-  } catch {
-    return false;
-  }
-}
-
 // Guarded so the module can be imported without running main().
-if (startedDirectly()) {
+// import.meta.main is Node's own answer to "is this the file node was started
+// with". It holds through a symbolic link and under --preserve-symlinks-main,
+// where comparing addresses by hand did not: the script then took itself for
+// an imported module, ran nothing and ended with exit 0 (#2355).
+if (import.meta.main) {
   main()
     .then((code) => process.exit(code))
     .catch((error) => {

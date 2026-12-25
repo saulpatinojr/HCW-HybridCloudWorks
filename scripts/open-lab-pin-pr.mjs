@@ -28,9 +28,9 @@
  *        node scripts/open-lab-pin-pr.mjs --set <set> --evidence <file> [--notes <file>]
  *   env: GH_TOKEN (the App token), GITHUB_REPOSITORY, GITHUB_SERVER_URL, GITHUB_RUN_ID
  */
+import './lib/require-new-node.mjs';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
 
 export const BOT = { name: 'hcw-manifest[bot]', email: 'hcw-manifest[bot]@users.noreply.github.com' };
 
@@ -442,7 +442,7 @@ async function main(argv) {
   await propose(flag);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   main(process.argv.slice(2)).catch((error) => {
     console.error(error?.message || error);
     process.exitCode = 2;

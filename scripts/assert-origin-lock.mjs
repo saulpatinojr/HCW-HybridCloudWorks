@@ -61,8 +61,8 @@
  * enforcing, 1 not enforcing (each reason named), 2 the input or `infra/`
  * could not be read. Every line is Markdown for a job summary, on stdout.
  */
-import { pathToFileURL } from 'node:url';
 
+import './lib/require-new-node.mjs';
 import { INFRA, terraformSource } from './terraform-source.mjs';
 import { addressesOf, declaredCloudflareRanges, headerFilterOf, isAllow, MIN_DECLARED_RANGES, parseRestrictions, RANGES_VARIABLE, shadowingDeny } from './lib/origin-lock-rules.mjs';
 import { lockProblems } from './lib/origin-lock-problems.mjs';
@@ -166,7 +166,7 @@ async function readStdin() {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   readStdin()
     .then((input) => run({ args: process.argv.slice(2), input }))
     .then(({ code, lines }) => {

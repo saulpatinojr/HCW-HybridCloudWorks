@@ -19,6 +19,36 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **A script started on a Node.js that is too old now stops and says so ([#2364](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2364)).** The scripts decide "was I
+  started directly?" with `import.meta.main`, a flag Node.js has only from 24.2.0 (and from 22.18.0 in the 22 line;
+  [Node.js documentation](https://nodejs.org/api/esm.html#importmetamain)). On an older Node.js the flag is missing,
+  so a script ran nothing, printed nothing and ended with exit 0, which reads as "all clear". Nothing here runs the
+  scripts on such a Node.js (every workflow and the lab host use Node.js 26); the risk was a person starting one by
+  hand on an old machine. Each script that uses the flag now also takes a small check
+  (`scripts/lib/require-new-node.mjs`, which the website's build scripts import too): on a Node.js without the
+  flag it prints "This Node.js (v20.20.2) is too old to run this script: it needs Node.js 26.13 or newer. Nothing was
+  run." and ends with exit 1. Two scripts cannot import the shared check and have it written into the file itself:
+  `lab-images.mjs`, which the lab host's role keeps inside the role, and `scripts/addons/check-guide-drift.mjs`,
+  which the add-on repositories fetch with only its two neighbours. On such a Node.js a script also refuses to be
+  imported, because there an import cannot be told from a direct start. The check looks for the flag itself and not
+  at the version number, so a Node.js from 22.18 to 25 still runs a script started by hand. On Node.js 26 nothing
+  changes. The two `entrypoint-form` tests fail when a script uses the flag without the check. The list of files that
+  makes CI run the website's tests (the frontend filter in `ci.yml`) gains the new file, because a website test
+  and the website's build scripts import it. No server code changes, so no server deploy is needed.
+
+- **Ambassador: an application's submission deadline follows its program.** A new application used to copy its
+  program's closing date once. When that date was corrected later, or a program that had no date got one, the
+  application kept the old value, and the Dashboard, the Calendar and the Telegram reminders said the old day, or
+  nothing. An open application now follows its program's closing date until a date is typed into its Submission
+  deadline box; a typed date is kept, and emptying the box hands it back to the program. The date that applied is
+  written down when the application is submitted. The box says where its date comes from and, when it holds another
+  date, shows the program's with a button that fills it in. The Calendar also names the program as it is called
+  today, as the Dashboard and the reminders already did, in place of the application's own title. An application
+  that already stores a date keeps following only while that date is the one its program names; a different date is
+  kept, because it cannot be told from a typed one, and the screen shows the program's date beside it. A closing date
+  that has already passed is not taken up by an application that never held it, so nothing becomes overdue for a day
+  it was never given. The server's half takes effect at the next server deploy; until then the screen shows the
+  program's date beside the box, and the button fills it in as a plain date.
 - **Editor: a code sample stays in one section.** The article Editor cuts an article into sections at each line that
   starts with `#`. It took a comment line inside a code sample, such as `# note` in a bash script, for a heading. The
   sample was then cut in two, and the preview showed the broken halves as ordinary text and headings. A `#` line
@@ -28,6 +58,10 @@ This project has not cut a tagged release; entries are grouped under
   The step that moves the TL;DR section to the end of an article made the same mistake, and could cut a sample in
   that section in two. It is fixed in the browser and in the server's copy, which runs on save; a test holds the two
   copies together. The server's half takes effect at the next server deploy.
+- **Quality score and Deep review: a comment in a code sample is no longer counted as a heading.** The quality score
+  counts an article's section headings, and Deep review checks that the last one is the TL;DR. Both took a line such
+  as `## note` inside a sample for a heading, so an article could score too high, or be told that its TL;DR was
+  missing. An article that only had enough headings because of such lines is now asked for more. Needs a server deploy.
 - **Two deploy guard scripts no longer pass without checking when started through a symbolic link ([#2355](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2355)).**
   `scripts/tfc-workspace-busy.mjs` (stops a server deploy while a Terraform apply is running) and
   `scripts/check-functions-deploy-in-progress.mjs` (tells the registered-functions monitor whether a server deploy is in progress) each
@@ -72,10 +106,43 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Ambassador: an evidence row filed from another Page now reads its record live, instead of keeping a copy** (owner
+  decision 2026-12-25). An evidence row filed from a certification, a talk or a published piece has always stored a
+  link to that record, but it also kept its own copy of the record's title, date, link, technology and description,
+  taken on the day it was filed. The copy never updated, so a certification that was renamed or corrected later left
+  its evidence row saying the old thing. Now the record is the one place those facts are kept:
+  - The Evidence tab, readiness, the application views and the reminders read each linked row's title, date, link,
+    technology and description from the record as it reads today. Nothing is rewritten; the read happens each time.
+  - A certification's own evidence, its links and its documents kept in the Doc Vault, shows on the evidence row under
+    "From the record", each a link. It is kept once, on the certification, and is not copied to the row.
+  - In the evidence editor those boxes are read-only on a linked row and say which Page to change them on. What the
+    row itself owns still edits and saves as before: the programs it counts for, its requirement, verification, notes,
+    reach numbers and its own files.
+  - The row keeps the dated note of what the record said when it was filed. When the record has changed since, the
+    row says so and shows the earlier title; when the record is gone, the row says so and shows what it last held.
+  - A row typed by hand, or imported from a pasted file, is unchanged.
+  - One thing to know: until now a linked row's title, description and technology could be typed over on the
+    Ambassador page. Anything typed there earlier is still stored on the row, but it is no longer shown or scored
+    while the record has a value for that field; the record's value is. To change what shows, change the record on
+    its own Page. A save that sends one of those fields is answered with the fields it did not keep (`passedOver`).
+  The rule is written into the working agreement ("A record is kept once; another Page links to it and reads it
+  live") for the next hand-off. Needs a server deploy: until then the Ambassador page behaves exactly as before.
+- **Every script now asks Node itself whether it was started directly ([#2360](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2360)).**
+  A script that also lends functions to its tests runs its own work only when it is the file `node` was started
+  with. About 60 scripts worked that out by comparing their own address with the path they were started with, in
+  about ten hand-built forms, and each form failed somewhere: a Windows path, a path with a space, and a symbolic link
+  (#2355). Each time the script took itself for an imported module, ran nothing and ended with exit code 0, which a
+  workflow reads as "all clear". They now all use `import.meta.main`, Node's built-in answer to that question, which
+  was checked through a folder link, a file link and Node's `--preserve-symlinks-main` setting. It covers the
+  scripts under `scripts/`, the website's build scripts under `frontend/scripts/` and the lab host's
+  `lab-images.mjs`. Two new tests (`scripts/entrypoint-form.test.mjs` and its twin under `frontend/scripts/`) fail when a script goes back to comparing by
+  hand. One thing to know: the flag exists from Node.js 24.2, so a script started by hand on an older Node.js does
+  nothing and says nothing; every workflow here uses Node.js 26 and each package asks for 26.13 or newer. The
+  working agreement also gains one sentence on which review points are fixed in place and which go to the owner.
+  No server code changed, so no server deploy is needed.
 - **Public pages: the FinOps logo is a drawing, not a picture.** The cube was a picture file cut from the FinOps
   Foundation's logo. It is now the cube as the Foundation draws it in the header of its own site, as a vector (a
   drawing that stays sharp at any size), in the green that site uses. The admin portal shows the same file.
-
 
 - **The deploy's guard steps no longer take a silent exit for "all clear" ([#2357](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2357)).**
   Three workflow steps run a guard script and went ahead whenever it ended with exit code 0 (the number a program
@@ -318,6 +385,26 @@ This project has not cut a tagged release; entries are grouped under
 - **parse5 8.1.1 in the server code, through an npm override** ([Dependabot alert 195](https://github.com/saulpatinojr/HCW-HybridCloudWorks/security/dependabot/195), [GHSA-wp8c-jm64-5g84](https://github.com/advisories/GHSA-wp8c-jm64-5g84), high: a denial of service from badly paired characters in parsed HTML). `parse5` is the HTML parser that `cheerio` uses in `functions/` (page scraping, draft-from-URL, feeds and HTML cleaning). The fix is only in parse5 8.1.1, and the newest `cheerio` (1.2.0) still asks for parse5 7.x, so `functions/package.json` now forces 8.1.1 with an `overrides` entry, beside the three already there. The two parse5 helper packages cheerio also uses stay on 7.x; they accept any parse5 7 or later API and are not affected. All 12,197 functions tests pass, and `npm audit --omit=dev` reports nothing. Remove the override once a cheerio release asks for parse5 8 by itself. Takes effect on the live server at the next run of `deploy-functions.yml`.
 
 ### Added
+
+- **Events: an event says when its talk on Speaking has another day or web page.** An event and its talk each keep
+  their own date and event web page. They were copied once, when one was made from the other, so correcting one page
+  left the other as it was, and the Calendar could draw the two on different days with nothing saying so. On the
+  Events page, a talk listed under an event now carries a note when its day is outside the event's days, or when the
+  two have different event web pages, for example "The talk on Speaking says Mar 14, 2031. This event says May 12,
+  2031." Each note has two buttons: one takes the talk's value into the event, the other writes the event's value to
+  the talk through Speaking's own save, under the version of the talk the page read. A talk on a later day of a
+  longer event is not a difference, and nothing is shown when the talks could not be read. The name and the place
+  are not compared, because each page words them its own way. Website only; it needs no server deploy.
+
+- **Certifications: evidence can be a document kept in the Doc Vault.** The Evidence box in the certification editor
+  has two buttons where it had one. **From URL** adds a label and a link, as "Add evidence" did. **From Docs** opens
+  the Doc Vault's list (stored files and documents written as text); what is ticked there is added as a row that
+  links to the document in the vault. The certification keeps a reference to each document, never a copy, so
+  **Remove** takes it off the certification only and the file stays in the vault; a row says when its document is no
+  longer there. The references are part of the private admin record and are not in the public certification list.
+  Choosing from the vault needs the publisher role, as the vault itself does; an editor without it is told so and can
+  still add a link. When the list is full (50 documents) the page says so in words. Needs a server deploy: until then a
+  save that adds or removes a vault document is refused, the editor says why, and every other save works as before.
 
 - **The server deploy checks for itself that `main` is green** (owner instruction 2026-12-25). `deploy-functions.yml` (the
   manual job that puts the server code live) has a new step, "Refuse to deploy until CI is green on this commit", run by

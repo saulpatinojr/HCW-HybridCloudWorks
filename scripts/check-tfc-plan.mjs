@@ -51,8 +51,8 @@
  * 2 could not be read.
  */
 
-import { pathToFileURL } from 'node:url';
 
+import './lib/require-new-node.mjs';
 import { EXPECTED, checkPlan, declarationLines } from './assert-expected-plan.mjs';
 import { AWAITING_DECISION, describeRunWindow, FINISHED, normaliseRunId, selectRunForCommit } from './lib/tfc-run-select.mjs';
 // The parts below now live in their own files; they are exported from here too, so callers keep their imports.
@@ -294,7 +294,7 @@ function reportUnexpected(result) {
 // called process.exit — inside a test runner that traps process.exit and
 // reports an unhandled rejection. Surfaced by check-tfc-plan.test.mjs on
 // 2026-08-30, the first time anything imported this file.
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   main()
     .then((code) => process.exit(code))
     .catch((error) => {

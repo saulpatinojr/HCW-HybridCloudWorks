@@ -8,6 +8,7 @@
  * repeats a secret it found.
  */
 import { buildContentQualityReport } from '../../cms/content-quality.js';
+import { headingsOf } from '../../cms/tldr-section.js';
 import { blocksOf, locateOffset } from './location.js';
 
 /** Credentials by their published shapes. The value is never put in a finding. */
@@ -66,9 +67,8 @@ function dashFindings(title, body, blocks) {
 }
 
 function tldrFindings(body) {
-  const headings = [...body.matchAll(/^#{2,3}\s+(.+?)\s*$/gm)].map((m) => m[1].trim());
-  const last = headings[headings.length - 1] || '';
-  if (/^tl;?dr\b/i.test(last)) return [];
+  const last = headingsOf(body.split('\n')).findLast((heading) => heading?.level === 2 || heading?.level === 3);
+  if (/^tl;?dr\b/i.test(last?.title ?? '')) return [];
   return [
     finding({
       severity: 'low',

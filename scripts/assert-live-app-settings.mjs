@@ -35,7 +35,7 @@
  *
  * Reads the live names on stdin, one per line. Exits 1 naming what is missing.
  */
-import { pathToFileURL } from 'node:url';
+import './lib/require-new-node.mjs';
 import { INFRA, terraformSource } from './terraform-source.mjs';
 
 /**
@@ -131,7 +131,7 @@ async function main() {
   return 0;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   main()
     .then((code) => process.exit(code))
     .catch((error) => {

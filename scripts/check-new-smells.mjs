@@ -21,8 +21,8 @@
  * Exit 0: nothing new. Exit 1: one or more new smells, each printed as a GitHub annotation on its file and line.
  * Exit 2: the command was used wrongly or a file could not be read.
  */
-import { readFileSync, realpathSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import './lib/require-new-node.mjs';
+import { readFileSync } from 'node:fs';
 import { parseTriageBlocks, triage } from './lib/qlty-triage.mjs';
 
 /** The levels that fail the check, as lib/qlty-triage.mjs spells them. */
@@ -171,8 +171,8 @@ function main(argv) {
   return 1;
 }
 
-// Compare real paths: Node resolves symbolic links in import.meta.url but not in argv[1], and a plain compare
-// through a linked folder would skip main() and pass the step with no output.
-if (process.argv[1] && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1])) {
+// import.meta.main, not a compare of addresses: Node resolves symbolic links in import.meta.url but not in argv[1],
+// and a plain compare through a linked folder would skip main() and pass the step with no output.
+if (import.meta.main) {
   process.exitCode = main(process.argv.slice(2));
 }

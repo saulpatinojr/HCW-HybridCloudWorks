@@ -24,9 +24,9 @@
  *
  * Run: node scripts/check-bundle.mjs [distDir]   (default: dist)
  */
+import '../../scripts/lib/require-new-node.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { LAZY_ONLY_PACKAGES } from './lazy-only-packages.mjs';
 
 /** Every package that loads only on demand, the same list vite.config.js keeps out of the vendor chunks. */
@@ -172,7 +172,7 @@ export function checkBundle(dist) {
   return BUNDLE_CHECKS.flatMap((check) => check(build));
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   const dist = path.resolve(process.argv[2] ?? 'dist');
   const problems = checkBundle(dist);
   if (problems.length) {

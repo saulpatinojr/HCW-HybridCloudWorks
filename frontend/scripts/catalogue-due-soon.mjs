@@ -21,8 +21,8 @@
  * set, also writes `count=<n>` there for the workflow. Always exits 0 on a
  * clean run: a row coming due is news, not a failure.
  */
+import '../../scripts/lib/require-new-node.mjs';
 import { appendFileSync, writeFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
 
 import { CATALOGUES } from '../src/data/catalogues.js';
 import { findStatusesDueWithin, isIsoDate } from '../src/lib/certStatus.js';
@@ -135,7 +135,7 @@ export function main(argv = process.argv.slice(2), env = process.env) {
   return due.length;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   try {
     main();
   } catch (error) {

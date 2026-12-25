@@ -12,8 +12,9 @@
  * The output is the report. Exits non-zero only when the manifest is missing
  * or is not valid JSON, which is a checkout problem rather than a finding.
  */
+import './lib/require-new-node.mjs';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
@@ -72,5 +73,5 @@ function main() {
     console.log('Re-host by republishing each article; the publish step rewrites the body.');
 }
 
-const invokedDirectly = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+const invokedDirectly = import.meta.main;
 if (invokedDirectly) main();

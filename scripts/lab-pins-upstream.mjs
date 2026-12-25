@@ -65,6 +65,7 @@
  *        node scripts/lab-pins-upstream.mjs --bump <set> [--dry-run]
  *             [--evidence <file>] [--notes <file>] [--runner <ref> --full <ref>]
  */
+import './lib/require-new-node.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -304,7 +305,7 @@ async function main(argv) {
   process.exitCode = exitCode;
 }
 
-if (process.argv[1] && process.argv[1].endsWith('lab-pins-upstream.mjs')) {
+if (import.meta.main) {
   main(process.argv.slice(2)).catch((error) => {
     console.error(error?.message || error);
     process.exitCode = 2;

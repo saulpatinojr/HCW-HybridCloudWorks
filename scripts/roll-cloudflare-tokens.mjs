@@ -29,7 +29,7 @@
  *   node scripts/roll-cloudflare-tokens.mjs [--target <azure|lab|caddy|all>] [--dry-run] [--check] [--token-id <id>]
  */
 
-import { fileURLToPath } from 'node:url';
+import './lib/require-new-node.mjs';
 import {
   CLOUDFLARE_TARGETS,
   TOKEN_OWNERS,
@@ -188,7 +188,7 @@ async function rollTargets({ resolvedTargets, rollTokens, accountId, tfcToken, f
 }
 
 /* c8 ignore start */
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (import.meta.main) {
   const options = parseArgs(process.argv.slice(2));
   runRoll({ options })
     .then((code) => process.exit(code))

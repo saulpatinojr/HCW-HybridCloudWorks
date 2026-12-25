@@ -54,7 +54,8 @@
  * when none is orphaned, 1 when any is (each named), 2 when the check could
  * not run.
  */
-import { pathToFileURL } from 'node:url';
+
+import './lib/require-new-node.mjs';
 
 const API = 'https://api.github.com';
 
@@ -274,7 +275,7 @@ async function readStdin() {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   readStdin()
     .then((input) => run({ input, env: process.env }))
     .then(({ code, lines }) => {
