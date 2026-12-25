@@ -193,3 +193,51 @@ describe('evidenceDocs.js', () => {
     expect(EVIDENCE_DOCS_MAX).toBe(EVIDENCE_FILES_MAX);
   });
 });
+
+describe('From Docs on a form with no Upload files button', () => {
+  it('does not send an editor without vault access to a button that is not there', async () => {
+    getJSON.mockRejectedValue(Object.assign(new Error('Forbidden'), { status: 403 }));
+    openEditor(STORED);
+    await act(async () => {
+      fireEvent.click(within(evidence()).getByRole('button', { name: /From Docs/ }));
+    });
+    const picker = await screen.findByRole('dialog', { name: 'Choose from the vault' });
+    const note = await within(picker).findByRole('note');
+    expect(note).toHaveTextContent('needs the publisher role');
+    expect(note).toHaveTextContent('From URL');
+    expect(note).not.toHaveTextContent('Upload files');
+  });
+
+  it('says where to add a file when the vault is empty', async () => {
+    getJSON.mockResolvedValue({ files: [], documents: [], truncated: false });
+    openEditor(STORED);
+    await act(async () => {
+      fireEvent.click(within(evidence()).getByRole('button', { name: /From Docs/ }));
+    });
+    const picker = await screen.findByRole('dialog', { name: 'Choose from the vault' });
+    expect(await within(picker).findByText(/Add a file on the Doc Vault page first/)).toBeTruthy();
+    expect(within(picker).queryByText(/press Upload files/)).toBeNull();
+  });
+
+  it('says so in words on the page when the list is full', () => {
+    const full = Array.from({ length: EVIDENCE_DOCS_MAX }, (_, i) => ({
+      name: `Document ${i}`,
+      vault: { documentId: `doc-full-${i}` },
+    }));
+    openEditor({ ...STORED, evidenceFiles: full });
+    const button = within(evidence()).getByRole('button', { name: /From Docs/ });
+    expect(button).toBeDisabled();
+    expect(within(evidence()).getByText(/keeps at most 50 documents/)).toBeTruthy();
+    expect(button).toHaveAccessibleDescription(/keeps at most 50 documents/);
+  });
+
+  it('counts what would not fit, so the editor can say it', () => {
+    const held = Array.from({ length: EVIDENCE_DOCS_MAX - 1 }, (_, i) => ({
+      name: `Document ${i}`,
+      vault: { documentId: `doc-held-${i}` },
+    }));
+    const picked = [REPORT, { ...REPORT, id: 'att-2', name: 'Second.pdf' }];
+    expect(withDocs(held, picked)).toHaveLength(EVIDENCE_DOCS_MAX);
+    expect(withDocs(held, picked, Infinity)).toHaveLength(EVIDENCE_DOCS_MAX + 1);
+  });
+});

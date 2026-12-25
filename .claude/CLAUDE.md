@@ -553,6 +553,24 @@ and Tab labels are in the
   piece's stage from the content record each time (`GET
   cms/content?originPage=&originId=`); it never stores a copy of the stage.
   Two Pages then cannot disagree.
+- **A record is kept once; another Page links to it and reads it live.**
+  Owner decision 2026-12-25, after asking how large CRM products join their
+  pages. A Page that uses another Page's record (an evidence row filed from
+  a certification, a talk or a live piece) stores a link to it, the record's
+  Page and id, and the things that are its own (for evidence: the programs,
+  the requirement, verification, notes, reach, its own files). The record's
+  facts (title, date, link, technology, exam code) and the record's own
+  links and Doc Vault documents are read from the record each time and are
+  never copied: a copy drifts the day the record is corrected. On the
+  linking Page those boxes are read-only and say where to change them. A
+  dated snapshot of what the record said when it was linked may be kept as
+  the audit record, and is never used as the current value. The server does
+  the read (`functions/src/lib/ambassador/live-source.js`, one read per
+  source, nothing written; an agent key without the owning Page's switch
+  gets no live read), and the browser reads the answer's `source` block
+  (`frontend/src/components/admin/ambassador/linkedRecord.js`), behaving as
+  before when a server sends none. A new hand-off that would copy a
+  record's fields does this instead.
 - **Prefer a list (a registry) over a new `if`.** The shared services below
   each have a list that a new Page joins with one entry. If a feature needs
   a third Page-specific branch in shared code, turn the branches into a list
@@ -691,7 +709,9 @@ above does.
    again, nor any record once the list holds the 50 links the server
    keeps. A record that is to be recorded as evidence is never picked into
    a form field: it goes through the evidence import, which keeps a
-   reference and a dated snapshot and records each record once (an
+   reference and a dated snapshot, records each record once, and reads the
+   record's facts live from then on (the rule "A record is kept once",
+   above) (an
    application's "Attach from Pages" does this in place, then attaches the
    rows; a row attached that no requirement lists is shown under the
    checklist as "Also attached", so it can always be seen and unticked).

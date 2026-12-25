@@ -52,7 +52,6 @@ export function cleanLinks(value) {
     .slice(0, 50);
 }
 
-/** The ids that name a document or a file in the Doc Vault, in the shapes its own routes accept. */
 /**
  * A stored file is one of three things: a reference to a file or a text
  * document in the Doc Vault (`vault`, since 2026-12-23), a URL (a public container's delivery URL,

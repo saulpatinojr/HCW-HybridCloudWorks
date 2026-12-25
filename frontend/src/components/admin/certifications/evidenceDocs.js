@@ -24,8 +24,8 @@ export const docFor = (file) => ({
   vault: refOf(file),
 });
 
-/** The list with the picked rows added: each reference once, at most EVIDENCE_DOCS_MAX. */
-export function withDocs(rows, picked) {
+/** The list with the picked rows added: each reference once, at most `max` (EVIDENCE_DOCS_MAX unless told otherwise). */
+export function withDocs(rows, picked, max = EVIDENCE_DOCS_MAX) {
   const held = new Set(rows.map((row) => refKey(row.vault)));
   const fresh = picked.map(docFor).filter((row) => {
     const key = refKey(row.vault);
@@ -33,7 +33,7 @@ export function withDocs(rows, picked) {
     held.add(key);
     return true;
   });
-  return [...rows, ...fresh].slice(0, EVIDENCE_DOCS_MAX);
+  return [...rows, ...fresh].slice(0, max);
 }
 
 const keysOf = (rows) => rows.map((row) => refKey(row.vault)).join('|');
@@ -59,4 +59,5 @@ export const evidenceFilesRefused = (error) =>
 
 export const EVIDENCE_FILES_NOT_YET =
   'The server has not been updated to keep Doc Vault evidence on a certification yet. ' +
-  'It can after its next deploy. Remove the documents under Evidence to save the rest now.';
+  'It can after its next deploy. To save the rest now, put the documents under Evidence back as ' +
+  'they were (remove the ones you added), then save.';

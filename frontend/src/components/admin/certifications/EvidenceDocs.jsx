@@ -30,6 +30,13 @@ import {
 import { attachmentFileName, saveBlob } from '@/pages/admin/docVault/saveBlob';
 import { EVIDENCE_DOCS_MAX, withDocs } from './evidenceDocs';
 
+/** The certification editor has no Upload files button, so the picker's two sentences that name one are replaced. */
+const PICKER_WORDS = Object.freeze({
+  denied:
+    'Opening the Doc Vault needs the publisher role. A link can still be added with From URL.',
+  empty: 'The vault holds nothing to choose yet. Add a file on the Doc Vault page first.',
+});
+
 /** Is the document a row points at known to be gone? Said only from a whole list that has landed. */
 function isGone(row, library) {
   if (library.status !== 'ready' || library.truncated) return false;
@@ -55,8 +62,17 @@ export function useEvidenceDocs(rows, onChange) {
     open: () => setChoosing(true),
     close: () => setChoosing(false),
     add: (picked) => {
-      onChange(withDocs(rows, picked));
+      const next = withDocs(rows, picked);
+      const asked = withDocs(rows, picked, Infinity).length;
+      onChange(next);
       setChoosing(false);
+      // Past the limit the rest is left out, and that is said, never silent.
+      if (asked > next.length) {
+        toast({
+          title: `Only ${EVIDENCE_DOCS_MAX} documents fit`,
+          description: `${asked - next.length} of the ones you ticked were not added.`,
+        });
+      }
     },
     remove: (key) => onChange(rows.filter((row) => refKey(row.vault) !== key)),
     /** Download a row of the picker under its name; a failure is said, not thrown. */
@@ -113,7 +129,7 @@ export function EvidenceDocRows({ docs }) {
               aria-label={`Remove document ${row.name}`}
               onClick={() => docs.remove(key)}
             >
-              <Trash2 className="h-3.5 w-3.5" />
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
           </li>
         );
@@ -131,16 +147,18 @@ export function EvidenceDocsButton({ docs }) {
         size="sm"
         variant="outline"
         disabled={docs.full}
-        title={
-          docs.full
-            ? `A certification keeps at most ${EVIDENCE_DOCS_MAX} documents.`
-            : 'Add evidence kept in the Doc Vault'
-        }
+        title="Add evidence kept in the Doc Vault"
+        aria-describedby={docs.full ? 'cert-evidence-docs-full' : undefined}
         onClick={docs.open}
       >
         <FolderOpen className="h-3.5 w-3.5 mr-1" aria-hidden="true" /> From Docs
         <span className="sr-only">: add evidence from the Doc Vault</span>
       </Button>
+      {docs.full && (
+        <span id="cert-evidence-docs-full" className="text-xs text-muted-foreground">
+          A certification keeps at most {EVIDENCE_DOCS_MAX} documents. Remove one to add another.
+        </span>
+      )}
       {docs.choosing && (
         <VaultFilePicker
           library={docs.library}
@@ -148,6 +166,7 @@ export function EvidenceDocsButton({ docs }) {
           onPick={docs.add}
           onDownload={docs.download}
           onClose={docs.close}
+          words={PICKER_WORDS}
         />
       )}
     </>

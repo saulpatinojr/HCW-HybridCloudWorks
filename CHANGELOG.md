@@ -63,6 +63,24 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Ambassador: an evidence row filed from another Page now reads its record live, instead of keeping a copy** (owner
+  decision 2026-12-25). An evidence row filed from a certification, a talk or a published piece has always stored a
+  link to that record, but it also kept its own copy of the record's title, date, link, technology and description,
+  taken on the day it was filed. The copy never updated, so a certification that was renamed or corrected later left
+  its evidence row saying the old thing. Now the record is the one place those facts are kept:
+  - The Evidence tab, readiness, the application views and the reminders read each linked row's title, date, link,
+    technology and description from the record as it reads today. Nothing is rewritten; the read happens each time.
+  - A certification's own evidence, its links and its documents kept in the Doc Vault, shows on the evidence row under
+    "From the record", each a link. It is kept once, on the certification, and is not copied to the row.
+  - In the evidence editor those boxes are read-only on a linked row and say which Page to change them on. What the
+    row itself owns still edits and saves as before: the programs it counts for, its requirement, verification, notes,
+    reach numbers and its own files.
+  - The row keeps the dated note of what the record said when it was filed. When the record has changed since, the
+    row says so and shows the earlier title; when the record is gone, the row says so and shows what it last held.
+  - A row typed by hand, or imported from a pasted file, is unchanged.
+  The rule is written into the working agreement ("A record is kept once; another Page links to it and reads it
+  live") for the next hand-off. Needs a server deploy: until then the Ambassador page behaves exactly as before.
+
 - **The deploy's guard steps no longer take a silent exit for "all clear" ([#2357](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2357)).**
   Three workflow steps run a guard script and went ahead whenever it ended with exit code 0 (the number a program
   returns to say "no problem"). A script that starts but runs none of its check also ends with 0, which is what
@@ -311,7 +329,8 @@ This project has not cut a tagged release; entries are grouped under
   links to the document in the vault. The certification keeps a reference to each document, never a copy, so
   **Remove** takes it off the certification only and the file stays in the vault; a row says when its document is no
   longer there. The references are part of the private admin record and are not in the public certification list.
-  Choosing from the vault needs the publisher role, as the vault itself does. Needs a server deploy: until then a
+  Choosing from the vault needs the publisher role, as the vault itself does; an editor without it is told so and can
+  still add a link. When the list is full (50 documents) the page says so in words. Needs a server deploy: until then a
   save that adds or removes a vault document is refused, the editor says why, and every other save works as before.
 
 - **The server deploy checks for itself that `main` is green** (owner instruction 2026-12-25). `deploy-functions.yml` (the

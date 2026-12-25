@@ -189,7 +189,7 @@ async function parentRefusal(ctx, parentId, selfId) {
  * PATCH {kind}/{id}: the cleaned fields over the stored document, audited.
  * `check(ctx, loaded)` may answer a response to refuse the write after the
  * body passed its validator — the program parent rule lives there.
- * `answer(item, ctx)` (it may be async) shapes the saved document for the response, for a kind
+ * `answer(item, ctx, auth)` (it may be async) shapes the saved document for the response, for a kind
  * whose routes all answer it one way (a program's `technologies` is always a
  * list); without it the document is answered as stored.
  */
@@ -204,7 +204,7 @@ export function patchHandler(kind, { action, details, check = null, answer = (it
       updatedAt: ctx.nowIso(),
     });
     await ctx.audit(action, auth, request, details(loaded));
-    return json(200, { success: true, item: await answer(updated, ctx) });
+    return json(200, { success: true, item: await answer(updated, ctx, auth) });
   };
 }
 

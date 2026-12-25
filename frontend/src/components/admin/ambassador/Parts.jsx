@@ -85,6 +85,7 @@ export function TextField({
   min,
   max,
   needed = false,
+  readOnly = false,
 }) {
   // Marked only while the box is empty: typing in it takes the mark away.
   const mark = needed && !String(value ?? '').trim();
@@ -97,10 +98,13 @@ export function TextField({
         max={max}
         value={value ?? ''}
         placeholder={placeholder}
+        readOnly={readOnly}
         onChange={(e) => onChange(e.target.value)}
-        className={cn(mark && !error && NEEDED_BOX)}
+        className={cn(mark && !error && NEEDED_BOX, readOnly && 'bg-muted')}
         aria-invalid={Boolean(error) || undefined}
-        aria-describedby={describedByNeeded(id, error, mark)}
+        aria-describedby={
+          describedByNeeded(id, error, mark) || (readOnly && hint ? `${id}-hint` : undefined)
+        }
       />
     </Field>
   );
@@ -118,6 +122,7 @@ export function TextAreaField({
   className,
   maxLength,
   needed = false,
+  readOnly = false,
 }) {
   const { length } = String(value || '');
   const mark = needed && !String(value ?? '').trim();
@@ -139,10 +144,13 @@ export function TextAreaField({
         rows={rows}
         value={value ?? ''}
         placeholder={placeholder}
+        readOnly={readOnly}
         onChange={(e) => onChange(e.target.value)}
-        className={cn(mark && !error && NEEDED_BOX)}
+        className={cn(mark && !error && NEEDED_BOX, readOnly && 'bg-muted')}
         aria-invalid={Boolean(error) || undefined}
-        aria-describedby={describedByNeeded(id, error, mark)}
+        aria-describedby={
+          describedByNeeded(id, error, mark) || (readOnly && hint ? `${id}-hint` : undefined)
+        }
       />
     </Field>
   );
