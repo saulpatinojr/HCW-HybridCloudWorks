@@ -334,7 +334,11 @@ describe('a sign-in this browser had and lost (owner request 2026-12-24)', () =>
     renderGuard();
 
     expect(await screen.findByText('Admin portal')).toBeTruthy();
-    expect({ ...window.localStorage }).toEqual({ [SIGNED_IN_HERE]: '1' });
+    // The note is written in an effect, which can run after the text is on
+    // the page, so wait for it instead of reading at once.
+    await waitFor(() =>
+      expect({ ...window.localStorage }).toEqual({ [SIGNED_IN_HERE]: '1' })
+    );
   });
 
   it('signs in again by itself, with no card to click and no account chooser', async () => {
