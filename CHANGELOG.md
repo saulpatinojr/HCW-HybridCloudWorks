@@ -233,6 +233,13 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Working agreement: a server deploy waits for `main` to be green** (owner instruction 2026-12-25). `.claude/CLAUDE.md`
+  now says that a run of `deploy-functions.yml` (the manual job that puts the server code live) is started only once the
+  `CI` run on the head of `main` has finished green, and gives the one line that reads it. On 2026-12-24 two deploys were
+  started seconds after a merge, while `CI` on that commit was still running; both ended green, so nothing broke. The
+  rule also says to look for a run already waiting or running on the same commit before starting another. No code or
+  workflow changes.
+
 - **Doc Vault: rename a folder of your own (owner request 2026-12-24).** On the
   [Doc Vault](https://hybridcloudworks.com/admin/doc-vault), a small pencil beside a folder you added turns its row
   into a name box with Save and Cancel (Enter saves, Escape cancels). Every document filed in the folder moves to the

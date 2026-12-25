@@ -1172,6 +1172,29 @@ so it is recorded here, where every session reads it.
     click: a session never approves a deploy and never uses the
     administrator's "start all waiting jobs". GitHub cannot tell the owner
     from a session on the owner's computer, so this file is what holds it.
+  - **A server deploy is started only once `main` is green at the commit
+    it will deploy.** Owner instruction 2026-12-25. On 2026-12-24 two
+    deploy runs
+    ([one](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/runs/51665114354),
+    [two](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/runs/51678724093))
+    were started seconds after a merge, while the `CI` run on that commit
+    was still going. Both `CI` runs ended green, so nothing broke, but the
+    deploy had not waited to find out. So before starting a run of
+    `deploy-functions.yml`, read the `CI` run on the head of `main` with
+    this line (bash):
+    `gh api "repos/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/ci.yml/runs?branch=main&event=push&per_page=1" --jq '.workflow_runs[0] | "\(.head_sha[0:8]) \(.status) \(.conclusion)"'`
+    Start the deploy only when it prints the head's commit followed by
+    `completed success`. `in_progress` or `queued` means wait. `cancelled`
+    means a newer push replaced that run (the workflow cancels the older
+    one), so read the line again for the new head. `failure` means fix
+    `main` first; a deploy is never started on a red `main`. Before
+    starting, also look for a run already waiting or running on the same
+    commit (the workflow's
+    [run list](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml)):
+    a second run only deploys the same code again and asks the owner for a
+    second approval. When giving the owner the steps instead, say whether
+    `main` is green, with the `CI` run's link, so the owner does not
+    approve a deploy of a commit that is still being checked.
 - **Create the PR ready for review.** Copilot reviews either state, CI runs
   on either state, and nothing in this repository keys on draft.
 - **The PR title is one line, at most about 72 characters, in the shape
