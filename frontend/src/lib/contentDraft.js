@@ -1,3 +1,5 @@
+import { codeLineFlags } from './codeLines';
+
 function getHeadingMatch(line = '') {
   const match = String(line).match(/^(#{1,6})\s+(.+?)\s*$/);
   if (!match) return null;
@@ -6,6 +8,12 @@ function getHeadingMatch(line = '') {
     level: match[1].length,
     title: match[2].trim(),
   };
+}
+
+// The heading on each line, or null. A `#` line inside code is a comment.
+function headingsOf(lines) {
+  const inCode = codeLineFlags(lines);
+  return lines.map((line, index) => (inCode[index] ? null : getHeadingMatch(line)));
 }
 
 function isTldrHeading(title = '') {
@@ -19,11 +27,12 @@ export function moveTldrSectionToEnd(markdown = '') {
   if (!source.trim()) return source;
 
   const lines = source.split('\n');
+  const headings = headingsOf(lines);
   let startIndex = -1;
   let headingLevel = 0;
 
   for (let index = 0; index < lines.length; index += 1) {
-    const heading = getHeadingMatch(lines[index]);
+    const heading = headings[index];
     if (heading && isTldrHeading(heading.title)) {
       startIndex = index;
       headingLevel = heading.level;
@@ -35,7 +44,7 @@ export function moveTldrSectionToEnd(markdown = '') {
 
   let endIndex = lines.length;
   for (let index = startIndex + 1; index < lines.length; index += 1) {
-    const heading = getHeadingMatch(lines[index]);
+    const heading = headings[index];
     if (heading && heading.level <= headingLevel) {
       endIndex = index;
       break;
@@ -56,10 +65,9 @@ export function ensureTldrSectionAtEnd(markdown = '') {
   if (!source) return DEFAULT_TLDR_SECTION.trim();
 
   const normalized = moveTldrSectionToEnd(source);
-  const hasTldr = normalized.split('\n').some((line) => {
-    const heading = getHeadingMatch(line);
-    return heading && isTldrHeading(heading.title);
-  });
+  const hasTldr = headingsOf(normalized.split('\n')).some(
+    (heading) => heading && isTldrHeading(heading.title)
+  );
 
   if (hasTldr) return normalized;
   return `${normalized}\n\n${DEFAULT_TLDR_SECTION.trim()}`.trim();
