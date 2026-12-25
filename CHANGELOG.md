@@ -425,6 +425,16 @@ This project has not cut a tagged release; entries are grouped under
   figure is left in an article. The preview on Drafts now draws the article with the public page's own renderer; until
   now a block showed there as raw text. A Deep review that stops because the prepaid Gemini credit is used up says so
   in plain words with the billing link, instead of "HTTP_402". Website only; no server deploy is needed.
+- **Drafts: start from a web link, improve a draft, choose references.** **New draft** now asks how to start: blank, or
+  from a web link. A link start has four optional questions about what the owner did and thinks, and the owner's account
+  can also tick Second Brain notes; the writer may use only those for personal details. An open draft has an **AI
+  writer** card. It suggests a better version, shown beside the current one, and nothing changes until **Use this
+  version**; **Go back** brings the earlier text back. It also lists pages the article could name, with nothing ticked,
+  and puts the ticked ones into a "Further reading" block. A draft is locked while the writer works on it. What was
+  typed for the writer is kept on the page until the server has it: a refused request, a closed dialog or a look at
+  another draft does not lose it, and leaving the page asks first. The blog
+  review screen now draws an article with the public page's own view, so content blocks show there as readers will see
+  them and a code sample is never read as a link. Uses the server half below.
 - **Draft writer, server half** ([ADR 0053](docs/decisions/0053-draft-writer.md)). A background job (`write-draft`) can write
   a draft from a web link, suggest a better version of one, or list pages it could name as references. Personal
   details come only from the owner's answers and the Second Brain notes they pick; with none, it writes no story.
