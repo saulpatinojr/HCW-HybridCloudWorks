@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback } from 'react';
+import { codeLineFlags } from '@/lib/codeLines';
 import { parseModulesFromMarkdown } from '@/lib/moduleParser';
-import { codeLineFlags } from './codeLines';
 import {
   alignedFrameContent,
   movedList,
@@ -37,7 +37,7 @@ function withGaps(sections) {
 
 /**
  * The article cut at its headings. A `#` line inside code is not a heading
- * (codeLines.js), so a sample always stays whole.
+ * (lib/codeLines.js), so a sample always stays whole.
  */
 export function splitDraftIntoSections(text = '') {
   const source = String(text || '');

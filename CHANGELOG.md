@@ -25,6 +25,8 @@ This project has not cut a tagged release; entries are grouped under
   inside a sample (between lines of three backticks or tildes, also when the sample starts on a list line) or inside
   a code block no longer starts a section. Editing or moving a section also used to change the empty lines between
   the other sections, and could add one inside a sample; text that was not edited now stays exactly as it was.
+  The step that moves the TL;DR section to the end of an article made the same mistake, and could cut a sample in
+  that section in two. It is fixed in the browser; the server's copy of that step, which runs on save, is not yet.
 - **Two deploy guard scripts no longer pass without checking when started through a symbolic link ([#2355](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2355)).**
   `scripts/tfc-workspace-busy.mjs` (stops a server deploy while a Terraform apply is running) and
   `scripts/check-functions-deploy-in-progress.mjs` (tells the registered-functions monitor whether a server deploy is in progress) each
