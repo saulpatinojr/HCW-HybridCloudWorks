@@ -17,7 +17,10 @@ const brain = { enabled: false };
 
 vi.mock('@/hooks/useAuthReady', () => ({ useAuthReady: () => ({ authReady: true }) }));
 vi.mock('@/hooks/useBrainAccess', () => ({ useBrainAccess: () => brain }));
-vi.mock('@/components/ui/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+const toast = vi.fn();
+vi.mock('@/components/ui/use-toast', () => ({
+  useToast: () => ({ toast: (...args) => toast(...args) }),
+}));
 vi.mock('@/lib/jobs', () => ({ runJob: (...args) => runJob(...args) }));
 vi.mock('@/lib/api', () => ({
   getJSON: (...args) => getJSON(...args),
@@ -514,5 +517,89 @@ describe('nothing typed is lost', () => {
     serve(view({ draftWriter: { status: 'complete', references } }));
     await openDraft();
     expect(screen.queryByText('Bad')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['Use this version', view({ body: 'New words.' })],
+    ['Discard the suggestion', view()],
+  ])('holds the draft while "%s" is being saved, so no typing is dropped', async (name, draft) => {
+    serve(view({ draftWriter: { status: 'complete', suggestion } }));
+    await openDraft();
+    press('Compare versions');
+    let answer;
+    postJSON.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    fireEvent.click(await screen.findByRole('button', { name }));
+    await waitFor(() => expect(body()).toBeDisabled());
+    answer({ ok: true, draft });
+    await waitFor(() => expect(body()).toBeEnabled());
+  });
+
+  it('says which draft was refused when another is open, with no button that drops its typing', async () => {
+    serve(...two({ draftWriter: { status: 'complete', suggestion } }));
+    await openDraft();
+    press('Compare versions');
+    let refuse;
+    postJSON.mockImplementation(() => new Promise((_resolve, reject) => (refuse = reject)));
+    fireEvent.click(await screen.findByRole('button', { name: 'Use this version' }));
+    await waitFor(() => expect(refuse).toBeDefined());
+    pick(/Other/);
+    await waitFor(() => expect(body()).toHaveValue('Other words.'));
+    expect(body()).toBeEnabled();
+    refuse(Object.assign(new Error('Changed elsewhere.'), { status: 412 }));
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith({
+        title: 'My draft: not changed',
+        description: 'Changed elsewhere.',
+      })
+    );
+    expect(screen.queryByRole('button', { name: 'Reload latest' })).not.toBeInTheDocument();
+  });
+
+  it('takes no typing in New draft while it saves', async () => {
+    serve();
+    show();
+    await pressNew();
+    type('Web link', LINK);
+    postJSON.mockImplementation(() => new Promise(() => {}));
+    press('Write the draft');
+    await waitFor(() => expect(screen.getByLabelText(STORY)).toBeDisabled());
+    expect(screen.getByLabelText('Web link')).toBeDisabled();
+  });
+
+  it('keeps pasted links when the search is refused, and drops them once it worked', async () => {
+    serve(view());
+    runJob.mockResolvedValue({ status: 'succeeded' });
+    const usual = getJSON.getMockImplementation();
+    getJSON.mockImplementation(async (...args) => {
+      await settle();
+      return usual(...args);
+    });
+    await openDraft();
+    const links = () => screen.findByLabelText(/Your own links/);
+    fireEvent.change(await links(), { target: { value: LINK } });
+    const answers = postJSON.getMockImplementation();
+    postJSON.mockRejectedValueOnce(new Error('No network.'));
+    press('Find references');
+    await screen.findByText('No network.');
+    await settle();
+    expect(await links()).toHaveValue(LINK);
+    postJSON.mockImplementation(answers);
+    press('Find references');
+    await waitFor(async () => expect(await links()).toHaveValue(''));
+  });
+
+  it('names what would be lost when only words for the writer are unsent', async () => {
+    serve(view());
+    await openDraft();
+    press('Improve this draft');
+    type(STORY, 'Typed.');
+    const link = document.createElement('a');
+    link.href = '/admin/elsewhere';
+    document.body.append(link);
+    fireEvent.click(link);
+    link.remove();
+    expect(await screen.findByRole('dialog', { name: 'Leave this page?' })).toHaveTextContent(
+      'What you typed for the AI writer has not been sent.'
+    );
   });
 });

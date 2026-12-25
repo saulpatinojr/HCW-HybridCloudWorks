@@ -51,6 +51,7 @@ function Reference({ reference, ticked, present, disabled, onToggle }) {
  *   working: boolean,   a search is running now
  *   blocked: string,    why a search cannot start, or ''
  *   locked: boolean,    the article cannot be changed now
+ *   pasted: string, onPasted: (text: string) => void,   kept by the page
  *   onFind: (links: string[]) => void,
  *   onBody: (body: string) => void,
  * }} props
@@ -62,12 +63,13 @@ export default function ReferencePicker({
   working,
   blocked,
   locked,
+  pasted,
+  onPasted,
   onFind,
   onBody,
 }) {
   const pasteId = useId();
   const [ticked, setTicked] = useState([]);
-  const [pasted, setPasted] = useState('');
   const [message, setMessage] = useState('');
   const { links, problem } = pastedLinks(pasted);
   const present = linksIn(body);
@@ -125,7 +127,7 @@ export default function ReferencePicker({
           id={pasteId}
           rows={2}
           value={pasted}
-          onChange={(event) => setPasted(event.target.value)}
+          onChange={(event) => onPasted(event.target.value)}
         />
         {problem && <p className="mb-0 text-xs text-destructive">{problem}</p>}
       </div>

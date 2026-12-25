@@ -41,26 +41,29 @@ function LinkForm({ story, onStory, saving, onSaving, onWrite }) {
 
   return (
     <form onSubmit={submit} className="min-w-0 space-y-3" noValidate>
-      <div className="space-y-1">
-        <Label htmlFor="new-draft-link">Web link</Label>
-        <Input
-          id="new-draft-link"
-          type="url"
-          inputMode="url"
-          placeholder="https://"
-          value={url}
-          onChange={(event) => onStory({ ...story, url: event.target.value })}
-        />
-        <p className="mb-0 text-xs text-muted-foreground">
-          The page to write from. The writer puts it in your own voice and adds content blocks.
-        </p>
-      </div>
-      <details open className="rounded-md border p-3">
-        <summary className="cursor-pointer text-sm font-medium">Your story</summary>
-        <div className="mt-3">
-          <StoryFields story={story} onStory={onStory} />
+      {/* Off while it saves: a word typed then would be neither sent nor kept. */}
+      <fieldset disabled={saving} className="min-w-0 space-y-3">
+        <div className="space-y-1">
+          <Label htmlFor="new-draft-link">Web link</Label>
+          <Input
+            id="new-draft-link"
+            type="url"
+            inputMode="url"
+            placeholder="https://"
+            value={url}
+            onChange={(event) => onStory({ ...story, url: event.target.value })}
+          />
+          <p className="mb-0 text-xs text-muted-foreground">
+            The page to write from. The writer puts it in your own voice and adds content blocks.
+          </p>
         </div>
-      </details>
+        <details open className="rounded-md border p-3">
+          <summary className="cursor-pointer text-sm font-medium">Your story</summary>
+          <div className="mt-3">
+            <StoryFields story={story} onStory={onStory} />
+          </div>
+        </details>
+      </fieldset>
       {error && (
         <p role="alert" className="mb-0 text-sm text-destructive">
           {error}

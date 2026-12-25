@@ -101,9 +101,14 @@ function readings(raw) {
 
 /** Every web address already in the article, for "already in the article". */
 export function linksIn(body) {
-  const found = String(body || '')
-    .split(/[\s"<>]+|(?=https?:\/\/)/)
-    .filter((part) => /^https?:\/\//.test(part));
+  // Cut at each new address, and again whole: one address can hold another.
+  const parts = String(body || '')
+    .split(/[\s"<>]+/)
+    .flatMap((word) => {
+      const start = word.search(/https?:\/\//);
+      return start < 0 ? [] : [word.slice(start), ...word.split(/(?=https?:\/\/)/)];
+    });
+  const found = parts.filter((part) => /^https?:\/\//.test(part));
   return new Set(found.flatMap(readings).map(comparable));
 }
 export const isIn = (links, url) => links.has(comparable(url));

@@ -41,6 +41,8 @@ export function useDraftWrites({ editor, list, toast }) {
   const [busy, setBusy] = useState(null);
   const [actionError, setActionError] = useState(null);
   const [conflict, setConflict] = useState(null);
+  // The draft whose text the writer's version is replacing now.
+  const [replacing, setReplacing] = useState(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const { current, form } = editor;
 
@@ -50,7 +52,9 @@ export function useDraftWrites({ editor, list, toast }) {
   }, []);
 
   /** One write; `onDone` receives the API's answer. */
-  const runWrite = async (name, write, onDone) => {
+  const runWrite = async (name, write, onDone, draft = current) => {
+    const stillHere = editor.holdPlace();
+    const title = draft?.fields?.title || draft?.title || 'Another draft';
     setBusy(name);
     setActionError(null);
     try {
@@ -58,8 +62,11 @@ export function useDraftWrites({ editor, list, toast }) {
       setConflict(null);
       onDone(result);
     } catch (err) {
-      if (isConflict(err)) setConflict(err.message);
-      else setActionError(err.message || 'Something went wrong; nothing was changed.');
+      const words = err.message || 'Something went wrong; nothing was changed.';
+      // The banner's Reload would drop the typing in the draft that is open now.
+      if (!stillHere()) toast({ title: `${title}: not changed`, description: words });
+      else if (isConflict(err)) setConflict(words);
+      else setActionError(words);
     } finally {
       setBusy(null);
     }
@@ -112,16 +119,21 @@ export function useDraftWrites({ editor, list, toast }) {
     runWrite(
       'back',
       () => postJSON(`${draftRoute(target.id)}/back-to-drafts`, { etag: target.etag }),
-      showAnswer({ title: 'Back in Drafts', description: 'It is editable here again.' })
+      showAnswer({ title: 'Back in Drafts', description: 'It is editable here again.' }),
+      target
     );
 
   /** Use, discard or swap back a version from the AI writer (ADR 0053). */
-  const writerAction = (action) =>
-    runWrite(
+  const writerAction = async (action) => {
+    // The answer replaces the text on screen, so nothing may be typed there meanwhile.
+    setReplacing(current.id);
+    await runWrite(
       'writer',
       () => postJSON(`${draftRoute(current.id)}/writer`, { etag: current.etag, action }),
       showAnswer(WRITER_TOASTS[action])
     );
+    setReplacing(null);
+  };
 
   /** Delete asks first; a live or past-review article is refused here, as the API would. */
   const askDelete = () => {
@@ -157,6 +169,7 @@ export function useDraftWrites({ editor, list, toast }) {
 
   return {
     busy,
+    replacing,
     actionError,
     conflict,
     confirmingDelete,

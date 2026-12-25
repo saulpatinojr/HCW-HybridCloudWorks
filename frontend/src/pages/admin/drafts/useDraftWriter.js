@@ -41,7 +41,7 @@ const FINISHED = {
 export function useDraftWriter({ editor, list }) {
   const [runs, setRuns] = useState({});
   const [errors, setErrors] = useState({});
-  const { markSent, setStory, ...stories } = useWriterStories(list.drafts);
+  const { markSent, forget, setStory, ...stories } = useWriterStories(list.drafts);
   // The last thing to announce: `{ id, text }`.
   const [news, setNews] = useState(null);
   const leaving = useRef(null);
@@ -82,10 +82,10 @@ export function useDraftWriter({ editor, list }) {
       if (isWanted(id)) await open(id);
       if (signal.aborted) return;
       setRuns((prev) => without(prev, id));
-      if (!problem && usesStory) setStory(id, null);
+      if (!problem) forget(id, request.mode);
       setNews({ id, text: problem ? '' : FINISHED[request.mode] });
     },
-    [open, show, isWanted, markSent, setStory]
+    [open, show, isWanted, markSent, forget]
   );
 
   /** A new draft from a web link. It throws only when the draft itself could not be saved. */
@@ -105,11 +105,11 @@ export function useDraftWriter({ editor, list }) {
     run,
     startFromLink,
     runningOn: (id) => runs[id] || null,
-    /** The draft as the editor may treat it: nothing may be changed while the writer works on it. */
-    lock: (draft) =>
-      runs[draft?.id] || draft?.draftWriter?.status === 'running'
-        ? { ...draft, actions: {} }
-        : draft,
+    /** The draft as the editor may treat it: nothing may be changed while the writer works on it, or while its version replaces the text. */
+    lock: (draft, replacing) => {
+      const working = runs[draft.id] || draft.draftWriter?.status === 'running';
+      return working || (draft.id && draft.id === replacing) ? { ...draft, actions: {} } : draft;
+    },
     errorOn: (id) => errors[id] || null,
     /** A draft opened again shows its own record, not what went wrong here before. */
     clearError: (id) => setErrors((prev) => without(prev, id)),

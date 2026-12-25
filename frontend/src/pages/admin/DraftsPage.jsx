@@ -48,7 +48,7 @@ import { useDraftWrites } from './drafts/useDraftWrites';
 import { useDraftWriter } from './drafts/useDraftWriter';
 import { NEW_STORY } from './drafts/useWriterStories';
 import { useMarkdownDrafts } from './drafts/useMarkdownDrafts';
-import { LEAVE_CONFIRM, useUnsavedGuard } from './drafts/useUnsavedGuard';
+import { LEAVE_CONFIRM, LEAVE_WRITER_CONFIRM, useUnsavedGuard } from './drafts/useUnsavedGuard';
 
 function Alert({ tone = 'error', children }) {
   const toneClass =
@@ -150,6 +150,8 @@ function DraftAiWriter({ editor, writes, writer, onRefresh }) {
         error={writer.errorOn(current.id)}
         story={writer.storyOf(current)}
         onStory={(story) => writer.setStory(current.id, story)}
+        pasted={writer.pastedOn(current.id)}
+        onPasted={(text) => writer.setPasted(current.id, text)}
         onRun={(request) => {
           writes.clearErrors();
           writer.run(current, request);
@@ -174,7 +176,7 @@ function WriterNews({ news, currentId }) {
     if (!news || heard.current === news) return;
     heard.current = news;
     if (news.id === currentId && document.activeElement === document.body) {
-      document.getElementById(WRITER_CARD_ID)?.focus();
+      document.getElementById(WRITER_CARD_ID)?.focus({ preventScroll: true });
     }
   }, [news, currentId]);
   return (
@@ -317,7 +319,7 @@ export default function DraftsPage() {
             )}
             {!editor.opening && current && (
               <DraftEditor
-                draft={writer.lock(current)}
+                draft={writer.lock(current, writes.replacing)}
                 form={editor.form}
                 onChange={editor.change}
                 saveState={saveState}
@@ -390,9 +392,7 @@ export default function DraftsPage() {
       />
       <ConfirmModal
         open={leave.leaving}
-        title={LEAVE_CONFIRM.title}
-        description={LEAVE_CONFIRM.description}
-        confirmLabel={LEAVE_CONFIRM.confirmLabel}
+        {...(dirty ? LEAVE_CONFIRM : LEAVE_WRITER_CONFIRM)}
         onConfirm={leave.confirmLeave}
         onCancel={leave.cancelLeave}
       />

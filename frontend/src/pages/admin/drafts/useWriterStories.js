@@ -17,6 +17,8 @@ export const without = (map, id) => {
 /** @param {Array<{ id: string }>} drafts the drafts that exist */
 export function useWriterStories(drafts) {
   const [stories, setStories] = useState({});
+  // Links pasted for the reference search, by draft.
+  const [pasted, setPastedLinks] = useState({});
 
   /** Keep what was typed; null forgets it. */
   const setStory = useCallback(
@@ -26,6 +28,15 @@ export function useWriterStories(drafts) {
       ),
     []
   );
+  const setPasted = useCallback(
+    (id, text) => setPastedLinks((prev) => ({ ...prev, [id]: text })),
+    []
+  );
+  /** A run in this mode finished, so what was typed for it is used up. */
+  const forget = useCallback((id, mode) => {
+    const drop = mode === 'references' ? setPastedLinks : setStories;
+    drop((prev) => without(prev, id));
+  }, []);
   /** The server holds the story now, so leaving the page would not lose it. */
   const markSent = useCallback(
     (id) =>
@@ -37,6 +48,9 @@ export function useWriterStories(drafts) {
   return {
     setStory,
     markSent,
+    forget,
+    setPasted,
+    pastedOn: (id) => pasted[id] || '',
     storyOf: (draft) => stories[draft.id] || storyFrom(draft.draftWriter),
     newStory: stories[NEW_STORY] || storyFrom(null),
     /** Something typed for the writer that the server does not have yet. */

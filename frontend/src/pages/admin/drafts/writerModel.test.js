@@ -55,6 +55,7 @@ it.each([
   'https://example.com/caf\u00e9',
   "https://example.com/it's",
   'https://EXAMPLE.com/a?x=1#y',
+  'https://archive.example.org/web/2026/https://example.com/a',
 ])('sees %s once it has been added', (url) => {
   const { body } = addFurtherReading('Text.', [{ url, title: 'x' }]);
   expect(isIn(linksIn(body), url)).toBe(true);

@@ -204,6 +204,7 @@ function Idle({ draft, record, story, hasText, dirty, busy, problem, onStory, on
  *   error: string|null,
  *   story: object,          what is typed for the writer, kept by the page
  *   onStory: (story: object|null) => void,
+ *   pasted: string, onPasted: (text: string) => void,   links for the reference search
  *   onRun: (request: object) => void,
  *   onAction: (action: 'accept'|'dismiss'|'restore') => void,
  *   onBody: (body: string) => void,
@@ -212,7 +213,7 @@ function Idle({ draft, record, story, hasText, dirty, busy, problem, onStory, on
  */
 export default function DraftWriterCard(props) {
   const { draft, body, dirty, busy, running, error, story } = props;
-  const { onStory, onRun, onAction, onBody, onRefresh } = props;
+  const { onStory, onRun, onAction, onBody, onRefresh, pasted, onPasted } = props;
   const record = draft.draftWriter || {};
   const elsewhere = !running && record.status === 'running';
   const idle = !running && !elsewhere;
@@ -248,6 +249,8 @@ export default function DraftWriterCard(props) {
             working={running === 'references'}
             blocked={dirty ? SAVE_FIRST : ''}
             locked={!idle || busy}
+            pasted={pasted}
+            onPasted={onPasted}
             onFind={(links) => onRun({ mode: 'references', links })}
             onBody={onBody}
           />

@@ -43,6 +43,13 @@ export const LEAVE_CONFIRM = {
   confirmLabel: 'Leave without saving',
 };
 
+/** The question when the draft is saved and only words for the AI writer would go. */
+export const LEAVE_WRITER_CONFIRM = {
+  ...LEAVE_CONFIRM,
+  description: 'What you typed for the AI writer has not been sent. Leave without sending it?',
+  confirmLabel: 'Leave without sending',
+};
+
 /**
  * How long after a confirmed leave its own `beforeunload` is expected. The
  * replayed click starts the navigation at once, so its prompt comes well
