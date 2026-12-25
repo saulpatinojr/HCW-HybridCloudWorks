@@ -35,6 +35,7 @@ describe('PROVIDER_LOGOS', () => {
   it.each([
     ['aws', 'light', ['aws.amazon.com', 'trademark']],
     ['ansible', 'dark', ['Simple Icons 16.33.0', 'CC0-1.0', 'trademark']],
+    ['terraform', 'light', ['Simple Icons 16.41.0', 'CC0-1.0', 'trademark']],
     ['vmware', 'light', ['Simple Icons 16.41.0', 'CC0-1.0', 'trademark']],
     ['vmware', 'dark', ['Simple Icons 16.41.0', 'CC0-1.0', 'trademark']],
   ])('the %s %s variant names where it came from', (provider, theme, phrases) => {

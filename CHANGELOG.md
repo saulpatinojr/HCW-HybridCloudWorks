@@ -52,6 +52,11 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Public pages: FinOps and Terraform show their own logos.** The FinOps logo was the site's own drawing of the cube;
+  it is now the cube cut from the FinOps Foundation's own logo file. The Terraform logo was the version from before
+  2021 in its old colour; it is now the current mark in its purple. The other logos on the public pages were already
+  the brands' own and are unchanged. The admin portal shows the same two files.
+
 - **The server's property-test library moves to its next major version ([#2350](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2350)).**
   `fast-check` (a test-only library of `functions/` that makes up hundreds of inputs to try to break a rule) goes from
   `4.11.1` to `5.0.1`. Version 5 no longer has a default export (the single object a file gets from
