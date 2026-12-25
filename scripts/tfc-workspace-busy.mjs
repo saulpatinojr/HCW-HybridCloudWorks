@@ -188,6 +188,9 @@ async function main() {
  */
 function startedDirectly() {
   if (!process.argv[1]) return false;
+  // As started: node keeps a link's own address when it is run with
+  // --preserve-symlinks-main, so the unresolved path has to match too.
+  if (import.meta.url === pathToFileURL(process.argv[1]).href) return true;
   try {
     return import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
   } catch {

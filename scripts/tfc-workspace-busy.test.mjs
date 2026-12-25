@@ -136,7 +136,7 @@ describe('missingTokenMessage (PLAT-3, #963)', () => {
 describe('the script, started as the deploy starts it', () => {
   const SCRIPT = fileURLToPath(new URL('./tfc-workspace-busy.mjs', import.meta.url));
   // No TFC_TOKEN: the script must stop at its first check, before any request.
-  const start = (path) => spawnSync(process.execPath, [path], { env: { PATH: process.env.PATH }, encoding: 'utf8', timeout: 20_000 });
+  const start = (path, flags = []) => spawnSync(process.execPath, [...flags, path], { env: { PATH: process.env.PATH }, encoding: 'utf8', timeout: 20_000 });
 
   it('refuses with exit 1 when it has no token', () => {
     const result = start(SCRIPT);
@@ -151,10 +151,14 @@ describe('the script, started as the deploy starts it', () => {
     const folder = mkdtempSync(join(tmpdir(), 'tfc-busy-link-'));
     try {
       const link = join(folder, 'scripts');
-      symlinkSync(dirname(SCRIPT), link, 'dir');
-      const result = start(join(link, 'tfc-workspace-busy.mjs'));
-      expect(result.status).toBe(1);
-      expect(result.stderr).toMatch(/^::error::TFC_TOKEN is not set/);
+      // 'junction' is the kind of link Windows lets anyone make; elsewhere the word is ignored.
+      symlinkSync(dirname(SCRIPT), link, 'junction');
+      // The second start keeps the link's own address, which the resolved path alone would miss.
+      for (const flags of [[], ['--preserve-symlinks-main']]) {
+        const result = start(join(link, 'tfc-workspace-busy.mjs'), flags);
+        expect(result.status).toBe(1);
+        expect(result.stderr).toMatch(/^::error::TFC_TOKEN is not set/);
+      }
     } finally {
       rmSync(folder, { recursive: true, force: true });
     }

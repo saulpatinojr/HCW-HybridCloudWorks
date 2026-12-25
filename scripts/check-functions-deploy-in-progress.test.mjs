@@ -258,10 +258,14 @@ describe('the CLI actually executes', () => {
     const folder = mkdtempSync(join(tmpdir(), 'deploy-in-progress-link-'));
     try {
       const link = join(folder, 'scripts');
-      symlinkSync(HERE, link, 'dir');
-      const got = spawnSync(process.execPath, [join(link, 'check-functions-deploy-in-progress.mjs')], { encoding: 'utf8', cwd: ROOT, env: { PATH: process.env.PATH } });
-      expect(got.status).toBe(2);
-      expect(got.stdout.split('\n')[0]).toBe('unreadable');
+      // 'junction' is the kind of link Windows lets anyone make; elsewhere the word is ignored.
+      symlinkSync(HERE, link, 'junction');
+      // The second start keeps the link's own address, which the resolved path alone would miss.
+      for (const flags of [[], ['--preserve-symlinks-main']]) {
+        const got = spawnSync(process.execPath, [...flags, join(link, 'check-functions-deploy-in-progress.mjs')], { encoding: 'utf8', cwd: ROOT, env: { PATH: process.env.PATH } });
+        expect(got.status).toBe(2);
+        expect(got.stdout.split('\n')[0]).toBe('unreadable');
+      }
     } finally {
       rmSync(folder, { recursive: true, force: true });
     }
