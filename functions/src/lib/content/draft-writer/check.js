@@ -12,7 +12,8 @@ import { MAX_SUBTITLE_CHARS, MAX_TAGS, MAX_TAG_CHARS, MAX_TITLE_CHARS } from '..
 import { getPublishContract } from '../../cms/publish-contracts.js';
 import { AuthoredError } from '../../http/error-response.js';
 import { repairModules } from '../forge-pipeline.js';
-import { codeAndText, withoutUnchosenLinks } from './links.js';
+import { withoutUnchosenLinks } from './links.js';
+import { withoutCode } from './markdown.js';
 import { MIN_BLOCKS, MIN_BLOCK_KINDS } from './prompt.js';
 
 /** The blog's own word minimum, so the writer and the publish gate agree. */
@@ -21,7 +22,17 @@ const BLOG_MIN_WORDS = getPublishContract('blog').rubric.minWords;
 export class WriterAnswerError extends AuthoredError {}
 
 /** Far more than an article; past it the answer is not one. */
-const MAX_BODY_CHARS = 100_000;
+const MAX_BODY_CHARS = 60_000;
+/**
+ * Marks that make Markdown slow to read when there are very many of them, with
+ * more than any article has: brackets, emphasis, and lists or quotes inside
+ * each other. A server that stops to read them serves nobody else meanwhile.
+ */
+const TOO_TANGLED = [
+  (body) => body.split(']').length > 2000,
+  (body) => body.split(/[*_~]/).length > 6000,
+  (body) => /^(?:[ \t]*(?:>|(?:[-+*]|\d{1,9}[.)])[ \t])){30}/m.test(body),
+];
 
 /**
  * Sentences that claim the author did or thinks something. It cannot know every
@@ -41,12 +52,6 @@ const storySentences = (text) =>
     .replace(/[\u2018\u2019]/g, "'")
     .split(/(?<=[.!?])\s+|\n+/)
     .filter((sentence) => STORY.some((pattern) => pattern.test(sentence))).length;
-
-const withoutCode = (body) =>
-  codeAndText(body)
-    .filter(({ code }) => !code)
-    .map(({ text }) => text)
-    .join('\n');
 
 /**
  * What is wrong with a checked answer, as sentences the model and the owner can both read.
@@ -86,11 +91,15 @@ export function checkedVersion(answer, { keepLinksOf = '' } = {}) {
   const raw = typeof answer?.body === 'string' ? answer.body.trim() : '';
   if (!raw) throw new WriterAnswerError('The writer sent back no article. Your draft was not changed. Try again.');
   if (raw.length > MAX_BODY_CHARS) throw new WriterAnswerError('The writer sent back far too much text. Your draft was not changed. Try again.');
-  const linked = withoutUnchosenLinks(raw, keepLinksOf);
+  if (TOO_TANGLED.some((tangled) => tangled(raw))) {
+    throw new WriterAnswerError('The writer sent back text that could not be read. Your draft was not changed. Try again.');
+  }
+  // Links last: a repair can unwrap a block into plain text.
+  const body = withoutUnchosenLinks(repairModules(raw).markdown, keepLinksOf);
   return {
     title: oneLine(answer.title, MAX_TITLE_CHARS),
     subtitle: oneLine(answer.subtitle, MAX_SUBTITLE_CHARS),
     tags: cleanTags(answer.tags),
-    body: repairModules(linked).markdown.replace(/\n{3,}/g, '\n\n').trim(),
+    body: body.replace(/\n{3,}/g, '\n\n').trim(),
   };
 }

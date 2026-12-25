@@ -232,7 +232,8 @@ describe('a run that no longer owns the draft', () => {
   }
 
   it('does not put private words back on a draft that went to review', async () => {
-    const { stored } = await during((store) => store.patchDoc('content', 'd1', { contentStatus: 'in_review', draftWriter: undefined }));
+    const { outcome, stored } = await during((store) => store.patchDoc('content', 'd1', { contentStatus: 'in_review', draftWriter: undefined }));
+    expect(outcome.error.message).toContain('moved on');
     expect(stored.draftWriter).toBeUndefined();
     expect(JSON.stringify(stored)).not.toContain(SECRET);
   });

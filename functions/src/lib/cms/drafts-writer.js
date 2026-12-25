@@ -81,6 +81,10 @@ function swapIn({ current, fields, record, version, editor, now }) {
   };
 }
 
+/** Someone else's suggestion is waiting: it is theirs to use or discard, and this person was never shown it. */
+const isOthersSuggestion = (record, body, user) =>
+  Boolean(record.suggestion) && !isAsker(record, user) && body.request?.mode !== "references";
+
 const ACTIONS = Object.freeze({
   request: requestWork,
   accept: (args) =>
@@ -108,6 +112,9 @@ export function planWriterAction({ current, body, user, editor, env = process.en
   const record = current.draftWriter || {};
   if (isWriterBusy(record, now().getTime())) {
     return refuse(409, "WRITER_BUSY", "The writer is working on this draft. Wait for it to finish.");
+  }
+  if (isOthersSuggestion(record, body, user)) {
+    return refuse(409, "OTHERS_SUGGESTION", "A suggestion on this draft is waiting for the person who asked for it. They need to use it or discard it first.");
   }
   const { fields } = toDraftView(current);
   return ACTIONS[body.action]({ current, fields, record, body, user, editor, env, now });

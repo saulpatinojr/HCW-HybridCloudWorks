@@ -87,8 +87,12 @@ describe('a suggestion', () => {
   it('is used only by the person who asked for it, and is not handed on by a new request', () => {
     const current = draft({ by, suggestion, answers: { happened: 'private words' }, noteIds: ['n1'] });
     const user = { oid: 'someone', tid: 'tenant-1' };
-    expect(plan({ action: 'accept' }, { current, user }).refusal.code).toBe('NO_SUGGESTION');
-    const { draftWriter } = ask(WRITE, { current, user }).patch;
+    for (const action of ['accept', 'dismiss', 'restore']) {
+      expect(plan({ action }, { current, user }).refusal.code).toBe('OTHERS_SUGGESTION');
+    }
+    expect(ask(WRITE, { current, user }).refusal.code).toBe('OTHERS_SUGGESTION');
+    const settled = draft({ by, answers: { happened: 'private words' }, noteIds: ['n1'] });
+    const { draftWriter } = ask(WRITE, { current: settled, user }).patch;
     expect(draftWriter).toMatchObject({ by: 'someone', suggestion: null, answers: {}, noteIds: [] });
   });
 

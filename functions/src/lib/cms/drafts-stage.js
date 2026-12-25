@@ -122,14 +122,8 @@ export function saveRefusal(doc) {
   return null;
 }
 
-/** Null when Send to In Review may go ahead, else why not. */
-export function sendToReviewRefusal(doc) {
-  const blocked = saveRefusal(doc);
-  if (blocked)
-    return blocked.code === 'IN_REVIEW'
-      ? { ...blocked, error: 'This article is already In Review.' }
-      : blocked;
-  if (!isAllowedEdge(statusOf(doc), REVIEW_STATUS)) return pastReview(doc, 'sending it to review');
+/** Null when the draft itself is complete and nobody is writing it, else what is missing. */
+function notReadyRefusal(doc) {
   if (!String(doc.Title || doc.title || '').trim()) {
     return refusal(422, 'NO_TITLE', 'Give the draft a title before sending it to In Review.');
   }
@@ -140,6 +134,17 @@ export function sendToReviewRefusal(doc) {
     return refusal(409, 'WRITER_BUSY', 'The AI writer is working on this draft. Wait for it to finish, then send it.');
   }
   return null;
+}
+
+/** Null when Send to In Review may go ahead, else why not. */
+export function sendToReviewRefusal(doc) {
+  const blocked = saveRefusal(doc);
+  if (blocked)
+    return blocked.code === 'IN_REVIEW'
+      ? { ...blocked, error: 'This article is already In Review.' }
+      : blocked;
+  if (!isAllowedEdge(statusOf(doc), REVIEW_STATUS)) return pastReview(doc, 'sending it to review');
+  return notReadyRefusal(doc);
 }
 
 /** Null when Back to Drafts may go ahead, else why not. */

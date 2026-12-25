@@ -16,12 +16,12 @@
 import { storedFailure } from '../../http/error-response.js';
 import { isPreconditionFailed } from '../../cosmos-precondition.js';
 import { JobFailedError } from '../../job-model.js';
-import { buildDraftUpdate, saveRefusal, toDraftView } from '../../cms/drafts.js';
+import { buildDraftUpdate, toDraftView } from '../../cms/drafts.js';
 import { inferProviderFromTags } from '../../cms/repo-draft.js';
 import { inferProviderFromUrl, scrapeToSource } from '../draft-from-url.js';
 import { buildVoiceAndFormatBlock, pickNextFormat } from '../voice.js';
 import { linksInDraft } from '../deep-review/sources.js';
-import { isWriterBusy } from './model.js';
+import { finish, keep, start } from './claim.js';
 import { MAX_SOURCE_CHARS, buildFixPrompt, buildWriterPrompt, personalMaterial, writerSystemPrompt } from './prompt.js';
 import { checkedVersion, writerIssues } from './check.js';
 import { findReferences } from './references.js';
@@ -37,7 +37,6 @@ const EDITOR = 'draft-writer';
  */
 const FIRST_TRY_MS = 8 * 60 * 1000;
 const SECOND_TRY_MS = 4 * 60 * 1000;
-const MAX_WRITE_TRIES = 4;
 
 /** The payload rule: `{ contentId }`. */
 export function parseWriteDraftPayload(payload) {
@@ -45,21 +44,6 @@ export function parseWriteDraftPayload(payload) {
   if (!contentId) return { error: 'contentId is required.' };
   if (contentId.length > MAX_ID_CHARS) return { error: 'contentId is too long.' };
   return { value: { contentId } };
-}
-
-/** Why this draft may not be written now, or null. */
-export function writeDraftRefusal(doc, { jobId, now }) {
-  if (!doc) return 'That draft no longer exists.';
-  const refused = saveRefusal(doc);
-  if (refused) return refused.error;
-  const record = doc.draftWriter;
-  const resumed = record?.status === 'running' && record.jobId === jobId;
-  if (resumed) return null;
-  if (isWriterBusy(record, now().getTime())) return 'The writer is already working on this draft. Wait for it to finish.';
-  // A request is used once. Whether its notes may be read was settled for the
-  // person who made it, so nobody can run it again later.
-  if (record?.status !== 'requested' || !record.request) return 'Nothing was asked of the writer. Start again from the Drafts page.';
-  return null;
 }
 
 /** The page or draft the article is made from. */
@@ -167,7 +151,7 @@ async function runWriter({ doc, etag, record, deps }) {
       if (!isPreconditionFailed(error)) throw error;
     }
   }
-  await keep(deps, { ...done, suggestion: { ...version, issues, createdAt: finishedAt } });
+  await finish(deps, { ...done, suggestion: { ...version, issues, createdAt: finishedAt } });
   return { applied: false, issues: issues.length };
 }
 
@@ -175,45 +159,8 @@ async function runReferences({ doc, record, deps }) {
   const { fields } = toDraftView(doc);
   const { ai, fetchPage, signal, log, now } = deps;
   const found = await findReferences({ doc, title: fields.title, tags: fields.tags, links: record.request.links, ai, fetchPage, signal, log });
-  await keep(deps, { ...record, status: 'complete', error: null, finishedAt: now().toISOString(), references: found.references, referencesNote: found.note });
+  await finish(deps, { ...record, status: 'complete', error: null, finishedAt: now().toISOString(), references: found.references, referencesNote: found.note });
   return { references: found.references.length };
-}
-
-/**
- * Write the record alone, and only while this run still owns it. A draft that
- * went to review, was deleted, or was asked something new since then is left as
- * it is, so private words never come back onto a draft that had them removed.
- */
-async function keep({ store, contentId, jobId }, draftWriter) {
-  for (let attempt = 0; attempt < MAX_WRITE_TRIES; attempt += 1) {
-    const doc = await store.readDoc('content', contentId, contentId);
-    const held = doc?.draftWriter;
-    if (!doc || saveRefusal(doc) || held?.status !== 'running' || held.jobId !== jobId) return false;
-    try {
-      await store.patchDoc('content', contentId, { draftWriter }, { ifMatch: doc._etag });
-      return true;
-    } catch (error) {
-      if (!isPreconditionFailed(error)) throw error;
-    }
-  }
-  throw new JobFailedError('The draft kept changing while the writer finished. Your draft was not changed. Try again.');
-}
-
-/** Take the request: mark it running for this job. A save in the same instant is read again. */
-async function start({ store, contentId, jobId, now }) {
-  for (let attempt = 0; attempt < MAX_WRITE_TRIES; attempt += 1) {
-    const doc = await store.readDoc('content', contentId, contentId);
-    const refusal = writeDraftRefusal(doc, { jobId, now });
-    if (refusal) throw new JobFailedError(refusal);
-    const record = { ...doc.draftWriter, status: 'running', jobId, startedAt: now().toISOString(), error: null };
-    try {
-      const marked = await store.patchDoc('content', contentId, { draftWriter: record }, { ifMatch: doc._etag });
-      return { doc, record, etag: marked?._etag };
-    } catch (error) {
-      if (!isPreconditionFailed(error)) throw error;
-    }
-  }
-  throw new JobFailedError('The draft kept changing, so the writer did not start. Save it and try again.');
 }
 
 /**
