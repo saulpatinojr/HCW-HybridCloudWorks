@@ -65,8 +65,8 @@ This project has not cut a tagged release; entries are grouped under
 
 - **Every script now asks Node itself whether it was started directly ([#2360](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2360)).**
   A script that also lends functions to its tests runs its own work only when it is the file `node` was started
-  with. About 60 scripts worked that out by comparing their own address with the path they were started with, in a
-  dozen hand-built forms, and each form failed somewhere: a Windows path, a path with a space, and a symbolic link
+  with. About 60 scripts worked that out by comparing their own address with the path they were started with, in
+  about ten hand-built forms, and each form failed somewhere: a Windows path, a path with a space, and a symbolic link
   (#2355). Each time the script took itself for an imported module, ran nothing and ended with exit code 0, which a
   workflow reads as "all clear". They now all use `import.meta.main`, Node's built-in answer to that question, which
   was checked through a folder link, a file link and Node's `--preserve-symlinks-main` setting. It covers the
