@@ -1195,6 +1195,14 @@ so it is recorded here, where every session reads it.
     second approval. When giving the owner the steps instead, say whether
     `main` is green, with the `CI` run's link, so the owner does not
     approve a deploy of a commit that is still being checked.
+    The workflow now holds this itself: its step "Refuse to deploy until
+    CI is green on this commit"
+    ([`scripts/ci-green-for-commit.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ci-green-for-commit.mjs))
+    reads the `CI` run of the exact commit being deployed, waits up to 15
+    minutes for one that is still going, and stops the deploy when it is
+    red, cancelled or cannot be read. The check above is still made first,
+    so the owner is not asked to approve a run that will then refuse. The
+    step has no override; adding one is the owner's decision.
 - **Create the PR ready for review.** Copilot reviews either state, CI runs
   on either state, and nothing in this repository keys on draft.
 - **The PR title is one line, at most about 72 characters, in the shape

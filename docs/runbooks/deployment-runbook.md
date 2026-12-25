@@ -1203,7 +1203,10 @@ first, it would take away the sign-in both deploys still used.
    `production-backend`. That is the acceptance check for #1617. Then
    choose: **Approve and deploy** deploys the backend from `main` as a
    normal deploy would (it refuses to start while a Terraform run is going
-   or waiting, so do this after step 6), and **Reject** deploys nothing. If
+   or waiting, so do this after step 6; since 2026-12-25 it also reads the
+   `CI` run of the commit it is deploying, waits up to 15 minutes for one
+   that is still going, and stops if that run is red or was cancelled), and
+   **Reject** deploys nothing. If
    the run goes straight on to its steps without **Waiting**, the
    environment has lost its reviewers: cancel the run at once (the
    **Cancel workflow** button), and put its link on [#1617](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1617). Once

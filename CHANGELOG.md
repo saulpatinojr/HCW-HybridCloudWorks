@@ -246,6 +246,16 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **The server deploy checks for itself that `main` is green** (owner instruction 2026-12-25). `deploy-functions.yml` (the
+  manual job that puts the server code live) has a new step, "Refuse to deploy until CI is green on this commit", run by
+  [`scripts/ci-green-for-commit.mjs`](scripts/ci-green-for-commit.mjs). It reads the `CI` run of the exact commit being
+  deployed. Green: the deploy goes ahead. Still running: it waits, up to 15 minutes, so a deploy approved straight after
+  a merge does not have to be started a second time. Red, cancelled (a newer merge replaced that run) or unreadable: the
+  deploy stops before anything in Azure is touched, and the message says what to do. The step has no override. To make
+  room for the wait, the job's time limit goes from 61 to 78 minutes, and the job's token may now read workflow runs
+  (`actions: read`). Until now this was only a rule in `.claude/CLAUDE.md` that sessions followed; the rule and the
+  deployment runbook now say the workflow holds it too.
+
 - **Working agreement: a server deploy waits for `main` to be green** (owner instruction 2026-12-25). `.claude/CLAUDE.md`
   now says that a run of `deploy-functions.yml` (the manual job that puts the server code live) is started only once the
   `CI` run on the head of `main` has finished green, and gives the one line that reads it. On 2026-12-24 two deploys were
