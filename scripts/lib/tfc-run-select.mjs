@@ -275,3 +275,5 @@ function carriesCommit(run, byId) {
   const ia = byId.get(`${iaRef.type ?? 'ingress-attributes'}:${iaRef.id}`);
   return typeof ia?.attributes?.['commit-sha'] === 'string';
 }
+
+// Throwaway line for a test of the CI gate. This pull request is never merged.
