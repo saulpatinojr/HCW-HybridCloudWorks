@@ -22,7 +22,7 @@ import OriginChip from '@/components/admin/shared/OriginChip';
 import ArticleTopicSelect from '@/components/admin/shared/ArticleTopicSelect';
 import { toneClasses } from '@/lib/status';
 import AddBlockButton from './AddBlockButton';
-import PreviewGuard from './PreviewGuard';
+import PreviewGuard from '@/components/admin/shared/PreviewGuard';
 import { StageBadge } from './DraftList';
 import { TRACK_SUGGESTIONS, reviewPath } from './draftForm';
 

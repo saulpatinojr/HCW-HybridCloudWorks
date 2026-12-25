@@ -3,7 +3,7 @@
  * draft's stand-in), the form, and the form as last saved — the baseline
  * "unsaved changes" is measured against.
  */
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { getJSON } from '@/lib/api';
 import {
   DRAFT_UNREADABLE,
@@ -27,8 +27,16 @@ export function useOpenDraft(onLoaded) {
   const [opening, setOpening] = useState(false);
   const [openError, setOpenError] = useState(null);
 
+  // Counts what was asked for, so a slow answer never replaces what the owner opened after it.
+  const latest = useRef(0);
+  // The draft the page is on, or on its way to: `wanted` changes as soon as another is asked for.
+  const wanted = useRef(null);
+  const shown = useRef(null);
+
   /** Show an article in the editor as saved: the form and its baseline agree. */
   const show = useCallback((draft, nextForm = fromDraft(draft)) => {
+    shown.current = draft?.id ?? null;
+    wanted.current = shown.current;
     setCurrent(draft);
     setForm(nextForm);
     setBaseline(nextForm);
@@ -37,9 +45,13 @@ export function useOpenDraft(onLoaded) {
 
   const open = useCallback(
     async (id) => {
+      latest.current += 1;
+      const mine = latest.current;
+      wanted.current = id;
       setOpening(true);
       try {
         const draft = answeredDraft(await getJSON(draftRoute(id)));
+        if (mine !== latest.current) return;
         if (!draft) {
           // What was on screen stays; the list is untouched.
           setOpenError(DRAFT_UNREADABLE);
@@ -48,16 +60,40 @@ export function useOpenDraft(onLoaded) {
         show(draft);
         onLoaded(draft);
       } catch (err) {
-        setOpenError(err.message || 'Failed to open the draft.');
+        if (mine === latest.current) setOpenError(err.message || 'Failed to open the draft.');
       } finally {
-        setOpening(false);
+        if (mine === latest.current) {
+          wanted.current = shown.current;
+          setOpening(false);
+        }
       }
     },
     [show, onLoaded]
   );
 
-  const startNew = useCallback(() => show(NEW_DRAFT, EMPTY_FORM), [show]);
-  const close = useCallback(() => show(null, EMPTY_FORM), [show]);
+  const showInstead = useCallback(
+    (draft, nextForm = EMPTY_FORM) => {
+      latest.current += 1;
+      setOpening(false);
+      show(draft, nextForm);
+    },
+    [show]
+  );
+  const startNew = useCallback(() => showInstead(NEW_DRAFT), [showInstead]);
+  const close = useCallback(() => showInstead(null), [showInstead]);
+  /** A draft just made elsewhere takes the editor over, whatever was opening. */
+  const showNew = useCallback((draft) => showInstead(draft, fromDraft(draft)), [showInstead]);
+  const isWanted = useCallback((id) => wanted.current === id, []);
+  /**
+   * For a write that takes a while: call it when the write starts, and what it
+   * returns says whether the page is still where it was, so the answer may be
+   * shown. If the owner has gone to another draft, it may not.
+   */
+  const holdPlace = useCallback(() => {
+    const place = latest.current;
+    const id = wanted.current;
+    return () => place === latest.current || (id !== null && id === wanted.current);
+  }, []);
   const change = useCallback((key, value) => setForm((prev) => ({ ...prev, [key]: value })), []);
 
   return {
@@ -68,6 +104,9 @@ export function useOpenDraft(onLoaded) {
     dirty: Boolean(current) && isDirty(form, baseline),
     isNew: Boolean(current) && !current.id,
     show,
+    showNew,
+    isWanted,
+    holdPlace,
     open,
     startNew,
     close,

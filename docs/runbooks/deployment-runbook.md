@@ -492,7 +492,14 @@ it once that month has passed.
    What GitHub adds is a verdict: `tfc-plan-check.yml` reads the run's plan
    and holds it to the permanent diff (`scripts/assert-expected-plan.mjs`),
    so whoever confirms has a machine answer to "is this only the known
-   diff?" before they click.
+   diff?" before they click. Start it once the run stops at **Needs Confirmation**
+   in HCP Terraform. Started with its inputs blank it reads the newest run; if that
+   run is not waiting for a confirmation (it is already applied, or the new
+   run is not queued yet), the check ends red and its summary says "Not
+   checked: no plan is waiting for a confirmation". That red run is not a
+   verdict on any plan: wait for the new run, then start the check again or
+   paste the run's id into its `run_id` box. Only a green run whose summary
+   says "Safe to confirm" is the answer for the plan in front of you.
 3. Record in the run description: PR number, approver, and (for anything
    touching data-bearing resources) the rollback decision point.
 
@@ -987,7 +994,8 @@ Kept as written, for a rebuild of the estate, which repeats them.
    and a green
    [plan check](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/tfc-plan-check.yml)
    for it (the plan check runs only when started by hand; the session
-   starts it from `main` with the inputs blank and posts the run's link on
+   starts it from `main` with the inputs blank, once the run stops at
+   **Needs Confirmation**, and posts the run's link on
    [#1617](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1617), so the owner does not need to):
    - `azurerm_user_assigned_identity.github_frontend_deploy`
    - `azurerm_federated_identity_credential.github_frontend_deploy_env_production`
@@ -1129,8 +1137,8 @@ first, it would take away the sign-in both deploys still used.
    so the
    [plan check](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/tfc-plan-check.yml)
    for the run should be green. The plan check runs only when started by
-   hand: the session starts it from `main`, with the inputs blank, and
-   posts the run's link on [#1617](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1617), so the owner does not need to.
+   hand: the session starts it from `main`, with the inputs blank, once
+   the run stops at **Needs Confirmation**, and posts the run's link on [#1617](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1617), so the owner does not need to.
    If the plan shows any other destroy, any create other than the three
    `azapi` replacements, or anything the plan check marks UNEXPECTED, do
    not confirm it:

@@ -85,6 +85,20 @@ describe('BlogReviewBoard provider picker', () => {
   });
 });
 
+describe('BlogReviewBoard article text', () => {
+  it('draws content blocks as the public page does, and never reads a code sample as a link', () => {
+    const sample = '\n\n[not a link](https://example.com/p)\n\n';
+    renderBoard({
+      contentStatus: 'inspected',
+      postContent: `Hello.\n\n<module type="fact">Ten is the limit.</module>\n\n<module type="code">${sample}</module>`,
+    });
+    fireEvent.click(screen.getByRole('button', { name: /AI Generated Content/ }));
+    expect(screen.getByText('Ten is the limit.')).toBeInTheDocument();
+    expect(screen.getAllByText(/\[not a link\]/).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('link', { name: 'not a link' })).toBeNull();
+  });
+});
+
 describe('BlogReviewBoard address topic (#1628)', () => {
   it('shows the stored topic, and saves "Pick automatically" as null', async () => {
     renderBoard({ contentStatus: 'inspected', topic: 'hybrid' });
