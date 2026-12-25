@@ -6,7 +6,12 @@ const program = (closes) => ({
   name: 'Example Program',
   applicationWindow: { opens: null, closes, note: '' },
 });
-const application = (extra = {}) => ({ id: 'a1', status: 'interested', submissionDeadline: null, ...extra });
+const application = (extra = {}) => ({
+  id: 'a1',
+  status: 'interested',
+  submissionDeadline: null,
+  ...extra,
+});
 
 describe('the line under the Submission deadline box', () => {
   it('says the date is the program’s while the server says it follows and the box was not touched', () => {
@@ -34,19 +39,37 @@ describe('the line under the Submission deadline box', () => {
 
   it('works against a server that does not say whether the date follows', () => {
     // The copy taken when the application started, and a program corrected since.
-    expect(deadlineNote(application({ submissionDeadline: '2026-07-31' }), program('2027-07-31'), '2026-07-31')).toEqual({
+    expect(
+      deadlineNote(
+        application({ submissionDeadline: '2026-07-31' }),
+        program('2027-07-31'),
+        '2026-07-31'
+      )
+    ).toEqual({
       kind: 'differs',
       closes: '2027-07-31',
     });
     // Started before the program had a date.
     expect(deadlineNote(application(), program('2027-07-31'), '')?.kind).toBe('differs');
     // The copy still agrees: nothing to say.
-    expect(deadlineNote(application({ submissionDeadline: '2027-07-31' }), program('2027-07-31'), '2027-07-31')).toBeNull();
+    expect(
+      deadlineNote(
+        application({ submissionDeadline: '2027-07-31' }),
+        program('2027-07-31'),
+        '2027-07-31'
+      )
+    ).toBeNull();
   });
 
   it('says nothing for an application that is not open, or with no program', () => {
     for (const status of ['submitted', 'accepted', 'denied']) {
-      expect(deadlineNote(application({ status, submissionDeadline: '2026-07-31' }), program('2027-07-31'), '2026-07-31')).toBeNull();
+      expect(
+        deadlineNote(
+          application({ status, submissionDeadline: '2026-07-31' }),
+          program('2027-07-31'),
+          '2026-07-31'
+        )
+      ).toBeNull();
     }
     expect(deadlineNote(application(), null, '')).toBeNull();
     expect(deadlineNote(application(), program(null), '')).toBeNull();

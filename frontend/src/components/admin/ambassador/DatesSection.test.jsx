@@ -20,7 +20,13 @@ function Harness({ application }) {
   const [form, setForm] = useState(() => workspaceForm(application));
   const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
   return (
-    <DatesSection form={form} set={set} setForm={setForm} application={application} program={program} />
+    <DatesSection
+      form={form}
+      set={set}
+      setForm={setForm}
+      application={application}
+      program={program}
+    />
   );
 }
 
@@ -30,17 +36,26 @@ describe('the Submission deadline box', () => {
   it('says the date is the program’s while the application follows it', () => {
     render(
       <Harness
-        application={{ id: 'a1', status: 'interested', submissionDeadline: '2027-03-31', deadlineFollowsProgram: true }}
+        application={{
+          id: 'a1',
+          status: 'interested',
+          submissionDeadline: '2027-03-31',
+          deadlineFollowsProgram: true,
+        }}
       />
     );
     expect(box()).toHaveValue('2027-03-31');
-    expect(screen.getByText(/It moves with the program until you type your own/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/It moves with the program until you type your own/)
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Use the program’s date' })).toBeNull();
   });
 
   it('shows the program’s date beside another date, and the button puts it in the box', () => {
     // As a server from before the rule answers: only the copy taken at the start.
-    render(<Harness application={{ id: 'a1', status: 'interested', submissionDeadline: '2026-07-31' }} />);
+    render(
+      <Harness application={{ id: 'a1', status: 'interested', submissionDeadline: '2026-07-31' }} />
+    );
     expect(screen.getByText(/The program closes on 2027-03-31/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Use the program’s date' }));
     expect(box()).toHaveValue('2027-03-31');
@@ -50,7 +65,9 @@ describe('the Submission deadline box', () => {
   });
 
   it('says nothing once the application is submitted', () => {
-    render(<Harness application={{ id: 'a1', status: 'submitted', submissionDeadline: '2026-07-31' }} />);
+    render(
+      <Harness application={{ id: 'a1', status: 'submitted', submissionDeadline: '2026-07-31' }} />
+    );
     expect(screen.queryByText(/The program closes on/)).toBeNull();
   });
 });
