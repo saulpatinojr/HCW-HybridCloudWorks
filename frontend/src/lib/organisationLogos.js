@@ -38,6 +38,7 @@ const inkBrand = (name) =>
   Object.freeze({ light: `${BRANDS_DIR}${name}.svg`, dark: `${BRANDS_DIR}${name}-on-dark.svg` });
 
 const MICROSOFT = either('microsoft.svg');
+const VMWARE = inkBrand('vmware');
 
 /**
  * Keys are names in lower case: an organisation's name, or the name of a
@@ -53,8 +54,10 @@ export const ORGANISATION_LOGOS = Object.freeze({
   hashicorp: pair('hashicorp.svg', 'hashicorp-on-dark.svg'),
   coder: pair('coder.svg', 'coder-on-dark.svg'),
   gitkraken: either('gitkraken.svg'),
-  'broadcom (vmware)': PROVIDER_LOGOS.vmware,
-  vmware: PROVIDER_LOGOS.vmware,
+  // The brand's own wordmark. The public pages keep their own drawing of a
+  // cloud for this provider (lib/providerLogos.js).
+  'broadcom (vmware)': VMWARE,
+  vmware: VMWARE,
   // The site's other providers, from the files the public pages already use.
   azure: PROVIDER_LOGOS.azure,
   gcp: PROVIDER_LOGOS.gcp,
@@ -183,7 +186,7 @@ export const ORGANISATION_COLOURS = Object.freeze({
   coder: tone('#090B0B', NEAR_WHITE),
   gitkraken: tone('#179287'),
   'broadcom (vmware)': tone('#E31837'),
-  vmware: tone('#607078'),
+  vmware: tone('#607078', '#A9B4BA'),
   azure: tone('#0078D4'),
   gcp: tone('#4285F4'),
   terraform: tone('#844FBA'),

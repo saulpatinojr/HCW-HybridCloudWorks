@@ -37,6 +37,10 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Admin portal: VMware shows its own wordmark (owner request 2026-12-25).** The portal used the site's own
+  drawing of a cloud for VMware. It now shows the brand's wordmark, from an open icon set, with a lighter
+  grey on the dark theme. The public pages keep the drawing.
+
 - **Admin portal: a logo for Perplexity (owner request 2026-12-24).** It was the last service on a "Powered by"
   pill that still showed a letter. Its mark comes from an open icon set and its colour is the one the pill
   already used.
