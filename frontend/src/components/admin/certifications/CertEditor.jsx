@@ -44,6 +44,15 @@
  * cleared. Left as it was, it is left out of the save, so the server keeps
  * what it stores, and a server that does not know the field yet is never
  * sent it by a save that did not touch it (`studyGuideChange`, below).
+ *
+ * EVIDENCE HAS TWO WAYS IN. "From URL" adds a label and a link row, as
+ * before. "From Docs" opens the Doc Vault's list and adds what is ticked
+ * there (EvidenceDocs.jsx). The certification keeps a reference to each
+ * document, never a copy, in `evidenceFiles`, a field of the admin record
+ * that is never published. A save names that field only when the owner
+ * changed the list (`evidenceFilesChange`), for the same reason as the study
+ * guide link; a server that does not know the field yet refuses such a save,
+ * and the editor then says so in plain words and keeps the form open.
  */
 import React, { useRef, useState } from 'react';
 import { postJSON, sendJSON } from '@/lib/api';
@@ -81,6 +90,13 @@ import {
   VisibilityFlags,
 } from './editorFields';
 import CertPipeline from './CertPipeline';
+import { EvidenceDocRows, EvidenceDocsButton, useEvidenceDocs } from './EvidenceDocs';
+import {
+  EVIDENCE_FILES_NOT_YET,
+  docRows,
+  evidenceFilesChange,
+  evidenceFilesRefused,
+} from './evidenceDocs';
 
 const linkRows = (value) =>
   Array.isArray(value)
@@ -108,6 +124,7 @@ export function initialForm(cert) {
     learnUrl: cert.learnUrl || '',
     studyGuideUrl: typeof cert.studyGuideUrl === 'string' ? cert.studyGuideUrl : '',
     evidence: linkRows(cert.evidence),
+    evidenceFiles: docRows(cert.evidenceFiles),
     relatedLearning: linkRows(cert.relatedLearning),
   };
 }
@@ -162,6 +179,7 @@ export function buildPayload(form, cert) {
     imageUrl: s(form.imageUrl) || null,
     description: s(form.description) || null,
     evidence: cleanLinks(form.evidence),
+    ...evidenceFilesChange(form, cert),
     relatedLearning: cleanLinks(form.relatedLearning),
     display: Boolean(form.display),
     certState: Boolean(form.certState),
@@ -272,7 +290,11 @@ function useSave({ cert, form, setErrors, onSaved, onClose, toast, uploaded }) {
       toast({ title: isNew ? 'Certification added' : 'Saved' });
       onClose();
     } catch (err) {
-      toast({ title: 'Save failed', description: err.message, variant: 'destructive' });
+      toast({
+        title: 'Save failed',
+        description: evidenceFilesRefused(err) ? EVIDENCE_FILES_NOT_YET : err.message,
+        variant: 'destructive',
+      });
     } finally {
       inFlight.current = false;
       setSaving(false);
@@ -384,15 +406,32 @@ function LearnUrlField({ form, set, toast, error }) {
   );
 }
 
-/** Label + URL rows: evidence of the cert, or related learning. */
-function LinkListField({ idPrefix, title, hint, rows, onChange, errors }) {
+/**
+ * Label + URL rows: evidence of the cert, or related learning. `addLabel`
+ * names the button that adds a link row. A list with a second way in (the
+ * evidence's Doc Vault documents) hands its own rows in `extraRows`, its
+ * button in `extraActions`, and says with `hasExtra` that it holds some.
+ */
+function LinkListField({
+  idPrefix,
+  title,
+  hint,
+  rows,
+  onChange,
+  errors,
+  addLabel = `Add ${title.toLowerCase()}`,
+  addTitle,
+  extraRows = null,
+  extraActions = null,
+  hasExtra = false,
+}) {
   const update = (index, key, value) =>
     onChange(rows.map((row, i) => (i === index ? { ...row, [key]: value } : row)));
   return (
     <fieldset className="col-span-2 space-y-2 rounded-md border border-border p-3">
       <legend className="px-1 text-xs font-medium">{title}</legend>
       <p className="text-xs text-muted-foreground">{hint}</p>
-      {rows.length === 0 && <p className="text-xs text-muted-foreground">None yet.</p>}
+      {rows.length === 0 && !hasExtra && <p className="text-xs text-muted-foreground">None yet.</p>}
       {rows.map((row, index) => {
         const error = errors[`${idPrefix}.${index}`];
         return (
@@ -435,14 +474,19 @@ function LinkListField({ idPrefix, title, hint, rows, onChange, errors }) {
           </div>
         );
       })}
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        onClick={() => onChange([...rows, { label: '', url: '' }])}
-      >
-        <Plus className="h-3.5 w-3.5 mr-1" /> Add {title.toLowerCase()}
-      </Button>
+      {extraRows}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          title={addTitle}
+          onClick={() => onChange([...rows, { label: '', url: '' }])}
+        >
+          <Plus className="h-3.5 w-3.5 mr-1" aria-hidden="true" /> {addLabel}
+        </Button>
+        {extraActions}
+      </div>
     </fieldset>
   );
 }
@@ -467,6 +511,7 @@ export default function CertEditor({ cert, allCerts, onClose, onSaved }) {
     uploaded,
   });
   const busy = saving || uploading;
+  const docs = useEvidenceDocs(form.evidenceFiles, (rows) => set('evidenceFiles', rows));
 
   const cancel = () => {
     if (busy) return;
@@ -610,10 +655,15 @@ export default function CertEditor({ cert, allCerts, onClose, onSaved }) {
             <LinkListField
               idPrefix="evidence"
               title="Evidence"
-              hint="Transcript, badge page, exam result — the Ambassador page imports these."
+              hint="Transcript, badge page, exam result: a link (From URL), or a document kept in the Doc Vault (From Docs). Each is kept once, here; an Ambassador evidence row filed from this certification shows them."
               rows={form.evidence}
               onChange={(rows) => set('evidence', rows)}
               errors={errors}
+              addLabel="From URL"
+              addTitle="Add evidence as a link"
+              extraRows={<EvidenceDocRows docs={docs} />}
+              extraActions={<EvidenceDocsButton docs={docs} />}
+              hasExtra={form.evidenceFiles.length > 0}
             />
             <LinkListField
               idPrefix="relatedLearning"

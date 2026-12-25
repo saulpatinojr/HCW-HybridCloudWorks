@@ -434,6 +434,24 @@ program's application and choose **Documents**.
 
 An evidence item has the same two buttons under **Files**.
 
+### Use a file as a certification's evidence
+
+On [Admin → Certifications](https://hybridcloudworks.com/admin/certifications),
+open a certification and find the **Evidence** box.
+
+1. **From URL** adds a row for a link (a badge page, a transcript online).
+2. **From Docs** lists everything here, the same list as above. Tick the
+   ones you want and press **Add**. The certification keeps a pointer to
+   each; the file stays here, and **Remove** (the bin on its row) takes it
+   off the certification only.
+3. Press **Save**. Opening this list needs the publisher role; without it,
+   **From URL** still works.
+
+These documents are private: the public certifications list never shows
+them. An Ambassador evidence item filed from the certification points at the
+certification, so it shows the same links and documents under "From the
+record" without a second copy. Change them on the certification.
+
 If you move a file to Trash here while an application points at it, its row
 there says "Not in the vault". **Put back** in Trash brings it back.
 

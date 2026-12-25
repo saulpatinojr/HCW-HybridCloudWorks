@@ -82,8 +82,18 @@ const NO_ACCESS = {
   denied: 'Opening the Doc Vault needs the publisher role. Upload files still works here.',
 };
 
+/**
+ * The picker's two sentences that name the form's own Upload files button.
+ * A form without that button gives its own (`words`), so nobody is sent to
+ * a button that is not there.
+ */
+const DEFAULT_WORDS = Object.freeze({
+  denied: NO_ACCESS.denied,
+  empty: 'The vault holds nothing to choose yet. Close this and press Upload files.',
+});
+
 /** What stands in for the list while there is none. */
-function NoList({ library }) {
+function NoList({ library, words }) {
   if (library.status === 'loading') {
     return (
       <p role="status" className="mb-0 flex items-center gap-2 text-sm text-muted-foreground">
@@ -94,7 +104,7 @@ function NoList({ library }) {
   if (NO_ACCESS[library.status]) {
     return (
       <p role="note" className="mb-0 rounded-md border border-dashed p-4 text-sm">
-        {NO_ACCESS[library.status]}
+        {library.status === 'denied' ? words.denied : NO_ACCESS[library.status]}
       </p>
     );
   }
@@ -108,7 +118,7 @@ function NoList({ library }) {
   );
 }
 
-function PickerBody({ library, heldKeys, picked, onToggle, onDownload }) {
+function PickerBody({ library, heldKeys, picked, onToggle, onDownload, words }) {
   const [q, setQ] = useState('');
   const [category, setCategory] = useState('');
   const [type, setType] = useState('');
@@ -169,9 +179,7 @@ function PickerBody({ library, heldKeys, picked, onToggle, onDownload }) {
         </div>
         {shown.length === 0 ? (
           <p className="mb-0 rounded-md border border-dashed p-4 text-sm text-muted-foreground">
-            {rows.length === 0
-              ? 'The vault holds nothing to choose yet. Close this and press Upload files.'
-              : 'Nothing matches that search.'}
+            {rows.length === 0 ? words.empty : 'Nothing matches that search.'}
           </p>
         ) : (
           <ul
@@ -225,8 +233,18 @@ function PickerBody({ library, heldKeys, picked, onToggle, onDownload }) {
  * @param {(files: object[]) => Promise<unknown>|void} props.onPick given the files ticked
  * @param {(file: object) => void} props.onDownload
  * @param {() => void} props.onClose
+ * @param {{ denied?: string, empty?: string }} [props.words] what to say when the caller may not open
+ *   the vault, and when it is empty, on a form that has no Upload files button
  */
-export default function VaultFilePicker({ library, heldKeys, onPick, onDownload, onClose }) {
+export default function VaultFilePicker({
+  library,
+  heldKeys,
+  onPick,
+  onDownload,
+  onClose,
+  words: given,
+}) {
+  const words = { ...DEFAULT_WORDS, ...given };
   const [picked, setPicked] = useState(() => new Set());
   const toggle = (key) =>
     setPicked((before) => {
@@ -256,9 +274,10 @@ export default function VaultFilePicker({ library, heldKeys, onPick, onDownload,
             picked={picked}
             onToggle={toggle}
             onDownload={onDownload}
+            words={words}
           />
         ) : (
-          <NoList library={library} />
+          <NoList library={library} words={words} />
         )}
         <DialogFooter className="gap-2 sm:gap-0">
           <Button type="button" variant="outline" onClick={onClose}>

@@ -72,6 +72,27 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Ambassador: an evidence row filed from another Page now reads its record live, instead of keeping a copy** (owner
+  decision 2026-12-25). An evidence row filed from a certification, a talk or a published piece has always stored a
+  link to that record, but it also kept its own copy of the record's title, date, link, technology and description,
+  taken on the day it was filed. The copy never updated, so a certification that was renamed or corrected later left
+  its evidence row saying the old thing. Now the record is the one place those facts are kept:
+  - The Evidence tab, readiness, the application views and the reminders read each linked row's title, date, link,
+    technology and description from the record as it reads today. Nothing is rewritten; the read happens each time.
+  - A certification's own evidence, its links and its documents kept in the Doc Vault, shows on the evidence row under
+    "From the record", each a link. It is kept once, on the certification, and is not copied to the row.
+  - In the evidence editor those boxes are read-only on a linked row and say which Page to change them on. What the
+    row itself owns still edits and saves as before: the programs it counts for, its requirement, verification, notes,
+    reach numbers and its own files.
+  - The row keeps the dated note of what the record said when it was filed. When the record has changed since, the
+    row says so and shows the earlier title; when the record is gone, the row says so and shows what it last held.
+  - A row typed by hand, or imported from a pasted file, is unchanged.
+  - One thing to know: until now a linked row's title, description and technology could be typed over on the
+    Ambassador page. Anything typed there earlier is still stored on the row, but it is no longer shown or scored
+    while the record has a value for that field; the record's value is. To change what shows, change the record on
+    its own Page. A save that sends one of those fields is answered with the fields it did not keep (`passedOver`).
+  The rule is written into the working agreement ("A record is kept once; another Page links to it and reads it
+  live") for the next hand-off. Needs a server deploy: until then the Ambassador page behaves exactly as before.
 - **Every script now asks Node itself whether it was started directly ([#2360](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2360)).**
   A script that also lends functions to its tests runs its own work only when it is the file `node` was started
   with. About 60 scripts worked that out by comparing their own address with the path they were started with, in
@@ -88,7 +109,6 @@ This project has not cut a tagged release; entries are grouped under
 - **Public pages: the FinOps logo is a drawing, not a picture.** The cube was a picture file cut from the FinOps
   Foundation's logo. It is now the cube as the Foundation draws it in the header of its own site, as a vector (a
   drawing that stays sharp at any size), in the green that site uses. The admin portal shows the same file.
-
 
 - **The deploy's guard steps no longer take a silent exit for "all clear" ([#2357](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2357)).**
   Three workflow steps run a guard script and went ahead whenever it ended with exit code 0 (the number a program
@@ -341,6 +361,16 @@ This project has not cut a tagged release; entries are grouped under
   the talk through Speaking's own save, under the version of the talk the page read. A talk on a later day of a
   longer event is not a difference, and nothing is shown when the talks could not be read. The name and the place
   are not compared, because each page words them its own way. Website only; it needs no server deploy.
+
+- **Certifications: evidence can be a document kept in the Doc Vault.** The Evidence box in the certification editor
+  has two buttons where it had one. **From URL** adds a label and a link, as "Add evidence" did. **From Docs** opens
+  the Doc Vault's list (stored files and documents written as text); what is ticked there is added as a row that
+  links to the document in the vault. The certification keeps a reference to each document, never a copy, so
+  **Remove** takes it off the certification only and the file stays in the vault; a row says when its document is no
+  longer there. The references are part of the private admin record and are not in the public certification list.
+  Choosing from the vault needs the publisher role, as the vault itself does; an editor without it is told so and can
+  still add a link. When the list is full (50 documents) the page says so in words. Needs a server deploy: until then a
+  save that adds or removes a vault document is refused, the editor says why, and every other save works as before.
 
 - **The server deploy checks for itself that `main` is green** (owner instruction 2026-12-25). `deploy-functions.yml` (the
   manual job that puts the server code live) has a new step, "Refuse to deploy until CI is green on this commit", run by
