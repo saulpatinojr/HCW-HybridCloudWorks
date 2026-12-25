@@ -42,29 +42,21 @@ updates:
       semver-major-days: 7
     # undici's major follows the runtime, not the calendar. guarded-fetch.js
     # passes an Agent from this package to the built-in fetch, which is the
-    # undici Node bundles, and the package must not be newer than that: on
-    # Node 24 (bundled undici 7) an undici 8 Agent makes fetch throw
-    # UND_ERR_INVALID_ARG. #902 proposed exactly that with every check green.
-    # An older package is fine: on Node 26 (bundled undici 8) an undici 7
-    # Agent and an undici 8 one both work (run on 2026-12-23). So undici
-    # stays on 7 while the Function App moves from Node 24 to 26, and the same
-    # code runs before the move, after it and after a rollback. Lift this,
-    # and move to undici 8, once the app has run on 26 for a week or so; from
-    # then on a return to Node 24 has to bring undici 7 back with it, and
-    # guarded fetches use HTTP/2 where the far end offers it, as the built-in
-    # fetch on Node 26 already does. The
-    # end-to-end case in src/lib/http/guarded-fetch.test.js fails when the two
-    # disagree.
-    ignore:
-      - dependency-name: undici
-        update-types:
-          - version-update:semver-major
+    # undici Node bundles, and the package must not be newer than that by a
+    # major version. Both are 8 on Node 26. The end-to-end case in
+    # src/lib/http/guarded-fetch.test.js fails when the two disagree, so an
+    # undici 9 pull request waits for a Node line that bundles 9, and it is
+    # kept out of the majors group so the others do not wait with it. A return to
+    # Node 24 (bundled undici 7) has to bring undici 7 back first: there an
+    # undici 8 Agent makes fetch throw UND_ERR_INVALID_ARG (#902).
     groups:
       azure-functions-minor-patch:
         update-types:
           - minor
           - patch
       azure-functions-major:
+        exclude-patterns:
+          - undici
         update-types:
           - major
 

@@ -48,6 +48,7 @@ import { pinnedDispatcher } from './url-guard.js';
 import {
   DEFAULT_MAX_BODY_BYTES,
   abortPromise,
+  cancelBody,
   armDeadline,
   asTimeout,
   requestWithRedirects,
@@ -67,7 +68,10 @@ export { guardedFetchStream, responseMediaType, urlPathExtension } from './guard
  */
 async function readBody(response, { maxBytes, signal }) {
   const declared = Number(response.headers?.get?.('content-length'));
-  if (Number.isFinite(declared) && declared > maxBytes) throw tooLarge(maxBytes);
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    cancelBody(response);
+    throw tooLarge(maxBytes);
+  }
 
   const stream = response.body;
   if (stream && typeof stream.getReader === 'function') {

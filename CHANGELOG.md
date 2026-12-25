@@ -90,6 +90,15 @@ This project has not cut a tagged release; entries are grouped under
   limit is higher, records without a picture are skipped, and rows come a thousand at a time. When something still cannot
   be counted in full, pointing at the words now says which records and why. Server change: it needs a server deploy.
 
+- **The server's outside web requests use `undici` 8, the version built into Node.js 26 (owner request 2026-12-25).**
+  `undici` is the library that lets the server fetch from other websites only at the address that passed the safety
+  check. It stayed on 7 while the server moved to Node.js 26, because 8 does not work on 24; a return to 24 now has to
+  bring version 7 back first. These requests now use HTTP/2 (a newer way to carry web requests) where the far end
+  offers it, and new tests hold the address, size and time limits to it. A page, picture or redirect whose
+  content the server decides not to read now closes its connection at once; before, the connection could stay open
+  until memory was next cleaned up.
+  Server code: it takes effect at the next server deploy.
+
 - **Image Gallery: deleting a picture works again (owner report 2026-12-24).** Every delete failed with "failed (400)",
   because the database refused the question the server asks first: which pages use this picture. Eleven of the gallery's
   queries read a list in a form Cosmos DB does not accept. The same fault stopped **Replace file** and the "Used by" list

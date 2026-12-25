@@ -319,8 +319,8 @@ describe('guardedFetch', () => {
  * failed every guarded fetch in production. This case sends one request
  * through pinnedDispatcher to a local server, so it fails in CI (which runs
  * this package on the line the Function App runs) the moment the two
- * disagree. An older package works: Node 26 bundles undici 8 and takes an
- * undici 7 Agent.
+ * disagree. An older package works (Node 26 takes an undici 7 Agent); a newer
+ * major does not. HTTP/2 has its own file, guarded-fetch-http2.test.js.
  */
 describe('pinnedDispatcher with the built-in fetch', () => {
   it('carries a request to the pinned address through globalThis.fetch', async () => {
@@ -348,6 +348,34 @@ describe('pinnedDispatcher with the built-in fetch', () => {
       server.close();
     }
   });
+});
+
+it('cancels the body of a redirect it follows, and of one it refuses', async () => {
+  const cancel = vi.fn(async () => {});
+  const moved = { ...res(302, { location: 'https://example.com/b' }), body: { cancel } };
+  const fetch = vi.fn(async () => res(200)).mockResolvedValueOnce(moved);
+  const deps = { fetch, resolve: publicAddr, dispatcherFor: pin };
+  expect((await guardedFetch('https://example.com/a', deps)).text()).toBe('body');
+  expect(cancel).toHaveBeenCalledTimes(1);
+  fetch.mockResolvedValueOnce(moved);
+  await expect(guardedFetch('https://example.com/a', { ...deps, maxRedirects: 0 })).rejects.toMatchObject({
+    code: 'REDIRECT_LIMIT',
+  });
+  expect(cancel).toHaveBeenCalledTimes(2);
+});
+
+it('cancels a body whose declared size is refused, so its connection does not stay open', async () => {
+  const cancel = vi.fn(async () => {});
+  const response = { ...res(200, { 'content-length': '5000' }), body: { cancel } };
+  await expect(
+    guardedFetch('https://example.com/a', {
+      fetch: async () => response,
+      resolve: publicAddr,
+      dispatcherFor: pin,
+      maxBytes: 100,
+    })
+  ).rejects.toMatchObject({ code: 'BODY_TOO_LARGE' });
+  expect(cancel).toHaveBeenCalledTimes(1);
 });
 
 /**
