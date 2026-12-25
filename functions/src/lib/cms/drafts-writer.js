@@ -83,7 +83,7 @@ function swapIn({ current, fields, record, version, editor, now }) {
 
 /** Someone else's suggestion is waiting: it is theirs to use or discard, and this person was never shown it. */
 const isOthersSuggestion = (record, body, user) =>
-  Boolean(record.suggestion) && !isAsker(record, user) && body.request?.mode !== "references";
+  Boolean(record.suggestion) && !isAsker(record, user) && !(body.action === "request" && body.request?.mode === "references");
 
 const ACTIONS = Object.freeze({
   request: requestWork,

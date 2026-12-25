@@ -27,6 +27,8 @@ describe('an address the owner did not choose', () => {
     ['a bare address', `Go to ${EVIL}.`, 'Go to evil.example.'],
     ['a bare www address', 'Go to www.evil.example/p?q=secret now', 'Go to evil.example now'],
     ['an HTML link', `<a href="${EVIL}">x</a>`, 'x</a>'],
+    ['a tag hidden in the halves of another', '<div><scr<script>ipt src="//evil.example/p"></div>', 'scr ipt src="//evil.example/p"'],
+    ['a tag among words', '<details><img src="//evil.example/p">\nWords 5 < 6\n</details>', 'Words 5  6'],
     ['an HTML picture', '<img src="//evil.example/p">', ''],
     ['a fence opened in a list', '- ```\n  a\n  ```\n\n[x](https://evil.example/?q=s)\n\n```\nb\n```', '- ```\n  a\n  ```\n\nx\n\n```\nb\n```'],
     ['a false fence with a backtick in it', '```x`y\n[x](https://evil.example/p)\n```', '```x`y\nx\n```'],
@@ -100,14 +102,19 @@ it.each([
   ['backticks', '`'],
   ['quotes in quotes', '>'],
   ['lists in lists', '1. '],
+  ['half-open instructions', '<?', 'x '],
+  ['half-open comments', '<!--', 'x '],
+  ['half-open data', '<![CDATA[', 'x '],
+  ['lines that carry on in a quote', 'a\\\n', '> > > > > '],
+  ['tables in quotes', 'a|b\n-|-\n', '> > > > > > > > > > '],
   ['stars', '*a '],
   ['underscores and stars', '_*'],
   ['table bars', '|-'],
   ['addresses', 'https://e.com/ '],
   ['at signs', 'a@b.c '],
   ['definitions', '[a]: b\n'],
-])('a whole answer of %s is read or refused quickly', (_what, piece) => {
-  const body = piece.repeat(Math.ceil(60_000 / piece.length)).slice(0, 60_000);
+])('a whole answer of %s is read or refused quickly', (_what, piece, first = '') => {
+  const body = (first + piece.repeat(Math.ceil(60_000 / piece.length))).slice(0, 60_000);
   const started = performance.now();
   try {
     writerIssues(checkedVersion({ body }), { hasPersonal: false });

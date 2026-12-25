@@ -49,12 +49,21 @@ const withoutBare = (words, isChosen) =>
     return isChosen(address) ? raw : siteOf(address) + end;
   });
 
-const withoutTags = (html, isChosen) =>
-  html.replace(TAG, (raw) => {
-    if (raw.startsWith('</') || isChosen(raw)) return raw;
-    const addresses = [...raw.matchAll(ADDRESS_IN_TAG)].map((match) => match[1]);
-    return addresses.length && addresses.every((address) => isChosen(address)) ? raw : '';
-  });
+function mayStay(tag, isChosen) {
+  if (tag.startsWith('</') || isChosen(tag)) return true;
+  const addresses = [...tag.matchAll(ADDRESS_IN_TAG)].map((match) => match[1]);
+  return addresses.length > 0 && addresses.every((address) => isChosen(address));
+}
+
+/**
+ * HTML whose tags may all stay, as it is; otherwise its words alone. Taking out
+ * just the one tag could leave the halves of another round it, so no angle
+ * bracket is left at all.
+ */
+function withoutTags(html, isChosen) {
+  if ((html.match(TAG) || []).every((tag) => mayStay(tag, isChosen))) return html;
+  return html.split(/<[^<>]*>/).join(' ').split(/[<>]/).join('').trim();
+}
 
 const escaped = (words) => words.replace(/[\\`*_[\]<>&#|~!]/g, String.raw`\$&`);
 

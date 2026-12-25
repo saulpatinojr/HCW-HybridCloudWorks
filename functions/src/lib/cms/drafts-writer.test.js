@@ -89,6 +89,7 @@ describe('a suggestion', () => {
     const user = { oid: 'someone', tid: 'tenant-1' };
     for (const action of ['accept', 'dismiss', 'restore']) {
       expect(plan({ action }, { current, user }).refusal.code).toBe('OTHERS_SUGGESTION');
+      expect(plan({ action, request: { mode: 'references' } }, { current, user }).refusal.code).toBe('OTHERS_SUGGESTION');
     }
     expect(ask(WRITE, { current, user }).refusal.code).toBe('OTHERS_SUGGESTION');
     const settled = draft({ by, answers: { happened: 'private words' }, noteIds: ['n1'] });

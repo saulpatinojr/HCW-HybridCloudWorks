@@ -25,12 +25,14 @@ export class WriterAnswerError extends AuthoredError {}
 const MAX_BODY_CHARS = 60_000;
 /**
  * Marks that make Markdown slow to read when there are very many of them, with
- * more than any article has: brackets, emphasis, and lists or quotes inside
- * each other. A server that stops to read them serves nobody else meanwhile.
+ * more than any article has: brackets, emphasis, comments, lines with no gap,
+ * and lists or quotes inside each other. A server that stops to read them serves nobody else meanwhile.
  */
 const TOO_TANGLED = [
   (body) => body.split(']').length > 2000,
   (body) => body.split(/[*_~]/).length > 6000,
+  (body) => body.split(/<[!?]/).length > 200,
+  (body) => body.split(/\n[ \t>]*\n/).some((part) => part.split('\n').length > 1000),
   (body) => /^(?:[ \t]*(?:>|(?:[-+*]|\d{1,9}[.)])[ \t])){30}/m.test(body),
 ];
 
