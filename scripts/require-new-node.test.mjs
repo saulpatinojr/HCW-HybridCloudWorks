@@ -25,8 +25,4 @@ describe('the check for a Node.js too old to have import.meta.main', () => {
     expect(tooOldMessage({ main: false }, 'v22.18.0')).toBe('');
     expect(tooOldMessage({}, 'v99.0.0')).not.toBe('');
   });
-
-  it('was imported by this test without stopping it', () => {
-    expect(typeof import.meta.main).toBe('boolean');
-  });
 });

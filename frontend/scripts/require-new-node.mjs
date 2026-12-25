@@ -27,6 +27,8 @@
  * holds every script in this folder to the import.
  */
 
+import { writeSync } from 'node:fs';
+
 /** The Node.js this repository asks for (engines.node in package.json; a test holds the two together). */
 export const NEEDED = '26.13';
 
@@ -42,6 +44,13 @@ export function tooOldMessage(meta, version) {
 
 const message = tooOldMessage(import.meta, process.version);
 if (message) {
-  process.stderr.write(`${message}\n`);
+  // writeSync(2, ...) writes to standard error and waits until it is written. process.stderr.write can still be
+  // on its way when process.exit ends the program (https://nodejs.org/api/process.html#a-note-on-process-io),
+  // and then the message would be lost.
+  try {
+    writeSync(2, `${message}\n`);
+  } catch {
+    process.stderr.write(`${message}\n`);
+  }
   process.exit(1);
 }

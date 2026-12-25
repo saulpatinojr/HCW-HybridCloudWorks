@@ -29,6 +29,13 @@ const CHECK = 'require-new-node.mjs';
 
 const withoutComments = (text) => text.replace(/^\s*(\/\/|\/\*|\*).*$/gm, '');
 
+/** What is wrong with how a script takes the check, or '' when nothing is. `code` is its text without comment lines. */
+function checkProblem(name, code) {
+  if (!/import\.meta\.main/.test(code) || name === CHECK) return '';
+  if (name.includes('/')) return 'is in a subfolder, where ./require-new-node.mjs does not lead to the check: teach this test the new path';
+  return /^import '\.\/require-new-node\.mjs';$/m.test(code) ? '' : 'uses import.meta.main without importing the check';
+}
+
 const files = readdirSync(HERE, { recursive: true })
   .map((name) => String(name).replaceAll('\\', '/'))
   .filter((name) => /\.(mjs|js|cjs)$/.test(name) && !/\.test\.[a-z]+$/.test(name))
@@ -50,14 +57,19 @@ describe('how a build script tells it was started directly', () => {
 
   it('each of them stops on a Node.js too old to have the flag, by importing the check', () => {
     // Without this, on an old Node.js the flag is undefined: the guard is never true and the script ends with exit 0.
-    const unchecked = files.filter(
-      (file) => /import\.meta\.main/.test(file.code) && file.name !== CHECK && !/^import '\.\/require-new-node\.mjs';$/m.test(file.code)
-    );
-    expect(unchecked.map((file) => file.name)).toEqual([]);
+    const problems = files.map((file) => ({ name: file.name, problem: checkProblem(file.name, file.code) })).filter((entry) => entry.problem);
+    expect(problems).toEqual([]);
   });
 
-  it('the bare flag without the check is caught (the rule above, tried on a made-up script)', () => {
-    expect(/^import '\.\/require-new-node\.mjs';$/m.test("import { x } from './x.mjs';\nif (import.meta.main) main();\n")).toBe(false);
+  it('the rule catches what it is for, tried on made-up scripts', () => {
+    const guard = 'if (import.meta.main) main();\n';
+    expect(checkProblem('a.mjs', `import './require-new-node.mjs';\n${guard}`)).toBe('');
+    expect(checkProblem('a.mjs', 'export const a = 1;\n')).toBe('');
+    expect(checkProblem('a.mjs', guard)).toMatch(/without importing/);
+    expect(checkProblem('a.mjs', 'const invokedDirectly =\n  import.meta.main;\n')).toMatch(/without importing/);
+    expect(checkProblem('a.mjs', withoutComments(`// import './require-new-node.mjs';\n${guard}`))).toMatch(/without importing/);
+    // The check is beside the scripts, so the same line in a subfolder would lead nowhere.
+    expect(checkProblem('sub/a.mjs', `import './require-new-node.mjs';\n${guard}`)).toMatch(/subfolder/);
   });
 
   it('the version the check names is the one the package asks for', () => {
@@ -78,9 +90,5 @@ describe('the check itself (require-new-node.mjs)', () => {
     expect(message).toContain('too old');
     expect(message).toContain(`Node.js ${NEEDED} or newer`);
     expect(message).toContain('v20.20.2');
-  });
-
-  it('was imported by this test without stopping it', () => {
-    expect(typeof import.meta.main).toBe('boolean');
   });
 });

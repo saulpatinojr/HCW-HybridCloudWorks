@@ -22,13 +22,17 @@
  * not load there at all, in a test either. That is meant. Every package here
  * asks for the version in NEEDED or newer.
  *
- * Two copies exist because they cannot import this one: frontend/scripts has
- * its own (the website's package does not reach into scripts/), and the two
- * scripts that travel without their folder carry the check inline
- * (lab-images.mjs is copied to the lab host alone; check-guide-drift.mjs is
- * fetched alone by the add-on repositories). The entrypoint-form tests hold
- * every script to one of the two forms.
+ * Some scripts cannot import this file, so the check is written out again in
+ * three places. frontend/scripts has its own copy of this file, because the
+ * website's package does not reach into scripts/. Two scripts have the check
+ * written into the file itself: lab-images.mjs, which the lab_images role
+ * keeps inside the role with everything else it needs, and
+ * check-guide-drift.mjs, which the add-on repositories fetch with only its
+ * two neighbours. The entrypoint-form tests hold every script to one of the
+ * two forms.
  */
+
+import { writeSync } from 'node:fs';
 
 /** The Node.js this repository asks for (engines.node in package.json; a test holds the two together). */
 export const NEEDED = '26.13';
@@ -45,6 +49,13 @@ export function tooOldMessage(meta, version) {
 
 const message = tooOldMessage(import.meta, process.version);
 if (message) {
-  process.stderr.write(`${message}\n`);
+  // writeSync(2, ...) writes to standard error and waits until it is written. process.stderr.write can still be
+  // on its way when process.exit ends the program (https://nodejs.org/api/process.html#a-note-on-process-io),
+  // and then the message would be lost.
+  try {
+    writeSync(2, `${message}\n`);
+  } catch {
+    process.stderr.write(`${message}\n`);
+  }
   process.exit(1);
 }
