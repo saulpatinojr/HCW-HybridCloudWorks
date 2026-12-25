@@ -29,6 +29,7 @@
  *
  * Off Actions it checks the files against each other only, and says so.
  */
+import './lib/require-new-node.mjs';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

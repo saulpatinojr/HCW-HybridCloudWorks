@@ -35,6 +35,7 @@
  *
  * Reads the live names on stdin, one per line. Exits 1 naming what is missing.
  */
+import './lib/require-new-node.mjs';
 import { INFRA, terraformSource } from './terraform-source.mjs';
 
 /**

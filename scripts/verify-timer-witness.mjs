@@ -75,6 +75,7 @@
  * between the estate and a silent retiming.
  */
 
+import './lib/require-new-node.mjs';
 import process from 'node:process';
 
 export const DEFAULT_BASE = 'https://api-azure.hybridcloudworks.com/api';

@@ -32,6 +32,7 @@
  * Usage: node scripts/check-drill-age.mjs [--runbook <file>] [--today YYYY-MM-DD]
  *          [--max-age-days <n>] [--summary <file>]
  */
+import './lib/require-new-node.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

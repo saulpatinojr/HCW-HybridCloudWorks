@@ -21,6 +21,7 @@
  * Exit 0 when every note is fine (warnings or not), 1 when any note has a
  * problem, 2 when it cannot run (no folder given, not a folder, no notes in it).
  */
+import '../lib/require-new-node.mjs';
 import { readdirSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { IDEA_STATUSES, IDEA_TYPES, checkNote } from './idea-notes.mjs';

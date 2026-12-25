@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './lib/require-new-node.mjs';
 import { EXPECTED_UNRESOLVED } from "../functions/src/lib/expected-unresolved.js";
 
 // Report app settings whose Key Vault reference is NOT resolving (T-720).

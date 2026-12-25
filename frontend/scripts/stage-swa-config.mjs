@@ -59,6 +59,7 @@
  * This runs as `postbuild`, so it is part of `npm run build` rather than a step
  * a workflow has to remember. Any deploy path that builds gets a complete dist.
  */
+import '../../scripts/lib/require-new-node.mjs';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';

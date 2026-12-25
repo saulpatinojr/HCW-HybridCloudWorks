@@ -15,6 +15,7 @@
  * Can be run against Azure CLI JSON output via stdin or file flags:
  *   node scripts/check-storage-keyvault-deny.mjs --keyvault kv.json --storage stor.json --roles roles.json
  */
+import './lib/require-new-node.mjs';
 import { readFileSync } from 'node:fs';
 import { verifyKeyVaultPosture, verifyStoragePosture } from './lib/storage-keyvault-posture.mjs';
 import { verifyNoStandingGrants } from './lib/standing-grants.mjs';

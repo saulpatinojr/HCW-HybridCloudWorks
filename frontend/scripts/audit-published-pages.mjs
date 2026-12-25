@@ -41,6 +41,7 @@
  *   AUDIT_CHANNEL    optional Playwright browser channel (e.g. msedge)
  *   AUDIT_CONCURRENCY default 3
  */
+import '../../scripts/lib/require-new-node.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from '@playwright/test';

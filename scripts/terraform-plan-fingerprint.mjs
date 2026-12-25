@@ -31,6 +31,7 @@
  * an id or an email address, so the markdown masks those the way
  * scripts/lib/plan-report.mjs does.
  */
+import './lib/require-new-node.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 

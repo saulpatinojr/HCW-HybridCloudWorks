@@ -24,7 +24,7 @@
  * is "not assigned" states none, so nothing is compared. A guide that states a port for an id the lab host
  * does not run is a difference, not a skip.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeSync } from 'node:fs';
 import { evaluateRowBlock, extractRowBlock, guidePort } from './guide-drift-row.mjs';
 import { loadCatalogueRow, readAddonPorts } from './guide-drift-site.mjs';
 
@@ -161,6 +161,21 @@ async function main(argv) {
   lines.push('The website is the authority. Edit the guide\'s pasted row to match it (or, if the website is wrong, fix the website first).');
   process.stderr.write(`${lines.join('\n')}\n`);
   return 1;
+}
+
+// The add-on repositories fetch this file with only its two neighbours (the sparse checkout in
+// addon-guide-check.yml), so it cannot import the check in scripts/lib/require-new-node.mjs and has it written
+// out here. On a Node.js too old to have import.meta.main the guard below would never be true, and the script
+// would run nothing and end with exit 0. On such a Node.js it stops here, whether it was started or imported.
+if (typeof import.meta.main !== 'boolean') {
+  const tooOld = `This Node.js (${process.version}) is too old to run this script: it needs Node.js 26.13 or newer. Nothing was run.\n`;
+  // writeSync(2, ...) waits until the message is written; process.stderr.write can be cut off by process.exit.
+  try {
+    writeSync(2, tooOld);
+  } catch {
+    process.stderr.write(tooOld);
+  }
+  process.exit(1);
 }
 
 if (import.meta.main) {

@@ -39,6 +39,7 @@
  * Exit 0 and one line when clean; exit 1 with `file:line: text` for every
  * occurrence otherwise.
  */
+import './lib/require-new-node.mjs';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
