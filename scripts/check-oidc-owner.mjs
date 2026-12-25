@@ -31,7 +31,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -114,7 +114,7 @@ export function onActions(env = process.env) {
   return env.GITHUB_ACTIONS === 'true' && Boolean(env.GITHUB_REPOSITORY_OWNER_ID);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   const identity = readOidcIdentity();
   const actions = onActions();
   const problems = identityMismatches(identity, actions ? process.env : undefined);

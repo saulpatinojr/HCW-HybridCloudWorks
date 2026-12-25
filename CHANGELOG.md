@@ -63,6 +63,19 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Every script now asks Node itself whether it was started directly ([#2360](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2360)).**
+  A script that also lends functions to its tests runs its own work only when it is the file `node` was started
+  with. About 60 scripts worked that out by comparing their own address with the path they were started with, in a
+  dozen hand-built forms, and each form failed somewhere: a Windows path, a path with a space, and a symbolic link
+  (#2355). Each time the script took itself for an imported module, ran nothing and ended with exit code 0, which a
+  workflow reads as "all clear". They now all use `import.meta.main`, Node's built-in answer to that question, which
+  was checked through a folder link, a file link and Node's `--preserve-symlinks-main` setting. It covers the
+  scripts under `scripts/`, the website's build scripts under `frontend/scripts/` and the lab host's
+  `lab-images.mjs`. Two new tests (`scripts/entrypoint-form.test.mjs` and its twin under `frontend/scripts/`) fail when a script goes back to comparing by
+  hand. One thing to know: the flag exists from Node.js 24.2, so a script started by hand on an older Node.js does
+  nothing and says nothing; every workflow here uses Node.js 26 and each package asks for 26.13 or newer. The
+  working agreement also gains one sentence on which review points are fixed in place and which go to the owner.
+  No server code changed, so no server deploy is needed.
 - **The deploy's guard steps no longer take a silent exit for "all clear" ([#2357](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2357)).**
   Three workflow steps run a guard script and went ahead whenever it ended with exit code 0 (the number a program
   returns to say "no problem"). A script that starts but runs none of its check also ends with 0, which is what

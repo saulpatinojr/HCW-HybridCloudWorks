@@ -219,7 +219,7 @@ async function main([out]) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+if (import.meta.main) {
   main(process.argv.slice(2)).catch((error) => {
     process.stderr.write(`capture-docker-cli-requests: ${error.message}\n`);
     process.exit(1);

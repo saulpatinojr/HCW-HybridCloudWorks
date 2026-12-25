@@ -40,7 +40,7 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { DOCKER_APT, DOCKER_CLI_FIXTURE_PATH, GROUP_VARS_PATH, aptIndex, dockerCliDeb, makeHttp } from '../lib/lab-pin-bumps.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -168,7 +168,7 @@ async function main(argv) {
   return 0;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+if (import.meta.main) {
   main(process.argv.slice(2))
     .then((code) => {
       process.exitCode = code;

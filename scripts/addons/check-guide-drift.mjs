@@ -25,7 +25,6 @@
  * does not run is a difference, not a skip.
  */
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { evaluateRowBlock, extractRowBlock, guidePort } from './guide-drift-row.mjs';
 import { loadCatalogueRow, readAddonPorts } from './guide-drift-site.mjs';
 
@@ -164,6 +163,6 @@ async function main(argv) {
   return 1;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (import.meta.main) {
   process.exitCode = await main(process.argv.slice(2));
 }

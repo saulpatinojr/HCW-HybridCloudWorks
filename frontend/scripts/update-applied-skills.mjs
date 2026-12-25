@@ -334,7 +334,7 @@ async function main(argv = process.argv.slice(2)) {
   console.log(summary);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   main().catch((error) => {
     // One sentence for a source failure; the stack only for a bug.
     if (error instanceof SourceError) {

@@ -49,7 +49,7 @@ export function toMatrix(pins) {
   return { include: pins.map(({ id, image, digest }) => ({ id, image: `${image}@${digest}` })) };
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (import.meta.main) {
   const file = process.argv[2] ?? DEFAULT_FILE;
   process.stdout.write(`${JSON.stringify(toMatrix(readAddonPins(readFileSync(file, 'utf8'))))}\n`);
 }

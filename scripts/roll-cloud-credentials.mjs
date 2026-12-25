@@ -21,7 +21,6 @@
  *   node scripts/roll-cloud-credentials.mjs [--target <gemini|youtube|billing|google-all|aws|all>] [--dry-run] [--check]
  */
 
-import { fileURLToPath } from 'node:url';
 import {
   GOOGLE_TARGETS,
   verifyGoogleApiKey,
@@ -336,7 +335,7 @@ async function rollAws({ stdout, stderr, fetchImpl, vault, pricingClient, awsAcc
 }
 
 // Execute when invoked directly via CLI
-const isDirectCli = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
+const isDirectCli = import.meta.main;
 if (isDirectCli) {
   main(process.argv.slice(2)).then((code) => {
     process.exit(code);
