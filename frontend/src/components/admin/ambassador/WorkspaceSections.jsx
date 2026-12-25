@@ -18,6 +18,7 @@ import RecordLink from '@/components/admin/shared/RecordLink';
 import { programHref } from '@/lib/itemLinks';
 import { Field, LinkList, TextAreaField, TextField, whenText } from './Parts';
 import OrganisationLogo from '@/components/admin/shared/OrganisationLogo';
+import { deadlineNote } from './deadlineNote';
 
 const DATE_FIELDS = [
   ['applicationDate', 'Application date'],
@@ -96,10 +97,40 @@ export function WorkspaceHeader({ application, program, today, busy, actions, ch
   );
 }
 
+/**
+ * The line under the Submission deadline box (deadlineNote.js): that the date
+ * is the program's and moves with it, or what the program says when the box
+ * holds another date, with a button that puts the program's date in the box.
+ * The button only fills the box; Save stores it, like anything typed.
+ */
+function DeadlineHint({ note, onUseProgramDate }) {
+  if (!note) return undefined;
+  if (note.kind === 'follows') {
+    return note.closes
+      ? 'The program’s closing date. It moves with the program until you type your own.'
+      : 'The program names no closing date yet. This fills in when it does, unless you type your own.';
+  }
+  return (
+    <>
+      The program closes on {note.closes}.{' '}
+      <button type="button" className="underline" onClick={onUseProgramDate}>
+        Use the program’s date
+      </button>
+    </>
+  );
+}
+
 /** Title, the qualification period and every dated field. */
-export function DatesSection({ form, set, setForm }) {
+export function DatesSection({ form, set, setForm, application, program }) {
   const setPeriod = (key) => (value) =>
     setForm((f) => ({ ...f, qualificationPeriod: { ...f.qualificationPeriod, [key]: value } }));
+  const note = deadlineNote(application, program, form.submissionDeadline);
+  const hints = {
+    submissionDeadline: DeadlineHint({
+      note,
+      onUseProgramDate: () => set('submissionDeadline')(note.closes),
+    }),
+  };
   return (
     <section aria-labelledby="workspace-dates">
       <h3 id="workspace-dates" className="mb-2 text-sm font-semibold">
@@ -136,6 +167,7 @@ export function DatesSection({ form, set, setForm }) {
             type="date"
             value={form[key]}
             onChange={set(key)}
+            hint={hints[key]}
           />
         ))}
       </div>

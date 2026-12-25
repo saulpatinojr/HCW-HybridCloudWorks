@@ -336,6 +336,55 @@ describe('collectors', () => {
     ]);
   });
 
+  it("ambassador: an open application is listed on its program's closing date until the owner types their own", async () => {
+    const program = (id, name, closes) => ({
+      id,
+      name,
+      applicationWindow: { opens: null, closes, note: "" },
+    });
+    const open = (id, programId, extra) => ({
+      id,
+      programId,
+      title: "An older name",
+      stateModel: 2,
+      status: "interested",
+      ...extra,
+    });
+    const programs = [
+      program("program-example", "Example Program", "2026-10-20"),
+      program("program-second", "Second Program", "2027-06-30"),
+    ];
+    const applications = [
+      // Started before the program had a date: nothing stored.
+      open("empty", "program-example", { submissionDeadline: null }),
+      // Still holds the date the program gave it; the program has since moved outside the window.
+      open("moved", "program-second", {
+        submissionDeadline: "2026-10-22",
+        deadlineFromProgram: "2026-10-22",
+      }),
+      // The owner's own date stays.
+      open("typed", "program-second", {
+        submissionDeadline: "2026-10-25",
+        deadlineFromProgram: null,
+      }),
+    ];
+    const store = {
+      queryDocs: vi.fn(async (_container, query) =>
+        query.includes("c.docType = 'program'") ? programs : applications,
+      ),
+    };
+    const items = await collectAmbassadorDeadlines({ store, from: FROM, to: TO });
+    expect(
+      items.map((i) => `${i.sourceId} ${i.start.slice(0, 10)} ${i.title}`).sort(),
+    ).toEqual([
+      "empty 2026-10-20 Submit: Example Program",
+      "typed 2026-10-25 Submit: Second Program",
+    ]);
+    // The applications of a program that closes inside the window are asked for by its id.
+    const [, , params] = store.queryDocs.mock.calls[1];
+    expect(params.find((p) => p.name === "@closing").value).toEqual(["program-example"]);
+  });
+
   it("ambassador: shows a deadline only while the application is open, and a membership's dates from the cycle that was accepted", async () => {
     const row = (id, extra) => ({
       id,

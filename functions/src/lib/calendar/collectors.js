@@ -9,6 +9,7 @@
 import { collectAttendEvents } from '../attend-events/collector.js';
 import { collectAlerts } from '../calendar-alerts/collector.js';
 import { collectRenewals } from '../cost/collector.js';
+import { closingDate, effectiveDeadline } from '../ambassador/deadline.js';
 import { ambassadorHref } from '../decision-center/links.js';
 import {
   PER_SOURCE_LIMIT,
@@ -337,9 +338,11 @@ const AMBASSADOR_DEADLINES = {
 };
 
 function ambassadorItem(row, when, field) {
-  // An application's title is "<program name> <year>" unless the owner changed
-  // it; there is no programName field on an application (#1886).
-  const name = row.title || row.programId || 'Ambassador application';
+  // The program's name as it is today, as the Dashboard and the reminders say
+  // it (ambassador/attention.js). An application's own title is the name its
+  // program had when it started, unless the owner changed it; it is used
+  // when the program could not be read.
+  const name = row.programName || row.title || row.programId || 'Ambassador application';
   return item({
     id: `ambassador:${row.id}:${field}`,
     kind: 'ambassador',
@@ -364,9 +367,20 @@ function ambassadorItem(row, when, field) {
  * A refusal's end date is the day the window reopens, not an expiry, and is
  * left out. A record from before the states were worked out (no
  * `stateModel`) keeps every date it has, as it always did.
+ *
+ * The submission deadline is the one that applies today: the program's
+ * closing date until the owner types their own (ambassador/deadline.js).
+ * `program` is the application's program, or null when it could not be read;
+ * the application's stored date is then used as it is.
  */
-export function ambassadorCalendarDates(row) {
-  if (row.stateModel !== 2) return row;
+export function ambassadorCalendarDates(row, program = null) {
+  const named = program?.name ? { ...row, programName: program.name } : row;
+  const deadline = effectiveDeadline(row, program);
+  if (row.stateModel !== 2) return { ...named, submissionDeadline: deadline };
+  return datesByState({ ...named, submissionDeadline: deadline });
+}
+
+function datesByState(row) {
   const decided = row.status === 'accepted' || row.status === 'denied';
   const open = !decided && row.status !== 'submitted';
   const standing = !decided && row.standing?.state === 'accepted' ? row.standing : null;
@@ -390,21 +404,46 @@ const AMBASSADOR_DAYS = [
   .map(dayWithin)
   .join(' OR ');
 
-/** Ambassador application deadlines; nothing until the container is provisioned. */
+const AMBASSADOR_LIVE = '(NOT IS_DEFINED(c.softDeletedAt) OR IS_NULL(c.softDeletedAt))';
+
+/**
+ * Ambassador application deadlines; nothing until the container is provisioned.
+ *
+ * Two reads. The programs come first (tens of rows), because an application
+ * follows its program's closing date until the owner types their own: an
+ * application whose stored date is empty or out of date belongs on the
+ * calendar when its program closes inside the window, so the applications of
+ * those programs are read too, whatever date they store.
+ */
 export async function collectAmbassadorDeadlines({ store, from, to }) {
+  let programs;
   let rows;
   try {
+    programs = await store.queryDocs(
+      'ambassador',
+      `SELECT TOP ${PER_SOURCE_LIMIT} c.id, c.name, c.membershipStatus, c.applicationWindow FROM c WHERE c.docType = 'program' AND ${AMBASSADOR_LIVE}`,
+      []
+    );
+    const params = dayParams(from, to);
+    const [fromDay, toDay] = params.map(({ value }) => value);
+    const closing = (programs || [])
+      .filter((program) => {
+        const day = closingDate(program);
+        return day && day >= fromDay && day < toDay;
+      })
+      .map((program) => program.id);
     rows = await store.queryDocs(
       'ambassador',
-      `SELECT TOP ${PER_SOURCE_LIMIT} c.id, c.programId, c.title, c.status, c.stateModel, c.standing, c.submissionDeadline, c.renewalDate, c.expirationDate FROM c WHERE c.docType = 'application' AND (NOT IS_DEFINED(c.softDeletedAt) OR IS_NULL(c.softDeletedAt)) AND (${AMBASSADOR_DAYS})`,
-      dayParams(from, to)
+      `SELECT TOP ${PER_SOURCE_LIMIT} c.id, c.programId, c.title, c.status, c.stateModel, c.standing, c.submissionDeadline, c.deadlineFromProgram, c.renewalDate, c.expirationDate FROM c WHERE c.docType = 'application' AND ${AMBASSADOR_LIVE} AND (${AMBASSADOR_DAYS} OR ARRAY_CONTAINS(@closing, c.programId))`,
+      [...params, { name: '@closing', value: closing }]
     );
   } catch (error) {
     if (isContainerMissing(error)) return [];
     throw error;
   }
+  const byId = new Map((programs || []).map((program) => [program.id, program]));
   return itemsPerDate(
-    rows.map(ambassadorCalendarDates),
+    (rows || []).map((row) => ambassadorCalendarDates(row, byId.get(row.programId) || null)),
     { from, to },
     Object.keys(AMBASSADOR_DEADLINES),
     ambassadorItem

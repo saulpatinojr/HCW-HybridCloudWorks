@@ -289,3 +289,49 @@ describe("deadlines on applications", () => {
     ).toEqual([]);
   });
 });
+
+describe("a submission deadline follows the program's closing date until the owner types their own", () => {
+  const closing = (closes) => ({
+    ...SECOND,
+    applicationWindow: { opens: null, closes, note: "" },
+  });
+  const open = (extra = {}) => ({
+    id: "app-follow",
+    docType: "application",
+    programId: "program-second",
+    stateModel: 2,
+    status: "interested",
+    submissionDeadline: null,
+    ...extra,
+  });
+  const submitDay = (program, application) =>
+    byKey(
+      ambassadorAttention({
+        programs: [program],
+        applications: [application],
+        today: TODAY,
+      }),
+    )["app-follow:submissionDeadline"]?.due;
+
+  it("says the date a program was given after the application started", () => {
+    // Started when the program named no closing date: nothing was copied.
+    expect(submitDay(closing(null), open())).toBeUndefined();
+    expect(submitDay(closing("2026-12-10"), open())).toBe("2026-12-10");
+  });
+
+  it("says the corrected date while the application still holds the program's", () => {
+    const started = open({
+      submissionDeadline: "2026-12-10",
+      deadlineFromProgram: "2026-12-10",
+    });
+    expect(submitDay(closing("2026-12-03"), started)).toBe("2026-12-03");
+  });
+
+  it("keeps a date the owner typed", () => {
+    const typed = open({
+      submissionDeadline: "2026-12-20",
+      deadlineFromProgram: null,
+    });
+    expect(submitDay(closing("2026-12-03"), typed)).toBe("2026-12-20");
+  });
+});
