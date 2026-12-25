@@ -142,6 +142,7 @@ const EXPECTED_SHIM_FILES = [
   "streamyard-http.js",
   "telegram-http.js",
   "visitor-session-sweep.js",
+  "write-draft-jobs.js",
 ];
 
 const allFiles = fs.readdirSync(here);

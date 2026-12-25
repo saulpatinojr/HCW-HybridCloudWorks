@@ -149,6 +149,20 @@ export const AI_TASKS = Object.freeze({
     only: ['foundry'], defaultMode: 'recommended',
     recommended: foundryMini('Reads bounded private excerpts and returns cited claims. Private workspace material stays on the existing Foundry content provider.'),
   }),
+  // The writer behind the Drafts page (content/draft-writer/). It is given the
+  // owner's own answers and Second Brain notes, so it is Foundry and nothing
+  // else, like the two private tasks around it.
+  draftWriter: task({
+    label: 'Draft writer',
+    description: 'Writes a draft from a web link, or suggests a better version of one, using the owner’s own answers and the notes they picked.',
+    route: 'Drafts → Start from a web link, and Improve this draft. Off leaves both buttons answering that the feature is switched off; drafts can still be typed.',
+    modality: 'json', needs: ['text', 'json'], public: false,
+    only: ['foundry'], defaultMode: 'recommended',
+    // A whole article in one answer takes longer than a chat reply. It runs in
+    // a background job, so nobody's browser is waiting (router.js attemptArgs).
+    attemptTimeoutMs: 200_000,
+    recommended: foundryMini('Reads one source page or draft with the owner’s private answers and notes, and returns a whole article. Private material stays on the existing Foundry content provider; no other provider is tried.'),
+  }),
   documentScan: task({
     label: 'Document reader',
     description: 'Reads one of the owner’s stored documents and suggests values for a form the owner is filling in.',
@@ -232,7 +246,7 @@ export const AI_TASKS = Object.freeze({
   deepReviewSources: task({
     label: 'Deep review source check',
     description:
-      'Checks each claim a Deep review listed against official documentation: searches for the page, reads it, and says whether it supports, contradicts or does not settle the claim.',
+      'Checks each claim a Deep review listed against official documentation: searches for the page, reads it, and says whether it supports, contradicts or does not settle the claim. Also searches for official pages when Drafts looks for references, sending only the title and tags.',
     route:
       'Runs inside the Deep review job, about six searches and six reads per review. Off means the review fails, and a failed review blocks publishing; it never passes without the check.',
     modality: 'json',

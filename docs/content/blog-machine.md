@@ -138,8 +138,11 @@ exists today:
    provider-themed; needs `REPLICATE-API-KEY`); a curated set of **designed
    per-provider default heroes is the deterministic fallback** when
    generation is unconfigured or fails. Zero posts blocked on imagery.
-4. **Sources are internal-only.** `sourceUrl` stays on the document for
-   admin views and provenance and is never rendered publicly. The prose is
+4. **A source is shown only when the owner ticks it** (changed 2026-12-25,
+   [ADR 0053](../decisions/0053-draft-writer.md); until then sources were
+   never shown). `sourceUrl` stays on the document for admin views and
+   provenance and is never rendered publicly by itself. On Drafts the owner
+   can tick it, or other official pages, into a "Further reading" block. The prose is
    original analysis in the owner's voice, not a re-skin: the grader and
    banned-phrase guardrails enforce the voice, and the dedupe gate enforces
    distance from what is already published.

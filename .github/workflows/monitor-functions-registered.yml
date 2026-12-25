@@ -386,8 +386,14 @@ jobs:
             # Exit 1 is also what Node returns when it fails before the script
             # runs, so "in progress" is believed only with the line that says
             # so; anything else is a check that could not answer.
+            # Exit 0 is believed only with the line that says "none": a script
+            # that starts but runs none of its check also ends with 0.
             case "$deploystatus" in
-              0) ;;
+              0) case "${deployout%%$'\n'*}" in
+                   none) ;;
+                   *) deployout=$(printf 'unreadable\nThe deploy check exited 0 without saying "none": %s' "${deployout:-no output}")
+                      deploystatus=2 ;;
+                 esac ;;
               1) case "${deployout%%$'\n'*}" in
                    *" in progress") ;;
                    *) deployout=$(printf 'unreadable\nThe deploy check exited 1 without naming a run: %s' "${deployout:-no output}")

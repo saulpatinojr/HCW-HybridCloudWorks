@@ -120,6 +120,8 @@ const placements = ({ content, altText, brain = 'off' }) =>
     brainAssistant: brain,
     // Reading one stored document for a form: private material, placed like the Second Brain.
     documentScan: brain,
+    // Writing from the owner's private answers and notes, placed the same way.
+    draftWriter: brain,
     // Short notes about one stored file: private material too, placed the same way.
     documentNotes: brain,
     inspector: content,

@@ -242,6 +242,9 @@ const INTERNAL_FIELDS = [
   'critiqueIssues',
   // The Deep review (ADR 0051): its findings quote the draft and name its faults.
   'deepReview',
+  // The draft writer's record (content/draft-writer/model.js): the owner's
+  // private answers, the notes they picked and an unaccepted suggestion.
+  'draftWriter',
 ];
 
 /**

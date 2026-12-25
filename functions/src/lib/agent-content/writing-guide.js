@@ -14,9 +14,10 @@
  */
 import { BANNED_PHRASES, MAX_MODULES } from '../cms/content-modules.js';
 import { getPublishContract } from '../cms/publish-contracts.js';
+import { NOT_LIKE_AI, NO_INVENTED_STORY, OWNER_VOICE } from '../content/owner-voice.js';
 
 /** Bumped when the guide's content changes, so a client can tell it re-read a new one. */
-export const WRITING_GUIDE_VERSION = '2026-12-15';
+export const WRITING_GUIDE_VERSION = '2026-12-25';
 
 /**
  * The layouts a post may take. A post takes one, and not the one the
@@ -56,19 +57,13 @@ Every post is Saul Patino's. He is a cloud architect with more than ten years in
 
 ## Voice
 
-- First person ("I", "my lab") talking to "you". Contractions are fine. Short paragraphs; a one-line paragraph can carry a turn.
-- Enthusiastic about the product, honest about its limits. Say what you would pick and why, and what you rejected and why.
-- Teach like a trainer: give the mental model before the steps, use an analogy when a concept is abstract, call out the mistake students always make, and end with something the reader can try.
-- Specific beats general: real service names and SKUs, real commands (\`az …\`, \`terraform …\`, \`gh …\`), real error text, real numbers with where they came from. Never invent a number, a quote or a link; if you do not know, say so or leave it out.
-- Humor is welcome when it is natural: a dry aside, a confession about your own lab. Never forced, never a pun headline.
+${OWNER_VOICE}
+${NO_INVENTED_STORY}
 
 ## It must not read like AI
 
 - Never use these phrases or close variants: ${bannedLine()}. Nor "seamless", "robust", "leverage", "journey", "unlock" or "game-changing".
-- No em dashes or en dashes. Use commas, periods or parentheses.
-- No opening about how fast the cloud is changing. Open with the thing only this post can say: a number, an error, a question a student asked, a decision.
-- Vary sentence length. Avoid lists of exactly three adjectives, "not only… but also", and closing paragraphs that restate the introduction.
-- No emoji section markers.
+${NOT_LIKE_AI}
 
 ## A different layout every time
 

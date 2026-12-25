@@ -9,7 +9,7 @@
  * the waiting rule is shell code and the defect was in the order of reads.
  */
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -250,6 +250,26 @@ describe('the CLI actually executes', () => {
     expect(got.status).toBe(2);
     expect(got.stdout.split('\n')[0]).toBe('unreadable');
   });
+
+  it('still runs when started through a symbolic link to its folder', () => {
+    // Started through a link, the script once took itself for an imported
+    // module, ran nothing and ended with exit 0, which a step reads as "no
+    // deploy in progress".
+    const folder = mkdtempSync(join(tmpdir(), 'deploy-in-progress-link-'));
+    try {
+      const link = join(folder, 'scripts');
+      // 'junction' is the kind of link Windows lets anyone make; elsewhere the word is ignored.
+      symlinkSync(HERE, link, 'junction');
+      // The second start keeps the link's own address, which the resolved path alone would miss.
+      for (const flags of [[], ['--preserve-symlinks-main']]) {
+        const got = spawnSync(process.execPath, [...flags, join(link, 'check-functions-deploy-in-progress.mjs')], { encoding: 'utf8', cwd: ROOT, env: { PATH: process.env.PATH } });
+        expect(got.status).toBe(2);
+        expect(got.stdout.split('\n')[0]).toBe('unreadable');
+      }
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('the workflows hold the premise this script relies on', () => {
@@ -326,6 +346,8 @@ case "$1" in
       1) echo "deploy run #312 in progress"; echo "- deploy run #312 of \\\`deploy-functions.yml\\\`: https://example.invalid/runs/38819173840"; exit 1 ;;
       2) echo unreadable; echo "Whether a functions deploy is in progress could not be read: GitHub answered 502"; exit 2 ;;
       crash) exit 1 ;;
+      silent) exit 0 ;;
+      odd) echo "something else" ;;
     esac ;;
   *) echo "unexpected node $*" >&2; exit 9 ;;
 esac
@@ -482,6 +504,17 @@ describe.skipIf(!bashUsable)('the monitor step, run against a stubbed estate', {
     expect(got.report).toContain('| Host storage default action | **Allow** | ❌ |');
     expect(got.report).toContain('The deploy check exited 1 without naming a run: no output');
     expect(got.status).toBe(1);
+  });
+
+  it('a deploy check that exits 0 without saying "none" is unreadable, not "no deploy"', () => {
+    // A script that starts but runs none of its check ends with 0 and prints
+    // nothing. Read as "none", an open window would be reported as an orphan
+    // on the word of a check that never ran.
+    for (const [answer, shown] of [['silent', 'no output'], ['odd', 'something else']]) {
+      const got = monitor({ netaction: ['Allow'], cirules: ['1'], deploys: [answer] });
+      expect(got.report, answer).toContain(`The deploy check exited 0 without saying "none": ${shown}`);
+      expect(got.status, answer).toBe(1);
+    }
   });
 
   it('a closed window costs no wait and no question about deploys', () => {

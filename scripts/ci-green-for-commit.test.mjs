@@ -285,10 +285,14 @@ describe('started as a script, it never ends quietly without checking', () => {
     const folder = mkdtempSync(join(tmpdir(), 'ci-green-link-'));
     try {
       const link = join(folder, 'scripts');
-      symlinkSync(dirname(SCRIPT), link, 'dir');
-      const result = start(join(link, 'ci-green-for-commit.mjs'), { GITHUB_REPOSITORY: 'example/repo', GITHUB_SHA: SHA });
-      expect(result.status).toBe(1);
-      expect(result.stderr).toMatch(/^::error::GITHUB_TOKEN is not set/);
+      // 'junction' is the kind of link Windows lets anyone make; elsewhere the word is ignored.
+      symlinkSync(dirname(SCRIPT), link, 'junction');
+      // The second start keeps the link's own address, which the resolved path alone would miss.
+      for (const NODE_OPTIONS of ['', '--preserve-symlinks-main']) {
+        const result = start(join(link, 'ci-green-for-commit.mjs'), { GITHUB_REPOSITORY: 'example/repo', GITHUB_SHA: SHA, NODE_OPTIONS });
+        expect(result.status).toBe(1);
+        expect(result.stderr).toMatch(/^::error::GITHUB_TOKEN is not set/);
+      }
     } finally {
       rmSync(folder, { recursive: true, force: true });
     }
@@ -303,7 +307,7 @@ describe('deploy-functions.yml runs the check before anything is changed', () =>
 
   it('has the step, and it runs this script with the run token, the repository and the commit', () => {
     expect(at(`- name: ${NAME}`)).toBeGreaterThan(-1);
-    expect(step).toMatch(/run: node scripts\/ci-green-for-commit\.mjs/);
+    expect(step).toMatch(/^\s+node scripts\/ci-green-for-commit\.mjs \| tee /m);
     expect(step).toMatch(/GITHUB_TOKEN: \$\{\{ github\.token \}\}/);
     // GITHUB_REPOSITORY and GITHUB_SHA are set by the runner; the step must not replace them.
     expect(step).not.toMatch(/GITHUB_SHA:/);

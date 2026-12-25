@@ -8,6 +8,14 @@
 import { ORIGIN_PAGES } from "./origin-pages.js";
 
 /**
+ * Fields no agent key ever reads, whatever its switches: the draft writer's
+ * record holds the owner's private answers and note picks. Added whenever
+ * anything is hidden, which is always so for an agent key, because the
+ * Recording Hub names no switch (origin-pages.js).
+ */
+const NEVER_FOR_A_KEY = Object.freeze(["draftWriter"]);
+
+/**
  * The fields the hidden Pages take out of an answer besides the reference:
  * each one's `hiddenFields` (origin-pages.js), such as the older field an AI
  * draft names its recording in (#2096). Worked out once per answer.
@@ -16,7 +24,9 @@ function hiddenFieldsOf(hidden) {
   // Compared without regard to capitals, so the same name in another case
   // (`SourceRecordingId`) is left out too (review of #2103).
   return new Set(
-    hidden.flatMap((page) => ORIGIN_PAGES[page]?.hiddenFields || []).map((name) => name.toLowerCase()),
+    [...NEVER_FOR_A_KEY, ...hidden.flatMap((page) => ORIGIN_PAGES[page]?.hiddenFields || [])].map((name) =>
+      name.toLowerCase(),
+    ),
   );
 }
 

@@ -395,6 +395,15 @@ describe("content versions (ADR 0033 §1: written on every save, read by nothing
 });
 
 describe("cms content get", () => {
+  it("leaves the draft writer's private record out, whoever asks (ADR 0053)", async () => {
+    const store = makeStore({
+      readDoc: async () => ({ id: "a", Title: "T", draftWriter: { answers: { happened: "private words" } } }),
+    });
+    const h = createCmsContentHandlers({ guard: allowGuard, store });
+    const res = await h.get(makeRequest({ query: { contentId: "a" } }), context);
+    expect(JSON.parse(res.body).item).toEqual({ id: "a", Title: "T" });
+  });
+
   it("reads contentId from GET query and from POST body, like the source", async () => {
     const store = makeStore();
     const h = createCmsContentHandlers({ guard: allowGuard, store });
