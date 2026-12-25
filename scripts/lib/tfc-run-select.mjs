@@ -275,3 +275,60 @@ function carriesCommit(run, byId) {
   const ia = byId.get(`${iaRef.type ?? 'ingress-attributes'}:${iaRef.id}`);
   return typeof ia?.attributes?.['commit-sha'] === 'string';
 }
+
+/**
+ * The lines printed about a run before its plan is judged: its id, status,
+ * message and date, then two lines the workflow reads, then a note when the
+ * run is not a plan waiting for someone to confirm it.
+ *
+ * `selectedBy` says how the run was chosen: `run` (an id was passed), `commit`
+ * (a commit was passed) or `latest` (neither, so the workspace's newest run).
+ *
+ * WHY "latest" MATTERS. With nothing passed, the tool reads whatever ran last.
+ * On 2026-08-30 that was an apply from seventeen hours earlier, and the tool
+ * reported on it in the same voice it would use for a plan awaiting a
+ * decision. Started just after a merge, before HCP Terraform has queued the
+ * new run, it reads the run before it. So the two machine-readable lines let
+ * the workflow tell "the plan you are about to confirm is boring" from "an
+ * older run was boring, and the plan you are about to confirm was not read".
+ *
+ * Reading an applied run is still allowed, and is not an error here: it is the
+ * only way to ask "what did we actually apply?". The workflow decides what the
+ * answer is worth.
+ */
+export function runLines(run, selectedBy) {
+  const status = run.attributes.status;
+  const awaiting = AWAITING_DECISION.has(status);
+  const lines = [
+    `run     : ${run.id}`,
+    `status  : ${status}`,
+    // First line only: a later line would start at column 0 of the log, where
+    // it could read as a workflow command or close the summary's code fence.
+    `message : ${String(run.attributes.message ?? '').split(/\r?\n/)[0]}`,
+    `created : ${run.attributes['created-at']}`,
+    // Two stable lines for the workflow (tfc-plan-check.yml reads both).
+    `awaiting-decision: ${awaiting ? 'yes' : 'no'}`,
+    `selected-by: ${selectedBy}`,
+  ];
+  if (awaiting) return lines;
+
+  lines.push(
+    '',
+    `NOTE: this run is ${status} — not a plan awaiting your decision.`,
+    FINISHED.has(status)
+      ? '      It already finished, so the verdict below describes history.'
+      : '      It is still running, so the verdict below is not final.'
+  );
+  if (selectedBy === 'latest') {
+    lines.push(
+      '      It is the newest run in the workspace, so no plan is waiting to be confirmed right now,',
+      '      and nothing below is a verdict on a plan you are about to confirm.',
+      '      If you have just merged, HCP Terraform may not have queued the new run yet:',
+      '      wait until the new run shows "Planned" in HCP Terraform, then start this check again,',
+      '      or pass that run\'s id (--run <id>, the run_id box of the workflow).'
+    );
+  } else {
+    lines.push('      You chose this run yourself, so it is reported as asked.');
+  }
+  return lines;
+}

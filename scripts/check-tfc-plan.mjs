@@ -53,9 +53,9 @@
 
 
 import { EXPECTED, checkPlan, declarationLines } from './assert-expected-plan.mjs';
-import { AWAITING_DECISION, describeRunWindow, FINISHED, normaliseRunId, selectRunForCommit } from './lib/tfc-run-select.mjs';
+import { describeRunWindow, normaliseRunId, runLines, selectRunForCommit } from './lib/tfc-run-select.mjs';
 // The parts below now live in their own files; they are exported from here too, so callers keep their imports.
-export { AWAITING_DECISION, FINISHED, normaliseRunId, indexIncluded, ingressCommitFor, selectRunForCommit, describeRunWindow } from './lib/tfc-run-select.mjs';
+export { AWAITING_DECISION, FINISHED, normaliseRunId, indexIncluded, ingressCommitFor, selectRunForCommit, describeRunWindow, runLines } from './lib/tfc-run-select.mjs';
 
 export const API = 'https://app.terraform.io/api/v2';
 const ORGANIZATION = 'hcw';
@@ -129,13 +129,17 @@ async function main() {
     return 2;
   }
 
-  const run = await resolveRun(token);
-  if (!run) return 2;
-  describeRun(run);
-  return checkRunPlan(token, run);
+  const chosen = await resolveRun(token);
+  if (!chosen) return 2;
+  describeRun(chosen.run, chosen.selectedBy);
+  return checkRunPlan(token, chosen.run);
 }
 
-/** The run to check: --run, the run for --commit, or the workspace's latest. Null, after saying why, when there is none. */
+/**
+ * The run to check and how it was chosen: `run` (--run), `commit` (--commit) or
+ * `latest` (neither, so the workspace's newest run). Null, after saying why,
+ * when there is none.
+ */
 async function resolveRun(token) {
   const runId = normaliseRunId(arg('run'));
   const commit = (arg('commit') ?? '').trim();
@@ -144,12 +148,15 @@ async function resolveRun(token) {
     console.error('Pass --run or --commit, not both: they select the same thing two ways.');
     return null;
   }
-  if (runId) return tfc(token, `/runs/${runId}`);
-  if (commit) return runForCommit(token, commit);
+  if (runId) return { run: await tfc(token, `/runs/${runId}`), selectedBy: 'run' };
+  if (commit) {
+    const run = await runForCommit(token, commit);
+    return run ? { run, selectedBy: 'commit' } : null;
+  }
   const workspace = await tfc(token, `/organizations/${ORGANIZATION}/workspaces/${WORKSPACE}`);
   const runs = await tfc(token, `/workspaces/${workspace.id}/runs?page%5Bsize%5D=1`);
   if (!runs?.length) throw new Error(`No runs found in ${ORGANIZATION}/${WORKSPACE}.`);
-  return runs[0];
+  return { run: runs[0], selectedBy: 'latest' };
 }
 
 /** The run HCP Terraform planned for a commit, or null after describing the window it looked in. */
@@ -182,46 +189,9 @@ async function runForCommit(token, commit) {
   return null;
 }
 
-/** The run's id, status, message and date, and whether it is a plan awaiting a decision. */
-function describeRun(run) {
-  console.log(`run     : ${run.id}`);
-  console.log(`status  : ${run.attributes.status}`);
-  // First line only: a later line would start at column 0 of the log, where
-  // it could read as a workflow command or close the summary's code fence.
-  console.log(`message : ${String(run.attributes.message ?? '').split(/\r?\n/)[0]}`);
-  console.log(`created : ${run.attributes['created-at']}`);
-
-  // The question this tool is dispatched to answer is "is the plan I am about
-  // to confirm boring?". Without --run it resolves the workspace's LATEST run,
-  // which is whatever ran last — and on 2026-08-30 that was an apply from
-  // seventeen hours earlier. It reported UNEXPECTED, correctly, about history,
-  // in the same voice it would use for a plan awaiting a decision.
-  //
-  // The status line above was already printed and was already easy to miss, so
-  // the distinction is stated rather than left to be inferred. It is
-  // deliberately NOT an error — reading an applied run is a legitimate thing to
-  // do, and refusing would remove the only way to ask "what did we actually
-  // apply?".
-  const status = run.attributes.status;
-  const awaiting = AWAITING_DECISION.has(status);
-
-  // A stable, machine-readable line for the workflow, which decides whether an
-  // UNEXPECTED verdict should turn the job red. It should not, on a run nobody
-  // is being asked to confirm: this tool exists to gate a decision, and when
-  // there is no decision to gate, red is a claim it has not earned. A red that
-  // means nothing is how a check stops being read.
-  console.log(`awaiting-decision: ${awaiting ? 'yes' : 'no'}`);
-
-  if (!awaiting) {
-    console.log('');
-    console.log(`NOTE: this run is ${status} — not a plan awaiting your decision.`);
-    console.log(
-      FINISHED.has(status)
-        ? '      It already finished, so the verdict below describes history.'
-        : '      It is still running, so the verdict below is not final.'
-    );
-    console.log('      Pass --run <id> to check a specific run.');
-  }
+/** Print the run's id, status, message and date, whether it is a plan awaiting a decision, and how it was chosen. */
+function describeRun(run, selectedBy) {
+  for (const line of runLines(run, selectedBy)) console.log(line);
 }
 
 /** Read the run's plan and judge it: 0 boring, 1 something unexpected, 2 no plan or a malformed one. */

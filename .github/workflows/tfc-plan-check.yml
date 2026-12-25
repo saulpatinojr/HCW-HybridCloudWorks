@@ -180,39 +180,96 @@ jobs:
           COMMIT: ${{ inputs.commit }}
         run: |
           set +e
+          VERDICT="${RUNNER_TEMP}/tfc-plan-verdict.txt"
+          : > "${VERDICT}"
           if [ -n "${RUN_ID}" ] && [ -n "${COMMIT}" ]; then
-            echo "Pass a run id or a commit, not both — they select the same thing two ways."
-            echo "code=2" >> "$GITHUB_OUTPUT"
-            echo "awaiting=yes" >> "$GITHUB_OUTPUT"
+            echo "Pass a run id or a commit, not both — they select the same thing two ways." | tee "${VERDICT}"
+            {
+              echo "code=2"
+              echo "awaiting=unread"
+              echo "selected=unread"
+            } >> "$GITHUB_OUTPUT"
             exit 0
           fi
           if [ -n "${RUN_ID}" ]; then
-            node scripts/check-tfc-plan.mjs --run "${RUN_ID}" 2>&1 | tee /tmp/verdict.txt
+            node scripts/check-tfc-plan.mjs --run "${RUN_ID}" 2>&1 | tee "${VERDICT}"
           elif [ -n "${COMMIT}" ]; then
-            node scripts/check-tfc-plan.mjs --commit "${COMMIT}" 2>&1 | tee /tmp/verdict.txt
+            node scripts/check-tfc-plan.mjs --commit "${COMMIT}" 2>&1 | tee "${VERDICT}"
           else
-            node scripts/check-tfc-plan.mjs 2>&1 | tee /tmp/verdict.txt
+            node scripts/check-tfc-plan.mjs 2>&1 | tee "${VERDICT}"
           fi
           code=${PIPESTATUS[0]}
-          echo "code=${code}" >> "$GITHUB_OUTPUT"
-          # The script prints `awaiting-decision: yes|no`. Default to yes when
-          # the line is absent — an unread marker should fail closed, so a
-          # future change that stops printing it cannot silently turn every
-          # UNEXPECTED verdict green.
-          awaiting=$(sed -n 's/^awaiting-decision: //p' /tmp/verdict.txt | head -1)
-          echo "awaiting=${awaiting:-yes}" >> "$GITHUB_OUTPUT"
+          # The script prints two lines for this workflow: `awaiting-decision:
+          # yes|no` (is the run a plan waiting for someone to confirm it?) and
+          # `selected-by: run|commit|latest` (how the run was chosen). Each is
+          # passed on only when it holds one of its known words. Anything
+          # else, a missing line included, becomes `unread`, and the Report
+          # step treats `unread` as a failure: a future change that stops
+          # printing a line must not turn into "Safe to confirm".
+          awaiting=$(sed -n 's/^awaiting-decision: //p' "${VERDICT}" | head -1)
+          case "${awaiting}" in yes | no) ;; *) awaiting=unread ;; esac
+          selected=$(sed -n 's/^selected-by: //p' "${VERDICT}" | head -1)
+          case "${selected}" in run | commit | latest) ;; *) selected=unread ;; esac
+          {
+            echo "code=${code}"
+            echo "awaiting=${awaiting}"
+            echo "selected=${selected}"
+          } >> "$GITHUB_OUTPUT"
           exit 0
 
-      # The three outcomes get three different sentences. Collapsing 1 and 2
-      # into "failed" is the exact mistake that put two wrong conclusions in
-      # this repository's record on 2026-08-22.
+      # Each outcome gets its own sentence. Collapsing "the plan is wrong" and
+      # "I could not see the plan" into "failed" is the exact mistake that put
+      # two wrong conclusions in this repository's record on 2026-08-22.
+      #
+      # The outcomes, and whether the job is green:
+      #
+      #   the run is a plan waiting to be confirmed
+      #     only the known diff ......... green, "Safe to confirm"
+      #     anything else ............... RED, "UNEXPECTED"
+      #   the run is NOT waiting (applied, discarded, still planning ...)
+      #     and it was named by run id or commit: the person asked about that
+      #       run, so it is reported as history ......... green either way
+      #     and the inputs were blank, so this is just the workspace's newest
+      #       run ......... RED, "nothing was checked for the plan you are
+      #       about to confirm"
+      #   the plan could not be read, or a marker line was missing ... RED
+      #
+      # WHY BLANK INPUTS ON A RUN THAT IS NOT WAITING IS RED (#2368). Until
+      # then it was green, and when the older run's plan happened to be the
+      # known diff the headline said "Safe to confirm". Started a moment after
+      # a merge, before HCP Terraform has queued the new run, the check read
+      # the run before it and told the owner it was safe to confirm a plan it
+      # had never seen. Blank inputs mean "check the plan I am about to
+      # confirm"; when no plan is waiting, that question was not answered,
+      # which is the same kind of result as "could not read the plan", and
+      # that has always been red.
+      #
+      # This is weighed against the older rule here, which still holds for a
+      # run someone named: a red check for something nobody can act on stops
+      # being read. With blank inputs there IS something to act on (wait for
+      # the new run, or pass its id), and the summary says so.
       - name: Report
         if: steps.token.outputs.armed == 'true'
         env:
           CODE: ${{ steps.check.outputs.code }}
           AWAITING: ${{ steps.check.outputs.awaiting }}
+          SELECTED: ${{ steps.check.outputs.selected }}
         run: |
           set -euo pipefail
+          VERDICT="${RUNNER_TEMP}/tfc-plan-verdict.txt"
+
+          # One word for the outcome. The order matters: the first match wins.
+          case "${CODE}:${AWAITING}:${SELECTED}" in
+            0:yes:run | 0:yes:commit | 0:yes:latest) outcome=expected ;;
+            1:yes:*) outcome=unexpected ;;
+            0:no:run | 0:no:commit) outcome=history-expected ;;
+            1:no:run | 1:no:commit) outcome=history-unexpected ;;
+            0:no:* | 1:no:*) outcome=not-waiting ;;
+            0:* | 1:*) outcome=unread-marker ;;
+            2:*) outcome=unreadable ;;
+            *) outcome=unrecognised ;;
+          esac
+
           {
             echo "## TFC plan check"
             echo ""
@@ -220,37 +277,52 @@ jobs:
             # verdict is only as good as the branch it was dispatched from (#719).
             echo "Checker and declarations read from \`${GITHUB_REF}\` at \`${GITHUB_SHA}\`."
             echo ""
-            case "${CODE}" in
-              0)
+            case "${outcome}" in
+              expected)
                 if [ "${GITHUB_REF}" = "refs/heads/main" ]; then
                   echo "**Expected.** The plan carries only the known permanent diff, plus any change declared in \`scripts/assert-expected-plan.mjs\`. Safe to confirm."
                 else
                   echo "**Expected by \`${GITHUB_REF}\`, which is not main.** That branch's checker and declarations passed this plan. Dispatch from main before confirming it."
                 fi
                 ;;
-              1)
-                if [ "${AWAITING}" = "yes" ]; then
-                  echo "**UNEXPECTED.** The plan contains changes beyond the known permanent diff. Read it before confirming."
-                else
-                  echo "**Unexpected content, on a run nobody is being asked to confirm.** Reported, not failed — see the note in the output for what state the run is in."
-                fi
+              unexpected)
+                echo "**UNEXPECTED.** The plan contains changes beyond the known permanent diff. Read it before confirming."
                 ;;
-              2) echo "**Could not read the plan.** This is NOT a verdict on the plan — the run, the token or the API was the problem. Nothing was asserted either way." ;;
-              *) echo "**Unrecognised exit code ${CODE}.** Treat as unread." ;;
+              history-expected)
+                echo "**This run is not waiting for a confirmation.** You named it, so it is reported as asked: its plan carried only the known permanent diff and any declared change. This says nothing about a plan you are about to confirm."
+                ;;
+              history-unexpected)
+                echo "**Unexpected content, on a run nobody is being asked to confirm.** You named this run, so it is reported, not failed. See the note in the output for what state the run is in."
+                ;;
+              not-waiting)
+                echo "**Not checked: no plan is waiting for a confirmation.** The inputs were blank, so this read the newest run in the workspace, and that run is not waiting for anyone (the note in the output says what state it is in). Nothing was checked for the plan you are about to confirm. Do not confirm anything on the strength of this run."
+                echo ""
+                echo "What to do: open the [runs page](https://app.terraform.io/app/hcw/workspaces/hcw-azure/runs). If you have just merged, the new run may not be queued yet. Wait until it shows **Planned**, then start this check again, or paste that run's id into the \`run_id\` box."
+                ;;
+              unread-marker)
+                echo "**Could not tell which run was read, or whether it is waiting for a confirmation.** The checker did not print the lines this job looks for (\`awaiting-decision:\` and \`selected-by:\`), so its verdict is not passed on. Treat the plan as unread."
+                ;;
+              unreadable)
+                echo "**Could not read the plan.** This is NOT a verdict on the plan — the run, the token or the API was the problem. Nothing was asserted either way."
+                ;;
+              *)
+                echo "**Unrecognised exit code ${CODE}.** Treat as unread."
+                ;;
             esac
             echo ""
             echo '```'
-            cat /tmp/verdict.txt
+            cat "${VERDICT}"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          cat /tmp/verdict.txt
+          cat "${VERDICT}"
 
-          # The job goes red only when there is a decision to gate. An
-          # UNEXPECTED verdict on an applied or still-running run is true and
-          # worth printing, but failing on it makes the check red for something
-          # nobody can act on — and a red that means nothing is how a check
-          # stops being read. Exit 2 always fails: not being able to read a plan
-          # is a problem whatever state the run is in.
-          if [ "${CODE}" = "0" ]; then exit 0; fi
-          if [ "${CODE}" = "1" ] && [ "${AWAITING}" != "yes" ]; then exit 0; fi
-          exit 1
+          # Green only for a verdict someone asked for and can use. The table
+          # above the step says why each case lands where it does.
+          case "${outcome}" in
+            expected | history-expected | history-unexpected) exit 0 ;;
+            not-waiting)
+              echo "::error::No plan is waiting for a confirmation, so nothing was checked for the plan you are about to confirm. Wait for the new run to show Planned and start this again, or pass its run id."
+              exit 1
+              ;;
+            *) exit 1 ;;
+          esac
