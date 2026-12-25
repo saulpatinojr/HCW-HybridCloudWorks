@@ -11,7 +11,10 @@ import {
   getVendorForIssuer,
   ISSUERS,
 } from './certIssuers';
-import { ISSUER_VENDORS, vendorForIssuer } from '../../../functions/src/lib/admin-crud/cert-vendors.js';
+import {
+  ISSUER_VENDORS,
+  vendorForIssuer,
+} from '../../../functions/src/lib/admin-crud/cert-vendors.js';
 
 describe('the registry', () => {
   it('has one entry per id, each with the fields the editor reads', () => {
