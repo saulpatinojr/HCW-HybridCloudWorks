@@ -34,9 +34,10 @@ jobs:
     name: Deploy to Azure Functions
     permissions:
       contents: read # the checkout, nothing more
+      actions: read # reads the CI run of this commit before deploying it
       id-token: write # exchanged by azure/login for an Azure access token
     runs-on: ubuntu-26.04
-    timeout-minutes: 61 # slowest 5 min; each step up to the last window close has its own limit, 56 min in all (#1441); waiting for approval does not count
+    timeout-minutes: 78 # slowest 5 min, plus up to 15 waiting for CI; each step up to the last window close has its own limit, 73 min in all (#1441); waiting for approval does not count
     # The backend deploy's own environment, `production-backend` (#1617). It
     # has required reviewers (saulpatinojr and hcw-architect, the owner's two
     # accounts, either one approves) and a main-only deployment-branch rule
@@ -113,6 +114,25 @@ jobs:
           # written: a poisoned cache would ship straight to production.
           # setup-node v5+ caches automatically unless told not to.
           package-manager-cache: false
+
+      # A deploy puts live the commit main pointed at when the run was started,
+      # and nothing else here asks whether that commit passed its tests. On
+      # 2026-12-24 two deploys were started seconds after a merge, while the CI
+      # run on that commit was still going (owner instruction 2026-12-25). So
+      # this reads the CI run of this exact commit: green goes ahead; a run
+      # still going is waited for, up to 15 minutes, so a deploy approved
+      # straight after a merge does not have to be started a second time; a
+      # red or cancelled run, or a GitHub answer it cannot read, stops the
+      # deploy. It has no `if:` and no override on purpose.
+      #
+      # BEFORE the Terraform check, so that check is read last, after any
+      # wait, and before the firewall windows open, so a refusal leaves
+      # nothing to unwind.
+      - name: Refuse to deploy until CI is green on this commit
+        timeout-minutes: 17 # the script starts no read later than 15 min in, and a read is given 20 s
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/ci-green-for-commit.mjs
 
       # `concurrency: function-app-host` above serialises deploys against each
       # other and knows nothing about Terraform, which runs in HCP Terraform
