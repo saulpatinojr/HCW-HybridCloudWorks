@@ -114,3 +114,14 @@ export function jobErrorOf(job) {
   if (!job || job.status === 'succeeded') return null;
   return job.error || `The review job ended as ${job.status}.`;
 }
+
+/** Where Google shows the prepaid Gemini balance and sells more of it. */
+export const GEMINI_BILLING_URL = 'https://aistudio.google.com/billing';
+
+/**
+ * Whether a failed review stopped because Google wants payment. Google answers
+ * HTTP 402 once the prepaid Gemini credit is used up
+ * (https://aistudio.google.com/docs/billing), and the server stores that as the
+ * code in brackets at the end of the sentence.
+ */
+export const isOutOfCredit = (message) => /\bHTTP_402\b/.test(String(message || ''));

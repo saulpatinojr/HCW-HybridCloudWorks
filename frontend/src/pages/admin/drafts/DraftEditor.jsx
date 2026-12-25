@@ -2,13 +2,13 @@
  * The right column of /admin/drafts: the front-matter fields the repository
  * drafts carry (docs/content/blog-template.md, "Front matter"), the markdown
  * body, and a live preview through the renderer the published article uses
- * (RichTextBody: react-markdown + remark-gfm + the code and embed components,
- * styled with ARTICLE_PROSE_CLASS like BlogDetailTemplate).
+ * (BlogArticleBody, as BlogDetailTemplate does), so a content block is drawn
+ * here as readers will see it. "Add a block" puts one in at the cursor.
  *
  * An article that is In Review or further on is shown read-only: it is saved
  * from the review board now, and Back to Drafts is how it comes back here.
  */
-import React, { useDeferredValue } from 'react';
+import React, { useDeferredValue, useRef } from 'react';
 import { Link } from 'react-router';
 import { Loader2, Save, Send, Trash2, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -16,12 +16,12 @@ import { Card, CardContent, CardSize } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import RichTextBody from '@/components/shared/RichTextBody';
+import BlogArticleBody from '@/components/templates/BlogArticleBody';
 import TaxonomyPicker from '@/components/admin/shared/TaxonomyPicker';
 import OriginChip from '@/components/admin/shared/OriginChip';
 import ArticleTopicSelect from '@/components/admin/shared/ArticleTopicSelect';
-import { ARTICLE_PROSE_CLASS } from '@/lib/articleStyles';
 import { toneClasses } from '@/lib/status';
+import AddBlockButton from './AddBlockButton';
 import { StageBadge } from './DraftList';
 import { TRACK_SUGGESTIONS, reviewPath } from './draftForm';
 
@@ -173,6 +173,10 @@ export default function DraftEditor({
   const actions = draft.actions || {};
   const readOnly = !actions.edit;
   const previewBody = useDeferredValue(form.body);
+  const bodyRef = useRef(null);
+  // Where the cursor was when the owner left the body, and in which draft, so
+  // a block goes there and a place in one draft is never used in another.
+  const cursor = useRef(null);
   // The id is written on each box rather than here, so the label check in
   // inputs-have-names.test.js can see that it matches its Field's label.
   const input = (key) => ({
@@ -294,9 +298,21 @@ export default function DraftEditor({
 
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 [&>*]:min-w-0">
           <Field id="draft-body" label="Body (markdown)">
+            {!readOnly && (
+              <AddBlockButton
+                body={form.body}
+                textareaRef={bodyRef}
+                cursorIn={() => (cursor.current?.id === draft.id ? cursor.current.at : null)}
+                onChange={(body) => onChange('body', body)}
+              />
+            )}
             <Textarea
               id="draft-body"
+              ref={bodyRef}
               {...input('body')}
+              onBlur={(event) => {
+                cursor.current = { id: draft.id, at: event.target.selectionEnd };
+              }}
               rows={28}
               spellCheck
               className="min-h-96 font-mono text-sm"
@@ -317,7 +333,7 @@ export default function DraftEditor({
                 // The preview shows the public look, so a card inside it keeps
                 // the public site's size, not the admin's (#2054).
                 <CardSize size="site">
-                  <RichTextBody value={previewBody} className={ARTICLE_PROSE_CLASS} />
+                  <BlogArticleBody body={previewBody} />
                 </CardSize>
               ) : (
                 <p className="last:mb-0 text-sm text-muted-foreground">

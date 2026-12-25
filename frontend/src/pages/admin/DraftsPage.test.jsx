@@ -218,6 +218,49 @@ describe('DraftsPage', () => {
     ).toHaveAttribute('title', `Sent from Ambassador: ${originRef.label}`);
   });
 
+  it('draws a content block in the preview, as the public page does', async () => {
+    const body =
+      'Before.\n\n<module type="pull_quote" align="left">{"text":"Measure first."}</module>\n\nAfter.';
+    respond({ drafts: [view({ fields: { ...FIELDS, body } }), DOCKER] });
+    await openFirstDraft();
+    const preview = screen.getByRole('region', { name: 'Preview' });
+    expect(within(preview).getByText(/Measure first\./)).toBeInTheDocument();
+    expect(preview).not.toHaveTextContent('"text"');
+  });
+
+  it('adds a block after the paragraph the cursor was in, unsaved until Save', async () => {
+    respond();
+    await openFirstDraft();
+    const body = screen.getByLabelText('Body (markdown)');
+    fireEvent.change(body, { target: { value: 'One.\n\nTwo.' } });
+    body.focus();
+    body.setSelectionRange(1, 1);
+    fireEvent.blur(body);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add a block' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add a block' });
+    const add = within(dialog).getByRole('button', { name: 'Add to draft' });
+    expect(add).toBeDisabled();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Quote' }));
+    fireEvent.change(within(dialog).getByLabelText('Quote'), { target: { value: 'Check power.' } });
+    expect(within(dialog).getByRole('region', { name: 'Block preview' })).toHaveTextContent(
+      'Check power.'
+    );
+    fireEvent.click(add);
+
+    expect(body).toHaveValue(
+      'One.\n\n<module type="pull_quote" align="left">{"text":"Check power."}</module>\n\nTwo.'
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Unsaved changes');
+    expect(sendJSON).not.toHaveBeenCalled();
+  });
+
+  it('offers no block button on an article that is read-only here', async () => {
+    respond({ drafts: [view({ stage: 'live' })] });
+    await openFirstDraft();
+    expect(screen.queryByRole('button', { name: 'Add a block' })).not.toBeInTheDocument();
+  });
+
   it('opens the draft a ?draft= link names once the list has loaded, and shows its preview link', async () => {
     const linked = view({ previewUrl: 'https://hybridcloudworks.com/preview/d-1?t=1.sig' });
     respond({ drafts: [linked, DOCKER] });

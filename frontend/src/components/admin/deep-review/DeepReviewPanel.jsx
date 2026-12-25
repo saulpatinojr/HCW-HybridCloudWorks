@@ -31,12 +31,14 @@ import { runJob } from '@/lib/jobs';
 import {
   CLAIM_STATUS_INFO,
   DEEP_REVIEW_JOB_TYPE,
+  GEMINI_BILLING_URL,
   SEVERITY_TONE,
   VERDICT_INFO,
   claimsLine,
   contentHashOf,
   findingsLine,
   formatCost,
+  isOutOfCredit,
   jobErrorOf,
   reviewStateOf,
 } from './deepReviewModel';
@@ -229,7 +231,33 @@ function About() {
   );
 }
 
+/** What to do when the review stopped because the prepaid Gemini credit ran out. */
+function OutOfCredit() {
+  return (
+    <>
+      The review could not run because Google says the prepaid Gemini credit is used up. Add credit
+      on{' '}
+      <a
+        href={GEMINI_BILLING_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="underline underline-offset-2"
+      >
+        Google AI Studio billing
+      </a>
+      , then run it again. Until a review finishes, this draft cannot be published.
+    </>
+  );
+}
+
 function FailedNote({ review }) {
+  if (isOutOfCredit(review?.error)) {
+    return (
+      <p className="mb-0 text-xs text-destructive">
+        <OutOfCredit />
+      </p>
+    );
+  }
   return (
     <p className="mb-0 text-xs text-destructive">
       The last review did not finish
@@ -294,9 +322,9 @@ export default function DeepReviewPanel({ contentId, review, text, dirty = false
         <About />
       </CardHeading>
       <CardContent className="space-y-3">
-        {error && (
+        {error && !(isOutOfCredit(error) && isOutOfCredit(review?.error)) && (
           <div className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-            {error}
+            {isOutOfCredit(error) ? <OutOfCredit /> : error}
           </div>
         )}
         <div className="flex flex-wrap items-center gap-3">

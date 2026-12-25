@@ -138,6 +138,21 @@ describe('DeepReviewPanel', () => {
     ).toHaveTextContent(/blocks publishing/);
   });
 
+  it('says in plain words that the Gemini credit is used up, once, with the billing link', async () => {
+    const sentence = 'The Deep review could not finish (HTTP_402).';
+    runJob.mockResolvedValue({ status: 'failed', error: sentence });
+    const props = { contentId: 'd1', text: TEXT };
+    const { rerender } = render(<DeepReviewPanel {...props} review={null} />);
+    fireEvent.click(button());
+    const link = await screen.findByRole('link', { name: 'Google AI Studio billing' });
+    expect(link).toHaveAttribute('href', 'https://aistudio.google.com/billing');
+    // The page reloads the draft, which now carries the same failure.
+    rerender(<DeepReviewPanel {...props} review={{ status: 'failed', error: sentence }} />);
+    expect(screen.getAllByRole('link', { name: 'Google AI Studio billing' })).toHaveLength(1);
+    expect(screen.getByText(/cannot be published/)).toBeInTheDocument();
+    expect(screen.queryByText(/HTTP_402/)).not.toBeInTheDocument();
+  });
+
   it('keeps the button off while a review is running elsewhere', () => {
     const running = { status: 'running', startedAt: new Date().toISOString() };
     render(<DeepReviewPanel contentId="d1" review={running} text={TEXT} />);

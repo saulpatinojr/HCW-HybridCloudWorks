@@ -271,6 +271,13 @@ This project has not cut a tagged release; entries are grouped under
   can no longer be redeployed that way; start a new deploy from `main` instead. Until now this was only a rule in `.claude/CLAUDE.md` that sessions followed; the rule and the
   deployment runbook now say the workflow holds it too.
 
+- **Drafts: content blocks.** An open draft has an **Add a block** button above its body. It opens the Editor's own
+  block form (a fact, a tip, a quote, a table, a timeline, links and so on, with a one-press "Did you know?" box),
+  shows the block as a reader will see it, and puts it after the paragraph the cursor was in, never inside another
+  block or a code sample. The boxes start empty and an unfinished block cannot be added, so no sample text or sample
+  figure is left in an article. The preview on Drafts now draws the article with the public page's own renderer; until
+  now a block showed there as raw text. A Deep review that stops because the prepaid Gemini credit is used up says so
+  in plain words with the billing link, instead of "HTTP_402". Website only; no server deploy is needed.
 - **Working agreement: a server deploy waits for `main` to be green** (owner instruction 2026-12-25). `.claude/CLAUDE.md`
   now says that a run of `deploy-functions.yml` (the manual job that puts the server code live) is started only once the
   `CI` run on the head of `main` has finished green, and gives the one line that reads it. On 2026-12-24 two deploys were
