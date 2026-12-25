@@ -356,7 +356,13 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
               className="md:col-span-2"
               hint="Leave every box clear to count for all programs."
             >
-              <div className="flex flex-wrap gap-2">
+              {/* A group, so the tick boxes are read with the label and the hint. */}
+              <div
+                role="group"
+                aria-label="Counts for"
+                aria-describedby="evidence-programs-hint"
+                className="flex flex-wrap gap-2"
+              >
                 {programs.map((p) => (
                   <label key={p.id} className="flex items-center gap-1.5 text-xs">
                     <input
