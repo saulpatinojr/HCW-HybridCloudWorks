@@ -16,6 +16,8 @@ import {
   toCalendarDate,
 } from './cert-values.js';
 
+import { cleanCertEvidenceFiles } from './cert-evidence-files.js';
+
 export { toCalendarDate } from './cert-values.js';
 
 const CERT_DATE_FIELDS = ['issueDate', 'expDate', 'renewalDate'];
@@ -66,6 +68,10 @@ export const CERTIFICATION_FIELDS = Object.freeze([
   'display',
   'Display',
   'evidence',
+  // Evidence kept in the Doc Vault: references to its files and documents,
+  // never a copy (cert-evidence-files.js). Kept in the admin document only:
+  // sanitizeCertification (snapshots-publish.js) does not publish it.
+  'evidenceFiles',
   'relatedLearning',
   'renewalRequirements',
   // The editor's "Description / story" box. It was missing from this list,
@@ -195,6 +201,7 @@ const CERT_STEPS = [
   cleanStudyGuideUrl,
   cleanDisplayOrder,
   cleanCertLists,
+  cleanCertEvidenceFiles,
 ];
 
 /**

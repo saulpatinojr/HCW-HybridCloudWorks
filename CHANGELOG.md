@@ -89,6 +89,27 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Ambassador: an evidence row filed from another Page now reads its record live, instead of keeping a copy** (owner
+  decision 2026-12-25). An evidence row filed from a certification, a talk or a published piece has always stored a
+  link to that record, but it also kept its own copy of the record's title, date, link, technology and description,
+  taken on the day it was filed. The copy never updated, so a certification that was renamed or corrected later left
+  its evidence row saying the old thing. Now the record is the one place those facts are kept:
+  - The Evidence tab, readiness, the application views and the reminders read each linked row's title, date, link,
+    technology and description from the record as it reads today. Nothing is rewritten; the read happens each time.
+  - A certification's own evidence, its links and its documents kept in the Doc Vault, shows on the evidence row under
+    "From the record", each a link. It is kept once, on the certification, and is not copied to the row.
+  - In the evidence editor those boxes are read-only on a linked row and say which Page to change them on. What the
+    row itself owns still edits and saves as before: the programs it counts for, its requirement, verification, notes,
+    reach numbers and its own files.
+  - The row keeps the dated note of what the record said when it was filed. When the record has changed since, the
+    row says so and shows the earlier title; when the record is gone, the row says so and shows what it last held.
+  - A row typed by hand, or imported from a pasted file, is unchanged.
+  - One thing to know: until now a linked row's title, description and technology could be typed over on the
+    Ambassador page. Anything typed there earlier is still stored on the row, but it is no longer shown or scored
+    while the record has a value for that field; the record's value is. To change what shows, change the record on
+    its own Page. A save that sends one of those fields is answered with the fields it did not keep (`passedOver`).
+  The rule is written into the working agreement ("A record is kept once; another Page links to it and reads it
+  live") for the next hand-off. Needs a server deploy: until then the Ambassador page behaves exactly as before.
 - **Every script now asks Node itself whether it was started directly ([#2360](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2360)).**
   A script that also lends functions to its tests runs its own work only when it is the file `node` was started
   with. About 60 scripts worked that out by comparing their own address with the path they were started with, in
@@ -105,7 +126,6 @@ This project has not cut a tagged release; entries are grouped under
 - **Public pages: the FinOps logo is a drawing, not a picture.** The cube was a picture file cut from the FinOps
   Foundation's logo. It is now the cube as the Foundation draws it in the header of its own site, as a vector (a
   drawing that stays sharp at any size), in the green that site uses. The admin portal shows the same file.
-
 
 - **The deploy's guard steps no longer take a silent exit for "all clear" ([#2357](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2357)).**
   Three workflow steps run a guard script and went ahead whenever it ended with exit code 0 (the number a program
@@ -348,6 +368,16 @@ This project has not cut a tagged release; entries are grouped under
 - **parse5 8.1.1 in the server code, through an npm override** ([Dependabot alert 195](https://github.com/saulpatinojr/HCW-HybridCloudWorks/security/dependabot/195), [GHSA-wp8c-jm64-5g84](https://github.com/advisories/GHSA-wp8c-jm64-5g84), high: a denial of service from badly paired characters in parsed HTML). `parse5` is the HTML parser that `cheerio` uses in `functions/` (page scraping, draft-from-URL, feeds and HTML cleaning). The fix is only in parse5 8.1.1, and the newest `cheerio` (1.2.0) still asks for parse5 7.x, so `functions/package.json` now forces 8.1.1 with an `overrides` entry, beside the three already there. The two parse5 helper packages cheerio also uses stay on 7.x; they accept any parse5 7 or later API and are not affected. All 12,197 functions tests pass, and `npm audit --omit=dev` reports nothing. Remove the override once a cheerio release asks for parse5 8 by itself. Takes effect on the live server at the next run of `deploy-functions.yml`.
 
 ### Added
+
+- **Certifications: evidence can be a document kept in the Doc Vault.** The Evidence box in the certification editor
+  has two buttons where it had one. **From URL** adds a label and a link, as "Add evidence" did. **From Docs** opens
+  the Doc Vault's list (stored files and documents written as text); what is ticked there is added as a row that
+  links to the document in the vault. The certification keeps a reference to each document, never a copy, so
+  **Remove** takes it off the certification only and the file stays in the vault; a row says when its document is no
+  longer there. The references are part of the private admin record and are not in the public certification list.
+  Choosing from the vault needs the publisher role, as the vault itself does; an editor without it is told so and can
+  still add a link. When the list is full (50 documents) the page says so in words. Needs a server deploy: until then a
+  save that adds or removes a vault document is refused, the editor says why, and every other save works as before.
 
 - **The server deploy checks for itself that `main` is green** (owner instruction 2026-12-25). `deploy-functions.yml` (the
   manual job that puts the server code live) has a new step, "Refuse to deploy until CI is green on this commit", run by

@@ -213,6 +213,12 @@ describe('lock 1: nothing outside the Doc Vault names its container or its code'
     'frontend/src/components/admin/ambassador/useFileShelf.js',
     'frontend/src/components/admin/ambassador/useApplicationUpload.js',
     'frontend/src/components/admin/ambassador/FileShelf.jsx',
+    // Choosing a document as a certification's evidence (owner request
+    // 2026-12-25: "From Docs" in the certification editor). The same shared
+    // picker and the same publisher-only routes as above; the certification
+    // keeps the ids of a file or document and the name it is shown under,
+    // in a field the public certification list never carries.
+    'frontend/src/components/admin/certifications/EvidenceDocs.jsx',
   ]);
   const NEEDLES = [/doc_vault/, /doc-vault/, /docVault/, /DocVault/];
 

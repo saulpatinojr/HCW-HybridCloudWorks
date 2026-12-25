@@ -81,6 +81,26 @@ export async function agentKeyIsRefused({ store, auditDenial = null }, user, sou
   return true;
 }
 
+/**
+ * Whether the caller may read this source, asked quietly: the same answer
+ * as agentKeyIsRefused turned round, with no denial row written. For a
+ * route that did not take the source's name from the caller (the evidence
+ * list reads each linked row's record): a key that never asked for the
+ * source has not been refused anything, so there is nothing to write down;
+ * it is simply not shown what the source holds.
+ *
+ * @param {{ readDoc: Function }} store
+ * @param {object} user the signed-in caller, from the guard
+ * @param {string} sourceId
+ * @returns {Promise<boolean>}
+ */
+export async function agentKeyMayRead(store, user, sourceId) {
+  if (!user || typeof user !== 'object') return false;
+  if (!isAgentUser(user)) return true;
+  const section = agentSectionOf(sourceId);
+  return Boolean(section) && (await agentSwitchesOn(store, user.agent)).includes(section);
+}
+
 /** Hand a denial row to the writer, never letting the writer hold up or change the refusal. */
 function writeDenial(auditDenial, row) {
   try {

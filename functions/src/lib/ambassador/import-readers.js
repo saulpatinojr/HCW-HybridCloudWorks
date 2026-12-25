@@ -10,6 +10,8 @@ import { namedTechnologies } from '../cms/stored-technologies.js';
 import { SQL_PUBLIC_DOCUMENT, isPublicDocument } from '../public-read-rules.js';
 import { parseCsv } from './csv.js';
 import { vendorForIssuer } from '../admin-crud/cert-vendors.js';
+import { cleanLinkList } from '../admin-crud/cert-values.js';
+import { cleanEvidenceFiles } from '../admin-crud/cert-evidence-files.js';
 
 export { parseCsv } from './csv.js';
 
@@ -232,6 +234,17 @@ function certificationToEvidence(doc) {
   };
 }
 
+/**
+ * What a certification keeps as its own evidence: its links (a transcript, a
+ * badge page) and its documents kept in the Doc Vault, each a reference and
+ * never a copy. A linked evidence row shows these read from the
+ * certification each time (live-source.js); the import never stores them on
+ * the row, so there is one list, on the certification.
+ */
+export function certificationAttachments(doc) {
+  return { links: cleanLinkList(doc?.evidence), files: cleanEvidenceFiles(doc?.evidenceFiles) };
+}
+
 function contentToEvidence(doc) {
   const title = firstString(doc, ['title', 'Title']) || `Article ${doc.id}`;
   const date = toCalendarDate(doc.publishedAt || doc.publishedDate || doc.cp_sortDate);
@@ -410,6 +423,8 @@ export const IMPORT_READERS = Object.freeze({
     container: 'certifications',
     listQuery: 'SELECT TOP 500 * FROM c',
     toEvidence: certificationToEvidence,
+    // What the record keeps beside its facts, shown on a linked row and never stored there.
+    attachments: certificationAttachments,
   },
   content: {
     container: 'content',
