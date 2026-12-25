@@ -71,6 +71,11 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Public pages: the FinOps logo is a drawing, not a picture.** The cube was a picture file cut from the FinOps
+  Foundation's logo. It is now the cube as the Foundation draws it in the header of its own site, as a vector (a
+  drawing that stays sharp at any size), in the green that site uses. The admin portal shows the same file.
+
+
 - **The deploy's guard steps no longer take a silent exit for "all clear" ([#2357](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2357)).**
   Three workflow steps run a guard script and went ahead whenever it ended with exit code 0 (the number a program
   returns to say "no problem"). A script that starts but runs none of its check also ends with 0, which is what
