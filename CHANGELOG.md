@@ -19,7 +19,7 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
-- **A script started on a Node.js that is too old now stops and says so (PRNUM).** The scripts decide "was I
+- **A script started on a Node.js that is too old now stops and says so ([#2364](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2364)).** The scripts decide "was I
   started directly?" with `import.meta.main`, a flag Node.js has only from 24.2.0 (and from 22.18.0 in the 22 line;
   [Node.js documentation](https://nodejs.org/api/esm.html#importmetamain)). On an older Node.js the flag is missing,
   so a script ran nothing, printed nothing and ended with exit 0, which reads as "all clear". Nothing here runs the
