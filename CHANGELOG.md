@@ -27,6 +27,17 @@ This project has not cut a tagged release; entries are grouped under
   box moved out of the hint, so its label is not read as part of the box's description, and is now a standard small
   button with the usual keyboard focus ring. The "Counts for" tick boxes on the evidence form are one named group,
   described by their hint, as in the two import dialogs. Browser-only; nothing changes on the server.
+- **Ambassador and Certifications: a Doc Vault document is shown under its name today.** When a Page keeps a document
+  from the Doc Vault, it keeps a reference to it and the name the document had when it was chosen. The application
+  window's Documents and its printable packet, an evidence item's Files and a certification's Evidence box drew that
+  kept name, so a text document renamed in the vault (its name is its title) kept its old name on those screens. They
+  now read the name from the vault's own list, which is read each time the screen is opened, through one shared lookup
+  (`liveName` in `vaultFiles.js`). The link text, the labels a screen reader reads ("Remove file …", "View …"), the
+  preview's title and the download's file name all follow it; how a file is previewed and the extension it is
+  downloaded with do not change. The kept name is still shown while the vault's list is loading, could not be read, or
+  does not hold the document, and on a server that does not list text documents. Nothing is written back, and a save
+  sends what it sent before. Website only; no server change.
+
 - **A script started on a Node.js that is too old now stops and says so ([#2364](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2364)).** The scripts decide "was I
   started directly?" with `import.meta.main`, a flag Node.js has only from 24.2.0 (and from 22.18.0 in the 22 line;
   [Node.js documentation](https://nodejs.org/api/esm.html#importmetamain)). On an older Node.js the flag is missing,
@@ -43,7 +54,16 @@ This project has not cut a tagged release; entries are grouped under
   changes. The two `entrypoint-form` tests fail when a script uses the flag without the check. The list of files that
   makes CI run the website's tests (the frontend filter in `ci.yml`) gains the new file, because a website test
   and the website's build scripts import it. No server code changes, so no server deploy is needed.
-
+- **Terraform plan check: no "Safe to confirm" about a run nobody is being asked to confirm.** The plan check
+  (`tfc-plan-check.yml`, started by hand before a Terraform run is confirmed) reads the newest run in HCP Terraform
+  when its inputs are left blank. Started a moment after a merge, before the new run was queued, it read the run
+  before it. When that older run's plan was the known diff, the job went green and its headline said "Safe to
+  confirm", about a plan it had never seen. With blank inputs, a newest run that is not waiting for a confirmation
+  now ends the job red, with the headline "Not checked: no plan is waiting for a confirmation" and what to do (wait
+  for the new run to stop at Needs Confirmation and start again, or pass a run id). A run named by id or commit is
+  still reported as history and stays green, without the words "Safe to confirm". The stolen DNS token runbook
+  checks a plan-only run, which is never waiting, so its steps now paste that run's id. The job now says "Safe to confirm" only
+  when the checker printed that the run is waiting and how it was chosen; a missing line is a red run.
 - **Ambassador: an application's submission deadline follows its program.** A new application used to copy its
   program's closing date once. When that date was corrected later, or a program that had no date got one, the
   application kept the old value, and the Dashboard, the Calendar and the Telegram reminders said the old day, or
@@ -433,6 +453,16 @@ This project has not cut a tagged release; entries are grouped under
   figure is left in an article. The preview on Drafts now draws the article with the public page's own renderer; until
   now a block showed there as raw text. A Deep review that stops because the prepaid Gemini credit is used up says so
   in plain words with the billing link, instead of "HTTP_402". Website only; no server deploy is needed.
+- **Drafts: start from a web link, improve a draft, choose references.** **New draft** now asks how to start: blank, or
+  from a web link. A link start has four optional questions about what the owner did and thinks, and the owner's account
+  can also tick Second Brain notes; the writer may use only those for personal details. An open draft has an **AI
+  writer** card. It suggests a better version, shown beside the current one, and nothing changes until **Use this
+  version**; **Go back** brings the earlier text back. It also lists pages the article could name, with nothing ticked,
+  and puts the ticked ones into a "Further reading" block. A draft is locked while the writer works on it. What was
+  typed for the writer is kept on the page until the server has it: a refused request, a closed dialog or a look at
+  another draft does not lose it, and leaving the page asks first. The blog
+  review screen now draws an article with the public page's own view, so content blocks show there as readers will see
+  them and a code sample is never read as a link. Uses the server half below.
 - **Draft writer, server half** ([ADR 0053](docs/decisions/0053-draft-writer.md)). A background job (`write-draft`) can write
   a draft from a web link, suggest a better version of one, or list pages it could name as references. Personal
   details come only from the owner's answers and the Second Brain notes they pick; with none, it writes no story.

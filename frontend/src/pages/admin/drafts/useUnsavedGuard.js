@@ -34,13 +34,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
-export const UNSAVED_MESSAGE = 'This draft has unsaved changes. Leave without saving them?';
+export const UNSAVED_MESSAGE = 'This page has text that is not saved. Leave without saving it?';
 
 /** What the page's ConfirmModal shows for a pending leave. */
 export const LEAVE_CONFIRM = {
-  title: 'Leave this draft?',
+  title: 'Leave this page?',
   description: UNSAVED_MESSAGE,
   confirmLabel: 'Leave without saving',
+};
+
+/** The question when the draft is saved and only words for the AI writer would go. */
+export const LEAVE_WRITER_CONFIRM = {
+  ...LEAVE_CONFIRM,
+  description: 'What you typed for the AI writer has not been sent. Leave without sending it?',
+  confirmLabel: 'Leave without sending',
 };
 
 /**

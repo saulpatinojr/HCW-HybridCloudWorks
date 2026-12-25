@@ -104,7 +104,7 @@ function askInsideTheClick() {
 describe('useUnsavedGuard', () => {
   it('names the modal copy from the one message', () => {
     expect(LEAVE_CONFIRM.description).toBe(UNSAVED_MESSAGE);
-    expect(LEAVE_CONFIRM.title).toBe('Leave this draft?');
+    expect(LEAVE_CONFIRM.title).toBe('Leave this page?');
   });
 
   it('clean: a link is followed at once', () => {

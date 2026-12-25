@@ -5,11 +5,11 @@
  * image overlay.
  */
 import React from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Card, CardHeader, CardSize, CardTitle, CardContent } from '@/components/ui/card';
+import BlogArticleBody from '@/components/templates/BlogArticleBody';
+import PreviewGuard from '@/components/admin/shared/PreviewGuard';
 import CardHeading from '@/components/admin/shared/CardHeading';
 import {
   ExternalLink,
@@ -314,21 +314,15 @@ function MarkdownCard({ icon, title, body, expanded, onToggle, contentClassName 
         controls={panelId}
       />
       {expanded && (
-        <CardContent
-          id={panelId}
-          className={`prose prose-sm dark:prose-invert max-w-none border-t pt-4 ${contentClassName}`.trim()}
-        >
+        <CardContent id={panelId} className={`border-t pt-4 ${contentClassName}`.trim()}>
           {body ? (
-            <ReactMarkdown
-              remarkPlugins={[remarkGfm]}
-              components={{
-                img: ({ src, alt = '', ...rest }) => (
-                  <MediaImage src={src} alt={alt} loading="lazy" {...rest} />
-                ),
-              }}
-            >
-              {body}
-            </ReactMarkdown>
+            // The public page's own view, so content blocks show as readers will
+            // see them and a code sample is never read as a link.
+            <PreviewGuard body={body}>
+              <CardSize size="site">
+                <BlogArticleBody body={body} />
+              </CardSize>
+            </PreviewGuard>
           ) : (
             empty
           )}
