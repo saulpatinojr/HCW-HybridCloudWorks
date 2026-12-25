@@ -19,6 +19,14 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **A screen reader now reads the hint under a box on the Ambassador Page ([#2370](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2370)).** A screen reader (software
+  that reads the page aloud) reads a box together with the lines the box names as its description. The shared form
+  fields named the hint line only on a read-only box, so on a box that can be typed in the hint was on screen and
+  never read. Every field now names each line drawn under it: the error alone when there is one, otherwise the
+  "Still needed" line and the hint. The "Use the program's date" button under an application's Submission deadline
+  box moved out of the hint, so its label is not read as part of the box's description, and is now a standard small
+  button with the usual keyboard focus ring. The "Counts for" tick boxes on the evidence form are one named group,
+  described by their hint, as in the two import dialogs. Browser-only; nothing changes on the server.
 - **Ambassador and Certifications: a Doc Vault document is shown under its name today.** When a Page keeps a document
   from the Doc Vault, it keeps a reference to it and the name the document had when it was chosen. The application
   window's Documents and its printable packet, an evidence item's Files and a certification's Evidence box drew that

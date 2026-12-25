@@ -45,10 +45,10 @@ describe('the Submission deadline box', () => {
       />
     );
     expect(box()).toHaveValue('2027-03-31');
-    expect(
-      screen.getByText(/It moves with the program until you type your own/)
-    ).toBeInTheDocument();
+    expect(box()).toHaveAccessibleDescription(/It moves with the program until you type your own/);
     expect(screen.queryByRole('button', { name: 'Use the program’s date' })).toBeNull();
+    // With no button, nothing is drawn after the line: no empty gap under it.
+    expect(document.getElementById('application-submissionDeadline-hint').nextSibling).toBeNull();
   });
 
   it('shows the program’s date beside another date, and the button puts it in the box', () => {
@@ -56,8 +56,11 @@ describe('the Submission deadline box', () => {
     render(
       <Harness application={{ id: 'a1', status: 'interested', submissionDeadline: '2026-07-31' }} />
     );
-    expect(screen.getByText(/The program closes on 2027-03-31/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Use the program’s date' }));
+    // The box is described by the line alone; the button sits outside it.
+    expect(box()).toHaveAccessibleDescription('The program closes on 2027-03-31.');
+    const button = screen.getByRole('button', { name: 'Use the program’s date' });
+    expect(button.closest('p')).toBeNull();
+    fireEvent.click(button);
     expect(box()).toHaveValue('2027-03-31');
     expect(screen.queryByRole('button', { name: 'Use the program’s date' })).toBeNull();
     // The button is gone; the focus is on the box it filled.

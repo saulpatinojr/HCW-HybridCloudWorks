@@ -33,7 +33,7 @@ import useDocumentScan from '@/components/admin/shared/vault-files/useDocumentSc
 import { refKey } from '@/components/admin/shared/vault-files/vaultFiles';
 import { fillEvidence } from './evidenceScan';
 import { EVIDENCE_SOURCES, sourceLabel } from './ambassadorModel';
-import { Field, LinkList, SelectField, TextAreaField, TextField } from './Parts';
+import { LinkList, ProgramsFieldset, SelectField, TextAreaField, TextField } from './Parts';
 import RequirementField from './RequirementField';
 import { RecordEvidence, RecordNotice } from './FromRecord';
 import { linkedRecord, withoutRecordFields } from './linkedRecord';
@@ -350,31 +350,13 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
               ]}
               hint="Verified means a reviewer could confirm it from the URL or files."
             />
-            <Field
-              id="evidence-programs"
-              label="Counts for"
-              className="md:col-span-2"
-              hint="Leave every box clear to count for all programs."
-            >
-              <div className="flex flex-wrap gap-2">
-                {programs.map((p) => (
-                  <label key={p.id} className="flex items-center gap-1.5 text-xs">
-                    <input
-                      type="checkbox"
-                      checked={form.programIds.includes(p.id)}
-                      onChange={() =>
-                        set('programIds')(
-                          form.programIds.includes(p.id)
-                            ? form.programIds.filter((id) => id !== p.id)
-                            : [...form.programIds, p.id]
-                        )
-                      }
-                    />
-                    {p.name}
-                  </label>
-                ))}
-              </div>
-            </Field>
+            <div className="md:col-span-2">
+              <ProgramsFieldset
+                programs={programs}
+                value={form.programIds}
+                onChange={set('programIds')}
+              />
+            </div>
             <RequirementField
               form={form}
               state={requirement}

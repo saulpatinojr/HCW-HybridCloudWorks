@@ -3,7 +3,7 @@
  * inputs with inline errors, a label+URL list editor, the readiness panel,
  * the reads' loading and error lines, and a date in words.
  */
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -48,7 +48,25 @@ export function NeededNote({ id }) {
   );
 }
 
-export function Field({ id, label, hint, error, needed = false, className = '', children }) {
+const hintId = (id) => `${id}-hint`;
+
+/**
+ * A label, the control, and the lines under it. `hint` is text only: the
+ * control is described by it (`describedBy` below), so a screen reader reads
+ * it with the box. A button that goes with the hint is passed as `action`
+ * and drawn under the hint, outside it, so its label is not read out as part
+ * of the description. The action stays when an error takes the hint's place.
+ */
+export function Field({
+  id,
+  label,
+  hint,
+  action,
+  error,
+  needed = false,
+  className = '',
+  children,
+}) {
   return (
     <div className={`min-w-0 ${className}`}>
       <Label className="text-xs" htmlFor={id}>
@@ -57,19 +75,26 @@ export function Field({ id, label, hint, error, needed = false, className = '', 
       {children}
       {needed && !error && <NeededNote id={id} />}
       {hint && !error && (
-        <p id={`${id}-hint`} className="mt-1 text-xs text-muted-foreground">
+        <p id={hintId(id)} className="mt-1 text-xs text-muted-foreground">
           {hint}
         </p>
       )}
+      {action && <div className="mt-1">{action}</div>}
       <FieldError id={`${id}-error`} message={error} />
     </div>
   );
 }
 
-/** The line a text box is described by: its error, else the "Still needed" line when it shows. */
-function describedByNeeded(id, error, mark) {
+/**
+ * The ids of the lines that describe a control, for `aria-describedby`. They
+ * are the lines `Field` draws: the error alone when there is one (it takes
+ * the place of the others), else the "Still needed" line and the hint, each
+ * when it shows. Nothing when no line is drawn, so the attribute never names
+ * a line that is not on the page.
+ */
+export function describedBy(id, { hint, error, needed = false }) {
   if (error) return `${id}-error`;
-  return mark ? neededId(id) : undefined;
+  return [needed && neededId(id), hint && hintId(id)].filter(Boolean).join(' ') || undefined;
 }
 
 export function TextField({
@@ -80,6 +105,7 @@ export function TextField({
   type = 'text',
   placeholder,
   hint,
+  action,
   error,
   className,
   min,
@@ -90,7 +116,15 @@ export function TextField({
   // Marked only while the box is empty: typing in it takes the mark away.
   const mark = needed && !String(value ?? '').trim();
   return (
-    <Field id={id} label={label} hint={hint} error={error} needed={mark} className={className}>
+    <Field
+      id={id}
+      label={label}
+      hint={hint}
+      action={action}
+      error={error}
+      needed={mark}
+      className={className}
+    >
       <Input
         id={id}
         type={type}
@@ -102,9 +136,7 @@ export function TextField({
         onChange={(e) => onChange(e.target.value)}
         className={cn(mark && !error && NEEDED_BOX, readOnly && 'bg-muted')}
         aria-invalid={Boolean(error) || undefined}
-        aria-describedby={
-          describedByNeeded(id, error, mark) || (readOnly && hint ? `${id}-hint` : undefined)
-        }
+        aria-describedby={describedBy(id, { hint, error, needed: mark })}
       />
     </Field>
   );
@@ -126,19 +158,12 @@ export function TextAreaField({
 }) {
   const { length } = String(value || '');
   const mark = needed && !String(value ?? '').trim();
+  // The line under the box: the count against the limit, then the hint.
+  const shownHint = maxLength
+    ? `${length.toLocaleString()} / ${maxLength.toLocaleString()} characters${hint ? ` · ${hint}` : ''}`
+    : hint;
   return (
-    <Field
-      needed={mark}
-      id={id}
-      label={label}
-      hint={
-        maxLength
-          ? `${length.toLocaleString()} / ${maxLength.toLocaleString()} characters${hint ? ` · ${hint}` : ''}`
-          : hint
-      }
-      error={error}
-      className={className}
-    >
+    <Field needed={mark} id={id} label={label} hint={shownHint} error={error} className={className}>
       <Textarea
         id={id}
         rows={rows}
@@ -148,18 +173,10 @@ export function TextAreaField({
         onChange={(e) => onChange(e.target.value)}
         className={cn(mark && !error && NEEDED_BOX, readOnly && 'bg-muted')}
         aria-invalid={Boolean(error) || undefined}
-        aria-describedby={
-          describedByNeeded(id, error, mark) || (readOnly && hint ? `${id}-hint` : undefined)
-        }
+        aria-describedby={describedBy(id, { hint: shownHint, error, needed: mark })}
       />
     </Field>
   );
-}
-
-/** The id of the line that describes a control: its error when it has one, else its hint. */
-function describedBy(id, hint, error) {
-  if (error) return `${id}-error`;
-  return hint ? `${id}-hint` : undefined;
 }
 
 export function SelectField({ id, label, value, onChange, options, hint, error, className }) {
@@ -171,7 +188,7 @@ export function SelectField({ id, label, value, onChange, options, hint, error, 
         value={value ?? ''}
         onChange={(e) => onChange(e.target.value)}
         aria-invalid={Boolean(error) || undefined}
-        aria-describedby={describedBy(id, hint, error)}
+        aria-describedby={describedBy(id, { hint, error })}
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>
@@ -315,12 +332,16 @@ export function CopyButton({ value, label, disabled = false, children = 'Copy', 
  * dialogs so the wording and the toggle are written once.
  */
 export function ProgramsFieldset({ programs, value, onChange }) {
+  // The group is described by the line under its name, so it is read with the tick boxes.
+  const hint = useId();
   const toggle = (id) =>
     onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
   return (
-    <fieldset className="space-y-1">
+    <fieldset className="space-y-1" aria-describedby={hint}>
       <legend className="text-xs font-medium">Counts for</legend>
-      <p className="text-xs text-muted-foreground">Leave clear to count for every program.</p>
+      <p id={hint} className="text-xs text-muted-foreground">
+        Leave clear to count for every program.
+      </p>
       <div className="flex flex-wrap gap-2">
         {programs.map((p) => (
           <label key={p.id} className="flex items-center gap-1.5 text-xs">
