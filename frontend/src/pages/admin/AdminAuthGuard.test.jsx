@@ -425,9 +425,12 @@ describe('a sign-in this browser had and lost (owner request 2026-12-24)', () =>
     expect(signOutUser).not.toHaveBeenCalled();
 
     // The other tab removed the note before the browser told this one.
+    // Said again until it is heard: the guard starts listening just after it draws.
     window.localStorage.removeItem(SIGNED_IN_HERE);
-    elsewhere(SIGNED_IN_HERE);
-    await waitFor(() => expect(signOutUser).toHaveBeenCalledTimes(1));
+    await waitFor(() => {
+      elsewhere(SIGNED_IN_HERE);
+      expect(signOutUser).toHaveBeenCalledTimes(1);
+    });
   });
 });
 

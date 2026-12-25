@@ -247,7 +247,7 @@ export function RecommendationModule({ content, align = 'left', onEdit = null, o
  * LinksModule - Grouped related links
  */
 export function LinksModule({ links = [], align = 'left', onEdit = null, onDelete = null }) {
-  const linksList = Array.isArray(links) ? links : [];
+  const linksList = Array.isArray(links) ? links.filter(Boolean) : [];
   return (
     <div className="my-4 w-full transition-all duration-200">
       <div className={getModuleLayoutClass(align)}>

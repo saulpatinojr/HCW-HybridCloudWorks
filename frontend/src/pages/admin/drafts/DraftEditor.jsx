@@ -22,6 +22,7 @@ import OriginChip from '@/components/admin/shared/OriginChip';
 import ArticleTopicSelect from '@/components/admin/shared/ArticleTopicSelect';
 import { toneClasses } from '@/lib/status';
 import AddBlockButton from './AddBlockButton';
+import PreviewGuard from './PreviewGuard';
 import { StageBadge } from './DraftList';
 import { TRACK_SUGGESTIONS, reviewPath } from './draftForm';
 
@@ -332,9 +333,11 @@ export default function DraftEditor({
               {previewBody.trim() ? (
                 // The preview shows the public look, so a card inside it keeps
                 // the public site's size, not the admin's (#2054).
-                <CardSize size="site">
-                  <BlogArticleBody body={previewBody} />
-                </CardSize>
+                <PreviewGuard body={previewBody}>
+                  <CardSize size="site">
+                    <BlogArticleBody body={previewBody} />
+                  </CardSize>
+                </PreviewGuard>
               ) : (
                 <p className="last:mb-0 text-sm text-muted-foreground">
                   The rendered article appears here.

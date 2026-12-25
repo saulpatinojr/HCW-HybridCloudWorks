@@ -255,6 +255,24 @@ describe('DraftsPage', () => {
     expect(sendJSON).not.toHaveBeenCalled();
   });
 
+  it('keeps the page and the text when a block cannot be drawn, and draws again once it is corrected', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    respond();
+    await openFirstDraft();
+    const body = screen.getByLabelText('Body (markdown)');
+    const broken =
+      'One.\n\n<module type="stat_board">{"stats":[{"value":{},"label":"x"}]}</module>';
+    fireEvent.change(body, { target: { value: broken } });
+    expect(await screen.findByRole('alert')).toHaveTextContent('The preview cannot be drawn');
+    expect(body).toHaveValue(broken);
+
+    fireEvent.change(body, { target: { value: 'One, corrected.' } });
+    await waitFor(() =>
+      expect(screen.getByRole('region', { name: 'Preview' })).toHaveTextContent('One, corrected.')
+    );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('offers no block button on an article that is read-only here', async () => {
     respond({ drafts: [view({ stage: 'live' })] });
     await openFirstDraft();

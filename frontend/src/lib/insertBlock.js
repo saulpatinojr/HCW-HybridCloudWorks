@@ -10,8 +10,9 @@ import { moduleDataToString } from './moduleParser';
 
 const BLOCK = /<module\b[^>]*>[\s\S]*?<\/module>/g;
 // An opening fence, its closing fence of the same mark, or the end of the text
-// when the sample was never closed.
-const FENCE = /^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\1[`~]*[ \t]*$|$(?![\s\S]))/gm;
+// when the sample was never closed. Any indent, because a sample under a
+// numbered step is indented with it.
+const FENCE = /^[ \t]*(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^[ \t]*\1[`~]*[ \t]*$|$(?![\s\S]))/gm;
 
 /** The end of the match of `pattern` that `offset` is inside, or `offset`. */
 function endOfRangeAround(text, pattern, offset) {
@@ -53,10 +54,12 @@ export function blockPlaceAt(text, offset) {
  * @returns {{ text: string, cursor: number }} the new text and the place just after the block
  */
 export function insertBlockAt(text, offset, block) {
-  const source = String(text ?? '');
+  // A text box counts a Windows line ending as one character, so the text is
+  // put in the same form as the cursor's place.
+  const source = String(text ?? '').replace(/\r\n?/g, '\n');
   const place = blockPlaceAt(source, offset);
   const before = source.slice(0, place).trimEnd();
-  const after = source.slice(place).trimStart();
+  const after = source.slice(place).replace(/^(?:[ \t]*\n)+/, '');
   const head = `${before ? `${before}\n\n` : ''}${moduleDataToString(block)}`;
   return { text: `${head}\n\n${after}`, cursor: head.length };
 }

@@ -39,6 +39,22 @@ describe('insertBlockAt', () => {
     expect(insertBlockAt(text, at(text, 'az login'), fact).text).toBe(`${text}\n\n${TAG}\n\n`);
   });
 
+  it('never lands inside a code sample indented under a numbered step', () => {
+    const code = '1. Step\n\n    ```bash\n    az a\n\n    az b\n    ```';
+    const text = `${code}\n\nB.`;
+    expect(insertBlockAt(text, at(text, 'az a'), fact).text).toBe(`${code}\n\n${TAG}\n\nB.`);
+  });
+
+  it('keeps the indent of what follows, which is part of its meaning', () => {
+    expect(insertBlockAt('A.\n\n    line1\n    line2', 1, fact).text).toBe(
+      `A.\n\n${TAG}\n\n    line1\n    line2`
+    );
+  });
+
+  it('finds the paragraph in text with Windows line endings', () => {
+    expect(insertBlockAt('One.\r\n\r\nTwo.', 1, fact).text).toBe(`One.\n\n${TAG}\n\nTwo.`);
+  });
+
   it('says where the cursor goes: just after the block', () => {
     const { text, cursor } = insertBlockAt('A.\n\nB.', 1, fact);
     expect(text.slice(0, cursor).endsWith('</module>')).toBe(true);
