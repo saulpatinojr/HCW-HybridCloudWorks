@@ -11,7 +11,7 @@
  * The flag has one gap of its own: a Node.js older than 24.2.0 (22.18.0 in the
  * 22 line) does not have it, so there the guard is never true and the script
  * again ends with exit 0 having done nothing. Every script that uses the flag
- * therefore also imports require-new-node.mjs, which stops such a Node.js with
+ * therefore also imports scripts/lib/require-new-node.mjs, which stops such a Node.js with
  * a message and exit 1. This test fails when a script uses the flag without it.
  *
  * @vitest-environment node
@@ -20,20 +20,20 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { NEEDED, tooOldMessage } from './require-new-node.mjs';
+import { NEEDED, tooOldMessage } from '../../scripts/lib/require-new-node.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 
-/** The website's copy of the check. A script imports it; importing it is the check. */
-const CHECK = 'require-new-node.mjs';
+/** How a script here imports the check, which lives with the repository's other scripts. Importing it is the check. */
+const CHECK_IMPORT = "import '../../scripts/lib/require-new-node.mjs';";
 
 const withoutComments = (text) => text.replace(/^\s*(\/\/|\/\*|\*).*$/gm, '');
 
 /** What is wrong with how a script takes the check, or '' when nothing is. `code` is its text without comment lines. */
 function checkProblem(name, code) {
-  if (!/import\.meta\.main/.test(code) || name === CHECK) return '';
-  if (name.includes('/')) return 'is in a subfolder, where ./require-new-node.mjs does not lead to the check: teach this test the new path';
-  return /^import '\.\/require-new-node\.mjs';$/m.test(code) ? '' : 'uses import.meta.main without importing the check';
+  if (!/import\.meta\.main/.test(code)) return '';
+  if (name.includes('/')) return 'is in a subfolder, where the same import line does not lead to the check: teach this test the new path';
+  return code.split('\n').includes(CHECK_IMPORT) ? '' : 'uses import.meta.main without importing the check';
 }
 
 const files = readdirSync(HERE, { recursive: true })
@@ -63,13 +63,14 @@ describe('how a build script tells it was started directly', () => {
 
   it('the rule catches what it is for, tried on made-up scripts', () => {
     const guard = 'if (import.meta.main) main();\n';
-    expect(checkProblem('a.mjs', `import './require-new-node.mjs';\n${guard}`)).toBe('');
+    expect(checkProblem('a.mjs', `import '../../scripts/lib/require-new-node.mjs';\n${guard}`)).toBe('');
     expect(checkProblem('a.mjs', 'export const a = 1;\n')).toBe('');
     expect(checkProblem('a.mjs', guard)).toMatch(/without importing/);
     expect(checkProblem('a.mjs', 'const invokedDirectly =\n  import.meta.main;\n')).toMatch(/without importing/);
-    expect(checkProblem('a.mjs', withoutComments(`// import './require-new-node.mjs';\n${guard}`))).toMatch(/without importing/);
-    // The check is beside the scripts, so the same line in a subfolder would lead nowhere.
-    expect(checkProblem('sub/a.mjs', `import './require-new-node.mjs';\n${guard}`)).toMatch(/subfolder/);
+    expect(checkProblem('a.mjs', withoutComments(`// import '../../scripts/lib/require-new-node.mjs';\n${guard}`))).toMatch(/without importing/);
+    // A wrong path, and the right line in a subfolder, where it would lead nowhere.
+    expect(checkProblem('a.mjs', `import './require-new-node.mjs';\n${guard}`)).toMatch(/without importing/);
+    expect(checkProblem('sub/a.mjs', `import '../../scripts/lib/require-new-node.mjs';\n${guard}`)).toMatch(/subfolder/);
   });
 
   it('the version the check names is the one the package asks for', () => {
@@ -79,7 +80,7 @@ describe('how a build script tells it was started directly', () => {
   });
 });
 
-describe('the check itself (require-new-node.mjs)', () => {
+describe('the check itself (scripts/lib/require-new-node.mjs), as the website\'s scripts import it', () => {
   it('says nothing on a Node.js that has the flag, in a file that was started and in one that was imported', () => {
     expect(tooOldMessage({ main: true }, 'v26.15.1')).toBe('');
     expect(tooOldMessage({ main: false }, 'v26.15.1')).toBe('');

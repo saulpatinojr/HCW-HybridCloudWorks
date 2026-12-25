@@ -22,14 +22,13 @@
  * not load there at all, in a test either. That is meant. Every package here
  * asks for the version in NEEDED or newer.
  *
- * Some scripts cannot import this file, so the check is written out again in
- * three places. frontend/scripts has its own copy of this file, because the
- * website's package does not reach into scripts/. Two scripts have the check
- * written into the file itself: lab-images.mjs, which the lab_images role
- * keeps inside the role with everything else it needs, and
- * check-guide-drift.mjs, which the add-on repositories fetch with only its
- * two neighbours. The entrypoint-form tests hold every script to one of the
- * two forms.
+ * The website's build scripts (frontend/scripts) import this same file, as
+ * '../../scripts/lib/require-new-node.mjs', so there is one copy of the code.
+ * Two scripts cannot import it and have the check written into the file
+ * itself: lab-images.mjs, which the lab_images role keeps inside the role with
+ * everything else it needs, and check-guide-drift.mjs, which the add-on
+ * repositories fetch with only its two neighbours. The entrypoint-form tests
+ * hold every script to one of the two forms.
  */
 
 import { writeSync } from 'node:fs';

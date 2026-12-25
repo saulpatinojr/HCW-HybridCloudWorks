@@ -40,7 +40,7 @@
  * the failure this whole file exists to prevent, so it is not something to warn
  * about and continue past.
  */
-import './require-new-node.mjs';
+import '../../scripts/lib/require-new-node.mjs';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';

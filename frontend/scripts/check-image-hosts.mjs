@@ -54,7 +54,7 @@
  * the copy in Azure (src/lib/legacyImageUrl.js) or leaves the picture out, so
  * a built page that names that bucket is a mistake again.
  */
-import './require-new-node.mjs';
+import '../../scripts/lib/require-new-node.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
