@@ -12,7 +12,7 @@
  * temporary password in the link), so the rule is that none of it survives.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { scrubUrls } from './inline-images.js';
 
 const RUNS = { numRuns: 500 };

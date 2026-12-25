@@ -11,7 +11,7 @@
  * answers of outside services, so their shape is not this module's to choose.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { jsonForLog } from './log-json.js';
 
 const RUNS = { numRuns: 300 };

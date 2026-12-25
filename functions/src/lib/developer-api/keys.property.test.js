@@ -12,7 +12,7 @@
  * the test's own random bytes.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import {
   KEY_HINT_CHARS,
   KEY_ID_BYTES,
