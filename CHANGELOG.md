@@ -17,6 +17,18 @@ This project has not cut a tagged release; entries are grouped under
 
 ## [Unreleased]
 
+### Added
+
+- **Drafts: an AI button beside Title and Subtitle, and a caret to see only the body or only the preview.**
+  The **AI** button (`frontend/src/pages/admin/drafts/LineSuggestions.jsx`) asks for three new lines made from the text
+  on screen, in the owner's voice and with the owner's topics from Forge Studio's Voice & profile. A title has to make a
+  claim in about 70 characters; a subtitle has to inform first, with a little dry wit, in about 120. The owner picks one
+  or keeps their own, and nothing is saved until **Save**. The new route, `POST cms/drafts/suggest`
+  (`functions/src/lib/cms/drafts-suggest.js`), reads and writes no draft, so it also works before the first save. It
+  uses the **Forge Studio assist** switch and model. The carets on **Body** and **Preview** show that column alone, and
+  the browser remembers the choice. The carets work as soon as the website deploys; the AI button says it arrives with
+  the next server deploy until that has run.
+
 ### Fixed
 
 - **The website deploy no longer looks for the Contact page, which is no longer built ([#2397](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2397) follow-up).**
