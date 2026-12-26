@@ -19,6 +19,18 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **Ambassador: an evidence row's "From the record" list shows a document's name today (follow-up to
+  [#2365](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2365)).** An evidence row filed from another
+  Page's record lists the Doc Vault documents that record keeps. The name beside each was the one the record kept
+  when the document was chosen, so a text document renamed in the vault still showed its old name there. The server
+  now reads the current title when it answers evidence (`record-file-names.js`, which asks the vault's
+  `current-names.js`): one query for a whole answer, and none when no row names a text document. The name kept is
+  still what is shown when the document is in Trash or deleted, or the read fails. A stored file's name is answered
+  as kept, because nothing can rename a stored file. Nothing is written: the record keeps its name and the row's
+  dated snapshot is untouched. The current title is answered only to a signed-in person with the publisher role, the
+  role the Doc Vault itself needs; an editor and an agent key get the kept name, as before. Server change: it takes
+  effect at the next server deploy, and until then the list shows the kept name exactly as it does now. The website
+  needed no change.
 - **A screen reader now reads the hint under a box on the Ambassador Page ([#2370](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2370)).** A screen reader (software
   that reads the page aloud) reads a box together with the lines the box names as its description. The shared form
   fields named the hint line only on a read-only box, so on a box that can be typed in the hint was on screen and
