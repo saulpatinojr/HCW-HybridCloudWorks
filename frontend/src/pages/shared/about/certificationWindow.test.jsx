@@ -198,6 +198,7 @@ describe('the window', () => {
         .getAllByRole('link')
         .map((link) => link.textContent)
     ).toEqual(['descriptionEvidence', 'workspace_premiumPrerequisites']);
+    // It has no badge picture, so there is no Badge icon to open one.
     expect(within(dialog()).queryByRole('link', { name: 'Badge' })).toBeNull();
     cleanup();
 
@@ -208,11 +209,25 @@ describe('the window', () => {
       within(views)
         .getAllByRole('link')
         .map((link) => link.textContent)
-    ).toEqual(['workspace_premiumPrerequisites']);
+    ).toEqual(['workspace_premiumPrerequisites', 'verifiedBadge']);
     expect(within(dialog()).getByRole('heading', { level: 2 }).textContent).toBe(
       'Prerequisites: Example Security Specialist'
     );
     expect(within(dialog()).queryByText(NO_EVIDENCE)).toBeNull();
+  });
+
+  it('opens the badge window from the Badge icon beside the view icons', () => {
+    open('/certifications?certification=specialist&show=prerequisites');
+    const badge = within(dialog()).getByRole('link', { name: 'Badge' });
+    expect(badge.getAttribute('href')).toBe('/certifications?certification=specialist');
+    expect(badge.getAttribute('target')).toBeNull();
+    fireEvent.click(badge);
+    expect(address()).toBe('/certifications?certification=specialist');
+    expect(
+      within(dialog()).getByRole('img', { name: 'Example Security Specialist badge' })
+    ).toBeTruthy();
+    // The badge window is the picture alone.
+    expect(within(dialog()).queryByRole('navigation')).toBeNull();
   });
 
   it('is the badge alone for a certification with neither evidence nor a prerequisite', () => {

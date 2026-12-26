@@ -321,6 +321,11 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Certifications page: the Evidence and Prerequisites window has a Badge icon.** Owner decision 2026-12-26. Since
+  [#2393](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2393) the badge opened only from the card. The
+  window's row of icons now ends with a Badge icon, which opens the badge window (the picture alone) for the same
+  certification. It is shown only when the certification has a badge picture. Website only.
+
 - **The Certifications page arrives with its list already in it.**
   The [Certifications page](https://hybridcloudworks.com/certifications) used to arrive empty, show a waiting mark,
   ask the server for the list and only then draw it. Owner's decision of 2026-12-26: build the list into the page,
