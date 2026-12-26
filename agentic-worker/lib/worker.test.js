@@ -70,7 +70,9 @@ describe('the happy path', () => {
       claims: [claimAnswer({ heartbeatEveryMs: 30 })],
       model: { delayMs: 150 },
     });
-    await runUntil(worker, () => site.of('result').length === 1 && site.of('claim').length >= 2);
+    // Keep the worker running for five heartbeat times after the result arrived, so
+    // a heartbeat timer that was never stopped would be seen.
+    await runUntil(worker, () => site.of('result').length === 1 && site.of('claim').length >= 2 && Date.now() - site.of('result')[0].at >= 150);
 
     const [claim] = site.of('claim');
     assert.equal(claim.authorization, `Bearer ${FAKE_TOKEN}`);
@@ -97,8 +99,11 @@ describe('the happy path', () => {
     assert.equal('tools' in chat.body, false);
     assert.equal('tool_choice' in chat.body, false);
 
-    const heartbeatsAfterResult = site.of('heartbeat').filter((h) => h.at > result.at);
-    assert.equal(heartbeatsAfterResult.length, 0, 'the heartbeat stops once the result is settled');
+    // By the order the calls reached the site, not by their times: the worker never
+    // has a heartbeat and a result on their way together, so the order it sent them
+    // in is the order they arrive in.
+    const heartbeatsAfterResult = site.calls.slice(site.calls.indexOf(result) + 1).filter((c) => c.route === 'heartbeat');
+    assert.equal(heartbeatsAfterResult.length, 0, 'no heartbeat is sent once the result is on its way and then settled');
     assert.equal(site.of('release').length, 0);
   });
 
@@ -190,6 +195,84 @@ describe('the result', () => {
     const [first, second] = site.of('result');
     assert.equal(first.body.resultId, second.body.resultId);
     assert.deepEqual(first.body, second.body);
+  });
+
+  test('no heartbeat is sent while a try of the result is on its way, and a heartbeat on its way is waited for', async () => {
+    // The site takes 100 ms over each call, far longer than the 20 ms between
+    // heartbeats, so a heartbeat timer left running would cross the result.
+    let open = 0;
+    const crossed = [];
+    const slow = (answer) => async (call) => {
+      if (open > 0) crossed.push(call.route);
+      open += 1;
+      await new Promise((r) => setTimeout(r, 100));
+      open -= 1;
+      return answer;
+    };
+    const { site, worker, log } = await setup({
+      claims: [claimAnswer({ heartbeatEveryMs: 20 })],
+      site: { heartbeat: slow({ status: 200, body: { leaseRemainingMs: 300_000 } }), result: slow({ status: 200, body: { status: 'succeeded' } }) },
+      // The model answers while the first heartbeat is still on its way.
+      model: { delayMs: 60 },
+    });
+    await runUntil(worker, () => site.of('result').length === 1 && site.of('claim').length >= 2 && Date.now() - site.of('result')[0].at >= 250);
+    assert.ok(site.of('heartbeat').length >= 1, 'a heartbeat was sent while the model worked');
+    assert.deepEqual(crossed, [], 'a heartbeat and a result were on their way together');
+    const afterResult = site.calls.slice(site.calls.indexOf(site.of('result')[0]) + 1).filter((c) => c.route === 'heartbeat');
+    assert.equal(afterResult.length, 0, 'no heartbeat after the result');
+    assert.equal(log.events().includes('lease-lost'), false);
+  });
+
+  test('a result the site finished the job on but answered 503 is sent again, though a heartbeat is then answered 409', async () => {
+    // The site finishes the job before it answers the result. Here its first answer
+    // is a 503 (the write after the job failed), and from then on a heartbeat is
+    // answered 409, as the site answers one for a finished job.
+    let finished = false;
+    const { site, worker, log } = await setup({
+      claims: [claimAnswer({ heartbeatEveryMs: 20 })],
+      site: {
+        heartbeat: () => (finished ? { status: 409, body: { error: 'lease-lost' } } : { status: 200, body: { leaseRemainingMs: 300_000 } }),
+        result: async (_call, calls) => {
+          finished = true;
+          await new Promise((r) => setTimeout(r, 60));
+          return calls.filter((c) => c.route === 'result').length <= 2 ? { status: 503, body: { error: 'unavailable' } } : { status: 200, body: { status: 'succeeded' } };
+        },
+      },
+      options: { resultRetryFirstMs: 60, resultRetryMaxMs: 60 },
+    });
+    await runUntil(worker, () => log.events().includes('result-sent') || log.events().includes('result-given-up'));
+    const [first, second, third] = site.of('result');
+    assert.equal(site.of('result').length, 3, 'the result was sent again, twice');
+    assert.equal(new Set([first, second, third].map((r) => r.body.resultId)).size, 1);
+    // The 409 heartbeat came between the first try and the second, which also failed:
+    // the third try shows that the 409 did not end the tries.
+    const between = site.calls.slice(site.calls.indexOf(first) + 1, site.calls.indexOf(second));
+    assert.equal(between.filter((c) => c.route === 'heartbeat').length, 1, 'one heartbeat, answered 409, between the tries');
+    assert.equal(site.calls.slice(site.calls.indexOf(second)).filter((c) => c.route === 'heartbeat').length, 0, 'and none after it');
+    assert.ok(log.events().includes('heartbeat-stopped'));
+    assert.equal(log.events().includes('lease-lost'), false, 'not written down as a lost lease');
+    assert.ok(log.events().includes('result-sent'));
+    assert.equal(log.events().includes('result-given-up'), false);
+    assert.equal(site.of('release').length, 0);
+  });
+
+  test('a heartbeat answered 409 just as the model answers stops the result from being sent', async () => {
+    // The heartbeat is on its way when the model answers; the result waits for it,
+    // and its 409 means the job is no longer this worker's.
+    const { site, worker, log } = await setup({
+      claims: [claimAnswer({ heartbeatEveryMs: 20 })],
+      site: {
+        heartbeat: async () => {
+          await new Promise((r) => setTimeout(r, 400));
+          return { status: 409, body: { error: 'lease-lost' } };
+        },
+      },
+      model: { delayMs: 80 },
+    });
+    await runUntil(worker, () => log.events().includes('lease-lost') && site.of('claim').length >= 2);
+    assert.ok(log.events().includes('model-call'), 'the model had answered before the heartbeat did');
+    assert.equal(site.of('result').length, 0);
+    assert.equal(site.of('release').length, 0);
   });
 
   test('409 and 422 end the job without another try', async () => {

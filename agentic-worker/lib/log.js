@@ -34,6 +34,7 @@ export const EVENTS = Object.freeze([
   'job-unsupported',
   'heartbeat',
   'heartbeat-failed',
+  'heartbeat-stopped',
   'lease-lost',
   'model-call',
   'model-failed',

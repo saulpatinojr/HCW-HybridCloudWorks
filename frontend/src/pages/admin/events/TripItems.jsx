@@ -5,7 +5,7 @@
  * the one on screen. Nothing here books anything: a link is only where the
  * owner keeps their own booking.
  */
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import { Button } from '@/components/ui/button';
@@ -23,6 +23,9 @@ import {
 
 function TripForm({ trip, onChange, onSubmit, onCancel, busy, title }) {
   const set = (patch) => onChange({ ...trip, ...patch });
+  // Each hint is named by its box, so a screen reader reads it with the box.
+  const timeHintId = useId();
+  const linkHintId = useId();
   return (
     <form
       aria-label={title}
@@ -62,18 +65,24 @@ function TripForm({ trip, onChange, onSubmit, onCancel, busy, title }) {
             onChange={(e) => set({ date: e.target.value })}
           />
         </Field>
-        <Field label="Time" hint="Optional. Local time where the trip is.">
+        <Field label="Time" hint="Optional. Local time where the trip is." hintId={timeHintId}>
           <Input
             aria-label="Time"
+            aria-describedby={timeHintId}
             type="time"
             value={trip.time}
             onChange={(e) => set({ time: e.target.value })}
           />
         </Field>
       </div>
-      <Field label="Link" hint="Optional, such as your own booking page. Starts with https://">
+      <Field
+        label="Link"
+        hint="Optional, such as your own booking page. Starts with https://"
+        hintId={linkHintId}
+      >
         <Input
           aria-label="Link"
+          aria-describedby={linkHintId}
           type="url"
           value={trip.url}
           onChange={(e) => set({ url: e.target.value })}

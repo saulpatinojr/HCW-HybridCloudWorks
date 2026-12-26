@@ -20,7 +20,9 @@
  *     On 200, 409 or 422 the job is settled. On 400 (the site could not read the
  *     result, so the job is still this worker's) it is released as
  *     unsupported-contract, so the next claim does not hand it back to be run
- *     again. Then stop the heartbeat, go to 1.
+ *     again. Then stop the heartbeat, go to 1. A heartbeat and a try of the
+ *     result are never on their way at the same time: each waits for the other
+ *     to be answered (job.js says why).
  *  6. On shutdown, release a job in hand (`reason: shutting-down`), so it goes
  *     back to the queue at once without using up one of its tries.
  *
