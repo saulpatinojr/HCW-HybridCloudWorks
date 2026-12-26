@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ArrowLeft, ExternalLink, Code, Loader2, BookOpen, Layers } from 'lucide-react';
 const FrameworkRadar = lazy(() => import('@/components/widgets/FrameworkRadar'));
 import ContextSidebar from '@/components/layout/ContextSidebar';
+import ListenToArticle from '@/components/shared/ListenToArticle';
 import ShareVia from '@/components/shared/ShareVia';
 
 /**
@@ -146,6 +147,8 @@ export default function FrameworkDetailTemplate({ provider = 'aws' }) {
           </Button>
         </div>
       </div>
+
+      <ListenToArticle audio={framework.listenAudio} />
 
       <Separator className="my-8" />
 

@@ -12,6 +12,7 @@ import { Link } from 'react-router';
 import { Archive, ExternalLink } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import ArticleAudioButton from '@/components/admin/article-audio/ArticleAudioButton';
 import RoleGate from '@/components/admin/RoleGate';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import TaxonomyChips from '@/components/admin/shared/TaxonomyChips';
@@ -101,6 +102,7 @@ export default function LivePageRow({ item, archiving, archiveBlockedReason, onA
           <BrandChip name={getProvider(item)} />
           <Badge variant="secondary">{getTypeLabel(item)}</Badge>
           <TaxonomyChips item={item} className="max-w-full" />
+          {item.listenAudio ? <Badge variant="outline">Has audio</Badge> : null}
         </div>
         <LiveAddress item={item} liveUrl={liveUrl} />
       </div>
@@ -109,6 +111,9 @@ export default function LivePageRow({ item, archiving, archiveBlockedReason, onA
         <Button size="sm" variant="outline" asChild>
           <Link to={`/admin/editor/${editorTargetId(item)}`}>Open Editor</Link>
         </Button>
+        {item.__source === 'content' ? (
+          <ArticleAudioButton item={item} title={getTitle(item)} />
+        ) : null}
         {/* No confirm step: Archive is reversible from the toast it raises
             (AP-F13, #937). A row the API would refuse — a legacy blog with
             no content record behind it, or a live page in a status with no

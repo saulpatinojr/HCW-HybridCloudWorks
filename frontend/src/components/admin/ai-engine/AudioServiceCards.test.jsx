@@ -31,7 +31,9 @@ describe('the audio services on AI Services', () => {
   it('says what each does, where it is used, what it costs and where it is set up', () => {
     const { container } = draw();
     const eleven = card(container, 'elevenlabs');
-    expect(eleven.getByText(/Listen & Learn, Platform Settings/)).toBeInTheDocument();
+    expect(
+      eleven.getByText(/Listen & Learn, Live Pages \(Audio\), Platform Settings/)
+    ).toBeInTheDocument();
     expect(eleven.getByText(/monthly plan with a credit allowance/)).toBeInTheDocument();
     expect(eleven.getByRole('link', { name: 'Integrations → Keys' })).toHaveAttribute(
       'href',

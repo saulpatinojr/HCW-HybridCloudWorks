@@ -148,6 +148,15 @@ const NO_LEARNING = {
   stored: null,
   updatedAt: null,
 };
+/** No voice reads articles until the owner chooses one (ADR 0056). */
+const NO_ARTICLE_VOICE = {
+  success: true,
+  setting: 'article-voice',
+  value: { voiceId: '', monthlyCredits: 20000 },
+  exists: false,
+  stored: null,
+  updatedAt: null,
+};
 const VOICE_LIST = {
   success: true,
   configured: true,
@@ -175,6 +184,7 @@ const routeAnswer = async (route) => {
     if (answers.learning instanceof Error) throw answers.learning;
     return answers.learning;
   }
+  if (route === settingRoute('article-voice')) return NO_ARTICLE_VOICE;
   throw new Error(`unexpected route ${route}`);
 };
 const statusReads = () =>

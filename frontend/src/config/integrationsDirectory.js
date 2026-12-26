@@ -208,9 +208,9 @@ export const DIRECTORY = Object.freeze([
   {
     id: 'elevenlabs',
     category: 'ai',
-    summary: 'Text-to-speech voices, and speech to text.',
+    summary: 'Text-to-speech voices, short music, and speech to text.',
     powers:
-      'The podcast voices, the Listen & Learn voices, and the transcript of a YouTube video used as a source.',
+      'The podcast voices, the Listen & Learn and article voices, the intro music, and the transcript of a YouTube video used as a source.',
     docsUrl: 'https://elevenlabs.io/docs',
   },
   {

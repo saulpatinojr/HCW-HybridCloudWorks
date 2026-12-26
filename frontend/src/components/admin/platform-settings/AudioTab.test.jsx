@@ -194,12 +194,14 @@ describe('ListenAndLearnVoiceCard', () => {
 });
 
 describe('the Audio tab', () => {
-  it('loads its three settings and the ElevenLabs status, and nothing else', async () => {
+  it('loads its four settings, the intro music and the ElevenLabs status, and nothing else', async () => {
     render(<AudioTab />);
     await screen.findByText('Podcast feeds');
     await screen.findByText('Listen & Learn voice');
     await screen.findByText('Not configured');
-    await waitFor(() => expect(getJSON).toHaveBeenCalledTimes(4));
+    await waitFor(() => expect(getJSON).toHaveBeenCalledTimes(6));
+    expect(getJSON).toHaveBeenCalledWith(settingRoute('article-voice'));
+    expect(getJSON).toHaveBeenCalledWith('cms/intro-music');
     expect(getJSON).toHaveBeenCalledWith(settingRoute('podcast-feeds'));
     // The Listen & Learn voice is no setting here any more (ADR 0034 slice 5).
     expect(getJSON).not.toHaveBeenCalledWith(settingRoute('listen-and-learn-speech'));

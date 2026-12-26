@@ -7,12 +7,11 @@
  *
  * ## Why the preview is decoded with Web Audio
  *
- * The site's CSP has no `media-src`, so media falls back to `default-src
- * 'self'`. That admits neither ElevenLabs's preview host (not widened, by
- * design) nor a `blob:` URL, and the preview route needs a bearer token an
- * `<audio src>` cannot send. So the page fetches the bytes with the token
- * and decodes them with `AudioContext.decodeAudioData`, which plays a buffer
- * rather than loading a URL, and no CSP directive governs it.
+ * The site's CSP does not admit ElevenLabs's preview host (not widened, by
+ * design), and the preview route needs a bearer token an `<audio src>` cannot
+ * send. So the page fetches the bytes with the token and decodes them with
+ * `AudioContext.decodeAudioData`, which plays a buffer rather than loading a
+ * URL, and no CSP directive governs it.
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';

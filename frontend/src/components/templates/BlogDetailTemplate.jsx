@@ -4,6 +4,7 @@ import CoderCornerSnippet from '@/components/shared/CoderCornerSnippet';
 import { usePublicData } from '@/hooks/usePublicData';
 import { fetchPublicContentItem } from '@/lib/publicApi';
 import { Separator } from '@/components/ui/separator';
+import ListenToArticle from '@/components/shared/ListenToArticle';
 import PlacedNewsletterSignup from '@/components/shared/PlacedNewsletterSignup';
 import BlogArticleBody from './BlogArticleBody';
 import {
@@ -82,6 +83,9 @@ export default function BlogDetailTemplate({
 
         {/* Header */}
         <ArticleHeader post={post} />
+
+        {/* Only when the owner put audio live for it (ADR 0056); never in a preview. */}
+        {!previewMode && <ListenToArticle audio={article.listenAudio} />}
 
         {/* Body content with inline modules */}
         {post.body ? (

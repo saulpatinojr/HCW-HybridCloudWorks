@@ -56,6 +56,7 @@ import {
   useElevenLabs,
 } from './useElevenLabs';
 import SampleCheck, { savedVoicesChosen } from './ElevenLabsSampleCheck';
+import ArticleVoice from './ArticleVoice';
 import LearningVoices from './LearningVoices';
 import PodcastVoices, { PODCAST_HOSTS, useVoiceList } from './PodcastVoices';
 
@@ -77,6 +78,8 @@ const RENDER_SOURCES = Object.freeze({
   'podcast:audio': 'an episode',
   'podcast:sample': 'a live check',
   'listen-and-learn:audio': 'a Learning episode',
+  'article:audio': 'an article',
+  'intro-music': 'intro music',
 });
 
 /** The sentence for a last-render row, by its product, else its source; undefined for neither. */
@@ -258,6 +261,7 @@ export default function ElevenLabsCard({ authReady }) {
   const eleven = useElevenLabs(authReady);
   const voices = useSetting('podcast-voices', authReady);
   const learning = useSetting('learning-voices', authReady);
+  const article = useSetting('article-voice', authReady);
   const { status, loading, error } = eleven;
   const configured = status?.configured === true;
   const voiceList = useVoiceList(configured);
@@ -273,9 +277,9 @@ export default function ElevenLabsCard({ authReady }) {
         title="ElevenLabs voices"
         badge={<IntegrationBadge id="elevenlabs" />}
       >
-        ElevenLabs reads the podcast and Listen &amp; Learn from one monthly allowance of credits.
-        Before a render sends anything it checks the credits left, and refuses a job they cannot
-        cover in full.
+        ElevenLabs reads the podcast, Listen &amp; Learn and articles from one monthly allowance of
+        credits. Before a render sends anything it checks the credits left, and refuses a job they
+        cannot cover in full.
       </CardHeading>
       <CardContent className="space-y-4 pt-0">
         <AccountState eleven={eleven} />
@@ -285,6 +289,7 @@ export default function ElevenLabsCard({ authReady }) {
           podcastVoices={savedVoicesChosen(voices) ? voices.saved : null}
           voiceList={voiceList}
         />
+        <ArticleVoice setting={article} voiceList={voiceList} />
         {fresh || (!loading && !error) ? (
           <LastSample
             lastSample={lastSample}
