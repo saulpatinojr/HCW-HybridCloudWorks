@@ -39,6 +39,13 @@ Two facts shaped how. The plan's credits are shared: a long article uses as many
 13. **The music is brought to the episodes' exact sound format,** faded and levelled, then joined in front. If it cannot be added, the episode is saved without it and its record says so.
 14. **Not on the free plan,** which gives no right to use the music here.
 
+Added the same day, after the owner asked to use a file of their own:
+
+- **An uploaded file can be the intro.** The browser opens the file, and only the 3 to 10 seconds the owner chooses are sent to this site. They get the same levelling and fade and become the newest music to listen to. This uses no credits and nothing goes to ElevenLabs.
+- **Or it can be described, to make new music in its style.** A separate press sends that same part to ElevenLabs, whose answer fills in the description. The owner edits it and presses Make. It costs what making music of that length costs; ElevenLabs checks the file for copyrighted music and keeps half if it finds some, and that charge is recorded too.
+- **Making and describing share one claim,** so only one paid piece of work runs at a time.
+- **The rights are the owner's to know.** The page says to use only music they made or may publish. Nothing here can check it for a file that is used as it is.
+
 ### Also
 
 15. **Podcast recordings get an address of their own each time.** Before, a remade episode reused the old address, which browsers may keep for a year, so a listener could hear the old recording. The replaced file is deleted. If a remake writes a new script but its voice fails, the old file is kept in storage and nothing links to it.

@@ -6,17 +6,32 @@
  *                                             { saveDraft?: trackId, useFor?: { podcast, learning } }
  *   DELETE cms/intro-music                    remove the saved music and the draft, switches off
  *   GET    cms/intro-music/tracks/{trackId}   listen, privately
+ *   PUT    cms/intro-music/upload             the chosen part of the owner's own file, as raw samples;
+ *                                             it becomes the draft and costs nothing
  *
- * Making one is the `make-intro-music` job. Editor, as the podcast and
+ * Making one is the `make-intro-music` job, describing a file `describe-intro-music`. Editor, as the podcast and
  * Learning voices on the same page are. Not on an agent key's list.
  */
 import { randomUUID } from 'node:crypto';
 import { recordMutationAudit } from '../audit.js';
-import { readJsonBodyWithin } from '../http/bounded-body.js';
+import { readBytesWithin, readJsonBodyWithin } from '../http/bounded-body.js';
 import { AuthoredError, authoredMessage, errorResponse, isAuthoredError } from '../http/error-response.js';
 import { assertOnlyKeys, fail, isPlainObject } from '../platform-setting-checks.js';
-import { INTRO_MUSIC_CONTAINER, introRecord, isMaking, presentIntro, readIntroDoc, trackFile } from './model.js';
-import { changeIntro, removeUnusedTracks } from './record.js';
+import {
+  INTRO_MUSIC_CONTAINER,
+  MAX_SECONDS,
+  MAX_UPLOAD_BYTES,
+  MIN_SECONDS,
+  UPLOAD_SAMPLE_RATE,
+  introRecord,
+  isMaking,
+  presentIntro,
+  readIntroDoc,
+  trackFile,
+  uploadSeconds,
+} from './model.js';
+import { changeIntro, newTrackId, removeUnusedTracks } from './record.js';
+import { introFromPcm } from './sound.js';
 
 const ROLE = 'editor';
 const BODY_MAX_BYTES = 1024;
@@ -91,14 +106,49 @@ async function save(deps, call) {
 
 async function remove(deps, call) {
   const { before, after } = await changeIntro(deps.store, (record) => {
-    if (isMaking(record.run, deps.now().getTime())) {
-      throw new AuthoredError('Music is being made now. Wait for it to finish, then remove it.');
-    }
+    refuseWhileMaking(deps, record);
     return introRecord(null);
   });
   await audit(deps, call, 'intro_music_removed');
   await removeUnusedTracks({ storage: deps.storage, log: call.context }, before, after);
   return answer(deps, after);
+}
+
+/** The uploaded part as an intro, levelled and faded like one that was made here. */
+async function introFrom(request) {
+  const body = await readBytesWithin(request, MAX_UPLOAD_BYTES);
+  const seconds = body.tooLarge ? null : uploadSeconds(body.bytes.length);
+  if (!seconds) throw new AuthoredError(`Choose a part of ${MIN_SECONDS} to ${MAX_SECONDS} whole seconds.`);
+  const intro = introFromPcm(body.bytes, { sampleRate: UPLOAD_SAMPLE_RATE, seconds });
+  if (!intro) throw new AuthoredError('There is no sound in that part of the file. Choose another start.');
+  return intro;
+}
+
+const refuseWhileMaking = (deps, record) => {
+  if (isMaking(record.run, deps.now().getTime())) {
+    throw new AuthoredError('Music is being made or described now. Wait for it to finish, then try again.');
+  }
+};
+
+async function upload(deps, call) {
+  const intro = await introFrom(call.request);
+  const at = deps.now();
+  const id = newTrackId(at);
+  const track = { id, source: 'upload', durationSeconds: intro.durationSeconds, madeAt: at.toISOString() };
+  await deps.storage.uploadBlob(INTRO_MUSIC_CONTAINER, trackFile(id), intro.audio, 'audio/mpeg');
+  let changed;
+  try {
+    changed = await changeIntro(deps.store, (record) => {
+      refuseWhileMaking(deps, record);
+      return { ...record, run: null, draft: track };
+    });
+  } catch (error) {
+    await deps.storage.deleteBlob(INTRO_MUSIC_CONTAINER, trackFile(id)).catch(() => {});
+    throw error;
+  }
+  await audit(deps, call, 'intro_music_uploaded');
+  await removeUnusedTracks({ storage: deps.storage, log: call.context }, changed.before, changed.after);
+  return answer(deps, changed.after);
 }
 
 async function listen(deps, { request }) {
@@ -120,7 +170,7 @@ async function listen(deps, { request }) {
 
 /**
  * @param {object} options guard; store (readDoc, createDoc, replaceDocIfMatch, upsertDoc);
- *   storage (deleteBlob, readBlobForDelivery)
+ *   storage (uploadBlob, deleteBlob, readBlobForDelivery)
  */
 export function createIntroMusicHandlers(options) {
   const deps = { now: () => new Date(), uuid: randomUUID, ...options };
@@ -128,6 +178,7 @@ export function createIntroMusicHandlers(options) {
     read: route(deps, 'Failed to read the intro music', read),
     save: route(deps, 'Failed to save the intro music', save),
     remove: route(deps, 'Failed to remove the intro music', remove),
+    upload: route(deps, 'Failed to store the music', upload),
     listen: route(deps, 'Failed to read the music', listen),
   };
 }

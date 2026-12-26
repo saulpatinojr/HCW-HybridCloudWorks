@@ -239,7 +239,7 @@ function passesSignalOn(worker) {
   return false;
 }
 
-/** Every job type the registry must hold, today twenty-seven plus noop. */
+/** Every job type the registry must hold, today twenty-eight plus noop. */
 const EXPECTED_TYPES = [
   'batch-inspect',
   'build-newsletter-issue',
@@ -247,6 +247,7 @@ const EXPECTED_TYPES = [
   'content-archive-dry-run',
   'cosmos-export-container',
   'deep-review',
+  'describe-intro-music',
   'fetch-rss-feeds',
   'forge-article',
   'forge-from-url',

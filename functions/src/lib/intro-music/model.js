@@ -5,7 +5,7 @@
  *
  * One record, `admin_config/intro_music`:
  *   run     the attempt in progress, or how the last one failed
- *   draft   the newest attempt, not used anywhere until it is saved
+ *   draft   the newest attempt or the owner's own file, not used anywhere until it is saved
  *   saved   the one in use
  *   useFor  { podcast, learning }: two switches, both off to begin with
  *
@@ -16,6 +16,7 @@
 import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
 
 export const INTRO_MUSIC_JOB_TYPE = 'make-intro-music';
+export const DESCRIBE_MUSIC_JOB_TYPE = 'describe-intro-music';
 export const INTRO_MUSIC_CONFIG_ID = 'intro_music';
 export const INTRO_MUSIC_CONTAINER = 'content';
 export const INTRO_MUSIC_PREFIX = 'intro-music/';
@@ -27,6 +28,17 @@ export const MAX_PROMPT_CHARACTERS = 500;
 /** What ElevenLabs charges a minute of music is about 900 credits, rounded up to 15 a second (read 2026-12-26). */
 export const CREDITS_PER_SECOND = 15;
 export const creditsFor = (seconds) => Math.ceil(seconds * CREDITS_PER_SECOND);
+
+/** An upload is the chosen part as the browser cut it: one channel of 16-bit samples at this rate. */
+export const UPLOAD_SAMPLE_RATE = 44_100;
+const uploadBytes = (seconds) => seconds * UPLOAD_SAMPLE_RATE * 2;
+export const MAX_UPLOAD_BYTES = uploadBytes(MAX_SECONDS);
+/** The whole seconds these bytes hold, or null when they are not such a part. */
+export function uploadSeconds(byteLength) {
+  const seconds = byteLength / uploadBytes(1);
+  return Number.isInteger(seconds) && seconds >= MIN_SECONDS && seconds <= MAX_SECONDS ? seconds : null;
+}
+export const isUpload = (track) => track?.source === 'upload';
 
 /** Where an intro can go in front: the speech products of listen-and-learn/speech/index.js, by their switch. */
 export const INTRO_USES = Object.freeze({ podcast: 'podcast', listenAndLearn: 'learning' });
@@ -74,6 +86,8 @@ const presentTrack = (track) =>
   track && {
     id: track.id,
     prompt: track.prompt ?? '',
+    source: isUpload(track) ? 'upload' : 'made',
+    description: track.description ?? null,
     durationSeconds: track.durationSeconds ?? null,
     credits: track.credits ?? null,
     creditsEstimated: track.creditsEstimated === true,
@@ -87,11 +101,14 @@ export function presentIntro(doc, nowMs) {
   return {
     run: run && {
       status: making ? 'making' : 'failed',
+      kind: run.kind === 'describe' ? 'describe' : 'make',
       error: making ? null : run.error || 'The last attempt stopped before it finished. Try again.',
     },
     draft: presentTrack(draft),
     saved: presentTrack(saved),
     useFor,
+    // Lets the page offer an upload only where the server takes one.
+    canUpload: true,
     limits: {
       minSeconds: MIN_SECONDS,
       maxSeconds: MAX_SECONDS,
