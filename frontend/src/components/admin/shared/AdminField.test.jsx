@@ -123,6 +123,24 @@ describe('AdminField', () => {
     expect(screen.getByLabelText('Body')).not.toHaveAttribute('aria-describedby');
   });
 
+  it('draws a fragment as given, and gives a box written with no id the made-up one', () => {
+    render(
+      <>
+        <AdminField id="made-up" label="Track" hint="how-to or build-log">
+          <>
+            <input id="made-up" />
+            <datalist id="options" />
+          </>
+        </AdminField>
+        <AdminField label="Title" hint="A claim or a number.">
+          <input />
+        </AdminField>
+      </>
+    );
+    expect(screen.getByLabelText('Track')).not.toHaveAttribute('aria-describedby');
+    expect(screen.getByLabelText('Title')).toHaveAccessibleDescription('A claim or a number.');
+  });
+
   it('works out the description and joins lists of ids', () => {
     expect(fieldDescribedBy('x', { hint: 'h' })).toBe('x-hint');
     expect(fieldDescribedBy('x', { hint: 'h', error: 'e' })).toBe('x-error');

@@ -260,8 +260,8 @@ This project has not cut a tagged release; entries are grouped under
 
 - **Admin forms: one shared field draws the label, the box and the hint (#PRNUM).**
   Six admin forms each had their own small helper that drew a label, a box and a hint line, and each box had to
-  name its own hint (`aria-describedby`, the attribute by which a control names the lines a screen reader reads
-  with it). They now draw through one shared field, `AdminField`
+  name its own hint (`aria-describedby`, the attribute by which a control names the lines a screen reader,
+  software that reads the page aloud, reads with it). They now draw through one shared field, `AdminField`
   (`frontend/src/components/admin/shared/AdminField.jsx`), which owns the ids of the hint and error lines and
   gives the box its description, so a new form cannot draw a hint and forget to tie it to its box. The forms are
   the Forge Studio brief and queue forms, the Session Catalog entry form, the Drafts editor, the talk form on

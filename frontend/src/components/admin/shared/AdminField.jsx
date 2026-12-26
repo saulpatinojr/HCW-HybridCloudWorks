@@ -30,8 +30,9 @@
  *   - a function, when the control sits inside something else (a row with a
  *     button beside the box). It is called with `{ id, describedBy, invalid }`
  *     and writes `aria-describedby={describedBy}` on the control itself.
- * Anything else (two elements, say) is drawn as given and told nothing, so a
- * field with a hint or an error takes one element or a function.
+ * Anything else (two elements, or a fragment around them) is drawn as given
+ * and told nothing, so a field with a hint or an error takes one element or
+ * a function.
  * The control's `id` is written on the control, the same as the field's `id`,
  * which is what the label points at. Written, not spread: the test that
  * checks every box has a spoken name reads the code
@@ -80,10 +81,15 @@ export function fieldDescribedBy(id, { hint, error } = {}) {
 /** The control, told which line describes it. */
 function described(children, { id, describedBy, invalid }) {
   if (typeof children === 'function') return children({ id, describedBy, invalid });
-  if (!React.isValidElement(children)) return children;
-  if (!describedBy && !invalid) return children;
+  // A fragment takes no attributes, so it is drawn as given, like two elements.
+  if (!React.isValidElement(children) || children.type === React.Fragment) return children;
+  if (!describedBy && !invalid && children.props.id) return children;
   return React.cloneElement(children, {
-    'aria-describedby': joinIds(children.props['aria-describedby'], describedBy),
+    // A box written with no id takes the field's, so the label still points at it.
+    id: children.props.id ?? id,
+    ...(describedBy
+      ? { 'aria-describedby': joinIds(children.props['aria-describedby'], describedBy) }
+      : {}),
     ...(invalid ? { 'aria-invalid': true } : {}),
   });
 }
