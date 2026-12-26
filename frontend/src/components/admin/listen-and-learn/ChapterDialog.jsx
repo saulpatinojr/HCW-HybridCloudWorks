@@ -23,7 +23,8 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Loader2 } from 'lucide-react';
 import { estimateSpeech } from '@/lib/listenAndLearn';
-import { formatCost } from './episodeView';
+import { formatCost, formatCredits } from './episodeView';
+import LinkedSentence from '@/components/admin/shared/LinkedSentence';
 import { tabHref } from './tabs';
 
 const ESTIMATE_DEBOUNCE_MS = 500;
@@ -64,7 +65,13 @@ function estimateLine(text, estimate) {
   if (estimate.estimatedCostUsd === null) {
     return 'No speech provider is configured — the chapter will have text only';
   }
-  return `About ${estimate.bytes.toLocaleString()} bytes · up to ${formatCost(estimate.estimatedCostUsd)} with ${estimate.model || estimate.provider}`;
+  return [
+    `About ${estimate.bytes.toLocaleString()} bytes`,
+    `up to ${formatCost(estimate.estimatedCostUsd)} with ${estimate.model || estimate.provider}`,
+    formatCredits(estimate.credits),
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 function ChapterForm({ book, onCreate, onClose }) {
@@ -103,7 +110,7 @@ function ChapterForm({ book, onCreate, onClose }) {
           role="alert"
           className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs text-destructive"
         >
-          {error}
+          <LinkedSentence>{error}</LinkedSentence>
         </div>
       )}
       <fieldset className="flex flex-wrap gap-3 text-xs">

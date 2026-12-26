@@ -69,8 +69,8 @@ const FUNCTION_TIMEOUT_MS = {
   // tool sync Sync Tools runs (30 s cap, SSE 25 s), in one request. Under
   // the 20 s default a slow sync would read as a failed sign-in.
   'cms/mcp/oauth/complete': 60000,
-  // Forge Studio's AI actions: the handler runs under an 85 s budget
-  // (forge-studio.js FORGE_ASSIST_HTTP_BUDGET_MS); sync-budgets.test.js in
+  // Forge Studio's AI actions: the handler runs under a 90 s budget
+  // (forge-studio/assist.js FORGE_ASSIST_HTTP_BUDGET_MS); sync-budgets.test.js in
   // functions pins this value above it.
   'cms/forge/assist': 95000,
   // The Doc Vault's list (which first clears expired Trash) and its adds: a

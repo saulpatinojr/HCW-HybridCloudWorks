@@ -135,9 +135,8 @@ export function ListenAndLearnVoiceCard() {
   return (
     <Card>
       <CardHeading icon={Headphones} title="Listen & Learn voice">
-        Listen &amp; Learn is always Gemini TTS (Azure AI Speech as the fallback); ElevenLabs is the
-        podcast voice and is never used here. Recommended is the Economy voice; Best is one Custom
-        step away.
+        Listen &amp; Learn is read by ElevenLabs, in the Learning voices chosen on the next card, or
+        in the podcast voices when none are chosen there. This card says where the model is chosen.
       </CardHeading>
       <CardContent className="pt-0 text-sm">
         <p className="mb-0" data-testid="listen-and-learn-voice-note">
@@ -145,7 +144,7 @@ export function ListenAndLearnVoiceCard() {
           <a href={tabHref('routing')} className="text-primary underline underline-offset-4">
             AI Engine → Tasks
           </a>
-          , on the Listen &amp; Learn speech row.
+          , on the Listen &amp; Learn speech row. The voices are chosen under Learning voices below.
         </p>
       </CardContent>
     </Card>

@@ -272,6 +272,13 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **The admin pages show the new AI tools and what they cost ([ADR 0055](docs/decisions/0055-claude-first-and-ai-costs.md)).**
+  Cost → AI has a card for each AI service, an estimate of the Claude credit left worked out from a balance you type, and
+  the plan and price of each subscription. AI Engine lists ElevenLabs and Plaud with a Test button. The voices for
+  Learning are picked under Platform Settings → Audio. Listen & Learn shows the ElevenLabs credits a run may use before
+  it starts. A recording can be made into a draft audio class from the Recording Hub, and Plaud's own summary is kept
+  with it. Interviews say what to do when the Plaud keys are missing; before, the page wrongly said a run was already
+  going. A page that needs a newer server says so and stays usable.
 - **Plaud listens and ElevenLabs speaks ([#2390](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2390), [ADR 0055](docs/decisions/0055-claude-first-and-ai-costs.md)).**
   ElevenLabs now reads every Learning (Listen & Learn) episode as well as the podcast. A run checks that the plan has
   enough credits before it spends any, and audio made on the free plan can no longer be published there. Learning uses the

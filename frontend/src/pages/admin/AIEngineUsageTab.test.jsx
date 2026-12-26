@@ -72,6 +72,47 @@ describe('AIEngineUsageTab', () => {
       expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument();
     });
 
+    it('shows audio minutes, web searches and unknown costs as what they are', async () => {
+      aiEngine.getUsageRecords.mockResolvedValue([
+        {
+          id: 'a',
+          provider: 'plaud',
+          model: 'example-model',
+          source: 'ai:interviewTranscript',
+          totalTokens: 0,
+          estimatedCostUsd: 0,
+          unpriced: true,
+          audioSeconds: 2520,
+        },
+        {
+          id: 'b',
+          provider: 'anthropic',
+          model: 'claude-sonnet-5-6',
+          source: 'ai:deepReview',
+          totalTokens: 1500,
+          estimatedCostUsd: 0.05,
+          webSearches: 3,
+        },
+      ]);
+      aiEngine.getAiFeatures.mockResolvedValue({ catalogue: {} });
+
+      render(<AIEngineUsageTab />);
+
+      const audio = await screen.findAllByText('42 min of audio');
+      // By provider, by task and in the recent calls; never as "0" tokens.
+      expect(audio).toHaveLength(3);
+      for (const cell of audio) expect(cell.closest('td').textContent).toBe('42 min of audio');
+      for (const cell of screen.getAllByText('3 web searches')) {
+        expect(cell.closest('td').textContent).toBe('1.5K3 web searches');
+      }
+      expect(screen.getByText('unpriced')).toBeInTheDocument();
+      expect(screen.getByText(/1 call with unknown cost excluded/)).toBeInTheDocument();
+      // A timed-out call leaves no row, and the page says so rather than hiding it.
+      expect(
+        screen.getByText(/Claude call this site stopped waiting for is listed as timed out/)
+      ).toBeInTheDocument();
+    });
+
     it('renders empty state when no records are returned', async () => {
       aiEngine.getUsageRecords.mockResolvedValue([]);
       aiEngine.getAiFeatures.mockResolvedValue({ catalogue: {} });
@@ -120,12 +161,22 @@ describe('unknown and very small costs', () => {
         totalTokens: 1,
         estimatedCostUsd: 0.00000005,
       },
+      {
+        id: 'late',
+        provider: 'anthropic',
+        model: 'claude-example',
+        source: 'ai:adminPlayground',
+        totalTokens: 40,
+        estimatedCostUsd: 0,
+        unpriced: true,
+        timedOut: true,
+      },
       { id: 'free', provider: 'nvidia', model: 'trial', totalTokens: 1, estimatedCostUsd: 0 },
     ]);
     aiEngine.getAiFeatures.mockResolvedValue({ catalogue: {} });
     render(<AIEngineUsageTab />);
     expect(
-      await screen.findByText(/1 call with unknown cost excluded; subtotal is incomplete/)
+      await screen.findByText(/2 calls with unknown cost excluded; subtotal is incomplete/)
     ).toBeInTheDocument();
     // What the figures are, and why one task row holds most of an audio
     // run's cost, are behind the question marks (#1951).
@@ -138,7 +189,8 @@ describe('unknown and very small costs', () => {
       expect(screen.getByRole('group', { name })).toHaveTextContent(words);
       fireEvent.keyDown(document.activeElement, { key: 'Escape' });
     }
-    expect(screen.getByText('unpriced')).toBeInTheDocument();
+    expect(screen.getAllByText('unpriced')).toHaveLength(2);
+    expect(screen.getByText(/\(timed out\)/)).toBeInTheDocument();
     expect(screen.getAllByText('$0.00000005').length).toBeGreaterThan(0);
     const totals = aiEngine.aggregateByProvider([
       { provider: 'gemini' },

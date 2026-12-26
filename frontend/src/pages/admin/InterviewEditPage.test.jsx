@@ -262,6 +262,47 @@ describe('following the jobs', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('shows a transcription Plaud could not start, with the link that puts it right', async () => {
+    install({
+      doc: baseDoc({ interview: { stage: 'failed', error: 'The last try failed.' } }),
+      onPost: {
+        'cms/interviews/int-1/transcribe': () => {
+          throw Object.assign(new Error('Plaud is not set up to transcribe files yet.'), {
+            status: 409,
+            code: 'PLAUD_NOT_CONFIGURED',
+          });
+        },
+      },
+    });
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Transcribe again/ }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Plaud is not set up to transcribe files yet.');
+    expect(within(alert).getByRole('link', { name: 'Add the Plaud keys' })).toHaveAttribute(
+      'href',
+      '/admin/integrations?tab=keys'
+    );
+  });
+
+  it('shows the server’s sentence for a recording that is too long', async () => {
+    install({
+      doc: baseDoc({ interview: { stage: 'failed', error: 'The last try failed.' } }),
+      onPost: {
+        'cms/interviews/int-1/transcribe': () => {
+          throw Object.assign(new Error('The recording is 400 minutes long. Split it.'), {
+            status: 422,
+            code: 'TOO_LONG',
+          });
+        },
+      },
+    });
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Transcribe again/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The recording is 400 minutes long. Split it.'
+    );
+  });
+
   it('shows an interview being deleted, rather than taking that 409 as already running', async () => {
     install({
       doc: baseDoc({ interview: { stage: 'transcribed' }, qa: [] }),

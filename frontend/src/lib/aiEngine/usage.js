@@ -43,14 +43,42 @@ export function hasKnownCost(record) {
   );
 }
 
+/** Minutes of audio in words; under a minute says so rather than "0 min". */
+function audioMinutes(seconds) {
+  if (seconds < 60) return 'under 1 min of audio';
+  return `${Math.round(seconds / 60).toLocaleString()} min of audio`;
+}
+
+/**
+ * What a call or a group used besides tokens: minutes of audio for a service
+ * that is billed or limited by time, and Claude's own web searches (their
+ * price is already inside the cost). Empty when it used neither.
+ */
+export function describeExtras({ audioSeconds = 0, webSearches = 0 }) {
+  return [
+    audioSeconds > 0 && audioMinutes(audioSeconds),
+    webSearches > 0 && `${webSearches.toLocaleString()} web search${webSearches === 1 ? '' : 'es'}`,
+  ].filter(Boolean);
+}
+
 function aggregateBy(records, keyOf) {
   const agg = {};
   for (const r of records) {
     const key = keyOf(r);
-    if (!agg[key]) agg[key] = { tokens: 0, costUsd: 0, calls: 0, estimated: 0, unpriced: 0 };
+    agg[key] ??= {
+      tokens: 0,
+      costUsd: 0,
+      calls: 0,
+      estimated: 0,
+      unpriced: 0,
+      webSearches: 0,
+      audioSeconds: 0,
+    };
     agg[key].tokens += r.totalTokens || 0;
     if (hasKnownCost(r)) agg[key].costUsd += r.estimatedCostUsd;
     agg[key].calls += 1;
+    agg[key].webSearches += r.webSearches || 0;
+    agg[key].audioSeconds += r.audioSeconds || 0;
     // Rows whose token counts were derived rather than reported by the API.
     // Surfaced so a derived figure is never shown as a billed one.
     if (r.estimatedTokens) agg[key].estimated += 1;

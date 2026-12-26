@@ -24,8 +24,16 @@ import { useRecordingPick } from './useRecordingPick';
 
 const CHOICES = [
   ['transcript', 'Paste a transcript', 'A transcript you already have, or a Plaud export.'],
-  ['file', 'Upload a recording', 'An MP3, M4A or WAV file of up to 100 MB and 6 hours.'],
-  ['url', 'Link to a recording', 'An https:// address the site downloads the recording from.'],
+  [
+    'file',
+    'Upload a recording',
+    'An MP3, M4A or WAV file of up to 100 MB and 6 hours, transcribed by Plaud.',
+  ],
+  [
+    'url',
+    'Link to a recording',
+    'An https:// address the site downloads the recording from, under the same limits.',
+  ],
 ];
 
 /**

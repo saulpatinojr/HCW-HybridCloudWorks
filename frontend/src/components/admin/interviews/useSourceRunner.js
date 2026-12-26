@@ -18,6 +18,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getJSON, postJSON } from '@/lib/api';
 import { createAudioUpload } from '@/lib/interviewUpload';
+import { isAlreadyRunning } from './sourceRefusal';
 
 /**
  * Store a pasted transcript, at most once per interview: a retry first reads
@@ -43,20 +44,21 @@ async function queueDownload(path, url) {
   try {
     await postJSON(path, { url: String(url).trim() });
   } catch (error) {
-    if (error?.status !== 409 || error?.code === 'INTERVIEW_DELETED') throw error;
+    if (!isAlreadyRunning(error)) throw error;
   }
 }
 
 /**
  * Queue the transcription of an uploaded recording. A 409 is "already
- * queued" (a second tap, or the page's own step), which is fine; an
- * interview being deleted is not.
+ * queued" (a second tap, or the page's own step), which is fine; one that
+ * says the step did not start (Plaud not set up, the interview being
+ * deleted) is not.
  */
 async function queueTranscription(path) {
   try {
     await postJSON(path, {});
   } catch (error) {
-    if (error?.status !== 409 || error?.code === 'INTERVIEW_DELETED') throw error;
+    if (!isAlreadyRunning(error)) throw error;
   }
 }
 

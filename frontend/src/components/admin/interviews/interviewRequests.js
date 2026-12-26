@@ -5,6 +5,7 @@
  * id, and the setters a read writes to.
  */
 import { getJSON, postJSON } from '@/lib/api';
+import { isAlreadyRunning } from './sourceRefusal';
 
 /** Whether the page is still mounted and still showing interview `id`. */
 const stillOn = ({ alive, currentId, id }) => alive.current && currentId.current === id;
@@ -46,8 +47,8 @@ export async function postInterviewStep(id, step) {
     await postJSON(`cms/interviews/${encodeURIComponent(id)}/${step}`, {});
     return null;
   } catch (error) {
-    // Already running is what was wanted; an interview being deleted is not.
-    if (error?.status === 409 && error?.code !== 'INTERVIEW_DELETED') return null;
+    // Already running is what was wanted; a step that did not start is not.
+    if (isAlreadyRunning(error)) return null;
     return error instanceof Error ? error : new Error(`The ${step} step could not start.`);
   }
 }

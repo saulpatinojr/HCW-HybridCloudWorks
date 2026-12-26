@@ -32,6 +32,7 @@ export const SOURCE_NAMES = Object.freeze({
   azure: 'Azure Cost Management',
   'ai-ledger': 'the AI usage ledger',
   elevenlabs: 'ElevenLabs',
+  'claude-credit': 'the Claude credit estimate',
   services: 'the services ledger',
 });
 const sourceName = (id) => SOURCE_NAMES[id] ?? id;

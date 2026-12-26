@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import CardHeading, { SectionHeading } from '@/components/admin/shared/CardHeading';
 import EmptyState from '@/components/admin/shared/EmptyState';
+import LinkedSentence from '@/components/admin/shared/LinkedSentence';
 import { aiEngine } from '@/lib/aiEngine';
 import TaskChainEditor from './TaskChainEditor';
 import useSelection from './useSelection';
@@ -137,7 +138,8 @@ function TestResult({ result, providers }) {
           </p>
         ) : (
           <p className="text-destructive">
-            {result.error || 'No candidate is eligible.'} No audio or image was made.
+            <LinkedSentence>{result.error || 'No candidate is eligible.'}</LinkedSentence> No audio
+            or image was made.
           </p>
         )}
       </div>
@@ -155,7 +157,9 @@ function TestResult({ result, providers }) {
           ms.
         </p>
       ) : (
-        <p className="text-destructive">{result.error || 'No candidate answered.'}</p>
+        <p className="text-destructive">
+          <LinkedSentence>{result.error || 'No candidate answered.'}</LinkedSentence>
+        </p>
       )}
       {result.skipped?.length > 0 && (
         <ul className="mt-1 space-y-0.5 text-muted-foreground">
@@ -499,8 +503,8 @@ export default function TasksTab({ providers = [], catalog = null, onOpenCatalog
           Global follows the Priority list; Custom names a chain of its own. A provider with no key
           or switched off never serves, and the public tasks never reach a trial tier, whatever the
           list says. The audio and image tasks are chosen here too: the Priority list is a chat
-          list, so they default to Recommended, and ElevenLabs and Replicate are switched on by
-          their key alone — they have no card.
+          list, so they default to Recommended. ElevenLabs, Plaud and Replicate have no switch: a
+          stored key is what makes one work.
         </CardHeading>
         <CardContent className="space-y-4">{rows}</CardContent>
       </Card>

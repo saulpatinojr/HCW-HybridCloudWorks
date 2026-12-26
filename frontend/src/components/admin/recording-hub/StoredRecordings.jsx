@@ -28,10 +28,25 @@ import { getJSON } from '@/lib/api';
 import { LINK_PARAMS } from '@/lib/itemLinks';
 import { fmtDate, fmtDuration, sourceLabel, storedStatusText } from './recordingView';
 import { ScriptThisButton } from './shared';
+import MakeClassButton from './MakeClassButton';
 import RecordingPipeline from './RecordingPipeline';
 
 /** How many stored recordings the list reads, newest first. */
 export const STORED_LIST_LIMIT = 50;
+
+/** The summary kept with a recording (Plaud's own, or one typed in). Closed until asked for. */
+function RecordingSummary({ text }) {
+  const summary = typeof text === 'string' ? text.trim() : '';
+  if (!summary) return null;
+  return (
+    <details className="text-xs">
+      <summary className="cursor-pointer text-muted-foreground">Summary kept with it</summary>
+      <p className="mb-0 mt-2 max-h-48 overflow-y-auto whitespace-pre-wrap rounded bg-muted p-2 leading-relaxed">
+        {summary}
+      </p>
+    </details>
+  );
+}
 
 function StoredRecordingCard({ rec, linked, onScriptThis, scripting }) {
   const ref = useRef(null);
@@ -99,8 +114,10 @@ function StoredRecordingCard({ rec, linked, onScriptThis, scripting }) {
               busy={busy}
               onScriptThis={onScriptThis}
             />
+            <MakeClassButton label={name} recording={{ storedRecordingId: rec.id }} />
           </div>
         </div>
+        <RecordingSummary text={rec.summary} />
         {/* Read only once opened: one list request per recording opened,
             not one per recording on the page. */}
         <div id={panelId} hidden={!open}>

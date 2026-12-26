@@ -64,6 +64,38 @@ const CATALOG = {
   },
 };
 
+/** The server from ADR 0055 on: ElevenLabs, credits, and the voices in use. */
+const MAYA = 'ExampleVoice00000001';
+const ELENA = 'ExampleVoice00000002';
+const ELEVEN_CATALOG = {
+  ...CATALOG,
+  model: {
+    task: 'listenAndLearnSpeech',
+    provider: 'elevenlabs',
+    model: 'eleven_example',
+    why: 'recommended for this task',
+    perEpisodeUsd: 1.5,
+    perEpisodeCredits: 18000,
+  },
+  learningVoices: {
+    source: 'podcast',
+    voices: { Maya: MAYA, Elena: ELENA, Narrator: MAYA },
+    error: null,
+  },
+  speech: {
+    ...CATALOG.speech,
+    order: ['elevenlabs'],
+    pin: { setting: 'LISTEN_AND_LEARN_TTS_PROVIDER', value: null, ignored: 'gemini' },
+    wouldRun: 'elevenlabs',
+  },
+};
+const voice = (voiceId, name) => ({ voiceId, name, labels: {}, usable: true, hasPreview: true });
+const getJSON = vi.fn();
+vi.mock('@/lib/api', async (importOriginal) => ({
+  ...(await importOriginal()),
+  getJSON: (...args) => getJSON(...args),
+}));
+
 let searchParams = '';
 const setSearchParams = vi.fn();
 
@@ -138,6 +170,11 @@ const resetMocks = () => {
   fetchSets.mockResolvedValue([]);
   fetchSetForReview.mockResolvedValue({ set: null, episodes: [] });
   fetchSpeechOptions.mockResolvedValue(CATALOG);
+  getJSON.mockImplementation(async (route) =>
+    route === 'cms/podcast/elevenlabs/voices'
+      ? { voices: [voice(MAYA, 'Ann'), voice(ELENA, 'Bea')] }
+      : { configured: true, subscription: { creditsLeft: 50000, creditLimit: 100000 } }
+  );
 };
 
 describe('the header and tabs', () => {
@@ -159,7 +196,7 @@ describe('the header and tabs', () => {
     // The status line names the provider that would run and the task's model
     // (chosen under AI Engine → Tasks, ADR 0034 slice 5).
     expect(
-      await screen.findByText(/Speech by gemini · model gemini-2.5-flash-preview-tts/)
+      await screen.findByText(/Speech by Gemini · model gemini-2.5-flash-preview-tts/)
     ).toBeInTheDocument();
   });
 
@@ -340,7 +377,7 @@ describe('the Generate tab', () => {
     // The model is the Listen & Learn speech task's (ADR 0034 slice 5): said
     // on the form with where it is chosen, and no longer a field of its own.
     const line = form.getByTestId('voice-model-line');
-    expect(line).toHaveTextContent(`This run is read with ${ECONOMY} via gemini.`);
+    expect(line).toHaveTextContent(`This run is read with ${ECONOMY} via Gemini.`);
     expect(within(line).getByRole('link', { name: 'AI Engine → Tasks' })).toHaveAttribute(
       'href',
       '/admin/ai-engine?tab=routing'
@@ -452,14 +489,17 @@ describe('the Settings tab', () => {
     searchParams = 'tab=settings';
   });
 
-  it('says which model reads by default, lists the voices, and describes the providers from the server', async () => {
+  it('says which model reads by default, says the voices wait for the server update, and describes the providers from the server', async () => {
     render(<ListenAndLearnPage />);
     // The task's model, its reason and its ceiling, from the server; the
     // choice itself is on the Tasks tab (ADR 0034 slice 5).
     expect(await screen.findByTestId('task-model-line')).toHaveTextContent(
-      `Episodes are read with ${ECONOMY} via gemini, at up to $0.22 an episode — recommended for this task: the Economy voice.`
+      `Episodes are read with ${ECONOMY} via Gemini, at up to $0.22 an episode — recommended for this task: the Economy voice.`
     );
-    expect(screen.getByText('Kore · Firm')).toBeInTheDocument();
+    // This server does not say which voices Learning uses; the card says so.
+    expect(
+      screen.getByText(/voices in use are shown here once the server update is in/)
+    ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'AI Engine → Tasks' })).toHaveAttribute(
       'href',
       '/admin/ai-engine?tab=routing'
@@ -479,16 +519,98 @@ describe('the Settings tab', () => {
     );
     // The explanations are not on the page until their question marks are pressed.
     expect(screen.queryByText(/Every take is a file of its own/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/never by ElevenLabs/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/There is no second provider/)).not.toBeInTheDocument();
     expect(explanationOf('Where audio lives')).toHaveTextContent(/Every take is a file of its own/);
     expect(explanationOf('Voice and cost')).toHaveTextContent(
-      /read by Gemini TTS, with Azure AI Speech as the fallback, and never by ElevenLabs/
+      /read by ElevenLabs, from the same monthly credits as the podcast.*There is no second provider/
     );
-    expect(explanationOf('Voices')).toHaveTextContent(/Each book chooses its voices/);
+    expect(explanationOf('Voices')).toHaveTextContent(/chosen once, under Settings, Audio/);
     expect(explanationOf('Providers and fallback')).toHaveTextContent(
       /A pin that names a provider that is not set up makes a run fail/
     );
     // The card that only explained grounding is on the Generate tab's question marks now.
     expect(screen.queryByText('Grounding sources')).not.toBeInTheDocument();
+  });
+});
+
+describe('Learning read by ElevenLabs (ADR 0055)', () => {
+  beforeEach(() => {
+    resetMocks();
+    fetchSpeechOptions.mockResolvedValue(ELEVEN_CATALOG);
+  });
+
+  it('shows the credits a guide can need beside the credits left, before a run', async () => {
+    searchParams = 'tab=generate';
+    render(<ListenAndLearnPage />);
+    const line = await screen.findByTestId('credits-line');
+    expect(line).toHaveTextContent('Up to 18,000 credits per lesson, so up to 144,000');
+    await waitFor(() => expect(line).toHaveTextContent('ElevenLabs has 50,000 left this month.'));
+    expect(line).toHaveTextContent(/may not cover a full guide/);
+  });
+
+  it('says so when the credits left cannot be read, and leaves the form usable', async () => {
+    getJSON.mockRejectedValue(new Error('HTTP 502'));
+    searchParams = 'tab=generate';
+    render(<ListenAndLearnPage />);
+    const line = await screen.findByTestId('credits-line');
+    await waitFor(() => expect(line).toHaveTextContent('The credits left could not be read'));
+    const form = within(screen.getByPlaceholderText('AZ-104').closest('form'));
+    expect(form.getByRole('button', { name: /^generate$/i })).toBeEnabled();
+  });
+
+  it('says how many lessons were not started, and why, when the credits ran out', async () => {
+    searchParams = 'tab=generate';
+    generateEpisodes.mockResolvedValue({
+      status: 'succeeded',
+      result: {
+        generated: 2,
+        failed: 0,
+        withoutAudio: 0,
+        skipped: 3,
+        costUsd: 2.5,
+        stoppedReason: 'The ElevenLabs credits ran out.',
+      },
+    });
+    render(<ListenAndLearnPage />);
+    await screen.findByTestId('credits-line');
+    const examCode = screen.getByPlaceholderText('AZ-104');
+    const form = within(examCode.closest('form'));
+    fireEvent.change(examCode, { target: { value: 'EX-100' } });
+    fireEvent.change(form.getByPlaceholderText(/study-guides\/az-104/), {
+      target: { value: 'https://example.com/guide' },
+    });
+    fireEvent.click(form.getByRole('button', { name: /^generate$/i }));
+    expect(
+      await screen.findByText(
+        'Done — 2 drafted, 3 not started, $2.50. The ElevenLabs credits ran out.'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('names the voices in use and whose choice they are, with the link that changes them', async () => {
+    searchParams = 'tab=settings';
+    render(<ListenAndLearnPage />);
+    expect(await screen.findByText(/read in the podcast voices/)).toBeInTheDocument();
+    expect(await screen.findByText('Maya: Ann')).toBeInTheDocument();
+    expect(screen.getByText('Elena: Bea')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Settings → Audio' })).toHaveAttribute(
+      'href',
+      '/admin/platform-settings?tab=audio'
+    );
+    expect(screen.getByTestId('task-model-line')).toHaveTextContent(
+      'at up to $1.50 (about 18,000 credits) an episode'
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Providers and fallback' }));
+    expect(screen.getByText(/still holds an older value/)).toHaveTextContent('gemini');
+  });
+
+  it('says a run is refused when no voices are chosen anywhere', async () => {
+    fetchSpeechOptions.mockResolvedValue({
+      ...ELEVEN_CATALOG,
+      learningVoices: { source: null, voices: {}, error: null },
+    });
+    searchParams = 'tab=settings';
+    render(<ListenAndLearnPage />);
+    expect(await screen.findByText(/so a run is refused before it spends/)).toBeInTheDocument();
   });
 });

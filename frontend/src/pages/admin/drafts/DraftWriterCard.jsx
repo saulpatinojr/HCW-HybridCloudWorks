@@ -13,6 +13,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import CardHeading from '@/components/admin/shared/CardHeading';
+import LinkedSentence from '@/components/admin/shared/LinkedSentence';
 import CompareDialog, { IssueList } from './CompareDialog';
 import ReferencePicker from './ReferencePicker';
 import StoryFields from './StoryFields';
@@ -167,7 +168,7 @@ function Idle({ draft, record, story, hasText, dirty, busy, problem, onStory, on
     <>
       {problem && (
         <p role="alert" className="mb-0 text-sm text-destructive">
-          {problem}
+          <LinkedSentence>{problem}</LinkedSentence>
         </p>
       )}
       {record.suggestion && (

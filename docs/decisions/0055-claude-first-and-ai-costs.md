@@ -84,6 +84,10 @@ After coming forward again, type the Claude balance once more and look through t
 - **Give Plaud a storage link.** Not possible: the storage account is closed to the internet (ADR 0031).
 - **Allow exactly one download at a time.** Not chosen: a service that fetches one file in several parts at once would block itself. Counting bytes keeps the same limit on memory.
 
+## How the website uses this
+
+The website reads the new fields only when the server sends them, and sends a new field only when the owner changed it. The Claude balance is saved on its own, so saving it cannot overwrite another Cost setting. The Learning sample button appears only after the server has answered for the Learning voices, because an older server would ignore the choice and bill a podcast sample instead.
+
 ## Validation and revisit triggers
 
 - The first Deep review, Forge draft and Explain answer after the deploy, read by the owner.

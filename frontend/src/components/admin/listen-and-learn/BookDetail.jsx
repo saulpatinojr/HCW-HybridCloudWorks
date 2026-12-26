@@ -50,7 +50,7 @@ function PublishedList({ items }) {
 }
 
 /** The cover, the metadata and the book-level actions. */
-function BookHeader({ book, onAdd, onEdit, onArchive, onDelete }) {
+function BookHeader({ book, catalog, onAdd, onEdit, onArchive, onDelete }) {
   const Icon = book.kind === 'course' ? GraduationCap : BookOpen;
   const guide = book.studyGuideUrl ? safeUrl(book.studyGuideUrl) : null;
   return (
@@ -105,7 +105,7 @@ function BookHeader({ book, onAdd, onEdit, onArchive, onDelete }) {
         )}
         {book.description && <p className="text-sm text-muted-foreground">{book.description}</p>}
         <p className="text-xs text-muted-foreground">
-          {bookSummary(book)} · voice: {voiceSummary(book.voice)}
+          {bookSummary(book)} · voice: {voiceSummary(book.voice, catalog)}
           {guide && (
             <>
               {' · '}
@@ -327,6 +327,7 @@ function OpenBook({ hub }) {
 
       <BookHeader
         book={book}
+        catalog={catalog}
         onAdd={() => setAdding(true)}
         onEdit={() => setEditing(true)}
         onArchive={() => hub.patchBook({ archived: !book.archivedAt })}

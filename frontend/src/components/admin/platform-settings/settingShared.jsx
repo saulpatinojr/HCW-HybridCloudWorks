@@ -72,6 +72,7 @@ export const SETTING_LABELS = Object.freeze({
   'podcast-feeds': 'Podcast feeds',
   'listen-and-learn-speech': 'Listen & Learn voice',
   'podcast-voices': 'Podcast voices',
+  'learning-voices': 'Learning voices',
   'newsletter-settings': 'Newsletter settings',
   'content-taxonomy': 'Content types & idea origins',
   reminders: 'Reminders',

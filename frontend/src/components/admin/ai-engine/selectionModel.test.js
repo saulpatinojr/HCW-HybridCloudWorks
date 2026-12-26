@@ -338,10 +338,14 @@ describe('the media providers on the page (ADR 0034 slice 5, #860)', () => {
     },
   };
 
-  it('names a media provider without a card, never a model id', () => {
+  it('names a media provider that has no provider document, never a model id', () => {
     expect(providerLabel('elevenlabs', PROVIDERS)).toBe('ElevenLabs');
     expect(providerLabel('replicate')).toBe('Replicate');
-    expect(MEDIA_PROVIDER_LABELS).toEqual({ elevenlabs: 'ElevenLabs', replicate: 'Replicate' });
+    expect(MEDIA_PROVIDER_LABELS).toEqual({
+      elevenlabs: 'ElevenLabs',
+      plaud: 'Plaud',
+      replicate: 'Replicate',
+    });
   });
 
   it('offers a task only the providers that carry its needs, the media ones included, under its product rule', () => {

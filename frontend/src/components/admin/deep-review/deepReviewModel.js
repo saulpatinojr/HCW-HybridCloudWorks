@@ -115,13 +115,13 @@ export function jobErrorOf(job) {
   return job.error || `The review job ended as ${job.status}.`;
 }
 
-/** Where Google shows the prepaid Gemini balance and sells more of it. */
-export const GEMINI_BILLING_URL = 'https://aistudio.google.com/billing';
+/** Where Claude's prepaid credit is shown and topped up. */
+export const CLAUDE_BILLING_URL = 'https://platform.claude.com/spending/billing';
 
 /**
- * Whether a failed review stopped because Google wants payment. Google answers
- * HTTP 402 once the prepaid Gemini credit is used up
- * (https://aistudio.google.com/docs/billing), and the server stores that as the
- * code in brackets at the end of the sentence.
+ * Whether a failed review stopped because the prepaid AI credit was used up.
+ * The server names the Claude billing page in that sentence. A review stored
+ * before December 2026, when Google did this work, carries `HTTP_402`.
  */
-export const isOutOfCredit = (message) => /\bHTTP_402\b/.test(String(message || ''));
+export const isOutOfCredit = (message) =>
+  /\bHTTP_402\b/.test(String(message || '')) || String(message || '').includes(CLAUDE_BILLING_URL);

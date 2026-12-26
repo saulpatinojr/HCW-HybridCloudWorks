@@ -137,9 +137,16 @@ const settingsOf = (body) => {
 /** @returns {Promise<object>} the settings object */
 export const fetchCostSettings = async () => settingsOf(await getJSON(COST_SETTINGS_ROUTE));
 
-/** PUT the whole settings object; the server refuses an unknown key. @returns {Promise<object>} as saved */
+/** PUT the alert settings; the server keeps a setting left out and refuses an unknown key. @returns {Promise<object>} as saved */
 export const saveCostSettings = async (settings) =>
   settingsOf(await sendJSON(COST_SETTINGS_ROUTE, 'PUT', settings));
+
+/**
+ * Save the Claude balance the owner typed (`{ amountUsd, date }`), or clear it
+ * with null. Only this setting is sent: the server keeps every other one.
+ */
+export const saveClaudeBalance = async (balance) =>
+  settingsOf(await sendJSON(COST_SETTINGS_ROUTE, 'PUT', { claudeBalance: balance }));
 
 // ── Money and budgets ────────────────────────────────────────────────────────
 

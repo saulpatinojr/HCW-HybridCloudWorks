@@ -18,14 +18,15 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
 import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react';
 import { getJSON } from '@/lib/api';
 import { SectionHeading } from '@/components/admin/shared/CardHeading';
-import { SELECT_CLASS, SaveRow, StoredState } from './settingShared';
+import { SaveRow, StoredState } from './settingShared';
+import VoiceSelect, { voicesOf } from './VoiceSelect';
 import { ELEVENLABS_VOICES_ROUTE, PlayButton, usePreviewPlayer } from './VoicePreview';
 
 export { ELEVENLABS_VOICES_ROUTE, previewRoute, usePreviewPlayer } from './VoicePreview';
+export { voiceLabel } from './VoiceSelect';
 
 /** The two hosts every podcast script is written for (functions/.../script.js). */
 export const PODCAST_HOSTS = Object.freeze(['Maya', 'Elena']);
@@ -38,13 +39,6 @@ const TYPE_LABELS = Object.freeze({
   own: 'Your voice',
   library: 'Voice Library',
 });
-
-/** "Talia — female, american, young": the name and the labels a host is chosen by. */
-export function voiceLabel(voice) {
-  const labels = voice?.labels ?? {};
-  const traits = [labels.gender, labels.accent, labels.age].filter(Boolean).join(', ');
-  return traits ? `${voice.name} — ${traits}` : voice.name;
-}
 
 /**
  * The voice list. Loads only once the key is known to be configured, and is
@@ -91,48 +85,6 @@ export function useVoiceList(enabled) {
   }, []);
 
   return { list, loading: Boolean(enabled) && settled !== attempt, error, reload };
-}
-
-function HostSelect({ host, value, usable, unavailable, byId, disabled, onChange, player }) {
-  const chosen = byId.get(value);
-  return (
-    <div className="space-y-1">
-      <Label htmlFor={`podcast-voice-${host}`}>{host}</Label>
-      <div className="flex items-center gap-2">
-        <select
-          id={`podcast-voice-${host}`}
-          className={SELECT_CLASS}
-          value={value}
-          disabled={disabled}
-          onChange={(event) => onChange(event.target.value)}
-        >
-          <option value="">Choose a voice…</option>
-          {value && !chosen ? (
-            <option value={value}>{`${value} (saved; not in this key's list)`}</option>
-          ) : null}
-          {usable.length > 0 ? (
-            <optgroup label="Usable on this plan">
-              {usable.map((voice) => (
-                <option key={voice.voiceId} value={voice.voiceId}>
-                  {voiceLabel(voice)}
-                </option>
-              ))}
-            </optgroup>
-          ) : null}
-          {unavailable.length > 0 ? (
-            <optgroup label="Not available on this plan">
-              {unavailable.map((voice) => (
-                <option key={voice.voiceId} value={voice.voiceId} disabled>
-                  {`${voiceLabel(voice)} — ${voice.unavailableReason}`}
-                </option>
-              ))}
-            </optgroup>
-          ) : null}
-        </select>
-        {chosen ? <PlayButton voice={chosen} player={player} label={`${host}'s voice`} /> : null}
-      </div>
-    </div>
-  );
 }
 
 function VoiceRow({ voice, player }) {
@@ -230,13 +182,8 @@ export default function PodcastVoices({ setting, configured, voiceList }) {
   const own = useVoiceList(configured && !voiceList);
   const voices = voiceList ?? own;
   const player = usePreviewPlayer();
-  const all = useMemo(
-    () => (Array.isArray(voices.list?.voices) ? voices.list.voices : []),
-    [voices.list]
-  );
-  const byId = useMemo(() => new Map(all.map((voice) => [voice.voiceId, voice])), [all]);
+  const all = useMemo(() => voicesOf(voices.list), [voices.list]);
   const usable = useMemo(() => all.filter((voice) => voice.usable), [all]);
-  const unavailable = useMemo(() => all.filter((voice) => !voice.usable), [all]);
 
   const value = setting.value ?? {};
   const chosen = PODCAST_HOSTS.map((host) => value[host] ?? '');
@@ -292,13 +239,12 @@ export default function PodcastVoices({ setting, configured, voiceList }) {
           <StoredState meta={setting.meta} />
           <div className="grid gap-4 sm:grid-cols-2">
             {PODCAST_HOSTS.map((host, index) => (
-              <HostSelect
+              <VoiceSelect
                 key={host}
-                host={host}
+                id={`podcast-voice-${host}`}
+                label={host}
                 value={chosen[index]}
-                usable={usable}
-                unavailable={unavailable}
-                byId={byId}
+                voices={all}
                 disabled={setting.saving}
                 onChange={(voiceId) => update(host, voiceId)}
                 player={player}
@@ -317,7 +263,7 @@ export default function PodcastVoices({ setting, configured, voiceList }) {
       {all.length > 0 ? (
         <div className="space-y-1">
           <p className="text-xs font-medium">
-            {`All voices: ${usable.length} usable, ${unavailable.length} not available on this plan`}
+            {`All voices: ${usable.length} usable, ${all.length - usable.length} not available on this plan`}
           </p>
           <ul
             aria-label="ElevenLabs voices"

@@ -41,6 +41,7 @@ export const RULES = Object.freeze([
   'An Azure budget at 50% of its amount is information, at 75% a warning, at 90% or over critical; a forecast past 100% is a warning.',
   'Azure not readable at all is a warning; a snapshot older than 36 hours is information.',
   'ElevenLabs under 20% of its credits is a warning, under 5% critical; its read failing is information.',
+  'Claude credit estimated at 20% left or less is a warning, at 5% or less critical. With no balance typed on the AI tab, nothing is raised.',
   'The Replicate image budget at 80% is a warning, at 100% critical.',
   'AI spend at 80% of the monthly AI budget below is a warning, at 100% critical. With no budget set, nothing is raised.',
   'A service renewal within the lead days below is information; due today or tomorrow a warning; overdue and not renewing on its own, a warning.',

@@ -703,6 +703,31 @@ describe('Plaud tab', () => {
     );
   });
 
+  it('shows the summary kept with a stored recording, and offers an audio class on both lists', async () => {
+    routeGets({
+      stored: [
+        {
+          id: 'u1',
+          title: 'Uploaded stand-up',
+          source: 'plaud-embedded',
+          summary: 'Kept summary.',
+        },
+        { id: 'u2', title: 'No summary', source: 'manual_upload' },
+      ],
+    });
+    renderPage();
+    await screen.findByText('State backends, spoken');
+    openRecordings();
+
+    expect(await screen.findByText('Kept summary.')).toBeInTheDocument();
+    expect(screen.getAllByText('Summary kept with it')).toHaveLength(1);
+    for (const name of ['Uploaded stand-up', 'No summary', 'Landing zone review']) {
+      expect(
+        await screen.findByRole('button', { name: `Make an audio class: ${name}` })
+      ).toBeInTheDocument();
+    }
+  });
+
   it('shows the door refusal verbatim when scripting is not queued', async () => {
     postJSON.mockRejectedValueOnce(
       new Error('Plaud is not connected, or its authorization was revoked')

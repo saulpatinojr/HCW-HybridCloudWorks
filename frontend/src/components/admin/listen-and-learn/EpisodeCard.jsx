@@ -8,6 +8,7 @@ import React from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import RoleGate from '@/components/admin/RoleGate';
+import LinkedSentence from '@/components/admin/shared/LinkedSentence';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { Loader2, VolumeX } from 'lucide-react';
 import useLinkedItem from '@/hooks/useLinkedItem';
@@ -32,7 +33,9 @@ function EpisodeAudio({ episode }) {
     return (
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <VolumeX className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        No audio — {episode.audioError}
+        <span>
+          No audio — <LinkedSentence>{episode.audioError}</LinkedSentence>
+        </span>
       </p>
     );
   }
@@ -105,7 +108,7 @@ export default function EpisodeCard({ episode, busy, onReview, onRetry, onKeepCu
       <RegenerationNotice
         chapter={episode}
         busy={busy}
-        onRetry={onRetry}
+        onRetry={episode.kind === 'recording' ? undefined : onRetry}
         onKeepCurrent={onKeepCurrent}
       />
       {failedOnly && <p className="last:mb-0 text-xs text-destructive">{episode.error}</p>}

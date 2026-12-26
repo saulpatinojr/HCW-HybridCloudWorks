@@ -22,6 +22,7 @@ import { aiEngine } from '@/lib/aiEngine';
 import { catalogEntries, describeRefresh } from '@/lib/aiEngine/catalog';
 import PriorityList from './PriorityList';
 import useSelection from './useSelection';
+import AudioServiceCards from './AudioServiceCards';
 import OrganisationLogo from '@/components/admin/shared/OrganisationLogo';
 import { organisationAccent, organisationLogo } from '@/lib/organisationLogos';
 import { cn } from '@/lib/utils';
@@ -526,6 +527,8 @@ export default function ServicesTab({
           />
         ))}
       </div>
+
+      <AudioServiceCards />
     </div>
   );
 }
