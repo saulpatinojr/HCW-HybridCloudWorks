@@ -129,7 +129,7 @@ describe('the card of a linked row', () => {
   ])('draws a text document under %s, linked to the document', (_which, name) => {
     card(withFiles([{ name, vault: TEXT_REF }]));
     const link = within(screen.getByTestId('record-evidence')).getByRole('link', {
-      name: new RegExp(name.replace(/[()]/g, '\\$&')),
+      name: (accessibleName) => accessibleName.startsWith(name),
     });
     expect(link.getAttribute('href')).toContain('letter-1');
   });
