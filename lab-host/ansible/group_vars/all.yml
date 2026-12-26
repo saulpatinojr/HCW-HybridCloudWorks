@@ -379,6 +379,12 @@ labs_agent_repo_ref: "{{ lookup('ansible.builtin.pipe', 'git -C ' ~ (playbook_di
 # published that release yet, the pin stays and the weekly issue says so. The
 # line itself is labs_agent_node_apt_repository_url in the role defaults, so a
 # major bump moves both.
+# Raising this pin, or the line: the scripts here tell "started directly" from
+# "imported" with import.meta.main, which Node.js still marks as early
+# development (https://nodejs.org/api/esm.html#importmetamain). The test
+# scripts/import-meta-main.behaviour.test.mjs asks the newest Node.js of this
+# line, the one CI runs on, what the flag means. If it fails, do not raise the
+# pin; its header says why.
 labs_agent_node_version: "26.15.1-1nodesource1"
 # sha256sum of https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key, read
 # 2026-09-26 and checked with gpgv against node_26.x/dists/nodistro/InRelease;
