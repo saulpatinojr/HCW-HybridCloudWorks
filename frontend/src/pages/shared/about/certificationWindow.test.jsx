@@ -227,6 +227,34 @@ describe('Evidence', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:example');
   });
 
+  it('draws a picture straight from its address, and says so when the server does not show it', () => {
+    const picture = { ...PDF, name: 'Example picture.png', kind: 'png', attachmentId: '2_c' };
+    const cert = normalizeCertification({
+      id: 'pic',
+      name: 'Example With Picture',
+      display: true,
+      evidence: [picture],
+    });
+    render(
+      <MemoryRouter initialEntries={['/about?certification=pic&show=evidence']}>
+        <CertificationModal
+          link={{ id: 'pic', view: 'evidence' }}
+          certs={[cert]}
+          loading={false}
+          onClose={() => {}}
+        />
+      </MemoryRouter>
+    );
+    fireEvent.click(within(dialog()).getByRole('button', { name: /Example picture\.png/ }));
+    const img = within(dialog()).getByRole('img', { name: 'Example picture.png' });
+    expect(img.getAttribute('src')).toBe(evidenceFileUrl('pic', picture));
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
+    fireEvent.error(img);
+    expect(within(dialog()).getByRole('alert').textContent).toBe(
+      'This document is not available right now.'
+    );
+  });
+
   it('shows plain text as text', async () => {
     vi.stubGlobal(
       'fetch',

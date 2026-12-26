@@ -438,6 +438,25 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Certifications: prerequisites, and Evidence and Prerequisites windows on the public About page
+  ([ADR 0054](docs/decisions/0054-public-certification-evidence.md)).** In the admin, a certification's editor has
+  a **Prerequisites** section beside Evidence: search the certifications by name, code or issuer and add the ones
+  that come before this one. Each is a link to that certification, kept as its id only, so nothing is copied; a
+  certification cannot list itself, cannot list another twice, and a row whose certification was deleted says so.
+  The link goes one way. Each Evidence row, a link or a Doc Vault document, has a **Public** tick that is off unless
+  the owner ticks it, so everything saved before this stays private. Ticking a Doc Vault document needs the
+  publisher role; a Word, Excel, PowerPoint or HEIC file and a text document cannot be ticked, because a browser
+  cannot show them. On the public About page each certification card has a Document icon and an Award icon. They
+  open the certification's window, which now has an address of its own (`/about?certification=<id>`), on
+  **Evidence** (the ticked items; a document opens inside the window, with no download control, and a link opens in
+  a new tab) or **Prerequisites** (each a link that shows that certification in the same window, tab and site). Only
+  prerequisites that are themselves shown on the page are listed. A ticked file is served by one new public route
+  that checks the stored records on every request, so unticking it, hiding the certification or moving the document
+  to Trash closes it at once. A visitor who can see a document can also save it, so the tick is the control. The
+  website works against the server that is live today: until the server is deployed and **Publish snapshot** is
+  pressed, both windows show their empty messages, and saving a prerequisite or a Public tick on a document is
+  refused with a sentence saying why.
+
 - **Events: an event says when its talk on Speaking has another day or web page.** An event and its talk each keep
   their own date and event web page. They were copied once, when one was made from the other, so correcting one page
   left the other as it was, and the Calendar could draw the two on different days with nothing saying so. On the

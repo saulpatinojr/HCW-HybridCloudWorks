@@ -285,6 +285,7 @@
     "publerProxy",
     "publicCloudToolsExplain",
     "publicGetAddonStatus",
+    "publicGetCertificationEvidence",
     "publicGetCloudToolsPriceChanges",
     "publicGetCloudToolsPricing",
     "publicGetContent",

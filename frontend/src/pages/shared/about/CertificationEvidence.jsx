@@ -9,6 +9,7 @@
  * link.
  */
 import React, { useEffect, useRef, useState } from 'react';
+import { evidenceFileUrl } from './certificationLinks';
 import { useEvidenceFile } from './useEvidenceFile';
 
 export const NO_EVIDENCE = 'No evidence documents are available for this certification.';
@@ -52,30 +53,29 @@ function PdfFrame({ url, name }) {
   );
 }
 
-function Viewer({ certId, file, onBack }) {
-  const state = useEvidenceFile(certId, file);
-  const back = useRef(null);
-  useEffect(() => {
-    back.current?.focus();
-  }, []);
+/**
+ * A picture is drawn straight from its address, with no read of its own: the
+ * site's content policy lets a picture come from the site's API and not from
+ * an address made in the page. One the server does not show says so.
+ */
+function Picture({ certId, file }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <Note role="alert">This document is not available right now.</Note>;
   return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-3">
-        <button
-          ref={back}
-          type="button"
-          onClick={onBack}
-          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-medium text-accent-blue hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-blue"
-        >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-            arrow_back
-          </span>
-          Back to the list
-        </button>
-        <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900 dark:text-white">
-          {file.name}
-        </h3>
-      </div>
+    <img
+      src={evidenceFileUrl(certId, file)}
+      alt={file.name}
+      onError={() => setFailed(true)}
+      className="mx-auto max-h-[65vh] max-w-full rounded-lg border border-slate-200 dark:border-slate-700 object-contain"
+    />
+  );
+}
+
+/** A PDF or a text document, read first and then shown. */
+function ReadDocument({ certId, file }) {
+  const state = useEvidenceFile(certId, file);
+  return (
+    <>
       {state.status === 'loading' && <Note>Opening the document…</Note>}
       {state.status === 'missing' && (
         <Note role="alert">This document is not available right now.</Note>
@@ -101,12 +101,39 @@ function Viewer({ certId, file, onBack }) {
           )}
         </>
       )}
-      {state.status === 'ready' && state.url && file.kind !== 'pdf' && (
-        <img
-          src={state.url}
-          alt={file.name}
-          className="mx-auto max-h-[65vh] max-w-full rounded-lg border border-slate-200 dark:border-slate-700 object-contain"
-        />
+    </>
+  );
+}
+
+const PICTURES = ['png', 'jpg', 'gif', 'webp'];
+
+function Viewer({ certId, file, onBack }) {
+  const back = useRef(null);
+  useEffect(() => {
+    back.current?.focus();
+  }, []);
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-3">
+        <button
+          ref={back}
+          type="button"
+          onClick={onBack}
+          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-medium text-accent-blue hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-blue"
+        >
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            arrow_back
+          </span>
+          Back to the list
+        </button>
+        <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900 dark:text-white">
+          {file.name}
+        </h3>
+      </div>
+      {PICTURES.includes(file.kind) ? (
+        <Picture certId={certId} file={file} />
+      ) : (
+        <ReadDocument certId={certId} file={file} />
       )}
     </div>
   );
@@ -139,8 +166,12 @@ export default function CertificationEvidence({ cert }) {
                 {iconFor(item)}
               </span>
               <span className="min-w-0 flex-1 break-words">{item.label}</span>
-              <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">
-                Link, opens in a new tab
+              <span className="flex shrink-0 items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
+                Link
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                  open_in_new
+                </span>
+                <span className="sr-only">, opens in a new tab</span>
               </span>
             </a>
           ) : (

@@ -22,7 +22,7 @@ import { makesDocumentPublic } from './cert-evidence-files.js';
 /**
  * The role a save needs beyond editor: publisher, when it would tick a Doc
  * Vault document for the public site. The vault's own routes need that role
- * (doc-vault/model.js DOC_VAULT_ROLE), so a lower role must not be able to
+ * (its DOC_VAULT_ROLE), so a lower role must not be able to
  * let one of its documents out through a certification. Answers the refusal,
  * or null when the save may go on.
  */

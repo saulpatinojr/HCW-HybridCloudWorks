@@ -250,6 +250,15 @@ const PUBLIC_ROUTES = new Set([
   // scraper source for a platform validated against the provider list, and
   // capped. No document id is accepted from the caller.
   "public/cert-events",
+  // One evidence file of a displayed certification, to be looked at (owner
+  // decision 2026-12-26, ADR 0054). Public because the About page shows it to
+  // every visitor; safe because it serves only a file the owner ticked
+  // "Public" on that certification, checked against the stored records on
+  // every request (the certification is displayed, that exact reference is
+  // ticked, the document is not in the bin, the kind is one a browser shows),
+  // and every refusal is the identical 404, so it cannot be used to learn
+  // what the vault holds — lib/certifications/public-evidence.js.
+  "public/certifications/{certId}/evidence/{documentId}/{attachmentId}",
   // Reads no database, returns four enum values. The reason it is here rather
   // than guarded is that it backs indicators rendered to every anonymous
   // visitor on the landing page; the reason it is safe is that its cache bounds

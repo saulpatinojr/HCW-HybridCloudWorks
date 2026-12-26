@@ -1,5 +1,7 @@
 /**
- * Reads one public evidence document so the window can show it in place.
+ * Reads one public evidence document, a PDF or plain text, so the window can
+ * show it in place. (A picture needs no read: CertificationEvidence.jsx draws
+ * it from its address.)
  *
  * The bytes are fetched, given the type their kind fixes (certificationLinks
  * KIND_TYPES) and held as an object address that is let go when the viewer
