@@ -46,7 +46,8 @@ export default function BookDialog({ open, book = null, catalog, onSave, onClose
           </DialogTitle>
           <DialogDescription>
             A book is a set of chapters you write or paste; a course is bound to a certification and
-            its lessons come from the study guide. Both are read in the voice chosen below.
+            its lessons come from the study guide. Both are read in the Learning voices unless the
+            book names its own below.
           </DialogDescription>
         </DialogHeader>
         {/* Mounted fresh each time the dialog opens (Radix unmounts closed
@@ -267,7 +268,7 @@ function VoiceSection({ form, set, book, catalog }) {
         ) : (
           <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
         )}
-        Voice — provider, model, hosts, narrator, language, rate
+        Voices — hosts, narrator, language
       </button>
       {showVoice && (
         <div id="book-voice-fields" className="border-t border-border/60 p-3">

@@ -127,7 +127,7 @@ export const DEFAULT_PROVIDERS = [
   {
     id: 'gemini',
     name: 'Gemini (Google AI)',
-    description: 'No longer used for writing or checking text (December 2026)',
+    description: 'Being retired: no new work. Claude, ElevenLabs and Plaud do what it did',
     icon: '🔵',
     enabled: true,
     defaultModel: 'gemini-3.5-flash-lite',
@@ -137,7 +137,7 @@ export const DEFAULT_PROVIDERS = [
     order: 5,
     schemaVersion: PROVIDER_SCHEMA_VERSION,
     notes:
-      'Public Generative Language API, not Vertex. Kept only for audio work that has not moved yet; it is not asked for text.',
+      'Public Generative Language API, not Vertex. Nothing the site does uses it any more. Its key and code stay for a while so the change can be undone, and a later update removes them.',
   },
 ];
 
@@ -210,7 +210,7 @@ export const DEFAULT_MCP_SERVERS = [
     status: 'untested',
     order: 1,
     notes:
-      'OAuth auth. To connect: go to the Recordings page → Connect tab, follow the OAuth flow, and paste your access token. Token is stored server-side in Cosmos DB — never in the browser. Docs: https://docs.plaud.ai/documentation/plaud_app/mcp',
+      'OAuth auth. To connect: go to Recording Hub → Settings, press Connect, follow the OAuth flow, and paste your access token. Token is stored server-side in Cosmos DB — never in the browser. Docs: https://docs.plaud.ai/documentation/plaud_app/mcp',
   },
   {
     id: 'firecrawl',

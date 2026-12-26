@@ -46,12 +46,12 @@ export function bookPayload(form, { editing }) {
   return fields;
 }
 
-/** The defaults the server applies, so the voice fields open showing what will run. */
+/** A book with no voices of its own: all empty, so the Learning voices are used. */
 export function catalogDefaults(catalog) {
   return {
     provider: 'auto',
-    speakers: { Maya: 'Kore', Elena: 'Leda' },
-    narrator: 'Kore',
+    speakers: { Maya: '', Elena: '' },
+    narrator: '',
     language: 'en-US',
     speakingRate: catalog?.speakingRate?.default ?? 1,
   };

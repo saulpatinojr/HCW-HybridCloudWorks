@@ -3,6 +3,7 @@
  * Qlty put at file-complexity 73 once Library and Upload became one file).
  *
  * "Script this" queues a job whose transcript appears on the Transcripts tab.
+ * "Make an audio class" makes a draft lesson in the Audio Library.
  * "Create Content" stores a copy of the recording and hands its id back; the
  * tab then opens that copy under Stored recordings, whose "In the pipeline"
  * box starts a piece (#1951 phase 4). The routing box that used to open from
@@ -18,6 +19,7 @@ import { Loader2, Clock, Zap, Mic, CalendarDays } from 'lucide-react';
 import { postJSON } from '@/lib/api';
 import { aiEngine } from '@/lib/aiEngine';
 import { fmtDate, fmtDuration } from './recordingView';
+import MakeClassButton from './MakeClassButton';
 import { ScriptThisButton, TranscriptToggleIcon } from './shared';
 
 /**
@@ -203,6 +205,10 @@ export function PlaudRecordingCard({
               busyKey={`plaud:${recording.id}`}
               busy={busy}
               onScriptThis={onScriptThis}
+            />
+            <MakeClassButton
+              label={recording.name || recording.id}
+              recording={{ recordingId: recording.id }}
             />
             <Button
               size="sm"

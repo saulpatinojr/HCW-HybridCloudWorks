@@ -6,7 +6,7 @@ import CardHeading, { SectionHeading } from '@/components/admin/shared/CardHeadi
 import { Loader2, Activity, Zap, DollarSign } from 'lucide-react';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import { aiEngine } from '@/lib/aiEngine';
-import { hasKnownCost } from '@/lib/aiEngine/usage';
+import { describeExtras, hasKnownCost } from '@/lib/aiEngine/usage';
 import {
   CHART_GREY,
   CHART_TICK,
@@ -32,6 +32,29 @@ function fmtTokens(n) {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
   if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
   return String(n);
+}
+
+/**
+ * What was used: tokens, then audio minutes and web searches under them. A
+ * call billed by time has no tokens, so its minutes stand alone; "0" would
+ * read as a call that did nothing.
+ */
+function UsedCell({ tokens, audioSeconds, webSearches, className = '' }) {
+  const extras = describeExtras({ audioSeconds, webSearches });
+  const showTokens = tokens > 0 || extras.length === 0;
+  return (
+    <td className={`py-1.5 text-right ${className}`}>
+      {showTokens && fmtTokens(tokens)}
+      {extras.map((extra) => (
+        <span
+          key={extra}
+          className={showTokens ? 'block whitespace-nowrap text-muted-foreground' : 'block'}
+        >
+          {extra}
+        </span>
+      ))}
+    </td>
+  );
 }
 
 function timeAgo(ts) {
@@ -132,6 +155,8 @@ export default function AIEngineUsageTab() {
     cost: data.costUsd,
     calls: data.calls,
     unpriced: data.unpriced,
+    webSearches: data.webSearches,
+    audioSeconds: data.audioSeconds,
   }));
 
   // Grouped by what spent the money. Provider answers "which vendor"; this
@@ -146,6 +171,8 @@ export default function AIEngineUsageTab() {
       calls: data.calls,
       estimated: data.estimated,
       unpriced: data.unpriced,
+      webSearches: data.webSearches,
+      audioSeconds: data.audioSeconds,
     }))
     .sort((a, b) => b.cost - a.cost || b.tokens - a.tokens);
 
@@ -172,8 +199,14 @@ export default function AIEngineUsageTab() {
     <div className="space-y-4">
       <SectionHeading as="h2" title="Usage & Cost" className="text-lg">
         Estimates for the last 200 recorded calls, not a provider invoice. Unknown costs are
-        excluded from subtotals.
+        excluded from subtotals. The cost of Claude’s web searches is already in its figures. Plaud
+        publishes no price per minute, so its rows show minutes and no dollars.
       </SectionHeading>
+      <p className="text-xs text-muted-foreground">
+        A Claude call this site stopped waiting for is listed as timed out, with no cost; Claude may
+        still charge for it. Other providers leave no row for one. The provider’s own page has the
+        final figure.
+      </p>
 
       <div className="grid gap-4 sm:grid-cols-3">
         {[
@@ -251,7 +284,7 @@ export default function AIEngineUsageTab() {
                     <tr key={row.provider} className="border-b border-border">
                       <td className="py-1.5 font-medium">{row.provider}</td>
                       <td className="py-1.5 text-right text-muted-foreground">{row.calls}</td>
-                      <td className="py-1.5 text-right">{fmtTokens(row.tokens)}</td>
+                      <UsedCell {...row} />
                       <td className="py-1.5 text-right font-mono">
                         {fmtCost(row.cost)}
                         {row.unpriced > 0 && <span className={`ml-1 ${WARN.text}`}>+ unknown</span>}
@@ -267,9 +300,8 @@ export default function AIEngineUsageTab() {
       {sourceRows.length > 0 && (
         <Card>
           <CardHeading title="Breakdown by Task" titleClassName="text-sm">
-            What spent the money, rather than who was paid. Listen &amp; Learn audio is priced on an
-            output rate an order of magnitude above text, so a run&apos;s cost sits almost entirely
-            in one row.
+            What spent the money, rather than who was paid. Reading an episode aloud costs many
+            times what writing it does, so a run&apos;s cost sits almost entirely in one row.
           </CardHeading>
           <CardContent>
             <table className="w-full text-xs">
@@ -305,7 +337,7 @@ export default function AIEngineUsageTab() {
                       )}
                     </td>
                     <td className="py-1.5 text-right text-muted-foreground">{row.calls}</td>
-                    <td className="py-1.5 text-right">{fmtTokens(row.tokens)}</td>
+                    <UsedCell {...row} />
                     <td className="py-1.5 text-right font-mono">
                       {fmtCost(row.cost)}
                       {row.unpriced > 0 && <span className={`ml-1 ${WARN.text}`}>+ unknown</span>}
@@ -341,10 +373,14 @@ export default function AIEngineUsageTab() {
                       </td>
                       <td className="px-4 py-1.5 text-muted-foreground">
                         {labelForSource(record.source, catalogue)}
+                        {record.timedOut ? ' (timed out)' : ''}
                       </td>
-                      <td className="px-4 py-1.5 text-right">
-                        {fmtTokens(record.totalTokens || 0)}
-                      </td>
+                      <UsedCell
+                        tokens={record.totalTokens || 0}
+                        audioSeconds={record.audioSeconds}
+                        webSearches={record.webSearches}
+                        className="px-4"
+                      />
                       <td className="px-4 py-1.5 text-right font-mono">
                         {!hasKnownCost(record) ? (
                           <span title="Cost is unknown; excluded from the subtotal">unpriced</span>

@@ -40,6 +40,7 @@ import {
 } from '@/lib/imageUpload';
 import { DetailsFields, PhotoField } from '@/components/admin/interviews/InterviewFields';
 import QaEditor from '@/components/admin/interviews/QaEditor';
+import SourceRefusal from '@/components/admin/interviews/sourceRefusal';
 import SourceField from '@/components/admin/interviews/SourceField';
 import StagePanel, { UploadProgress } from '@/components/admin/interviews/StagePanel';
 import StatusPanel from '@/components/admin/interviews/StatusPanel';
@@ -105,7 +106,7 @@ function SourceBox({ id, onSent, readDuration }) {
       {runner.running && <UploadProgress progress={runner.progress} />}
       {runner.error && (
         <p role="alert" className={`last:mb-0 text-sm ${BAD.text}`}>
-          {runner.error.message}
+          <SourceRefusal {...runner.error} />
         </p>
       )}
       <Button
@@ -320,7 +321,9 @@ export default function InterviewEditPage({ readDuration, pollMs }) {
             role="alert"
             className={`flex flex-wrap items-center gap-2 rounded-md border p-3 text-sm ${BAD.box}`}
           >
-            <span>{view.actionError}</span>
+            <span>
+              <SourceRefusal {...view.actionError} />
+            </span>
             <Button size="sm" variant="ghost" onClick={view.clearActionError}>
               Dismiss
             </Button>

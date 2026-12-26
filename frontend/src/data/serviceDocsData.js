@@ -7,7 +7,8 @@
  * Sources:
  *  Plaud MCP   — https://docs.plaud.ai/documentation/plaud_app/mcp
  *  Plaud CLI   — https://docs.plaud.ai/documentation/plaud_app/cli
- *  Anthropic   — https://docs.anthropic.com
+ *  Claude      — https://platform.claude.com/docs
+ *  ElevenLabs  — https://elevenlabs.io/docs
  *  OpenAI      — https://platform.openai.com/docs
  *  NVIDIA API  — https://build.nvidia.com/models
  *  Foundry     — https://learn.microsoft.com/azure/foundry/
@@ -38,278 +39,40 @@ export const SERVICE_DOCS = {
     id: 'anthropic',
     name: 'Claude (Anthropic)',
     type: 'ai_provider',
-    tagline: 'State-of-the-art AI by Anthropic — Opus, Sonnet, Haiku.',
+    tagline: 'The first choice for writing, checking and web research.',
     requirements: [
+      { label: 'Claude account', detail: 'platform.claude.com', required: true },
+      { label: 'API key', detail: 'Stored in Key Vault as ANTHROPIC-API-KEY', required: true },
       {
-        label: 'Anthropic account',
-        detail: 'console.anthropic.com — free to create',
-        required: true,
-      },
-      { label: 'API Key', detail: 'Generated in the Console → API Keys', required: true },
-      {
-        label: 'Billing enabled',
-        detail: 'A payment method is required for API access',
+        label: 'Credit bought ahead',
+        detail: 'platform.claude.com/spending/billing. With none left, every call is refused',
         required: true,
       },
       {
-        label: 'Node.js ≥ 18',
-        detail: 'Only needed if using the Node SDK directly',
-        required: false,
-      },
-    ],
-    hcwUses: [
-      {
-        feature: 'ContentForge Pipeline',
-        usage:
-          'Draft generation, content analysis, and structured JSON extraction when CONTENTFORGE_AI_PROVIDER=anthropic',
-        files: ['functions/lib/ai-model-router.js'],
-        status: HCW_STATUS.AVAILABLE,
-      },
-      {
-        feature: 'AI Engine Playground',
-        usage: 'Interactive testing of all Claude models',
-        files: ['src/pages/admin/AIEnginePage.jsx', 'functions/index.js (aiProxy)'],
-        status: HCW_STATUS.AVAILABLE,
-      },
-      {
-        feature: 'Social Caption Generation',
-        usage:
-          'AI-generated social media captions via generateSocialCaption (backend function, to be implemented)',
-        files: ['src/components/admin/social/ComposeTab.jsx'],
-        status: HCW_STATUS.PLANNED,
-      },
-    ],
-    sections: {
-      install: {
-        title: 'Install & Configure',
-        steps: [
-          {
-            heading: '1. Create an Anthropic account',
-            body: 'Sign up at console.anthropic.com. Billing must be enabled before any API calls will succeed — add a payment method under Billing → Payment methods.',
-            codes: [],
-          },
-          {
-            heading: '2. Generate an API key',
-            body: 'In the Anthropic Console go to API Keys → Create Key. Give it a descriptive name (e.g. "HCW Production"). Copy the key — it is only shown once.',
-            codes: [],
-          },
-          {
-            heading: '3. Configure the provider key',
-            body: 'For local Azure Functions development, add the key to functions/.env. Production uses an Azure Function App setting backed by Key Vault. Never commit the local file or expose the key to the browser.',
-            codes: [
-              {
-                lang: 'bash',
-                label: 'functions/.env',
-                content: 'ANTHROPIC_API_KEY=sk-ant-api03-...',
-              },
-            ],
-          },
-          {
-            heading: '4. (Optional) Make Anthropic the default ContentForge provider',
-            body: 'The project defaults to Gemini (Google AI). To switch, change the provider env var and restart your Azure Functions emulator.',
-            codes: [
-              {
-                lang: 'bash',
-                label: 'functions/.env',
-                content:
-                  'CONTENTFORGE_AI_PROVIDER=anthropic\nCONTENTFORGE_ANTHROPIC_DRAFT_MODEL=claude-sonnet-4-6\nCONTENTFORGE_ANTHROPIC_ANALYSIS_MODEL=claude-sonnet-4-6',
-              },
-            ],
-          },
-          {
-            heading: '5. Enable in AI Engine',
-            body: 'Go to /admin/ai-engine → AI Services → Claude (Anthropic) → toggle On → click Test. A "Connected" badge confirms the key works.',
-            codes: [],
-          },
-        ],
-      },
-      use: {
-        title: 'Use',
-        steps: [
-          {
-            heading: 'Available models',
-            body: 'Choose based on your cost/quality trade-off. Sonnet is the recommended default for most HCW tasks.',
-            codes: [
-              {
-                lang: 'text',
-                label: 'Model reference',
-                content:
-                  'claude-opus-4-6          — Most capable. Best for complex analysis. ~$15/1M in, $75/1M out\n' +
-                  'claude-sonnet-4-6        — Balanced speed/quality. Recommended default. ~$3/1M in, $15/1M out\n' +
-                  'claude-haiku-4-5-20251001— Fastest and cheapest. Good for short tasks. ~$0.80/1M in, $4/1M out',
-              },
-            ],
-          },
-          {
-            heading: 'Via the AI Engine Playground',
-            body: 'Navigate to /admin/ai-engine → Playground → select "Claude (Anthropic)" and your model. Write a system prompt and user message, then click Send. Token counts and estimated cost are shown after each response.',
-            codes: [],
-          },
-          {
-            heading: 'Direct API call (for custom Functions)',
-            body: 'Use the existing callProvider() helper from the AI router inside any Azure Function.',
-            codes: [
-              {
-                lang: 'js',
-                label: 'functions/index.js (example)',
-                content:
-                  "const { callProvider } = require('./lib/ai-model-router');\n\n" +
-                  'const result = await callProvider({\n' +
-                  "  provider: 'anthropic',\n" +
-                  "  model: 'claude-sonnet-4-6',\n" +
-                  "  prompt: 'Summarize this article in 3 bullet points.',\n" +
-                  "  systemPrompt: 'You are a helpful content editor.',\n" +
-                  '});\n\n' +
-                  'console.log(result.text);',
-              },
-            ],
-          },
-          {
-            heading: 'Prompt caching (automatic)',
-            body: 'The callAnthropic() implementation in ai-model-router.js automatically applies Anthropic prompt caching to large system prompts using the ephemeral cache_control type. Cached tokens cost 10% of the normal input price.',
-            codes: [],
-          },
-        ],
-      },
-      uninstall: {
-        title: 'Disconnect',
-        steps: [
-          {
-            heading: 'Disable in AI Engine',
-            body: 'Go to /admin/ai-engine → AI Services → Claude (Anthropic) → toggle Off. This prevents the provider from being used in the Playground.',
-            codes: [],
-          },
-          {
-            heading: 'Remove the API key',
-            body: 'Remove the ANTHROPIC_API_KEY local setting and its Azure Function App setting / Key Vault reference, then restart the Function App and revoke the key in the Anthropic Console.',
-            codes: [
-              {
-                lang: 'bash',
-                label: 'functions/.env — remove this line',
-                content: '# ANTHROPIC_API_KEY=sk-ant-...',
-              },
-            ],
-          },
-          {
-            heading: 'Revoke the key in Console',
-            body: 'For security, also revoke the key in the Anthropic Console → API Keys → Delete.',
-            codes: [],
-          },
-        ],
-      },
-      advanced: {
-        title: 'Advanced',
-        steps: [
-          {
-            heading: 'Extended context (200K tokens)',
-            body: 'All Claude 3+ models support 200K token context windows. The current callAnthropic() implementation sets max_tokens: 4096 for output — increase this for longer completions.',
-            codes: [
-              {
-                lang: 'js',
-                label: 'functions/lib/ai-model-router.js — adjust max_tokens',
-                content: "max_tokens: 8192,  // increase up to model's output limit",
-              },
-            ],
-          },
-          {
-            heading: 'Streaming responses',
-            body: "The current implementation uses non-streaming mode. For real-time output in the UI, implement streaming using the Anthropic SDK's stream() method.",
-            codes: [
-              {
-                lang: 'js',
-                label: 'Streaming example (SDK)',
-                content:
-                  "import Anthropic from '@anthropic-ai/sdk';\n\n" +
-                  'const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });\n\n' +
-                  'const stream = client.messages.stream({\n' +
-                  "  model: 'claude-sonnet-4-6',\n" +
-                  '  max_tokens: 1024,\n' +
-                  "  messages: [{ role: 'user', content: 'Hello' }],\n" +
-                  '});\n\n' +
-                  'for await (const chunk of stream) {\n' +
-                  "  process.stdout.write(chunk.delta?.text ?? '');\n" +
-                  '}',
-              },
-            ],
-          },
-          {
-            heading: 'Rate limits',
-            body: 'Anthropic rate limits are per API key and scale with your usage tier. Tier 1 (new accounts) starts at 50,000 TPM (tokens per minute). The ai-model-router.js withRetry() function handles 429 rate-limit errors automatically with exponential backoff.',
-            codes: [],
-          },
-        ],
-      },
-    },
-    references: [
-      { label: 'Anthropic API Documentation', url: 'https://docs.anthropic.com' },
-      {
-        label: 'Claude Models Overview',
-        url: 'https://docs.anthropic.com/en/docs/about-claude/models/overview',
-      },
-      { label: 'Anthropic Console', url: 'https://console.anthropic.com' },
-      {
-        label: 'Prompt Caching Guide',
-        url: 'https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching',
-      },
-    ],
-  },
-
-  // ── Gemini (Google AI) ───────────────────────────────────────────────────
-  gemini: {
-    id: 'gemini',
-    name: 'Gemini (Google AI)',
-    type: 'ai_provider',
-    tagline: "Google's Gemini models through the public Generative Language API.",
-    requirements: [
-      {
-        label: 'Google AI Studio API key',
-        detail: 'Create a key at aistudio.google.com/app/apikey',
-        required: true,
-      },
-      {
-        label: 'Azure Function App setting',
-        detail: 'Production uses a Key Vault reference for GEMINI_API_KEY',
-        required: true,
-      },
-      {
-        label: 'Entra admin access',
-        detail: 'Required to use the authenticated AI Engine routes',
-        required: true,
-      },
-      {
-        label: 'Local Azure Functions environment',
-        detail: 'Use functions/.env for local development only',
+        label: 'Web search switched on',
+        detail: 'platform.claude.com/settings/capabilities. Only the web research needs it',
         required: true,
       },
     ],
     hcwUses: [
       {
-        feature: 'ContentForge Pipeline',
+        feature: 'Writing and grading',
         usage:
-          'Primary text provider for draft, analysis, and multimodal operations when enabled (CONTENTFORGE_AI_PROVIDER=gemini)',
-        files: ['functions/src/lib/ai/router.js'],
+          'Claude Sonnet 5.6 writes whole pieces and scripts; Claude Haiku 5.5 does the short jobs. Microsoft Foundry takes over when Claude cannot answer.',
+        files: ['functions/src/lib/ai/tasks.js', 'functions/src/lib/ai/claude-messages.js'],
         status: HCW_STATUS.ACTIVE,
       },
       {
-        feature: 'Cover Image Generation',
-        usage: 'Imagen 4 (google/imagen-4-fast) generates article cover images via Replicate',
-        files: ['functions/src/lib/triggers/ai-cover.js'],
-        status: HCW_STATUS.ACTIVE,
-      },
-      {
-        feature: 'AI Engine Playground',
-        usage: 'Available through the authenticated Azure aiProxy route',
-        files: ['functions/src/lib/ai/proxy.js'],
-        status: HCW_STATUS.ACTIVE,
-      },
-      {
-        feature: 'createContentFromRecording',
+        feature: 'Deep review, Source grounding, reference search',
         usage:
-          'Turns a Plaud transcript into a ContentForge draft through the shared drafter and the createContentItem write path, with the originRef of the draft naming the stored recording it came from (issue #180, #1951).',
-        files: [
-          'functions/src/lib/content/draft-from-recording.js',
-          'frontend/src/components/admin/recording-hub/RecordingsTab.jsx',
-        ],
+          'Claude searches the web and opens the pages itself. There is no backup: another provider would answer from memory, which would look like a check that never happened.',
+        files: ['functions/src/lib/ai/claude-research.js'],
+        status: HCW_STATUS.ACTIVE,
+      },
+      {
+        feature: 'The public “explain” buttons',
+        usage: 'Claude Haiku 5.5, with OpenAI as the backup.',
+        files: ['functions/src/lib/ai/tasks.js'],
         status: HCW_STATUS.ACTIVE,
       },
     ],
@@ -318,32 +81,29 @@ export const SERVICE_DOCS = {
         title: 'Configure',
         steps: [
           {
-            heading: 'Create the API key',
-            body: 'Create a Google AI Studio API key. Do not put it in browser code, source control, or the Admin Portal configuration document.',
+            heading: '1. Create an API key',
+            body: 'On platform.claude.com open API keys and create one. It is shown once. Do not put it in browser code or source control.',
             codes: [],
           },
           {
-            heading: 'Configure local development',
-            body: 'For local Azure Functions development only, add the key to functions/.env. This file is ignored by git and is not a production secret store.',
-            codes: [
-              {
-                lang: 'bash',
-                label: 'functions/.env',
-                content: 'GEMINI_API_KEY=replace-with-your-key\nCONTENTFORGE_AI_PROVIDER=gemini',
-              },
-            ],
+            heading: '2. Store it',
+            body: 'Paste it on Integrations → Keys, beside ANTHROPIC-API-KEY. The server reads it from Key Vault; no browser ever receives it.',
+            codes: [],
           },
           {
-            heading: 'Configure production',
-            body: 'Set GEMINI_API_KEY as an Azure Function App setting backed by Azure Key Vault, then restart the Function App. The browser calls Azure Functions and never receives the key.',
-            codes: [
-              {
-                lang: 'bash',
-                label: 'Azure CLI pattern',
-                content:
-                  'az functionapp config appsettings set \\\n  --name <function-app> \\\n  --resource-group <resource-group> \\\n  --settings GEMINI_API_KEY="@Microsoft.KeyVault(SecretUri=<secret-uri>)"',
-              },
-            ],
+            heading: '3. Buy credit and switch web search on',
+            body: 'Buy credit at platform.claude.com/spending/billing, then check that web search is on at platform.claude.com/settings/capabilities.',
+            codes: [],
+          },
+          {
+            heading: '4. Test it',
+            body: 'Press Test on the Claude card under AI Engine → AI Services.',
+            codes: [],
+          },
+          {
+            heading: '5. Type the balance',
+            body: 'On the Cost page, open the AI tab and type what the Claude billing page shows. The site then estimates what is left, because Claude has no way to be asked.',
+            codes: [],
           },
         ],
       },
@@ -351,34 +111,22 @@ export const SERVICE_DOCS = {
         title: 'Use',
         steps: [
           {
-            heading: 'Available models',
-            body: 'The Admin Portal seeds the current Gemini model list. Select a model in AI Engine, or let the router use its purpose-specific defaults.',
+            heading: 'What it costs',
+            body: 'List prices read on 2026-12-26. A web search is charged on top of the tokens.',
             codes: [
               {
                 lang: 'text',
-                label: 'Model reference',
+                label: 'List prices',
                 content:
-                  'gemini-3.5-flash-lite — default low-cost model\n' +
-                  'gemini-3.6-flash      — default analysis and multimodal model\n' +
-                  'gemini-2.5-pro        — higher-quality reasoning option',
+                  'claude-sonnet-5-6  $2.00 in, $10.00 out, per 1M tokens\n' +
+                  'claude-haiku-5-5   $0.10 in, $0.50 out, per 1M tokens (prompts up to 100K tokens)\n' +
+                  'web search         $10.00 per 1,000 searches',
               },
             ],
           },
           {
-            heading: 'Use the AI Engine Playground',
-            body: 'Navigate to /admin/ai-engine → AI Services or Playground → select "Gemini (Google AI)" → choose a model → click Test or Send. Requests are authenticated with Entra and proxied by Azure Functions.',
-            codes: [
-              {
-                lang: 'bash',
-                label: 'Routing note',
-                content:
-                  'The browser calls Azure Functions; provider credentials and usage logging remain server-side.',
-              },
-            ],
-          },
-          {
-            heading: 'Route a recording',
-            body: 'Pick a content type and send. The transcript goes through the same drafter as Generate Article Draft, with instructions for the chosen type; the draft lands in the editor as a recording-sourced item that names the recording it came from, and the Pipeline shows where it was sent from. The provider shown in the request is a hint only: the AI router picks by configured order and the draft records which provider ran.',
+            heading: 'Choose what each task uses',
+            body: 'AI Engine → Tasks shows the model each task uses now. The Second Brain, the Draft writer and the Document reader stay on Microsoft Foundry and cannot be moved here.',
             codes: [],
           },
         ],
@@ -387,59 +135,211 @@ export const SERVICE_DOCS = {
         title: 'Disconnect',
         steps: [
           {
-            heading: 'Disable in AI Engine',
-            body: 'Turn Gemini off or change the provider order in /admin/ai-engine. The Azure API honors the stored provider configuration on every request.',
+            heading: 'Switch it off',
+            body: 'Turn Claude off on AI Engine → AI Services. Writing moves to Microsoft Foundry. The Deep review, Source grounding and reference search stop.',
             codes: [],
           },
           {
-            heading: 'Remove the production secret',
-            body: 'Remove the GEMINI_API_KEY Function App setting or Key Vault reference, then restart the Function App and revoke the key in Google AI Studio.',
+            heading: 'Revoke the key',
+            body: 'Delete the key on platform.claude.com. Removing our copy does not switch it off.',
             codes: [],
           },
         ],
       },
       advanced: {
-        title: 'Advanced',
+        title: 'When it fails',
         steps: [
           {
-            heading: 'Multimodal input (images in prompts)',
-            body: 'Use the shared Azure Function AI router with the parts parameter for image or other supported inline content. This keeps retries, usage logging, and provider errors consistent.',
-            codes: [
-              {
-                lang: 'js',
-                label: 'Multimodal call via generateJsonResponse()',
-                content:
-                  'const result = await generateJsonResponse({\n' +
-                  "  prompt: 'Describe this image.',\n" +
-                  "  parts: [{ inlineData: { mimeType: 'image/jpeg', data: base64String } }],\n" +
-                  "  purpose: 'multimodal',\n" +
-                  '});',
-              },
-            ],
-          },
-          {
-            heading: 'Provider safety and limits',
-            body: 'The public Gemini API applies provider safety controls. Use the shared Azure Function router so authentication, retries, usage logging, and error handling remain centralized.',
+            heading: '“No credit left”',
+            body: 'Add credit at platform.claude.com/spending/billing and try again. Until then Microsoft Foundry writes, and web research waits.',
             codes: [],
           },
           {
-            heading: 'Safety settings',
-            body: 'Adjust safety thresholds if the model blocks legitimate content. Use with caution in production.',
+            heading: '“Web search is switched off”',
+            body: 'Switch it on at platform.claude.com/settings/capabilities and try again.',
+            codes: [],
+          },
+          {
+            heading: 'An answer that was refused or cut off',
+            body: 'The site never uses part of an answer. It asks the next provider, or says what happened when there is none. What the failed answer cost is still on Usage & Cost.',
             codes: [],
           },
         ],
       },
     },
     references: [
+      { label: 'Claude API documentation', url: 'https://platform.claude.com/docs' },
+      { label: 'Claude billing', url: 'https://platform.claude.com/spending/billing' },
+      { label: 'Claude capabilities', url: 'https://platform.claude.com/settings/capabilities' },
+    ],
+  },
+
+  // ── ElevenLabs ───────────────────────────────────────────────────────────
+  elevenlabs: {
+    id: 'elevenlabs',
+    name: 'ElevenLabs',
+    type: 'ai_provider',
+    tagline: 'Reads episodes aloud, and turns a YouTube source into text.',
+    requirements: [
+      { label: 'ElevenLabs account', detail: 'elevenlabs.io', required: true },
       {
-        label: 'Gemini API Documentation',
-        url: 'https://ai.google.dev/gemini-api/docs',
+        label: 'A paid plan',
+        detail: 'Audio made on the free plan cannot be published here, by ElevenLabs’ own terms',
+        required: true,
+      },
+      { label: 'API key', detail: 'Stored in Key Vault as ELEVENLABS-API-KEY', required: true },
+    ],
+    hcwUses: [
+      {
+        feature: 'Podcast episodes',
+        usage: 'The two hosts’ voices, picked on Platform Settings → Audio.',
+        files: ['functions/src/lib/podcast/generate.js'],
+        status: HCW_STATUS.ACTIVE,
       },
       {
-        label: 'Google AI Studio',
-        url: 'https://aistudio.google.com/app/apikey',
+        feature: 'Listen & Learn classes',
+        usage:
+          'The class voices, picked on Platform Settings → Audio. When none is picked, the podcast voices read the classes too.',
+        files: ['functions/src/lib/listen-and-learn/speech/elevenlabs.js'],
+        status: HCW_STATUS.ACTIVE,
+      },
+      {
+        feature: 'YouTube sources',
+        usage:
+          'Turns a public video into text before Claude writes from it: up to 2 hours a video and 3 hours an episode.',
+        files: ['functions/src/lib/listen-and-learn/youtube-transcript.js'],
+        status: HCW_STATUS.ACTIVE,
       },
     ],
+    sections: {
+      install: {
+        title: 'Configure',
+        steps: [
+          {
+            heading: '1. Create the key',
+            body: 'On elevenlabs.io/app/developers/api-keys create a key restricted to the permissions below, with a credit limit.',
+            codes: [
+              {
+                lang: 'text',
+                label: 'Permissions',
+                content:
+                  'Text to Speech  Access\nSpeech to Text  Access\nUser            Read\nVoices          Read',
+              },
+            ],
+          },
+          {
+            heading: '2. Store it',
+            body: 'Paste it on Integrations → Keys, beside ELEVENLABS-API-KEY.',
+            codes: [],
+          },
+          {
+            heading: '3. Pick the voices',
+            body: 'On Platform Settings → Audio choose the podcast voices, and the class voices if they should differ. Play a sample of each.',
+            codes: [],
+          },
+        ],
+      },
+      use: {
+        title: 'Use',
+        steps: [
+          {
+            heading: 'Credits',
+            body: 'Reading aloud spends the plan’s monthly credits. A Listen & Learn run checks that there are enough for all of it before it starts.',
+            codes: [],
+          },
+        ],
+      },
+      uninstall: {
+        title: 'Disconnect',
+        steps: [
+          {
+            heading: 'Revoke the key',
+            body: 'Delete the key on elevenlabs.io. New audio stops; episodes already made stay.',
+            codes: [],
+          },
+        ],
+      },
+      advanced: {
+        title: 'When it fails',
+        steps: [
+          {
+            heading: 'A YouTube source is refused',
+            body: 'Edit the key on elevenlabs.io/app/developers/api-keys and set Speech to Text to Access. The voices work without it.',
+            codes: [],
+          },
+          {
+            heading: 'A class cannot be published',
+            body: 'Its audio was made on the free plan. Move to a paid plan and make the audio again.',
+            codes: [],
+          },
+        ],
+      },
+    },
+    references: [
+      { label: 'ElevenLabs documentation', url: 'https://elevenlabs.io/docs' },
+      { label: 'ElevenLabs API keys', url: 'https://elevenlabs.io/app/developers/api-keys' },
+    ],
+  },
+
+  // ── Gemini (Google AI) ───────────────────────────────────────────────────
+  gemini: {
+    id: 'gemini',
+    name: 'Gemini (Google AI)',
+    type: 'ai_provider',
+    tagline: 'Being retired: no new work goes to it.',
+    requirements: [
+      {
+        label: 'Nothing new',
+        detail: 'The stored key stays until a later update removes it. Do not renew it',
+        required: false,
+      },
+    ],
+    hcwUses: [
+      {
+        feature: 'AI Engine Test',
+        usage: 'The Test button is the only thing that still calls it.',
+        files: ['functions/src/lib/ai/proxy.js'],
+        status: HCW_STATUS.AVAILABLE,
+      },
+    ],
+    sections: {
+      install: {
+        title: 'What replaced it',
+        steps: [
+          {
+            heading: 'Text',
+            body: 'Claude writes, checks and researches, with Microsoft Foundry as the backup.',
+            codes: [],
+          },
+          {
+            heading: 'Audio',
+            body: 'ElevenLabs reads episodes aloud. Plaud transcribes interviews.',
+            codes: [],
+          },
+        ],
+      },
+      use: {
+        title: 'Use',
+        steps: [
+          {
+            heading: 'Old episodes',
+            body: 'Audio it already made stays as it is and can still be played and published.',
+            codes: [],
+          },
+        ],
+      },
+      uninstall: {
+        title: 'Disconnect',
+        steps: [
+          {
+            heading: 'Wait for the update that removes it',
+            body: 'The key and the unused code stay for now so the change can be undone. Revoke the key in Google AI Studio after that update.',
+            codes: [],
+          },
+        ],
+      },
+    },
+    references: [{ label: 'Google AI Studio keys', url: 'https://aistudio.google.com/app/apikey' }],
   },
 
   // ── OpenAI ───────────────────────────────────────────────────────────────
@@ -474,7 +374,7 @@ export const SERVICE_DOCS = {
       {
         feature: 'ContentForge Pipeline',
         usage:
-          'Second provider in the default order (Gemini, OpenAI, Anthropic, then NVIDIA as the content backup): serves a call when the provider before it cannot, or first where Routing or Where AI is used places it first.',
+          'A later backup in the default order (Claude, Microsoft Foundry, OpenAI, NVIDIA), and the backup for the public “explain” buttons. AI Engine → Tasks shows and changes the order.',
         files: ['functions/src/lib/ai/router.js', 'functions/src/lib/ai/ai-config.js'],
         status: HCW_STATUS.ACTIVE,
       },
@@ -622,7 +522,7 @@ export const SERVICE_DOCS = {
       {
         feature: 'ContentForge Pipeline',
         usage:
-          'The backup for owner-triggered content (drafting, grading, the inspector, captions, Listen & Learn and podcast scripts) after the paid providers, unless Routing or Where AI is used places it first. Never used for the anonymous public explain route, and a call that names no feature never uses it.',
+          'The backup for owner-triggered content (drafting, grading, the inspector, captions, Listen & Learn and podcast scripts) after the paid providers, unless AI Engine → Tasks places it first. Never used for the anonymous public explain route, and a call that names no feature never uses it.',
         files: ['functions/src/lib/ai/router.js', 'functions/src/lib/ai/ai-config.js'],
         status: HCW_STATUS.ACTIVE,
       },
@@ -778,7 +678,7 @@ export const SERVICE_DOCS = {
       {
         feature: 'ContentForge Pipeline',
         usage:
-          'First for the content features the owner triggers (drafting, grading, the inspector, captions, alt text, Listen & Learn and podcast scripts), unless Where AI is used places it otherwise. Locked off the anonymous public explain route and the grounded call.',
+          'The backup when Claude cannot write or check, and the only provider for the private tools: the Second Brain, the Draft writer and the Document reader. Never used for the public “explain” buttons or for web research.',
         files: ['functions/src/lib/ai/router.js', 'functions/src/lib/ai/features-catalogue.js'],
         status: HCW_STATUS.ACTIVE,
       },
@@ -1308,6 +1208,13 @@ export const SERVICE_DOCS = {
         feature: 'Recording Hub — Plaud tab, Connect',
         usage: 'OAuth token setup and connection test',
         files: ['src/components/admin/recording-hub/RecordingsTab.jsx'],
+        status: HCW_STATUS.ACTIVE,
+      },
+      {
+        feature: 'Interviews and uploaded audio',
+        usage:
+          'Turns a recording into text, up to 6 hours and 100 MB for an interview. This half uses the PLAUD-EMBEDDED keys on Integrations → Keys, not the sign-in below.',
+        files: ['functions/src/lib/interviews/plaud-transcription.js'],
         status: HCW_STATUS.ACTIVE,
       },
       {

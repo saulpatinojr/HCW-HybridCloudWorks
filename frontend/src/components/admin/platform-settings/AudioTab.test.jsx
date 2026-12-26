@@ -58,6 +58,7 @@ const empty = {
   'listen-and-learn-speech': { geminiModel: BEST },
   // No default podcast voice: both hosts unset until the owner chooses.
   'podcast-voices': { Maya: '', Elena: '' },
+  'learning-voices': { Maya: '', Elena: '', Narrator: '' },
 };
 const settingFor = (route) => route.replace('cms/platform-settings/', '');
 const optionsFor = (setting) =>
@@ -187,22 +188,23 @@ describe('ListenAndLearnVoiceCard', () => {
     // The explanation is one press away, behind the question mark (#1951).
     fireEvent.click(screen.getByRole('button', { name: 'About Listen & Learn voice' }));
     expect(screen.getByRole('group', { name: 'About Listen & Learn voice' }).textContent).toContain(
-      'ElevenLabs is the podcast voice and is never used here'
+      'read by ElevenLabs, in the Learning voices'
     );
   });
 });
 
 describe('the Audio tab', () => {
-  it('loads its two settings and the podcast voice status, and nothing else', async () => {
+  it('loads its three settings and the ElevenLabs status, and nothing else', async () => {
     render(<AudioTab />);
     await screen.findByText('Podcast feeds');
     await screen.findByText('Listen & Learn voice');
     await screen.findByText('Not configured');
-    await waitFor(() => expect(getJSON).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(getJSON).toHaveBeenCalledTimes(4));
     expect(getJSON).toHaveBeenCalledWith(settingRoute('podcast-feeds'));
     // The Listen & Learn voice is no setting here any more (ADR 0034 slice 5).
     expect(getJSON).not.toHaveBeenCalledWith(settingRoute('listen-and-learn-speech'));
     expect(getJSON).toHaveBeenCalledWith(settingRoute('podcast-voices'));
+    expect(getJSON).toHaveBeenCalledWith(settingRoute('learning-voices'));
     expect(getJSON).toHaveBeenCalledWith(ELEVENLABS_STATUS_ROUTE);
     // With no key the voice list is not asked for: it is the account's own.
     // The live check spends credits, so loading the tab never runs it.

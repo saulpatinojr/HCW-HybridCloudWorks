@@ -27,11 +27,12 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import CardHeading from '@/components/admin/shared/CardHeading';
+import LinkedSentence from '@/components/admin/shared/LinkedSentence';
 import { runJob } from '@/lib/jobs';
 import {
   CLAIM_STATUS_INFO,
+  CLAUDE_BILLING_URL,
   DEEP_REVIEW_JOB_TYPE,
-  GEMINI_BILLING_URL,
   SEVERITY_TONE,
   VERDICT_INFO,
   claimsLine,
@@ -224,26 +225,27 @@ function About() {
       </p>
       <p className="mb-0">
         &ldquo;Changes required&rdquo;, a failed review and a review still running all block
-        publishing. A review takes two to four minutes and costs about fifty cents in Gemini usage;
+        publishing. Claude does it, and no other provider can take over. It takes a few minutes and
+        costs about $1 to $1.50 (at most about $2.60 for a very long draft), web searches included;
         the cost of each run is shown under it.
       </p>
     </>
   );
 }
 
-/** What to do when the review stopped because the prepaid Gemini credit ran out. */
+/** What to do when the review stopped because the prepaid credit ran out. */
 function OutOfCredit() {
   return (
     <>
-      The review could not run because Google says the prepaid Gemini credit is used up. Add credit
-      on{' '}
+      The review stopped because the prepaid AI credit was used up. Reviews run on Claude: add
+      credit on{' '}
       <a
-        href={GEMINI_BILLING_URL}
+        href={CLAUDE_BILLING_URL}
         target="_blank"
         rel="noopener noreferrer"
         className="underline underline-offset-2"
       >
-        Google AI Studio billing
+        Claude billing
       </a>
       , then run it again. Until a review finishes, this draft cannot be published.
     </>
@@ -261,7 +263,8 @@ function FailedNote({ review }) {
   return (
     <p className="mb-0 text-xs text-destructive">
       The last review did not finish
-      {review?.error ? `: ${review.error}` : '.'} A failed review blocks publishing; run it again.
+      <LinkedSentence>{review?.error ? `: ${review.error}` : '.'}</LinkedSentence> A failed review
+      blocks publishing; run it again.
     </p>
   );
 }
@@ -324,7 +327,7 @@ export default function DeepReviewPanel({ contentId, review, text, dirty = false
       <CardContent className="space-y-3">
         {error && !(isOutOfCredit(error) && isOutOfCredit(review?.error)) && (
           <div className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-            {isOutOfCredit(error) ? <OutOfCredit /> : error}
+            {isOutOfCredit(error) ? <OutOfCredit /> : <LinkedSentence>{error}</LinkedSentence>}
           </div>
         )}
         <div className="flex flex-wrap items-center gap-3">

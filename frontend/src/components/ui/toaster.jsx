@@ -6,6 +6,7 @@ import {
   ToastTitle,
   ToastViewport,
 } from '@/components/ui/toast';
+import LinkedSentence from '@/components/admin/shared/LinkedSentence';
 import { pauseToast, resumeToast, useToast } from '@/components/ui/use-toast';
 import React, { useEffect, useRef } from 'react';
 
@@ -78,7 +79,11 @@ export function Toaster() {
           >
             <div className="grid gap-1">
               {title && <ToastTitle>{title}</ToastTitle>}
-              {description && <ToastDescription>{description}</ToastDescription>}
+              {description && (
+                <ToastDescription>
+                  <LinkedSentence>{description}</LinkedSentence>
+                </ToastDescription>
+              )}
             </div>
             {action}
             <ToastClose />

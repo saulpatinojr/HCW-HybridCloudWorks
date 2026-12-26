@@ -69,21 +69,28 @@ function startNextStep({ id, doc, started, queueStep, alive, setActionError }) {
   if (!step || started.current.has(key)) return;
   started.current.add(key);
   queueStep(step).then((error) => {
-    if (error && alive.current)
-      setActionError(error.message || `The ${step} step could not start.`);
+    if (error && alive.current) {
+      setActionError({
+        message: error.message || `The ${step} step could not start.`,
+        code: error.code,
+      });
+    }
   });
 }
 
 /** Run one owner action with the busy flag, the error line and a reload. */
 async function runOwnerAction({ setBusy, setActionError, toast, load, alive }, name, run, success) {
   setBusy(name);
-  setActionError('');
+  setActionError(null);
   try {
     const result = await run();
     if (success) toast?.({ title: success });
     return result ?? true;
   } catch (error) {
-    setActionError(error?.message || 'That did not work. Try again.');
+    setActionError({
+      message: error?.message || 'That did not work. Try again.',
+      code: error?.code,
+    });
     return false;
   } finally {
     await load();
@@ -98,11 +105,11 @@ export function useInterview(id, { authReady, toast, pollMs = POLL_MS }) {
   // acted on, under the next one's address.
   const [read, setRead] = useState({ id: undefined, data: null, error: '', done: false });
   const { data, loadError, loading } = readFor(read, id);
-  const [actionError, setActionError] = useState('');
+  const [actionError, setActionError] = useState(null);
   const [errorFor, setErrorFor] = useState(id);
   if (errorFor !== id) {
     setErrorFor(id);
-    setActionError('');
+    setActionError(null);
   }
   const [busy, setBusy] = useState('');
   const [advancing, setAdvancing] = useState(false);
@@ -219,8 +226,9 @@ export function useInterview(id, { authReady, toast, pollMs = POLL_MS }) {
     doc,
     loading,
     loadError,
+    // `{ message, code }`, or null: the code picks the way out (sourceRefusal.jsx).
     actionError,
-    clearActionError: () => setActionError(''),
+    clearActionError: () => setActionError(null),
     busy,
     advancing,
     reload: load,

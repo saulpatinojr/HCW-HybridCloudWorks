@@ -22,8 +22,11 @@ export function runSummary(report, status) {
   const parts = [`${report.generated} drafted`];
   if (report.failed) parts.push(`${report.failed} failed`);
   if (report.withoutAudio) parts.push(`${report.withoutAudio} without audio`);
+  // Left for another day because the ElevenLabs credits ran out (ADR 0055).
+  if (report.skipped) parts.push(`${report.skipped} not started`);
   if (report.costUsd) parts.push(formatCost(report.costUsd));
-  return `Done — ${parts.join(', ')}`;
+  const done = `Done — ${parts.join(', ')}`;
+  return report.stoppedReason ? `${done}. ${report.stoppedReason}` : done;
 }
 
 export async function runGenerate(state, form) {

@@ -6,6 +6,7 @@
 import React, { useId, useState } from 'react';
 import { ExternalLink, Link2, Loader2, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import LinkedSentence from '@/components/admin/shared/LinkedSentence';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -128,7 +129,11 @@ export default function ReferencePicker({
           </Button>
         </>
       )}
-      {note && <p className="mb-0 text-sm text-warn">{note}</p>}
+      {note && (
+        <p className="mb-0 text-sm text-warn">
+          <LinkedSentence>{note}</LinkedSentence>
+        </p>
+      )}
       <p aria-live="polite" className="mb-0 text-sm text-muted-foreground">
         {message}
       </p>

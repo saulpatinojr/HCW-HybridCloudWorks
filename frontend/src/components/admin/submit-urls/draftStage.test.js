@@ -459,6 +459,14 @@ describe('submitDraft', () => {
     expect(second.message).toContain('regenerated');
   });
 
+  it('says so when the source was too long to read whole', async () => {
+    postJSON.mockResolvedValue({ draft: { title: 'T', postContent: 'body', shortened: true } });
+    const state = bag({ kbArticleUrls: ['https://a.com'] });
+    await submitDraft(state, event());
+    const [[result]] = state.setResult.mock.calls.slice(-1);
+    expect(result.message).toMatch(/generated in memory.*covers the first part only/);
+  });
+
   it('survives a response with no draft at all', async () => {
     postJSON.mockResolvedValue({});
     const state = bag({ kbArticleUrls: ['https://a.com'] });

@@ -138,19 +138,50 @@ describe('DeepReviewPanel', () => {
     ).toHaveTextContent(/blocks publishing/);
   });
 
-  it('says in plain words that the Gemini credit is used up, once, with the billing link', async () => {
-    const sentence = 'The Deep review could not finish (HTTP_402).';
+  it('says in plain words that the credit is used up, once, with the Claude billing link', async () => {
+    const sentence =
+      'The Claude account has no credit left, so Claude did not answer. Add credit at https://platform.claude.com/spending/billing and try again.';
     runJob.mockResolvedValue({ status: 'failed', error: sentence });
     const props = { contentId: 'd1', text: TEXT };
     const { rerender } = render(<DeepReviewPanel {...props} review={null} />);
     fireEvent.click(button());
-    const link = await screen.findByRole('link', { name: 'Google AI Studio billing' });
-    expect(link).toHaveAttribute('href', 'https://aistudio.google.com/billing');
+    const link = await screen.findByRole('link', { name: 'Claude billing' });
+    expect(link).toHaveAttribute('href', 'https://platform.claude.com/spending/billing');
     // The page reloads the draft, which now carries the same failure.
     rerender(<DeepReviewPanel {...props} review={{ status: 'failed', error: sentence }} />);
-    expect(screen.getAllByRole('link', { name: 'Google AI Studio billing' })).toHaveLength(1);
+    expect(screen.getAllByRole('link', { name: 'Claude billing' })).toHaveLength(1);
     expect(screen.getByText(/cannot be published/)).toBeInTheDocument();
+    expect(screen.queryByText(/did not answer/)).not.toBeInTheDocument();
+  });
+
+  it('reads a review stored before Claude took over the same way, without its code', () => {
+    render(
+      <DeepReviewPanel
+        contentId="d1"
+        text={TEXT}
+        review={{ status: 'failed', error: 'The Deep review could not finish (HTTP_402).' }}
+      />
+    );
+    expect(screen.getByRole('link', { name: 'Claude billing' })).toBeInTheDocument();
     expect(screen.queryByText(/HTTP_402/)).not.toBeInTheDocument();
+  });
+
+  it('links the page that switches web search on', () => {
+    render(
+      <DeepReviewPanel
+        contentId="d1"
+        text={TEXT}
+        review={{
+          status: 'failed',
+          error:
+            'Web search is switched off in the Claude account. Switch on web search and web fetch at https://platform.claude.com/settings/capabilities and try again.',
+        }}
+      />
+    );
+    expect(screen.getByRole('link')).toHaveAttribute(
+      'href',
+      'https://platform.claude.com/settings/capabilities'
+    );
   });
 
   it('keeps the button off while a review is running elsewhere', () => {

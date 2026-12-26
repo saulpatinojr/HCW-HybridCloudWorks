@@ -2,7 +2,7 @@
  * What a run's 202 turns into on screen.
  *
  * ADR 0029 §2a/§2b: the estimate arrives in the 202 and the Generate tab is
- * where an operator reads it before the money goes; Listen & Learn is Gemini
+ * where an operator reads it before the money goes; Listen & Learn was Gemini
  * TTS, never ElevenLabs. Moved here with queuedMessage when #574 split the
  * page into tabs — the assertions are unchanged.
  */
@@ -202,5 +202,38 @@ describe('the Audio Library words (ADR 0033 §4)', async () => {
     ).toBe('Queued — speech by Gemini Economy (gemini-2.5-flash-preview-tts), up to $0.05');
     expect(view.regenerateMessage({ provider: null })).toMatch(/no speech provider/);
     expect(view.regenerateMessage(null)).toBe('Queued…');
+  });
+
+  it('says what an ElevenLabs run needs in credits as well (ADR 0055)', () => {
+    const speech = {
+      provider: 'elevenlabs',
+      model: null,
+      modelSource: 'task',
+      modelNote: 'the model is chosen under AI Engine → Tasks',
+      episodes: 2,
+      perEpisodeUsd: 1.5,
+      estimatedCostUsd: 3,
+      credits: 36000,
+    };
+    expect(queuedMessage(speech)).toBe(
+      'Queued — speech by ElevenLabs (the model is chosen under AI Engine → Tasks), up to $3.00 (2 episodes × $1.50), about 36,000 credits'
+    );
+    expect(view.regenerateMessage({ ...speech, estimatedCostUsd: 1.5, credits: 18000 })).toBe(
+      'Queued — speech by ElevenLabs (the model is chosen under AI Engine → Tasks), up to $1.50, about 18,000 credits'
+    );
+  });
+
+  it('names a class made from a recording', () => {
+    expect(view.KIND_LABEL.recording).toBe('Recording');
+  });
+
+  it('reads an older voice name as "nothing chosen" once the server uses the Learning voices', () => {
+    const catalog = { learningVoices: { source: 'podcast', voices: {} } };
+    const old = { speakers: { Maya: 'Kore', Elena: 'Leda' }, narrator: 'Kore', language: 'en-US' };
+    expect(view.voiceSummary(old, catalog)).toBe('the Learning voices · en-US');
+    expect(view.voiceSummary({ ...old, narrator: 'ExampleVoice00000001' }, catalog)).toBe(
+      'its own voices · en-US'
+    );
+    expect(view.voiceSummary(null, catalog)).toBe('the Learning voices');
   });
 });

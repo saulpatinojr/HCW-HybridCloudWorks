@@ -161,7 +161,7 @@ export default function CatalogDrawer({
           <DialogDescription>
             Every model the providers list, refreshed weekly or on demand. Hidden models leave the
             dropdowns and stay here so they can be shown again. ElevenLabs and Replicate list here
-            too: they have no card, and a key is what switches them on.
+            too: they have no switch, and a stored key is what makes one work.
           </DialogDescription>
         </DialogHeader>
 

@@ -6,6 +6,7 @@
  */
 import React from 'react';
 import { Button } from '@/components/ui/button';
+import LinkedSentence from '@/components/admin/shared/LinkedSentence';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 
 export default function RegenerationNotice({ chapter, busy, onRetry, onKeepCurrent }) {
@@ -21,7 +22,7 @@ export default function RegenerationNotice({ chapter, busy, onRetry, onKeepCurre
       <p className="flex items-start gap-1.5">
         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span>
-          The last regeneration failed{when}: {error.message}
+          The last regeneration failed{when}: <LinkedSentence>{error.message}</LinkedSentence>
           {live}
         </span>
       </p>

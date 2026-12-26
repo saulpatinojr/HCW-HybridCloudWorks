@@ -1,20 +1,21 @@
 /**
- * AI — what the AI providers cost this month: the figures from the site's own
- * usage ledger, one card per provider drawn by what that provider can tell us
- * (credits left, a budget, an Azure budget on the Cloud Spend tab, or only the
- * ledger), then the ledger by provider and by what spent it. The full ledger,
+ * AI — what the AI services cost this month: the figures from the site's own
+ * usage ledger, what the owner typed about the subscriptions, one card per
+ * service in the server's order (AiProviderCard, drawn by what that vendor can
+ * tell us), then the ledger by provider and by what spent it. The full ledger,
  * call by call, is the AI Engine's Usage tab.
  */
 import React from 'react';
 import { Link } from 'react-router';
-import { AlertTriangle, ExternalLink } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { labelForSource } from '@/pages/admin/AIEngineUsageTab';
 import { fmtUsd, percent } from '@/lib/cost';
 import { tabHref } from './tabs';
+import AiProviderCard from './AiProviderCard';
+import { ClaudeBalanceUnavailable } from './ClaudeBalanceForm';
 import {
   BudgetBar,
-  DateText,
   Figure,
   Figures,
   Money,
@@ -24,128 +25,12 @@ import {
   TH_CLASS,
   fmtCount,
 } from './costShared';
-import { LogoMark } from '@/components/admin/shared/OrganisationLogo';
 
 export const USAGE_LEDGER_HREF = '/admin/ai-engine?tab=usage';
 
-/** The one line each provider card says under its figures. */
+/** One plain line under a table or a set of figures. */
 function Note({ children }) {
   return <p className="text-xs text-muted-foreground">{children}</p>;
-}
-
-function CreditsCard({ provider }) {
-  if (provider.error) {
-    return (
-      <p className="flex items-start gap-1.5 text-xs text-warn">
-        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span>Credits could not be read: {provider.error}</span>
-      </p>
-    );
-  }
-  const used = Number.isFinite(provider.percentLeft) ? 100 - provider.percentLeft : null;
-  return (
-    <>
-      <BudgetBar percent={used} label={`${provider.label} credits used`} />
-      <Figures>
-        <Figure label="Credits left" value={fmtCount(provider.left)} />
-        <Figure label="Of" value={fmtCount(provider.limit)} note={`${provider.plan} plan`} />
-        <Figure label="Resets" value={<DateText value={provider.resetAt} />} />
-        <Figure label="Ledger spend" value={<Money value={provider.monthToDate} />} />
-      </Figures>
-    </>
-  );
-}
-
-function BudgetCard({ provider }) {
-  return (
-    <>
-      <BudgetBar
-        percent={provider.percentUsed ?? percent(provider.monthToDate, provider.budget)}
-        label={`${provider.label} budget`}
-      />
-      <Figures>
-        <Figure label="This month" value={<Money value={provider.monthToDate} />} />
-        <Figure label="Budget" value={<Money value={provider.budget} />} />
-        <Figure label="Images" value={fmtCount(provider.images)} />
-        <Figure label="Per image" value={<Money value={provider.unitCostUsd} />} />
-      </Figures>
-    </>
-  );
-}
-
-function AzureBudgetCard({ provider }) {
-  return (
-    <>
-      <BudgetBar
-        percent={percent(provider.monthToDate, provider.budget)}
-        forecastPercent={percent(provider.forecast, provider.budget)}
-        label={`${provider.label} budget`}
-      />
-      <Figures>
-        <Figure label="This month" value={<Money value={provider.monthToDate} />} />
-        <Figure label="Forecast" value={<Money value={provider.forecast} />} />
-        <Figure label="Budget" value={<Money value={provider.budget} />} />
-      </Figures>
-      <Note>
-        {provider.note}{' '}
-        {provider.scopeId ? (
-          <Link to={tabHref('azure')} className="underline">
-            Open the Cloud Spend tab
-          </Link>
-        ) : null}
-      </Note>
-    </>
-  );
-}
-
-function LedgerCard({ provider }) {
-  return (
-    <>
-      <Figures>
-        <Figure label="This month" value={<Money value={provider.monthToDate} />} />
-        <Figure label="Calls" value={fmtCount(provider.calls)} />
-      </Figures>
-      {provider.note ? <Note>{provider.note}</Note> : null}
-    </>
-  );
-}
-
-/** What a kind of card needs explaining, behind its question mark. */
-const INFO_BY_KIND = {
-  credits:
-    'Credits are what the plan includes each period; the ledger spend is what the site’s own records say the calls would cost.',
-};
-
-const CARD_BY_KIND = {
-  credits: CreditsCard,
-  budget: BudgetCard,
-  'azure-budget': AzureBudgetCard,
-  ledger: LedgerCard,
-  free: LedgerCard,
-};
-
-export function ProviderCard({ provider }) {
-  const Body = CARD_BY_KIND[provider.kind] ?? LedgerCard;
-  return (
-    <SectionCard
-      title={
-        <span className="flex flex-wrap items-baseline gap-2">
-          <span className="inline-flex self-center">
-            <LogoMark name={provider.id} className="h-4 w-4" />
-          </span>
-          {provider.label}
-          {!provider.configured ? (
-            <span className="text-xs font-normal text-muted-foreground">not configured</span>
-          ) : null}
-        </span>
-      }
-      about={provider.label}
-      info={INFO_BY_KIND[provider.kind] ?? null}
-      className="h-full"
-    >
-      <Body provider={provider} />
-    </SectionCard>
-  );
 }
 
 function ProvidersTable({ rows }) {
@@ -212,10 +97,65 @@ function SourcesTable({ rows }) {
   );
 }
 
-export default function AiTab({ summary }) {
+/**
+ * What the Services sheet says the AI subscriptions cost, beside the usage
+ * estimate and never added to it: an ElevenLabs plan pays for calls the usage
+ * ledger also prices, so one total would count them twice.
+ */
+function SubscriptionFigures({ facts }) {
+  const other = facts.subscriptionEntriesInOtherCurrency;
+  const unpriced = facts.subscriptionEntriesWithoutPrice;
+  return (
+    <>
+      <SectionHeading as="h2" title="Subscriptions" about="AI subscriptions">
+        What you typed on the Services tab for the AI services. It is not added to the estimate
+        above: a plan such as ElevenLabs pays for calls that the estimate also prices, so one total
+        would count them twice.
+      </SectionHeading>
+      <Figures className="rounded-xl border border-border p-4 sm:grid-cols-3">
+        <Figure
+          label="Known, per month"
+          value={<Money value={facts.monthlySubscriptionsKnownUsd} />}
+          note={other > 0 ? `${other} in another currency not counted` : null}
+        />
+        <Figure label="Entries" value={fmtCount(facts.subscriptionEntries)} />
+        <Figure
+          label="Price missing"
+          value={fmtCount(unpriced)}
+          note={
+            unpriced > 0 ? (
+              <Link to={tabHref('services')} className="underline">
+                Fill in on the Services tab
+              </Link>
+            ) : null
+          }
+        />
+      </Figures>
+    </>
+  );
+}
+
+/** How much of the AI budget is used, or where to set one. */
+function BudgetNote({ budgetUsd, pct }) {
+  if (!budgetUsd) {
+    return (
+      <Link to={tabHref('alerts')} className="underline">
+        Set one under Alerts
+      </Link>
+    );
+  }
+  return pct === null ? 'not read yet' : `${pct}% used`;
+}
+
+export default function AiTab({ summary, onRefresh }) {
   const { ai } = summary;
   const month = ai.monthToDate;
-  const pct = percent(month.costUsd, ai.budgetUsd);
+  // Null when the usage ledger was not read: a dash, never "nothing spent".
+  // A server from before this summary sends none, and the month is used.
+  const spent = ai.summary ? ai.summary.estimatedUsageThisMonthUsd : month.costUsd;
+  const unpriced = ai.summary ? ai.summary.unpricedCallsThisMonth : month.unpricedCalls;
+  const pct = percent(spent, ai.budgetUsd);
+  const hasClaude = ai.providers.some((provider) => provider.kind === 'prepaid');
   return (
     <div className="space-y-4">
       {/* What an estimate is, is one press away, not a paragraph above the figures (#1951). */}
@@ -227,7 +167,7 @@ export default function AiTab({ summary }) {
       <Figures className="rounded-xl border border-border p-4">
         <Figure
           label="Estimated spend"
-          value={<Money value={month.costUsd} />}
+          value={<Money value={spent} />}
           note={
             ai.previousMonth
               ? `last month ${fmtUsd(ai.previousMonth.costUsd)}`
@@ -241,28 +181,29 @@ export default function AiTab({ summary }) {
         />
         <Figure
           label="Unpriced calls"
-          value={fmtCount(month.unpricedCalls)}
-          note={month.unpricedCalls > 0 ? 'not in the spend figure' : null}
+          value={fmtCount(unpriced)}
+          note={unpriced > 0 ? 'not in the spend figure' : null}
         />
         <Figure
           label="Monthly AI budget"
           value={ai.budgetUsd ? <Money value={ai.budgetUsd} /> : 'no budget set'}
-          note={
-            ai.budgetUsd ? (
-              `${pct}% used`
-            ) : (
-              <Link to={tabHref('alerts')} className="underline">
-                Set one under Alerts
-              </Link>
-            )
-          }
+          note={<BudgetNote budgetUsd={ai.budgetUsd} pct={pct} />}
         />
       </Figures>
       {ai.budgetUsd ? <BudgetBar percent={pct} label="Monthly AI budget" /> : null}
 
+      {ai.summary ? <SubscriptionFigures facts={ai.summary} /> : null}
+
       <div className="grid gap-4 md:grid-cols-2">
+        {hasClaude ? null : <ClaudeBalanceUnavailable />}
         {ai.providers.map((provider) => (
-          <ProviderCard key={provider.id} provider={provider} />
+          <AiProviderCard
+            key={provider.id}
+            provider={provider}
+            items={summary.services.items}
+            today={summary.period.today}
+            onSaved={() => onRefresh?.(false)}
+          />
         ))}
       </div>
 

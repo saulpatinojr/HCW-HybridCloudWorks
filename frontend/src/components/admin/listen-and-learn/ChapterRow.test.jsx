@@ -158,4 +158,21 @@ describe('ChapterRow', () => {
     expect(screen.getByRole('button', { name: /Restore/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Approve and publish|Withdraw/ })).toBeNull();
   });
+
+  it('offers no Retry on a class made from a recording, which only the recording can remake', () => {
+    renderRow({ chapter: { kind: 'recording', lastError: { message: 'Example failure.' } } });
+    expect(screen.getByText(/Example failure\./)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Keep current' })).toBeInTheDocument();
+  });
+
+  it('sends a class made from a recording back to the recording, not to Regenerate', () => {
+    renderRow({ chapter: { kind: 'recording' } });
+    expect(screen.getByText('Recording')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Regenerate/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Remake in Recording Hub' })).toHaveAttribute(
+      'href',
+      '/admin/recording-hub?tab=recordings'
+    );
+  });
 });

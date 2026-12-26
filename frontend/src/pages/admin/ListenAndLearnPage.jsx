@@ -37,6 +37,7 @@ import { Headphones } from 'lucide-react';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import { LINK_PARAMS } from '@/lib/itemLinks';
 import PageHeader from '@/components/admin/shared/PageHeader';
+import LinkedSentence from '@/components/admin/shared/LinkedSentence';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import HubTabs from '@/components/admin/HubTabs';
 import { navItemById } from '@/config/adminNav';
@@ -45,6 +46,7 @@ import GenerateTab from '@/components/admin/listen-and-learn/GenerateTab';
 import { ReviewTab } from '@/components/admin/listen-and-learn/SetEpisodesTab';
 import SettingsTab from '@/components/admin/listen-and-learn/SettingsTab';
 import useListenAndLearn from '@/components/admin/listen-and-learn/useListenAndLearn';
+import { providerName } from '@/components/admin/listen-and-learn/episodeView';
 import { TABS, resolveTab } from '@/components/admin/listen-and-learn/tabs';
 
 /**
@@ -92,7 +94,7 @@ function speechStatus(catalog) {
     <>
       <StatusBadge system="healthy" size="xs" />
       <span className="text-muted-foreground">
-        Speech by {speech.wouldRun} · model{' '}
+        Speech by {providerName(speech.wouldRun)} · model{' '}
         {catalog.model?.model || 'chosen under AI Engine → Tasks'}
       </span>
     </>
@@ -140,7 +142,9 @@ export default function ListenAndLearnPage() {
           role="alert"
           className="flex items-start justify-between gap-3 rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive"
         >
-          <span>{hub.error}</span>
+          <span>
+            <LinkedSentence>{hub.error}</LinkedSentence>
+          </span>
           <button
             type="button"
             onClick={hub.clearError}

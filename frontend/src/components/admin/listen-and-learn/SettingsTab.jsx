@@ -26,7 +26,15 @@ import { Badge } from '@/components/ui/badge';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { tabHref } from '@/components/admin/ai-engine/tabs';
-import { formatCost } from './episodeView';
+import { useVoiceList } from '@/components/admin/platform-settings/PodcastVoices';
+import { voicesOf } from '@/components/admin/platform-settings/VoiceSelect';
+import {
+  AUDIO_SETTINGS_HREF,
+  formatCost,
+  formatCredits,
+  hasLearningVoices,
+  providerName,
+} from './episodeView';
 
 /** One line per provider: its state in the shared vocabulary, and why. */
 function providerState(provider) {
@@ -64,17 +72,90 @@ function TaskModelLine({ catalog }) {
   const { model } = catalog;
   if (!model) return <>The voice model is the Listen &amp; Learn speech task&apos;s.</>;
   if (model.error) return <>No voice model is eligible right now: {model.error}</>;
+  const credits = formatCredits(model.perEpisodeCredits);
   const price =
     typeof model.perEpisodeUsd === 'number'
-      ? `, at up to ${formatCost(model.perEpisodeUsd)} an episode`
+      ? `, at up to ${formatCost(model.perEpisodeUsd)}${credits ? ` (${credits})` : ''} an episode`
       : '';
   return (
     <>
       Episodes are read with <code className="text-foreground">{model.model}</code>
-      {model.provider ? ` via ${model.provider}` : ''}
+      {model.provider ? ` via ${providerName(model.provider)}` : ''}
       {price}
       {model.why ? ` — ${model.why}` : ''}.
     </>
+  );
+}
+
+const SPEAKERS = ['Maya', 'Elena', 'Narrator'];
+
+/** Whose choice the voices are, as a sentence. */
+const VOICE_SOURCE = Object.freeze({
+  learning: 'Episodes are read in the voices chosen for Learning.',
+  podcast: 'No voices are chosen for Learning, so episodes are read in the podcast voices.',
+});
+
+/** The voices in use, by name where the ElevenLabs listing can be read. */
+function VoicesInUse({ report }) {
+  const { list } = useVoiceList(Boolean(report.source));
+  if (report.error) {
+    return (
+      <p role="alert" className="last:mb-0 text-destructive">
+        {report.error}
+      </p>
+    );
+  }
+  if (!report.source) {
+    return (
+      <p className="last:mb-0 text-warn">
+        No voices are chosen for Learning or for the podcast, so a run is refused before it spends
+        anything.
+      </p>
+    );
+  }
+  const names = new Map(voicesOf(list).map((voice) => [voice.voiceId, voice.name]));
+  return (
+    <>
+      <p className="last:mb-0">{VOICE_SOURCE[report.source] || VOICE_SOURCE.learning}</p>
+      <ul className="flex flex-wrap gap-1.5" aria-label="Voices in use">
+        {SPEAKERS.filter((name) => report.voices[name]).map((name) => (
+          <li key={name}>
+            <Badge variant="outline" className="text-xs">
+              {name}: {names.get(report.voices[name]) || report.voices[name]}
+            </Badge>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** Which voices read an episode today, and where to change them. */
+function VoicesCard({ catalog }) {
+  const known = hasLearningVoices(catalog);
+  return (
+    <Card>
+      <CardHeading title="Voices" titleClassName="text-base">
+        The voices for Learning are chosen once, under Settings, Audio. A book can name voices of
+        its own instead (Library, Edit book, Voices): one for each host of a dialogue and one
+        narrator for a chapter read from text.
+      </CardHeading>
+      <CardContent className="space-y-3 text-sm">
+        {known ? <VoicesInUse report={catalog.learningVoices} /> : null}
+        {catalog && !catalog.error && !known ? (
+          <p className="last:mb-0 text-muted-foreground">
+            The voices in use are shown here once the server update is in.
+          </p>
+        ) : null}
+        <p className="last:mb-0">
+          Change them under{' '}
+          <Link to={AUDIO_SETTINGS_HREF} className="text-primary underline underline-offset-4">
+            Settings → Audio
+          </Link>
+          .
+        </p>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -87,11 +168,10 @@ export default function SettingsTab({ hub }) {
     <div className="space-y-4">
       <Card>
         <CardHeading title="Voice and cost" titleClassName="text-base">
-          Listen &amp; Learn is read by Gemini TTS, with Azure AI Speech as the fallback, and never
-          by ElevenLabs, which is the podcast voice. The server holds that rule for this product, so
-          it cannot be changed here by accident. On the AI Engine&apos;s Tasks tab the model is on
-          the Listen &amp; Learn speech row: Recommended is the Economy voice; choose Custom to use
-          the Best one.
+          Listen &amp; Learn is read by ElevenLabs, from the same monthly credits as the podcast.
+          There is no second provider: when the credits run out, a run stops and keeps the lessons
+          it has finished. On the AI Engine&apos;s Tasks tab the model is on the Listen &amp; Learn
+          speech row.
         </CardHeading>
         <CardContent className="space-y-3 text-sm">
           <p className="text-muted-foreground" data-testid="task-model-line">
@@ -107,30 +187,7 @@ export default function SettingsTab({ hub }) {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeading title="Voices" titleClassName="text-base">
-          Each book chooses its voices in its own settings (Library, Edit book, Voice): one for each
-          host of a dialogue, one narrator for a chapter read from text, a language and a speaking
-          rate. Gemini offers the voices listed on this card; Azure takes any of its neural voice
-          names. The speaking rate applies on Azure; Gemini reads at its own pace.
-        </CardHeading>
-        {/* No list yet, no box for it: the card is its heading until the
-            voices are read. */}
-        {catalog?.voices?.gemini?.length ? (
-          <CardContent>
-            <ul className="flex flex-wrap gap-1.5" aria-label="Gemini voices">
-              {catalog.voices.gemini.map((voice) => (
-                <li key={voice.id}>
-                  <Badge variant="outline" className="text-xs" title={voice.descriptor}>
-                    {voice.id}
-                    {voice.descriptor ? ` · ${voice.descriptor}` : ''}
-                  </Badge>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        ) : null}
-      </Card>
+      <VoicesCard catalog={catalog} />
 
       <Card>
         <CardHeading title="Where audio lives" titleClassName="text-base">
@@ -173,8 +230,7 @@ export default function SettingsTab({ hub }) {
         >
           Which speech providers are set up, which one would run today, and the order they are tried
           in. A pin that names a provider that is not set up makes a run fail; it does not move on
-          to the next one. A book&apos;s own provider choice outranks the pin, under the same rule.
-          Nothing falls back to ElevenLabs.
+          to the next one.
         </CardHeading>
         {advanced && (
           <CardContent id="speech-advanced" className="space-y-3 text-sm text-muted-foreground">
@@ -193,6 +249,12 @@ export default function SettingsTab({ hub }) {
                   )}
                   .
                 </p>
+                {speech.pin.ignored && (
+                  <p>
+                    That setting still holds an older value, <code>{speech.pin.ignored}</code>. It
+                    is not used any more and can be removed.
+                  </p>
+                )}
                 {speech.pinError && (
                   <p role="alert" className="text-destructive">
                     {speech.pinError}

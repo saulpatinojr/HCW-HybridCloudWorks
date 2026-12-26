@@ -14,9 +14,12 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import RoleGate from '@/components/admin/RoleGate';
+import AdminLink from '@/components/admin/shared/AdminLink';
+import LinkedSentence from '@/components/admin/shared/LinkedSentence';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { EpisodeSources } from '@/pages/admin/SourceGroundingPanel';
 import {
+  Mic,
   Archive,
   ArchiveRestore,
   ChevronDown,
@@ -32,7 +35,11 @@ import {
 import ChapterPlayer from './ChapterPlayer';
 import RegenerationNotice from './RegenerationNotice';
 import Transcript from './Transcript';
+import { navItemById } from '@/config/adminNav';
 import { KIND_LABEL, chapterStatus, versionSummary } from './episodeView';
+
+const RECORDING_HUB = navItemById('recording-hub');
+const RECORDING_HUB_HREF = `${RECORDING_HUB.to}?tab=recordings`;
 
 /** Drag handle plus the keyboard path: Move up / Move down. */
 function ReorderControls({ name, index, count, busy, onMove, onDragStart }) {
@@ -157,7 +164,9 @@ function ChapterAudio({ chapter, name }) {
     return (
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <VolumeX className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        No audio — {chapter.audioError}
+        <span>
+          No audio — <LinkedSentence>{chapter.audioError}</LinkedSentence>
+        </span>
       </p>
     );
   }
@@ -186,15 +195,26 @@ function ChapterActions({ chapter, noun, busy, progress, renaming, onRenameStart
           </Button>
         </RoleGate>
       )}
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={busy || Boolean(progress)}
-        onClick={() => actions.regenerate(chapter)}
-        title={`Read this ${noun} again as a new take; the current one stays until the new one lands`}
-      >
-        <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> Regenerate
-      </Button>
+      {/* A class made from a recording is made again where the recording is;
+          the server refuses to regenerate it from here. */}
+      {chapter.kind === 'recording' ? (
+        <Button asChild size="sm" variant="outline">
+          <AdminLink to={RECORDING_HUB_HREF} className="">
+            <Mic className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> Remake in{' '}
+            {RECORDING_HUB.label}
+          </AdminLink>
+        </Button>
+      ) : (
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={busy || Boolean(progress)}
+          onClick={() => actions.regenerate(chapter)}
+          title={`Read this ${noun} again as a new take; the current one stays until the new one lands`}
+        >
+          <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> Regenerate
+        </Button>
+      )}
       <Button size="sm" variant="ghost" disabled={busy} onClick={() => actions.versions(chapter)}>
         <Layers className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> Versions (
         {chapter.versionCount || 0})
@@ -308,7 +328,7 @@ export default function ChapterRow({ chapter, book, index, count, busy, progress
           <RegenerationNotice
             chapter={chapter}
             busy={busy}
-            onRetry={actions.regenerate}
+            onRetry={chapter.kind === 'recording' ? undefined : actions.regenerate}
             onKeepCurrent={actions.keepCurrent}
           />
           {failedOnly && <p className="text-xs text-destructive">{chapter.error}</p>}

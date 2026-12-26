@@ -32,6 +32,18 @@ export const formatSize = (bytes) =>
 /** Sub-cent runs are normal here, so two decimals would read as free. */
 export const formatCost = (usd) => (usd >= 0.01 ? `$${usd.toFixed(2)}` : `$${usd.toFixed(4)}`);
 
+/** `about 18,000 credits`, the unit the ElevenLabs plan counts in; null for no figure. */
+export const formatCredits = (credits) =>
+  Number.isFinite(credits) && credits > 0
+    ? `about ${Math.round(credits).toLocaleString('en-US')} credits`
+    : null;
+
+/** The most a run can spend, in dollars and (from a server that says it) credits. */
+const upTo = (speech, perEpisode = '') =>
+  [`up to ${formatCost(speech.estimatedCostUsd)}${perEpisode}`, formatCredits(speech.credits)]
+    .filter(Boolean)
+    .join(', ');
+
 /**
  * Chapter statuses as StatusBadge takes them (`{ label, tone, help }`), one
  * vocabulary with lib/status.js's tones so colour is never the only signal.
@@ -59,6 +71,7 @@ export const KIND_LABEL = Object.freeze({
   guide: 'Study guide',
   source: 'Sources',
   manual: 'Text',
+  recording: 'Recording',
 });
 
 export const BOOK_KIND_LABEL = Object.freeze({ course: 'Course', book: 'Book' });
@@ -113,8 +126,28 @@ export function versionLabel(version) {
     .join(' · ');
 }
 
-/** `Kore & Leda · en-US · Gemini (auto)` for a book's voice line. */
-export function voiceSummary(voice) {
+/** Where the Learning voices are chosen: Settings → Audio. */
+export const AUDIO_SETTINGS_HREF = '/admin/platform-settings?tab=audio';
+
+/** An ElevenLabs voice id, as opposed to one of the older voice names a stored book may hold. */
+export const isElevenLabsVoice = (value) =>
+  typeof value === 'string' && /^[A-Za-z0-9]{20}$/.test(value);
+
+/** Whether the server says which voices Learning uses (ADR 0055); an older one does not. */
+export const hasLearningVoices = (catalog) => Boolean(catalog?.learningVoices);
+
+/**
+ * A book's voice line. A book with ElevenLabs voices of its own says so;
+ * otherwise it is read in the Learning voices, and an older stored name
+ * (`Kore`) means the same as none. A server from before ADR 0055 still uses
+ * those names, so its line is `Kore & Leda · en-US · auto` as before.
+ */
+export function voiceSummary(voice, catalog = null) {
+  if (hasLearningVoices(catalog)) {
+    const named = [voice?.speakers?.Maya, voice?.speakers?.Elena, voice?.narrator];
+    const own = named.some(isElevenLabsVoice) ? 'its own voices' : 'the Learning voices';
+    return [own, voice?.language].filter(Boolean).join(' · ');
+  }
   if (!voice) return 'Default voices';
   const hosts = voice.speakers ? `${voice.speakers.Maya} & ${voice.speakers.Elena}` : null;
   const narrator = voice.narrator ? `narrator ${voice.narrator}` : null;
@@ -124,12 +157,13 @@ export function voiceSummary(voice) {
 }
 
 /**
- * Listen & Learn is Gemini TTS with Azure AI Speech as the fallback, never
- * ElevenLabs (owner rule 2026-09-09, ADR 0029 §2b); the server enforces it
- * per product, so a 202 cannot name ElevenLabs here. Anything unlisted is
- * shown as sent.
+ * Listen & Learn is read by ElevenLabs (ADR 0055). The other two names stay
+ * for a server from before that change. Anything unlisted is shown as sent.
  */
-const PROVIDER_LABEL = { gemini: 'Gemini', azure: 'Azure AI Speech' };
+const PROVIDER_LABEL = { elevenlabs: 'ElevenLabs', gemini: 'Gemini', azure: 'Azure AI Speech' };
+
+/** A speech provider by the name a person knows it by. */
+export const providerName = (id) => PROVIDER_LABEL[id] || id;
 
 /** "Best (gemini-3.1-flash-tts-preview)", or the bare id for a model not in the pair. */
 const modelLabel = (model) =>
@@ -185,8 +219,8 @@ function noProviderMessage(reason) {
  * The server's 202 says what the run is expected to spend on speech BEFORE it
  * starts (ADR 0029 §2a). It is a ceiling — every episode priced at
  * `MAX_SCRIPT_BYTES`, the most UTF-8 bytes a script may hold — so it reads
- * "up to", and it names the Gemini model the run will read with, because the
- * two on offer differ by a factor of two. No provider means the run will
+ * "up to", and it says in credits too what the run needs, because that is what the
+ * ElevenLabs plan counts. No provider means the run will
  * publish transcripts with no audio; the server says which of the two causes
  * that is, because they call for different fixes — seeding a key, or
  * correcting `LISTEN_AND_LEARN_TTS_PROVIDER` — and a 202 from an older server
@@ -203,7 +237,7 @@ export function queuedMessage(speech) {
     typeof speech.perEpisodeUsd === 'number' && speech.episodes
       ? ` (${speech.episodes} episodes × ${formatCost(speech.perEpisodeUsd)})`
       : '';
-  return `Queued — speech by ${voice}, up to ${formatCost(speech.estimatedCostUsd)}${perEpisode}`;
+  return `Queued — speech by ${voice}, ${upTo(speech, perEpisode)}`;
 }
 
 /**
@@ -214,9 +248,12 @@ export function regenerateMessage(speech) {
   if (!speech) return 'Queued…';
   if (!speech.provider)
     return 'Queued — no speech provider is configured, so this take will have no audio';
-  const voice = voiceLabel({ ...speech, modelSource: speech.model ? 'run' : 'stored' });
+  const voice = voiceLabel({
+    ...speech,
+    modelSource: speech.model ? 'run' : speech.modelSource || 'stored',
+  });
   if (typeof speech.estimatedCostUsd !== 'number') return `Queued — speech by ${voice}`;
-  return `Queued — speech by ${voice}, up to ${formatCost(speech.estimatedCostUsd)}`;
+  return `Queued — speech by ${voice}, ${upTo(speech)}`;
 }
 
 /** Published / draft / failed / archived counts for a set, for the tab's summary line. */

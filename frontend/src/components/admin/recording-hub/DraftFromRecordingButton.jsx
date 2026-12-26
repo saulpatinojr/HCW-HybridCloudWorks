@@ -32,7 +32,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { toast } from '@/components/ui/use-toast';
 import { postJSON } from '@/lib/api';
+import { SHORTENED_NOTE } from '@/lib/shortenedNote';
 
 /** The content types the server's drafter knows (draft-from-recording.js RECORDING_CONTENT_TYPES). */
 export const AI_CONTENT_TYPES = Object.freeze([
@@ -48,7 +50,7 @@ export const editorPath = (id) => `/admin/editor/${encodeURIComponent(id)}`;
 
 /**
  * Ask the server for an AI draft from one stored recording. Resolves to the
- * new content id, or throws with the server's own sentence.
+ * new content id and whether the transcript was too long to read whole, or throws with the server's own sentence.
  *
  * No `provider`: the AI router's configured order decides (ADR 0033 §4).
  */
@@ -56,7 +58,7 @@ export async function draftFromRecording({ recordingId, contentType }) {
   const result = await postJSON('createContentFromRecording', { recordingId, contentType });
   const id = result?.contentId;
   if (!id) throw new Error(result?.error || 'The draft was not created.');
-  return id;
+  return { id, shortened: result.shortened === true };
 }
 
 /**
@@ -76,8 +78,13 @@ export default function DraftFromRecordingButton({ recording, recordLabel }) {
     setBusy(true);
     setError('');
     try {
-      const id = await draftFromRecording({ recordingId: recording.id, contentType });
+      const { id, shortened } = await draftFromRecording({
+        recordingId: recording.id,
+        contentType,
+      });
       setOpen(false);
+      // Said in a toast, because the Editor opens at once.
+      if (shortened) toast({ title: 'Draft created', description: SHORTENED_NOTE });
       navigate(editorPath(id));
     } catch (err) {
       setError(err?.message || 'The draft was not created.');

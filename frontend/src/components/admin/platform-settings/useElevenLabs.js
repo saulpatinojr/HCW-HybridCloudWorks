@@ -9,6 +9,10 @@ import { getJSON, postJSON } from '@/lib/api';
 export const ELEVENLABS_STATUS_ROUTE = 'cms/podcast/elevenlabs';
 export const ELEVENLABS_SAMPLE_ROUTE = 'cms/podcast/elevenlabs/sample';
 
+/** The sample route for one product; the podcast's carries no parameter. */
+export const sampleRoute = (product) =>
+  product === 'podcast' ? ELEVENLABS_SAMPLE_ROUTE : `${ELEVENLABS_SAMPLE_ROUTE}?product=${product}`;
+
 /** A whole number as the card shows it, or a dash when there is none. */
 export const count = (n) =>
   typeof n === 'number' && Number.isFinite(n) ? n.toLocaleString('en-US') : '—';
@@ -18,7 +22,7 @@ export const count = (n) =>
  * state while it is the newest, so a slow first load cannot land over a
  * retry and an unmounted card's load writes nothing.
  */
-function useElevenLabsStatus(authReady) {
+export function useElevenLabsStatus(authReady) {
   const [status, setStatus] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -71,27 +75,32 @@ function useLiveCheck(onRendered) {
   const runningRef = useRef(false);
   const { toast } = useToast();
 
-  const runSample = useCallback(async () => {
-    if (runningRef.current) return;
-    runningRef.current = true;
-    setRunning(true);
-    try {
-      const result = await postJSON(ELEVENLABS_SAMPLE_ROUTE, {});
-      setSample(result ?? null);
-      toast({
-        title: 'Live check rendered',
-        description: `${count(result?.charactersBilled)} characters billed; ${count(result?.creditsLeft)} credits left.`,
-      });
-      onRendered();
-    } catch (err) {
-      const message = err?.message ?? 'The live check failed.';
-      setSample({ error: message, code: err?.code ?? null });
-      toast({ title: 'Live check not rendered', description: message, variant: 'destructive' });
-    } finally {
-      runningRef.current = false;
-      setRunning(false);
-    }
-  }, [onRendered, toast]);
+  // `product` says whose voices and model are heard: the podcast's (sent as
+  // it always was, with no parameter) or Learning's.
+  const runSample = useCallback(
+    async (product = 'podcast') => {
+      if (runningRef.current) return;
+      runningRef.current = true;
+      setRunning(true);
+      try {
+        const result = await postJSON(sampleRoute(product), {});
+        setSample(result ?? null);
+        toast({
+          title: 'Live check rendered',
+          description: `${count(result?.charactersBilled)} characters billed; ${count(result?.creditsLeft)} credits left.`,
+        });
+        onRendered();
+      } catch (err) {
+        const message = err?.message ?? 'The live check failed.';
+        setSample({ error: message, code: err?.code ?? null, product });
+        toast({ title: 'Live check not rendered', description: message, variant: 'destructive' });
+      } finally {
+        runningRef.current = false;
+        setRunning(false);
+      }
+    },
+    [onRendered, toast]
+  );
 
   return { sample, running, runSample };
 }

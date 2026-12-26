@@ -753,20 +753,27 @@ export const SERVICES = Object.freeze([
     group: 'content',
     icon: Radio,
     name: 'Plaud',
-    description: 'Voice recorder. Its recordings become podcast episodes.',
+    description:
+      'Turns speech into text. Its recorder’s files become podcast episodes and audio classes, and it transcribes uploads and interviews.',
     url: 'https://app.plaud.ai',
     test: testPlaud,
     secrets: ['PLAUD-EMBEDDED-CLIENT-ID', 'PLAUD-EMBEDDED-API-KEY'],
     credentialNote:
-      'Reading recordings from the recorder uses a separate sign-in that renews itself every 12 hours — reconnect from Recording Hub → Settings → Connect. The two values above are only for turning uploaded audio into text.',
+      'Reading recordings from the recorder uses a separate sign-in that renews itself every 12 hours — reconnect from Recording Hub → Settings → Connect. The two values above are for turning uploaded audio and interviews into text.',
     // The one service with its own sign-in flow: Reconnect goes there.
     reconnectHref: '/admin/recording-hub?tab=settings',
-    capabilities: ['List recordings', 'Download audio', 'Transcribe an upload'],
-    usedIn: ['Recording Hub'],
-    cost: 'A plan on the Plaud account, separate from the recorder itself.',
+    capabilities: [
+      'List recordings',
+      'Download audio',
+      'Read a recording’s transcript and summary',
+      'Transcribe an upload',
+      'Transcribe an interview (up to 6 hours and 100 MB)',
+    ],
+    usedIn: ['Recording Hub', 'Interviews'],
+    cost: 'A plan on the Plaud account, separate from the recorder itself. Plaud publishes no price per minute the site can read, so the AI Engine page shows its minutes and no dollars.',
     costOnLedger: true,
     dataDirection:
-      'Inbound: recordings and transcripts come from Plaud; uploads go to it for transcription.',
+      'Inbound: recordings, transcripts and summaries come from Plaud. Outbound: uploads go to it for transcription, and it fetches one interview recording through a private link that stops working when the job ends, or after 6 hours at the latest.',
     securityNote:
       'The OAuth tokens live on the MCP server document and are never returned to a browser; the embedded key is read on the server only.',
   },
@@ -883,25 +890,15 @@ export const SERVICES = Object.freeze([
     icon: Sparkles,
     name: 'Google Gemini',
     description:
-      'One of the models the site writes with, and the voice that reads every Listen & Learn episode.',
+      'Being retired: no new work goes to it. Claude writes and checks, ElevenLabs reads aloud and Plaud transcribes.',
     url: 'https://aistudio.google.com/app/apikey',
     test: testAiProvider('gemini', 'Gemini'),
     secrets: ['GEMINI-API-KEY'],
-    capabilities: [
-      'Draft, summarise and grade content',
-      'Text to speech for Listen & Learn',
-      'Deep review: lists a draft’s claims, searches Google for the documentation and reads it',
-    ],
-    usedIn: [
-      'Forge Studio',
-      'Review Queue (inspector, Deep review)',
-      'Drafts (Deep review)',
-      'Listen & Learn',
-      'AI Engine',
-    ],
-    dataDirection:
-      'Outbound: article text and prompts go to Google, and a Deep review sends a draft’s claims as search queries; drafts, audio and review answers come back.',
-    cost: 'Billed per token and per second of speech to the Google account; the AI Engine page shows what each call cost. A Deep review also runs Google Search queries, billed per query after a free monthly allowance, which the AI Engine page does not count.',
+    // Its key stays until a later change removes it, so the move can be undone.
+    capabilities: ['Nothing today: its old speech code is kept, unused, until it is removed'],
+    usedIn: ['AI Engine (its Test button only)'],
+    dataDirection: 'None, apart from the one-word question its Test asks.',
+    cost: 'Billed per token to the Google account when it is called, which today is only its Test.',
     securityNote: LLM_SECURITY_NOTE,
   },
   {
@@ -912,7 +909,7 @@ export const SERVICES = Object.freeze([
     icon: Bot,
     name: 'Anthropic',
     description:
-      'One of the models the site writes with, tried in the order set on the AI Engine page.',
+      'Claude: the first choice for writing, checking and web research. Microsoft Foundry is the backup for all but the web research.',
     url: 'https://console.anthropic.com/settings/keys',
     // The Test is the API key's: the site holds that one and can ask.
     test: testAiProvider('anthropic', 'Anthropic'),
@@ -927,7 +924,10 @@ export const SERVICES = Object.freeze([
       { title: 'Claude Code (answers @claude on GitHub)', panel: 'claudeCode' },
     ],
     capabilities: [
-      'Draft, summarise and grade content',
+      'Draft, summarise and grade content (Claude Sonnet 5.6 for whole pieces, Haiku 5.5 for short jobs)',
+      'Deep review, Source grounding and reference search: searches the web and opens the official pages itself, with no backup',
+      'Write podcast and Listen & Learn scripts',
+      'Answer the public “explain” buttons (OpenAI is the backup there)',
       // The server's notes route (owner decision 2026-12-24): the Claude API
       // first, Microsoft Foundry when it cannot serve, and nothing is saved.
       'Write short notes about a stored Doc Vault file when the owner presses “Write notes with AI” (asked first; Microsoft Foundry is the backup)',
@@ -935,14 +935,17 @@ export const SERVICES = Object.freeze([
     ],
     usedIn: [
       'Forge Studio',
-      'Review Queue (inspector)',
+      'Drafts (Deep review)',
+      'Review Queue (inspector, Deep review, Source grounding)',
+      'Listen & Learn (scripts)',
+      'Recording Hub (scripts)',
       'Doc Vault (Write notes with AI)',
       'AI Engine',
       'GitHub (@claude comments)',
     ],
     dataDirection:
-      'Outbound: article text and prompts go to Anthropic; drafts come back. When the owner presses “Write notes with AI” on a stored Doc Vault file, the text or picture of that one private file goes to Anthropic and short notes come back. On GitHub, a run sends the repository’s code and the comment to Anthropic.',
-    cost: 'The API key is billed per token to the Anthropic account. Claude Code is separate: it uses the Claude subscription’s limits, with no bill per call.',
+      'Outbound: article text and prompts go to Anthropic; drafts come back. A Deep review or a Source grounding check sends a piece’s claims as web searches, and Anthropic opens the pages. When the owner presses “Write notes with AI” on a stored Doc Vault file, the text or picture of that one private file goes to Anthropic and short notes come back. On GitHub, a run sends the repository’s code and the comment to Anthropic.',
+    cost: 'The API key is billed per token against credit bought ahead on the Anthropic account, plus a charge for each web search; with no credit left, every call is refused. Type the balance on the Cost page’s AI tab to see what is left. Claude Code is separate: it uses the Claude subscription’s limits, with no bill per call.',
     costOnLedger: true,
     // The button below the boxes opens the Keys tab, which holds the API key
     // only. Said on the button and beside it, because it sits right under
@@ -958,11 +961,14 @@ export const SERVICES = Object.freeze([
     icon: Bot,
     name: 'OpenAI',
     description:
-      'One of the models the site writes with, tried in the order set on the AI Engine page.',
+      'A later backup for writing, after Claude and Microsoft Foundry, and the backup for the public “explain” buttons.',
     url: 'https://platform.openai.com/api-keys',
     test: testAiProvider('openai', 'OpenAI'),
     secrets: ['OPENAI-API-KEY'],
-    capabilities: ['Draft, summarise and grade content'],
+    capabilities: [
+      'Draft, summarise and grade content (backup)',
+      'Answer the public “explain” buttons when Claude cannot',
+    ],
     usedIn: ['Forge Studio', 'Review Queue (inspector)', 'AI Engine'],
     dataDirection: 'Outbound: article text and prompts go to OpenAI; drafts come back.',
     cost: 'Billed per token against prepaid credits on the OpenAI account; with no credits left, every call is refused.',
@@ -993,20 +999,27 @@ export const SERVICES = Object.freeze([
     icon: Cloud,
     name: 'Microsoft Foundry (Azure OpenAI)',
     description:
-      'OpenAI models hosted in this site’s own Azure subscription. One of the models the site writes with, the only one used for private notes in Second Brain and for filling a form from a stored Doc Vault document, and the backup for “Write notes with AI” on a stored file (the Claude API is asked first).',
+      'OpenAI models hosted in this site’s own Azure subscription. The backup when Claude cannot write or check, and the only one used for private work: Second Brain, the Draft writer, and filling a form from a stored Doc Vault document.',
     // The portal where the account and its model deployments are managed.
     url: 'https://ai.azure.com/',
     test: testAiProvider('foundry', 'Microsoft Foundry'),
     secrets: [],
     capabilities: [
-      'Draft, summarise and grade content',
+      'Draft, summarise and grade content (the backup for Claude)',
+      'Write a draft from your own notes (Draft writer)',
       'Answer questions from private notes, with citations',
       // The server's scan route (2026-12-24): Foundry only, and a scan saves nothing.
       'Read a Doc Vault document the owner adds to a form, and suggest values for the form’s fields',
       // The server's notes route (owner decision 2026-12-24): second, after the Claude API.
       'Write short notes about a stored Doc Vault file when the Claude API cannot (the backup for “Write notes with AI”)',
     ],
-    usedIn: ['Forge Studio', 'Second Brain (Ask)', 'Doc Vault', 'AI Engine'],
+    usedIn: [
+      'Forge Studio',
+      'Drafts (Draft writer)',
+      'Second Brain (Ask)',
+      'Doc Vault',
+      'AI Engine',
+    ],
     dataDirection:
       'Outbound: article text, prompts, private note excerpts and the text or picture of one Doc Vault document go to the model deployments in this Azure subscription; drafts, answers and suggested field values come back.',
     cost: 'Billed per token to the Azure subscription; the AI Engine page shows what each call cost.',
@@ -1048,17 +1061,26 @@ export const SERVICES = Object.freeze([
     group: 'ai-services',
     icon: Volume2,
     name: 'ElevenLabs',
-    description: 'Reads podcast episodes aloud.',
-    cost: 'A monthly plan with a credit allowance; the Test shows how many credits are left.',
-    url: 'https://elevenlabs.io/app/settings/api-keys',
+    description:
+      'Reads podcast episodes and Listen & Learn classes aloud, and turns a YouTube source into text.',
+    cost: 'A monthly plan with a credit allowance, which reading aloud spends; the Test shows how many credits are left. Turning a YouTube source into text is billed per hour of video.',
+    costOnLedger: true,
+    // Where a key is made and where its permissions are changed.
+    url: 'https://elevenlabs.io/app/developers/api-keys',
     // The Audio tab's status read: plan and credits, no synthesis.
     test: testElevenLabs,
     secrets: ['ELEVENLABS-API-KEY'],
-    capabilities: ['Text to speech for podcast episodes', 'List voices', 'Preview a voice'],
-    usedIn: ['Recording Hub (Episodes)', 'Platform Settings (Audio)'],
-    dataDirection: 'Outbound: episode scripts go to ElevenLabs; audio comes back.',
+    capabilities: [
+      'Text to speech for podcast episodes and Listen & Learn classes',
+      'Speech to text for a YouTube source (up to 2 hours a video, 3 hours an episode)',
+      'List voices',
+      'Preview a voice',
+    ],
+    usedIn: ['Recording Hub (Episodes)', 'Listen & Learn', 'Platform Settings (Audio)'],
+    dataDirection:
+      'Outbound: episode scripts and the address of a public YouTube video go to ElevenLabs; audio and transcripts come back.',
     securityNote:
-      'Read on the server only. Create the key restricted to Text to Speech, User (Read) and Voices (Read), with a credit limit.',
+      'Read on the server only. Create the key restricted to Text to Speech, Speech to Text (Access), User (Read) and Voices (Read), with a credit limit. Without Speech to Text only YouTube sources stop; the voices still work.',
   },
   {
     id: 'azure-speech',
