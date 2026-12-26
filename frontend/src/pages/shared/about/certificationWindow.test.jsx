@@ -58,6 +58,16 @@ const CERTS = [
     issueDate: '2024-01-10',
     display: true,
   },
+  {
+    id: 'specialist',
+    name: 'Example Security Specialist',
+    issuer: 'Example Issuer',
+    code: 'EX-200',
+    issueDate: '2024-06-10',
+    display: true,
+    image_url: '/badges/specialist.png',
+    prerequisites: ['associate'],
+  },
 ].map(normalizeCertification);
 
 /** The window as the About page wires it: opened and closed by the address. */
@@ -131,6 +141,18 @@ describe('the address of a certification', () => {
 });
 
 describe('a card', () => {
+  it('has no Document or Award icon when the certification has nothing behind it', () => {
+    open();
+    expect(screen.queryByRole('link', { name: /for Example Administrator Associate/ })).toBeNull();
+    // Prerequisites only: the Award icon, and no Document icon.
+    expect(
+      screen.getByRole('link', { name: 'Prerequisites for Example Security Specialist' })
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole('link', { name: 'Evidence for Example Security Specialist' })
+    ).toBeNull();
+  });
+
   it('has a Document icon and an Award icon that open the window on their view', () => {
     open();
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -167,12 +189,59 @@ describe('the window', () => {
     expect(within(dialog()).getByRole('alert')).toBeTruthy();
   });
 
-  it('says there is no evidence, and no prerequisite, in the words asked for', () => {
+  it('shows an icon only for a view the certification has', () => {
+    // Evidence and prerequisites: both icons.
+    open('/about?certification=expert&show=evidence');
+    let views = within(dialog()).getByRole('navigation', { name: 'Views of this certification' });
+    expect(
+      within(views)
+        .getAllByRole('link')
+        .map((link) => link.textContent)
+    ).toEqual(['descriptionEvidence', 'workspace_premiumPrerequisites']);
+    expect(within(dialog()).queryByRole('link', { name: 'Badge' })).toBeNull();
+    cleanup();
+
+    // Prerequisites only: one icon, and an address that asks for Evidence shows what there is.
+    open('/about?certification=specialist&show=evidence');
+    views = within(dialog()).getByRole('navigation', { name: 'Views of this certification' });
+    expect(
+      within(views)
+        .getAllByRole('link')
+        .map((link) => link.textContent)
+    ).toEqual(['workspace_premiumPrerequisites']);
+    expect(within(dialog()).getByRole('heading', { level: 2 }).textContent).toBe(
+      'Prerequisites: Example Security Specialist'
+    );
+    expect(within(dialog()).queryByText(NO_EVIDENCE)).toBeNull();
+  });
+
+  it('is the badge alone for a certification with neither evidence nor a prerequisite', () => {
     open('/about?certification=associate&show=evidence');
-    expect(within(dialog()).getByText(NO_EVIDENCE)).toBeTruthy();
+    expect(within(dialog()).getByRole('heading', { level: 2 }).textContent).toBe(
+      'Example Administrator Associate'
+    );
+    expect(within(dialog()).queryByRole('navigation')).toBeNull();
+    expect(within(dialog()).queryByText(NO_EVIDENCE)).toBeNull();
+    expect(within(dialog()).queryByText(NO_PREREQUISITES)).toBeNull();
+  });
+
+  it('shows the badge in a window of its own: the picture, and no view icons', () => {
+    open();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'View badge for Example Security Specialist' })
+    );
+    expect(address()).toBe('/about?certification=specialist');
+    expect(
+      within(dialog()).getByRole('img', { name: 'Example Security Specialist badge' })
+    ).toBeTruthy();
+    // It has a prerequisite, and its badge window still shows only the badge.
+    expect(within(dialog()).queryByRole('navigation')).toBeNull();
+    expect(within(dialog()).queryByRole('list', { name: 'Prerequisites' })).toBeNull();
+  });
+
+  it('keeps the words asked for, for a view drawn with nothing in it', () => {
     expect(NO_EVIDENCE).toBe('No evidence documents are available for this certification.');
-    fireEvent.click(within(dialog()).getByRole('link', { name: 'Prerequisites' }));
-    expect(within(dialog()).getByText(NO_PREREQUISITES)).toBeTruthy();
+    expect(NO_PREREQUISITES).toBe('This certification lists no prerequisites.');
   });
 });
 
@@ -190,10 +259,33 @@ describe('Prerequisites', () => {
     expect(within(dialog()).getByRole('heading', { level: 2 }).textContent).toBe(
       'Example Administrator Associate'
     );
-    // The window's icons now act on the certification it shows.
-    expect(within(dialog()).getByRole('link', { name: 'Evidence' }).getAttribute('href')).toBe(
-      '/about?certification=associate&show=evidence'
+    // It has neither evidence nor a prerequisite, so its window is its badge alone.
+    expect(within(dialog()).queryByRole('navigation')).toBeNull();
+  });
+
+  it('follows a prerequisite that has views of its own to its window, whose icons act on it', () => {
+    render(
+      <MemoryRouter initialEntries={['/about?certification=top&show=prerequisites']}>
+        <CertificationModal
+          link={{ id: 'top', view: 'prerequisites' }}
+          certs={[
+            ...CERTS,
+            normalizeCertification({
+              id: 'top',
+              name: 'Example Master',
+              issuer: 'Example Issuer',
+              issueDate: '2026-01-10',
+              display: true,
+              prerequisites: ['specialist'],
+            }),
+          ]}
+          loading={false}
+          onClose={() => {}}
+        />
+      </MemoryRouter>
     );
+    const link = within(dialog()).getByRole('link', { name: /Example Security Specialist/ });
+    expect(link.getAttribute('href')).toBe('/about?certification=specialist&show=prerequisites');
   });
 });
 

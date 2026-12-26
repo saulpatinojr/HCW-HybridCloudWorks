@@ -1,8 +1,9 @@
 /**
  * One certification on the About page's registry (#842). Moved out of
- * AboutPage.jsx on 2026-10-04 unchanged. The badge opens the certification's
- * window; the Document and Award icons open it on Evidence and on
- * Prerequisites.
+ * AboutPage.jsx on 2026-10-04 unchanged. The badge opens the badge's own
+ * window; the Document and Award icons open the certification's window on
+ * Evidence and on Prerequisites, and each is there only when the
+ * certification has that to show (owner decision 2026-12-26).
  */
 import React from 'react';
 import { motion } from 'framer-motion';
@@ -14,14 +15,13 @@ import { certificationHref } from './certificationLinks';
 /**
  * The two icons beside the verify tick: Evidence (a document) and
  * Prerequisites (an award). Each is a link to this certification's window on
- * that view, so it has a real address. An icon is brighter when its view has
- * something to show; the view says so itself when it has nothing.
+ * that view, so it has a real address. An icon is drawn only when its view
+ * has something to show: a certification with no public evidence has no
+ * Document icon, and one with no prerequisite has no Award icon.
  */
 function ViewLink({ cert, view, icon, label, count }) {
-  const tone =
-    count > 0
-      ? 'text-accent-blue hover:text-slate-900 dark:hover:text-white'
-      : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200';
+  if (!count) return null;
+  const tone = 'text-accent-blue hover:text-slate-900 dark:hover:text-white';
   return (
     <Link
       to={certificationHref(cert.id, view)}

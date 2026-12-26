@@ -14,14 +14,11 @@ import { Link } from 'react-router';
 import { resolveMediaUrl } from '@/lib/functionsBase';
 import { certificationHref } from './certificationLinks';
 import { certDates } from './certificationDates';
+import { landingView, shownPrerequisites } from './certificationViews';
 
 export const NO_PREREQUISITES = 'This certification lists no prerequisites.';
 
-/** The prerequisites of `cert` that the page shows, in the owner's order. */
-export function shownPrerequisites(cert, certs) {
-  const byId = new Map(certs.map((item) => [item.id, item]));
-  return cert.prerequisites.map((id) => byId.get(id)).filter(Boolean);
-}
+export { shownPrerequisites };
 
 export default function CertificationPrerequisites({ cert, certs }) {
   const listed = shownPrerequisites(cert, certs);
@@ -39,7 +36,7 @@ export default function CertificationPrerequisites({ cert, certs }) {
         return (
           <li key={item.id}>
             <Link
-              to={certificationHref(item.id)}
+              to={certificationHref(item.id, landingView(item, certs))}
               className="flex items-center gap-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white/60 dark:bg-slate-800/50 p-3 text-left hover:border-accent-blue focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-blue transition-colors"
             >
               {item.image_url ? (

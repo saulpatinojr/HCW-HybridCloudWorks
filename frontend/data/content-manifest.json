@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T06:23:37.891Z",
+  "generatedAt": "2026-12-26T06:23:29.756Z",
   "routes": [
     "/azure/blog/ai-0n8jwlc9",
     "/azure/blog/governance-1k5ayjbe",
@@ -1219,14 +1219,6 @@
           "sessionizeId": 22291
         },
         {
-          "id": "event-22523",
-          "name": "Cloud Lunch and Learn Weekly Sessions 26",
-          "date": "2026-09-16T23:00:00.000Z",
-          "eventUrl": "https://www.cloudlunchlearn.com",
-          "display": true,
-          "sessionizeId": 22523
-        },
-        {
           "id": "event-22833",
           "name": "Atlanta Cloud+AI Conference 2026",
           "date": "2026-05-30T05:00:00.000Z",
@@ -1266,9 +1258,50 @@
           "eventUrl": "https://www.eventbrite.com/e/m365-community-days-dc-2026-tickets-1962699081788?aff=ebdsoporgprofile",
           "display": true,
           "sessionizeId": 21471
+        },
+        {
+          "id": "vancouver-m365-summit-2026",
+          "name": "Vancouver Microsoft 365 Summit 2026",
+          "date": "2026-09-03",
+          "location": "Hyatt Regency Vancouver, Vancouver, BC, Canada",
+          "eventUrl": "https://vancouver365summit.com",
+          "display": true
+        },
+        {
+          "id": "partner-vibe-2-0-2026",
+          "name": "Partner Vibe 2.0",
+          "date": "2026-09-21",
+          "location": "Marriott Hotel, Provo, Utah, USA",
+          "eventUrl": "https://partnerin.io/vibe",
+          "display": true
+        },
+        {
+          "id": "azure-and-ai-show-2026",
+          "name": "The Azure and AI Show",
+          "date": "2026-10-17",
+          "location": "Virtual - LinkedIn Live",
+          "eventUrl": "https://www.linkedin.com/events/7515842344152313856/",
+          "display": true
+        },
+        {
+          "id": "nashville-microsoft-community-day-2026",
+          "name": "Nashville Microsoft Community Day 2026",
+          "date": "2026-09-11",
+          "location": "Nelson Andrews Leadership Center, Nashville, TN",
+          "eventUrl": "https://www.communitydays.org/event/2026-09-11/nashville-microsoft-community-day",
+          "display": true
+        },
+        {
+          "id": "event-1798098806697",
+          "name": "The Azure and AI Show",
+          "date": "2026-10-17",
+          "location": "Virtual",
+          "presentationUrl": "https://www.linkedin.com/events/7515842344152313856/",
+          "status": "accepted",
+          "display": true
         }
       ],
-      "publishedAt": "2026-11-11"
+      "publishedAt": "2026-12-26"
     }
   },
   "skipped": [],
