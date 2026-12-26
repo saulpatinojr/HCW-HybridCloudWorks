@@ -6,9 +6,11 @@
  * in the same square frame. The other window is for what stands behind the
  * certification: Evidence (CertificationEvidence.jsx) and Prerequisites
  * (CertificationPrerequisites.jsx), with an icon for each view the
- * certification has and none for one it lacks. A certification with neither
- * has only its badge window (certificationViews.js; owner decision
- * 2026-12-26). The page's address names the certification and the view
+ * certification has and none for one it lacks, and after them a Badge icon
+ * that opens the badge window (shown when the certification has a badge
+ * picture). A certification with neither view has only its badge window
+ * (certificationViews.js; owner decisions 2026-12-26). The page's address
+ * names the certification and the view
  * (certificationLinks.js), so following a prerequisite changes what the
  * window shows, and Back returns.
  *
@@ -84,11 +86,25 @@ function Badge({ cert }) {
   );
 }
 
-/** One icon for each view the certification has; none for a view with nothing to show. */
+/** The badge window's icon, shown after the views' icons. The badge is a window of its own, not a view. */
+const BADGE_TAB = { view: 'badge', icon: 'verified', label: 'Badge' };
+
+const TAB_CLASS =
+  'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-blue';
+const TAB_CURRENT = 'border-accent-blue bg-accent-blue/10 text-slate-900 dark:text-white';
+const TAB_OTHER =
+  'border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:border-accent-blue';
+
+/**
+ * One icon for each view the certification has, none for a view with nothing
+ * to show, then the Badge icon when there is a badge picture to open.
+ */
 function Tabs({ cert, view, views }) {
+  const tabs = TABS.filter((tab) => views.includes(tab.view));
+  if (cert.image_url) tabs.push(BADGE_TAB);
   return (
     <nav aria-label="Views of this certification" className="flex flex-wrap gap-2">
-      {TABS.filter((tab) => views.includes(tab.view)).map((tab) => {
+      {tabs.map((tab) => {
         const current = tab.view === view;
         return (
           <Link
@@ -96,11 +112,7 @@ function Tabs({ cert, view, views }) {
             to={certificationHref(cert.id, tab.view)}
             replace
             aria-current={current ? 'page' : undefined}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-blue ${
-              current
-                ? 'border-accent-blue bg-accent-blue/10 text-slate-900 dark:text-white'
-                : 'border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:border-accent-blue'
-            }`}
+            className={`${TAB_CLASS} ${current ? TAB_CURRENT : TAB_OTHER}`}
           >
             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
               {tab.icon}
