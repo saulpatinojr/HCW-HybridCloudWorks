@@ -105,13 +105,9 @@ test.describe('the certification window on the About page', () => {
     await expect(page).toHaveURL(/\/about\?certification=associate$/);
     expect(context.pages()).toHaveLength(1);
 
-    // The window's icons now act on the certification it shows.
-    await dialog.getByRole('link', { name: 'Prerequisites' }).click();
-    await expect(dialog.getByText('This certification lists no prerequisites.')).toBeVisible();
-    await dialog.getByRole('link', { name: 'Evidence' }).click();
-    await expect(
-      dialog.getByText('No evidence documents are available for this certification.')
-    ).toBeVisible();
+    // It has neither evidence nor a prerequisite, so its window is its badge
+    // alone: no Evidence or Prerequisites icon.
+    await expect(dialog.getByRole('navigation')).toHaveCount(0);
 
     // Back returns to the certification the visitor came from.
     await page.goBack();
@@ -125,6 +121,10 @@ test.describe('the certification window on the About page', () => {
     const group = page.getByRole('button', { name: /Example Issuer/ });
     await group.scrollIntoViewIfNeeded();
     await group.click();
+    // A certification with nothing behind it has no Document or Award icon.
+    await expect(
+      page.getByRole('link', { name: /for Example Administrator Associate/ })
+    ).toHaveCount(0);
     await page.getByRole('link', { name: 'Evidence for Example Architect Expert' }).click();
 
     const dialog = page.getByRole('dialog');

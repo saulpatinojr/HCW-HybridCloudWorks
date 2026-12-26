@@ -1,17 +1,21 @@
 /**
- * A certification's window, over the About page (#842, widened 2026-12-26).
+ * A certification's two windows, over the About page (#842, widened
+ * 2026-12-26).
  *
- * It was the enlarged badge only. It now shows one certification: its name,
- * issuer and date, and three views chosen by the icons under them: the badge
- * (as before), Evidence (CertificationEvidence.jsx) and Prerequisites
- * (CertificationPrerequisites.jsx). The page's address names the
- * certification and the view (certificationLinks.js), so following a
- * prerequisite changes what this same window shows, and Back returns.
+ * The badge window is the badge's picture and nothing else, every badge drawn
+ * in the same square frame. The other window is for what stands behind the
+ * certification: Evidence (CertificationEvidence.jsx) and Prerequisites
+ * (CertificationPrerequisites.jsx), with an icon for each view the
+ * certification has and none for one it lacks. A certification with neither
+ * has only its badge window (certificationViews.js; owner decision
+ * 2026-12-26). The page's address names the certification and the view
+ * (certificationLinks.js), so following a prerequisite changes what the
+ * window shows, and Back returns.
  *
- * Closed, as before, by its button, a click outside or Escape. While open,
- * Tab stays inside it, and closing gives focus back to what opened it. One
- * limit: while focus is inside a PDF's own viewer, the browser keeps the keys
- * there, so Escape closes the window only after focus is back on the page.
+ * Closed by its button, a click outside or Escape. While open, Tab stays
+ * inside it, and closing gives focus back to what opened it. One limit: while
+ * focus is inside a PDF's own viewer, the browser keeps the keys there, so
+ * Escape closes the window only after focus is back on the page.
  */
 import React, { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
@@ -21,9 +25,9 @@ import { certDates } from './certificationDates';
 import { certificationHref } from './certificationLinks';
 import CertificationEvidence from './CertificationEvidence';
 import CertificationPrerequisites from './CertificationPrerequisites';
+import { shownView, viewsOf } from './certificationViews';
 
 const TABS = [
-  { view: 'badge', icon: 'verified', label: 'Badge' },
   { view: 'evidence', icon: 'description', label: 'Evidence' },
   { view: 'prerequisites', icon: 'workspace_premium', label: 'Prerequisites' },
 ];
@@ -60,6 +64,7 @@ function useDialogKeys(panel, open, onClose) {
   }, [panel, open, onClose]);
 }
 
+/** The badge, the same size whatever the picture's own size or shape: one square frame, the whole picture inside it. */
 function Badge({ cert }) {
   if (!cert.image_url) {
     return (
@@ -69,18 +74,21 @@ function Badge({ cert }) {
     );
   }
   return (
-    <img
-      src={resolveMediaUrl(cert.image_url)}
-      alt={`${cert.name} badge`}
-      className="mx-auto block h-auto max-h-[60vh] w-auto max-w-full rounded-lg object-contain"
-    />
+    <div className="mx-auto flex aspect-square w-full max-w-[min(22rem,60vh)] items-center justify-center rounded-xl bg-slate-50 p-6 dark:bg-slate-800/60">
+      <img
+        src={resolveMediaUrl(cert.image_url)}
+        alt={`${cert.name} badge`}
+        className="h-full w-full object-contain"
+      />
+    </div>
   );
 }
 
-function Tabs({ cert, view }) {
+/** One icon for each view the certification has; none for a view with nothing to show. */
+function Tabs({ cert, view, views }) {
   return (
     <nav aria-label="Views of this certification" className="flex flex-wrap gap-2">
-      {TABS.map((tab) => {
+      {TABS.filter((tab) => views.includes(tab.view)).map((tab) => {
         const current = tab.view === view;
         return (
           <Link
@@ -133,7 +141,11 @@ export default function CertificationModal({ link, certs, loading, onClose }) {
   useDialogKeys(panel, open, onClose);
 
   const cert = open ? certs.find((item) => item.id === link.id) : null;
-  const view = link?.view || 'badge';
+  // What the address asks for, held to what the certification has: a view it
+  // lacks is not shown, and with neither view the window is the badge's.
+  const view = cert ? shownView(cert, certs, link.view) : 'badge';
+  const views = cert ? viewsOf(cert, certs) : [];
+  const badgeOnly = Boolean(cert) && view === 'badge';
   // Each certification, and each view, starts with focus on the window's heading.
   useEffect(() => {
     if (open) heading.current?.focus();
@@ -158,7 +170,9 @@ export default function CertificationModal({ link, certs, loading, onClose }) {
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.95, opacity: 0 }}
         transition={{ type: 'spring', damping: 24, stiffness: 300 }}
-        className="relative flex max-h-[92vh] w-full cursor-default flex-col overflow-hidden rounded-t-2xl bg-white text-slate-900 shadow-2xl dark:bg-slate-900 dark:text-white sm:max-w-3xl sm:rounded-2xl"
+        className={`relative flex max-h-[92vh] w-full cursor-default flex-col overflow-hidden rounded-t-2xl bg-white text-slate-900 shadow-2xl dark:bg-slate-900 dark:text-white sm:rounded-2xl ${
+          badgeOnly ? 'sm:max-w-md' : 'sm:max-w-3xl'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         <header className="space-y-3 border-b border-slate-200 p-4 pr-14 dark:border-slate-700">
@@ -179,7 +193,7 @@ export default function CertificationModal({ link, certs, loading, onClose }) {
               </p>
             )}
           </div>
-          {cert && <Tabs cert={cert} view={view} />}
+          {cert && !badgeOnly && <Tabs cert={cert} view={view} views={views} />}
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
           {cert && <Body cert={cert} view={view} certs={certs} />}
