@@ -26,7 +26,7 @@ export const WHY_IT_MATTERS =
 const SELECT_CLASS =
   'mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-60';
 
-function Picker({ id, label, value, entries, loading, disabled, onChange, compact }) {
+function Picker({ id, label, value, entries, loading, disabled, onChange, compact, whyId }) {
   const current = entries.find((entry) => entry.id === value);
   // A stored id that is disabled (or unknown) is still shown, named, so the
   // owner sees what the record carries rather than a silently changed value.
@@ -45,7 +45,8 @@ function Picker({ id, label, value, entries, loading, disabled, onChange, compac
         onChange={(event) => onChange(event.target.value)}
         disabled={disabled || loading}
         aria-busy={loading || undefined}
-        aria-describedby={about}
+        // Its own line first, then the sentence both pull-downs share.
+        aria-describedby={[about, whyId].filter(Boolean).join(' ') || undefined}
         className={SELECT_CLASS}
       >
         {loading && <option value={value || ''}>Loading…</option>}
@@ -91,6 +92,8 @@ export default function TaxonomyPicker({
   const { taxonomy, loading, error } = useTaxonomy();
   const kinds = enabledEntries(taxonomy.kinds);
   const origins = enabledEntries(taxonomy.ideaOrigins);
+  // The sentence is about both pull-downs, so both name it when it is drawn.
+  const whyId = showWhy && !compact ? `${baseId}-why-hint` : undefined;
 
   return (
     <div className={className}>
@@ -103,6 +106,7 @@ export default function TaxonomyPicker({
           loading={loading}
           disabled={disabled}
           compact={compact}
+          whyId={whyId}
           onChange={(next) => onChange({ kind: next, ideaOrigin })}
         />
         <Picker
@@ -113,11 +117,14 @@ export default function TaxonomyPicker({
           loading={loading}
           disabled={disabled}
           compact={compact}
+          whyId={whyId}
           onChange={(next) => onChange({ kind, ideaOrigin: next })}
         />
       </div>
-      {showWhy && !compact && (
-        <p className="mt-2 mb-0 text-xs text-muted-foreground">{WHY_IT_MATTERS}</p>
+      {whyId && (
+        <p id={whyId} className="mt-2 mb-0 text-xs text-muted-foreground">
+          {WHY_IT_MATTERS}
+        </p>
       )}
       {error && (
         <p role="status" className={`mt-1 mb-0 text-xs ${toneClasses('warn').text}`}>
