@@ -32,6 +32,7 @@ import { CONTENT_SOURCES } from './decision-center/content-sources.js';
 import { OTHER_SOURCES } from './decision-center/sources.js';
 import { byNewest, countByCategory } from './decision-center/items.js';
 import { answerWithoutHiddenOrigins } from './page-links/origin-ref.js';
+import { decisionsFor } from './cost/agent-view.js';
 
 export { CATEGORIES } from './decision-center/items.js';
 
@@ -117,13 +118,20 @@ export function createDecisionCenterHandlers({
           sources,
           log: context,
         });
-        // An agent key is not shown which recording a draft came from
-        // (`originRef` or `sourceRecordingId`, #2096), as the content routes
+        // An agent key is not shown the Claude credit (cost/agent-view.js), nor
+        // which recording a draft came from (`originRef` or `sourceRecordingId`, #2096), as the content routes
         // do not show it either.
+        const items = decisionsFor(auth.user, result.items);
         return await answerWithoutHiddenOrigins(
           store,
           auth.user,
-          json(200, { success: true, generatedAt: now().toISOString(), ...result })
+          json(200, {
+            success: true,
+            generatedAt: now().toISOString(),
+            ...result,
+            items,
+            counts: countByCategory(items),
+          })
         );
       } catch (error) {
         context.error?.(`getDecisionCenter failed: ${error?.name ?? 'Error'}`);

@@ -24,6 +24,7 @@
  * (http/error-response.js).
  */
 import { hiddenReminderPrefixes, isHiddenReminderAlert } from '../reminders/agent-visibility.js';
+import { isHiddenCreditAlert } from '../cost/agent-view.js';
 import { readJsonBodyWithin } from '../http/bounded-body.js';
 import { errorResponse } from '../http/error-response.js';
 import { readAlertLog } from '../notify.js';
@@ -109,7 +110,7 @@ export function createAlertLogHandlers({ guard, store, notifier }) {
         const hidden = await hiddenReminderPrefixes(store, auth.user);
         const alerts = (await readAlertLog(store))
           .map(present)
-          .filter((alert) => !isHiddenReminderAlert(alert, hidden));
+          .filter((alert) => !isHiddenReminderAlert(alert, hidden) && !isHiddenCreditAlert(auth.user, alert));
         return privateJson(200, { ok: true, alerts });
       } catch (failure) {
         return errorResponse(context, 'Failed to read the alert log', failure, 500, request);

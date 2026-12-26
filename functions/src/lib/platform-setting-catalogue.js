@@ -25,6 +25,7 @@ import {
   normalizeSocialAutopost,
 } from './platform-setting-media.js';
 import { normalizeNewsletterSettings } from './platform-setting-newsletter.js';
+import { ARTICLE_VOICE_CONFIG_ID, emptyArticleVoice, normalizeArticleVoice } from './article-audio/settings.js';
 import { LABS_PUBLIC_CONFIG_ID, emptyLabsPublic, normalizeLabsPublic } from './labs/public-settings.js';
 
 // ── the catalogue ──────────────────────────────────────────────────────────
@@ -59,6 +60,12 @@ export const PLATFORM_SETTINGS = Object.freeze({
     docId: PODCAST_FEEDS_CONFIG_ID,
     normalize: normalizePodcastFeeds,
     empty: () => ({ feeds: [] }),
+  }),
+  'article-voice': Object.freeze({
+    docId: ARTICLE_VOICE_CONFIG_ID,
+    normalize: normalizeArticleVoice,
+    // No voice until the owner chooses one (article-audio/settings.js).
+    empty: emptyArticleVoice,
   }),
   'podcast-voices': Object.freeze({
     docId: PODCAST_VOICES_CONFIG_ID,

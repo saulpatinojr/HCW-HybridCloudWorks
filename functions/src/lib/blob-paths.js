@@ -92,8 +92,10 @@ export function isValidBlobPath(path) {
  * attachment-file.js): the Doc Vault is for publishers, while the upload
  * route and the gallery that also reach `content` are open to editors, so
  * those refuse a path here (admin-uploads.js, gallery/storage-ref.js).
+ * `article-audio/` and `intro-music/` hold sound the server made
+ * (ADR 0056); only their own routes write or hand out a file there.
  */
-export const RESERVED_BLOB_PREFIXES = Object.freeze(['doc-vault/']);
+export const RESERVED_BLOB_PREFIXES = Object.freeze(['doc-vault/', 'article-audio/', 'intro-music/']);
 
 /**
  * A blob path as storage resolves it: `\` read as `/`, empty and `.`

@@ -27,6 +27,8 @@ import {
   upsertDoc,
 } from '../lib/cosmos-client.js';
 import { createDraftsHandlers } from '../lib/cms/drafts-handlers.js';
+import { withArticleAudioCleanup } from '../lib/article-audio/cleanup.js';
+import { deleteBlob, getContainerClient } from '../lib/blob-storage.js';
 import { createDashboardStatsMaintainer } from '../lib/triggers/dashboard-stats.js';
 
 const handlers = (context) =>
@@ -35,10 +37,11 @@ const handlers = (context) =>
     store: { queryDocs, readDoc, createDoc, patchDoc, deleteDocIfMatch, upsertDoc },
     // The change feed never sees a delete (T-324): move the counters here, as
     // DELETE cms/content/{id} does.
-    onContentDeleted: (contentId) =>
+    onContentDeleted: withArticleAudioCleanup({ getContainerClient, deleteBlob }, (contentId) =>
       createDashboardStatsMaintainer({
         store: { readDoc, upsertDoc, replaceDocIfMatch, deleteDoc, patchDoc },
-      }).applyTransition({ contentId, afterData: null }),
+      }).applyTransition({ contentId, afterData: null })
+    ),
     log: context,
   });
 

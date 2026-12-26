@@ -22,7 +22,7 @@ vi.mock('../lib/cosmos-client.js', () => ({
   patchDoc: vi.fn(),
   ADMIN_CONFIG_PARTITION: 'admin_config',
 }));
-vi.mock('../lib/blob-storage.js', () => ({ uploadBlob: vi.fn() }));
+vi.mock('../lib/blob-storage.js', () => ({ readBlobForDelivery: vi.fn(), uploadBlob: vi.fn() }));
 // The real cost table stays: the speech estimate below is priced through it,
 // and a stubbed getCostEstimate would make the arithmetic here meaningless.
 vi.mock('../lib/ai/router.js', async (importOriginal) => ({

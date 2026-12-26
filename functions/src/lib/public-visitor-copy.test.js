@@ -148,6 +148,7 @@ const PUBLIC_ROUTE_MODULES = Object.freeze({
     "lib/addons/health.js",
     "lib/addons/registry.js",
   ],
+  "functions/article-audio-http.js": ["lib/article-audio/public.js"],
   "functions/certifications-public-http.js": ["lib/certifications/public-evidence.js"],
   "functions/labs-public-http.js": [
     "lib/labs/estate.js",

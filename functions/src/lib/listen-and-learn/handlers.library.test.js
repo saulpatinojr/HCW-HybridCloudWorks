@@ -856,7 +856,7 @@ describe('speech options and the estimate', () => {
     // With the router wired, the task's model prices the estimate; a
     // ttsModel in the body is ignored.
     const ai = {
-      modelForTask: vi.fn(async () => ({ provider: 'elevenlabs', model: 'eleven_v4' })),
+      modelForTask: vi.fn(async () => ({ provider: 'elevenlabs', model: 'eleven_v9' })),
     };
     const best = parse(
       await handlers(store, editor, { ai }).estimateSpeech(
@@ -865,7 +865,7 @@ describe('speech options and the estimate', () => {
       )
     );
     // A model the cost table does not price is unknown, never free.
-    expect(best).toMatchObject({ model: 'eleven_v4', estimatedCostUsd: null, credits: 9000 });
+    expect(best).toMatchObject({ model: 'eleven_v9', estimatedCostUsd: null, credits: 9000 });
     expect((await handlers(store).estimateSpeech(makeRequest({ body: {} }), context)).status).toBe(
       400
     );

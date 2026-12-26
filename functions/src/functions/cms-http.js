@@ -28,6 +28,8 @@ import {
   replaceDocIfMatch,
 } from "../lib/cosmos-client.js";
 import { createCmsContentHandlers } from "../lib/cms-content.js";
+import { withArticleAudioCleanup } from '../lib/article-audio/cleanup.js';
+import { deleteBlob, getContainerClient } from '../lib/blob-storage.js';
 import { createDashboardStatsMaintainer } from "../lib/triggers/dashboard-stats.js";
 import { createContentCreateHandler } from "../lib/cms/content-create.js";
 import {
@@ -40,10 +42,11 @@ const handlers = () =>
     guard: getDefaultGuard(),
     store: { queryDocs, readDoc, deleteDoc },
     // T-324: the change feed never sees a delete; move the dashboard counters here.
-    onContentDeleted: (contentId) =>
+    onContentDeleted: withArticleAudioCleanup({ getContainerClient, deleteBlob }, (contentId) =>
       createDashboardStatsMaintainer({
         store: { readDoc, upsertDoc, replaceDocIfMatch, deleteDoc, patchDoc },
-      }).applyTransition({ contentId, afterData: null }),
+      }).applyTransition({ contentId, afterData: null })
+    ),
   });
 
 // critiqueDraft is not injected: the default null critique is the specified

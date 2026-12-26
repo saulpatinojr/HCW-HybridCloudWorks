@@ -144,6 +144,8 @@ describe('caching', () => {
     expect(cacheControlFor('listenandlearn', 'azure/az-104/area-1-20261003140509.mp3')).toContain(
       'immutable'
     );
+    expect(cacheControlFor('podcast', 'article/x.mp3')).toBe('public, max-age=300');
+    expect(cacheControlFor('podcast', 'article/x-20261226093000.mp3')).toContain('immutable');
     expect(cacheControlFor('covers', 'post-1/cover.png')).toContain('immutable');
 
     const unstamped = await createPublicMediaHandlers({ storage: okStorage() }).getMedia(

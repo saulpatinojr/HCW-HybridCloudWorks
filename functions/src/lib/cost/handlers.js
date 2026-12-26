@@ -13,7 +13,7 @@
  * beside: what the platform costs is the owner's business, so the viewer role
  * (which may see the Health page) does not see it. Koda's key reaches the
  * three GETs under its Platform switch (agent-content/admin-access.js) and
- * none of the writes.
+ * none of the writes, and never the prepaid Claude credit (agent-view.js).
  *
  * NOTHING PRIVATE IN A LOG OR AN AUDIT ROW. A subscription's name, vendor,
  * amount and note are the owner's own and are never logged: a failure is
@@ -47,6 +47,7 @@ import {
 } from './services.js';
 import { buildSummary, readSnapshot, refreshAllowed, refreshClaudeCredit, refreshSnapshot } from './snapshot.js';
 import { dateOnly } from './model.js';
+import { settingsFor, summaryFor } from './agent-view.js';
 
 export const COST_ROLE = 'editor';
 
@@ -156,7 +157,7 @@ async function summary(deps, { request, context, user }) {
       refreshState = { refreshed: false, nextRefreshAt: allowed.nextRefreshAt };
     }
   }
-  return privateJson(200, { ok: true, ...refreshState, ...buildSummary({ snapshot, ledger, now: at }) });
+  return privateJson(200, { ok: true, ...refreshState, ...summaryFor(user, buildSummary({ snapshot, ledger, now: at })) });
 }
 
 /** GET cms/cost/services */
@@ -227,9 +228,9 @@ async function removeService(deps, { request, context, user }) {
 }
 
 /** GET cms/cost/settings */
-async function getSettings(deps) {
+async function getSettings(deps, { user }) {
   const ledger = await readLedger(deps.store);
-  return privateJson(200, { ok: true, settings: ledger.settings });
+  return privateJson(200, { ok: true, settings: settingsFor(user, ledger.settings) });
 }
 
 /** What a save did to the typed Claude balance, for the audit row: never the amount. */

@@ -154,6 +154,7 @@ const AUDIT_SUMMARIES = Object.freeze({
   // the point of the row: a change of voice is what a listener hears.
   'podcast-voices': (value) => ({ ...value }),
   'learning-voices': (value) => ({ ...value }),
+  'article-voice': (value) => ({ ...value }),
   // Whether each is set, never the address or the inbox: those are
   // personal details, and the audit row records settings, not content.
   'newsletter-settings': (value) => ({

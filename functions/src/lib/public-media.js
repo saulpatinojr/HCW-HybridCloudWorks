@@ -63,18 +63,28 @@ const CACHE_CONTROL = `public, max-age=${MAX_AGE_SECONDS}, immutable`;
  */
 const REVALIDATE_SECONDS = 300;
 
+/**
+ * The private folder an article's audio is handed out from, by its own public
+ * route (article-audio/public.js): the short cache too, because the address
+ * closes when the article is taken down.
+ */
+const ARTICLE_AUDIO_FOLDER = 'article-audio/';
+
 const STAMPED_AUDIO_PATH = /-\d{14}\.[a-z0-9]+$/i;
 
 /**
  * The cache header for one blob: immutable for every content-addressed path,
- * a short revalidating cache for an unstamped Listen & Learn path.
+ * a short revalidating cache for an unstamped Listen & Learn or podcast path.
  *
  * @param {string} container
  * @param {string} blobPath
  * @returns {string}
  */
 export function cacheControlFor(container, blobPath) {
-  if (container === 'listenandlearn' && !STAMPED_AUDIO_PATH.test(String(blobPath || ''))) {
+  if ((container === 'listenandlearn' || container === 'podcast') && !STAMPED_AUDIO_PATH.test(String(blobPath || ''))) {
+    return `public, max-age=${REVALIDATE_SECONDS}`;
+  }
+  if (container === 'content' && String(blobPath || '').startsWith(ARTICLE_AUDIO_FOLDER)) {
     return `public, max-age=${REVALIDATE_SECONDS}`;
   }
   return CACHE_CONTROL;
@@ -329,6 +339,11 @@ async function dispatch(media, request, context) {
   if (!PUBLIC_MEDIA_CONTAINERS.has(container)) return notFound();
   if (!isValidBlobPath(blobPath)) return notFound();
 
+  return deliverBlob(media, { container, blobPath, request, context });
+}
+
+/** One blob the caller has already decided may be read, as GET, HEAD or a range. */
+async function deliverBlob(media, { container, blobPath, request, context }) {
   try {
     const req = {
       media,
@@ -348,17 +363,41 @@ async function dispatch(media, request, context) {
   }
 }
 
-/** GET|HEAD /api/public/media/{container}/{*blobPath} */
-async function getMedia(media, request, context) {
-  const result = await dispatch(media, request, context);
-  // A HEAD response carries headers only, on every status: the 404s and
-  // the 500 above are shaped for GET, and a body on a HEAD is a protocol
-  // error the host would otherwise pass through.
+/**
+ * The answer as the method allows it. A HEAD response carries headers only, on
+ * every status: the 404s and the 500 above are shaped for GET, and a body on a
+ * HEAD is a protocol error the host would otherwise pass through.
+ */
+function asMethodAllows(request, result) {
   if (String(request.method || '').toUpperCase() === 'HEAD' && result && 'body' in result) {
     const { body: _dropped, ...headersOnly } = result;
     return headersOnly;
   }
   return result;
+}
+
+/** GET|HEAD /api/public/media/{container}/{*blobPath} */
+async function getMedia(media, request, context) {
+  return asMethodAllows(request, await dispatch(media, request, context));
+}
+
+/** The storage, with what it can do. */
+const mediaOf = (storage) => ({
+  storage,
+  canRange: typeof storage.readBlobRangeForDelivery === 'function',
+  canHead: typeof storage.headBlobForDelivery === 'function',
+});
+
+/** The same plain 404 this route gives, for a route that hands out a file by its own rule. */
+export const mediaNotFound = (request) => asMethodAllows(request, notFound());
+
+/**
+ * Delivery for a route that decides for itself what may be read
+ * (article-audio/public.js). It does NOT check the container: the caller has.
+ */
+export function createBlobDelivery({ storage }) {
+  const media = mediaOf(storage);
+  return async (call) => asMethodAllows(call.request, await deliverBlob(media, call));
 }
 
 /**
@@ -377,11 +416,7 @@ async function getMedia(media, request, context) {
  * }} deps.storage
  */
 export function createPublicMediaHandlers({ storage }) {
-  const media = {
-    storage,
-    canRange: typeof storage.readBlobRangeForDelivery === 'function',
-    canHead: typeof storage.headBlobForDelivery === 'function',
-  };
+  const media = mediaOf(storage);
   return {
     getMedia: (request, context) => getMedia(media, request, context),
   };

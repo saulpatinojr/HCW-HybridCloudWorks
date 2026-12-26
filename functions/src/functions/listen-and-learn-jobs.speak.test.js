@@ -39,7 +39,7 @@ vi.mock('../lib/cosmos-client.js', () => ({
   ADMIN_CONFIG_PARTITION: 'admin_config',
 }));
 const uploadBlob = vi.fn(async () => {});
-vi.mock('../lib/blob-storage.js', () => ({ uploadBlob: (...args) => uploadBlob(...args) }));
+vi.mock('../lib/blob-storage.js', () => ({ readBlobForDelivery: vi.fn(), uploadBlob: (...args) => uploadBlob(...args) }));
 
 const synthesizeDialogue = vi.fn();
 vi.mock('../lib/listen-and-learn/speech/index.js', async (importOriginal) => ({

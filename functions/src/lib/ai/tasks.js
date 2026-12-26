@@ -497,6 +497,24 @@ export const AI_TASKS = Object.freeze({
       asOf: ASOF,
     }),
   }),
+  articleVoice: task({
+    label: 'Article voice',
+    description: 'Reads a live article aloud for “Listen to this article”.',
+    route:
+      'Every Make audio press on a live article. Off means the press fails before the voice is called; audio already on the site stays. ElevenLabs is the only voice (ADR 0056).',
+    modality: 'tts',
+    needs: ['tts'],
+    public: false,
+    only: ['elevenlabs'],
+    defaultMode: 'recommended',
+    recommended: Object.freeze({
+      provider: 'elevenlabs',
+      model: 'eleven_v4',
+      reason:
+        'The closest to a cloned voice, at the same price as Eleven v3: one credit a character (elevenlabs.io/docs/overview/models, read 2026-12-26).',
+      asOf: '2026-12-26',
+    }),
+  }),
   coverArt: task({
     label: 'Cover art',
     description: 'Generates the cover image for a content document.',

@@ -56,6 +56,15 @@ This project has not cut a tagged release; entries are grouped under
   again; a visitor saw a working page, found in the live check on 2026-12-26. The window is now drawn one step after
   the first draw (`frontend/src/pages/shared/about/useInBrowser.js`), so the first draw matches the HTML. Website only.
 
+- **The server can read an article aloud, make intro music, and keeps the Claude credit from agents (ADR 0056).**
+  This is the server half; the buttons and the player come with the website half.
+  - **Listen to this article.** A live article can be read aloud in one chosen voice. Making the audio and putting it
+    live are two separate steps for the publisher role. The file is private, and one public address hands it out only
+    while the article is live. Articles have a monthly credit limit of their own.
+  - **Intro music.** A short instrumental can be made from a description, saved, and put in front of new podcast or
+    Learning episodes. Both switches start off.
+  - **A remade podcast episode gets a new file name,** so nobody hears the old recording from their browser's memory.
+  - **An agent key no longer sees the prepaid Claude credit** on the Cost page, the Dashboard or the alert log.
 - **The test that looks for a step going on without its credential no longer depends on one output name ([#2384](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2384), follow-up to [#2374](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2374)).**
   A workflow step (one command block of an automated job) that asks "is my secret set?" should fail the run when the
   answer is no. The last test in `scripts/missing-secret-steps.test.mjs` looks across every workflow for that, and until now it

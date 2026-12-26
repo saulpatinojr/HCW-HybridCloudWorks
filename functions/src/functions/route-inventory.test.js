@@ -215,6 +215,7 @@ const PUBLIC_ROUTES = new Set([
   // projected by name from the settings document, never the postal address or
   // the reply-to it also holds; a read failure answers the defaults.
   "public/newsletter/signup-config",
+  "public/article-audio/{contentId}/{takeId}", // only a live article's live audio — lib/article-audio/public.js
   "public/media/{container}/{*blobPath}", // container allowlist — lib/blob-paths.js
   // Returns one field, `imageUrl`, for one cached news-article image — never
   // the document, which carries an internal blob path and prompt metadata. It

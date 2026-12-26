@@ -41,6 +41,8 @@ export function toVersion(audio, { now, actorId = null, costUsd = null } = {}) {
     speechModel: audio.speechModel || null,
     ...speechPlanOf(audio),
     voice: audio.voice || null,
+    // 'added' or 'failed' when the intro music was switched on.
+    ...(audio.introMusic ? { introMusic: audio.introMusic } : {}),
     generatedAt: now || null,
     generatedBy: actorId,
     costUsd: typeof costUsd === 'number' ? costUsd : null,
@@ -142,6 +144,7 @@ export function mergeRegeneration(existing, fresh, { now, actorId = null, costUs
           speechModel: fresh.speechModel,
           ...speechPlanOf(fresh),
           voice: fresh.voice || null,
+          introMusic: fresh.introMusic,
         }
       : null,
     { now, actorId, costUsd }

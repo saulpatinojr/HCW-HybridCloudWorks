@@ -30,7 +30,7 @@ import {
   parseRecordingClassPayload,
 } from '../lib/listen-and-learn/recording-class.js';
 import { createDoc, readDoc, replaceDocIfMatch, upsertDoc } from '../lib/cosmos-client.js';
-import { uploadBlob } from '../lib/blob-storage.js';
+import { readBlobForDelivery, uploadBlob } from '../lib/blob-storage.js';
 import {
   generateJsonResponse,
   getActiveAiProvider,
@@ -280,7 +280,7 @@ export async function runListenAndLearnGeneration(payload, { context, job, signa
       sources: source.sources,
       cert: source.cert,
       store,
-      storage: { uploadBlob },
+      storage: { uploadBlob, readBlobForDelivery },
       ai: { generateGroundedJsonResponse, getCostEstimate, modelForTask },
       ttsModel,
       actorId: job?.requestedBy?.oid || null,
@@ -304,7 +304,7 @@ export async function runListenAndLearnGeneration(payload, { context, job, signa
     studyGuideUrl,
     cert,
     store,
-    storage: { uploadBlob },
+    storage: { uploadBlob, readBlobForDelivery },
     ai: { generateJsonResponse, getActiveAiProvider, getCostEstimate },
     ttsModel,
     youtubeApiKey: process.env.YOUTUBE_API_KEY || '',
@@ -405,7 +405,7 @@ export async function runSpeakChapter(payload, { context, job, signal } = {}) {
       platform,
       examCode,
       areaSlug: chapterId,
-      storage: { uploadBlob },
+      storage: { uploadBlob, readBlobForDelivery },
       env: process.env,
       model: ttsModel,
       voice,
@@ -413,6 +413,7 @@ export async function runSpeakChapter(payload, { context, job, signal } = {}) {
       now,
       synthesize: synthesizeDialogue,
       uploadAudio: uploadEpisodeAudio,
+      store,
       signal,
     });
   } catch (err) {
@@ -463,6 +464,7 @@ export async function runSpeakChapter(payload, { context, job, signal } = {}) {
     speechModel: audio.speechModel,
     ...speechPlanOf(audio),
     voice: audio.voice,
+    ...(audio.introMusic ? { introMusic: audio.introMusic } : {}),
     generatedAt: now,
   };
   const merged = await saveSpoken({ chapterId, id }, (current) =>
@@ -497,7 +499,7 @@ export async function runRecordingClass(payload, { context, job, signal } = {}) 
   const report = await generateRecordingClass({
     payload,
     store,
-    storage: { uploadBlob },
+    storage: { uploadBlob, readBlobForDelivery },
     ai: { generateJsonResponse, getCostEstimate },
     ttsModel: await resolveRunModel({ modelForTask }),
     actorId: job?.requestedBy?.oid || null,

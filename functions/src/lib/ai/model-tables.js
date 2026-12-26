@@ -176,6 +176,9 @@ export const COST_TABLE = Object.freeze({
   // listen-and-learn/speech/elevenlabs.js.
   elevenlabs: {
     eleven_v3: [0, 80.0],
+    eleven_v4: [0, 80.0],
+    // Music is counted in credits: about 900 a minute, USD 0.15 a minute (read 2026-12-26).
+    music_v2_5: [0, 166.7],
     default: [0, 80.0],
   },
   // NVIDIA API Catalog trial tier (#701): free, so every row is zero — the

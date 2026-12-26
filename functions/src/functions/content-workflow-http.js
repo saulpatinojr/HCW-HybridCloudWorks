@@ -15,6 +15,7 @@ import {
   replaceDocIfMatch,
 } from '../lib/cosmos-client.js';
 import { createContentWorkflowHandlers } from '../lib/content-workflow.js';
+import { withArticleAudioCleanup } from '../lib/article-audio/cleanup.js';
 import { createDashboardStatsMaintainer } from '../lib/triggers/dashboard-stats.js';
 import { deleteBlob, getContainerClient } from '../lib/blob-storage.js';
 import { deleteInterviewAssets } from '../lib/interviews/admin.js';
@@ -31,10 +32,11 @@ const handlers = () =>
     // queryDocs: cleanLegacyStatusLabels lists the pieces it would change.
     store: { readDoc, queryDocs, patchDoc, upsertDoc, deleteDocIfMatch },
     // T-324: the change feed never sees a delete; move the dashboard counters here.
-    onContentDeleted: (contentId) =>
+    onContentDeleted: withArticleAudioCleanup({ getContainerClient, deleteBlob }, (contentId) =>
       createDashboardStatsMaintainer({
         store: { readDoc, upsertDoc, replaceDocIfMatch, deleteDoc, patchDoc },
-      }).applyTransition({ contentId, afterData: null }),
+      }).applyTransition({ contentId, afterData: null })
+    ),
     // ADR 0040, D10: an interview's recording and transcripts go with it.
     onInterviewDeleted: (doc, context) =>
       deleteInterviewAssets({ blobs: { deleteBlob, getContainerClient }, log: context }, doc),

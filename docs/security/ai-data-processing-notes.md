@@ -132,8 +132,9 @@ Foundry only. See the
 ## 7. ElevenLabs (speech)
 
 - **Workloads:** Reads podcast episodes and Listen & Learn episodes and classes aloud, and turns a public YouTube video into text when an episode is built from one.
-- **Data payload:** For reading aloud, the finished script. A class made from a private recording sends the class's script, never the recording or its title. For a video, only the video's public address: ElevenLabs downloads it itself.
+- **Data payload:** For reading aloud, the finished script; for an article, the text of an article that is already public. For intro music, only the owner's description of the music. A class made from a private recording sends the class's script, never the recording or its title. For a video, only the video's public address: ElevenLabs downloads it itself.
 - **Data in transit:** TLS, to `https://api.elevenlabs.io`.
+- **The owner's voice:** If the owner makes a copy of their voice, the recording and the copy are held by ElevenLabs, in the owner's account. The site keeps only the voice's id. It is removed on ElevenLabs' My Voices page.
 - **Training and retention:** ElevenLabs' terms were not checked for this page.
 - **Licence:** Audio made on the free plan has no commercial licence, so it is never sent to the podcast host and never handed out on the public Learning section. The same holds for ElevenLabs audio whose plan was not recorded.
 - **Limits:** The account's credits are read before a run and the run is refused when they would not cover it. A video is at most 2 hours, and one episode's videos 3 hours together.

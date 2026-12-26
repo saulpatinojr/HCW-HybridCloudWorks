@@ -879,11 +879,12 @@ describe('newsletter settings', () => {
 });
 
 describe('presentSetting', () => {
-  it('names the nine settings and nothing else — the Listen & Learn voice left for AI Engine → Tasks (ADR 0034 slice 5); reminders joined 2026-10-06, labs-public 2026-12-05, learning-voices 2026-12-26', () => {
+  it('names the ten settings and nothing else — the Listen & Learn voice left for AI Engine → Tasks (ADR 0034 slice 5); reminders joined 2026-10-06, labs-public 2026-12-05, learning-voices and article-voice 2026-12-26', () => {
     expect(PLATFORM_SETTING_NAMES).toEqual([
       'default-heroes',
       'social-autopost',
       'podcast-feeds',
+      'article-voice',
       'podcast-voices',
       'learning-voices',
       'newsletter-settings',
