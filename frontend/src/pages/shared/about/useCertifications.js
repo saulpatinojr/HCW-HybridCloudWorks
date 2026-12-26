@@ -57,6 +57,13 @@ export function useCertifications({ eager = false } = {}) {
   const startsWithList = Boolean(builtRows && builtRows.length > 0);
   const [certifications, setCertifications] = useState(startsWithList ? builtRows : []);
   const [loading, setLoading] = useState(!startsWithList);
+  // True until the list has been read in the browser (or that read has
+  // failed). On a page built with its list, `loading` is false from the
+  // start, but that list is cut down: it has no evidence and no
+  // prerequisites, and no certification added since the build. The
+  // certification window waits on this, so it never shows a half-filled
+  // window or "not found" for something the full list is about to bring.
+  const [reading, setReading] = useState(true);
   const [error, setError] = useState(null);
   const [expandedSections, setExpandedSections] = useState(
     startsWithList ? allClosed(builtRows) : {}
@@ -103,7 +110,10 @@ export function useCertifications({ eager = false } = {}) {
         setError('Failed to load certifications');
         setCertifications([]);
       } finally {
-        if (!gone) setLoading(false);
+        if (!gone) {
+          setLoading(false);
+          setReading(false);
+        }
       }
     };
 
@@ -131,6 +141,7 @@ export function useCertifications({ eager = false } = {}) {
   return {
     sectionRef,
     loading,
+    reading,
     error,
     certifications,
     certificationsByIssuer,

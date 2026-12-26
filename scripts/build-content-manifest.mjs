@@ -281,8 +281,12 @@ export async function main() {
 
   // The certification list, read and kept in the same way.
   const published = await fetchCertificationsSnapshot(process.env.FUNCTION_ORIGIN);
+  // A list that was read but holds no certification to show is treated as
+  // not read when the manifest already has one: an empty answer is far more
+  // often a publish that has not happened than a list with nothing in it.
+  const read = published && certificationsSeed(published);
   const certifications =
-    (published && certificationsSeed(published)) ?? previousCertificationsEntry(previous);
+    (read && read.items.length > 0 ? read : null) ?? previousCertificationsEntry(previous) ?? read;
 
   const manifest = buildManifest(resources, sections, interviews, designs, talks, certifications);
   manifest.generatedAt = now.toISOString();

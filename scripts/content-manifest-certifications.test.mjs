@@ -32,7 +32,7 @@ const SHOWN = {
   // evidence item back from public view: never written.
   evidence: [{ type: 'document', name: 'Example score report.pdf', kind: 'pdf' }],
   prerequisites: ['a-older'],
-  // Not a field the list reads.
+  // Not fields the list draws.
   notes: 'kept in the admin only',
 };
 const OLDER = { id: 'a-older', Name: 'Example Associate', Issuer: 'Example Issuer', Display: true };
@@ -65,16 +65,15 @@ describe('the Certifications page list on the manifest', () => {
       verifyUrl: 'https://example.com/verify/1',
       displayOrder: 2,
       featured: true,
-      tags: ['cloud'],
       credentialImage: 'https://images.example.com/badge.png',
       // The upload record, cut down to its address.
       image: [{ url: 'https://media.example.com/badge-copy.png' }],
     });
   });
 
-  it('never writes evidence, prerequisites or a field the list does not read', () => {
+  it('never writes evidence, prerequisites, tags or a field the list does not read', () => {
     const text = JSON.stringify(certificationsSeed(snapshot));
-    for (const word of ['evidence', 'prerequisites', 'score report', 'notes', 'private/path']) {
+    for (const word of ['evidence', 'prerequisites', 'score report', 'notes', 'private/path', 'tags', 'cloud']) {
       expect(text, word).not.toContain(word);
     }
     expect(text).not.toContain('Hidden Certification');

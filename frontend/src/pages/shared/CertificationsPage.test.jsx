@@ -144,6 +144,25 @@ describe('CertificationsPage built with its list', () => {
     expect(screen.getByText('Example Certification')).toBeInTheDocument();
   });
 
+  it('holds the certification window open as "opening" until the full list is read', async () => {
+    let answer;
+    live.read = vi.fn(() => new Promise((resolve) => (answer = resolve)));
+    // A certification added since the build: not in the built list.
+    render(page('/certifications?certification=newer&show=evidence'));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).not.toHaveTextContent('Certification not found');
+    await act(async () => {
+      answer({
+        publishedAt: '2026-12-26T05:01:07.538Z',
+        items: [LIVE_ROW, { ...LIVE_ROW, id: 'newer', name: 'Example Newer Certification' }],
+      });
+    });
+    await waitFor(() =>
+      expect(screen.getByRole('dialog')).toHaveTextContent('Example Newer Certification')
+    );
+    expect(screen.getByRole('dialog')).toHaveTextContent('Example transcript page');
+  });
+
   it('keeps showing the built list, with no error, when the live list cannot be read', async () => {
     live.read = vi.fn(async () => {
       throw new Error('offline');

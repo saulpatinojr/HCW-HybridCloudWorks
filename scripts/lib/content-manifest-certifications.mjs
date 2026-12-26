@@ -17,6 +17,7 @@
  *   - of a row, only the fields the list reads (ROW_FIELDS), and only when
  *     the value is plain text, a number or true/false;
  *   - a badge picture as its address alone;
+ *   - NOT a certification's tags: no public page draws them;
  *   - NOT a certification's evidence or its prerequisites. Those are shown
  *     in the certification's window, which is never part of the built page,
  *     and the owner can take an evidence item back from public view; a copy
@@ -61,8 +62,6 @@ const DEAD_STORAGE_URL = /^https?:\/\/(storage|firebasestorage)\.googleapis\.com
 
 /** Longer than any field the list shows; a longer value is not the field it claims to be. */
 const LONGEST_TEXT = 2000;
-/** More tags than any certification carries; a longer list is not a list of tags. */
-const MOST_TAGS = 30;
 
 const isRecord = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 const hasText = (value) => typeof value === 'string' && value.trim() !== '';
@@ -93,14 +92,6 @@ function issuerOf(row) {
   return hasText(issuer) && isShortText(issuer) ? issuer : undefined;
 }
 
-/** The tags that are short text, or undefined when there are none. */
-function tagsOf(row) {
-  const value = firstDefined(row, ['tags', 'Tags']);
-  if (!Array.isArray(value)) return undefined;
-  const tags = value.filter((tag) => hasText(tag) && isShortText(tag)).slice(0, MOST_TAGS);
-  return tags.length > 0 ? tags : undefined;
-}
-
 /**
  * The badge's upload record cut down to its address, under the key it was
  * stored under, so the page's own choice between it and the plain address
@@ -126,8 +117,6 @@ function rowAsWritten(row) {
   }
   const issuer = issuerOf(row);
   if (issuer) out.issuer = issuer;
-  const tags = tagsOf(row);
-  if (tags) out.tags = tags;
   for (const key of IMAGE_URL_KEYS) {
     if (isLiveAddress(row[key])) out[key] = row[key];
   }

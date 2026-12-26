@@ -319,7 +319,8 @@ This project has not cut a tagged release; entries are grouped under
   in place, so a "Publish snapshot" still shows before the next deploy.
   - **What the copy holds.** The manifest is a public file kept in this repository's history for good, so it
     carries only what the list on the page shows: certifications ticked for display, and of each only the fields
-    the list reads (name, issuer, dates, code, the verify link, the badge picture's address). A certification's
+    the list reads (name, issuer, dates, state, code, the verify link, the order number, the featured mark and the
+    badge picture's address). Tags are not written, because no public page shows them. A certification's
     evidence and prerequisites are never written there. They are shown in the certification's window, and the page
     reads them from the live list.
   - **When it starts.** The list is in the page from the first run of the content job after this change (it runs
