@@ -29,6 +29,7 @@ import {
 } from './ambassadorModel';
 import { ReadinessPanel } from './Parts';
 import useReadiness from './useReadiness';
+import ProgramChecklist from './ProgramChecklist';
 import ProgramPipeline from './ProgramPipeline';
 import OrganisationLogo from '@/components/admin/shared/OrganisationLogo';
 
@@ -308,6 +309,7 @@ export function ProgramDetails({
             </a>
           )}
           <WindowAndExpiry program={program} />
+          <ProgramChecklist program={program} />
           <Bullets title="Eligibility" items={program.eligibility} />
           <Bullets title="Criteria" items={program.criteria} />
           <div>

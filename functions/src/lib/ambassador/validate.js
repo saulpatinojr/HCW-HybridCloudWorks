@@ -32,6 +32,7 @@ import {
   isHttpUrl,
   toCalendarDate,
 } from './model.js';
+import { checkChecklist } from './checklist-rule.js';
 import { checkProgramTechnologies } from './program-technologies.js';
 import { checkedBy, withoutUnsent } from './rule-helpers.js';
 import { checkScoring } from './scoring-rule.js';
@@ -247,6 +248,8 @@ const PROGRAM = {
     // The technologies the program is about, from the site's provider list,
     // by the same rules as a talk's (program-technologies.js says them).
     technologies: field(checkedBy(checkProgramTechnologies, refuse)),
+    // The program's steps, each ticked by hand (checklist-rule.js).
+    checklist: field(checkedBy(checkChecklist, refuse)),
   },
 };
 
