@@ -5,7 +5,7 @@
  * route of the feature: it spends credits on something meant for the public
  * site. The work is lib/article-audio/job.js.
  */
-import { patchDoc, queryDocs, readDoc, upsertDoc } from '../lib/cosmos-client.js';
+import { createDoc, patchDoc, queryDocs, readDoc, replaceDocIfMatch, upsertDoc } from '../lib/cosmos-client.js';
 import { deleteBlob, uploadBlob } from '../lib/blob-storage.js';
 import { getCostEstimate, modelForTask } from '../lib/ai/router.js';
 import { registerJobType } from '../lib/jobs.js';
@@ -19,7 +19,7 @@ registerJobType(ARTICLE_AUDIO_JOB_TYPE, {
   timeoutMs: 15 * 60 * 1000,
   worker: (payload, { context, job, signal }) =>
     runArticleAudioJob(payload, {
-      store: { readDoc, patchDoc, queryDocs, upsertDoc },
+      store: { createDoc, readDoc, patchDoc, queryDocs, replaceDocIfMatch, upsertDoc },
       storage: { uploadBlob, deleteBlob },
       ai: { modelForTask, getCostEstimate },
       job,

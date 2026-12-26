@@ -92,17 +92,19 @@ export async function readAloud({
     // One after another: the parts are joined in order, and a burst is the
     // reliable way to meet the account's 429.
     for (const part of requests) {
-      const { audio, billedCharacters: billed } = await requestAudio({
+      const { audio } = await requestAudio({
         url: `${SPEECH_URL}/${voiceId}?output_format=${ELEVENLABS_OUTPUT_FORMAT}`,
         body: { model_id: model, text: part },
         key,
         fetchImpl,
         sleep,
         signal,
+        onBilled: (billed) => {
+          billedCharacters += billed ?? characterCount(part);
+          billedEstimated ||= billed === null;
+        },
       });
       parts.push(audio);
-      billedCharacters += billed ?? characterCount(part);
-      billedEstimated ||= billed === null;
     }
   } finally {
     invalidateSubscription(key);

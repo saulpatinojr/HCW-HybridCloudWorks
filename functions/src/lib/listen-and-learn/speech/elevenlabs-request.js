@@ -22,15 +22,23 @@ const MAX_ATTEMPTS = 3;
  * @param {Function} request.fetchImpl
  * @param {(ms: number) => Promise<void>} request.sleep
  * @param {AbortSignal|null} [request.signal]
+ * @param {(billed: number|null) => void} [request.onBilled] told what ElevenLabs says it billed as soon as it
+ *   answers, before the sound is downloaded, so a download that breaks is still counted; null when it did not say,
+ *   and null too for a request this side cut off, which may well have been billed
  * @returns {Promise<{ audio: Buffer, billedCharacters: number|null }>}
  *   `billedCharacters` is what ElevenLabs says it billed, or null when it did not say
  */
-export async function requestAudio({ refusal = dialogueRefusal, sleep, signal = null, ...request }) {
+export async function requestAudio({ refusal = dialogueRefusal, sleep, signal = null, onBilled = () => {}, ...request }) {
   let lastError = null;
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
     if (signal?.aborted) throw signal.reason || new Error('aborted');
     const sent = await post({ ...request, signal });
-    if (sent.response?.ok) return readAudio(sent.response);
+    if (sent.response?.ok) {
+      const billedCharacters = billedBy(sent.response);
+      onBilled(billedCharacters);
+      return { audio: Buffer.from(await sent.response.arrayBuffer()), billedCharacters };
+    }
+    if (sent.failure && signal?.aborted) onBilled(null);
     const failure =
       sent.failure ?? refusal(sent.response.status, await sent.response.text().catch(() => ''));
     lastError = failure.error;
@@ -56,12 +64,11 @@ async function post({ url, body, key, accept = 'audio/mpeg', fetchImpl, signal }
   }
 }
 
-/** The audio of a 2xx answer, and the characters ElevenLabs says it billed. */
-async function readAudio(response) {
-  const audio = Buffer.from(await response.arrayBuffer());
+/** The characters ElevenLabs says it billed for a 2xx answer, or null. */
+function billedBy(response) {
   // `Number(null)` is 0, which would read as "billed nothing"; only a
   // header that is actually present and numeric counts as the API's word.
   const header = response.headers?.get?.('character-cost');
   const billed = header === null || header === undefined || header === '' ? NaN : Number(header);
-  return { audio, billedCharacters: Number.isFinite(billed) ? billed : null };
+  return Number.isFinite(billed) ? billed : null;
 }

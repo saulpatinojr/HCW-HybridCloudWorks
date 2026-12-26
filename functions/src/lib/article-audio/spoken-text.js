@@ -24,7 +24,6 @@
  */
 import { createHash } from 'node:crypto';
 import { MODULE_TAG_REGEX } from '../cms/content-modules.js';
-import { getPrimaryContentBody } from '../cms/content-quality.js';
 import { resolveArticleTitle } from '../listen-and-learn/article-script.js';
 
 export const CODE_NOTE = 'There is a code example here. You can find it in the written article.';
@@ -99,13 +98,15 @@ function plainLine(line) {
   return line
     .replace(/!\[[^[\]]{0,500}\]\([^)]{0,2000}\)/g, '')
     .replace(/\[\^[^[\]]{1,100}\]:?/g, '')
-    .replace(/\[([^[\]]{0,500})\]\([^)]{0,2000}\)/g, '$1')
+    // The address may hold one pair of brackets of its own: `/wiki/Foo_(bar)`.
+    .replace(/\[([^[\]]{0,500})\]\([^()]{0,2000}(?:\([^()]{0,500}\)[^()]{0,500})?\)/g, '$1')
     .replace(/\[([^[\]]{1,500})\]\[[^[\]]{0,200}\]/g, '$1')
-    .replace(/<?\bhttps?:\/\/[^\s<>)]+>?/gi, '')
+    .replace(/<?\b(?:https?:\/\/|www\.)[^\s<>)]+>?/gi, '')
     .replace(/`+([^`]*)`+/g, '$1')
     .replace(/(\*\*\*|\*\*|~~)(?=\S)(.+?)\1/g, '$2')
     .replace(/(^|[\s(“"'])__(?=\S)(.+?)__(?=[\s.,;:!?)”"']|$)/g, '$1$2')
     .replace(/(^|[\s(“"'])[*_](?=\S)([^*_]+?)[*_](?=[\s.,;:!?)”"']|$)/g, '$1$2')
+    .replace(/\\([\\`*_{}[\]()#+.!|~>-])/g, '$1')
     .replace(/[[\]{}]/g, ' ')
     .replace(/\p{Extended_Pictographic}\uFE0F?/gu, (mark) => (/[\d#*©®™]/u.test(mark) ? mark : ''))
     .replace(/\(\s*\)/g, '')
@@ -117,7 +118,12 @@ function plainLine(line) {
 const RULE_LINE = /^\s*([-*_=]\s*){3,}$/;
 /** A link's address or a footnote's text, kept at the foot of the page. */
 const SET_ASIDE = /^\s*\[[^\]]+\]:\s*\S/;
-const HEADING = /^\s*#{1,6}\s+(.+?)\s*#*\s*$/;
+/** Read on a line whose runs of spaces are already one space, so neither pattern can be slow. */
+const HEADING = /^ ?#{1,6} (\S.*)$/;
+/** The closing marks of `## Title ##`; the # of "C#" has no space before it. */
+const HEADING_END = / #+ ?$/;
+/** `[!NOTE]` at the start of a call-out. */
+const CALLOUT_MARK = /^ ?\[!\w{1,20}\] ?/;
 const LIST_ITEM = /^\s*(?:[-*+]|(\d+)[.)])\s+(?:\[[ xX]\]\s+)?(.*)$/;
 
 /** The body's lines as paragraphs, each ending as a sentence; a heading and each list item stand alone. */
@@ -130,14 +136,15 @@ function paragraphsOf(body) {
     open = [];
   };
   for (const raw of body.split(/\r?\n/)) {
-    const line = raw.replace(/^\s*(>\s?)+/, '');
+    // One space for many, the quote and call-out marks off, and no backslash that only breaks the line.
+    const line = raw.replace(/\s+/g, ' ').replace(/^ ?(> ?)+/, '').replace(CALLOUT_MARK, '').replace(/\\ ?$/, '');
     const heading = HEADING.exec(line);
     const item = LIST_ITEM.exec(line);
     if (!line.trim() || RULE_LINE.test(line) || SET_ASIDE.test(line)) {
       close();
     } else if (heading || item) {
       close();
-      open.push(heading ? heading[1] : `${item[1] ? `${item[1]}. ` : ''}${item[2]}`);
+      open.push(heading ? heading[1].replace(HEADING_END, '') : `${item[1] ? `${item[1]}. ` : ''}${item[2]}`);
       if (heading) close();
     } else {
       open.push(line.trim());
@@ -166,6 +173,37 @@ function withoutFences(body, code) {
   return kept.join('\n');
 }
 
+/** Tags that say a body is HTML, where an indented line is only an indented line. */
+const HTML_BLOCK = /<(p|div|h[1-6]|ul|ol|table|section|article)\b/i;
+const INDENTED = /^(?: {4}|\t)\s*\S/;
+
+/** Code marked by four spaces: after an empty line, and not the rest of a list item. */
+function withoutIndentedCode(body, code) {
+  if (HTML_BLOCK.test(body)) return body;
+  const kept = [];
+  let inCode = false;
+  let inList = false;
+  let afterGap = true;
+  for (const line of body.split('\n')) {
+    const empty = !line.trim();
+    const indented = INDENTED.test(line);
+    if (!empty && !indented) {
+      inCode = false;
+      inList = /^\s*(?:[-*+]|\d+[.)])\s/.test(line);
+    }
+    if (indented && !inCode && afterGap && !inList) {
+      inCode = true;
+      kept.push(code());
+    } else if (!inCode) kept.push(line);
+    afterGap = empty;
+  }
+  return kept.join('\n');
+}
+
+/** Inline code with its angle brackets as entities, so `List<string>` is not taken for a tag. */
+const guardInlineCode = (body) =>
+  body.replace(/`([^`\n]{1,300})`/g, (_all, inner) => `\`${inner.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}\``);
+
 const TABLE_RULE = /^[\s|:-]+$/;
 const isTableRule = (line) => TABLE_RULE.test(line) && line.includes('|') && line.includes('--');
 
@@ -183,13 +221,21 @@ function withoutTables(body, table) {
   return kept.join('\n');
 }
 
-/** The body the public page shows: a framework's page prefers its overview (FrameworkDetailTemplate). */
+const firstText = (doc, fields) => fields.map((field) => doc[field]).find((value) => typeof value === 'string' && value.trim());
+
+/**
+ * The body the public page shows, in the page's own order: a framework's page
+ * prefers its overview (FrameworkDetailTemplate), every other one the edited
+ * draft (blogPostModel.js normalizeArticle; a test holds the two together).
+ * NOT getPrimaryContentBody, whose first choice is `postContent`: that is
+ * what an article started as, and an edit does not change it.
+ */
 export function articleBodyFor(doc = {}) {
   if (isFramework(doc)) {
-    const overview = [doc.overviewHtml, doc.postContent, doc.blogDraft].find((value) => typeof value === 'string' && value.trim());
+    const overview = firstText(doc, ['overviewHtml', 'postContent', 'blogDraft']);
     if (overview) return overview;
   }
-  return String(getPrimaryContentBody(doc) || '');
+  return firstText(doc, ['blogDraft', 'Content', 'content', 'postContent']) ?? '';
 }
 
 const kindOf = (doc) => text(doc?.type || doc?.publishTarget || doc?.contentType).toLowerCase();
@@ -224,7 +270,7 @@ export function spokenText(doc) {
   // Code fences first: an article about these very blocks may show one inside a fence.
   body = withoutFences(body, code);
   body = body.replace(new RegExp(MODULE_TAG_REGEX.source, 'g'), (_all, type, _align, inner) => `\n\n${spokenModule(type, inner, counts)}\n\n`);
-  body = withoutTables(body, table)
+  body = guardInlineCode(withoutIndentedCode(withoutTables(body, table), code))
     .replace(/<(script|style|svg|noscript|iframe|video|audio|figure)\b[\s\S]*?<\/\1\s*>/gi, ' ')
     .replace(/<pre\b[\s\S]*?<\/pre\s*>/gi, code)
     .replace(/<table\b[\s\S]*?<\/table\s*>/gi, table)

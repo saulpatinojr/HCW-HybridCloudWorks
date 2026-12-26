@@ -109,6 +109,7 @@ export function mirrorActiveVersion(doc) {
     durationSeconds: active?.durationSeconds ?? null,
     speechProvider: active?.speechProvider || null,
     speechModel: active?.speechModel || null,
+    introMusic: active?.introMusic ?? null,
     ...speechPlanOf(active),
   };
 }

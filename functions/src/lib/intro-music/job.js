@@ -11,6 +11,9 @@ import { MUSIC_MODEL, composeIntro } from './compose.js';
 import { INTRO_MUSIC_CONTAINER, isMaking, parseIntroPayload, trackFile } from './model.js';
 import { changeIntro, newTrackId, removeUnusedTracks } from './record.js';
 
+/** A minute short of the job's own limit: after that no write is let through, so a charge could not be recorded. */
+const COMPOSING_LIMIT_MS = 4 * 60 * 1000;
+
 const recordSpend = ({ store, ai }, { credits, creditsEstimated }) =>
   recordAiUsage(
     { store, ai },
@@ -23,8 +26,13 @@ const recordSpend = ({ store, ai }, { credits, creditsEstimated }) =>
     }
   );
 
+/** Remove music that was stored but could not be put on the record: nothing would ever name it. */
+const discard = async ({ storage }, track) => {
+  if (track) await storage.deleteBlob(INTRO_MUSIC_CONTAINER, trackFile(track.id)).catch(() => {});
+};
+
 async function makeTrack(deps, { prompt, seconds, signal }) {
-  const made = await deps.compose({ prompt, seconds, signal, onSpent: (spent) => recordSpend(deps, spent) });
+  const made = await deps.compose({ prompt, seconds, signal: AbortSignal.any([signal, AbortSignal.timeout(COMPOSING_LIMIT_MS)].filter(Boolean)), onSpent: (spent) => recordSpend(deps, spent) });
   const at = deps.now();
   const track = {
     id: newTrackId(at),
@@ -59,12 +67,16 @@ export async function runIntroMusicJob(
     return { ...record, run: { status: 'making', jobId, startedAt } };
   });
 
+  let track = null;
+  let kept = false;
   try {
-    const track = await makeTrack(deps, { ...parsed.value, signal });
+    track = await makeTrack(deps, { ...parsed.value, signal });
     const { before, after } = await changeIntro(store, (record) => ({ ...record, run: null, draft: track }));
+    kept = true;
     await removeUnusedTracks(deps, before, after);
     return { trackId: track.id, durationSeconds: track.durationSeconds, credits: track.credits };
   } catch (error) {
+    if (!kept) await discard(deps, track);
     const sentence = storedFailure(error, 'The music could not be made.');
     await changeIntro(store, (record) => ({
       ...record,

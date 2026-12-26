@@ -18,6 +18,9 @@ import { COST_SOURCE } from './watch.js';
 const CREDIT_SIGNAL_ID = /^(?:cost:)?[a-z0-9-]+:credit:/;
 const isCreditId = (item) => CREDIT_SIGNAL_ID.test(String(item?.id ?? ''));
 
+/** The Cost source's id on the Dashboard (decision-center/sources.js). */
+const DASHBOARD_SOURCE = 'cost';
+
 const settingsWithoutCredit = ({ claudeBalance: _balance, ...settings }) => settings;
 
 /** The settings as this caller may see them. */
@@ -35,9 +38,17 @@ export function summaryFor(user, summary) {
   };
 }
 
-/** The Dashboard's items without the ones about the credit, for an agent key. */
-export const decisionsFor = (user, items) => (isAgentUser(user) ? items.filter((item) => !isCreditId(item)) : items);
+/** The Dashboard's items and each source's count without the ones about the credit, for an agent key. */
+export function decisionsFor(user, { items, sources }) {
+  if (!isAgentUser(user)) return { items, sources };
+  const kept = items.filter((item) => !isCreditId(item));
+  const hidden = items.length - kept.length;
+  return {
+    items: kept,
+    sources: sources.map((row) => (row.id === DASHBOARD_SOURCE ? { ...row, count: row.count - hidden } : row)),
+  };
+}
 
-/** Whether a logged alert is about the credit and the caller is an agent key. */
+/** Whether a logged alert is about the credit and the caller is an agent key. Anywhere in the title: one sent again starts "Sent again:". */
 export const isHiddenCreditAlert = (user, alert) =>
-  isAgentUser(user) && alert?.source === COST_SOURCE && String(alert?.title ?? '').startsWith(CREDIT_TITLE);
+  isAgentUser(user) && alert?.source === COST_SOURCE && String(alert?.title ?? '').includes(CREDIT_TITLE);

@@ -121,7 +121,7 @@ export function createDecisionCenterHandlers({
         // An agent key is not shown the Claude credit (cost/agent-view.js), nor
         // which recording a draft came from (`originRef` or `sourceRecordingId`, #2096), as the content routes
         // do not show it either.
-        const items = decisionsFor(auth.user, result.items);
+        const { items, sources: rows } = decisionsFor(auth.user, result);
         return await answerWithoutHiddenOrigins(
           store,
           auth.user,
@@ -130,6 +130,7 @@ export function createDecisionCenterHandlers({
             generatedAt: now().toISOString(),
             ...result,
             items,
+            sources: rows,
             counts: countByCategory(items),
           })
         );

@@ -43,12 +43,15 @@ describe('the prepaid Claude credit and an agent key', () => {
 
   it('leaves it out of the Dashboard and the alert log', () => {
     const items = summary().signals.map((signal) => ({ id: `cost:${signal.id}`, title: signal.title }));
-    expect(decisionsFor(PERSON, items)).toBe(items);
-    const seen = decisionsFor(AGENT, items);
+    const sources = [{ id: 'cost', count: items.length }, { id: 'jobs', count: 4 }];
+    expect(decisionsFor(PERSON, { items, sources })).toEqual({ items, sources });
+    const { items: seen, sources: rows } = decisionsFor(AGENT, { items, sources });
+    expect(rows).toEqual([{ id: 'cost', count: items.length - 1 }, { id: 'jobs', count: 4 }]);
     expect(seen.length).toBe(items.length - 1);
     expect(JSON.stringify(seen)).not.toContain('Claude credit');
     const alert = { source: COST_SOURCE, title: summary().signals.find((signal) => signal.id.includes(':credit:')).title };
     expect(isHiddenCreditAlert(AGENT, alert)).toBe(true);
+    expect(isHiddenCreditAlert(AGENT, { ...alert, title: `Sent again: ${alert.title}` })).toBe(true);
     expect(isHiddenCreditAlert(AGENT, { source: COST_SOURCE, title: 'Azure spend' })).toBe(false);
   });
 

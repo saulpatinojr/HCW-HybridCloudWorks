@@ -6,7 +6,8 @@
  *   1. refuse what cannot or may not be read, before anything is spent: not
  *      live, the wrong kind, too short or long, no voice, over the month's
  *      allowance, or a run already going (a second press would pay twice);
- *   2. claim the run on the article under its version (`ifMatch`), so of two
+ *   2. take the one reading there may be at a time (lease.js), so two articles
+ *      cannot both fit into what is left, then claim the run on the article under its version (`ifMatch`), so of two
  *      presses at the same moment only one goes on;
  *   3. read it. The adapter checks the plan's credits for the whole text first;
  *   4. store the file, then the take. The take readers hear does not change:
@@ -14,7 +15,7 @@
  *   5. on a failure keep every earlier take and store a sentence.
  */
 import { randomBytes } from 'node:crypto';
-import { storedFailure } from '../http/error-response.js';
+import { errorCode, storedFailure } from '../http/error-response.js';
 import { JobFailedError } from '../job-model.js';
 import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { creditsNeeded } from '../listen-and-learn/speech/elevenlabs-credits.js';
@@ -29,11 +30,15 @@ import {
   spokenText,
   textRefusal,
 } from './model.js';
+import { giveLeaseBack, takeLease } from './lease.js';
 import { readArticleVoice } from './settings.js';
 import { creditsUsedThisMonth, recordReading } from './usage.js';
 
 const MAX_ID_CHARS = 200;
 export const NO_VOICE = 'Choose the voice for articles first, in Platform Settings, Audio.';
+const ANOTHER = 'Another article is being read aloud now. Nothing was spent. Try again when it has finished.';
+/** A minute short of the job's own limit: after that no write is let through, so a charge could not be recorded. */
+const READING_LIMIT_MS = 14 * 60 * 1000;
 const ALREADY = 'Audio for this article is already being made. Wait for it to finish.';
 
 /** The payload rule: `{ contentId }`. */
@@ -77,8 +82,11 @@ async function claim(store, doc, run) {
   }
 }
 
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 /** Write to the record as it is now: the owner may have put a take live or removed it meanwhile. */
-async function updateRecord({ store }, contentId, change) {
+async function updateRecord(deps, contentId, change) {
+  const { store } = deps;
   for (let attempt = 1; ; attempt += 1) {
     const doc = await store.readDoc('content', contentId, contentId);
     if (!doc) return null;
@@ -89,6 +97,7 @@ async function updateRecord({ store }, contentId, change) {
     } catch (error) {
       if (!isPreconditionFailed(error) || attempt === 4) throw error;
     }
+    await deps.pause(attempt * 200);
   }
 }
 
@@ -98,7 +107,7 @@ async function removeFile({ storage, log }, contentId, take) {
   try {
     await storage.deleteBlob(ARTICLE_AUDIO_CONTAINER, audioFile(contentId, take.id));
   } catch (error) {
-    log?.warn?.(`article-audio: an old file was not deleted (${error?.code ?? 'error'})`);
+    log?.warn?.(`article-audio: an old file was not deleted (${errorCode(error)})`);
   }
 }
 
@@ -108,7 +117,7 @@ async function makeTake(deps, { contentId, spoken, voiceId, signal }) {
     text: spoken.text,
     voiceId,
     model,
-    signal,
+    signal: AbortSignal.any([signal, AbortSignal.timeout(READING_LIMIT_MS)].filter(Boolean)),
     onBilled: (billed) => recordReading({ store: deps.store, ai: deps.ai }, { model, ...billed }),
   });
   const madeAt = deps.now();
@@ -139,33 +148,48 @@ async function makeTake(deps, { contentId, spoken, voiceId, signal }) {
  */
 export async function runArticleAudioJob(
   payload,
-  { store, storage, ai, job = {}, now = () => new Date(), read = readAloud, signal = null, log = null }
+  { store, storage, ai, job = {}, now = () => new Date(), read = readAloud, signal = null, log = null, pause = wait }
 ) {
   const parsed = parseArticleAudioPayload(payload);
   refuse(parsed.error);
   const { contentId } = parsed.value;
-  const deps = { store, storage, ai, now, read, log };
+  const deps = { store, storage, ai, now, read, log, pause };
   const jobId = job?.id || null;
 
-  const { doc, spoken, voiceId } = await whatToRead(deps, contentId, jobId);
+  // Everything that can be refused is, before the lease; then again inside it, when nothing else can be spending.
+  await whatToRead(deps, contentId, jobId);
   const startedAt = now().toISOString();
-  await claim(store, doc, { status: 'making', jobId, startedAt });
-
+  const lease = { status: 'making', token: randomBytes(8).toString('hex'), startedAt };
+  if (!(await takeLease(store, lease, now().getTime()))) refuse(ANOTHER);
   try {
-    const take = await makeTake(deps, { contentId, spoken, voiceId, signal });
+    return await readUnderLease(deps, { contentId, jobId, startedAt, signal, job });
+  } finally {
+    await giveLeaseBack(store, lease);
+  }
+}
+
+async function readUnderLease(deps, { contentId, jobId, startedAt, signal, job }) {
+  const { doc, spoken, voiceId } = await whatToRead(deps, contentId, jobId);
+  await claim(deps.store, doc, { status: 'making', jobId, startedAt });
+
+  let take = null;
+  let kept = false;
+  try {
+    take = await makeTake(deps, { contentId, spoken, voiceId, signal });
     let replaced = null;
     const saved = await updateRecord(deps, contentId, (record) => {
       replaced = record.take && record.take.id !== record.live?.id ? record.take : null;
       return { ...record, run: null, take };
     });
     if (!saved) {
-      await removeFile(deps, contentId, take);
       throw new JobFailedError('The article was deleted while its audio was being made, so nothing was kept.');
     }
+    kept = true;
     await removeFile(deps, contentId, replaced);
-    log?.log?.(`${job?.type ?? 'make-article-audio'}: ${take.bytes} bytes, ${take.credits} credits`);
+    deps.log?.log?.(`${job?.type ?? 'make-article-audio'}: ${take.bytes} bytes, ${take.credits} credits`);
     return { contentId, takeId: take.id, durationSeconds: take.durationSeconds, credits: take.credits };
   } catch (error) {
+    if (!kept) await removeFile(deps, contentId, take);
     const sentence = storedFailure(error, 'The audio could not be made.');
     await updateRecord(deps, contentId, (record) => ({
       ...record,

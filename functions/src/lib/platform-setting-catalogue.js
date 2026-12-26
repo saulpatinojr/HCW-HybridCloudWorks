@@ -66,6 +66,8 @@ export const PLATFORM_SETTINGS = Object.freeze({
     normalize: normalizeArticleVoice,
     // No voice until the owner chooses one (article-audio/settings.js).
     empty: emptyArticleVoice,
+    // Making article audio is a publisher's, so the limit on what it may spend is too.
+    saveRole: 'publisher',
   }),
   'podcast-voices': Object.freeze({
     docId: PODCAST_VOICES_CONFIG_ID,

@@ -91,10 +91,12 @@ export async function composeIntro({
   if (subscription.freePlan) {
     throw new ElevenLabsSpeechError('Making music needs a paid ElevenLabs plan. Nothing was sent, so no credits were spent.');
   }
+  let spent = null;
+  const onBilled = (billed) => {
+    spent = { credits: billed ?? needed, creditsEstimated: billed === null };
+  };
   try {
-    const answer = await requestSamples({ prompt, seconds, key, fetchImpl, sleep, signal });
-    const spent = { credits: answer.billedCharacters ?? needed, creditsEstimated: answer.billedCharacters === null };
-    await onSpent(spent);
+    const answer = await requestSamples({ prompt, seconds, key, fetchImpl, sleep, signal, onBilled });
     const intro = introFromPcm(answer.audio, { sampleRate: answer.sampleRate, seconds });
     if (!intro) {
       throw new ElevenLabsSpeechError('ElevenLabs answered, but not with music of the length asked for. Try again.');
@@ -102,5 +104,6 @@ export async function composeIntro({
     return { ...intro, ...spent };
   } finally {
     invalidateSubscription(key);
+    if (spent) await onSpent(spent);
   }
 }

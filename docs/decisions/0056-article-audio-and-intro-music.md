@@ -28,7 +28,7 @@ Two facts shaped how. The plan's credits are shared: a long article uses as many
 5. **The file is deleted** when the audio is removed or replaced, or when the article is deleted for good. An article that is only taken down keeps its file, out of reach, so that putting the article back does not cost the credits again.
 6. **Edits are noticed.** A fingerprint of the spoken text is stored with the audio, so the admin page can say it is out of date. Readers keep the old audio until the owner replaces or removes it.
 7. **One voice, chosen by the owner, with no fallback.** Until an Article voice is saved, nothing is read.
-8. **A monthly limit for articles**, 20,000 credits until the owner changes it, counted from what ElevenLabs really billed, failed attempts included. The plan's own credits are checked as well.
+8. **A monthly limit for articles**, 20,000 credits until the owner changes it, counted from what ElevenLabs really billed, failed attempts included. The plan's own credits are checked as well. One article is read at a time, so two readings cannot both fit into what is left. Only a publisher may change the voice or the limit.
 9. **Eleven v4 reads articles**, because it is closer to a cloned voice at the same price. The podcast and Learning stay on Eleven v3.
 10. **The licence rule of ADR 0055 applies:** audio made on the free plan, or on a plan that was not recorded, cannot go live.
 
@@ -41,7 +41,7 @@ Two facts shaped how. The plan's credits are shared: a long article uses as many
 
 ### Also
 
-15. **Podcast recordings get an address of their own each time.** Before, a remade episode reused the old address, which browsers may keep for a year, so a listener could hear the old recording. The replaced file is deleted.
+15. **Podcast recordings get an address of their own each time.** Before, a remade episode reused the old address, which browsers may keep for a year, so a listener could hear the old recording. The replaced file is deleted. If a remake writes a new script but its voice fails, the old file is kept in storage and nothing links to it.
 16. **An agent key no longer sees the prepaid Claude credit:** not the balance, not what is left, not the warnings about it. This covers the Cost page, its settings, the Dashboard and the alert log. A person still sees everything.
 
 ## Consequences and accepted risks
@@ -54,7 +54,7 @@ Two facts shaped how. The plan's credits are shared: a long article uses as many
 
 ## Going back to the old server
 
-The older server ignores the new fields and settings. The player's address then answers "not found", and the website hides the player.
+The older server ignores the new fields and settings. The older server does not send the player's address, so articles show no player.
 
 ## Related
 

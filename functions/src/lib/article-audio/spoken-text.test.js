@@ -62,6 +62,39 @@ describe('spokenText', () => {
     ).toEqual(['See the guide or. Use az aks in snake_case_name, now.']);
   });
 
+  it('reads the names and marks this site’s articles really use', () => {
+    const said = (body) => paragraphs(body).join(' | ');
+    expect(said('## Using C#\n\n## Closed ##\n\nText')).toBe('Using C#. | Closed. | Text.');
+    expect(said('> [!NOTE]\n> Careful here')).toBe('Careful here.');
+    expect(said('An escaped \\*star\\* and\\\na new line')).toBe('An escaped *star* and a new line.');
+    expect(said('See [wiki](https://e.org/Foo_(bar)) for it')).toBe('See wiki for it.');
+    expect(said('Go to www.example.com/a now')).toBe('Go to now.');
+    expect(said('A `List<string>` and `az --name <rg>` and `<pre>` stay')).toBe('A List<string> and az --name <rg> and <pre> stay.');
+  });
+
+  it('takes code marked by four spaces, but not a list item’s own text or indented HTML', () => {
+    expect(paragraphs('Run this:\n\n    az login\n\n    az group list\n\nDone')).toEqual(['Run this:', CODE_NOTE, 'Done.']);
+    expect(paragraphs('- One\n\n    more about one\n\nDone')).toEqual(['One.', 'more about one.', 'Done.']);
+    expect(paragraphs('<div>\n\n    <p>Words</p>\n\n</div>')).toEqual(['Words.']);
+  });
+
+  it('reads what the page shows: the edited draft before what the article started as', () => {
+    const doc = { Title: 'T', type: 'blog', postContent: 'Old text.', content: 'Older text.', blogDraft: 'New text.' };
+    expect(spokenText(doc).text).toContain('New text.');
+    expect(spokenText(doc).text).not.toContain('Old');
+    expect(spokenText({ ...doc, blogDraft: 'Newer text.' }).textHash).not.toBe(spokenText(doc).textHash);
+    expect(spokenText({ Title: 'T', type: 'blog', postContent: 'Only text.' }).text).toContain('Only text.');
+  });
+
+  it.each(['# a' + ' '.repeat(50_000) + 'b', '[a]('.repeat(12_000), '[['.repeat(25_000), '`<'.repeat(25_000), `a${' '.repeat(50_000)}#x`])(
+    'stays quick on text written to be slow (%#)',
+    (body) => {
+      const started = performance.now();
+      read(body);
+      expect(performance.now() - started).toBeLessThan(1500);
+    }
+  );
+
   it('never lets a square bracket through, which the voice would act on', () => {
     expect(read('He said [whispering] nothing [0] {x}.\n\n[laughs]').text).not.toMatch(/[[\]{}]/);
   });

@@ -373,6 +373,10 @@ async function putSetting(deps, request, context) {
   const opened = await openSetting(deps, request);
   if (opened.response) return opened.response;
   const { auth, name, spec } = opened;
+  if (spec.saveRole) {
+    const allowed = await deps.guard.requireRole(request, spec.saveRole);
+    if (allowed.error) return allowed.error;
+  }
 
   const parsed = normalizedSettingValue(spec, await request.json().catch(() => null));
   if (parsed.error) return parsed.error;

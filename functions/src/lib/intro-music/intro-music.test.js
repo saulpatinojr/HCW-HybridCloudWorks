@@ -109,6 +109,17 @@ describe('composeIntro', () => {
     expect(onSpent).toHaveBeenCalledTimes(1);
   });
 
+  it('records the charge when the download breaks', async () => {
+    const onSpent = vi.fn(async () => {});
+    const broken = () => {
+      const response = new Response(null, { headers: { 'character-cost': '51' } });
+      response.arrayBuffer = async () => { throw new Error('cut off'); };
+      return response;
+    };
+    await expect(compose(answers({ music: broken }), { onSpent })).rejects.toThrow();
+    expect(onSpent.mock.calls).toEqual([[{ credits: 51, creditsEstimated: false }]]);
+  });
+
   it('says what to do about each refusal, never in ElevenLabs’ words', () => {
     const body = (detail) => JSON.stringify({ detail });
     const said = (status, detail) => musicRefusal(status, body(detail)).error.message;

@@ -31,6 +31,15 @@ const store = {
     docs[id]._etag = `e${etag}`;
     return docs[id];
   }),
+  createDoc: vi.fn(async (_container, doc) => {
+    if (docs[doc.id]) throw Object.assign(new Error('exists'), { code: 409 });
+    docs[doc.id] = { ...structuredClone(doc), _etag: 'e0' };
+  }),
+  replaceDocIfMatch: vi.fn(async (_container, doc) => {
+    if (doc._etag !== docs[doc.id]._etag) throw lost();
+    etag += 1;
+    docs[doc.id] = { ...structuredClone(doc), _etag: `e${etag}` };
+  }),
   queryDocs: vi.fn(async () => usage),
   upsertDoc: vi.fn(async (container, row) => {
     if (container === 'ai_usage') usage.push(row);
@@ -63,7 +72,7 @@ const reading = (over = {}) =>
     };
   });
 const run = (options = {}) =>
-  runArticleAudioJob({ contentId: 'a1' }, { store, storage, ai, job: { id: 'j1' }, now: () => NOW, read: reading(), ...options });
+  runArticleAudioJob({ contentId: 'a1' }, { store, storage, ai, job: { id: 'j1' }, now: () => NOW, read: reading(), pause: async () => {}, ...options });
 
 const take = (id, over = {}) => ({
   id,
@@ -156,6 +165,41 @@ describe('the make-article-audio job', () => {
     expect(files.has(audioFile('a1', TAKE_ID))).toBe(true);
     await run();
     expect(files.size).toBe(2);
+  });
+
+  it('reads one article at a time, so two cannot share what is left of the month', async () => {
+    docs.a2 = { ...docs.a1, id: 'a2' };
+    docs.article_voice.monthlyCredits = 900;
+    const read = reading();
+    const both = await Promise.allSettled([
+      run({ read }),
+      runArticleAudioJob({ contentId: 'a2' }, { store, storage, ai, job: { id: 'j2' }, now: () => NOW, read, pause: async () => {} }),
+    ]);
+    expect(both.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(docs.article_audio_lease.run).toBeNull();
+  });
+
+  it('gives the turn back after a failure, and takes over one whose job died', async () => {
+    await expect(run({ read: vi.fn(async () => { throw new Error('x'); }) })).rejects.toThrow();
+    expect(docs.article_audio_lease.run).toBeNull();
+    docs.article_audio_lease.run = { status: 'making', token: 't', startedAt: '2026-12-26T09:20:00Z' };
+    await expect(run()).rejects.toThrow(/Another article/);
+    docs.article_audio_lease.run.startedAt = '2026-12-26T09:00:00Z';
+    await expect(run()).resolves.toBeTruthy();
+  });
+
+  it('deletes the new file when it cannot be put on the article', async () => {
+    const patch = store.patchDoc.getMockImplementation();
+    const read = reading();
+    store.patchDoc.mockImplementation(async (container, id, updates, options) => {
+      if (updates.articleAudio?.take) throw lost();
+      return patch(container, id, updates, options);
+    });
+    await expect(run({ read })).rejects.toThrow();
+    store.patchDoc.mockImplementation(patch);
+    expect(files.size).toBe(0);
+    expect(docs.a1.articleAudio.run.status).toBe('failed');
   });
 
   it('keeps nothing when the article was deleted meanwhile', async () => {
