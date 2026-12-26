@@ -19,6 +19,21 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **The About page and the speaking widget no longer ask for two files the site does not have.**
+  Every visit to the [About page](https://hybridcloudworks.com/about) asked for `/data/certifications.json`, and every
+  page with the speaking widget asked for `/data/speakerevents.json`. Both are build-time copies (a file written while
+  the site is being built) of two published lists, and the live site answered 404 (not found) for both. Visitors saw
+  nothing wrong, because each page also reads the live list and shows that; the cost was two failed requests and two
+  errors in the browser console on each visit. The cause is old and known: the deploy's "Generate public data" step asks
+  the public server for the lists and is turned away with HTTP 403 by the edge in front of it, which challenges a GitHub
+  runner ([#175](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/175), closed with the decision to leave
+  that protection as it is), so the step warns and the build goes on without the files. The pages asked for them all the
+  same. Now the build looks at which of those files it really has
+  (`frontend/scripts/shipped-data-files.mjs`) and tells the browser code, and a page asks for a file only when the
+  build has it (`loadStaticSnapshot` in `frontend/src/lib/publicData.js`, one function where there were two copies).
+  Nothing else changes: the lists shown are the same, and a deploy that can write the files again uses them with no
+  further change. A test fails if any other source file asks for a `/data/....json` address directly.
+
 - **About page: opening a certification's address no longer logs an error in the browser console.**
   A certification's window on the About page has its own address (`/about?certification=...`, from
   [#2378](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2378)). The About page is pre-built as HTML with no

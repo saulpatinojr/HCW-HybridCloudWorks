@@ -6,28 +6,10 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchPublicSnapshot } from '@/lib/publicApi';
+import { loadStaticSnapshot } from '@/lib/publicData';
 import { newerSnapshot } from '@/lib/speakingEvents';
 import { normalizeCertification } from './certifications';
 import { classifyMicrosoft, featuredFirst, groupByIssuer } from './certificationSorting';
-
-/**
- * The build-time copy of the snapshot, whole — rows AND the stamp — so it can
- * be compared with the live publish. Null when the file is absent or not JSON.
- */
-async function loadStaticSnapshot(path) {
-  try {
-    const response = await fetch(path, {
-      headers: { Accept: 'application/json' },
-      cache: 'default',
-    });
-    const contentType = response.headers.get('content-type') || '';
-    if (!response.ok || !contentType.toLowerCase().includes('application/json')) return null;
-    const payload = await response.json();
-    return Array.isArray(payload?.items) ? payload : null;
-  } catch {
-    return null;
-  }
-}
 
 /** The rows the page shows, featured first. */
 async function loadCertifications() {
@@ -35,7 +17,7 @@ async function loadCertifications() {
   // so Publish snapshot has an effect before the next deploy (ADR 0033
   // §1). Either read failing leaves the other.
   const [staticDoc, liveDoc] = await Promise.all([
-    loadStaticSnapshot('/data/certifications.json'),
+    loadStaticSnapshot('certifications'),
     fetchPublicSnapshot('certifications').catch(() => null),
   ]);
   let rawItems = newerSnapshot(staticDoc, liveDoc)?.items || [];
