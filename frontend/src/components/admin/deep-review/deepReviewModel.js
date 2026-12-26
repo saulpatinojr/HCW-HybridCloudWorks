@@ -123,5 +123,11 @@ export const CLAUDE_BILLING_URL = 'https://platform.claude.com/spending/billing'
  * The server names the Claude billing page in that sentence. A review stored
  * before December 2026, when Google did this work, carries `HTTP_402`.
  */
-export const isOutOfCredit = (message) =>
-  /\bHTTP_402\b/.test(String(message || '')) || String(message || '').includes(CLAUDE_BILLING_URL);
+export function isOutOfCredit(message) {
+  const text = String(message || '');
+  if (/\bHTTP_402\b/.test(text)) return true;
+  // The whole address must match, without the punctuation around it.
+  return text
+    .split(/[\s()]+/)
+    .some((word) => word.replace(/[.,;:!?]+$/, '') === CLAUDE_BILLING_URL);
+}
