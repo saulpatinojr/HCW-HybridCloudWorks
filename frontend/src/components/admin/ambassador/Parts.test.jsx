@@ -7,7 +7,14 @@ import React from 'react';
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
-import { NEEDED_WORDS, ProgramsFieldset, SelectField, TextAreaField, TextField } from './Parts';
+import {
+  LinkList,
+  NEEDED_WORDS,
+  ProgramsFieldset,
+  SelectField,
+  TextAreaField,
+  TextField,
+} from './Parts';
 
 const noop = () => {};
 
@@ -108,5 +115,22 @@ describe('a field and the lines under it', () => {
     expect(screen.getByRole('group', { name: 'Counts for' })).toHaveAccessibleDescription(
       'Leave clear to count for every program.'
     );
+  });
+
+  it('describes a list of links by the line under its name, and names none when there is no line', () => {
+    const { rerender } = render(
+      <LinkList
+        idPrefix="links"
+        title="Links"
+        hint="Where it can be read."
+        rows={[]}
+        onChange={noop}
+      />
+    );
+    expect(screen.getByRole('group', { name: 'Links' })).toHaveAccessibleDescription(
+      'Where it can be read.'
+    );
+    rerender(<LinkList idPrefix="links" title="Links" rows={[]} onChange={noop} />);
+    expect(screen.getByRole('group', { name: 'Links' })).not.toHaveAttribute('aria-describedby');
   });
 });

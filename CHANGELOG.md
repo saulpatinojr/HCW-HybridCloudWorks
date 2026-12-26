@@ -19,6 +19,15 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **A screen reader now reads the hint under a box across the admin forms' shared fields ([#2376](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2376)).**
+  Follows [#2370](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2370), which fixed the Ambassador Page. A
+  screen reader (software that reads the page aloud) reads a box together with the lines the box names as its
+  description. Eleven shared field helpers drew a hint that no box named, so the hint was on screen and never read:
+  the Session Catalog form, the Events form and its trip items, the Drafts editor, the talk form on Speaking and its
+  Sessions and Evidence lists, Forge Studio's brief and queue forms, the Kind and Idea origin pull-downs, the review
+  boards' text cards, and the link lists on Certifications and Ambassador. Each hint now has an id and its box, or
+  its list, names it, only while the hint is drawn. Nothing a sighted user sees changes. Website only; no server
+  deploy is needed.
 - **Ambassador: an evidence row's "From the record" list shows a document's name today (follow-up to
   [#2365](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2365)).** An evidence row filed from another
   Page's record lists the Doc Vault documents that record keeps. The name beside each was the one the record kept
