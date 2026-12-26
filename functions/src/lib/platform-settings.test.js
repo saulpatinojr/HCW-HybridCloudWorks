@@ -1803,6 +1803,17 @@ describe('change history', () => {
     expect(store.queryDocs).not.toHaveBeenCalled();
   });
 
+  it('asks for the publisher role to save what articles may spend, and the editor role to read it (ADR 0056)', async () => {
+    const roles = [];
+    const guard = { requireRole: vi.fn(async (_request, role) => { roles.push(role); return { error: { status: 403, body: '{}' } }; }) };
+    const handlers = createPlatformSettingsHandlers({ guard, store: makeStore(), ...fixed });
+    for (const setting of ['article-voice', 'podcast-voices', 'nope']) {
+      await handlers.putPlatformSetting(makeRequest({ params: { setting }, body: {} }), context);
+      await handlers.getPlatformSetting(makeRequest({ params: { setting } }), context);
+    }
+    expect(roles).toEqual(['publisher', 'editor', 'editor', 'editor', 'editor', 'editor']);
+  });
+
   it('requires the editor role', async () => {
     const guard = { requireRole: vi.fn(async () => ({ user: { oid: 'u1' }, error: null })) };
     const h = createPlatformSettingsHandlers({ guard, store: historyStore(), ...fixed });

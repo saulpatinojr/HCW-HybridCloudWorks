@@ -31,26 +31,29 @@ export const MUSIC_MODEL = 'music_v2_5';
 const SAMPLE_RATES = [48_000, 24_000];
 const FORMAT_REFUSED = 'format_refused';
 
+/** The refusals music has sentences of its own for, first match wins. */
+const REFUSALS = [
+  {
+    when: (_status, bodyText) => /output.?format|sample.?rate|\bpcm_/i.test(errorMessage(bodyText)),
+    says: 'Your ElevenLabs plan does not offer the sound format an intro needs.',
+    code: FORMAT_REFUSED,
+  },
+  {
+    when: isPermissionAnswer,
+    says: `The ElevenLabs key has no access to Music. Turn it on for this key at ${API_KEYS_PAGE}, then try again.`,
+  },
+  { when: (status) => status === 402, says: 'Making music needs a paid ElevenLabs plan.' },
+  {
+    when: (status) => status === 400 || status === 422,
+    says: 'ElevenLabs did not accept that description. Describe the mood, instruments and pace, without naming an artist, a song or a label.',
+  },
+];
+
 /** What a refusal from the music endpoint means. ElevenLabs' own sentence is read, never repeated. */
 export function musicRefusal(status, bodyText) {
-  const said = (sentence, code = null) => ({
-    retryable: false,
-    error: new ElevenLabsSpeechError(sentence, { status, code }),
-  });
-  if (isQuotaExceeded(status, bodyText)) return dialogueRefusal(status, bodyText);
-  if (/output.?format|sample.?rate|\bpcm_/i.test(errorMessage(bodyText))) {
-    return said('Your ElevenLabs plan does not offer the sound format an intro needs.', FORMAT_REFUSED);
-  }
-  if (isPermissionAnswer(status, bodyText)) {
-    return said(`The ElevenLabs key has no access to Music. Turn it on for this key at ${API_KEYS_PAGE}, then try again.`);
-  }
-  if (status === 402) return said('Making music needs a paid ElevenLabs plan.');
-  if (status === 400 || status === 422) {
-    return said(
-      'ElevenLabs did not accept that description. Describe the mood, instruments and pace, without naming an artist, a song or a label.'
-    );
-  }
-  return dialogueRefusal(status, bodyText);
+  const own = isQuotaExceeded(status, bodyText) ? null : REFUSALS.find(({ when }) => when(status, bodyText));
+  if (!own) return dialogueRefusal(status, bodyText);
+  return { retryable: false, error: new ElevenLabsSpeechError(own.says, { status, code: own.code ?? null }) };
 }
 
 /** The samples at the best rate the plan offers. */
