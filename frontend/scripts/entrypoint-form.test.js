@@ -14,31 +14,27 @@
  * therefore also imports scripts/lib/require-new-node.mjs, which stops such a Node.js with
  * a message and exit 1. This test fails when a script uses the flag without it.
  *
+ * The rule itself is scripts/lib/entrypoint-form.mjs, the one the repository's
+ * other scripts are held to, so there is one copy of it. It also runs on its
+ * own on every pull request (scripts/check-entrypoint-form.mjs).
+ *
  * @vitest-environment node
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { checkProblem, importLineFor, isScript, usesFlag, withoutComments } from '../../scripts/lib/entrypoint-form.mjs';
 import { NEEDED, tooOldMessage } from '../../scripts/lib/require-new-node.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 
-/** How a script here imports the check, which lives with the repository's other scripts. Importing it is the check. */
-const CHECK_IMPORT = "import '../../scripts/lib/require-new-node.mjs';";
-
-const withoutComments = (text) => text.replace(/^\s*(\/\/|\/\*|\*).*$/gm, '');
-
-/** What is wrong with how a script takes the check, or '' when nothing is. `code` is its text without comment lines. */
-function checkProblem(name, code) {
-  if (!/import\.meta\.main/.test(code)) return '';
-  if (name.includes('/')) return 'is in a subfolder, where the same import line does not lead to the check: teach this test the new path';
-  return code.split('\n').includes(CHECK_IMPORT) ? '' : 'uses import.meta.main without importing the check';
-}
+/** A build script's path from the repository root, which is how the rule names a file. */
+const fromRoot = (name) => `frontend/scripts/${name}`;
 
 const files = readdirSync(HERE, { recursive: true })
   .map((name) => String(name).replaceAll('\\', '/'))
-  .filter((name) => /\.(mjs|js|cjs)$/.test(name) && !/\.test\.[a-z]+$/.test(name))
+  .filter(isScript)
   .map((name) => ({ name, code: withoutComments(readFileSync(join(HERE, name), 'utf8')) }));
 
 describe('how a build script tells it was started directly', () => {
@@ -51,26 +47,31 @@ describe('how a build script tells it was started directly', () => {
   });
 
   it('the scripts that guard their own work use import.meta.main', () => {
-    const guarded = files.filter((file) => /import\.meta\.main/.test(file.code)).map((file) => file.name);
+    const guarded = files.filter((file) => usesFlag(file.code)).map((file) => file.name);
     for (const name of ['prerender.mjs', 'stage-swa-config.mjs', 'check-bundle.mjs']) expect(guarded, name).toContain(name);
   });
 
   it('each of them stops on a Node.js too old to have the flag, by importing the check', () => {
     // Without this, on an old Node.js the flag is undefined: the guard is never true and the script ends with exit 0.
-    const problems = files.map((file) => ({ name: file.name, problem: checkProblem(file.name, file.code) })).filter((entry) => entry.problem);
-    expect(problems).toEqual([]);
+    const problems = files.map((file) => ({ name: file.name, problem: checkProblem(fromRoot(file.name), file.code) })).filter((entry) => entry.problem);
+    expect(problems.map((entry) => `${entry.name}: ${entry.problem}`)).toEqual([]);
   });
 
   it('the rule catches what it is for, tried on made-up scripts', () => {
     const guard = 'if (import.meta.main) main();\n';
-    expect(checkProblem('a.mjs', `import '../../scripts/lib/require-new-node.mjs';\n${guard}`)).toBe('');
-    expect(checkProblem('a.mjs', 'export const a = 1;\n')).toBe('');
-    expect(checkProblem('a.mjs', guard)).toMatch(/without importing/);
-    expect(checkProblem('a.mjs', 'const invokedDirectly =\n  import.meta.main;\n')).toMatch(/without importing/);
-    expect(checkProblem('a.mjs', withoutComments(`// import '../../scripts/lib/require-new-node.mjs';\n${guard}`))).toMatch(/without importing/);
-    // A wrong path, and the right line in a subfolder, where it would lead nowhere.
-    expect(checkProblem('a.mjs', `import './require-new-node.mjs';\n${guard}`)).toMatch(/without importing/);
-    expect(checkProblem('sub/a.mjs', `import '../../scripts/lib/require-new-node.mjs';\n${guard}`)).toMatch(/subfolder/);
+    const problem = (name, text) => checkProblem(fromRoot(name), withoutComments(text));
+    expect(importLineFor(fromRoot('a.mjs'))).toBe("import '../../scripts/lib/require-new-node.mjs';");
+    expect(problem('a.mjs', `import '../../scripts/lib/require-new-node.mjs';\n${guard}`)).toBe('');
+    expect(problem('a.mjs', 'export const a = 1;\n')).toBe('');
+    expect(problem('a.mjs', guard)).toMatch(/without importing/);
+    expect(problem('a.mjs', 'const invokedDirectly =\n  import.meta.main;\n')).toMatch(/without importing/);
+    expect(problem('a.mjs', `// import '../../scripts/lib/require-new-node.mjs';\n${guard}`)).toMatch(/without importing/);
+    // A guard on a line that opens with a comment is still a guard.
+    expect(problem('a.mjs', '/* v8 ignore next */ if (import.meta.main) main();\n')).toMatch(/without importing/);
+    // A wrong path, and the top folder's line in a subfolder, where it leads nowhere; the right one there passes.
+    expect(problem('a.mjs', `import './require-new-node.mjs';\n${guard}`)).toMatch(/does not lead/);
+    expect(problem('sub/a.mjs', `import '../../scripts/lib/require-new-node.mjs';\n${guard}`)).toMatch(/does not lead/);
+    expect(problem('sub/a.mjs', `import '../../../scripts/lib/require-new-node.mjs';\n${guard}`)).toBe('');
   });
 
   it('the version the check names is the one the package asks for', () => {
