@@ -307,6 +307,24 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **The Certifications page arrives with its list already in it.**
+  The [Certifications page](https://hybridcloudworks.com/certifications) used to arrive empty, show a waiting mark,
+  ask the server for the list and only then draw it. Owner's decision of 2026-12-26: build the list into the page,
+  the way the talks are built into the Speaking page. The deploy cannot read the list from the public server itself
+  (the edge in front of it turns a GitHub runner away,
+  [#175](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/175)), so the daily content job, which can
+  reach the app, now also reads the published certification list and writes it into the content manifest (the file
+  of published content the site is built from; `scripts/lib/content-manifest-certifications.mjs`). The build hands
+  it to the page, which draws the issuer groups at once with no waiting mark, then reads the live list and puts it
+  in place, so a "Publish snapshot" still shows before the next deploy.
+  - **What the copy holds.** The manifest is a public file kept in this repository's history for good, so it
+    carries only what the list on the page shows: certifications ticked for display, and of each only the fields
+    the list reads (name, issuer, dates, code, the verify link, the badge picture's address). A certification's
+    evidence and prerequisites are never written there. They are shown in the certification's window, and the page
+    reads them from the live list.
+  - **When it starts.** The list is in the page from the first run of the content job after this change (it runs
+    daily, and can be run by hand), followed by the website deploy that job's pull request triggers. Until then the
+    page works as before.
 - **The top menu is now About, Speaking and Certifications, each a page of its own.**
   Until now the menu's second group was About and Contact, and the About page carried the profile, a speaking
   block and the whole certification list in one long page. Owner's request of 2026-12-26.

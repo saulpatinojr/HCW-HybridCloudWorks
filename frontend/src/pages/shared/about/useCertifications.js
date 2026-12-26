@@ -5,30 +5,19 @@
  * 2026-10-04 unchanged; the rules it applies are in certificationSorting.js.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { usePrerenderedData } from '@/hooks/prerenderData';
+import { CERTIFICATIONS_SNAPSHOT_KEY, listToShow } from '@/lib/certificationsPage';
 import { fetchPublicSnapshot } from '@/lib/publicApi';
 import { loadStaticSnapshot } from '@/lib/publicData';
 import { newerSnapshot } from '@/lib/speakingEvents';
 import { normalizeCertification } from './certifications';
 import { classifyMicrosoft, featuredFirst, groupByIssuer } from './certificationSorting';
 
-/** The rows the page shows, featured first. */
-async function loadCertifications() {
-  // The newer of the deploy-time JSON and the live published snapshot,
-  // so Publish snapshot has an effect before the next deploy (ADR 0033
-  // §1). Either read failing leaves the other.
-  const [staticDoc, liveDoc] = await Promise.all([
-    loadStaticSnapshot('certifications'),
-    fetchPublicSnapshot('certifications').catch(() => null),
-  ]);
-  let rawItems = newerSnapshot(staticDoc, liveDoc)?.items || [];
-
-  try {
-    rawItems = rawItems.filter((item) => item && typeof item === 'object');
-  } catch {
-    rawItems = [];
-  }
-
-  const certItems = rawItems
+/** The rows the page shows, featured first, from a list as published. */
+export function rowsToShow(rawItems) {
+  const items = Array.isArray(rawItems) ? rawItems : [];
+  const certItems = items
+    .filter((item) => item && typeof item === 'object')
     .map((d) => normalizeCertification(d))
     .filter((cert) => cert.display === true)
     .map(classifyMicrosoft);
@@ -37,15 +26,41 @@ async function loadCertifications() {
 }
 
 /**
+ * The list to show after reading it in the browser: the newer of the
+ * deploy-time JSON and the live published snapshot, so Publish snapshot has
+ * an effect before the next deploy (ADR 0033 §1); either read failing
+ * leaves the other. On a page that was built with the list (`built`), what
+ * was read takes its place unless it is older or empty (`listToShow`).
+ */
+async function loadCertifications(built) {
+  const [staticDoc, liveDoc] = await Promise.all([
+    loadStaticSnapshot('certifications'),
+    fetchPublicSnapshot('certifications').catch(() => null),
+  ]);
+  return rowsToShow(listToShow(built, newerSnapshot(staticDoc, liveDoc))?.items);
+}
+
+/** Every issuer's group closed, as the page starts. */
+const allClosed = (certItems) => Object.fromEntries(certItems.map((cert) => [cert.issuer, false]));
+
+/**
  * `sectionRef` goes on the registry section. With `eager` true, as the
  * Certifications page passes it, the list is read at once; without it,
  * nothing is fetched until the section is within 200px of the viewport.
  */
 export function useCertifications({ eager = false } = {}) {
-  const [certifications, setCertifications] = useState([]);
-  const [loading, setLoading] = useState(true);
+  // The list the page was built with, when it was (the Certifications page,
+  // opened by its address): drawn at once, with no "loading" state, and the
+  // same on the server and in the browser's first draw.
+  const built = usePrerenderedData(CERTIFICATIONS_SNAPSHOT_KEY);
+  const builtRows = useMemo(() => (built ? rowsToShow(built.items) : null), [built]);
+  const startsWithList = Boolean(builtRows && builtRows.length > 0);
+  const [certifications, setCertifications] = useState(startsWithList ? builtRows : []);
+  const [loading, setLoading] = useState(!startsWithList);
   const [error, setError] = useState(null);
-  const [expandedSections, setExpandedSections] = useState({});
+  const [expandedSections, setExpandedSections] = useState(
+    startsWithList ? allClosed(builtRows) : {}
+  );
   const [inView, setInView] = useState(false);
   // Set once, by whichever asks first, and never unset: closing the window
   // that asked must not read the list a second time.
@@ -71,27 +86,38 @@ export function useCertifications({ eager = false } = {}) {
 
   useEffect(() => {
     if (!wanted) return;
+    let gone = false;
     const fetchData = async () => {
-      setLoading(true);
+      // A page that already shows its built list keeps showing it while the
+      // newer one is read, and keeps it if that read fails.
+      if (!startsWithList) setLoading(true);
       try {
-        const certItems = await loadCertifications();
+        const certItems = await loadCertifications(built);
+        if (gone) return;
         setCertifications(certItems);
-        setExpandedSections(Object.fromEntries(certItems.map((cert) => [cert.issuer, false])));
+        // A group the visitor has opened stays open when the list is replaced.
+        setExpandedSections((open) => ({ ...allClosed(certItems), ...open }));
       } catch (e) {
+        if (gone || startsWithList) return;
         console.error('Error loading certifications:', e);
         setError('Failed to load certifications');
         setCertifications([]);
       } finally {
-        setLoading(false);
+        if (!gone) setLoading(false);
       }
     };
 
     fetchData();
-  }, [wanted]);
+    return () => {
+      gone = true;
+    };
+  }, [wanted, built, startsWithList]);
 
   const certificationsByIssuer = useMemo(() => groupByIssuer(certifications), [certifications]);
   const issuerOrder = useMemo(
-    () => Object.keys(certificationsByIssuer).sort((a, b) => a.localeCompare(b)),
+    // One named language, so the build and the visitor's browser put the
+    // issuers in the same order and the built page is picked up as it is.
+    () => Object.keys(certificationsByIssuer).sort((a, b) => a.localeCompare(b, 'en')),
     [certificationsByIssuer]
   );
 

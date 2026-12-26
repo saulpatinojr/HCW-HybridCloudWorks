@@ -45,6 +45,12 @@ import {
   SPEAKING_KEY,
   speakingSeed,
 } from './lib/content-manifest-speaking.mjs';
+import {
+  CERTIFICATIONS_KEY,
+  certificationsSeed,
+  fetchCertificationsSnapshot,
+  previousCertificationsEntry,
+} from './lib/content-manifest-certifications.mjs';
 import { addDesigns, isDesignItem } from './lib/content-manifest-designs.mjs';
 import { describeSectionCounts, sectionCounts, serverSections } from './lib/content-manifest-sections.mjs';
 // The field lists, imported from functions/ rather than copied, so the
@@ -193,13 +199,17 @@ const ARTICLE_SKIPS = [
  *   deployed route predates them and still sends them among `items`
  * @param {object|null} talks the Speaking page's entry, already cut down
  *   (`speakingSeed`, or the entry the manifest had before); null for none
+ * @param {object|null} certifications the Certifications page's entry,
+ *   already cut down (`certificationsSeed`, or the entry the manifest had
+ *   before); null for none
  */
 export function buildManifest(
   items,
   sectionsFromRoute = null,
   interviews = [],
   designs = null,
-  talks = null
+  talks = null,
+  certifications = null
 ) {
   const routes = [];
   const data = {};
@@ -234,6 +244,10 @@ export function buildManifest(
   // is added: `/speaking` is a fixed page, built with or without them.
   if (talks) data[SPEAKING_KEY] = talks;
 
+  // The Certifications page's list (lib/content-manifest-certifications.mjs).
+  // No route is added either: `/certifications` is a fixed page too.
+  if (certifications) data[CERTIFICATIONS_KEY] = certifications;
+
   return { generatedAt: null, routes, data, skipped, sections };
 }
 
@@ -265,7 +279,12 @@ export async function main() {
     (speaking && speakingSeed(speaking, now.toISOString().slice(0, 10))) ??
     previousSpeakingEntry(previous);
 
-  const manifest = buildManifest(resources, sections, interviews, designs, talks);
+  // The certification list, read and kept in the same way.
+  const published = await fetchCertificationsSnapshot(process.env.FUNCTION_ORIGIN);
+  const certifications =
+    (published && certificationsSeed(published)) ?? previousCertificationsEntry(previous);
+
+  const manifest = buildManifest(resources, sections, interviews, designs, talks, certifications);
   manifest.generatedAt = now.toISOString();
 
   mkdirSync(dirname(OUT_PATH), { recursive: true });

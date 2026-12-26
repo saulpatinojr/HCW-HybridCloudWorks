@@ -12,6 +12,7 @@ import {
   SPEAKING_SNAPSHOT_KEY,
   shownRows,
 } from '../src/lib/speakingPage.js';
+import { CERTIFICATIONS_SNAPSHOT_KEY } from '../src/lib/certificationsPage.js';
 
 /**
  * One render and one sitemap entry per route, whatever the inputs repeat.
@@ -180,6 +181,9 @@ const FIXED_SEED_KEYS = Object.freeze({
   '/azure': 'interviews:list',
   '/azure/interviews': 'interviews:list',
   '/speaking': SPEAKING_SNAPSHOT_KEY,
+  // The certification list, as the daily content job cut it down for the
+  // manifest (scripts/lib/content-manifest-certifications.mjs at the root).
+  '/certifications': CERTIFICATIONS_SNAPSHOT_KEY,
 });
 
 /**

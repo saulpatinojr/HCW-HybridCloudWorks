@@ -279,3 +279,29 @@ section 4 now says the programs were first seeded from a catalogue of seven,
 which has grown since, and the amendment describes a leadership role open
 only to members of its parent program. Nothing the record decides changed;
 the catalogue itself is where the programs are listed.
+
+## Addendum, 2026-12-26: the certification list has its own page and travels in the content manifest
+
+Owner decisions of 2026-12-26. Nothing in section 1's rule changes: a page
+shows the newer of a copy made when the site was built and the live
+published list, so "Publish snapshot" has an effect before the next deploy.
+Two things around it did.
+
+- **Where the lists are shown.** The certification list moved from the About
+  page to a page of its own,
+  [`/certifications`](https://hybridcloudworks.com/certifications), and the
+  speaking cards moved from About to
+  [`/speaking`](https://hybridcloudworks.com/speaking). Where this record
+  says "the About page" for either list, read those pages.
+- **How the certification list reaches the build.** The deploy still cannot
+  read the public server (the edge turns a GitHub runner away,
+  [#175](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/175)).
+  So the list now travels the way the talks do: the content job, which can
+  reach the app, writes it into the content manifest
+  (`scripts/lib/content-manifest-certifications.mjs`), and the build hands it
+  to the page, which draws it at once and then reads the live list. The
+  manifest is a public file kept in history for good, so it carries only
+  what the list on the page shows: rows ticked for display, and the fields
+  the list reads. A certification's evidence and prerequisites are never
+  written there; the page reads them from the live list.
+
