@@ -19,6 +19,16 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Ambassador: a program can carry a checklist, and the catalogue has two more programs.**
+  A checklist is a list of steps, each marked done or still open. It shows on the program's card and in its details, and
+  it is edited on the [Settings tab](https://hybridcloudworks.com/admin/ambassador?tab=settings) with the program's other
+  fields (`frontend/src/components/admin/ambassador/ProgramChecklist.jsx`). It changes no score and no program state. The
+  server's rule is `functions/src/lib/ambassador/checklist-rule.js`: at most 50 items, each with a label of at most 200
+  characters, and a list that breaks the rule is refused and never cut. The website sends the checklist only when it was changed, so every other
+  save keeps working against a server from before the field. The two new programs appear after the next
+  server deploy, at the end of the list on Settings, where the arrows move them. An additional program has a card,
+  after its parent's, once the parent membership is held.
+
 - **Drafts: an AI button beside Title and Subtitle, and a caret to see only the body or only the preview.**
   The **AI** button (`frontend/src/pages/admin/drafts/LineSuggestions.jsx`) asks for three new lines made from the text
   on screen, in the owner's voice and with the owner's topics from Forge Studio's Voice & profile. A title has to make a

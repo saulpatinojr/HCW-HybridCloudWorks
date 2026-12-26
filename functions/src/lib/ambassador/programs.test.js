@@ -55,8 +55,11 @@ const QUARTERLY = seedWith('with upkeep', (p) => p.upkeep);
 const GRID = seedWith('with a grid', (p) =>
   !p.parentProgramId && (p.applicationQuestions ?? []).some((q) => q.kind === 'scale')
 );
-/** The one seed additional to another, and that other. */
-const CHILD = seedWith('with a parent', (p) => p.parentProgramId);
+/** The seed additional to another that asks for commitments on a scale, and that other. */
+const CHILD = seedWith(
+  'with a parent and a scale question',
+  (p) => p.parentProgramId && p.applicationQuestions.some((q) => q.kind === 'scale')
+);
 const PARENT = seedWith('that is a parent', (p) => p.id === CHILD.parentProgramId);
 const WAITLISTED = seedWith('with a waitlist', (p) => /waitlist/.test(p.applicationWindow?.note ?? ''));
 /** The unofficial recognition: no published page, rules or criteria (#2026). */

@@ -46,6 +46,7 @@ import {
   UpkeepLine,
   WINDOW_BADGE,
 } from './ProgramParts';
+import ProgramChecklist from './ProgramChecklist';
 import { DraftForProgramButton } from './ProgramPipeline';
 import { LINK_PARAMS, applicationHref, programHref } from '@/lib/itemLinks';
 import RecordLink from '@/components/admin/shared/RecordLink';
@@ -169,6 +170,7 @@ export function ProgramCard({
             trackerUrl={program.contributionTrackerUrl}
           />
         )}
+        <ProgramChecklist program={program} />
         <AdditionalPrograms
           program={program}
           additional={childProgramsOf(programs, program.id)}
