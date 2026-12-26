@@ -19,7 +19,7 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
-- **The test that looks for a step going on without its credential no longer depends on one output name (follow-up to [#2374](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2374)).**
+- **The test that looks for a step going on without its credential no longer depends on one output name ([#2384](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2384), follow-up to [#2374](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2374)).**
   A workflow step (one command block of an automated job) that asks "is my secret set?" should fail the run when the
   answer is no. The last test in `scripts/missing-secret-steps.test.mjs` looks across every workflow for that, and until now it
   saw only steps that write the output name `armed=false`; a step asking the same question under another name was
