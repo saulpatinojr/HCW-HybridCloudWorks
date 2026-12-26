@@ -79,6 +79,7 @@ export default function ImageDetailsPreview({
 }) {
   const replaceInputRef = useRef(null);
   const editBlocked = EDIT_BLOCKED_REASON[storageHealth?.status] || '';
+  const editBlockedId = `edit-blocked-${item.id}-hint`;
   const urlKey = `url-${item.id}`;
   const markdownKey = `md-${item.id}`;
   return (
@@ -102,7 +103,12 @@ export default function ImageDetailsPreview({
           <StorageStatusBadge storageHealth={storageHealth} />
         </div>
       )}
-      {onEdit && editBlocked && <p className="text-xs text-muted-foreground">{editBlocked}</p>}
+      {/* Why Edit / Crop is switched off. The button names this line. */}
+      {onEdit && editBlocked && (
+        <p id={editBlockedId} className="text-xs text-muted-foreground">
+          {editBlocked}
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
         {onEdit && (
           <Button
@@ -112,6 +118,7 @@ export default function ImageDetailsPreview({
             className="gap-1"
             onClick={onEdit}
             disabled={!item.imageUrl || Boolean(editBlocked)}
+            aria-describedby={editBlocked ? editBlockedId : undefined}
           >
             <Crop className="h-3.5 w-3.5" aria-hidden="true" /> Edit / Crop
           </Button>

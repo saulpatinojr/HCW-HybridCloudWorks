@@ -340,12 +340,14 @@ export function StoredState({ meta }) {
 /**
  * Sits inside each card's form: the submit is the form's, so one click is one
  * save. `disabled` holds it back while the form cannot be saved as it stands.
+ * `describedBy` is the id of a line drawn beside the button that says what a
+ * save does, so a screen reader reads it with the button.
  */
-export function SaveRow({ saving, disabled = false, children }) {
+export function SaveRow({ saving, disabled = false, describedBy, children }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
       <div className="flex flex-wrap items-center gap-2">{children}</div>
-      <Button type="submit" size="sm" disabled={saving || disabled}>
+      <Button type="submit" size="sm" disabled={saving || disabled} aria-describedby={describedBy}>
         {saving ? (
           <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
         ) : (

@@ -143,8 +143,12 @@ export function DeveloperSecretReveal({ secret, organizerName, onDismiss }) {
   );
 }
 
-/** One switch per scope, shared by the Make form and each key's row. */
-function ScopeSwitches({ idPrefix, rows, disabledIds, onToggle }) {
+/**
+ * One switch per scope, shared by the Make form and each key's row. `heldHintId`
+ * is the id of the line that says why a switch is held on (a key's last
+ * scope); a held switch names it after its own line.
+ */
+function ScopeSwitches({ idPrefix, rows, disabledIds, heldHintId, onToggle }) {
   return (
     <div className="divide-y">
       {rows.map((row) => (
@@ -159,7 +163,12 @@ function ScopeSwitches({ idPrefix, rows, disabledIds, onToggle }) {
           </div>
           <RoleGate minRole="super_admin" reason={WRITE_REASON}>
             <Switch
-              aria-describedby={`${idPrefix}-${row.id}-hint`}
+              aria-describedby={[
+                `${idPrefix}-${row.id}-hint`,
+                heldHintId && disabledIds?.has(row.id) && heldHintId,
+              ]
+                .filter(Boolean)
+                .join(' ')}
               id={`${idPrefix}-${row.id}`}
               checked={row.on}
               disabled={disabledIds?.has(row.id)}
@@ -368,10 +377,16 @@ function KeyRow({ keyRecord, catalogue, busy, onScopes, onDetails, onRotate, onR
             idPrefix={`developer-scope-${keyRecord.keyId}`}
             rows={scopeRows(catalogue, scopes)}
             disabledIds={locked}
+            heldHintId={
+              scopes.length === 1 ? `developer-scope-${keyRecord.keyId}-held-hint` : undefined
+            }
             onToggle={(id, on) => onScopes(withScope(scopes, id, on, catalogue))}
           />
           {scopes.length === 1 && (
-            <p className="text-xs text-muted-foreground">
+            <p
+              id={`developer-scope-${keyRecord.keyId}-held-hint`}
+              className="text-xs text-muted-foreground"
+            >
               A key needs at least one scope. To stop it doing anything, revoke it.
             </p>
           )}

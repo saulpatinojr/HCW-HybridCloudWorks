@@ -394,4 +394,11 @@ describe('the study guide form’s Pick button', () => {
     fireEvent.submit(examCode().closest('form'));
     expect(hub.generate).toHaveBeenCalledWith(expect.objectContaining({ examCode: 'EX-100' }));
   });
+
+  it('reads what a run does out with the Generate button', () => {
+    renderTab();
+    expect(screen.getByRole('button', { name: 'Generate' })).toHaveAccessibleDescription(
+      /A run takes several minutes and saves each lesson as it finishes/
+    );
+  });
 });

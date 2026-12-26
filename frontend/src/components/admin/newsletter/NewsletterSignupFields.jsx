@@ -46,6 +46,7 @@ export default function NewsletterSignupFields({ value, onChange }) {
   return (
     <fieldset
       aria-labelledby="nl-signup-legend"
+      aria-describedby="nl-signup-hint"
       className="min-w-0 space-y-4 rounded-xl border p-4"
     >
       <legend className="px-1 text-sm font-semibold">
@@ -58,7 +59,7 @@ export default function NewsletterSignupFields({ value, onChange }) {
           </InfoCard>
         </span>
       </legend>
-      <p className="text-sm text-muted-foreground">
+      <p id="nl-signup-hint" className="text-sm text-muted-foreground">
         Changes reach visitors within about five minutes of saving.
       </p>
       <div className="space-y-1.5 md:w-1/2">

@@ -107,9 +107,12 @@ export default function PublishingTab({ data }) {
         <RefreshButton onClick={snapshot.refresh} busy={snapshot.pending}>
           Refresh status
         </RefreshButton>
-        <PublishSnapshotButton onPublished={snapshot.refresh} />
+        <PublishSnapshotButton
+          onPublished={snapshot.refresh}
+          describedBy="speaking-publish-snapshot-hint"
+        />
       </div>
-      <p className="text-sm text-muted-foreground">
+      <p id="speaking-publish-snapshot-hint" className="text-sm text-muted-foreground">
         Publish snapshot writes the certifications and speaking events snapshots the public pages
         read. The About page renders whichever is newer — this snapshot or the JSON baked into the
         last deploy — so a publish shows to visitors right away, without a redeploy.

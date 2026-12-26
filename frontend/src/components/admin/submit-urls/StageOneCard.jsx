@@ -45,7 +45,15 @@ export default function StageOneCard({
             Cloud Provider
           </Label>
           <select
-            aria-describedby={inferredProvider && !provider ? 'stage-one-provider-hint' : undefined}
+            // Each line under the pull-down is named only while it is drawn.
+            aria-describedby={
+              [
+                inferredProvider && !provider && 'stage-one-provider-hint',
+                hasProviderMismatch && 'stage-one-provider-differs-hint',
+              ]
+                .filter(Boolean)
+                .join(' ') || undefined
+            }
             id="stage-one-provider"
             value={provider}
             onChange={(e) => setProvider(e.target.value)}
@@ -63,7 +71,7 @@ export default function StageOneCard({
             </p>
           )}
           {hasProviderMismatch && (
-            <p className="mb-0 text-xs text-destructive mt-1">
+            <p id="stage-one-provider-differs-hint" className="mb-0 text-xs text-destructive mt-1">
               Selected provider differs from URL signal ({inferredProvider}).
             </p>
           )}

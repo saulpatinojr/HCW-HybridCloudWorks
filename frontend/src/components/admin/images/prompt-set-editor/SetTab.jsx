@@ -10,8 +10,10 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { SET_FIELD_ROWS, inputClass } from './promptSetEditorModel';
 
+// Each control names the help line under it (`describedBy`), when the field
+// has one, so a screen reader reads the help with the box.
 const CONTROLS = {
-  input: ({ field, value, onChange }) => (
+  input: ({ field, value, onChange, describedBy }) => (
     <Input
       id={field.id}
       value={value}
@@ -19,19 +21,27 @@ const CONTROLS = {
       placeholder={field.placeholder}
       maxLength={field.maxLength}
       className={field.className}
+      aria-describedby={describedBy}
     />
   ),
-  textarea: ({ field, value, onChange }) => (
+  textarea: ({ field, value, onChange, describedBy }) => (
     <Textarea
       id={field.id}
       value={value}
       onChange={onChange}
       rows={field.rows}
       placeholder={field.placeholder}
+      aria-describedby={describedBy}
     />
   ),
-  select: ({ field, value, onChange }) => (
-    <select id={field.id} value={value} onChange={onChange} className={inputClass}>
+  select: ({ field, value, onChange, describedBy }) => (
+    <select
+      id={field.id}
+      value={value}
+      onChange={onChange}
+      className={inputClass}
+      aria-describedby={describedBy}
+    >
       {field.options.map((option) => (
         <option key={option.value || 'default'} value={option.value}>
           {option.label}
@@ -43,6 +53,7 @@ const CONTROLS = {
 
 function SetField({ field, value, onChange }) {
   const Control = CONTROLS[field.kind];
+  const hintId = `${field.id}-hint`;
   return (
     <div>
       <label htmlFor={field.id} className="text-xs font-medium">
@@ -54,8 +65,17 @@ function SetField({ field, value, onChange }) {
           </>
         )}
       </label>
-      <Control field={field} value={value} onChange={(e) => onChange(field.key, e.target.value)} />
-      {field.help && <p className="mt-1 text-xs text-muted-foreground">{field.help}</p>}
+      <Control
+        field={field}
+        value={value}
+        onChange={(e) => onChange(field.key, e.target.value)}
+        describedBy={field.help ? hintId : undefined}
+      />
+      {field.help && (
+        <p id={hintId} className="mt-1 text-xs text-muted-foreground">
+          {field.help}
+        </p>
+      )}
     </div>
   );
 }

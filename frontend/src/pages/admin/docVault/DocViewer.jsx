@@ -20,7 +20,7 @@
  * can be read first (View), then made the newest (Restore). Restoring never
  * deletes: the text it replaces becomes the next entry in History.
  */
-import React from 'react';
+import React, { useId } from 'react';
 import { Link } from 'react-router';
 import {
   ArrowLeft,
@@ -91,10 +91,18 @@ function Facts({ shown, isPreview, newest }) {
 
 /** The text with its two Copy buttons and its two downloads. `version` is set for an earlier one. */
 function TextOf({ shown, version }) {
+  // Both Copy buttons name the line that tells them apart.
+  const copyHintId = `${useId()}-hint`;
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <CopyButton getText={() => shown.body} label="Copy the text" variant="default" size="lg">
+        <CopyButton
+          getText={() => shown.body}
+          label="Copy the text"
+          variant="default"
+          size="lg"
+          describedBy={copyHintId}
+        >
           Copy
         </CopyButton>
         <CopyButton
@@ -102,11 +110,12 @@ function TextOf({ shown, version }) {
           label="Copy as plain text"
           variant="outline"
           size="lg"
+          describedBy={copyHintId}
         >
           Copy as plain text
         </CopyButton>
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p id={copyHintId} className="text-xs text-muted-foreground">
         Copy gives the text exactly as saved. Copy as plain text drops the markdown marks (headings,
         bold, link syntax) for a form or an email.
       </p>

@@ -192,6 +192,10 @@ describe('Test Telegram', () => {
 
   it('posts to the test route and shows the outcome, green for sent and red for a refusal', async () => {
     render(<TestTelegramButton />);
+    // The button names the line beside it, so a screen reader reads it too.
+    expect(screen.getByRole('button', { name: /Test Telegram/ })).toHaveAccessibleDescription(
+      'Sends one message through the same path the reminders use.'
+    );
     fireEvent.click(screen.getByRole('button', { name: /Test Telegram/ }));
     await waitFor(() => expect(postJSON).toHaveBeenCalledWith(TELEGRAM_TEST_ROUTE, {}));
     expect((await screen.findByRole('status')).textContent).toMatch(/Sent\. Check Telegram/);

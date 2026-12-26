@@ -315,6 +315,7 @@ export default function StageTwoCard({
                   (kbArticleUrls.length === 0 && !sourceUrl.trim().startsWith('http'))
                 }
                 className="gap-1"
+                aria-describedby="stage-two-submit-hint"
               >
                 {submittingDraft ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -329,7 +330,7 @@ export default function StageTwoCard({
                 <RemovableRow key={url} label={url} onRemove={() => removeKbArticleUrl(url)} />
               )}
             </RemovableList>
-            <p className="last:mb-0 text-xs text-muted-foreground">
+            <p id="stage-two-submit-hint" className="last:mb-0 text-xs text-muted-foreground">
               Submit generates AI title, summary, content draft (~3000 words target), and both
               prompts in memory using the added KB articles and optional supporting documents. Use
               it again any time to regenerate with updated URLs, KB articles, files, or prompt.

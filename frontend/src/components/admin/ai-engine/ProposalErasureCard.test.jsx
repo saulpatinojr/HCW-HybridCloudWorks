@@ -86,9 +86,12 @@ describe('ProposalErasureCard', () => {
     renderCard();
     type('grace@example.com');
     find();
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Delete the proposal on cloud-day-2027' })
-    );
+    const firstDelete = await screen.findByRole('button', {
+      name: 'Delete the proposal on cloud-day-2027',
+    });
+    // What a delete does is read with each Delete button.
+    expect(firstDelete).toHaveAccessibleDescription(/^A delete cannot be undone/);
+    fireEvent.click(firstDelete);
     expect(eraseProposal).not.toHaveBeenCalled();
     expect(await screen.findByText('Delete this proposal?')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Delete proposal' }));

@@ -100,7 +100,13 @@ export function TestTelegramButton({ send = () => postJSON(TELEGRAM_TEST_ROUTE, 
   };
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-muted/30 p-4">
-      <Button type="button" size="sm" disabled={state.phase === 'sending'} onClick={run}>
+      <Button
+        type="button"
+        size="sm"
+        disabled={state.phase === 'sending'}
+        onClick={run}
+        aria-describedby="reminders-test-telegram-hint"
+      >
         {state.phase === 'sending' ? (
           <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
         ) : (
@@ -108,7 +114,7 @@ export function TestTelegramButton({ send = () => postJSON(TELEGRAM_TEST_ROUTE, 
         )}
         Test Telegram
       </Button>
-      <span className="text-xs text-muted-foreground">
+      <span id="reminders-test-telegram-hint" className="text-xs text-muted-foreground">
         Sends one message through the same path the reminders use.
       </span>
       {state.phase === 'done' ? (

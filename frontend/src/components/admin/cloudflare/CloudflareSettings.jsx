@@ -12,7 +12,7 @@
  * (OWNER_ONLY_SETTINGS, from the status answer) says so beside it: the server
  * refuses it to an agent key, while a super admin may still change it here.
  */
-import React, { useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import { AlertTriangle, Loader2, Lock, Save } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import CardHeading from '@/components/admin/shared/CardHeading';
@@ -49,7 +49,7 @@ const EMPTY = Object.freeze({ settings: [] });
 const SELECT_CLASS =
   'h-9 rounded-md border border-input bg-background px-2 text-sm disabled:cursor-not-allowed disabled:opacity-50';
 
-function Control({ setting, control, draft, onDraft, disabled }) {
+function Control({ setting, control, draft, onDraft, disabled, describedBy }) {
   const label = settingLabel(setting.id);
   if (control === 'readonly') {
     return (
@@ -65,6 +65,7 @@ function Control({ setting, control, draft, onDraft, disabled }) {
           checked={draft === 'on'}
           disabled={disabled}
           aria-label={label}
+          aria-describedby={describedBy}
           onCheckedChange={(on) => onDraft(on ? 'on' : 'off')}
         />
         {draft}
@@ -75,6 +76,7 @@ function Control({ setting, control, draft, onDraft, disabled }) {
     return (
       <select
         aria-label={label}
+        aria-describedby={describedBy}
         className={SELECT_CLASS}
         value={draft}
         disabled={disabled}
@@ -92,6 +94,7 @@ function Control({ setting, control, draft, onDraft, disabled }) {
     return (
       <Input
         aria-label={label}
+        aria-describedby={describedBy}
         inputMode="numeric"
         className="h-9 w-40"
         value={draft}
@@ -103,6 +106,7 @@ function Control({ setting, control, draft, onDraft, disabled }) {
   return (
     <Textarea
       aria-label={label}
+      aria-describedby={describedBy}
       className="font-mono text-xs min-h-[4.5rem]"
       value={draft}
       disabled={disabled}
@@ -111,17 +115,18 @@ function Control({ setting, control, draft, onDraft, disabled }) {
   );
 }
 
-function SettingNotes({ careful, ownerOnly }) {
+/** The notes under a setting's name. The setting's control names each one drawn. */
+function SettingNotes({ careful, ownerOnly, carefulId, ownerOnlyId }) {
   return (
     <>
       {careful && (
-        <p className="mt-1 flex items-start gap-1 text-xs text-warn">
+        <p id={carefulId} className="mt-1 flex items-start gap-1 text-xs text-warn">
           <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" aria-hidden="true" />
           {careful}
         </p>
       )}
       {ownerOnly && (
-        <p className="mt-1 flex items-start gap-1 text-xs text-muted-foreground">
+        <p id={ownerOnlyId} className="mt-1 flex items-start gap-1 text-xs text-muted-foreground">
           <Lock className="h-3.5 w-3.5 mt-0.5 shrink-0" aria-hidden="true" />
           <span>
             <span className="font-medium text-foreground">Owner only.</span> {ownerOnly}
@@ -132,7 +137,8 @@ function SettingNotes({ careful, ownerOnly }) {
   );
 }
 
-function SettingRow({ setting, status, busy, canWrite, onSave }) {
+export function SettingRow({ setting, status, busy, canWrite, onSave }) {
+  const rowId = useId();
   const control = settingControl(setting);
   const original = settingDraft(control, setting.value);
   const [draft, setDraft] = useState(original);
@@ -153,6 +159,17 @@ function SettingRow({ setting, status, busy, canWrite, onSave }) {
   }
   const changed = draft !== original;
   const careful = CAREFUL_SETTINGS[setting.id];
+  const ownerOnly = ownerOnlyReason(setting.id, status);
+  // The control names each line that is drawn about it (the warning, the
+  // owner-only reason, what is wrong with the typed value), so a screen
+  // reader reads them with the control. A line that is not drawn is not named.
+  const carefulId = `${rowId}-careful-hint`;
+  const ownerOnlyId = `${rowId}-owner-hint`;
+  const problemId = `${rowId}-error`;
+  const describedBy =
+    [careful && carefulId, ownerOnly && ownerOnlyId, changed && problem && problemId]
+      .filter(Boolean)
+      .join(' ') || undefined;
 
   const save = () => (careful ? setConfirming(true) : onSave(setting.id, value));
 
@@ -167,7 +184,12 @@ function SettingRow({ setting, status, busy, canWrite, onSave }) {
           <code>{setting.id}</code>
           {setting.modifiedOn ? ` · changed ${whenText(setting.modifiedOn)}` : ''}
         </p>
-        <SettingNotes careful={careful} ownerOnly={ownerOnlyReason(setting.id, status)} />
+        <SettingNotes
+          careful={careful}
+          ownerOnly={ownerOnly}
+          carefulId={carefulId}
+          ownerOnlyId={ownerOnlyId}
+        />
       </div>
       <div className="min-w-0">
         <Control
@@ -176,13 +198,18 @@ function SettingRow({ setting, status, busy, canWrite, onSave }) {
           draft={draft}
           onDraft={setDraft}
           disabled={busy || !canWrite}
+          describedBy={describedBy}
         />
         {control === 'readonly' && (
           <p className="mt-1 text-xs text-muted-foreground">
             Cloudflare does not allow this one to be changed on this zone’s plan.
           </p>
         )}
-        {changed && problem && <p className="mt-1 text-xs text-destructive">{problem}</p>}
+        {changed && problem && (
+          <p id={problemId} className="mt-1 text-xs text-destructive">
+            {problem}
+          </p>
+        )}
       </div>
       {control !== 'readonly' && (
         <RoleGate minRole="super_admin" reason={WRITE_REASON}>

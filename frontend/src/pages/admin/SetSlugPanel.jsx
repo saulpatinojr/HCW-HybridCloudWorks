@@ -225,7 +225,11 @@ export default function SetSlugPanel({ item, onApplied }) {
           Slug for {item.Title || item.title || item.id}
         </label>
         <input
-          aria-describedby={aboutId}
+          // The suggestion is named only while it is drawn, before the line
+          // that says what setting a slug does.
+          aria-describedby={
+            suggested && suggested !== value ? `${aboutId}-suggested ${aboutId}` : aboutId
+          }
           id={`slug-${item.id}`}
           type="text"
           value={value}
@@ -239,7 +243,12 @@ export default function SetSlugPanel({ item, onApplied }) {
           minRole="publisher"
           reason="Setting a slug republishes the page, which needs the publisher role."
         >
-          <Button size="sm" onClick={apply} disabled={saving || !value.trim()}>
+          <Button
+            size="sm"
+            onClick={apply}
+            disabled={saving || !value.trim()}
+            aria-describedby={aboutId}
+          >
             {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
             Set slug &amp; republish
           </Button>
@@ -248,7 +257,10 @@ export default function SetSlugPanel({ item, onApplied }) {
 
       {suggested && suggested !== value && (
         <p className="text-xs text-muted-foreground">
-          Suggested (this article&apos;s own <code>Slug</code> field): <code>{suggested}</code>{' '}
+          {/* Only the words are the box's description; the button is not in it. */}
+          <span id={`${aboutId}-suggested`}>
+            Suggested (this article&apos;s own <code>Slug</code> field): <code>{suggested}</code>
+          </span>{' '}
           <button
             type="button"
             onClick={() => setValue(suggested)}

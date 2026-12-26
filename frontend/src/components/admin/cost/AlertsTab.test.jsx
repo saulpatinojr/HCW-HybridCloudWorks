@@ -8,6 +8,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
+import { expectEveryHintNamed } from '@/components/admin/shared/describedByChecks';
 import AlertsTab, { REMINDERS_HREF, RULES, SettingsForm, settingsOf } from './AlertsTab';
 import { COST_SETTINGS_ROUTE } from '@/lib/cost';
 import { SETTINGS, SUMMARY } from './fixture';
@@ -151,5 +152,22 @@ describe('AlertsTab', () => {
     fireEvent.submit(screen.getByRole('form', { name: 'Alert settings' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('renewalLeadDays must be 1 to 60');
     expect(screen.getByLabelText(/days before/).value).toBe('99');
+  });
+
+  it('both Telegram switches name the line that says which bot sends, so it is read with them', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <SettingsForm settings={SETTINGS} save={vi.fn()} />
+      </MemoryRouter>
+    );
+    for (const name of [
+      /Send new warnings and criticals to Telegram/,
+      /closing figures on the 1st/,
+    ]) {
+      expect(screen.getByRole('switch', { name })).toHaveAccessibleDescription(
+        /^Telegram messages go out through the same bot as the reminders sheet/
+      );
+    }
+    expectEveryHintNamed(container);
   });
 });

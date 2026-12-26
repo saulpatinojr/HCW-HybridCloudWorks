@@ -11,6 +11,7 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { AdminRoleProvider } from '@/hooks/useAdminRole';
+import { expectEveryHintNamed } from '@/components/admin/shared/describedByChecks';
 
 const api = vi.hoisted(() => ({ getJSON: vi.fn(), postJSON: vi.fn(), sendJSON: vi.fn() }));
 const toast = vi.hoisted(() => vi.fn());
@@ -170,6 +171,13 @@ describe('AgenticAiPanel', () => {
       'true'
     );
     expect(api.sendJSON).not.toHaveBeenCalled();
+  });
+
+  it('each group of engine buttons names the line that says what Agentic AI means for a task', async () => {
+    const { container } = renderAs('super_admin');
+    const group = await screen.findByRole('group', { name: 'Engine for Social captions' });
+    expect(group).toHaveAccessibleDescription(/^Under Agentic AI a task waits for the worker/);
+    expectEveryHintNamed(container);
   });
 
   it('lets a super admin switch a task to Agentic AI and shows the engine the server read back', async () => {

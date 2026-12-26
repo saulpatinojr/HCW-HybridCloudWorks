@@ -82,11 +82,12 @@ function savedOnlyLabel(templateId, { loading, error }) {
   return `Saved template (${templateId}), not found in Resend`;
 }
 
-function TemplateSelect({ templateId, list, onChange }) {
+function TemplateSelect({ templateId, list, onChange, describedBy }) {
   const listed = list.templates.some((template) => template.id === templateId);
   return (
     <select
       id="nl-template"
+      aria-describedby={describedBy}
       className={SELECT_CLASS}
       value={templateId}
       onChange={(event) => onChange({ templateId: event.target.value })}
@@ -136,7 +137,14 @@ export default function NewsletterTemplateFields({ value, onChange }) {
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-0 flex-1 space-y-1.5 md:max-w-md">
           <Label htmlFor="nl-template">Email design</Label>
-          <TemplateSelect templateId={templateId} list={list} onChange={onChange} />
+          {/* The pull-down names the line about unpublished templates when
+              it is drawn, so a screen reader reads it with the pull-down. */}
+          <TemplateSelect
+            templateId={templateId}
+            list={list}
+            onChange={onChange}
+            describedBy={hasUnpublished ? 'nl-template-hint' : undefined}
+          />
         </div>
         <Button
           type="button"
@@ -158,7 +166,7 @@ export default function NewsletterTemplateFields({ value, onChange }) {
         </p>
       )}
       {hasUnpublished && (
-        <p className="text-xs text-muted-foreground last:mb-0">
+        <p id="nl-template-hint" className="text-xs text-muted-foreground last:mb-0">
           Templates that are not published cannot be chosen. Publish them in Resend, then reload.
         </p>
       )}

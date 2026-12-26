@@ -73,7 +73,7 @@ export function AudioUploadForm({ onQueued }) {
         <h3 className="font-semibold text-sm flex items-center gap-1.5">
           <FileAudio className="h-4 w-4" /> Upload audio
         </h3>
-        <p className="text-xs text-muted-foreground mt-1">
+        <p id="audio-upload-hint" className="text-xs text-muted-foreground mt-1">
           Plaud Embedded transcribes the file with speaker labels and the transcript is stored here;
           the audio is kept only so Plaud can fetch it. MP3, M4A or WAV, up to 40 MB.
         </p>
@@ -99,6 +99,7 @@ export function AudioUploadForm({ onQueued }) {
           ref={fileRef}
           type="file"
           accept={AUDIO_ACCEPT}
+          aria-describedby="audio-upload-hint"
           className="mt-1 block w-full text-xs"
           onChange={handleFileChange}
         />

@@ -19,6 +19,23 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **More hints across the admin portal are read by a screen reader ([#2381](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2381)).**
+  A screen reader (software that reads the page aloud) reads a control together with the lines the control names as
+  its description. This finishes the sweep that [#2376](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2376),
+  [#2379](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2379) and
+  [#2380](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2380) began, in the places they did not reach:
+  54 source files, among them the content editor's metadata and module boxes, the Doc Vault's Copy, Download and
+  Attach buttons, the Events form's Reminders and price-window rows, the Health page's test buttons, the Cloudflare
+  settings rows, the newsletter's audience search, template and domain settings, the stage three and four cards on
+  Submit URLs, the guided questions and requirement tick boxes of an Ambassador application, and several Save,
+  Generate and Publish buttons whose one line of explanation sits beside them. Each line is named only while it is
+  drawn; where a control already named an error, the hint is added to it and not put in its place. The "why it
+  matters" sentence under the Kind and Idea origin pull-downs is now read with both. Rows of boxes that share one
+  explanation became a named group that the explanation describes. On a guided question, an error used to be read
+  in place of the hint although both were on screen; both are now read. One thing a sighted person can notice, and
+  only when signed in below the publisher role: on an interview, the sentence that says why Delete recording is held
+  now sits under the "needs the publisher role" line and is no longer greyed out as if it were a switched-off
+  control. Nothing else changes in what is drawn. Browser-only; nothing changes on the server.
 - **The role gate keeps a control's own description, and two Ambassador labels name their tick boxes ([#2380](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2380)).**
   The role gate (the wrapper that switches a control off for a signed-in person below the needed role, and says
   why under it) tied its reason to the control by writing over whatever lines the control already named as its

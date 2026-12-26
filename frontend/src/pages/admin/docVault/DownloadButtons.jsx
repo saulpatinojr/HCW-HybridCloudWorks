@@ -7,7 +7,7 @@
  * only when a button is pressed (`import()`), so an admin page that never
  * downloads a document never downloads them either.
  */
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { FileDown, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -28,6 +28,8 @@ const loadMaker = async () => (await import('./docExport')).downloadDocument;
 export default function DownloadButtons({ title, body, version = null, makeFile = loadMaker }) {
   const [busy, setBusy] = useState(null);
   const [failed, setFailed] = useState(false);
+  // Both buttons name the line under them, so a screen reader reads it with each.
+  const hintId = `${useId()}-hint`;
   const fileTitle = version ? `${title} (version ${version})` : title;
 
   const download = async (kind) => {
@@ -50,6 +52,7 @@ export default function DownloadButtons({ title, body, version = null, makeFile 
       size="sm"
       disabled={Boolean(busy)}
       aria-busy={busy === kind}
+      aria-describedby={hintId}
       onClick={() => download(kind)}
       className="gap-1"
     >
@@ -68,7 +71,7 @@ export default function DownloadButtons({ title, body, version = null, makeFile 
         {button('docx', 'Download .docx')}
         {button('pdf', 'Download .pdf')}
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p id={hintId} className="text-xs text-muted-foreground">
         Makes a Word or PDF file of the text shown, in this browser. Headings, bold, italic, lists
         and links are kept.
       </p>

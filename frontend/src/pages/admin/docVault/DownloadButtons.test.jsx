@@ -25,6 +25,15 @@ describe('DownloadButtons', () => {
     expect(screen.getByRole('status').textContent).toBe('');
   });
 
+  it('reads what the download makes with each button', () => {
+    render(<DownloadButtons title="Made-up title" body="b" makeFile={makerOf(vi.fn())} />);
+    for (const name of ['Download .docx', 'Download .pdf']) {
+      expect(screen.getByRole('button', { name })).toHaveAccessibleDescription(
+        /^Makes a Word or PDF file of the text shown, in this browser\./
+      );
+    }
+  });
+
   it('names an earlier version in the file', async () => {
     const make = vi.fn(async () => {});
     render(

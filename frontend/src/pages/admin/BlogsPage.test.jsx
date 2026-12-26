@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router';
 import BlogsPage from './BlogsPage';
 import { getJSON, sendJSON } from '@/lib/api';
 import { runJob } from '@/lib/jobs';
+import { expectDescriptionsResolve } from '@/components/admin/shared/describedByChecks';
 vi.mock('@/lib/api', () => ({ getJSON: vi.fn(), sendJSON: vi.fn() }));
 vi.mock('@/lib/jobs', () => ({ runJob: vi.fn() }));
 vi.mock('@/hooks/useAuthReady', () => ({ useAuthReady: () => ({ authReady: true }) }));
@@ -161,4 +162,14 @@ it('keeps the workflow’s four steps on its card, and what changing a source do
   const said = screen.getByRole('group', { name: 'About Source to article' });
   expect(said).toHaveTextContent(/Pausing intake does not delete imported articles/);
   expect(said).toHaveTextContent(/affects future intake only/);
+});
+
+it('reads the address rule with the feed address box', async () => {
+  const { container } = renderPage();
+  sources();
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit source' }));
+  expect(screen.getByLabelText('RSS feed URL')).toHaveAccessibleDescription(
+    /^Use a public HTTPS address\./
+  );
+  expectDescriptionsResolve(container);
 });

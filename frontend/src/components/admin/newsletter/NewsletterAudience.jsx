@@ -353,6 +353,7 @@ function AudienceToolbar({
           value={searchInput}
           onChange={(event) => onSearch(event.target.value)}
           maxLength={100}
+          aria-describedby="audience-search-hint"
         />
         <label className="flex items-center gap-2 text-xs text-muted-foreground">
           <input
@@ -363,7 +364,7 @@ function AudienceToolbar({
           />
           Search the whole list (slower: every page is read)
         </label>
-        <p className="mb-0 text-xs text-muted-foreground">
+        <p id="audience-search-hint" className="mb-0 text-xs text-muted-foreground">
           {wholeList
             ? 'Every match across the list is shown.'
             : 'Searches the contacts loaded in each page, not the whole list. Use Load more to look further.'}

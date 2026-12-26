@@ -58,9 +58,17 @@ export function Field({ label, hint, hintId, children, className = '' }) {
   );
 }
 
-function Section({ title, children }) {
+/**
+ * A titled group of fields. `describedBy` is the id of a line that explains
+ * the whole group; the group names it, so a screen reader reads the line
+ * when it comes to the group.
+ */
+function Section({ title, describedBy, children }) {
   return (
-    <fieldset className="space-y-3 rounded-xl border border-border p-4">
+    <fieldset
+      className="space-y-3 rounded-xl border border-border p-4"
+      aria-describedby={describedBy}
+    >
       <legend className="px-1 text-sm font-semibold">{title}</legend>
       {children}
     </fieldset>
@@ -253,9 +261,10 @@ function ColorChoice({ form, set }) {
 }
 
 function KeyDates({ form, set }) {
+  const hintId = useId();
   return (
-    <Section title="Reminders">
-      <p className="text-xs text-muted-foreground">
+    <Section title="Reminders" describedBy={hintId}>
+      <p id={hintId} className="text-xs text-muted-foreground">
         One line and a date each: when the early price ends, a price goes up, your card is charged,
         talk submissions close or a decision is due. Each shows on the Calendar on its date.
       </p>
@@ -333,6 +342,7 @@ function CostLine({ form, set, line }) {
 
 function Costs({ form, set }) {
   const currencyHintId = useId();
+  const windowsId = useId();
   return (
     <Section title="Costs">
       <Field
@@ -352,9 +362,18 @@ function Costs({ form, set }) {
       {COST_LINES.map((line) => (
         <CostLine key={line} form={form} set={set} line={line} />
       ))}
-      <div className="space-y-2">
-        <p className="text-sm font-medium">Registration price windows</p>
-        <p className="text-xs text-muted-foreground">
+      {/* The rows are one group, named by its title and described by the
+          line under it, so a screen reader reads both with the group. */}
+      <div
+        role="group"
+        aria-labelledby={`${windowsId}-title`}
+        aria-describedby={`${windowsId}-hint`}
+        className="space-y-2"
+      >
+        <p id={`${windowsId}-title`} className="text-sm font-medium">
+          Registration price windows
+        </p>
+        <p id={`${windowsId}-hint`} className="text-xs text-muted-foreground">
           For example early, standard and late prices, each with the last day it is offered.
         </p>
         <Rows
@@ -519,6 +538,7 @@ function Speaking({ mode, form, set, choices }) {
   const setTalk = (index, patch) =>
     set({ talks: form.talks.map((talk, i) => (i === index ? { ...talk, ...patch } : talk)) });
   const freeTalk = choices?.talks?.find((choice) => !form.talks.some((t) => t.id === choice.id));
+  const makeTalkHintId = useId();
   return (
     <Section title="Speaking">
       {mode === 'new' && (
@@ -527,12 +547,13 @@ function Speaking({ mode, form, set, choices }) {
             type="checkbox"
             className="mt-1"
             aria-label="I am speaking at this event"
+            aria-describedby={makeTalkHintId}
             checked={form.makeTalk === true}
             onChange={(e) => set({ makeTalk: e.target.checked })}
           />
           <span>
             <span className="font-medium">I am speaking at this event</span>
-            <span className="block text-xs text-muted-foreground">
+            <span id={makeTalkHintId} className="block text-xs text-muted-foreground">
               Also makes its talk on Speaking, hidden from the public site, with the event&apos;s
               name, date and place. You fill in the rest there.
             </span>

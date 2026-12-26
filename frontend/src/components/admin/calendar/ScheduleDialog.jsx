@@ -51,6 +51,7 @@ function ContentSelect({ picked, choices, onPick }) {
       <Label htmlFor="cal-content">Content</Label>
       <select
         id="cal-content"
+        aria-describedby={choices.length === 0 ? 'cal-content-hint' : undefined}
         value={picked}
         onChange={(event) => onPick(event.target.value)}
         className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
@@ -63,7 +64,7 @@ function ContentSelect({ picked, choices, onPick }) {
         ))}
       </select>
       {choices.length === 0 && (
-        <p className="text-xs text-muted-foreground">
+        <p id="cal-content-hint" className="text-xs text-muted-foreground">
           Nothing is approved and unscheduled. Approve content on the Review Queue first.
         </p>
       )}

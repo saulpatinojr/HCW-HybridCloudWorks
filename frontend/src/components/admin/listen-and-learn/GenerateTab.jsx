@@ -217,7 +217,7 @@ export default function GenerateTab({ hub }) {
             </label>
             <VoiceModelLine catalog={catalog} />
             <div className="flex flex-wrap items-center gap-3">
-              <Button type="submit" disabled={generating}>
+              <Button type="submit" disabled={generating} aria-describedby="generate-run-hint">
                 {generating ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
                 ) : (
@@ -233,7 +233,7 @@ export default function GenerateTab({ hub }) {
               </span>
             </div>
             {/* What the button does, so it stays beside the button. */}
-            <p className="last:mb-0 text-xs text-muted-foreground">
+            <p id="generate-run-hint" className="last:mb-0 text-xs text-muted-foreground">
               A run takes several minutes and saves each lesson as it finishes, so a run that times
               out still leaves the finished lessons. Running an exam code again adds a new take to
               each lesson and keeps its approval and your renames. The expected spend is shown here

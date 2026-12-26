@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { Link } from 'react-router';
 import { Newspaper } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -66,6 +66,9 @@ function SourceEditor({ source, onSaved, onCancel }) {
   const [gallery, setGallery] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  // The address box names the line under it, so a screen reader reads the
+  // line with the box.
+  const urlHintId = `${useId()}-hint`;
   const field = (key, value) => setForm((current) => ({ ...current, [key]: value }));
   async function save(event) {
     event.preventDefault();
@@ -145,10 +148,11 @@ function SourceEditor({ source, onSaved, onCancel }) {
             type="url"
             required
             value={form.url}
+            aria-describedby={urlHintId}
             onChange={(event) => field('url', event.target.value)}
           />
         </label>
-        <p className="text-xs text-muted-foreground">
+        <p id={urlHintId} className="text-xs text-muted-foreground">
           Use a public HTTPS address. Custom sources and official sources moved to another host are
           treated as untrusted during review.
         </p>

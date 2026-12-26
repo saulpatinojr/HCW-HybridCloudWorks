@@ -74,11 +74,21 @@ function SampleInput({ field, value, onChange }) {
   );
 }
 
+// The line under the panel's title says what Generate makes and that each
+// sample is billed. The button names it, so it is read with the button.
+const SAMPLE_HINT_ID = 'set-sample-hint';
+
 function GenerateButton({ sampling, disabled, onClick }) {
   const Icon = sampling ? Loader2 : Sparkles;
   return (
     <div className="flex items-end">
-      <Button type="button" className="w-full gap-1" onClick={onClick} disabled={disabled}>
+      <Button
+        type="button"
+        className="w-full gap-1"
+        onClick={onClick}
+        disabled={disabled}
+        aria-describedby={SAMPLE_HINT_ID}
+      >
         <Icon className={`h-4 w-4${sampling ? ' animate-spin' : ''}`} aria-hidden="true" />
         {sampling ? 'Generating…' : 'Generate'}
       </Button>
@@ -113,7 +123,7 @@ function SampleResult({ result, setName }) {
   );
 }
 
-function SamplePanel({ set, prompts, busy, state, actions }) {
+export function SamplePanel({ set, prompts, busy, state, actions }) {
   const options = sampleOptions(prompts);
   const locked = state.sampling || busy || Boolean(set?.archivedAt);
   return (
@@ -121,7 +131,7 @@ function SamplePanel({ set, prompts, busy, state, actions }) {
       <p className="flex items-center gap-1 text-sm font-semibold">
         <Sparkles className="h-4 w-4" aria-hidden="true" /> Generate a sample from this set
       </p>
-      <p className="mt-1 text-xs text-muted-foreground">
+      <p id={SAMPLE_HINT_ID} className="mt-1 text-xs text-muted-foreground">
         One hero through the same path the AI cover uses — primary prompt, the chosen prompt&apos;s
         hero template, style rules and the keyword matrix. The image lands in the gallery under this
         set. Each sample is billed by the image provider.

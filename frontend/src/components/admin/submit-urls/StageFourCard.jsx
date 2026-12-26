@@ -52,7 +52,12 @@ function TopicBadges({ topics, limit }) {
  */
 function SectionBlockButtons({ sectionBlocks, draftContent, draftReady, insertSectionBlock }) {
   return (
-    <div className="flex flex-wrap gap-2">
+    <div
+      role="group"
+      aria-labelledby="stage-four-section-blocks-label"
+      aria-describedby="stage-four-section-blocks-hint"
+      className="flex flex-wrap gap-2"
+    >
       {sectionBlocks.map((section) => {
         const exists = draftContent.includes(section.heading);
         return (
@@ -281,8 +286,15 @@ export default function StageFourCard({
         </div>
 
         <div className="space-y-2">
-          <Label className="text-xs">Schema Section Blocks</Label>
-          <p className="last:mb-0 text-xs text-muted-foreground">
+          {/* The buttons are one group that names this caption and the line
+              under it, so a screen reader reads both with the group. */}
+          <Label id="stage-four-section-blocks-label" className="text-xs">
+            Schema Section Blocks
+          </Label>
+          <p
+            id="stage-four-section-blocks-hint"
+            className="last:mb-0 text-xs text-muted-foreground"
+          >
             Use these buttons to insert the required sections named in the readiness checklist.
           </p>
           <SectionBlockButtons

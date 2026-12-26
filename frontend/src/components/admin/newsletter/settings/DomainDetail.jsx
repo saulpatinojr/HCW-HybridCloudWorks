@@ -75,10 +75,16 @@ function RecordsTable({ records }) {
   );
 }
 
-function TrackingSwitch({ id, label, checked, busy, onChange }) {
+function TrackingSwitch({ id, label, checked, busy, onChange, describedBy }) {
   return (
     <div className="flex items-center gap-2">
-      <Switch id={id} checked={checked} disabled={busy} onCheckedChange={onChange} />
+      <Switch
+        id={id}
+        checked={checked}
+        disabled={busy}
+        onCheckedChange={onChange}
+        aria-describedby={describedBy}
+      />
       <label htmlFor={id} className="text-sm">
         {label}
       </label>
@@ -97,6 +103,7 @@ export function TrackingControls({ domain, busy, onToggle }) {
           checked={domain.open_tracking === true}
           busy={busy.has('open_tracking')}
           onChange={(value) => onToggle('open_tracking', value)}
+          describedBy={`open-tracking-${domain.id}-hint`}
         />
         <TrackingSwitch
           id={`click-tracking-${domain.id}`}
@@ -109,7 +116,9 @@ export function TrackingControls({ domain, busy, onToggle }) {
       {/* Always shown, whatever the switches are set to: advice, not a state. */}
       <p className="flex items-start gap-2 text-xs text-muted-foreground last:mb-0">
         <Info className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
-        <span>
+        {/* The Open tracking switch names this advice, so a screen reader
+            reads it with the switch. */}
+        <span id={`open-tracking-${domain.id}-hint`}>
           Open tracking needs the tracking subdomain CNAME
           {domain.tracking_subdomain ? ` (${domain.tracking_subdomain})` : ''} in DNS, and Resend
           recommends open tracking only for broadcasts. Publisher only.

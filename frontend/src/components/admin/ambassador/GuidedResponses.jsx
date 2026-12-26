@@ -32,10 +32,18 @@ import { CopyButton, FieldError, INPUT, NEEDED_BOX, NeededNote } from './Parts';
 
 const describeId = (id) => `${id}-hint`;
 
-/** What a control is described by: its error when it has one, else its hint when it has one. */
-function describedBy(id, question, error, mark) {
-  if (error) return `${id}-error`;
-  const lines = [question.hint && describeId(id), mark && `${id}-needed`].filter(Boolean);
+/**
+ * What a control is described by: every line drawn about its question. Its
+ * error comes first when it has one, then the hint (which stays on screen
+ * above the control, error or not), then the "still needed" note. A line
+ * that is not drawn is not named.
+ */
+export function describedBy(id, question, error, mark) {
+  const lines = [
+    error && `${id}-error`,
+    question.hint && describeId(id),
+    mark && `${id}-needed`,
+  ].filter(Boolean);
   return lines.length ? lines.join(' ') : undefined;
 }
 
@@ -86,7 +94,7 @@ const OTHER = '__other__';
  * which opens a text input for a value the list does not carry; a stored
  * value off the list opens in that mode.
  */
-function ChoiceAnswer({ id, question, text, onChange, mark }) {
+function ChoiceAnswer({ id, question, text, onChange, error, mark }) {
   const listed = text === '' || question.options.includes(text);
   const [otherMode, setOtherMode] = useState(question.allowOther && !listed);
   const pick = (value) => {
@@ -104,7 +112,7 @@ function ChoiceAnswer({ id, question, text, onChange, mark }) {
         id={id}
         className={cn(INPUT, mark && NEEDED_BOX)}
         value={otherMode ? OTHER : text}
-        aria-describedby={describedBy(id, question, null, mark)}
+        aria-describedby={describedBy(id, question, error, mark)}
         onChange={(e) => pick(e.target.value)}
       >
         <option value="">Choose…</option>
@@ -127,9 +135,19 @@ function ChoiceAnswer({ id, question, text, onChange, mark }) {
   );
 }
 
-function YesNoAnswer({ id, text, onChange }) {
+/**
+ * The kinds below are several controls under one question. Each is a named
+ * group (the question is its name) described by the question's lines, so a
+ * screen reader reads the hint on the way into the group.
+ */
+function YesNoAnswer({ id, question, text, onChange, error, mark }) {
   return (
-    <div className="flex gap-4" role="radiogroup" aria-labelledby={`${id}-label`}>
+    <div
+      className="flex gap-4"
+      role="radiogroup"
+      aria-labelledby={`${id}-label`}
+      aria-describedby={describedBy(id, question, error, mark)}
+    >
       {YES_NO.map((option) => (
         <label key={option} className="flex items-center gap-1.5 text-sm">
           <input
@@ -147,11 +165,16 @@ function YesNoAnswer({ id, text, onChange }) {
 }
 
 /** One select per row of the grid; the answer is `{ row: option }`. */
-function ScaleAnswer({ id, question, text, onChange }) {
+function ScaleAnswer({ id, question, text, onChange, error, mark }) {
   const value = parseAnswer('scale', text);
   const setRow = (row, option) => onChange(serialiseAnswer('scale', { ...value, [row]: option }));
   return (
-    <div className="grid gap-1.5">
+    <div
+      className="grid gap-1.5"
+      role="group"
+      aria-labelledby={`${id}-label`}
+      aria-describedby={describedBy(id, question, error, mark)}
+    >
       {(question.rows || []).map((row, index) => {
         const rowId = `${id}-row-${index}`;
         return (
@@ -180,14 +203,19 @@ function ScaleAnswer({ id, question, text, onChange }) {
 }
 
 /** Repeatable network + URL rows; the answer is `[{ network, url }]`. */
-function LinksAnswer({ question, text, onChange }) {
+function LinksAnswer({ id, question, text, onChange, error, mark }) {
   const rows = parseAnswer('links', text);
   const max = question.maxItems || 50;
   const set = (next) => onChange(serialiseAnswer('links', next));
   const update = (index, patch) =>
     set(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
   return (
-    <div className="space-y-2">
+    <div
+      className="space-y-2"
+      role="group"
+      aria-labelledby={`${id}-label`}
+      aria-describedby={describedBy(id, question, error, mark)}
+    >
       {rows.map((row, index) => (
         <div key={index} className="grid grid-cols-[1fr_2fr_auto] items-center gap-2">
           <select
@@ -241,7 +269,7 @@ function LinksAnswer({ question, text, onChange }) {
  * — it counts toward the limit — so it is shown as a row of its own with its
  * checkbox ticked, which is how it is removed.
  */
-function ActivitiesAnswer({ id, question, text, onChange, evidence }) {
+function ActivitiesAnswer({ id, question, text, onChange, evidence, error, mark }) {
   const chosen = parseAnswer('activities', text);
   const max = question.maxItems || null;
   const full = max ? chosen.length >= max : false;
@@ -255,9 +283,17 @@ function ActivitiesAnswer({ id, question, text, onChange, evidence }) {
           : [...chosen, evidenceId]
       )
     );
+  // The line that says how many to tag, and from where, is this group's own
+  // hint; it is named after the question's lines.
+  const howId = `${id}-how-hint`;
   return (
-    <div className="space-y-1.5">
-      <p className="text-xs text-muted-foreground">
+    <div
+      className="space-y-1.5"
+      role="group"
+      aria-labelledby={`${id}-label`}
+      aria-describedby={[describedBy(id, question, error, mark), howId].filter(Boolean).join(' ')}
+    >
+      <p id={howId} className="text-xs text-muted-foreground">
         Tag {max ? `up to ${max} ` : ''}activities from the past 12 months, from the evidence
         attached to this application
         {max ? ` · ${chosen.length} / ${max}` : ` · ${chosen.length}`}.

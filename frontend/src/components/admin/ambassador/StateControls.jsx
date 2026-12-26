@@ -213,10 +213,19 @@ function ProfileStrip({ lifecycle, busy, dirty, onStartNew }) {
         {startNewWords(lifecycle)}
       </p>
       <div className="space-y-1 text-right">
-        <Button size="sm" disabled={busy || dirty || !lifecycle.canStartNew} onClick={onStartNew}>
+        <Button
+          size="sm"
+          disabled={busy || dirty || !lifecycle.canStartNew}
+          aria-describedby={dirty ? 'state-start-new-hint' : undefined}
+          onClick={onStartNew}
+        >
           Start a new application
         </Button>
-        {dirty && <p className="mb-0 text-xs text-muted-foreground">Save your changes first.</p>}
+        {dirty && (
+          <p id="state-start-new-hint" className="mb-0 text-xs text-muted-foreground">
+            Save your changes first.
+          </p>
+        )}
       </div>
     </div>
   );
@@ -250,10 +259,19 @@ function OpenStrip({ lifecycle, busy, dirty, onSubmit }) {
     <div className="flex flex-wrap items-end justify-between gap-3">
       {lifecycle.completion && <CompletionBar completion={lifecycle.completion} />}
       <div className="space-y-1 text-right">
-        <Button size="sm" disabled={busy || dirty} onClick={onSubmit}>
+        <Button
+          size="sm"
+          disabled={busy || dirty}
+          aria-describedby={dirty ? 'state-submit-hint' : undefined}
+          onClick={onSubmit}
+        >
           Confirm submitted
         </Button>
-        {dirty && <p className="mb-0 text-xs text-muted-foreground">Save your changes first.</p>}
+        {dirty && (
+          <p id="state-submit-hint" className="mb-0 text-xs text-muted-foreground">
+            Save your changes first.
+          </p>
+        )}
       </div>
     </div>
   );
