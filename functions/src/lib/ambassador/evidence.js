@@ -19,6 +19,7 @@ import { emptyOutcome, recordOne } from './record-once.js';
 import { SOURCE_REFUSED, agentKeyIsRefused } from '../record-sources/agent-access.js';
 import { readRecordRows } from '../record-sources/list.js';
 import { withLiveSource } from './live-source.js';
+import { withCurrentFileNames } from './record-file-names.js';
 
 export { importedEvidenceId } from './record-once.js';
 
@@ -37,15 +38,22 @@ const EVIDENCE_FILTERS = [
   ],
 ];
 
-/** One saved evidence row as the routes answer it: a linked row as its record reads now. */
-export const evidenceAnswer = async (item, ctx, auth) =>
-  (await withLiveSource(ctx, [item], auth.user))[0];
+/**
+ * Evidence rows as the routes answer them: each linked row as its record
+ * reads now (live-source.js), and the record's documents under the name
+ * each has today (record-file-names.js).
+ */
+const answered = async (ctx, rows, auth) =>
+  withCurrentFileNames(ctx, await withLiveSource(ctx, rows, auth.user), auth);
+
+/** One saved evidence row as the routes answer it. */
+export const evidenceAnswer = async (item, ctx, auth) => (await answered(ctx, [item], auth))[0];
 
 /** GET cms/ambassador/evidence?sourceModule=&programId=&verificationStatus=&period= */
 export async function listEvidence(ctx, request, auth) {
   // Each linked row as its record reads now (live-source.js), before the
   // filters, so a period filter reads the record's date.
-  let items = await withLiveSource(ctx, await ctx.listKind('evidence'), auth.user);
+  let items = await answered(ctx, await ctx.listKind('evidence'), auth);
   for (const [key, max, predicateFor] of EVIDENCE_FILTERS) {
     const value = str(request.query?.get?.(key), max);
     const keep = value ? predicateFor(value) : null;

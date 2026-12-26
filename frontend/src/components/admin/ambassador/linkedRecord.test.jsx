@@ -116,6 +116,31 @@ describe('the card of a linked row', () => {
     );
   });
 
+  // The server answers each text document under the title it has today
+  // (functions/src/lib/ambassador/record-file-names.js); a server from before
+  // that answers the name the record kept. The answer has the same shape
+  // either way, and the card draws whichever name it is given.
+  const withFiles = (files) => ({ ...LINKED, source: { ...LINKED.source, files } });
+  const TEXT_REF = { documentId: 'letter-1' };
+
+  it.each([
+    ['the current title, from a server that reads it', 'Cover letter (final)'],
+    ['the kept name, from a server that does not yet', 'Cover letter (draft)'],
+  ])('draws a text document under %s, linked to the document', (_which, name) => {
+    card(withFiles([{ name, vault: TEXT_REF }]));
+    const link = within(screen.getByTestId('record-evidence')).getByRole('link', {
+      name: (accessibleName) => accessibleName.startsWith(name),
+    });
+    expect(link.getAttribute('href')).toContain('letter-1');
+  });
+
+  it('draws "Document" for an entry with no name, and nothing for one with no reference', () => {
+    card(withFiles([{ vault: TEXT_REF }, { name: 'No reference' }]));
+    const from = screen.getByTestId('record-evidence');
+    expect(within(from).getByRole('link', { name: /^Document/ })).toBeInTheDocument();
+    expect(within(from).queryByText('No reference')).toBeNull();
+  });
+
   it('says the record is gone, and lists nothing of it', () => {
     card(GONE);
     expect(screen.getByTestId('record-gone')).toHaveTextContent('no longer there');

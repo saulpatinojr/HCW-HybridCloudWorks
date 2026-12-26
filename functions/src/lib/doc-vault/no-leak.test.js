@@ -187,6 +187,15 @@ describe('lock 1: nothing outside the Doc Vault names its container or its code'
     // editor's upload route and the gallery refuse it. It reads nothing of
     // the vault's code, container or files.
     'functions/src/lib/blob-paths.js',
+    // An evidence row lists the documents its linked record keeps here, and
+    // answers each text document under the title it has today (the owner
+    // asked on 2026-12-26 for the name to be read on the server; this entry
+    // is put to the owner in that pull request). This one file asks
+    // current-names.js for titles by id, for a signed-in person with the
+    // vault's own role only. It reads
+    // a title and nothing else of a document, writes nothing, and serves the
+    // admin's evidence routes only; no public route imports it.
+    'functions/src/lib/ambassador/record-file-names.js',
     // The route inventory, the API contract and the function inventory name
     // routes, not the container.
     'functions/function-inventory.json',
