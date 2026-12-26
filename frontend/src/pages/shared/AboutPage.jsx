@@ -30,7 +30,9 @@ export default function AboutPage() {
     (cert, view) => navigate(certificationHref(cert.id, view)),
     [navigate]
   );
-  const closeModal = useCallback(() => navigate('/about', { replace: false }), [navigate]);
+  // Closing replaces the window's entry, so Back leaves the page and never
+  // opens a window the visitor has closed.
+  const closeModal = useCallback(() => navigate('/about', { replace: true }), [navigate]);
 
   return (
     <>

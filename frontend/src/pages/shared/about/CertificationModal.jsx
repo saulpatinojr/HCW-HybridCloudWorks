@@ -9,7 +9,9 @@
  * prerequisite changes what this same window shows, and Back returns.
  *
  * Closed, as before, by its button, a click outside or Escape. While open,
- * Tab stays inside it, and closing gives focus back to what opened it.
+ * Tab stays inside it, and closing gives focus back to what opened it. One
+ * limit: while focus is inside a PDF's own viewer, the browser keeps the keys
+ * there, so Escape closes the window only after focus is back on the page.
  */
 import React, { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
@@ -26,7 +28,8 @@ const TABS = [
   { view: 'prerequisites', icon: 'workspace_premium', label: 'Prerequisites' },
 ];
 
-const FOCUSABLE = 'a[href], button:not([disabled]), iframe, [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE =
+  'a[href], button:not([disabled]), textarea, iframe, [tabindex]:not([tabindex="-1"])';
 
 /** Escape closes; Tab stays inside the window; focus returns to the opener on close. */
 function useDialogKeys(panel, open, onClose) {
@@ -38,15 +41,15 @@ function useDialogKeys(panel, open, onClose) {
       if (event.key !== 'Tab' || !panel.current) return undefined;
       const items = [...panel.current.querySelectorAll(FOCUSABLE)];
       if (items.length === 0) return undefined;
-      const [first] = items;
-      const last = items[items.length - 1];
-      const inside = panel.current.contains(document.activeElement);
-      if (event.shiftKey && (!inside || document.activeElement === first)) {
+      // Where focus is among the window's stops; -1 for the heading (which
+      // takes focus on opening but is not a stop) or anything outside.
+      const at = items.indexOf(document.activeElement);
+      if (event.shiftKey && at <= 0) {
         event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && (!inside || document.activeElement === last)) {
+        items[items.length - 1].focus();
+      } else if (!event.shiftKey && (at === -1 || at === items.length - 1)) {
         event.preventDefault();
-        first.focus();
+        items[0].focus();
       }
       return undefined;
     };

@@ -128,8 +128,10 @@ function viewHeaders(kind) {
     // here would only serve a save.
     'Content-Disposition': 'inline',
     'X-Content-Type-Options': 'nosniff',
-    // Nothing in the file may run, load anything or be framed by another site's script.
-    'Content-Security-Policy': "default-src 'none'; sandbox",
+    // Nothing in the file may run or load anything, and no page may frame it.
+    // (The About page reads a PDF or text itself and draws a picture as a
+    // picture, so it frames nothing from here.)
+    'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; sandbox",
     'Referrer-Policy': 'no-referrer',
     'X-Robots-Tag': 'noindex, noarchive',
     'Cache-Control': 'no-store',

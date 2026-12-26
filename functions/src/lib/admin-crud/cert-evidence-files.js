@@ -49,6 +49,26 @@ export function makesDocumentPublic(next, stored) {
   return [...publicKeys(next)].some((key) => !before.has(key));
 }
 
+const isDisplayed = (cert) => cert?.display === true || cert?.Display === true;
+
+/** The documents a visitor can open on a certification as it stands: its ticked ones, when it is displayed. */
+const openKeys = (cert) => (isDisplayed(cert) ? publicKeys(cert?.evidenceFiles) : new Set());
+
+/**
+ * True when a save would let a visitor open a document they cannot open
+ * today: a new tick on a displayed certification, or a hidden certification
+ * with ticked documents being displayed. Both are the publisher's to do, for
+ * the same reason as makesDocumentPublic. `next` is the certification as the
+ * save would leave it, `stored` as it is now (none for a new one).
+ */
+export function opensDocument(next, stored) {
+  const before = openKeys(stored);
+  return [...openKeys(next)].some((key) => !before.has(key));
+}
+
+/** Does the certification hold a document ticked for the public site? */
+export const hasPublicDocument = (cert) => publicKeys(cert?.evidenceFiles).size > 0;
+
 /** The references a certification may keep: each once, in the order sent, at most EVIDENCE_FILES_MAX. */
 export function cleanEvidenceFiles(value) {
   if (!Array.isArray(value)) return [];

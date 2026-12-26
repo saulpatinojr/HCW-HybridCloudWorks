@@ -14,7 +14,9 @@ import {
   notViewableReason,
   prerequisitesChange,
   prerequisitesRefused,
+  publicTicksDropped,
   publishRoleRefused,
+  withoutPublicTicks,
   withPublic,
 } from './evidenceDocs';
 
@@ -70,8 +72,25 @@ describe('the form', () => {
   it('knows the two refusals it explains in words', () => {
     expect(prerequisitesRefused(new Error('Unknown field(s): prerequisites'))).toBe(true);
     expect(prerequisitesRefused(new Error('Unknown field(s): other'))).toBe(false);
-    expect(publishRoleRefused({ status: 403 })).toBe(true);
-    expect(publishRoleRefused({ status: 400 })).toBe(false);
+    const ticked = {
+      evidenceFiles: [{ name: 'x', vault: { documentId: 'd', attachmentId: '0_a' }, public: true }],
+    };
+    expect(publishRoleRefused({ status: 403 }, ticked)).toBe(true);
+    expect(publishRoleRefused({ status: 400 }, ticked)).toBe(false);
+    // A 403 on a save with no document ticked is some other refusal.
+    expect(publishRoleRefused({ status: 403 }, { evidenceFiles: [] })).toBe(false);
+  });
+
+  it('notices when the server kept fewer Public ticks than the save sent', () => {
+    const link = { label: 'Page', url: 'https://example.com/p' };
+    const sent = { name: 'x', evidence: [{ ...link, public: true }] };
+    expect(publicTicksDropped(sent, { evidence: [link] })).toBe(true);
+    expect(publicTicksDropped(sent, { evidence: [{ ...link, public: true }] })).toBe(false);
+    // No certification in the answer: nothing to compare, nothing claimed.
+    expect(publicTicksDropped(sent, undefined)).toBe(false);
+    // A list the save did not send is not compared.
+    expect(publicTicksDropped({ name: 'x' }, { evidence: [] })).toBe(false);
+    expect(withoutPublicTicks(sent)).toEqual({ name: 'x', evidence: [link] });
   });
 });
 

@@ -65,6 +65,10 @@ export function useCertifications({ eager = false } = {}) {
   const [error, setError] = useState(null);
   const [expandedSections, setExpandedSections] = useState({});
   const [inView, setInView] = useState(false);
+  // Set once, by whichever asks first, and never unset: closing the window
+  // that asked must not read the list a second time.
+  const [wanted, setWanted] = useState(false);
+  if (!wanted && (inView || eager)) setWanted(true);
   const sectionRef = useRef(null);
 
   useEffect(() => {
@@ -84,7 +88,7 @@ export function useCertifications({ eager = false } = {}) {
   }, []);
 
   useEffect(() => {
-    if (!inView && !eager) return;
+    if (!wanted) return;
     const fetchData = async () => {
       setLoading(true);
       try {
@@ -101,7 +105,7 @@ export function useCertifications({ eager = false } = {}) {
     };
 
     fetchData();
-  }, [inView || eager]); // eslint-disable-line react-hooks/exhaustive-deps -- one load, whichever asks first
+  }, [wanted]);
 
   const certificationsByIssuer = useMemo(() => groupByIssuer(certifications), [certifications]);
   const issuerOrder = useMemo(

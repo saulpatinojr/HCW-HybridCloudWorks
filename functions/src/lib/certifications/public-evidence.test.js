@@ -142,6 +142,7 @@ describe('GET public/certifications/{certId}/evidence/{documentId}/{attachmentId
     expect(res.headers['Content-Disposition']).toBe('inline');
     expect(res.headers['X-Content-Type-Options']).toBe('nosniff');
     expect(res.headers['Content-Security-Policy']).toContain('sandbox');
+    expect(res.headers['Content-Security-Policy']).toContain("frame-ancestors 'none'");
     expect(res.headers['Cache-Control']).toBe('no-store');
     expect(storage.readBlobForDelivery).toHaveBeenCalledWith('content', `doc-vault/${DOC}/file-a.pdf`);
   });

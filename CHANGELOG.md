@@ -454,8 +454,10 @@ This project has not cut a tagged release; entries are grouped under
   that checks the stored records on every request, so unticking it, hiding the certification or moving the document
   to Trash closes it at once. A visitor who can see a document can also save it, so the tick is the control. The
   website works against the server that is live today: until the server is deployed and **Publish snapshot** is
-  pressed, both windows show their empty messages, and saving a prerequisite or a Public tick on a document is
-  refused with a sentence saying why.
+  pressed, both windows show their empty messages; saving a prerequisite is refused with a sentence saying why; and
+  a Public tick, which the older server would drop without a word, is reported as not kept when the save answers.
+  Displaying a hidden certification whose documents are ticked needs the publisher role too, and a save that
+  leaves a ticked document in place is written only if the certification did not change while it was being saved.
 
 - **Events: an event says when its talk on Speaking has another day or web page.** An event and its talk each keep
   their own date and event web page. They were copied once, when one was made from the other, so correcting one page

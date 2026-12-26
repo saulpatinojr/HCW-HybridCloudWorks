@@ -481,7 +481,8 @@ that it shows no candidate number, address or score you want kept private.
    document cannot be shown by a browser, so save it as a PDF, add that to
    the vault and tick the PDF instead.
 3. Press **Save**. Ticking a document needs the publisher role; an editor
-   can tick a link only.
+   can tick a link only. Showing a hidden certification on the About page
+   while one of its documents is ticked needs the publisher role too.
 4. Open the **Publishing** tab and press **Publish snapshot**. The public
    list changes only when you publish.
 5. Check it: on the [About page](https://hybridcloudworks.com/about), find

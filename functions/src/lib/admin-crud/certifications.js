@@ -17,7 +17,8 @@ import {
   validateCertification,
 } from './certification-rules.js';
 import { errorFacts } from '../http/error-response.js';
-import { makesDocumentPublic } from './cert-evidence-files.js';
+import { isPreconditionFailed } from '../cosmos-precondition.js';
+import { hasPublicDocument, makesDocumentPublic, opensDocument } from './cert-evidence-files.js';
 
 /**
  * The role a save needs beyond editor: publisher, when it would tick a Doc
@@ -27,10 +28,24 @@ import { makesDocumentPublic } from './cert-evidence-files.js';
  * or null when the save may go on.
  */
 async function refuseVaultPublish(ctx, request, value, existing = null) {
-  if (!('evidenceFiles' in value)) return null;
-  if (!makesDocumentPublic(value.evidenceFiles, existing?.evidenceFiles)) return null;
+  const next = { ...existing, ...value };
+  // A new tick, or displaying a hidden certification whose documents are ticked.
+  const ticks = makesDocumentPublic(next.evidenceFiles, existing?.evidenceFiles);
+  if (!ticks && !opensDocument(next, existing)) return null;
   const auth = await ctx.guard.requireRole(request, 'publisher');
   return auth.error || null;
+}
+
+/**
+ * The write condition of a PATCH. The publisher check above is decided from
+ * the certification as it was read, so when the save would leave a ticked
+ * document on it, the write goes through only if nothing changed in between:
+ * otherwise an editor's save that re-sends a tick could put back one the
+ * publisher removed a moment earlier. Any other save writes as before.
+ */
+function patchCondition(value, existing) {
+  const next = { ...existing, ...value };
+  return hasPublicDocument(next) && existing._etag ? { ifMatch: existing._etag } : {};
 }
 
 /** POST /api/cms/certifications — create; name is the page's one required field. */
@@ -96,10 +111,12 @@ async function patchCertification(ctx, request, context) {
     if (prepared.error) return prepared.error;
     const refused = await refuseVaultPublish(ctx, request, prepared.value, prepared.existing);
     if (refused) return refused;
-    const updated = await ctx.store.patchDoc('certifications', prepared.id, {
-      ...prepared.value,
-      _updatedAt: ctx.now().toISOString(),
-    });
+    const updated = await ctx.store.patchDoc(
+      'certifications',
+      prepared.id,
+      { ...prepared.value, _updatedAt: ctx.now().toISOString() },
+      patchCondition(prepared.value, prepared.existing)
+    );
     await recordMutationAudit(ctx.store, {
       action: 'certification_updated',
       actor: auth.user,
@@ -112,6 +129,11 @@ async function patchCertification(ctx, request, context) {
     });
     return json(200, { success: true, item: updated });
   } catch (error) {
+    if (isPreconditionFailed(error)) {
+      return json(409, {
+        error: 'This certification was changed by someone else while you were saving. Reload it and save again.',
+      });
+    }
     context.error('patchCertification failed:', errorFacts(error));
     return json(500, { error: 'Failed to update certification' });
   }

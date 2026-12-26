@@ -99,7 +99,10 @@ import {
   PREREQUISITES_NOT_YET,
   prerequisitesChange,
   prerequisitesRefused,
+  PUBLIC_TICKS_NOT_YET,
   PUBLISH_ROLE_NEEDED,
+  publicTicksDropped,
+  withoutPublicTicks,
   publishRoleRefused,
 } from './evidenceDocs';
 import Prerequisites, { prerequisiteIds } from './Prerequisites';
@@ -217,10 +220,10 @@ export function buildPayload(form, cert) {
 }
 
 /** A refused save in words: the sentence for a refusal this editor knows, else the server's own. */
-function refusalWords(err) {
+function refusalWords(err, form) {
   if (evidenceFilesRefused(err)) return EVIDENCE_FILES_NOT_YET;
   if (prerequisitesRefused(err)) return PREREQUISITES_NOT_YET;
-  if (publishRoleRefused(err)) return PUBLISH_ROLE_NEEDED;
+  if (publishRoleRefused(err, form)) return PUBLISH_ROLE_NEEDED;
   return err.message;
 }
 
@@ -314,21 +317,26 @@ function useSave({ cert, form, setErrors, onSaved, onClose, toast, uploaded }) {
     try {
       const payload = buildPayload(form, cert);
       // The server stamps _createdAt/_updatedAt.
-      if (isNew) {
-        const created = await postJSON(`cms/${COLLECTION}`, payload);
-        onSaved({ _docId: created.id, ...payload });
-      } else {
-        await sendJSON(`cms/${COLLECTION}/${cert._docId}`, 'PATCH', payload);
-        onSaved({ ...cert, ...payload });
-      }
+      const answer = isNew
+        ? await postJSON(`cms/${COLLECTION}`, payload)
+        : await sendJSON(`cms/${COLLECTION}/${cert._docId}`, 'PATCH', payload);
+      // A server from before the Public tick keeps the save and drops the
+      // tick silently; the page then holds what was stored, and says so.
+      const dropped = publicTicksDropped(payload, answer?.item);
+      const kept = dropped ? withoutPublicTicks(payload) : payload;
+      onSaved(isNew ? { _docId: answer.id, ...kept } : { ...cert, ...kept });
       // Uploads replaced by a later upload or a typed URL are not referenced by the saved row.
       await discardUploads(uploaded, payload.imageUrl);
-      toast({ title: isNew ? 'Certification added' : 'Saved' });
+      toast(
+        dropped
+          ? { title: 'Saved without the Public ticks', description: PUBLIC_TICKS_NOT_YET }
+          : { title: isNew ? 'Certification added' : 'Saved' }
+      );
       onClose();
     } catch (err) {
       toast({
         title: 'Save failed',
-        description: refusalWords(err),
+        description: refusalWords(err, form),
         variant: 'destructive',
       });
     } finally {

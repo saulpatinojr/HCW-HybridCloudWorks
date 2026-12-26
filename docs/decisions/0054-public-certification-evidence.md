@@ -22,10 +22,10 @@ Evidence often holds things that must stay private: a score report, a candidate 
 ## Decision
 
 1. **A tick per item, off by default.** Each evidence link and each Doc Vault reference on a certification may carry `public: true`. No tick means private, so every item saved before this decision is private.
-2. **Only the publisher role can tick a vault document.** Saving a certification needs the editor role. A save that newly ticks a Doc Vault document also needs the publisher role, the vault's own role. An editor can still tick a link, which is only an address the editor typed.
+2. **Only the publisher role can let a vault document out.** Saving a certification needs the editor role. A save that newly ticks a Doc Vault document also needs the publisher role, the vault's own role, and so does displaying a hidden certification whose documents are already ticked. A save that leaves a ticked document on the certification is written only if the certification has not changed since the save read it (otherwise it answers "reload and save again"), so an editor's save cannot put back a tick the publisher has just removed. An editor can still tick a link, which is only an address the editor typed.
 3. **The public list carries ticked items only.** When the certification list is published, each displayed certification gains `evidence`: its ticked links, and its ticked files that can be shown, as a name, a kind and two ids. Unticked evidence never reaches the list.
 4. **One anonymous route serves a ticked file**, `GET public/certifications/{certId}/evidence/{documentId}/{attachmentId}`. On every request it reads the stored records and serves the file only when the certification is displayed, that exact reference is on it and ticked, its document is not in Trash, and the file is a kind a browser can show (PDF, PNG, JPG, GIF, WebP, plain text). Everything else is the same 404. So unticking, hiding the certification or moving the document to Trash closes the file at once, with no publish.
-5. **Shown, not offered for download.** The file is sent to be displayed in place, with headers that stop it running or loading anything, and the page shows no download control.
+5. **Shown, not offered for download.** The file is sent to be displayed in place, with headers that stop it running or loading anything and stop another site framing it, and the page shows no download control.
 6. **Prerequisites are links, one way.** A certification keeps the ids of the certifications that come before it. Adding B to A changes nothing on B. The public list carries only prerequisites that are themselves displayed.
 7. **Only stored files, not text documents.** A text document in the vault cannot be ticked. Office files and HEIC pictures cannot either, because a browser cannot show them; the owner saves such a file as a PDF first.
 
@@ -34,6 +34,7 @@ Evidence often holds things that must stay private: a score report, a candidate 
 - **A visitor who can see a file can keep it.** A browser that displays a document can also save it. Leaving out the download control does not change that. The tick is the control: tick only what is fine to be public.
 - The Doc Vault's "never public" rule now has one named exception. The test that holds the rule lists the one module that implements it, with this record as the reason.
 - A ticked file's address is public and stable while it is ticked. It is not listed anywhere but the published certification list, and it tells search engines not to index it.
+- An agent key saves certifications with the editor role, so it can tick a link and cannot tick a document.
 - The route is anonymous, so anyone can request it. Each request costs three small reads and, for a ticked file, one file read. It has no cache, so that unticking takes effect at once.
 - A file's name in the vault becomes public with the file. The owner should name ticked files accordingly.
 - Changes to ticks and prerequisites appear on the public page after **Publish snapshot**, like every other change to the certification list. Unticking closes the file itself immediately; the published list may name it until the next publish, and the page then says the document is not available.
@@ -49,7 +50,7 @@ Evidence often holds things that must stay private: a score report, a candidate 
 
 ## Validation and revisit triggers
 
-Tests hold: the tick is kept only when exactly `true`; an editor's save that ticks a vault document is refused; the published list never carries unticked evidence, a blob path or the private field; the route answers the same 404 for an unticked file, a hidden or missing certification, a file the certification does not list, a document in Trash and a kind that cannot be shown, and reads no bytes in those cases; unticking closes the file on the next request; a prerequisite is never the certification itself, never listed twice, and left out of the public list when it is hidden or deleted.
+Tests hold: the tick is kept only when exactly `true`; at the save route, an editor's create or save that ticks a vault document, points a ticked row at another document, or displays a hidden certification with a ticked document is refused and writes nothing; the published list never carries unticked evidence, a blob path or the private field; the route answers the same 404 for an unticked file, a hidden or missing certification, a file the certification does not list, a document in Trash and a kind that cannot be shown, and reads no bytes in those cases; unticking closes the file on the next request; a prerequisite is never the certification itself, never listed twice, and left out of the public list when it is hidden or deleted.
 
 Revisit if the route sees abusive traffic (add a rate limit or a short cache and accept the delay on unticking), if another Page wants to show vault files publicly (that is a new decision, not a reuse of this one), or if the owner wants download offered.
 
