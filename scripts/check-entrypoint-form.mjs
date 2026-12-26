@@ -21,7 +21,7 @@
  * otherwise.
  */
 import './lib/require-new-node.mjs';
-import { lstatSync, readFileSync } from 'node:fs';
+import { closeSync, constants, fstatSync, openSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findProblems, isScript } from './lib/entrypoint-form.mjs';
@@ -36,16 +36,24 @@ export function listScripts(root = REPO) {
 
 /**
  * A reader for files under `root`: the text, or null when the file is gone or
- * is not an ordinary file. A symbolic link is passed over and never followed
- * (the file it points to is read under its own name when git tracks it).
+ * is not an ordinary file. A symbolic link is never followed: O_NOFOLLOW makes
+ * the open itself fail on one (the file it points to is read under its own
+ * name when git tracks it). The file is opened once, and both the look at what
+ * kind of file it is and the read use that open file, so nothing can be
+ * swapped in between the two. O_NOFOLLOW is not defined on Windows, where CI
+ * does not run this.
  */
 export function readUnder(root = REPO) {
+  const flags = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0);
   return (name) => {
+    let opened;
     try {
-      const path = join(root, name);
-      return lstatSync(path).isFile() ? readFileSync(path, 'utf8') : null;
+      opened = openSync(join(root, name), flags);
+      return fstatSync(opened).isFile() ? readFileSync(opened, 'utf8') : null;
     } catch {
       return null;
+    } finally {
+      if (opened !== undefined) closeSync(opened);
     }
   };
 }

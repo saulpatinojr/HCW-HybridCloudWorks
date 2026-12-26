@@ -203,14 +203,14 @@ const REVIEWED_READS = [
       'Reads every markdown file under docs/ to look for a draft article. The same check also runs as its own step ' +
       'on every pull request, outside the filter (the step "No draft article sits in docs" in ci.yml).',
   },
-  ...["readFileSync(path, 'utf8')", 'lstatSync(path)'].map((expression) => ({
+  {
     file: 'scripts/check-entrypoint-form.mjs',
-    expression,
+    expression: 'openSync(join(root, name), flags)',
     reason:
       'Reads every JavaScript and TypeScript file git tracks, in any folder, to check that one that uses import.meta.main ' +
       'also stops on a Node.js too old to have it. The same check also runs as its own step on every pull request, outside ' +
       'the filter (the step "Every script that guards its own start stops on an old Node.js" in ci.yml).',
-  })),
+  },
   {
     file: 'scripts/no-wiki-pointers.test.mjs',
     expression: "readFileSync(path.join(repoRoot, rel), 'utf8')",
