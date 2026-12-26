@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { ClipboardPaste } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -19,10 +19,12 @@ function FieldTextarea({
   label = 'Module content',
   className,
   placeholder,
+  describedBy,
 }) {
   return (
     <Textarea
       aria-label={label}
+      aria-describedby={describedBy}
       value={form[field]}
       onChange={(e) => setModuleFormField(field, e.target.value)}
       className={className}
@@ -45,13 +47,18 @@ function FieldInput({ field, form, setModuleFormField, label, placeholder }) {
   );
 }
 
-// A short hint above a monospace content textarea.
+// A short hint above a monospace content textarea. The box names the hint,
+// so a screen reader reads it with the box.
 function HintedContent({ hint, label, className, placeholder, form, setModuleFormField }) {
+  const hintId = `${useId()}-hint`;
   return (
     <div className="space-y-1.5">
-      <p className="text-xs text-muted-foreground">{hint}</p>
+      <p id={hintId} className="text-xs text-muted-foreground">
+        {hint}
+      </p>
       <FieldTextarea
         field="content"
+        describedBy={hintId}
         form={form}
         setModuleFormField={setModuleFormField}
         label={label}
@@ -103,6 +110,8 @@ function LinksInputs(props) {
 
 function PictureInputs({ form, setModuleFormField, imageCandidates }) {
   const imageUrlInputRef = React.useRef(null);
+  // The box names the line under it, so a screen reader reads it with the box.
+  const imageHintId = `${useId()}-hint`;
   const { imageUrl } = form;
 
   function applyImageUrlValue(value) {
@@ -148,6 +157,7 @@ function PictureInputs({ form, setModuleFormField, imageCandidates }) {
         <div className="flex gap-2">
           <Input
             aria-label="Image URL"
+            aria-describedby={imageHintId}
             ref={imageUrlInputRef}
             value={imageUrl}
             onChange={(e) => applyImageUrlValue(e.target.value)}
@@ -170,7 +180,7 @@ function PictureInputs({ form, setModuleFormField, imageCandidates }) {
             Paste URL
           </Button>
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p id={imageHintId} className="text-xs text-muted-foreground">
           External image URLs stay external. They are not copied into the Image Gallery unless you
           manually upload them there.
         </p>
@@ -211,10 +221,13 @@ function PictureInputs({ form, setModuleFormField, imageCandidates }) {
 }
 
 function VideoInputs({ form, setModuleFormField }) {
+  // The box names the line under it, so a screen reader reads it with the box.
+  const videoHintId = `${useId()}-hint`;
   return (
     <div className="space-y-2">
       <Input
         aria-label="Video URL"
+        aria-describedby={videoHintId}
         value={form.videoUrl}
         onChange={(e) => setModuleFormField('videoUrl', String(e.target.value || '').trim())}
         placeholder="https://www.youtube.com/watch?v=..."
@@ -222,7 +235,7 @@ function VideoInputs({ form, setModuleFormField }) {
         autoComplete="off"
         spellCheck={false}
       />
-      <p className="text-xs text-muted-foreground">
+      <p id={videoHintId} className="text-xs text-muted-foreground">
         YouTube only. Click plays; double-click toggles 50% screen size in the published article.
       </p>
       <FieldInput

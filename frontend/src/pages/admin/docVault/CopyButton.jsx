@@ -26,7 +26,9 @@ const RESET_MS = 4000;
  *   variant?: string,
  *   size?: string,
  *   className?: string,
- * }} props
+ *   describedBy?: string,
+ * }} props `describedBy` is the id of a line that explains the button; the
+ *   button names it, so a screen reader reads the line with the button.
  */
 export default function CopyButton({
   getText,
@@ -36,6 +38,7 @@ export default function CopyButton({
   variant = 'outline',
   size = 'sm',
   className = '',
+  describedBy,
 }) {
   const [state, setState] = useState('idle');
   const timer = useRef(null);
@@ -56,6 +59,7 @@ export default function CopyButton({
         size={size}
         onClick={copy}
         aria-label={label}
+        aria-describedby={describedBy}
         className={`gap-2 ${className}`}
       >
         {state === 'copied' ? <Check className="h-4 w-4" /> : <Icon className="h-4 w-4" />}

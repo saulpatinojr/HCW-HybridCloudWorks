@@ -6,7 +6,7 @@
  * Works against an older server: a draft it answers has no `draftWriter`, and
  * a press on a route it does not have is answered in this card.
  */
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { Loader2, Sparkles, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -43,6 +43,9 @@ function RequestForm({ draft, story, dirty, busy, onStory, onRun }) {
   const empty = !String(draft.fields?.body || '').trim();
   // A story the server does not have yet opens by itself: a request was refused, or it is half typed.
   const [open, setOpen] = useState(story.sent === false);
+  // The button names the line that says why it is switched off, while that
+  // line is drawn.
+  const saveFirstId = `${useId()}-hint`;
   const link = webLink(story.url);
   const words = { answers: filledAnswers(story.answers), noteIds: story.noteIds };
 
@@ -88,6 +91,7 @@ function RequestForm({ draft, story, dirty, busy, onStory, onRun }) {
           type="button"
           onClick={start}
           disabled={dirty || busy || (empty && !link)}
+          aria-describedby={dirty ? saveFirstId : undefined}
           className="gap-1"
         >
           <Sparkles className="h-4 w-4" />
@@ -96,7 +100,11 @@ function RequestForm({ draft, story, dirty, busy, onStory, onRun }) {
         <Button type="button" variant="outline" onClick={cancel}>
           Cancel
         </Button>
-        {dirty && <span className="text-xs text-muted-foreground">{SAVE_FIRST}</span>}
+        {dirty && (
+          <span id={saveFirstId} className="text-xs text-muted-foreground">
+            {SAVE_FIRST}
+          </span>
+        )}
       </div>
     </div>
   );
