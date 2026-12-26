@@ -19,7 +19,7 @@
  * Its step is also run with each one empty, and with both.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -69,6 +69,15 @@ const stepOf = (gate) => jobOf(gate).job?.steps.find((s) => s.name === gate.step
 // On Windows only a Git Bash (MSYSTEM set) is the bash these steps are written for.
 const bashUsable =
   (process.platform !== 'win32' || Boolean(process.env.MSYSTEM)) && spawnSync('bash', ['-c', 'true'], { encoding: 'utf8' }).status === 0;
+
+// The four kinds of event that start a workflow holding such a step, for the last test in this file.
+const EVENTS = ['pull_request', 'push', 'schedule', 'workflow_dispatch'];
+// The only programs the last test lets a step start by name: they print or copy text, and reach nothing but the files the script names.
+const ALLOWED_TOOLS = ['cat', 'tee'];
+// bash by its full path, for a run whose PATH is an empty folder.
+// (On Windows the Git Bash path is turned into a Windows one with cygpath.)
+const BASH =
+  (bashUsable && spawnSync('bash', ['-c', process.platform === 'win32' ? 'cygpath -w "$(type -P bash)"' : 'type -P bash'], { encoding: 'utf8' }).stdout.trim()) || 'bash';
 
 describe('each job that needs a secret asks for it in a step that reads it from `secrets`', () => {
   it.each([...GATES, ...APP_GATES])('$file: "$step" reads $secret', (gate) => {
@@ -205,35 +214,193 @@ describe.skipIf(!bashUsable)('the step, run as a runner runs it', { timeout: 300
   });
 });
 
-describe('every other step that goes on without its secret is named here', () => {
-  // These two steps also write `armed=false` and end green, on purpose: they
-  // set up tools for Copilot code review, the review still runs without the
-  // tools, and a failed setup would be reported on every pull request. (The
-  // seven "Is the App configured?" steps were on this list until 2026-12-26,
-  // when the brief for the follow-up to #2371 recorded the owner's decision
-  // that they should fail too; they are tested above.) The list is here so
-  // that a new step of this shape is argued for, not missed.
-  // It sees only steps that write `armed=false`. A step that tests a secret
-  // under another name (addon-image-scout.yml writes `set=false`) is outside it.
+/**
+ * The catch-all: any step, in any workflow, that asks "is my credential set?"
+ * and does not fail the run when the answer is no.
+ *
+ * Until 2026-12-26 this looked only for steps that write the output name
+ * `armed=false`. A step that asks the same question under another name was
+ * invisible to it: addon-image-scout.yml writes `set=false`. So the rule no
+ * longer reads any output name. It has two halves.
+ *
+ * FIND (by reading the workflow). A step is one of these when both are true:
+ *   1. its `env:` block takes at least one value from `secrets.`; and
+ *   2. its `run:` script tests one of its own `env:` names that comes from
+ *      `secrets.` or `vars.` for being empty, in one of the ways bash is
+ *      written here: `[ -n "${NAME}" ]`, `[ -z "${NAME}" ]`, the same two
+ *      with `test` in place of the brackets, or a comparison with the empty
+ *      text (`[ "${NAME}" = "" ]`).
+ *
+ * DECIDE (by running it). The step's own bash is run with those names empty:
+ * all of them at once, then each one alone, and each of those once per kind
+ * of event that can start a workflow (EVENTS below), because a step may treat
+ * a pull request differently from the weekly run. A run counts as "fails the
+ * run" only when it ends with a non-zero exit code AND prints an `::error`
+ * line that names one of the secrets or variables that were empty, so the
+ * failed run says which one to set. (An error line about something else does
+ * not count: a step that shrugs at its empty secret and then fails because a
+ * download did would otherwise look correct.) Anything else (it passed, or it
+ * stopped for some other reason) is a step that goes on, or falls over,
+ * without its credential, and it must be on the TOLERANT list below with a
+ * reason.
+ *
+ * The run is kept harmless. The script is given a made-up value for every
+ * other name, folders inside a throwaway folder for the places a runner
+ * offers (RUNNER_TEMP, HOME and the like), and an empty folder as its PATH
+ * (the list of folders bash looks in for programs), so the only programs it
+ * can start by name are the two in ALLOWED_TOOLS. A step that carries on
+ * past its test and reaches for anything else (`az`, `gh`, `curl`) stops with
+ * "command not found" and is therefore reported, not run for real. This is
+ * not a locked box: a program written with its full path (`/usr/bin/curl`)
+ * would still start. No step found today does that, and a workflow script is
+ * reviewed like any other code here.
+ *
+ * What this cannot see, so that nobody trusts it further than it reaches:
+ *   - a step that hands the secret to a script file and lets that script
+ *     decide (monitor-deploy-drift.yml does, on purpose; its comment says why);
+ *   - a test written in a way not listed in FIND (for example the secret
+ *     copied to another name first);
+ *   - an action (`uses:`) that takes the secret as an input;
+ *   - a branch that depends on some other input. The event is given both as
+ *     GITHUB_EVENT_NAME and to any `env:` name set to
+ *     `${{ github.event_name }}`; every other input gets one made-up value.
+ * The DECIDE half needs bash. Where there is none (Windows without Git Bash)
+ * it is skipped; CI runs on Linux, so the check always runs there.
+ */
+describe('every step that tests a credential for being empty fails the run, or is named here', { timeout: 120000 }, () => {
+  // `onlyOn` lists the events on which the step may end without failing. The
+  // test holds a listed step to it, so a step that is tolerant on a pull
+  // request cannot quietly become tolerant on the weekly run as well.
   const TOLERANT = new Map([
-    ['copilot-setup-steps.yml / copilot-setup-steps / Are the Azure identifiers resolvable here?', 'Sets up tools for Copilot code review; without the identifiers the review runs without the Azure tools.'],
-    ['copilot-setup-steps.yml / copilot-setup-steps / Is the GitHub App configured?', 'Sets up tools for Copilot code review; without the App the review runs without the GitHub tools.'],
+    [
+      'copilot-setup-steps.yml / copilot-setup-steps / Are the Azure identifiers resolvable here?',
+      { why: 'Sets up tools for Copilot code review; without the identifiers the review runs without the Azure tools.', onlyOn: EVENTS },
+    ],
+    [
+      'copilot-setup-steps.yml / copilot-setup-steps / Is the GitHub App configured?',
+      { why: 'Sets up tools for Copilot code review; without the App the review runs without the GitHub tools.', onlyOn: EVENTS },
+    ],
+    [
+      'addon-image-scout.yml / scout / A Docker credential for Scout is set',
+      {
+        why: 'On a pull request a missing Docker credential is a warning and the scan is skipped, so the check could merge before the owner stored the token; the weekly run and a manual run fail (the workflow header, "NO TOKEN YET IS NOT A PASS", and docs/runbooks/docker-scout.md).',
+        onlyOn: ['pull_request'],
+      },
+    ],
   ]);
 
-  it('finds no step outside the two lists that writes armed=false and ends green', () => {
-    const found = [];
-    for (const file of readdirSync(WORKFLOWS).filter((name) => /\.ya?ml$/.test(name))) {
-      const text = readFileSync(join(WORKFLOWS, file), 'utf8').replace(/\r\n/g, '\n');
-      if (!text.includes('armed=false')) continue;
-      for (const job of parseJobs(text)) {
-        for (const step of job.steps) {
-          if (!step.run?.includes('armed=false')) continue;
-          // `exit 1` must come after armed=false and before the `fi` that ends that branch.
-          const failsWhenEmpty = /armed=false(?:(?!\n\s*fi\b)[\s\S])*?\n\s*exit 1\n/.test(`${step.run}\n`);
-          if (!failsWhenEmpty) found.push(`${file} / ${job.key} / ${step.name}`);
-        }
+  const names = (step) => Object.entries(step.env).filter(([, value]) => /\b(secrets|vars)\./.test(value)).map(([name]) => name);
+  const readsASecret = (step) => Object.values(step.env).some((value) => /\bsecrets\./.test(value));
+  // The ways FIND knows of testing NAME for being empty. `[^\]\n]*` keeps the
+  // match inside one `[ ... ]`; `(?![A-Za-z0-9_])` stops NAME matching a longer
+  // name that begins the same way; `(?::-)?` allows the `${NAME:-}` spelling.
+  const testedForEmpty = (step) =>
+    names(step).filter((name) => {
+      const ref = `"?\\$\\{?${name}(?![A-Za-z0-9_])(?::-)?\\}?"?`;
+      return new RegExp(`(?:\\[|\\btest +)[^\\]\\n]*(?:-[nz] +${ref}|${ref} +!?==? +(?:""|'')|(?:""|'') +!?==? +${ref})`).test(step.run);
+    });
+  // The secrets and variables behind an `env:` name: `${{ secrets.A || vars.B }}` gives A and B.
+  const sourcesOf = (step, name) => [...step.env[name].matchAll(/\b(?:secrets|vars)\.([A-Za-z0-9_]+)/g)].map((found) => found[1]);
+
+  const candidates = [];
+  for (const file of readdirSync(WORKFLOWS).filter((name) => /\.ya?ml$/.test(name))) {
+    const text = readFileSync(join(WORKFLOWS, file), 'utf8').replace(/\r\n/g, '\n');
+    for (const job of parseJobs(text)) {
+      for (const step of job.steps) {
+        if (!step.run || !readsASecret(step)) continue;
+        const tested = testedForEmpty(step);
+        if (tested.length) candidates.push({ id: `${file} / ${job.key} / ${step.name}`, step, tested });
       }
     }
-    expect(found.sort()).toEqual([...TOLERANT.keys()].sort());
+  }
+
+  it('finds the steps it is meant to find: the thirteen tested above, and the listed ones', () => {
+    const ids = candidates.map((c) => c.id);
+    for (const gate of [...GATES, ...APP_GATES]) expect(ids).toContain(`${gate.file} / ${gate.job} / ${gate.step}`);
+    for (const id of TOLERANT.keys()) expect(ids, `${id} is on the TOLERANT list but is no longer a step that tests a credential; take it off`).toContain(id);
+  });
+
+  it('gives every listed step a reason', () => {
+    for (const [id, { why, onlyOn }] of TOLERANT) {
+      expect(why.trim().length, id).toBeGreaterThan(20);
+      expect(onlyOn.length, id).toBeGreaterThan(0);
+    }
+  });
+
+  describe.skipIf(!bashUsable)('run with the credential empty', () => {
+    const scratch = mkdtempSync(join(tmpdir(), 'credential-steps-'));
+    afterAll(() => rmSync(scratch, { recursive: true, force: true }));
+    const path = (name) => join(scratch, name).replace(/\\/g, '/');
+
+    // An empty folder as PATH, and each allowed program offered as a bash
+    // function that calls it by its full path. bash reads the file named in
+    // BASH_ENV before it runs a script.
+    mkdirSync(path('no-programs'));
+    const prelude = ALLOWED_TOOLS.map((tool) => {
+      const where = spawnSync('bash', ['-c', `type -P ${tool}`], { encoding: 'utf8' }).stdout.trim();
+      return where ? `${tool}() { "${where}" "$@"; }` : '';
+    }).join('\n');
+    writeFileSync(path('prelude.sh'), `${prelude}\n`);
+
+    /** The events on which this step, with `empty` names empty, does not fail the run with an error line. */
+    const goesOn = (step, empty) =>
+      EVENTS.filter((event) => {
+        writeFileSync(path('step.sh'), `${step.run}\n`);
+        writeFileSync(path('output.txt'), '');
+        writeFileSync(path('summary.md'), '');
+        const env = {
+          PATH: path('no-programs'),
+          BASH_ENV: path('prelude.sh'),
+          GITHUB_OUTPUT: path('output.txt'),
+          GITHUB_STEP_SUMMARY: path('summary.md'),
+          GITHUB_SERVER_URL: 'https://github.com',
+          GITHUB_REPOSITORY: 'example-owner/example-repo',
+          GITHUB_EVENT_NAME: event,
+          GITHUB_RUN_ID: '1',
+          GITHUB_SHA: '0000000000000000000000000000000000000000',
+          GITHUB_REF: 'refs/heads/main',
+          GITHUB_REF_NAME: 'main',
+          GITHUB_WORKFLOW: 'made-up workflow',
+          GITHUB_ACTOR: 'example-owner',
+          GITHUB_ENV: path('env.txt'),
+          GITHUB_PATH: path('path.txt'),
+          GITHUB_WORKSPACE: scratch,
+          RUNNER_TEMP: scratch,
+          HOME: scratch,
+          TMPDIR: scratch,
+        };
+        for (const [name, value] of Object.entries(step.env)) {
+          if (empty.includes(name)) env[name] = '';
+          else env[name] = /^\$\{\{\s*github\.event_name\s*\}\}$/.test(value) ? event : 'made-up-value-0001';
+        }
+        // bash is started by its full path, because the PATH above holds nothing.
+        const got = spawnSync(BASH, ['-e', path('step.sh')], { encoding: 'utf8', timeout: 20000, cwd: scratch, env });
+        // The error line must name a secret or variable that was empty in this run.
+        const emptied = empty.flatMap((name) => sourcesOf(step, name));
+        const errors = (got.stdout ?? '').split('\n').filter((line) => line.startsWith('::error'));
+        const failedWithAReason = got.status !== 0 && got.status !== null && errors.some((line) => emptied.some((source) => line.includes(source)));
+        return !failedWithAReason;
+      });
+
+    it('the two programs a step may start are found, so a missing one is not mistaken for a tolerant step', () => {
+      expect(prelude.split('\n').filter(Boolean)).toHaveLength(ALLOWED_TOOLS.length);
+    });
+
+    it('finds no step outside the list that goes on without its credential, and holds each listed step to its events', () => {
+      const found = new Map();
+      for (const { id, step, tested } of candidates) {
+        const events = new Set();
+        // All empty at once, then each one alone.
+        for (const empty of [tested, ...(tested.length > 1 ? tested.map((name) => [name]) : [])]) {
+          for (const event of goesOn(step, empty)) events.add(event);
+        }
+        if (events.size) found.set(id, [...events].sort());
+      }
+      const expected = new Map([...TOLERANT].map(([id, { onlyOn }]) => [id, [...onlyOn].sort()]));
+      // A step in `found` and not in `expected` is new: make it fail the run
+      // with an `::error` line when its credential is empty, or add it to
+      // TOLERANT with the reason it may go on.
+      expect(Object.fromEntries([...found].sort())).toEqual(Object.fromEntries([...expected].sort()));
+    });
   });
 });
