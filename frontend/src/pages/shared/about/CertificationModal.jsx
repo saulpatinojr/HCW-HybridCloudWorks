@@ -31,27 +31,26 @@ const TABS = [
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea, iframe, [tabindex]:not([tabindex="-1"])';
 
+/** Keeps Tab inside the window: past the last stop it goes to the first, and back the other way. */
+function keepTabInside(event, panelElement) {
+  const items = [...panelElement.querySelectorAll(FOCUSABLE)];
+  // Where focus is among the window's stops; -1 for the heading (which takes
+  // focus on opening but is not a stop) or anything outside.
+  const at = items.indexOf(document.activeElement);
+  const wraps = event.shiftKey ? at <= 0 : at === -1 || at === items.length - 1;
+  if (items.length === 0 || !wraps) return;
+  event.preventDefault();
+  items[event.shiftKey ? items.length - 1 : 0].focus();
+}
+
 /** Escape closes; Tab stays inside the window; focus returns to the opener on close. */
 function useDialogKeys(panel, open, onClose) {
   useEffect(() => {
     if (!open) return undefined;
     const opener = document.activeElement;
     const onKey = (event) => {
-      if (event.key === 'Escape') return onClose();
-      if (event.key !== 'Tab' || !panel.current) return undefined;
-      const items = [...panel.current.querySelectorAll(FOCUSABLE)];
-      if (items.length === 0) return undefined;
-      // Where focus is among the window's stops; -1 for the heading (which
-      // takes focus on opening but is not a stop) or anything outside.
-      const at = items.indexOf(document.activeElement);
-      if (event.shiftKey && at <= 0) {
-        event.preventDefault();
-        items[items.length - 1].focus();
-      } else if (!event.shiftKey && (at === -1 || at === items.length - 1)) {
-        event.preventDefault();
-        items[0].focus();
-      }
-      return undefined;
+      if (event.key === 'Escape') onClose();
+      else if (event.key === 'Tab' && panel.current) keepTabInside(event, panel.current);
     };
     window.addEventListener('keydown', onKey);
     return () => {

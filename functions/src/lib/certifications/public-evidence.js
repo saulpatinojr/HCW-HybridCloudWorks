@@ -73,24 +73,39 @@ export function publicLinks(cert) {
  * are in the vault's own folder and it is a viewable kind. Null otherwise.
  */
 export async function readViewableFile(store, { documentId, attachmentId }) {
-  if (!DOCUMENT_ID_PATTERN.test(String(documentId))) return null;
-  if (!ATTACHMENT_ID_PATTERN.test(String(attachmentId))) return null;
-  const itemId = attachmentDocId(documentId, attachmentId);
+  const itemId = validItemId(documentId, attachmentId);
   if (!itemId) return null;
   const [doc, item] = await Promise.all([
     store.readDoc(VAULT, documentId, documentId),
     store.readDoc(VAULT, itemId, itemId),
   ]);
-  const kept = doc && doc.docType === DOC_TYPES.document && !doc.deletedAt;
-  const ours =
-    item &&
-    item.docType === DOC_TYPES.attachment &&
-    item.documentId === documentId &&
-    item.attachmentId === attachmentId &&
-    isVaultBlobPath(item.blobPath);
-  if (!kept || !ours || !VIEWABLE_KINDS.includes(item.kind)) return null;
+  if (!isKeptDocument(doc) || !isFileOf(item, documentId, attachmentId)) return null;
   return { name: String(item.name || 'Document'), kind: item.kind, blobPath: item.blobPath };
 }
+
+/** The stored item's id for a file reference, or null when either id is not an id. */
+function validItemId(documentId, attachmentId) {
+  const wellFormed =
+    DOCUMENT_ID_PATTERN.test(String(documentId)) && ATTACHMENT_ID_PATTERN.test(String(attachmentId));
+  return wellFormed ? attachmentDocId(documentId, attachmentId) : null;
+}
+
+/** A vault document that exists and is not in the bin. */
+const isKeptDocument = (doc) =>
+  Boolean(doc) && doc.docType === DOC_TYPES.document && !doc.deletedAt;
+
+/** A stored file that belongs to exactly this document and slot. */
+const belongsTo = (item, documentId, attachmentId) =>
+  item.docType === DOC_TYPES.attachment &&
+  item.documentId === documentId &&
+  item.attachmentId === attachmentId;
+
+/** A stored file of this document, kept in the vault's own folder, of a kind a browser shows. */
+const isFileOf = (item, documentId, attachmentId) =>
+  Boolean(item) &&
+  belongsTo(item, documentId, attachmentId) &&
+  isVaultBlobPath(item.blobPath) &&
+  VIEWABLE_KINDS.includes(item.kind);
 
 /**
  * What the public list says of one certification's evidence: its ticked
@@ -140,6 +155,29 @@ function viewHeaders(kind) {
 
 const sameRef = (a, b) => a.documentId === b.documentId && a.attachmentId === b.attachmentId;
 
+const SERVER_ERROR = Object.freeze({
+  status: 500,
+  headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+  body: JSON.stringify({ error: 'The document could not be read.' }),
+});
+
+/**
+ * The file a request names, when a visitor may be shown it now: the
+ * certification is displayed, that exact reference is on it and ticked, and
+ * the file itself passes readViewableFile. Null for everything else.
+ */
+async function tickedFile(store, params) {
+  const certId = String(params?.certId || '');
+  if (!DOCUMENT_ID_PATTERN.test(certId)) return null;
+  const asked = {
+    documentId: String(params?.documentId || ''),
+    attachmentId: String(params?.attachmentId || ''),
+  };
+  const cert = await store.readDoc('certifications', certId, certId);
+  const ticked = isDisplayed(cert) && publicFileRefs(cert).some((ref) => sameRef(ref, asked));
+  return ticked ? readViewableFile(store, asked) : null;
+}
+
 /**
  * GET public/certifications/{certId}/evidence/{documentId}/{attachmentId}
  * — one ticked file of a displayed certification, to be looked at.
@@ -148,27 +186,12 @@ const sameRef = (a, b) => a.documentId === b.documentId && a.attachmentId === b.
 export function createPublicEvidenceHandlers({ store, blobs }) {
   async function getEvidenceFile(request, context) {
     try {
-      const certId = String(request.params?.certId || '');
-      const asked = {
-        documentId: String(request.params?.documentId || ''),
-        attachmentId: String(request.params?.attachmentId || ''),
-      };
-      if (!DOCUMENT_ID_PATTERN.test(certId)) return NOT_FOUND;
-      const cert = await store.readDoc('certifications', certId, certId);
-      if (!isDisplayed(cert)) return NOT_FOUND;
-      if (!publicFileRefs(cert).some((ref) => sameRef(ref, asked))) return NOT_FOUND;
-      const file = await readViewableFile(store, asked);
-      if (!file) return NOT_FOUND;
-      const blob = await blobs.readBlobForDelivery(ATTACHMENT_CONTAINER, file.blobPath);
-      if (!blob) return NOT_FOUND;
-      return { status: 200, headers: viewHeaders(file.kind), body: blob.body };
+      const file = await tickedFile(store, request.params);
+      const blob = file && (await blobs.readBlobForDelivery(ATTACHMENT_CONTAINER, file.blobPath));
+      return blob ? { status: 200, headers: viewHeaders(file.kind), body: blob.body } : NOT_FOUND;
     } catch (error) {
       context?.error?.('[certifications] a public document could not be served', errorFacts(error));
-      return {
-        status: 500,
-        headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
-        body: JSON.stringify({ error: 'The document could not be read.' }),
-      };
+      return SERVER_ERROR;
     }
   }
   return { getEvidenceFile };

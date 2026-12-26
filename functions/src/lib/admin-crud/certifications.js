@@ -102,15 +102,33 @@ async function prepareCertificationPatch(store, request) {
     : { id, value: checked.value, existing };
 }
 
+/** A checked PATCH that the caller's role also permits: prepareCertificationPatch, then the publisher check. */
+async function permittedCertificationPatch(ctx, request) {
+  const prepared = await prepareCertificationPatch(ctx.store, request);
+  if (prepared.error) return prepared;
+  const refused = await refuseVaultPublish(ctx, request, prepared.value, prepared.existing);
+  return refused ? { error: refused } : prepared;
+}
+
+/** What a failed PATCH answers: "reload" when the certification changed under the save, else a plain 500. */
+function patchFailure(error, context) {
+  if (isPreconditionFailed(error)) {
+    return json(409, {
+      error:
+        'This certification was changed by someone else while you were saving. Reload it and save again.',
+    });
+  }
+  context.error('patchCertification failed:', errorFacts(error));
+  return json(500, { error: 'Failed to update certification' });
+}
+
 /** PATCH /api/cms/certifications/{id} — partial update, stamps _updatedAt. */
 async function patchCertification(ctx, request, context) {
   const auth = await ctx.guard.requireRole(request, 'editor');
   if (auth.error) return auth.error;
   try {
-    const prepared = await prepareCertificationPatch(ctx.store, request);
+    const prepared = await permittedCertificationPatch(ctx, request);
     if (prepared.error) return prepared.error;
-    const refused = await refuseVaultPublish(ctx, request, prepared.value, prepared.existing);
-    if (refused) return refused;
     const updated = await ctx.store.patchDoc(
       'certifications',
       prepared.id,
@@ -129,13 +147,7 @@ async function patchCertification(ctx, request, context) {
     });
     return json(200, { success: true, item: updated });
   } catch (error) {
-    if (isPreconditionFailed(error)) {
-      return json(409, {
-        error: 'This certification was changed by someone else while you were saving. Reload it and save again.',
-      });
-    }
-    context.error('patchCertification failed:', errorFacts(error));
-    return json(500, { error: 'Failed to update certification' });
+    return patchFailure(error, context);
   }
 }
 

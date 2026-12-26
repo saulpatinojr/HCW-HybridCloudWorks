@@ -21,38 +21,35 @@ import { evidenceFileUrl, KIND_TYPES } from './certificationLinks';
 /** The largest plain-text document shown; a longer one is cut and says so. */
 const TEXT_MAX = 200_000;
 
+/**
+ * One read of a document, as the state the viewer shows. A PDF comes back as
+ * an object address the caller must let go; plain text as text.
+ */
+async function readEvidence(certId, file) {
+  const response = await fetch(evidenceFileUrl(certId, file));
+  if (!response.ok) return { status: response.status === 404 ? 'missing' : 'error' };
+  const blob = new Blob([await response.arrayBuffer()], { type: KIND_TYPES[file.kind] });
+  if (file.kind !== 'txt') return { status: 'ready', url: URL.createObjectURL(blob) };
+  const text = await blob.text();
+  return { status: 'ready', text: text.slice(0, TEXT_MAX), cut: text.length > TEXT_MAX };
+}
+
 export function useEvidenceFile(certId, file) {
   const [state, setState] = useState({ status: 'loading' });
 
   useEffect(() => {
-    if (!file) return undefined;
     let gone = false;
     let made = null;
-    (async () => {
-      try {
-        const response = await fetch(evidenceFileUrl(certId, file));
-        if (gone) return;
-        if (response.status === 404) return setState({ status: 'missing' });
-        if (!response.ok) return setState({ status: 'error' });
-        const type = KIND_TYPES[file.kind];
-        const blob = new Blob([await response.arrayBuffer()], { type });
-        if (gone) return;
-        if (file.kind === 'txt') {
-          const text = await blob.text();
-          if (gone) return;
-          return setState({
-            status: 'ready',
-            text: text.slice(0, TEXT_MAX),
-            cut: text.length > TEXT_MAX,
-          });
-        }
-        made = URL.createObjectURL(blob);
-        setState({ status: 'ready', url: made });
-      } catch {
+    readEvidence(certId, file)
+      .then((next) => {
+        made = next.url || null;
+        // The viewer closed while the document was being read: keep nothing.
+        if (gone && made) URL.revokeObjectURL(made);
+        if (!gone) setState(next);
+      })
+      .catch(() => {
         if (!gone) setState({ status: 'error' });
-      }
-      return undefined;
-    })();
+      });
     return () => {
       gone = true;
       if (made) URL.revokeObjectURL(made);
