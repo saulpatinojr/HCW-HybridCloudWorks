@@ -31,6 +31,15 @@ This project has not cut a tagged release; entries are grouped under
   the role the Doc Vault itself needs; an editor and an agent key get the kept name, as before. Server change: it takes
   effect at the next server deploy, and until then the list shows the kept name exactly as it does now. The website
   needed no change.
+- **A screen reader now reads the hints on the classification pickers and the review boards' text cards ([#2373](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2373)).** First
+  of three changes that carry [#2370](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2370) to the rest of
+  the admin portal. A screen reader (software that reads the page aloud) reads a control together with the lines the
+  control names as its description. The Kind and Idea origin pull-downs (on Submit URLs, the Drafts editor, the
+  review page and the others that share them) now name the chosen entry's description and the "why it matters"
+  sentence, each only when it is drawn. A text card on the design and framework review boards names the note under
+  it. A control that the signed-in role may not use was given its "needs the … role" sentence in place of anything
+  it already named; the sentence is now added after the control's own hint, so neither is lost. Browser-only;
+  nothing changes on the server.
 - **A screen reader now reads the hint under a box on the Ambassador Page ([#2370](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2370)).** A screen reader (software
   that reads the page aloud) reads a box together with the lines the box names as its description. The shared form
   fields named the hint line only on a read-only box, so on a box that can be typed in the hint was on screen and

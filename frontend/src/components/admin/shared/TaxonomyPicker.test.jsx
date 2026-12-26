@@ -43,6 +43,38 @@ describe('TaxonomyPicker', () => {
     expect(onChange).toHaveBeenCalledWith({ kind: 'article', ideaOrigin: 'manual' });
   });
 
+  it('has each select named the lines drawn for it, and only those', async () => {
+    getJSON.mockResolvedValue({
+      value: {
+        kinds: [
+          { id: 'article', label: 'Article', description: 'A written piece.', enabled: true },
+        ],
+        // No description: the origin select has only the shared sentence.
+        ideaOrigins: [{ id: 'manual', label: 'Manually entered', enabled: true }],
+      },
+    });
+    const view = (props) => (
+      <TaxonomyPicker kind="article" ideaOrigin="manual" onChange={() => {}} {...props} />
+    );
+    const { rerender } = render(view());
+    const kind = screen.getByLabelText('Kind (what it becomes)');
+    const origin = screen.getByLabelText('Idea origin (how it started)');
+    await waitFor(() => expect(kind).not.toBeDisabled());
+    expect(kind).toHaveAccessibleDescription(`A written piece. ${WHY_IT_MATTERS}`);
+    expect(origin).toHaveAccessibleDescription(WHY_IT_MATTERS);
+
+    // Without the sentence, a select names its own description or nothing.
+    rerender(view({ showWhy: false }));
+    expect(kind).toHaveAccessibleDescription('A written piece.');
+    expect(origin).not.toHaveAttribute('aria-describedby');
+
+    // The compact row draws neither line, so it names neither.
+    rerender(view({ compact: true }));
+    expect(screen.queryByText('A written piece.')).not.toBeInTheDocument();
+    expect(kind).not.toHaveAttribute('aria-describedby');
+    expect(origin).not.toHaveAttribute('aria-describedby');
+  });
+
   it('falls back to the defaults when the taxonomy cannot be read', async () => {
     getJSON.mockRejectedValue(new Error('offline'));
     render(<TaxonomyPicker kind="tutorial" ideaOrigin="rss-feed" onChange={() => {}} />);

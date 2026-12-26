@@ -86,6 +86,20 @@ describe('card headings on the boards use the shared CardHeading', () => {
     expect(screen.getByText('Hint')).toHaveClass('mb-0');
   });
 
+  it('has the text box named its hint, so a screen reader reads the hint with the box', () => {
+    admin(
+      <TextareaCard title="Made-up list" value="" onChange={vi.fn()} ariaLabel="List" help="Hint" />
+    );
+    const box = screen.getByRole('textbox', { name: 'List' });
+    expect(box).toHaveAttribute('aria-describedby', screen.getByText('Hint').id);
+    expect(box).toHaveAccessibleDescription('Hint');
+  });
+
+  it('names no description on a text box card that has no hint', () => {
+    admin(<TextareaCard title="Made-up list" value="" onChange={vi.fn()} ariaLabel="List" />);
+    expect(screen.getByRole('textbox', { name: 'List' })).not.toHaveAttribute('aria-describedby');
+  });
+
   it('puts the hotspots Add button in the heading row as its action', () => {
     admin(<ArchitectureReviewBoard blog={{ id: 'a1' }} onSave={vi.fn()} onPublish={vi.fn()} />);
     const title = screen.getByText('Interactive Hotspots');

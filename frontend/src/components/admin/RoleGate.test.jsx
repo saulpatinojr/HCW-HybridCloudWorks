@@ -125,4 +125,27 @@ describe('RoleGate', () => {
     fireEvent.click(button);
     expect(onClick).not.toHaveBeenCalled();
   });
+  it('keeps the hint a control already names, and adds the reason after it', () => {
+    const gate = (role) => (
+      <AdminRoleProvider value={role}>
+        <RoleGate minRole="publisher" reason={REASON}>
+          <button type="button" aria-describedby="made-up-hint">
+            Publish
+          </button>
+        </RoleGate>
+        <p id="made-up-hint">Goes live at once.</p>
+      </AdminRoleProvider>
+    );
+    const { rerender } = render(gate('editor'));
+    const button = screen.getByRole('button', { name: 'Publish' });
+    const reason = screen.getByText(REASON);
+    expect(button).toHaveAttribute('aria-describedby', `made-up-hint ${reason.id}`);
+    expect(button).toHaveAccessibleDescription(`Goes live at once. ${REASON}`);
+    // At the role the control is as written: its own hint and nothing else.
+    rerender(gate('publisher'));
+    expect(screen.getByRole('button', { name: 'Publish' })).toHaveAttribute(
+      'aria-describedby',
+      'made-up-hint'
+    );
+  });
 });

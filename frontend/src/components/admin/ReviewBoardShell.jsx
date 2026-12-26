@@ -11,7 +11,7 @@
  * `saving` disables every action and shows which one is running, so a save
  * cannot be fired twice and a failed one does not read as a success.
  */
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { CheckCircle, Loader2, Save, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -86,7 +86,8 @@ export function MetadataSelect({ id, label, value, onChange, options }) {
 /**
  * A card holding one textarea: a list typed one item per line, or a block of
  * code or prose. `help` is the one-line note under the field, when there is
- * one.
+ * one; the field names it as its description, so a screen reader reads the
+ * note with the field.
  */
 export function TextareaCard({
   title,
@@ -98,6 +99,7 @@ export function TextareaCard({
   help,
   spellCheck,
 }) {
+  const helpId = useId();
   return (
     <Card>
       <CardHeading title={title} titleClassName="text-sm" />
@@ -106,11 +108,16 @@ export function TextareaCard({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           aria-label={ariaLabel}
+          aria-describedby={help ? helpId : undefined}
           className={className}
           placeholder={placeholder}
           spellCheck={spellCheck}
         />
-        {help && <p className="mt-2 mb-0 text-xs text-muted-foreground">{help}</p>}
+        {help && (
+          <p id={helpId} className="mt-2 mb-0 text-xs text-muted-foreground">
+            {help}
+          </p>
+        )}
       </CardContent>
     </Card>
   );
