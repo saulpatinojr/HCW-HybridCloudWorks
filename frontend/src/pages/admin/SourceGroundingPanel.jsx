@@ -18,9 +18,10 @@
  * Its own file so the page's edit is one import and two mounts, and so the
  * form can be tested without the page's job polling.
  */
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import CardHeading from '@/components/admin/shared/CardHeading';
+import LinkedSentence from '@/components/admin/shared/LinkedSentence';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -53,8 +54,8 @@ function jobOutcome(job) {
     const cost = report.costUsd ? ` · ${formatCost(report.costUsd)}` : '';
     return { progress: `Drafted from ${report.sourceCount} sources${audio}${cost}`, error: null };
   }
-  // The job's own sentence — the router's refusal, a source Gemini
-  // could not read — is the thing worth showing.
+  // The job's own sentence — the router's refusal, a source that
+  // could not be read — is the thing worth showing.
   return { progress: null, error: job?.error || `Job ${job?.status}` };
 }
 
@@ -94,6 +95,9 @@ export function SourceGroundingPanel({ platform, examCode, certTitle, onDone }) 
   const [generating, setGenerating] = useState(false);
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState(null);
+  // The sources box and the button name the line that says what a run makes
+  // and how many sources it takes.
+  const whatHintId = `${useId()}-hint`;
 
   const lines = classifySourceLines(urls);
   const valid = lines.filter((line) => !line.error);
@@ -142,16 +146,16 @@ export function SourceGroundingPanel({ platform, examCode, certTitle, onDone }) 
           transcript.
         </p>
         <p className="mb-0">
-          Gemini reads the pages and watches the videos itself, so Gemini has to be switched on, on
-          the AI Engine Page. No other provider can do this, and a run stops with an error when
-          Gemini cannot be used; it does not fall back to another.
+          Claude opens the pages itself. For a video, ElevenLabs turns what is said into text and
+          Claude writes from that, so what is only shown on screen is not used. No other provider
+          can do this: a run stops with an error when one of them cannot be used.
         </p>
       </CardHeading>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-3">
           {error && (
             <div className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-              {error}
+              <LinkedSentence>{error}</LinkedSentence>
             </div>
           )}
           <label className="text-xs font-medium space-y-1 block">
@@ -174,6 +178,7 @@ export function SourceGroundingPanel({ platform, examCode, certTitle, onDone }) 
               }
               rows={5}
               spellCheck={false}
+              aria-describedby={whatHintId}
             />
           </label>
           {lines.length > 0 && (
@@ -184,7 +189,7 @@ export function SourceGroundingPanel({ platform, examCode, certTitle, onDone }) 
             </ul>
           )}
           <div className="flex flex-wrap items-center gap-3">
-            <Button type="submit" disabled={!ready}>
+            <Button type="submit" disabled={!ready} aria-describedby={whatHintId}>
               {generating ? (
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
               ) : (
@@ -197,10 +202,12 @@ export function SourceGroundingPanel({ platform, examCode, certTitle, onDone }) 
             </span>
           </div>
           {/* What the button does, so it stays beside the button. */}
-          <p className="last:mb-0 text-xs text-muted-foreground">
+          <p id={whatHintId} className="last:mb-0 text-xs text-muted-foreground">
             Makes one episode for {examText || 'the exam code above'} and saves it as a draft in
-            that course. At most 20 pages and 10 videos. Running the same title again adds a new
-            take to the same chapter and keeps its approval; the earlier take stays in its versions.
+            that course. At most 20 pages and 10 videos. A video can be up to 2 hours long, and all
+            videos of one episode 3 hours together; each hour of video costs about $0.20 to turn
+            into text. Running the same title again adds a new take to the same chapter and keeps
+            its approval; the earlier take stays in its versions.
           </p>
         </form>
       </CardContent>

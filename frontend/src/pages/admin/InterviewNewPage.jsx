@@ -20,7 +20,7 @@
  *      the draft until the questions and answers are ready.
  *
  * A file is checked as soon as it is chosen: its type, its size, and its
- * length, which the browser reads from the file. A recording longer than 9.5
+ * length, which the browser reads from the file. A recording longer than 6
  * hours is refused there, before anything is created.
  *
  * If step 2 or 3 fails, the interview already exists: the page says so,
@@ -46,6 +46,7 @@ import {
   DetailsFields,
   PhotoField,
 } from '@/components/admin/interviews/InterviewFields';
+import SourceRefusal from '@/components/admin/interviews/sourceRefusal';
 import SourceField from '@/components/admin/interviews/SourceField';
 import { UploadProgress } from '@/components/admin/interviews/StagePanel';
 import {
@@ -58,7 +59,7 @@ import { useSourceRunner } from '@/components/admin/interviews/useSourceRunner';
 
 const HELP = [
   'Fill in who the guest is, tick the agreement box with the date the guest said yes, and give the interview one source: a transcript you already have, a recording file, or a link to a recording.',
-  'A recording is transcribed by the site and then turned into a draft of questions and answers. Both take a few minutes; the interview’s page shows the progress and you can leave and come back.',
+  'A recording is transcribed by Plaud, up to a monthly limit of minutes, and Claude then drafts the questions and answers. A long recording can take a while; the interview’s page shows the progress and you can leave and come back.',
   'Nothing is published until you publish it from the interview’s page. The recording is kept privately and never shown on the site.',
 ];
 
@@ -208,7 +209,9 @@ export default function InterviewNewPage({ readDuration }) {
             role="alert"
             className={`space-y-2 rounded-md border p-3 text-sm ${toneClasses('bad').box}`}
           >
-            <p className="last:mb-0">{runnerError.message}</p>
+            <p className="last:mb-0">
+              <SourceRefusal {...runnerError} />
+            </p>
             {!stopped && (
               <p className="last:mb-0">
                 The interview is saved. Press{' '}

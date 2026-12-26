@@ -6,6 +6,7 @@
  *   GET    cms/drafts                       the list (no bodies)
  *   POST   cms/drafts                       a new draft { fields }
  *   POST   cms/drafts/from-markdown         a whole markdown file → a draft { markdown, origin }
+ *   POST   cms/drafts/suggest               three titles or subtitles for the text sent; saves nothing (drafts-suggest.js)
  *   GET    cms/drafts/{id}                  one draft, with its body
  *   PUT    cms/drafts/{id}                  save { fields, etag }
  *   DELETE cms/drafts/{id}                  delete { etag }
@@ -64,6 +65,7 @@ import {
   readMarkdownRequest,
 } from "./drafts-markdown.js";
 import { planWriterAction } from "./drafts-writer.js";
+import { suggestLines } from "./drafts-suggest.js";
 import { buildDedupFields, normalizeTitleForDedup } from "./content-dedup.js";
 import { PREVIEWABLE_STATUSES, previewPathFor } from "../public-preview.js";
 import { normalizeCurrentStatusForBlogOnly } from "./content-update-validation.js";
@@ -74,6 +76,7 @@ import {
 import {
   OriginRefForbiddenError,
   defaultIdeaOriginFor,
+  answerForCaller,
   hiddenOriginPages,
   stripHiddenOrigins,
   resolveOriginRef,
@@ -436,7 +439,8 @@ const route = (deps, what, work) => async (request, context) => {
   try {
     hidden = await hiddenOriginPages(deps.store, auth.user);
     const response = await work(deps, { request, context, user: auth.user });
-    return stripHiddenOrigins(response, hidden);
+    // A success also names each sending record as it is called today.
+    return await answerForCaller(deps.store, response, hidden);
   } catch (error) {
     return stripHiddenOrigins(answerFor(error, context, what), hidden);
   }
@@ -777,6 +781,13 @@ async function writerAction(deps, { request, user, id, body, etag, current }) {
   return json(200, { ok: true, draft: withLinks(deps, toDraftView(written, user)) });
 }
 
+/** POST cms/drafts/suggest — { field, title, subtitle, body, avoid? } (drafts-suggest.js). */
+async function suggest(deps, { request }) {
+  const { refusal, field, options } = await suggestLines(deps, await readBody(request));
+  refuseIf(refusal);
+  return json(200, { ok: true, field, options });
+}
+
 /** Handler name → what a failure says it was doing, whether it writes an existing draft, the work. */
 const ROUTES = Object.freeze({
   list: ["list drafts", route, listDrafts],
@@ -792,6 +803,7 @@ const ROUTES = Object.freeze({
   sendToReview: ["send the draft to review", writeRoute, sendToReview],
   backToDrafts: ["move the article back to Drafts", writeRoute, backToDrafts],
   writer: ["update the AI writer", writeRoute, writerAction],
+  suggest: ["suggest a line", route, suggest],
 });
 
 /**
@@ -801,6 +813,8 @@ const ROUTES = Object.freeze({
  *   deleteDocIfMatch: Function, upsertDoc: Function }} deps.store
  *   `createDoc` is create-only (409 when the id exists); `upsertDoc` writes audit rows only.
  * @param {(contentId: string) => Promise<unknown>} [deps.onContentDeleted] dashboard counters
+ * @param {{ generateJsonResponse: Function }} [deps.ai] the AI router, for `suggest` only
+ * @param {{ loadForgePrompts: Function, loadForgeProfile: Function }} [deps.config] the owner's voice, for `suggest` only
  * @param {() => Date} [deps.now]
  * @param {() => string} [deps.uuid]
  * @param {{ error?: Function }} [deps.log]
@@ -862,6 +876,8 @@ export function createDraftsHandlers({
   guard,
   store,
   onContentDeleted = null,
+  ai = null,
+  config = null,
   now = () => new Date(),
   uuid = randomUUID,
   log = {},
@@ -874,6 +890,8 @@ export function createDraftsHandlers({
     guard,
     store,
     onContentDeleted,
+    ai,
+    config,
     now,
     uuid,
     log,

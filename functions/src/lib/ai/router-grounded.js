@@ -1,34 +1,25 @@
 /**
- * router-grounded.js — the grounded generation of the AI router (router.js):
- * a JSON answer grounded on pages and YouTube through the Gemini
- * Interactions API, its usage row, and the check that every source was
- * actually read; and recordCallUsage, the one place every model call is
- * recorded in `ai_usage`, which the grounded path and router.js share.
+ * router-grounded.js — the router's calls that read the web (router.js): a
+ * JSON answer grounded on pages the owner chose, and a researched answer that
+ * may search. Claude serves both (claude-research.js). Also recordCallUsage,
+ * the one place every model call is recorded in `ai_usage`, which this path
+ * and router.js share.
  */
-import { AuthoredError, codeShaped } from '../http/error-response.js';
+import { AuthoredError } from '../http/error-response.js';
 import { featureSource, recordAiUsage } from './usage.js';
 import { isPriced } from './model-tables.js';
 import {
-  GROUNDED_TIMEOUT_MS,
-  INTERACTIONS_URL,
-  buildGroundedRequest,
-  failedRetrievals,
-  groundedOutputText,
+  buildGroundedPrompt,
   groundingUnavailable,
   validateGroundingSources,
+  validateTranscripts,
+  videoNeedsTranscript,
 } from './grounding.js';
-import { buildResearchRequest, citedUrls, successfulRetrievals, validateResearchPages } from './research.js';
-import { KEY_ENV } from './router-base.js';
-import {
-  AiNotConfiguredError,
-  getCostEstimate,
-  parseJsonWithFallbacks,
-  readKey,
-} from './router-base.js';
-import { postJson, withRetry } from './router-transport.js';
+import { buildResearchPrompt, validateResearchPages } from './research.js';
+import { AiNotConfiguredError, getCostEstimate, parseJsonWithFallbacks } from './router-base.js';
 import { chainDetails, keyedProviders } from './router-chain.js';
-import { recordUsage } from './router-callers.js';
-import { logUsage, modelFor } from './router-callers.js';
+import { logUsage, modelFor, recordClaudeUsage } from './router-callers.js';
+import { claudeResearch, emptyUsage } from './claude-research.js';
 
 /**
  * Every call that reaches a model is recorded in `ai_usage` HERE, once
@@ -54,24 +45,34 @@ export async function recordCallUsage(ctx, entries, feature) {
   return recorded;
 }
 
+/** The pages the owner chose are the whole of the material, so more of each one is read than in a check. */
+const SOURCE_PAGE_TOKENS = 30_000;
+
 /**
- * Ground a JSON generation on owner-supplied pages and YouTube videos.
+ * Ground a JSON generation on the owner's web pages, and on the text of
+ * videos handed over as transcripts.
  *
- * Gemini only, through the Interactions endpoint — the header says why. The
- * chain is resolved exactly as for every other call, and then Gemini has to
- * be in it; anything else is `AiNotConfiguredError` with the reason, before
- * a byte is sent. There is no failover and no JSON repair round trip: both
- * would go through the generic chain, which is precisely what this entry
- * point exists to avoid, and JSON mode on this endpoint returns JSON or
- * reports a status other than `completed`.
+ * Claude only, and no failover: the next provider cannot open a page and
+ * would answer from memory. The chain is resolved exactly as for every other
+ * call, and then Claude has to be in it; anything else is
+ * `AiNotConfiguredError` with the reason, before a byte is sent. A page that
+ * could not be opened fails the call, because the answer would be grounded on
+ * less than it claims.
+ *
+ * A YouTube address is refused here unless its transcript came with the call
+ * (same url in `transcripts`): Claude cannot watch a video.
  *
  * @param {object} params
  * @param {string} params.prompt
- * @param {Array<{kind: 'page'|'video', url: string}>} params.sources
+ * @param {Array<{kind: 'page'|'video', url: string}>} [params.sources]
+ * @param {Array<{url: string, text: string}>} [params.transcripts] Text the
+ *   caller already has (a video's words). It goes into the prompt inside the
+ *   fence, as material and never as instructions. With transcripts alone no
+ *   web tool is used.
  * @param {string} [params.systemPrompt]
  * @param {string} [params.purpose]       Model table purpose; `analysis` by default.
- * @param {string|null} [params.model]    Explicit model; wins over the portal pin.
- * @param {Array|null} [params.usageOut]  Receives one usage row, provider `gemini`.
+ * @param {string|null} [params.model]    Explicit model; wins over the task's.
+ * @param {Array|null} [params.usageOut]  Receives one usage row, provider `anthropic`.
  * @param {string|null} [params.feature]  A key of AI_FEATURES.
  * @param {AbortSignal} [params.signal]
  */
@@ -80,6 +81,7 @@ export async function generateGroundedJson(
   {
     prompt = '',
     sources = [],
+    transcripts = [],
     systemPrompt = '',
     purpose = 'analysis',
     model = null,
@@ -88,59 +90,46 @@ export async function generateGroundedJson(
     signal = null,
   } = {}
 ) {
-  // Validation first: a bad list must not cost a configuration read, and a
-  // good list must not be sent when the provider cannot take it.
-  const { pages, videos } = validateGroundingSources(sources);
+  // The checks first: a bad list must not cost a configuration read.
+  const texts = validateTranscripts(transcripts);
+  const { pages, videos } =
+    texts.length && !sources?.length ? { pages: [], videos: [] } : validateGroundingSources(sources);
+  if (videos.some((url) => !texts.some((entry) => entry.url === url))) throw videoNeedsTranscript();
 
-  const { chain, disabled, pinned } = await chainDetails(ctx, feature);
-  const gemini = chain.find((entry) => entry.provider === 'gemini');
-  if (!gemini) {
-    throw new AiNotConfiguredError(
-      groundingUnavailable({ available: keyedProviders(ctx), disabled, pinned })
-    );
-  }
-
-  const selectedModel = model || gemini.model || modelFor(ctx, 'gemini', purpose);
-  const selection = model ? 'explicit' : gemini.selection;
-  const body = buildGroundedRequest({
-    model: selectedModel,
-    prompt,
+  const answer = await researched(ctx, {
+    prompt: buildGroundedPrompt({ prompt, pages, transcripts: texts }),
     pages,
-    videos,
+    pageTokens: SOURCE_PAGE_TOKENS,
     systemPrompt,
+    purpose,
+    model,
+    usageOut,
+    feature,
+    signal,
   });
-
-  const data = await groundedInteraction(ctx, body, { signal });
-
-  // Usage before the status check, so a failed-but-billed interaction is
-  // still on the spend page.
-  const usage = data?.usage || {};
-  const recorded = await recordCallUsage(
-    ctx,
-    groundedUsageRow(selectedModel, usage).map((row) => ({ ...row, selection })),
-    feature
-  );
-  if (Array.isArray(usageOut)) usageOut.push(...recorded);
-  logUsage(ctx, 'gemini', usage, selectedModel, purpose);
-
-  assertGroundedComplete(data);
-  return parseJsonWithFallbacks(groundedOutputText(data));
+  assertAllRead(answer.unread);
+  return parseJsonWithFallbacks(answer.text);
 }
 
 /**
- * A researched JSON answer (the Deep review's source check): Gemini may search
+ * A researched JSON answer (the Deep review's source check): Claude may search
  * and may read the pages given, and the answer comes back WITH the list of
- * pages the URL context tool actually read and the urls the answer cited, so
- * the caller can refuse a verdict that cites a page nobody read. Unlike
- * generateGroundedJson, an unread page does not throw the answer away: it is
- * reported in `unread`. The interaction must still have completed. Gemini
- * only, no failover, for the same reason as the grounded call: the next
- * provider down would answer from memory.
+ * pages that really arrived and the pages it cites, so the caller can refuse a
+ * verdict that cites a page nobody read. Unlike generateGroundedJson, an
+ * unread page does not throw the answer away: it is reported in `unread`.
  *
  * @param {object} params
  * @param {string} params.prompt
- * @param {string[]} [params.pages]      Pages to read (url_context), at most 20.
- * @param {boolean} [params.search]      Turn on Google Search grounding (billed per query).
+ * @param {string[]} [params.pages]           Pages to read, at most 20.
+ * @param {boolean} [params.search]           Let Claude search the web ($10 per 1,000 searches).
+ * @param {number} [params.searches]          The most searches it may make: 8 when not said, 10 at most.
+ * @param {string[]} [params.allowedDomains]  The only websites searched and opened, as bare
+ *   host names (their subdomains count too). Left out, a search may look anywhere, and
+ *   pages are opened only on the websites of `pages`.
+ * @param {number} [params.pageTokens]        The most of one page that is read, in tokens (15,000).
+ * @param {number} [params.maxTokens]         The most the answer may be, thinking included.
+ * @param {'low'|'medium'} [params.effort]    How hard Claude thinks; `medium` when not said.
+ * @param {number} [params.timeLimitMs]       What the caller's job has left. Five minutes at most.
  * @param {string} [params.systemPrompt]
  * @param {string} [params.purpose]
  * @param {string|null} [params.model]
@@ -155,6 +144,12 @@ export async function generateResearchedJson(
     prompt = '',
     pages = [],
     search = false,
+    searches,
+    allowedDomains,
+    pageTokens,
+    maxTokens,
+    effort,
+    timeLimitMs,
     systemPrompt = '',
     purpose = 'analysis',
     model = null,
@@ -164,119 +159,98 @@ export async function generateResearchedJson(
   } = {}
 ) {
   const list = validateResearchPages(pages, { search });
-  const { chain, disabled, pinned } = await chainDetails(ctx, feature);
-  const gemini = chain.find((entry) => entry.provider === 'gemini');
-  if (!gemini) {
-    throw new AiNotConfiguredError(
-      groundingUnavailable({ available: keyedProviders(ctx), disabled, pinned })
-    );
-  }
-  const selectedModel = model || gemini.model || modelFor(ctx, 'gemini', purpose);
-  const selection = model ? 'explicit' : gemini.selection;
-  const body = buildResearchRequest({ model: selectedModel, prompt, pages: list, search, systemPrompt });
-  const data = await groundedInteraction(ctx, body, { signal });
-
-  const usage = data?.usage || {};
-  const recorded = await recordCallUsage(
-    ctx,
-    groundedUsageRow(selectedModel, usage).map((row) => ({ ...row, selection })),
-    feature
-  );
-  if (Array.isArray(usageOut)) usageOut.push(...recorded);
-  logUsage(ctx, 'gemini', usage, selectedModel, purpose);
-
-  assertCompleted(data);
+  const answer = await researched(ctx, {
+    prompt: buildResearchPrompt({ prompt, pages: list, search }),
+    pages: list,
+    search,
+    searches,
+    allowedDomains,
+    pageTokens,
+    maxTokens,
+    effort,
+    timeLimitMs,
+    systemPrompt,
+    purpose,
+    model,
+    usageOut,
+    feature,
+    signal,
+  });
   return {
-    json: parseJsonWithFallbacks(groundedOutputText(data)),
-    read: successfulRetrievals(data),
-    unread: failedRetrievals(data),
-    cited: citedUrls(data),
-    model: selectedModel,
+    json: jsonOf(answer.text),
+    read: answer.read,
+    unread: answer.unread,
+    cited: answer.cited,
+    model: answer.model,
   };
 }
 
 /**
- * The usage row of a grounded call. Tool-use tokens are the fetched pages —
- * prompt side; thought tokens bill as output, as on the chat endpoint.
+ * The answer as JSON. Text that is none has a code of its own, so a caller can
+ * tell it from an outage and ask once more. The parser's own error is left out:
+ * it can quote the answer.
  */
-function groundedUsageRow(model, usage) {
-  const collected = [];
-  recordUsage(
-    collected,
-    'gemini',
-    model,
-    (Number(usage.total_input_tokens) || 0) + (Number(usage.total_tool_use_tokens) || 0),
-    (Number(usage.total_output_tokens) || 0) + (Number(usage.total_thought_tokens) || 0)
+function jsonOf(text) {
+  try {
+    return parseJsonWithFallbacks(text);
+  } catch {
+    throw new AuthoredError('Claude did not answer in the shape it was asked for, so the answer was not used.', {
+      code: 'AI_ANSWER_NOT_JSON',
+      status: 502,
+    });
+  }
+}
+
+/** What both calls share: Claude's place in the chain, the run, its usage row and the key verdict. */
+async function researched(ctx, { purpose, model, usageOut, feature, ...run }) {
+  const { chain, disabled, pinned } = await chainDetails(ctx, feature);
+  const claude = chain.find((entry) => entry.provider === 'anthropic');
+  if (!claude) {
+    throw new AiNotConfiguredError(groundingUnavailable({ available: keyedProviders(ctx), disabled, pinned }));
+  }
+  const selectedModel = model || claude.model || modelFor(ctx, 'anthropic', purpose);
+  const usage = emptyUsage();
+  const spend = { selectedModel, usage, selection: model ? 'explicit' : claude.selection, feature, purpose, usageOut };
+  try {
+    const answer = await claudeResearch(ctx, { ...run, model: selectedModel, usage });
+    await ctx.reportKeyVerdict('anthropic', { ok: true });
+    await keepResearchUsage(ctx, spend);
+    return { ...answer, model: selectedModel };
+  } catch (error) {
+    // 401/403 only, the rule of callWithFailover: nothing else says the key is bad.
+    const status = Number(error?.status);
+    if ([401, 403].includes(status)) await ctx.reportKeyVerdict('anthropic', { ok: false, status });
+    await keepResearchUsage(ctx, spend);
+    throw error;
+  }
+}
+
+/** One usage row for the run, searches included, also when it failed after spending; and one for each request that was given up. */
+async function keepResearchUsage(ctx, { selectedModel, usage, selection, feature, purpose, usageOut }) {
+  const entries = [...usage.timedOut];
+  const spent = usage.promptTokens || usage.completionTokens;
+  if (spent) recordClaudeUsage(entries, selectedModel, { ...usage, costUsd: parseFloat(usage.costUsd.toFixed(8)) });
+  if (!entries.length) return;
+  const recorded = await recordCallUsage(
+    ctx,
+    entries.map((entry) => ({ ...entry, selection })),
+    feature
   );
-  return collected;
+  if (Array.isArray(usageOut)) usageOut.push(...recorded);
+  if (spent) logUsage(ctx, 'anthropic', usage, selectedModel, purpose);
 }
 
 /**
- * A grounded generation that was not used, in this module's sentence: the
- * interaction's status, or the sources that could not be read (the URLs the
- * owner chose and Gemini's retrieval status code). Authored (#945), so the
- * episode and the job store it as written; Gemini's own error messages are
- * never part of it.
+ * A grounded generation that was not used because a source could not be read,
+ * in this module's sentence: the addresses the owner chose, and Claude's error
+ * code for each. Authored (#945), so the episode and the job store it as written.
  */
 export class GroundingIncompleteError extends AuthoredError {}
 
-/**
- * A grounded generation is used only when the interaction completed and
- * every source was read; otherwise it would be grounded on less than it
- * claims, and the error says which.
- *
- * @param {object} data - the interaction Gemini answered
- * @returns {void}
- */
-function assertGroundedComplete(data) {
-  assertCompleted(data);
-  const unread = failedRetrievals(data);
-  if (unread.length) {
-    throw new GroundingIncompleteError(
-      `Gemini could not read ${unread.length === 1 ? 'a source' : `${unread.length} sources`} — ${unread.join(', ')}. The generation was not used, because it would be grounded on less than it claims.`,
-      { code: 'AI_GROUNDING_INCOMPLETE' }
-    );
-  }
-}
-
-/** The interaction completed; otherwise the authored error naming its status and Gemini's codes. */
-function assertCompleted(data) {
-  const status = data?.status;
-  if (status !== 'completed') {
-    const named = codeShaped(status) || 'none';
-    // Gemini's error codes, never its messages, which can quote the source.
-    const codes = (Array.isArray(data?.errors) ? data.errors : [])
-      .map((entry) => codeShaped(entry?.code))
-      .filter(Boolean);
-    const note = codes.length ? ` (error code ${codes.join(', ')})` : '';
-    throw new GroundingIncompleteError(
-      `Gemini reported status '${named}' for the grounded call, not 'completed'${note}.`,
-      { code: 'AI_GROUNDING_INCOMPLETE' }
-    );
-  }
-}
-
-/**
- * The grounded call itself, with the key verdict it reports. Same rule as
- * callWithFailover: 401/403 only, and then the call fails here — there is
- * nothing to hand on to.
- */
-async function groundedInteraction(ctx, body, { signal } = {}) {
-  let data;
-  try {
-    data = await withRetry(ctx.clock, () =>
-      postJson(ctx.fetchImpl, INTERACTIONS_URL, {
-        headers: { 'x-goog-api-key': readKey(ctx.env, KEY_ENV.gemini) },
-        body,
-        timeoutMs: GROUNDED_TIMEOUT_MS,
-        signal,
-      })
-    );
-  } catch (error) {
-    const status = Number(error?.status);
-    if ([401, 403].includes(status)) await ctx.reportKeyVerdict('gemini', { ok: false, status });
-    throw error;
-  }
-  await ctx.reportKeyVerdict('gemini', { ok: true });
-  return data;
+function assertAllRead(unread) {
+  if (!unread.length) return;
+  throw new GroundingIncompleteError(
+    `Claude could not read ${unread.length === 1 ? 'a source' : `${unread.length} sources`} — ${unread.join(', ')}. The generation was not used, because it would be grounded on less than it claims.`,
+    { code: 'AI_GROUNDING_INCOMPLETE' }
+  );
 }

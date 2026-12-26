@@ -277,11 +277,11 @@ async function writeSitemap({ frontend, dist, publishedRoutes, manifest }) {
  * rendered the 404 page, or too few documents written.
  */
 function checkRun({ failures, skipped, written }) {
-  // The three routes that must always exist. Everything else is content that
+  // The four routes that must always exist. Everything else is content that
   // can legitimately come and go; these are the site itself, and if one of them
   // starts rendering the 404 page something is broken badly enough that a
   // deploy should stop.
-  const CORE = ['/', '/about', '/contact'];
+  const CORE = ['/', '/about', '/speaking', '/certifications'];
   for (const route of CORE) {
     if (skipped.includes(route)) {
       failures.push(`${route}: rendered the 404 page — this route must always exist`);

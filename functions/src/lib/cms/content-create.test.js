@@ -588,7 +588,7 @@ describe("createContentItem and the Deep review (ADR 0051)", () => {
     const handler = createContentCreateHandler({ guard: allowGuard, store, ...fixed });
     const res = await handler(
       makeRequest({
-        data: { Title: "T", deepReview: { status: "complete", verdict: "SIGN_OFF" }, draftWriter: { noteIds: ["n1"] } },
+        data: { Title: "T", deepReview: { status: "complete", verdict: "SIGN_OFF" }, draftWriter: { noteIds: ["n1"] }, articleAudio: { live: {} }, listenAudio: { url: "x" } },
       }),
       context,
     );
@@ -596,5 +596,8 @@ describe("createContentItem and the Deep review (ADR 0051)", () => {
     expect(store.upsertDoc.mock.calls[0][1]).not.toHaveProperty("deepReview");
     // Nor a writer record: its job trusts the note ids in it.
     expect(store.upsertDoc.mock.calls[0][1]).not.toHaveProperty("draftWriter");
+    // Nor audio this article never had (ADR 0056).
+    expect(store.upsertDoc.mock.calls[0][1]).not.toHaveProperty("articleAudio");
+    expect(store.upsertDoc.mock.calls[0][1]).not.toHaveProperty("listenAudio");
   });
 });

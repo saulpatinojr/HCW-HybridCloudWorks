@@ -323,7 +323,12 @@ The worker (T4) does exactly this:
 5. Make a `resultId`, send `POST /jobs/{id}/result`. On a network error or `5xx`, retry with the **same**
    `resultId`, backing off. Keep retrying while the time left on the lease (by the steady clock, from the last
    `leaseRemainingMs`) is above zero, and then for one more attempt, because a lease that ran out but was not put
-   back is still accepted. On `200`, `409` or `422`, stop the heartbeat and go to 2.
+   back is still accepted. On `200`, `409` or `422`, stop the heartbeat and go to 2. A heartbeat and a try of the
+   result are never on their way at the same time: each waits until the other has been answered. The site finishes
+   the job before it answers the result, so a heartbeat that crossed a result would be answered `409` for a job the
+   worker's own result had just finished. For the same reason, once a try of the result has been sent, a heartbeat
+   answered `409` stops the heartbeat but not the tries: the result's own answer says whether the lease was lost
+   (`409`) or the job was finished by this result (the stored answer again).
 6. On shutdown, `POST /jobs/{id}/release` for a job in hand.
 
 It writes a local log file of what it did (answers and timings; never the prompt, the output, the token or the API

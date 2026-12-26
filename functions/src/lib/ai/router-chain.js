@@ -89,7 +89,7 @@ function emptyChainSentence(details, feature, name) {
   if (specific) return specific;
   return disabled.length > 0
     ? `Every configured AI provider is disabled in the admin portal (${disabled.join(', ')}). Re-enable one under AI Engine → AI Services.`
-    : 'No AI provider is configured. Seed GEMINI_API_KEY, OPENAI_API_KEY or ANTHROPIC_API_KEY in Key Vault (Required-Inputs §4.6) and the matching provider turns on.';
+    : 'No AI provider is configured. Seed ANTHROPIC_API_KEY or OPENAI_API_KEY in Key Vault (Required-Inputs §4.6) and the matching provider turns on.';
 }
 
 /**
@@ -106,7 +106,7 @@ function onlyProvidersReason({ uncapable, retired }, feature, name) {
 
 function excludedReason({ excluded }, feature) {
   if (excluded.length === 0) return null;
-  return `The only configured AI provider (${excluded.join(', ')}) is not used for ${feature ? `'${feature}'` : 'calls that name no feature'}. Seed GEMINI_API_KEY, OPENAI_API_KEY or ANTHROPIC_API_KEY (Required-Inputs §4.6), or change its placement under AI Engine → Where AI is used where that is allowed.`;
+  return `The only configured AI provider (${excluded.join(', ')}) is not used for ${feature ? `'${feature}'` : 'calls that name no feature'}. Seed ANTHROPIC_API_KEY or OPENAI_API_KEY (Required-Inputs §4.6), or change its placement under AI Engine → Where AI is used where that is allowed.`;
 }
 
 // ADR 0034 §6: a task no configured provider can serve fails naming why
@@ -145,7 +145,7 @@ const NO_MODEL_CODES = Object.freeze(['capability', 'retired', 'no-model']);
 /**
  * The chain and how it was arrived at — the selection behind
  * `providerChain`, kept separate so the grounded path can apply the SAME
- * selection and then say precisely why Gemini is not in it. The empty chain
+ * selection and then say precisely why Claude is not in it. The empty chain
  * is left to the callers, who have different sentences for it.
  *
  * The decision is the resolver's (select.js, ADR 0034 §3): the selection
@@ -186,7 +186,7 @@ export async function chainDetails(ctx, feature = null, { engineOverride = null 
   const { excluded, uncapable, retired, noModel, withoutModel } = rejectionGroups(selected.rejected);
 
   const pinned = pinnedProvider(ctx);
-  const chain = pinnedChain(ctx, selected.chain, { pinned, feature, disabled, excluded, withoutModel });
+  const chain = pinnedChain(ctx, selected.chain, { pinned, keyed, feature, disabled, excluded, withoutModel });
 
   return {
     // A null model is the provider's default for the call's purpose
@@ -252,12 +252,16 @@ function rejectionGroups(rejected) {
  * it; otherwise the chain as resolved, with a warn line saying why the pin
  * could not be used.
  */
-function pinnedChain(ctx, chain, { pinned, feature, disabled, excluded, withoutModel }) {
+function pinnedChain(ctx, chain, { pinned, keyed, feature, disabled, excluded, withoutModel }) {
   if (!pinned) return chain;
   if (chain.some((entry) => entry.provider === pinned)) {
     return chain.filter((entry) => entry.provider === pinned);
   }
-  let why = 'its key is not present';
+  // A task with an order of its own never looks at a provider outside it, so
+  // the resolver has nothing to say about the pin there.
+  let why = keyed.includes(pinned)
+    ? `it is not in the order of '${feature || 'no feature'}'`
+    : 'its key is not present';
   if (disabled.includes(pinned)) why = 'it is disabled in the admin portal';
   else if (excluded.includes(pinned)) why = `it is not used for '${feature || 'no feature'}'`;
   else if (withoutModel.some((r) => r.provider === pinned)) {

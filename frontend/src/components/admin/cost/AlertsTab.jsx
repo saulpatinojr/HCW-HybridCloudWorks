@@ -41,6 +41,7 @@ export const RULES = Object.freeze([
   'An Azure budget at 50% of its amount is information, at 75% a warning, at 90% or over critical; a forecast past 100% is a warning.',
   'Azure not readable at all is a warning; a snapshot older than 36 hours is information.',
   'ElevenLabs under 20% of its credits is a warning, under 5% critical; its read failing is information.',
+  'Claude credit estimated at 20% left or less is a warning, at 5% or less critical. With no balance typed on the AI tab, nothing is raised.',
   'The Replicate image budget at 80% is a warning, at 100% critical.',
   'AI spend at 80% of the monthly AI budget below is a warning, at 100% critical. With no budget set, nothing is raised.',
   'A service renewal within the lead days below is information; due today or tomorrow a warning; overdue and not renewing on its own, a warning.',
@@ -206,6 +207,7 @@ export function SettingsForm({ settings, onSaved, save = saveCostSettings }) {
         <div className="flex items-center gap-2">
           <Switch
             id="cost-telegram"
+            aria-describedby="cost-telegram-hint"
             checked={draft.telegram}
             disabled={saving}
             onCheckedChange={(telegram) => edit({ telegram })}
@@ -217,6 +219,7 @@ export function SettingsForm({ settings, onSaved, save = saveCostSettings }) {
         <div className="flex items-center gap-2">
           <Switch
             id="cost-digest"
+            aria-describedby="cost-telegram-hint"
             checked={draft.monthlyDigest}
             disabled={saving}
             onCheckedChange={(monthlyDigest) => edit({ monthlyDigest })}
@@ -226,7 +229,8 @@ export function SettingsForm({ settings, onSaved, save = saveCostSettings }) {
           </Label>
         </div>
       </div>
-      <p className="text-xs text-muted-foreground">
+      {/* Both switches send to Telegram, so both name this line. */}
+      <p id="cost-telegram-hint" className="text-xs text-muted-foreground">
         Telegram messages go out through the same bot as the reminders sheet; test it or re-pair
         your phone under{' '}
         <Link to={REMINDERS_HREF} className="underline">

@@ -9,6 +9,8 @@
  *
  *   readAt          when the Azure and AI figures were read
  *   azure, ai       the two sections, as azure.js and ai.js answer them
+ *   claudeCredit    what Claude has cost since the balance the owner typed
+ *                   (claude-credit.js), or null
  *   sources         what was read and whether it worked
  *   months          `{ 'YYYY-MM': { azureMonthToDate, aiCostUsd, servicesMonthly, readAt } }`,
  *                   the latest reading of each month, so a month that has
@@ -25,6 +27,8 @@
 import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
 import { createAzureCostReader } from './azure.js';
 import { aggregateUsage, readAiCosts } from './ai.js';
+import { layOutAiSection } from './ai-section.js';
+import { keepLastReading, readClaudeSpend } from './claude-credit.js';
 import {
   HISTORY_MONTHS,
   CURRENCY,
@@ -162,8 +166,15 @@ export function presentHistory(months, currentMonth) {
 export function buildSummary({ snapshot, ledger, now }) {
   const period = periodOf(now);
   const azure = presentAzure(snapshot?.azure, period);
-  const ai = presentAi(snapshot?.ai, azure, ledger.settings.aiMonthlyBudgetUsd);
   const items = ledger.items.filter(isStoredItem).map((row) => presentItem(row, period.today));
+  const usageFailed = (snapshot?.sources || []).some((source) => source.id === 'ai-ledger' && !source.ok);
+  const ai = layOutAiSection({
+    ai: presentAi(snapshot?.ai, azure, ledger.settings.aiMonthlyBudgetUsd),
+    items,
+    balance: ledger.settings.claudeBalance ?? null,
+    reading: snapshot?.claudeCredit ?? null,
+    usageRead: Boolean(snapshot?.ai) && !usageFailed,
+  });
   const services = summarizeServices(items);
   const readAt = typeof snapshot?.readAt === 'string' ? snapshot.readAt : null;
   const sources = [
@@ -223,7 +234,14 @@ export async function refreshSnapshot({
   const stored = await readSnapshot(store);
   const [azure, aiResult] = await Promise.all([
     azureReader.readAll({ previous: stored?.azure ?? null, now: at }),
-    readAi({ store, env, fetchImpl, now, budgetUsd: ledger.settings.aiMonthlyBudgetUsd }),
+    readAi({
+      store,
+      env,
+      fetchImpl,
+      now,
+      budgetUsd: ledger.settings.aiMonthlyBudgetUsd,
+      claudeBalance: ledger.settings.claudeBalance ?? null,
+    }),
   ]);
   const sources = [
     { id: 'azure', ok: azure.available, error: azure.available ? null : azure.reason, readAt: at.toISOString() },
@@ -235,6 +253,7 @@ export async function refreshSnapshot({
       lastRefreshAt: at.toISOString(),
       azure,
       ai: aiResult.ai,
+      claudeCredit: keepLastReading(aiResult.claudeCredit, stored?.claudeCredit),
       sources,
       months: { ...(stored?.months ?? {}) },
       notified: stored?.notified ?? {},
@@ -247,6 +266,17 @@ export async function refreshSnapshot({
     next.months = Object.fromEntries(keep.map((month) => [month, next.months[month]]));
     return next;
   });
+}
+
+/**
+ * Read only the Claude spend for a balance just typed and put it in the
+ * stored snapshot, so the card need not wait for the next full refresh.
+ * Returns the snapshot; with none stored yet it writes nothing (the first
+ * refresh reads it). Throws when the read or the write fails.
+ */
+export async function refreshClaudeCredit({ store, balance, now }) {
+  const claudeCredit = await readClaudeSpend({ store, balance, at: now() });
+  return changeSnapshot(store, (stored) => (stored ? { ...stored, claudeCredit } : null));
 }
 
 /** Whether a refresh asked for at `now` is allowed, given the last one. */

@@ -139,6 +139,24 @@ const NO_VOICES = {
   stored: null,
   updatedAt: null,
 };
+/** Learning has no voices of its own: the podcast's are used (ADR 0055). */
+const NO_LEARNING = {
+  success: true,
+  setting: 'learning-voices',
+  value: { Maya: '', Elena: '', Narrator: '' },
+  exists: false,
+  stored: null,
+  updatedAt: null,
+};
+/** No voice reads articles until the owner chooses one (ADR 0056). */
+const NO_ARTICLE_VOICE = {
+  success: true,
+  setting: 'article-voice',
+  value: { voiceId: '', monthlyCredits: 20000 },
+  exists: false,
+  stored: null,
+  updatedAt: null,
+};
 const VOICE_LIST = {
   success: true,
   configured: true,
@@ -162,6 +180,11 @@ const routeAnswer = async (route) => {
   }
   if (route === settingRoute('podcast-voices')) return answers.voices;
   if (route === ELEVENLABS_VOICES_ROUTE) return answers.voiceList;
+  if (route === settingRoute('learning-voices')) {
+    if (answers.learning instanceof Error) throw answers.learning;
+    return answers.learning;
+  }
+  if (route === settingRoute('article-voice')) return NO_ARTICLE_VOICE;
   throw new Error(`unexpected route ${route}`);
 };
 const statusReads = () =>
@@ -189,7 +212,12 @@ async function confirmRender() {
 }
 
 beforeEach(() => {
-  answers = { status: FREE_MONTH, voices: SAVED_VOICES, voiceList: VOICE_LIST };
+  answers = {
+    status: FREE_MONTH,
+    voices: SAVED_VOICES,
+    voiceList: VOICE_LIST,
+    learning: NO_LEARNING,
+  };
   getJSON.mockReset().mockImplementation(routeAnswer);
   postJSON.mockReset();
   toast.mockReset();
@@ -575,5 +603,49 @@ describe('a new render asks first', () => {
         'This spends about 257 credits; the credits left could not be read. The last sample can be replayed free under Last sample.'
       )
     ).toBeTruthy();
+  });
+});
+
+describe('Learning in the same card (ADR 0055)', () => {
+  const LEARNING_BUTTON = /Render a Learning sample/;
+  const learningButton = async () => {
+    const button = await screen.findByRole('button', { name: LEARNING_BUTTON });
+    await waitFor(() => expect(button).toBeEnabled());
+    return button;
+  };
+
+  it('reads the sample as Learning is read, after asking, and labels what is kept', async () => {
+    postJSON.mockResolvedValue({
+      ...RENDERED,
+      product: 'listenAndLearn',
+      lastSample: { ...RENDERED.lastSample, product: 'listenAndLearn' },
+    });
+    render(<ElevenLabsCard authReady />);
+    fireEvent.click(await learningButton());
+    expect(postJSON).not.toHaveBeenCalled();
+    const dialog = within(await screen.findByRole('dialog'));
+    fireEvent.click(dialog.getByRole('button', { name: /^Render \(about 257 credits\)$/ }));
+    expect(postJSON).toHaveBeenCalledWith(`${ELEVENLABS_SAMPLE_ROUTE}?product=listenAndLearn`, {});
+    expect(await screen.findByText(/Read as Learning is read\./)).toBeTruthy();
+  });
+
+  it('points a refused Learning sample at the Learning voices', async () => {
+    postJSON.mockRejectedValue(
+      Object.assign(new Error('Voices not chosen.'), { code: 'voices_not_chosen' })
+    );
+    render(<ElevenLabsCard authReady />);
+    fireEvent.click(await learningButton());
+    const dialog = within(await screen.findByRole('dialog'));
+    fireEvent.click(dialog.getByRole('button', { name: /^Render/ }));
+    expect(await screen.findByText(/under Learning voices above, Save/)).toBeTruthy();
+  });
+
+  it('offers no Learning sample on a server without the setting, which would bill a podcast one', async () => {
+    answers.learning = Object.assign(new Error('Unknown platform setting'), { status: 404 });
+    render(<ElevenLabsCard authReady />);
+    expect(await screen.findByText(/once the server update is in/)).toBeTruthy();
+    await renderButton();
+    expect(screen.queryByRole('button', { name: LEARNING_BUTTON })).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

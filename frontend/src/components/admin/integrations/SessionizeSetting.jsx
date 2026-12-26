@@ -82,6 +82,7 @@ export default function SessionizeSetting({ speakerId, setSpeakerId, loading }) 
       </Label>
       <div className="mt-1 flex gap-2">
         <Input
+          aria-describedby="sessionize-speaker-id-hint"
           id="sessionize-speaker-id"
           value={speakerId}
           disabled={loading}
@@ -98,7 +99,7 @@ export default function SessionizeSetting({ speakerId, setSpeakerId, loading }) 
           Save
         </Button>
       </div>
-      <p className="mt-1 text-xs text-muted-foreground">
+      <p id="sessionize-speaker-id-hint" className="mt-1 text-xs text-muted-foreground">
         Stored in Cosmos DB (admin_settings/integrations) and used by the test button above and by
         the Speaking Events page. Falls back to <code>{DEFAULT_SESSIONIZE_SPEAKER_ID}</code> when
         unset.

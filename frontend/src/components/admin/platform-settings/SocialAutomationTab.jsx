@@ -177,6 +177,7 @@ export function SocialAutopostCard({
             <div className="flex items-center gap-3">
               <Switch
                 id="autopost-enabled"
+                aria-describedby={accountIds.length === 0 ? 'autopost-accounts-hint' : undefined}
                 checked={enabled}
                 disabled={saving}
                 onCheckedChange={(checked) => update({ enabled: checked })}
@@ -202,7 +203,7 @@ export function SocialAutopostCard({
           <div className="space-y-2">
             <p className="text-sm font-medium">Accounts</p>
             {accountIds.length === 0 ? (
-              <p className="text-xs text-muted-foreground">
+              <p id="autopost-accounts-hint" className="text-xs text-muted-foreground">
                 No accounts yet. Autoposting cannot be turned on until one is added.
               </p>
             ) : null}

@@ -52,7 +52,7 @@ describe('parseBookPatch', () => {
   });
 
   it('validates a voice through the speech settings rules', () => {
-    expect(parseBookPatch({ voice: { narrator: 'NotAVoice' } }).error).toMatch(/Gemini voices/);
+    expect(parseBookPatch({ voice: { narrator: 'NotAVoice' } }).error).toMatch(/must be an ElevenLabs voice id/);
     const { value } = parseBookPatch({ voice: { narrator: 'Sulafat', speakingRate: 1.25 } });
     expect(value.voice).toMatchObject({
       narrator: 'Sulafat',

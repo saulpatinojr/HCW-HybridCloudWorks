@@ -59,6 +59,41 @@ describe('RoleGate', () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
+  it('adds the reason to a description the control already names, and keeps that one', () => {
+    render(
+      <AdminRoleProvider value="editor">
+        <RoleGate minRole="publisher" reason={REASON}>
+          <button type="button" aria-describedby="own-hint">
+            Publish
+          </button>
+        </RoleGate>
+        <p id="own-hint">Goes live at once.</p>
+      </AdminRoleProvider>
+    );
+    const button = screen.getByRole('button', { name: 'Publish' });
+    const reason = screen.getByText(REASON);
+    // Why it is off first, then the control's own line: neither replaces the other.
+    expect(button).toHaveAttribute('aria-describedby', `${reason.id} own-hint`);
+    expect(button).toHaveAccessibleDescription(`${REASON} Goes live at once.`);
+  });
+
+  it('leaves a control’s own description alone at the role and above', () => {
+    render(
+      <AdminRoleProvider value="publisher">
+        <RoleGate minRole="publisher" reason={REASON}>
+          <button type="button" aria-describedby="own-hint">
+            Publish
+          </button>
+        </RoleGate>
+        <p id="own-hint">Goes live at once.</p>
+      </AdminRoleProvider>
+    );
+    expect(screen.getByRole('button', { name: 'Publish' })).toHaveAttribute(
+      'aria-describedby',
+      'own-hint'
+    );
+  });
+
   it('writes the reason itself when the call site gives none', () => {
     renderGate('viewer', { reason: undefined });
     expect(

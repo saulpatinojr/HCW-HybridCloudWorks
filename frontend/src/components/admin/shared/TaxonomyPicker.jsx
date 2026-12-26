@@ -31,10 +31,9 @@ function Picker({ id, label, value, entries, loading, disabled, onChange, compac
   // A stored id that is disabled (or unknown) is still shown, named, so the
   // owner sees what the record carries rather than a silently changed value.
   const extra = value && !current ? [{ id: value, label: `${value} (disabled)` }] : [];
-  // The select names the lines drawn for it, and only those: the chosen
-  // entry's description under it, then the shared "why it matters" sentence.
-  const descriptionId = !compact && current?.description ? `${id}-description` : undefined;
-  const describedBy = [descriptionId, whyId].filter(Boolean).join(' ') || undefined;
+  // The line under the pull-down says what the chosen entry means. The
+  // pull-down names it as its description, so a screen reader reads it too.
+  const about = !compact && current?.description ? `${id}-hint` : undefined;
   return (
     <div className={compact ? 'min-w-40' : ''}>
       <Label htmlFor={id} className="text-xs">
@@ -46,7 +45,8 @@ function Picker({ id, label, value, entries, loading, disabled, onChange, compac
         onChange={(event) => onChange(event.target.value)}
         disabled={disabled || loading}
         aria-busy={loading || undefined}
-        aria-describedby={describedBy}
+        // Its own line first, then the sentence both pull-downs share.
+        aria-describedby={[about, whyId].filter(Boolean).join(' ') || undefined}
         className={SELECT_CLASS}
       >
         {loading && <option value={value || ''}>Loading…</option>}
@@ -57,8 +57,8 @@ function Picker({ id, label, value, entries, loading, disabled, onChange, compac
             </option>
           ))}
       </select>
-      {descriptionId && (
-        <p id={descriptionId} className="mt-1 mb-0 text-xs text-muted-foreground">
+      {about && (
+        <p id={about} className="mt-1 mb-0 text-xs text-muted-foreground">
           {current.description}
         </p>
       )}
@@ -92,8 +92,8 @@ export default function TaxonomyPicker({
   const { taxonomy, loading, error } = useTaxonomy();
   const kinds = enabledEntries(taxonomy.kinds);
   const origins = enabledEntries(taxonomy.ideaOrigins);
-  // The sentence is about both selects, so both name it when it is drawn.
-  const whyId = showWhy && !compact ? `${baseId}-why` : undefined;
+  // The sentence is about both pull-downs, so both name it when it is drawn.
+  const whyId = showWhy && !compact ? `${baseId}-why-hint` : undefined;
 
   return (
     <div className={className}>

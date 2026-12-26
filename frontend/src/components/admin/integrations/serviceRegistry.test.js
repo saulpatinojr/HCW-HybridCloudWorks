@@ -175,6 +175,18 @@ describe('the service registry', () => {
     expect(anthropic.rotateNote).toMatch(/Claude Code token/);
   });
 
+  it('says who does which AI work since Claude, ElevenLabs and Plaud took it over from Gemini', () => {
+    const byId = (id) => SERVICES.find((service) => service.id === id);
+    // Speech to Text is the one permission an older key is missing.
+    expect(byId('elevenlabs').securityNote).toMatch(/Speech to Text \(Access\)/);
+    expect(byId('elevenlabs').usedIn).toContain('Listen & Learn');
+    expect(byId('plaud').usedIn).toContain('Interviews');
+    expect(byId('gemini').description).toMatch(/Nothing uses it by itself/);
+    expect(byId('gemini').usedIn).toEqual(['AI Engine (the tasks you choose it for)']);
+    expect(byId('anthropic').description).toMatch(/first choice/);
+    expect(byId('foundry').description).toMatch(/backup when Claude cannot/);
+  });
+
   it('never guesses a price: a subscription card points at the Cost page’s ledger instead', () => {
     for (const service of SERVICES) {
       expect(service.cost, `${service.name} says “not recorded”`).not.toMatch(/not recorded/i);
@@ -190,6 +202,8 @@ describe('the service registry', () => {
       'streamyard',
       'plaud',
       'anthropic',
+      // The first ledger row the site adds for it asks for its plan and price.
+      'elevenlabs',
       // A paid plan since 2026-11-25 (#1848).
       'firecrawl',
       'qlty',

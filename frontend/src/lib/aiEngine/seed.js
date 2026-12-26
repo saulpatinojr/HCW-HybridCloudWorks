@@ -28,7 +28,8 @@ export const PROVIDER_SCHEMA_VERSION = 2;
  * same order, and `aiEngine.test.js` fails if the two lists diverge. The
  * fourth, NVIDIA (#701), is also placed per feature — see getAiFeatures.
  *
- * Order is cost, not quality — see DEFAULT_PROVIDER_ORDER in ai-config.js. These
+ * Order is the owner's choice (Claude, then Foundry) — see
+ * DEFAULT_PROVIDER_ORDER in provider-order.js. These
  * are seed values only: `order` and `enabled` are the administrator's to change
  * from this page, and the API honours both on every call.
  *
@@ -49,19 +50,42 @@ export const PROVIDER_SCHEMA_VERSION = 2;
  */
 export const DEFAULT_PROVIDERS = [
   {
-    id: 'gemini',
-    name: 'Gemini (Google AI)',
-    description: 'Gemini 3.6 Flash, 3.5 Flash-Lite, 2.5 Pro — lowest cost per token',
-    icon: '🔵',
+    id: 'anthropic',
+    name: 'Claude (Anthropic)',
+    description: 'Claude Sonnet 5.6 writes and checks; Haiku 5.5 does the short jobs',
+    icon: '🟣',
     enabled: true,
-    defaultModel: 'gemini-3.5-flash-lite',
-    apiKeyEnvVar: 'GEMINI_API_KEY',
-    docsUrl: 'https://ai.google.dev/gemini-api/docs',
+    defaultModel: 'claude-sonnet-5-6',
+    apiKeyEnvVar: 'ANTHROPIC_API_KEY',
+    docsUrl: 'https://platform.claude.com/docs',
     status: 'untested',
     order: 1,
     schemaVersion: PROVIDER_SCHEMA_VERSION,
     notes:
-      'Public Generative Language API, not Vertex. Seed GEMINI-API-KEY in Key Vault; until then the API falls through to the next provider.',
+      'Seed ANTHROPIC-API-KEY in Key Vault. First for writing, checking and reading web pages. It spends prepaid credit: when that runs out, calls move on to Microsoft Foundry, and web research stops until credit is added at platform.claude.com/spending/billing.',
+  },
+  {
+    // Microsoft Foundry (#849, owner decision 2026-10-04): a PAID provider
+    // under its own USD 75 budget, the backup for the content features,
+    // the only one for the private tools, and off the public route (features-catalogue.js). No key: the Function App's
+    // identity authenticates, and Terraform sets the endpoint this card's
+    // apiKeyEnvVar names.
+    id: 'foundry',
+    name: 'Microsoft Foundry',
+    description: 'GPT-5 nano and mini on Azure, billed to the app subscription',
+    icon: '🟦',
+    enabled: true,
+    // Unset on purpose: with no pin the router uses mini for drafts and
+    // analysis and nano for short calls. Choosing one here pins it for every
+    // purpose.
+    defaultModel: null,
+    apiKeyEnvVar: 'FOUNDRY_ENDPOINT',
+    docsUrl: 'https://learn.microsoft.com/azure/foundry/',
+    status: 'untested',
+    order: 2,
+    schemaVersion: PROVIDER_SCHEMA_VERSION,
+    notes:
+      'Nothing to seed: the app signs in with its own identity, and FOUNDRY_ENDPOINT is set by Terraform. A USD 75 monthly budget on its resource group alerts at 50, 90 and 100 %; a budget alerts, it does not stop spend. The backup for content features, the only provider for the private tools, and never the public explain route.',
   },
   {
     id: 'openai',
@@ -73,24 +97,10 @@ export const DEFAULT_PROVIDERS = [
     apiKeyEnvVar: 'OPENAI_API_KEY',
     docsUrl: 'https://platform.openai.com/docs',
     status: 'untested',
-    order: 2,
+    order: 3,
     schemaVersion: PROVIDER_SCHEMA_VERSION,
     notes:
       "Seed OPENAI-API-KEY in Key Vault. GPT-5 mini and nano are priced at OpenAI's published rates (owner confirmation 2026-10-05); rows written before that day stay at $0, flagged unpriced.",
-  },
-  {
-    id: 'anthropic',
-    name: 'Claude (Anthropic)',
-    description: 'Claude Opus 4.6, Sonnet 4.6, Haiku 4.5',
-    icon: '🟣',
-    enabled: true,
-    defaultModel: 'claude-sonnet-4-6',
-    apiKeyEnvVar: 'ANTHROPIC_API_KEY',
-    docsUrl: 'https://docs.anthropic.com',
-    status: 'untested',
-    order: 3,
-    schemaVersion: PROVIDER_SCHEMA_VERSION,
-    notes: 'Seed ANTHROPIC-API-KEY in Key Vault. Highest cost per token of the three.',
   },
   {
     // #701. Last in the global order on purpose: its real position is set
@@ -115,27 +125,19 @@ export const DEFAULT_PROVIDERS = [
       'Seed NVIDIA-API-KEY (an nvapi- key from build.nvidia.com/settings/api-keys). A freshly seeded key can answer "403 Authorization failed" from here for up to about 40 minutes, the same reply a wrong key gets: Test again later before reseeding, and delete the previous key at NVIDIA only once the new one passes here. Free, so usage shows at $0. Trial terms and a ~40 requests/minute limit: the API paces itself and hands busy or failed calls to the next provider.',
   },
   {
-    // Microsoft Foundry (#849, owner decision 2026-10-04): a PAID provider
-    // under its own USD 75 budget, first for the content features and off
-    // the public route (features-catalogue.js). No key: the Function App's
-    // identity authenticates, and Terraform sets the endpoint this card's
-    // apiKeyEnvVar names.
-    id: 'foundry',
-    name: 'Microsoft Foundry',
-    description: 'GPT-5 nano and mini on Azure, billed to the app subscription',
-    icon: '🟦',
+    id: 'gemini',
+    name: 'Gemini (Google AI)',
+    description: 'An extra model: used only where you choose it',
+    icon: '🔵',
     enabled: true,
-    // Unset on purpose: with no pin the router uses mini for drafts and
-    // analysis and nano for short calls. Choosing one here pins it for every
-    // purpose.
-    defaultModel: null,
-    apiKeyEnvVar: 'FOUNDRY_ENDPOINT',
-    docsUrl: 'https://learn.microsoft.com/azure/foundry/',
+    defaultModel: 'gemini-3.5-flash-lite',
+    apiKeyEnvVar: 'GEMINI_API_KEY',
+    docsUrl: 'https://ai.google.dev/gemini-api/docs',
     status: 'untested',
     order: 5,
     schemaVersion: PROVIDER_SCHEMA_VERSION,
     notes:
-      'Nothing to seed: the app signs in with its own identity, and FOUNDRY_ENDPOINT is set by Terraform. A USD 75 monthly budget on its resource group alerts at 50, 90 and 100 %; a budget alerts, it does not stop spend. First for content features; never the public explain route.',
+      'Public Generative Language API, not Vertex. Never used by itself: add it to the Priority list, or to one task under Tasks → Custom. It cannot search the web here, and audio is ElevenLabs and Plaud.',
   },
 ];
 
@@ -208,7 +210,7 @@ export const DEFAULT_MCP_SERVERS = [
     status: 'untested',
     order: 1,
     notes:
-      'OAuth auth. To connect: go to the Recordings page → Connect tab, follow the OAuth flow, and paste your access token. Token is stored server-side in Cosmos DB — never in the browser. Docs: https://docs.plaud.ai/documentation/plaud_app/mcp',
+      'OAuth auth. To connect: go to Recording Hub → Settings, press Connect, follow the OAuth flow, and paste your access token. Token is stored server-side in Cosmos DB — never in the browser. Docs: https://docs.plaud.ai/documentation/plaud_app/mcp',
   },
   {
     id: 'firecrawl',

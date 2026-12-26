@@ -94,12 +94,17 @@ export default function DomainAddForm({ onAdded }) {
             ))}
           </select>
         </div>
-        <Button type="submit" disabled={saving} className="gap-2">
+        <Button
+          type="submit"
+          disabled={saving}
+          className="gap-2"
+          aria-describedby="resend-domain-add-hint"
+        >
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
           Add domain
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground last:mb-0">
+      <p id="resend-domain-add-hint" className="text-xs text-muted-foreground last:mb-0">
         Publisher only. Resend returns the DNS records to add once the domain is created.
       </p>
       {error && <Notice>{error}</Notice>}

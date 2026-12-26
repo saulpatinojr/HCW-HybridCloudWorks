@@ -439,7 +439,7 @@ jobs:
           done)
           [ -z "$dupes" ] || { echo "::error::pages without exactly one canonical:"; echo "$dupes"; exit 1; }
 
-          for page in about azure/education contact; do
+          for page in about azure/education speaking certifications; do
             f="dist/$page/index.html"
             n=$(grep -c 'rel="canonical"' "$f" || true)
             [ "$n" -eq 1 ] || { echo "::error::$f has $n canonical links, expected exactly 1."; exit 1; }

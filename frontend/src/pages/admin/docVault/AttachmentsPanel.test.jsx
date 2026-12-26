@@ -150,6 +150,24 @@ describe('AttachmentsPanel', () => {
     expect(screen.getByText(/holds 10 files, the most it can/)).toBeTruthy();
   });
 
+  it('reads why Attach is switched off with the button, and names nothing when it is not', async () => {
+    getJSON.mockResolvedValue(
+      listed(Array.from({ length: 10 }, (_, i) => ({ ...LETTER, id: `a${i}`, name: `F${i}.pdf` })))
+    );
+    const { unmount } = renderPanel();
+    await screen.findByText('F9.pdf');
+    expect(screen.getByRole('button', { name: 'Attach a file' })).toHaveAccessibleDescription(
+      /^This document holds 10 files, the most it can\./
+    );
+    unmount();
+    getJSON.mockResolvedValue(listed([LETTER]));
+    renderPanel();
+    await screen.findByText('Signed letter.pdf');
+    expect(screen.getByRole('button', { name: 'Attach a file' })).not.toHaveAttribute(
+      'aria-describedby'
+    );
+  });
+
   it('downloads a file under its own name', async () => {
     const blob = new Blob([PDF_BYTES], { type: 'application/pdf' });
     authedFetch.mockResolvedValue({ blob: async () => blob });

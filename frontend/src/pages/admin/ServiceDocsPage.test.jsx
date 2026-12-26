@@ -44,4 +44,19 @@ describe('ServiceDocsPage', () => {
     expect(screen.getAllByText('Requirements').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('HCW Uses').length).toBeGreaterThanOrEqual(1);
   });
+
+  it.each(['anthropic', 'elevenlabs', 'plaud'])(
+    'has a page behind the %s card’s docs link',
+    (id) => {
+      render(
+        <MemoryRouter initialEntries={[`/admin/ai-engine/docs/${id}`]}>
+          <Routes>
+            <Route path="/admin/ai-engine/docs/:serviceId" element={<ServiceDocsPage />} />
+          </Routes>
+        </MemoryRouter>
+      );
+      expect(screen.queryByText('Documentation not found')).toBeNull();
+      expect(screen.getAllByText('HCW Uses').length).toBeGreaterThanOrEqual(1);
+    }
+  );
 });

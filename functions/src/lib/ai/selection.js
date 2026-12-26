@@ -38,7 +38,7 @@
  * names it.
  */
 import { DEFAULT_PROVIDER_ORDER, KNOWN_PROVIDERS, providerCarries } from './provider-order.js';
-import { AI_TASKS, TASK_NAMES } from './tasks.js';
+import { AI_TASKS, TASK_NAMES, defaultEntryFor } from './tasks.js';
 import { selectChain } from './select.js';
 import {
   MAX_CHAIN_LENGTH,
@@ -186,6 +186,14 @@ function shapeErrors(doc) {
 }
 
 /**
+ * True when a chain names the providers the task ships with, in that order
+ * (tasks.js `defaultChain`). Nobody chose it in this save, so it must not refuse the save: with Claude
+ * switched off, every other setting on the page would be stuck.
+ */
+const isOwnOrder = (task, chain) => namesOf(chain) === namesOf(defaultEntryFor(AI_TASKS[task]).chain);
+const namesOf = (chain) => (chain || []).map(({ provider }) => provider).join();
+
+/**
  * §6's first rule, the one that needs more than the document: a `custom`
  * chain with no eligible candidate and `thenGlobal: false` "would have no
  * model". On read the resolver falls back to the Priority list for this
@@ -196,6 +204,7 @@ function noModelErrors(doc, { availability, catalog }) {
   const normalized = normalizeSelection(doc);
   return Object.entries(normalized.tasks)
     .filter(([, entry]) => entry.mode === 'custom' && !entry.thenGlobal)
+    .filter(([task, entry]) => !isOwnOrder(task, entry.chain))
     .filter(([task]) => {
       const { chain } = selectChain({ task, selection: normalized, catalog, availability });
       return !chain.some((candidate) => candidate.selection === 'custom');

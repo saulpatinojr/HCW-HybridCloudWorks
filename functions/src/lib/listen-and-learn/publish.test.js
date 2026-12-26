@@ -16,20 +16,26 @@ import {
   STATUS,
   ensureSet,
   episodeKindOf,
+  saveEpisode,
   saveEpisodeFailure,
+  saveSet,
   slugifyTitle,
   sourceEpisodeId,
   toEpisodeDoc,
 } from './publish.js';
 import { slugify as guideSlugify } from './studyguide.js';
+import { guardedWrites } from './guarded-store.test-helper.js';
 
 const NOW = '2026-09-09T12:00:00.000Z';
+const BEFORE = '2026-09-09T11:59:59.000Z';
+const DURING = '2026-09-09T12:03:00.000Z';
 
 function makeStore() {
   const docs = { [SET_CONTAINER]: {}, [EPISODE_CONTAINER]: {} };
   return {
     docs,
     readDoc: vi.fn(async (container, id) => docs[container]?.[id] ?? null),
+    ...guardedWrites(docs),
     upsertDoc: vi.fn(async (container, doc) => {
       docs[container][doc.id] = doc;
       return doc;
@@ -212,7 +218,7 @@ describe('ensureSet', () => {
       studyGuideUrl: null,
       generatedBy: 'oid-1',
     });
-    expect(store.upsertDoc).toHaveBeenCalledWith(SET_CONTAINER, set);
+    expect(store.createDoc).toHaveBeenCalledWith(SET_CONTAINER, set);
   });
 
   it('leaves an existing set exactly as it is — a source episode is not a guide run', async () => {
@@ -234,7 +240,8 @@ describe('ensureSet', () => {
       actorId: 'oid-1',
     });
     expect(set).toBe(existing);
-    expect(store.upsertDoc).not.toHaveBeenCalled();
+    expect(store.createDoc).not.toHaveBeenCalled();
+    expect(store.replaceDocIfMatch).not.toHaveBeenCalled();
   });
 
   it('falls back to the exam code for the title and slug', async () => {
@@ -242,5 +249,99 @@ describe('ensureSet', () => {
     const set = await ensureSet(store, { provider: 'aws', examCode: 'SAA-C03', now: NOW });
     expect(set.certTitle).toBe('SAA-C03');
     expect(set.certSlug).toBe('saa-c03');
+  });
+});
+
+describe('a chapter marked deleted is not merged onto', () => {
+  const area = { slug: 'area-1', name: 'Area 1' };
+  const deleted = {
+    id: 'area-1', setId: 'azure_az-104', status: 'published', approvedAt: NOW, approvedBy: 'oid', order: 7,
+    audioUrl: '/u/old', audioPath: 'azure/az-104/area-1-20260101000000.mp3', softDeletedAt: BEFORE,
+  };
+  const save = (store, over = {}) =>
+    saveEpisode(store, { provider: 'azure', examCode: 'AZ-104', area, script, audio: { error: 'no key' }, videos: [], order: 0, now: NOW, ...over });
+  const failure = { provider: 'azure', examCode: 'AZ-104', area, error: 'It failed.', order: 0, now: NOW };
+
+  it.each([EPISODE_KIND.guide, EPISODE_KIND.source])('published, deleted and made again, a %s episode is a draft nobody approved', async (kind) => {
+    const store = makeStore();
+    store.docs[EPISODE_CONTAINER]['area-1'] = deleted;
+    const saved = await save(store, { kind });
+    expect(saved).toMatchObject({ kind, status: 'draft', approvedAt: null, approvedBy: null, audioUrl: null, order: 0 });
+    expect(saved).not.toHaveProperty('softDeletedAt');
+    expect(store.docs[EPISODE_CONTAINER]['area-1']).toMatchObject(saved);
+  });
+
+  it('a failed run does not bring it back', async () => {
+    const store = makeStore();
+    store.docs[EPISODE_CONTAINER]['area-1'] = deleted;
+    await saveEpisodeFailure(store, failure);
+    expect(store.docs[EPISODE_CONTAINER]['area-1']).toBe(deleted);
+  });
+
+  it('a chapter approved while the run worked keeps the approval, because the write is worked out again', async () => {
+    const store = makeStore();
+    await save(store);
+    const replace = store.replaceDocIfMatch.getMockImplementation();
+    store.replaceDocIfMatch.mockImplementationOnce(async (...args) => {
+      const row = store.docs[EPISODE_CONTAINER]['area-1'];
+      store.docs[EPISODE_CONTAINER]['area-1'] = { ...row, status: 'published', approvedBy: 'oid', _etag: 'newer' };
+      return replace(...args);
+    });
+    expect(await save(store)).toMatchObject({ status: 'published', approvedBy: 'oid' });
+    expect(store.replaceDocIfMatch).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives up after a few lost races, and passes any other failure on at once', async () => {
+    const lost = makeStore();
+    lost.createDoc.mockRejectedValue(Object.assign(new Error('taken'), { code: 409 }));
+    await expect(save(lost)).rejects.toThrow('taken');
+    expect(lost.createDoc).toHaveBeenCalledTimes(5);
+    const broken = makeStore();
+    broken.createDoc.mockRejectedValue(Object.assign(new Error('down'), { code: 503 }));
+    await expect(save(broken)).rejects.toThrow('down');
+    expect(broken.createDoc).toHaveBeenCalledTimes(1);
+  });
+
+  it('a book marked deleted is made anew', async () => {
+    const store = makeStore();
+    const key = 'azure_az-104';
+    store.docs[SET_CONTAINER][key] = { id: key, softDeletedAt: BEFORE, title: 'Old book' };
+    await ensureSet(store, { provider: 'azure', examCode: 'AZ-104', now: NOW });
+    expect(store.docs[SET_CONTAINER][key]).not.toHaveProperty('softDeletedAt');
+  });
+
+  it.each([NOW, DURING])('one deleted while it was being made (%s) is not written again', async (softDeletedAt) => {
+    const store = makeStore();
+    const row = { ...deleted, softDeletedAt };
+    store.docs[EPISODE_CONTAINER]['area-1'] = row;
+    await expect(save(store)).rejects.toMatchObject({ code: 'deleted_during_run', message: 'The episode was deleted while it was being made, so nothing was saved.' });
+    expect(store.docs[EPISODE_CONTAINER]['area-1']).toBe(row);
+  });
+
+  it('one deleted between the read and the write is not written again either', async () => {
+    const store = makeStore();
+    await save(store);
+    const replace = store.replaceDocIfMatch.getMockImplementation();
+    store.replaceDocIfMatch.mockImplementationOnce(async (...args) => {
+      store.docs[EPISODE_CONTAINER]['area-1'] = { ...store.docs[EPISODE_CONTAINER]['area-1'], softDeletedAt: DURING, _etag: 'newer' };
+      return replace(...args);
+    });
+    await expect(save(store)).rejects.toThrow(/deleted while it was being made/);
+    expect(store.docs[EPISODE_CONTAINER]['area-1'].softDeletedAt).toBe(DURING);
+  });
+
+  it('a book deleted while the run works is not made again, and gets no episode and no failure', async () => {
+    const store = makeStore();
+    const key = 'azure_az-104';
+    const book = { id: key, softDeletedAt: DURING, title: 'Old book' };
+    store.docs[SET_CONTAINER][key] = book;
+    const ref = { provider: 'azure', examCode: 'AZ-104', now: NOW };
+    const guide = { title: 'Guide', sourceUrl: 'https://example.com/guide', areas: [area] };
+    for (const write of [() => ensureSet(store, ref), () => saveSet(store, { ...ref, guide }), () => save(store)]) {
+      await expect(write()).rejects.toMatchObject({ bookDeleted: true, message: 'The book was deleted while it was being made, so nothing was saved.' });
+    }
+    await saveEpisodeFailure(store, failure);
+    expect(store.docs[SET_CONTAINER][key]).toBe(book);
+    expect(store.docs[EPISODE_CONTAINER]).toEqual({});
   });
 });

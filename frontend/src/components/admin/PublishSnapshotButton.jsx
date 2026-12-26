@@ -9,7 +9,7 @@ import { publishSummary } from './publishSnapshotSummary';
 /**
  * Triggers the publishSnapshot Azure Function, which snapshots both the
  * certifications and speakerevents content containers into _snapshots/
- * documents. The About page and speaking-events widget render the newer of
+ * documents. The Certifications page and the Speaking page render the newer of
  * those documents and the JSON baked into the last deploy, so visitors see
  * new content without a full site redeploy (ADR 0033, Spotlight slice).
  *
@@ -23,8 +23,15 @@ import { publishSummary } from './publishSnapshotSummary';
  * causes, so a fast double click used to send two publishes. The "Published"
  * flash is a timer that is cleared on unmount, so it never sets state on a
  * component that has gone.
+ *
+ * `describedBy` is the id of a line on the page that says what a publish
+ * does, so a screen reader reads it with the button.
  */
-export default function PublishSnapshotButton({ onPublished, label = 'Publish snapshot' } = {}) {
+export default function PublishSnapshotButton({
+  onPublished,
+  label = 'Publish snapshot',
+  describedBy,
+} = {}) {
   const { toast } = useToast();
   const [state, setState] = useState('idle'); // idle | publishing | done
   const inFlight = useRef(false);
@@ -65,6 +72,7 @@ export default function PublishSnapshotButton({ onPublished, label = 'Publish sn
       size="sm"
       onClick={handlePublish}
       disabled={state !== 'idle'}
+      aria-describedby={describedBy}
       className={state === 'done' ? `${toneClasses('ok').border} ${toneClasses('ok').text}` : ''}
     >
       {state === 'publishing' && <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />}

@@ -70,6 +70,23 @@ export async function readTextWithin(request, maxBytes) {
   return total > maxBytes ? { tooLarge: true } : { tooLarge: false, text: Buffer.concat(chunks).toString('utf8') };
 }
 
+/**
+ * The body as raw bytes, under the same limit. A request with no readable
+ * stream (the test doubles) falls back to request.arrayBuffer().
+ *
+ * @param {{ headers?: { get?: Function }, body?: { getReader?: Function }, arrayBuffer?: Function }} request
+ * @param {number} maxBytes
+ * @returns {Promise<{ tooLarge: true } | { tooLarge: false, bytes: Buffer }>}
+ */
+export async function readBytesWithin(request, maxBytes) {
+  const declared = Number(request.headers?.get?.('content-length'));
+  if (Number.isFinite(declared) && declared > maxBytes) return { tooLarge: true };
+  const reader = request.body?.getReader?.();
+  const chunks = reader ? await readChunksWithin(reader, maxBytes) : [Buffer.from((await request.arrayBuffer?.()) ?? [])];
+  const bytes = chunks && Buffer.concat(chunks);
+  return !bytes || bytes.length > maxBytes ? { tooLarge: true } : { tooLarge: false, bytes };
+}
+
 const textOf = async (request) => (typeof request.text === 'function' ? String(await request.text()) : '');
 
 /** The chunks of a stream, or null the moment their total passes `maxBytes` (the stream is cancelled). */

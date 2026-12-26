@@ -137,7 +137,8 @@ export function isTombstone(row) {
 
 /**
  * Which of two published snapshots to render: the newer by its stamp. The
- * build-time `/data/*.json` is the cheap path; the live `_snapshots` read is
+ * build-time `/data/*.json` is the cheap path, when the build has one
+ * (loadStaticSnapshot in publicData.js); the live `_snapshots` read is
  * what Publish snapshot writes, and it wins when it is newer so a publish has
  * an effect before the next deploy (ADR 0033 §1). Either side may be null.
  */

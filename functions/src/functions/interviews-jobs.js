@@ -8,7 +8,7 @@
  *
  *   interview-fetch-audio   a URL, through the fetch guard, into the
  *                           private container (lib/interviews/fetch-audio.js)
- *   interview-transcribe    the recording to Gemini, window by window,
+ *   interview-transcribe    the recording to Plaud, through a signed link,
  *                           into a transcript version (lib/interviews/transcribe.js)
  *   interview-draft         the transcript to a Q&A list through the text
  *                           router, guarded (lib/interviews/draft.js)
@@ -27,7 +27,6 @@ import { getDefaultGuard } from '../lib/auth/default-guard.js';
 import { queryDocs, readDoc, upsertDoc, patchDoc } from '../lib/cosmos-client.js';
 import {
   deleteBlob,
-  downloadBlobStream,
   readBlobForDelivery,
   readBlobRangeForDelivery,
   uploadBlob,
@@ -88,7 +87,7 @@ export async function runTranscribe(payload, { context, job, signal } = {}) {
   return transcribeInterview({
     ...parsed.value,
     store: { readDoc, patchDoc, queryDocs, upsertDoc },
-    storage: { downloadBlobStream, readBlobForDelivery, uploadBlob, deleteBlob },
+    storage: { uploadBlob },
     log: context,
     signal,
     jobId: job?.id ?? null,
@@ -99,10 +98,10 @@ registerJobType(TRANSCRIBE_JOB_TYPE, {
   // The route that queues it is editor; the result is a transcript nothing publishes.
   role: 'editor',
   description:
-    'Send an interview recording to Gemini through its Files API, transcribe it window by window with speaker labels, and store the transcript version in the private container.',
+    'Give Plaud a short-lived link to an interview recording, wait for the transcript with speaker labels, and store the transcript version in the private container.',
   maxPayloadBytes: TRANSCRIBE_JOB_MAX_PAYLOAD_BYTES,
-  // Under the 30-minute Flex Consumption function timeout; the parts on the
-  // blob let a re-run resume where a timed-out job stopped.
+  // Under the 30-minute Flex Consumption function timeout. Plaud's id on the
+  // interview lets the next run go on waiting where a timed-out job stopped.
   timeoutMs: TRANSCRIBE_JOB_TIMEOUT_MS,
   worker: runTranscribe,
 });

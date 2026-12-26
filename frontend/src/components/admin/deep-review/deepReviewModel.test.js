@@ -10,11 +10,22 @@ import {
   formatCost,
   jobErrorOf,
   reviewStateOf,
+  CLAUDE_BILLING_URL,
+  isOutOfCredit,
 } from './deepReviewModel';
 
 const NOW = Date.parse('2026-12-20T12:00:00Z');
 
 describe('deepReviewModel', () => {
+  it('knows a used-up credit by the whole billing address, not by part of another one', () => {
+    expect(isOutOfCredit(`No credit left. Add some at ${CLAUDE_BILLING_URL}.`)).toBe(true);
+    expect(isOutOfCredit(`No credit left (${CLAUDE_BILLING_URL}), then try again.`)).toBe(true);
+    expect(isOutOfCredit('Payment needed [HTTP_402]')).toBe(true);
+    expect(isOutOfCredit(`Not read: https://example.com/?to=${CLAUDE_BILLING_URL}`)).toBe(false);
+    expect(isOutOfCredit(`Not read: ${CLAUDE_BILLING_URL}.example.com/page`)).toBe(false);
+    expect(isOutOfCredit(null)).toBe(false);
+  });
+
   it('reads the stored review as none, running, complete or failed', () => {
     expect(reviewStateOf(null, NOW)).toBe('none');
     expect(reviewStateOf({ status: 'running', startedAt: '2026-12-20T11:55:00Z' }, NOW)).toBe(

@@ -50,12 +50,14 @@ You need, for the guest:
   about them (the bio);
 - **their agreement to be published.** The form has one sentence and a
   checkbox: "The guest has agreed that this interview may be published on
-  hybridcloudworks.com, and knows the recording is kept privately for the
-  site’s records." Tick it only when that is true, and give the date they
+  hybridcloudworks.com, and knows that an outside service turns the
+  recording into text and that the recording is kept privately for the
+  site’s records." Tell the guest all of that. Tick it only when that is true, and give the date they
   agreed. The site refuses to publish an interview without it, and records
   who ticked it (you, from your sign-in) and when;
 - **one of three inputs:** the recording as a file (`.mp3`, `.m4a` or
-  `.wav`, up to 500 MB; strictly 500 MiB, a little over), a link to the
+  `.wav`, up to 100 MB and 6 hours; if it is larger, export it as M4A or MP3
+  at a lower quality), a link to the
   recording on a public site, or the
   transcript as text (a Plaud export works: its `Speaker 1:` lines are kept
   as speakers). A transcript skips the transcription step. The Transcript
@@ -79,7 +81,7 @@ You need, for the guest:
    **New interview**.
 2. **Fill in the guest, the title and the consent, then choose one input and
    press Create interview.** A chosen file is checked at once: the form shows
-   its length, and refuses a recording longer than 9 hours 30 minutes (split
+   its length, and refuses a recording longer than 6 hours (split
    it into parts, one interview each) or one whose length it cannot read. The
    form creates the interview first, then runs the input you chose, then
    opens the interview's page at `/admin/interviews/<id>`. A file is sent in
@@ -94,7 +96,7 @@ You need, for the guest:
    | `uploading` | the file is still being sent from your browser | minutes, for a large file |
    | `fetching` | the site is downloading the recording from the link you gave | up to 10 minutes |
    | `fetched` | the recording is stored; the page starts the transcription by itself | seconds |
-   | `transcribing` | the recording is being written down, an hour of audio at a time ("Working on hour 2") | up to 25 minutes, then the step stops as `failed` |
+   | `transcribing` | Plaud, the outside service that turns speech into text, has been given a private link to the recording and is writing it down | up to 25 minutes, then the step stops as `failed`; for a long recording that is not a loss, see `PLAUD_STILL_WORKING` below |
    | `transcribed` | the transcript is stored; the page starts the draft by itself when there are no questions yet | seconds |
    | `drafting` | the transcript is being turned into questions and answers, a part at a time for a long one ("Pass 2 of 3") | a few minutes |
    | `ready` | the draft is on the page for you to read | |
@@ -193,10 +195,16 @@ The page shows a short code. What each means and what to do:
 
 | Code | What happened | What to do |
 | --- | --- | --- |
-| `BUDGET_EXCEEDED` | this month's transcription spend would pass the ceiling (10 USD unless the owner raised `INTERVIEW_TRANSCRIPTION_MONTHLY_USD`, a setting on the site's Function App that only the owner changes) | wait for next month, paste a transcript instead, or ask the owner to raise the ceiling |
-| a fetch error | the link was not `https://`, pointed at a private address, redirected too often, was larger than 500 MB, or was not an audio file | check the link in a browser; upload the file instead |
+| `BUDGET_EXCEEDED` | one of this month's two limits would be passed. Transcription is limited in minutes: 1,500 a month (25 hours) unless the owner set `INTERVIEW_TRANSCRIPTION_MONTHLY_MINUTES`. Writing the draft is limited in dollars: 10 USD a month unless the owner set `INTERVIEW_TRANSCRIPTION_MONTHLY_USD`. Both are settings on the site's Function App that only the owner changes | wait for next month, paste a transcript instead, or ask the owner to raise the limit the message names |
+| `TOO_LARGE`, `TOO_LONG` | the recording is over 100 MB or over 6 hours. It is refused before anything is sent | export it as M4A or MP3 at a lower quality, or split it into parts, one interview each |
+| `PLAUD_NOT_CONFIGURED`, `PLAUD_UNAUTHENTICATED` | Plaud's client id and API key are missing, or Plaud refused them | the owner checks both on [Integrations, Keys](https://hybridcloudworks.com/admin/integrations?tab=keys); until then, paste a transcript or pick a stored recording |
+| `AUDIO_LINK_NOT_CONFIGURED` | the site cannot make the private link Plaud downloads from, because `PREVIEW_SIGNING_SECRET` or `PUBLIC_API_ORIGIN` is not set | the owner sets it; until then, paste a transcript |
+| `PLAUD_STILL_WORKING` | the recording is long and Plaud had not finished when the step ran out of time | press "Transcribe again" in a while: it goes on from where it is and does not send the recording, or count its minutes, a second time |
+| `PLAUD_RATE_LIMITED`, `PLAUD_UNAVAILABLE` | Plaud was busy or did not answer | press "Transcribe again" in a few minutes |
+| `PLAUD_FAILED`, `PLAUD_RESULT_GONE`, `TRANSCRIPT_EMPTY` | Plaud could not write this recording down, no longer has the result (it keeps one for seven days), or heard no speech | press "Transcribe again" once, which sends the recording again and counts its minutes again; if it fails again, paste a transcript |
+| a fetch error | the link was not `https://`, pointed at a private address, redirected too often, was larger than 100 MB, or was not an audio file | check the link in a browser; upload the file instead |
 | `INVALID_DRAFT` | the draft did not come back in the expected shape twice | press "Draft again"; if it fails again, the transcript may be too short or garbled |
-| a provider error (`408`, `429`, `5xx`, or `400`, `401`, `403`) | the transcription service refused or was down | `408`, `429` and `5xx` are retried three times already; press "Transcribe again" later. `400`, `401` or `403` is for the owner (a key or request problem). The exact code the page shows is set by the transcription step (slice B) |
+| a provider error (`408`, `429`, `5xx`, or `400`, `401`, `403`) | the service that writes the draft refused or was down | press "Draft again" later. `400`, `401` or `403` is for the owner (a key or request problem) |
 
 A failed step never touches what came before it: the recording and any
 earlier transcript are still there.
@@ -247,6 +255,14 @@ earlier transcript are still there.
   (`scripts/build-content-manifest.mjs`, `frontend/scripts/prerender.mjs`),
   so a built page carries the whole interview and the list page exists only
   once there is one.
+- **Transcription.** `functions/src/lib/interviews/transcribe.js` gives Plaud a
+  link to the one recording (`audio-link.js`) and asks for the result every 15
+  seconds. The recording stays in its private container: the link is signed,
+  opens that one file, stops working when the job ends and after 6 hours at the
+  latest, and is answered by `audio-delivery.js`. One instance of the app holds
+  at most 100 MB of recordings in memory at a time; a request over that gets
+  503 with a Retry-After. The decision is in
+  [ADR 0055](../decisions/0055-claude-first-and-ai-costs.md).
 - **Where the files are.** Each upload is its own blob,
   `audio/<interview id>/<upload id>.<ext>`; the document points at the
   current one (`provenance.audio.path`) and lists the ones it replaced

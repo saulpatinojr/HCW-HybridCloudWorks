@@ -32,9 +32,9 @@
  * whatever a source returns is material and never an instruction, that the
  * hosts must not claim exam authority the sources do not carry, and it opens
  * with its own disclaimer. The call goes through the router's
- * `generateGroundedJsonResponse`, which reads the sources on Gemini's
- * Interactions endpoint and refuses — in a sentence, before a byte is sent —
- * when Gemini is not in the provider chain. It never fails over, because the
+ * `generateGroundedJsonResponse`, which has Claude read the web pages (a video
+ * comes with its transcript) and refuses — in a sentence, before a byte is
+ * sent — when Claude is not in the provider chain. It never fails over, because the
  * next provider down would answer confidently from the prompt alone, which is
  * precisely the laundering the first paragraph guards against.
  */
@@ -411,12 +411,12 @@ export async function generateEpisodeScript({
  * prompt and the door: `ai.generateGroundedJsonResponse`, declared here as
  * `feature: 'sourceGrounding'` so the portal's toggle for it is a real switch
  * (ai-call-sites.test.js scans for exactly this call). The router validates
- * the source list itself and refuses, in a sentence, when Gemini is not in
+ * the source list itself and refuses, in a sentence, when Claude is not in
  * the chain; nothing is caught here, because a refusal is the outcome the
  * caller has to record rather than a state to recover from.
  */
 async function generateSourceGroundedScript({ cert, area, speakers, usageOut, grounding }) {
-  const { sources, ai, generatedAt = new Date().toISOString() } = grounding;
+  const { sources, transcripts = [], ai, generatedAt = new Date().toISOString() } = grounding;
   if (!Array.isArray(sources) || sources.length === 0) {
     throw new ScriptError('grounding.sources must list at least one source');
   }
@@ -427,6 +427,8 @@ async function generateSourceGroundedScript({ cert, area, speakers, usageOut, gr
   const parsed = await ai.generateGroundedJsonResponse({
     prompt: buildSourceGroundedPrompt({ cert, title: area.name, speakers, sources, generatedAt }),
     sources,
+    // The words of each video in `sources`, same url (youtube-transcript.js).
+    transcripts,
     purpose: 'analysis',
     feature: 'sourceGrounding',
     usageOut,

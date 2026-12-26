@@ -8,7 +8,7 @@
 import React, { useId } from 'react';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { CONSENT_WORDING_V1, LIMITS, todayUtc } from './interviewModel';
+import { CONSENT_WORDING_V2, LIMITS, todayUtc } from './interviewModel';
 
 /** A label, the control, an optional hint and the field's problem. */
 export function Field({ label, hint, problem, children }) {
@@ -112,7 +112,7 @@ export function ConsentField({ form, onChange, problem }) {
           onChange={(event) => onChange({ consentConfirmed: event.target.checked })}
         />
         <label htmlFor={`${id}-box`} className="text-sm">
-          {CONSENT_WORDING_V1}
+          {CONSENT_WORDING_V2}
         </label>
       </div>
       <div className="max-w-xs space-y-1">

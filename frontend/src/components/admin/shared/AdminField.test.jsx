@@ -5,11 +5,21 @@
 import React from 'react';
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { danglingDescriptions, unnamedLines } from '@/test-utils/hints';
+import { expectDescriptionsResolve, expectEveryHintNamed } from './describedByChecks';
 import { joinIds } from '@/lib/ariaIds';
 import AdminField, { fieldDescribedBy } from './AdminField';
 
 describe('AdminField', () => {
+  it('draws what is beside the label outside it, so the box keeps its name', () => {
+    render(
+      <AdminField id="made-up" label="Title" beside={<button type="button">AI</button>}>
+        <input id="made-up" />
+      </AdminField>
+    );
+    expect(screen.getByRole('textbox')).toHaveAccessibleName('Title');
+    expect(screen.getByRole('button', { name: 'AI' }).closest('label')).toBeNull();
+  });
+
   it('ties the hint to a box given as one element', () => {
     const { container } = render(
       <AdminField id="made-up" label="Title" hint="A claim or a number.">
@@ -20,8 +30,7 @@ describe('AdminField', () => {
     expect(box).toHaveAttribute('aria-describedby', 'made-up-hint');
     expect(box).toHaveAccessibleDescription('A claim or a number.');
     expect(box).not.toHaveAttribute('aria-invalid');
-    expect(unnamedLines(container)).toEqual([]);
-    expect(danglingDescriptions(container)).toEqual([]);
+    expectEveryHintNamed(container);
   });
 
   it('names nothing when no line is drawn', () => {
@@ -44,7 +53,7 @@ describe('AdminField', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Give a title.');
     expect(box).toHaveAccessibleDescription('Give a title.');
     expect(box).toHaveAttribute('aria-invalid', 'true');
-    expect(danglingDescriptions(container)).toEqual([]);
+    expectDescriptionsResolve(container);
   });
 
   it('keeps what the box already names, and adds its own line after it', () => {
@@ -74,24 +83,7 @@ describe('AdminField', () => {
     );
     expect(screen.getByLabelText('Link')).toHaveAccessibleDescription('Starts with https://');
     expect(screen.getByRole('button', { name: 'Pick' })).not.toHaveAttribute('aria-describedby');
-    expect(unnamedLines(container)).toEqual([]);
-  });
-
-  it('draws an action outside the hint, so its label is not read as the description', () => {
-    render(
-      <AdminField
-        id="made-up"
-        label="Deadline"
-        hint="The day it closes."
-        action={<button type="button">Use the suggested day</button>}
-      >
-        <input id="made-up" />
-      </AdminField>
-    );
-    const hint = screen.getByText('The day it closes.');
-    const button = screen.getByRole('button', { name: 'Use the suggested day' });
-    expect(hint).not.toContainElement(button);
-    expect(screen.getByLabelText('Deadline')).toHaveAccessibleDescription('The day it closes.');
+    expectEveryHintNamed(container);
   });
 
   it('makes up an id when none is given', () => {
@@ -115,7 +107,48 @@ describe('AdminField', () => {
     // A paragraph may not sit inside a label, so the line is a span there.
     expect(hint.tagName).toBe('SPAN');
     expect(hint.closest('label')).toContainElement(box);
-    expect(unnamedLines(container)).toEqual([]);
+    expectEveryHintNamed(container);
+  });
+
+  it('draws a bare label with only the classes the form gives', () => {
+    render(
+      <AdminField id="made-up" label="Status" plainLabel labelClassName="text-xs">
+        <select id="made-up" />
+      </AdminField>
+    );
+    const label = screen.getByText('Status');
+    expect(label.tagName).toBe('LABEL');
+    expect(label).toHaveAttribute('class', 'text-xs');
+    expect(screen.getByLabelText('Status')).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('draws more than one child as given', () => {
+    render(
+      <AdminField id="made-up" label="Body">
+        <button type="button">Add a block</button>
+        <textarea id="made-up" />
+      </AdminField>
+    );
+    expect(screen.getByRole('button', { name: 'Add a block' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Body')).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('draws a fragment as given, and gives a box written with no id the made-up one', () => {
+    render(
+      <>
+        <AdminField id="made-up" label="Track" hint="how-to or build-log">
+          <>
+            <input id="made-up" />
+            <datalist id="options" />
+          </>
+        </AdminField>
+        <AdminField label="Title" hint="A claim or a number.">
+          <input />
+        </AdminField>
+      </>
+    );
+    expect(screen.getByLabelText('Track')).not.toHaveAttribute('aria-describedby');
+    expect(screen.getByLabelText('Title')).toHaveAccessibleDescription('A claim or a number.');
   });
 
   it('works out the description and joins lists of ids', () => {
@@ -124,18 +157,5 @@ describe('AdminField', () => {
     expect(fieldDescribedBy('x', {})).toBeUndefined();
     expect(joinIds('a b', undefined, 'b c')).toBe('a b c');
     expect(joinIds('', undefined)).toBeUndefined();
-  });
-});
-
-describe('the test helpers a form uses', () => {
-  it('report a hint no control names, and a named id that is not on the page', () => {
-    const { container } = render(
-      <div>
-        <p id="lost-hint">Never read.</p>
-        <input aria-label="Box" aria-describedby="gone" />
-      </div>
-    );
-    expect(unnamedLines(container)).toEqual(['Never read.']);
-    expect(danglingDescriptions(container)).toEqual(['gone']);
   });
 });

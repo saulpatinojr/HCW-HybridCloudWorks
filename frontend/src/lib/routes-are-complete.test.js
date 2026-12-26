@@ -42,6 +42,10 @@ function declaredAbsolutePaths() {
 
 /** Routes that must never be pre-rendered, with the reason each is excluded. */
 const NEVER_PRERENDER = [
+  {
+    prefix: '/contact',
+    why: 'no page of its own since 2026-12-26: the host and App.jsx both send it to /about#contact',
+  },
   { prefix: '/admin', why: 'private UI behind Entra sign-in' },
   { prefix: '/preview', why: 'signed staging view of an UNPUBLISHED draft (T-606)' },
   {
@@ -78,6 +82,25 @@ describe('pre-render coverage', () => {
         'which has a generic title and no canonical. Add them to STANDALONE_ROUTES in ' +
         'scripts/prerender-entry.jsx, or exclude them deliberately in NEVER_PRERENDER here.'
     ).toEqual([]);
+  });
+
+  it('builds every page the deploy checks by name', () => {
+    // The website deploy looks at a few built pages by name before it uploads
+    // (its "Verify the upload payload" step). On 2026-12-26 the Contact page
+    // stopped being built and that step still named it, so the deploy after
+    // the merge failed; no pull request check runs that workflow. This holds
+    // the two together.
+    const workflow = readFileSync(
+      join(process.cwd(), '..', '.github', 'workflows', 'deploy-azure-frontend.yml'),
+      'utf8'
+    );
+    const named = [...workflow.matchAll(/for page in ([^;\n]+); do/g)].flatMap((m) =>
+      m[1].trim().split(/\s+/)
+    );
+    expect(named.length).toBeGreaterThan(2);
+    expect(named.filter((page) => !prerendered.has(`/${page}`))).toEqual([]);
+    const single = [...workflow.matchAll(/dist\/([a-z/-]+)\/index\.html/g)].map((m) => m[1]);
+    expect(single.filter((page) => !prerendered.has(`/${page}`))).toEqual([]);
   });
 
   it('pre-renders nothing private', () => {

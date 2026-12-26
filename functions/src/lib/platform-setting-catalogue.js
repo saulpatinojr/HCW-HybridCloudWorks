@@ -7,6 +7,7 @@ import { DEFAULT_HEROES_CONFIG_ID } from './triggers/ai-cover.js';
 import { AUTOPOST_CONFIG_ID } from './triggers/social-caption-trigger.js';
 import { PODCAST_FEEDS_CONFIG_ID } from './timers/podcasts.js';
 import { PODCAST_HOSTS, PODCAST_VOICES_CONFIG_ID } from './podcast/voice-settings.js';
+import { LEARNING_SPEAKERS, LEARNING_VOICES_CONFIG_ID } from './listen-and-learn/learning-voices.js';
 import { NEWSLETTER_SETTINGS_CONFIG_ID, newsletterContentOptions, newsletterSettingsDefaults } from './newsletter/settings.js';
 import { CONTENT_TAXONOMY_CONFIG_ID, defaultTaxonomy, normalizeContentTaxonomy } from './cms/taxonomy.js';
 import {
@@ -18,11 +19,13 @@ import {
 import {
   DEFAULT_SCHEDULE_DELAY_MINUTES,
   normalizeDefaultHeroes,
+  normalizeLearningVoices,
   normalizePodcastFeeds,
   normalizePodcastVoices,
   normalizeSocialAutopost,
 } from './platform-setting-media.js';
 import { normalizeNewsletterSettings } from './platform-setting-newsletter.js';
+import { ARTICLE_VOICE_CONFIG_ID, emptyArticleVoice, normalizeArticleVoice } from './article-audio/settings.js';
 import { LABS_PUBLIC_CONFIG_ID, emptyLabsPublic, normalizeLabsPublic } from './labs/public-settings.js';
 
 // ── the catalogue ──────────────────────────────────────────────────────────
@@ -58,12 +61,26 @@ export const PLATFORM_SETTINGS = Object.freeze({
     normalize: normalizePodcastFeeds,
     empty: () => ({ feeds: [] }),
   }),
+  'article-voice': Object.freeze({
+    docId: ARTICLE_VOICE_CONFIG_ID,
+    normalize: normalizeArticleVoice,
+    // No voice until the owner chooses one (article-audio/settings.js).
+    empty: emptyArticleVoice,
+    // Making article audio is a publisher's, so the limit on what it may spend is too.
+    saveRole: 'publisher',
+  }),
   'podcast-voices': Object.freeze({
     docId: PODCAST_VOICES_CONFIG_ID,
     normalize: normalizePodcastVoices,
     // Nothing chosen: the code has no default voice (speech/elevenlabs.js),
     // so the page shows both hosts unset and a render says to choose first.
     empty: () => Object.fromEntries(PODCAST_HOSTS.map((host) => [host, ''])),
+  }),
+  'learning-voices': Object.freeze({
+    docId: LEARNING_VOICES_CONFIG_ID,
+    normalize: normalizeLearningVoices,
+    // Nothing chosen for Learning: the podcast voices read (ADR 0055).
+    empty: () => Object.fromEntries(LEARNING_SPEAKERS.map((speaker) => [speaker, ''])),
   }),
   'newsletter-settings': Object.freeze({
     docId: NEWSLETTER_SETTINGS_CONFIG_ID,

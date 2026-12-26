@@ -17,8 +17,195 @@ This project has not cut a tagged release; entries are grouped under
 
 ## [Unreleased]
 
+### Added
+
+- **Drafts: an AI button beside Title and Subtitle, and a caret to see only the body or only the preview.**
+  The **AI** button (`frontend/src/pages/admin/drafts/LineSuggestions.jsx`) asks for three new lines made from the text
+  on screen, in the owner's voice and with the owner's topics from Forge Studio's Voice & profile. A title has to make a
+  claim in about 70 characters; a subtitle has to inform first, with a little dry wit, in about 120. The owner picks one
+  or keeps their own, and nothing is saved until **Save**. The new route, `POST cms/drafts/suggest`
+  (`functions/src/lib/cms/drafts-suggest.js`), reads and writes no draft, so it also works before the first save. It
+  uses the **Forge Studio assist** switch and model. The carets on **Body** and **Preview** show that column alone, and
+  the browser remembers the choice. The carets work as soon as the website deploys; the AI button says it arrives with
+  the next server deploy until that has run.
+
 ### Fixed
 
+- **The website deploy no longer looks for the Contact page, which is no longer built ([#2397](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2397) follow-up).**
+  Before it uploads the site, the deploy checks a few built pages by name (the "Verify the upload payload" step of
+  `.github/workflows/deploy-azure-frontend.yml`). One of them was `contact`. #2397 made Contact a section of the
+  About page, so that page is no longer built, and the first deploy after the merge stopped at this check with
+  "dist/contact/index.html has canonical links, expected exactly 1"
+  ([run 51911456599](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/runs/51911456599)). Nothing was
+  uploaded, so the live site stayed as it was before #2397. No pull request check runs the deploy workflow, which is
+  why this was not seen before the merge. The step now checks `speaking` and `certifications` in its place, and a
+  test (`frontend/src/lib/routes-are-complete.test.js`) fails when the deploy names a page the build does not make.
+
+- **The About page and the speaking widget no longer ask for two files the site does not have.**
+  Every visit to the [About page](https://hybridcloudworks.com/about) asked for `/data/certifications.json`, and every
+  page with the speaking widget asked for `/data/speakerevents.json`. Both are build-time copies (a file written while
+  the site is being built) of two published lists, and the live site answered 404 (not found) for both. Visitors saw
+  nothing wrong, because each page also reads the live list and shows that; the cost was two failed requests and two
+  errors in the browser console on each visit. The cause is old and known: the deploy's "Generate public data" step asks
+  the public server for the lists and is turned away with HTTP 403 by the edge in front of it, which challenges a GitHub
+  runner ([#175](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/175), closed with the decision to leave
+  that protection as it is), so the step warns and the build goes on without the files. The pages asked for them all the
+  same. Now the build looks at which of those files it really has
+  (`frontend/scripts/shipped-data-files.mjs`) and tells the browser code, and a page asks for a file only when the
+  build has it (`loadStaticSnapshot` in `frontend/src/lib/publicData.js`, one function where there were two copies).
+  Nothing else changes: the lists shown are the same, and a deploy that can write the files again uses them with no
+  further change. A test looks through the source for any other line that builds a `/data/....json` address, and the
+  page audit (`frontend/scripts/audit-published-pages.mjs`) no longer passes over a 404 on these two files, because one
+  would now be a real fault.
+
+- **The Learning voices can be cleared again.** Once voices were chosen for Learning under Platform Settings → Audio,
+  nothing could undo it, because the server refused an empty choice. A **Use the podcast voices** button now does.
+- **About page: opening a certification's address no longer logs an error in the browser console.**
+  A certification's window on the About page has its own address (`/about?certification=...`, from
+  [#2378](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2378)). The About page is pre-built as HTML with no
+  window in it, and the page drew the window in its very first draw, so the two differed. React (the library that draws
+  the site) logged that as a hydration error (hydration is React attaching itself to pre-built HTML) and drew the page
+  again; a visitor saw a working page, found in the live check on 2026-12-26. The window is now drawn one step after
+  the first draw (`frontend/src/pages/shared/about/useInBrowser.js`), so the first draw matches the HTML. Website only.
+
+- **Intro music from a file of your own (ADR 0056).** Platform Settings → Audio → Intro music has an **Upload music**
+  button: pick 3 to 10 seconds of the file, hear them, and use them as the intro for no credits. **Describe it** has
+  ElevenLabs describe that part instead, which fills in the description for new music in the same style; it shows what
+  it costs first. Only the chosen part leaves the browser. The button appears once the server update is in.
+  The card no longer says that some ElevenLabs plans may not offer **Describe it**: it works on this site's plan.
+
+- **Listen to an article, your own voice first, and intro music: the screens (ADR 0056).** A live article has an
+  **Audio** button on Live Pages and in the Editor: it shows the credits a reading costs, makes the audio, plays it back
+  and puts it live. Readers then get a small player at the top of the article, with a line saying the audio is made with
+  AI. Platform Settings → Audio gains the Article voice with a monthly credit limit, and Intro music with a switch each
+  for podcast and Learning episodes. Every voice list shows the account's own voices first and marks the ones ElevenLabs
+  stops on 31 December 2026.
+- **An interview recording chosen from the computer can be read again.** The site's security header did not let the
+  browser open a sound held in the page (`blob:` in `media-src`), so its length could not be read before the upload.
+
+- **The server can read an article aloud, make intro music, and keeps the Claude credit from agents (ADR 0056).**
+  This is the server half; the buttons and the player come with the website half.
+  - **Listen to this article.** A live article can be read aloud in one chosen voice. Making the audio and putting it
+    live are two separate steps for the publisher role. The file is private, and one public address hands it out only
+    while the article is live. Articles have a monthly credit limit of their own.
+  - **Intro music.** A short instrumental can be made from a description, saved, and put in front of new podcast or
+    Learning episodes. Both switches start off.
+  - **A remade podcast episode gets a new file name,** so nobody hears the old recording from their browser's memory.
+  - **An agent key no longer sees the prepaid Claude credit** on the Cost page, the Dashboard or the alert log.
+- **The test that looks for a step going on without its credential no longer depends on one output name ([#2384](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2384), follow-up to [#2374](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2374)).**
+  A workflow step (one command block of an automated job) that asks "is my secret set?" should fail the run when the
+  answer is no. The last test in `scripts/missing-secret-steps.test.mjs` looks across every workflow for that, and until now it
+  saw only steps that write the output name `armed=false`; a step asking the same question under another name was
+  invisible to it. It now finds every step whose `env:` takes a value from `secrets.` and whose script tests one of
+  its own secret or variable names for being empty, then runs that step's own bash with the names empty, once for
+  each kind of event (pull request, push, schedule, manual run). A step must fail the run with an `::error` line that
+  names what is empty, or be on the test's list with a reason and the events on which it may pass. The run can
+  start no program by name but `cat` and `tee`. The rule finds 17 steps today. Fourteen fail as they should (the thirteen from #2371 and #2374, and
+  `lab-host-arc-run.yml`'s "Refuse while ARC_RUN_CLIENT_ID is unset"). Three are listed: the two Copilot setup steps
+  as before, and `addon-image-scout.yml`'s "A Docker credential for Scout is set", which is skipped with a warning on a pull
+  request only and fails on the weekly and manual runs, as its header and
+  [the Docker Scout runbook](docs/runbooks/docker-scout.md) say. No workflow changed, and no credential was added,
+  changed or removed.
+- **More hints across the admin portal are read by a screen reader ([#2381](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2381)).**
+  A screen reader (software that reads the page aloud) reads a control together with the lines the control names as
+  its description. This finishes the sweep that [#2376](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2376),
+  [#2379](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2379) and
+  [#2380](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2380) began, in the places they did not reach:
+  54 source files, among them the content editor's metadata and module boxes, the Doc Vault's Copy, Download and
+  Attach buttons, the Events form's Reminders and price-window rows, the Health page's test buttons, the Cloudflare
+  settings rows, the newsletter's audience search, template and domain settings, the stage three and four cards on
+  Submit URLs, the guided questions and requirement tick boxes of an Ambassador application, and several Save,
+  Generate and Publish buttons whose one line of explanation sits beside them. Each line is named only while it is
+  drawn; where a control already named an error, the hint is added to it and not put in its place. The "why it
+  matters" sentence under the Kind and Idea origin pull-downs is now read with both. Rows of boxes that share one
+  explanation became a named group that the explanation describes. On a guided question, an error used to be read
+  in place of the hint although both were on screen; both are now read. One thing a sighted person can notice, and
+  only when signed in below the publisher role: on an interview, the sentence that says why Delete recording is held
+  now sits under the "needs the publisher role" line and is no longer greyed out as if it were a switched-off
+  control. Nothing else changes in what is drawn. Browser-only; nothing changes on the server.
+- **The role gate keeps a control's own description, and two Ambassador labels name their tick boxes ([#2380](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2380)).**
+  The role gate (the wrapper that switches a control off for a signed-in person below the needed role, and says
+  why under it) tied its reason to the control by writing over whatever lines the control already named as its
+  description, so a screen reader (software that reads the page aloud) lost the control's own hint for that person.
+  It now names the reason first and keeps the control's own lines. On the Ambassador Page's Settings, the labels
+  "Evidence types" and "Evidence types this program values" were tied to an id no box had; each row of tick boxes is
+  now a group named by its label. Nothing a sighted user sees changes, and which controls are gated is unchanged.
+  Website only; no server deploy is needed.
+- **A screen reader now reads a one-off hint with its box on the admin screens ([#2379](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2379)).**
+  Follows [#2376](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2376), which fixed the shared field
+  helpers. In 39 places across 30 admin screens, one box had a hint line of its own, written in place, that the box
+  did not name, so a screen reader (software that reads the page aloud) never read it: for example the Time box of a
+  calendar alert, the slug box, the upload boxes, the switches on the AI Engine tabs and the boxes of the Submit URLs
+  stages. Each hint now has an id and its box names it, only while the hint is drawn. Lines about a button or a
+  whole section, status lines that change by themselves, and hints that hold a link were left as they are. Nothing a
+  sighted user sees changes. Website only; no server deploy is needed.
+- **A screen reader now reads the hint under a box across the admin forms' shared fields ([#2376](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2376)).**
+  Follows [#2370](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2370), which fixed the Ambassador Page. A
+  screen reader (software that reads the page aloud) reads a box together with the lines the box names as its
+  description. Eleven shared field helpers drew a hint that no box named, so the hint was on screen and never read:
+  the Session Catalog form, the Events form and its trip items, the Drafts editor, the talk form on Speaking and its
+  Sessions and Evidence lists, Forge Studio's brief and queue forms, the Kind and Idea origin pull-downs, the review
+  boards' text cards, and the link lists on Certifications and Ambassador. Each hint now has an id and its box, or
+  its list, names it, only while the hint is drawn. Nothing a sighted user sees changes. Website only; no server
+  deploy is needed.
+- **Agentic worker: a heartbeat no longer crosses the result on its way to the site.** The worker (the program on
+  the owner's computer that takes queued AI jobs from the site and runs them on a local model) sends a heartbeat (a
+  short "still working" call that keeps its hold on a job) on a timer, and stopped the timer only after the site had
+  answered the result. So a heartbeat could be sent while the result was still on its way. The site finishes the
+  job before it answers the result, and answers a heartbeat for a finished job `409`; the worker read that as "the
+  job was taken away", wrote `lease-lost` in its log and, if that try of the result had failed with a `5xx`, did
+  not send the result again, so the site's follow-up writes (the draft) were never repeated. Now a heartbeat and a
+  try of the result are never on their way together (each waits for the other's answer), the first try is not sent
+  when a heartbeat that was on its way says the job is gone, and once a try has been sent a `409` heartbeat stops
+  the heartbeat but not the tries, and is logged as `heartbeat-stopped`, not `lease-lost`
+  (`agentic-worker/lib/job.js`). This was also why the worker's test "claims,
+  heartbeats while the model works, sends the answer once, then goes back to claiming" failed now and then in CI
+  ([one such run](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/runs/51855268023/job/160317452617)):
+  it failed 9 times in 40 with the processors kept busy before the change. The test now checks the order the calls
+  reached the site, keeps the worker running for five heartbeat times after the result, and three new tests cover
+  the crossing, the result sent again after a `5xx`, and a job lost just as the model answers. The
+  [job contract](docs/architecture/agentic-ai-job-contract.md) (section 6, step 5) says the same.
+- **Workflows: a pull-request job fails when the repository App is not configured (follow-up to
+  [#2371](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2371)).** Seven jobs open a pull request with the
+  repository's GitHub App (`cloudflare-ranges.yml`, `lab-supply-chain.yml`, `publish-content-manifest.yml`,
+  `publish-lab-image.yml`, `update-avm-versions.yml`, `update-learn-catalogue.yml` and `update-version-floors.yml`). Each
+  first asks "Is the App configured?", which needs the secret `MANIFEST_APP_PRIVATE_KEY` and the variable
+  `MANIFEST_APP_ID`. When either was empty the step printed a warning and the run ended green with no pull request
+  opened, so a deleted or renamed key would have stopped all seven without one red run. The step now fails the run. Its
+  error says what the run found, that no pull request was opened, which of the two is empty (never a value), the three
+  settings pages where they are set, and `docs/standards/required-inputs.md`. The step still runs only when there is a
+  pull request to open, so a run with nothing to do cannot fail here. No credential was added, changed or removed.
+  `scripts/missing-secret-steps.test.mjs` runs each step's own bash with made-up values and with each one empty.
+- **Plan check: a run HCP Terraform says can be confirmed is read as waiting.** The plan check
+  (`tfc-plan-check.yml`) ends red with "Not checked: no plan is waiting for a confirmation" when the newest run's state
+  is not on a fixed list in `scripts/lib/tfc-run-select.mjs`. HashiCorp's
+  [run states](https://developer.hashicorp.com/terraform/cloud-docs/api-docs/run#run-states) include states outside
+  that list where a run can still wait for a confirmation (`post_plan_completed`, `tf_policy_checked`,
+  `planned_and_saved`), so such a run would have been reported as not waiting. The checker now also reads the field HCP Terraform
+  puts on each run to say whether it can be confirmed (`actions.is-confirmable`), and counts the run as waiting when
+  that field is `true`. The list is kept, and the field can only add a yes.
+
+- **Scripts: the old-Node.js check is held in every folder, on every pull request (follow-up to
+  [#2364](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2364)).** A script that asks "was I started
+  directly?" with `import.meta.main` must also stop on a Node.js too old to have that flag, or it runs nothing and
+  ends with exit 0. Two tests held that, but only in `scripts/`, `frontend/scripts/` and `lab-host/`, and only when a
+  pull request changed a file their path filters match. A script added to another package (the server code, an
+  agent, a docs tool) would not have been checked. No such script existed, so this closes a gap and fixes no live
+  fault. The rule is now one file, `scripts/lib/entrypoint-form.mjs`, used by both tests, and
+  `scripts/check-entrypoint-form.mjs` runs it over every JavaScript and TypeScript file git tracks (tests and
+  installed packages left out) as a step of the scripts row in `ci.yml` that runs on every pull request, whatever it
+  touches. Which form a file takes is decided by where it is: a script in `scripts/` or `frontend/scripts/` imports
+  `scripts/lib/require-new-node.mjs`; a file anywhere else has the check written into it, because it may be copied
+  or deployed without `scripts/`. The failure message names the file, says which form it needs, gives the exact
+  import line or the block to copy, and says how to let a new folder import. The rule also reads more than it did: a
+  guard on a line that opens with a comment, the flag reached as `import.meta['main']`, split over lines or through
+  `import.meta` kept under another name, and an import line inside a block comment (which no longer counts). Still
+  not seen, because the rule reads text and does not parse it: a block comment that opens after code on its line
+  and runs over the next lines (an import line or a written-out block inside it still counts), a string that runs
+  over several lines (an import line inside it counts, and a line inside it that starts like a comment is taken
+  out), and a written-out block placed where it never runs. None of these is in the repository. A file that uses
+  `import.meta` in a way the rule cannot read is reported with its own message, which says how to tell the rule
+  when the flag is not involved. No server code changed, so no server deploy is needed.
 - **Ambassador: an evidence row's "From the record" list shows a document's name today (follow-up to
   [#2365](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2365)).** An evidence row filed from another
   Page's record lists the Doc Vault documents that record keeps. The name beside each was the one the record kept
@@ -166,6 +353,141 @@ This project has not cut a tagged release; entries are grouped under
   counting is server code and takes effect at the next server deploy; until then only the aging-out list changes.
 
 ### Changed
+
+- **Pipeline: a piece's "sent from" chip names the record as it is called today.** Owner decision 2026-12-26, the
+  last item of the hand-off audit. A piece another Page sent keeps the record's name as it was when the piece was
+  sent, so renaming a program, talk, certification or recording left the old name on every chip. Each answer now
+  reads the current name from the record (`functions/src/lib/page-links/live-labels.js`): one read for each
+  sending Page however many pieces name it, only the fields the name comes from, nothing written. The kept name
+  is shown when the record is gone, deleted, has no name, or cannot be read within a second and a half. The hidden references are taken out first, so a
+  record on a Page hidden from an agent key is never read for it. Server only; it takes effect at the next server
+  deploy, and the website needs no change.
+
+- **Certifications page: the Evidence and Prerequisites window has a Badge icon.** Owner decision 2026-12-26. Since
+  [#2393](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2393) the badge opened only from the card. The
+  window's row of icons now ends with a Badge icon, which opens the badge window (the picture alone) for the same
+  certification. It is shown only when the certification has a badge picture. Website only.
+
+- **The Certifications page arrives with its list already in it.**
+  The [Certifications page](https://hybridcloudworks.com/certifications) used to arrive empty, show a waiting mark,
+  ask the server for the list and only then draw it. Owner's decision of 2026-12-26: build the list into the page,
+  the way the talks are built into the Speaking page. The deploy cannot read the list from the public server itself
+  (the edge in front of it turns a GitHub runner away,
+  [#175](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/175)), so the daily content job, which can
+  reach the app, now also reads the published certification list and writes it into the content manifest (the file
+  of published content the site is built from; `scripts/lib/content-manifest-certifications.mjs`). The build hands
+  it to the page, which draws the issuer groups at once with no waiting mark, then reads the live list and puts it
+  in place, so a "Publish snapshot" still shows before the next deploy.
+  - **What the copy holds.** The manifest is a public file kept in this repository's history for good, so it
+    carries only what the list on the page shows: certifications ticked for display, and of each only the fields
+    the list reads (name, issuer, dates, state, code, the verify link, the order number, the featured mark and the
+    badge picture's address). Tags are not written, because no public page shows them. A certification's
+    evidence and prerequisites are never written there. They are shown in the certification's window, and the page
+    reads them from the live list.
+  - **When it starts.** The list is in the page from the first run of the content job after this change (it runs
+    daily, and can be run by hand), followed by the website deploy that job's pull request triggers. Until then the
+    page works as before.
+- **The top menu is now About, Speaking and Certifications, each a page of its own.**
+  Until now the menu's second group was About and Contact, and the About page carried the profile, a speaking
+  block and the whole certification list in one long page. Owner's request of 2026-12-26.
+  - **About** ([`/about`](https://hybridcloudworks.com/about)) keeps the profile and gains a Contact section at the
+    bottom: the contact details and the message form that were the Contact page, unchanged in how they work
+    (`frontend/src/pages/shared/about/ContactSection.jsx`). The old address `/contact` sends a visitor to
+    `/about#contact`, by a rule on the host (`frontend/staticwebapp.config.json`) for an address typed or followed
+    from outside, and in the site itself for a link inside it.
+  - **Speaking** ([`/speaking`](https://hybridcloudworks.com/speaking)) keeps its intro and the two lists that are
+    built into the page ahead of time ("Coming up", "Past talks"), and below them now shows the session cards that
+    were on About. The cards load only once a visitor scrolls near them, so the lists are on screen first. The
+    "Invite me to speak" button opens the Contact section with the speaking topic chosen.
+  - **Certifications** ([`/certifications`](https://hybridcloudworks.com/certifications)) is a new page with the
+    certification list as it was on About. The list is asked for as soon as the page opens; on About it waited
+    until the visitor scrolled to it. A certification's window is now at `/certifications?certification=<id>`, and
+    an older link of the form `/about?certification=<id>` is sent on to it.
+  - **The menu bar.** With a third entry the bar is wider, so its second group's columns are as narrow as their
+    labels allow and, below a screen width of 1536 pixels, the search button shows its icon and the ⌘K hint
+    without the word "Search...". The bar fits a 1366-pixel screen as before. The footer and the site search list
+    the new page too.
+  - **Words that follow the move.** The admin portal's certification and speaking screens now say "Certifications
+    page" and "Speaking page" where they said "About page" (the "Show on Certifications page" box, for one). A link
+    to `/about#contact` moves keyboard focus to the Contact section and announces it, as a change of page does.
+  Nothing about the server changes, and the lists shown are the same.
+
+- **About page: a certification shows the Document and Award icons only when it has something behind them, and the badge has a window of its own.**
+  Owner decision 2026-12-26, after seeing the feature of [#2378](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2378)
+  live. Every certification card showed a Document icon (Evidence) and an Award icon (Prerequisites), and both opened a
+  window that said there was nothing to show. Now a card shows the Document icon only when the certification has public
+  evidence and the Award icon only when it lists a prerequisite, and the window they open shows an icon only for the
+  views that exist: one icon when there is one, both when there are both. The badge is no longer a tab of that window.
+  Clicking a card's badge opens a separate window with the badge picture alone, every badge drawn in the same square
+  frame. A certification with neither evidence nor a prerequisite has only that badge window, and an address that asks
+  for a view the certification lacks shows what it has. Following a prerequisite opens that certification's own window
+  when it has one, otherwise its badge. The rules are in `frontend/src/pages/shared/about/certificationViews.js`.
+  Website only.
+
+- **Google Gemini stays as a choice, and is never a default ([ADR 0055](docs/decisions/0055-claude-first-and-ai-costs.md)).**
+  The plan was to remove it; the owner chose to keep it. It can write and read pictures for a task that names it under
+  AI Engine → Tasks, or for every task that follows the Priority list once it is added there. Nothing uses it by itself
+  apart from the weekly one-word check of its key, and it does no web research and no audio. When its key is refused, or
+  it blocks or cuts off an answer, the next model in the list is asked.
+- **The guest agreement on the interview form says that an outside service turns the recording into text.** Interviews
+  made before keep the wording their guest agreed to.
+- **The admin pages show the new AI tools and what they cost ([ADR 0055](docs/decisions/0055-claude-first-and-ai-costs.md)).**
+  Cost → AI has a card for each AI service, an estimate of the Claude credit left worked out from a balance you type, and
+  the plan and price of each subscription. AI Engine lists ElevenLabs and Plaud with a Test button. The voices for
+  Learning are picked under Platform Settings → Audio. Listen & Learn shows the ElevenLabs credits a run may use before
+  it starts. A recording can be made into a draft audio class from the Recording Hub, and Plaud's own summary is kept
+  with it. Interviews say what to do when the Plaud keys are missing; before, the page wrongly said a run was already
+  going. A page that needs a newer server says so and stays usable.
+- **Plaud listens and ElevenLabs speaks ([#2390](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2390), [ADR 0055](docs/decisions/0055-claude-first-and-ai-costs.md)).**
+  ElevenLabs now reads every Learning (Listen & Learn) episode as well as the podcast. A run checks that the plan has
+  enough credits before it spends any, and audio made on the free plan can no longer be published there. Learning uses the
+  podcast's voices until its own are picked. Plaud turns interview recordings into text: the recording stays private and is
+  lent to Plaud through a signed link to that one file, which stops working when the job ends and after 6 hours at the
+  latest. Limits are 6 hours and 100 MB a recording, and 1,500 minutes a month. Plaud's own summary is kept with a
+  recording and helps the writers. New on the server: a draft audio class made from a recording, and YouTube videos turned into
+  text by ElevenLabs before Claude writes from them. The buttons for these follow in the website pull request.
+  Also fixed: a published Learning episode that was deleted and made again could come back published without being read;
+  it is now always a draft. Changes made while an episode or chapter is being voiced are no longer undone. The activity row for a
+  recording no longer holds its words. An article draft from a recording reads up to 120,000 characters, not 12,000, and
+  says when the text was cut.
+- **Claude leads the text work, and the Cost page's data covers every AI service ([#2388](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2388), [ADR 0055](docs/decisions/0055-claude-first-and-ai-costs.md)).**
+  Claude now writes, checks and researches first, with Microsoft Foundry as the backup. The Second Brain, the Draft
+  writer and the Document reader stay on Microsoft Foundry only, and Foundry can never serve a public page. The Deep
+  review and the references search use Claude's own web search on official sites, and a page counts as read only when it
+  really arrived. An answer that was cut off or refused is never used. The saved AI choices are changed once to the new
+  order; exclusions, off switches and later edits are kept. When the Claude account has no credit, or web search is
+  switched off there, the message says so and links the page to fix it.
+  For the Cost page, the server now sends one card for each of twelve AI services, an estimate of the Claude credit left
+  from a balance the owner types (with alerts at 20% and 5%), and the plan and price of each subscription. It adds the
+  first row for six AI subscriptions once, with no price. Saving the Cost settings keeps any setting the page did not send.
+  The pages that show all this follow in a separate pull request. Until the audio change lands, a Learning episode made
+  from a YouTube link is refused with a clear sentence. ElevenLabs' price in the cost table is corrected from $0.10 to
+  $0.08 per 1,000 characters. Google Gemini does no text work any more; its code and key are removed later.
+  Claude gets more time for long drafts, AI jobs end inside their own time limits, a Deep review's cost is capped (about
+  $2.60 at most by estimate), and Claude calls that time out are counted.
+
+- **Tests: the check that every box has a spoken name is harder to pass by accident ([#2389](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2389)).** `frontend/src/inputs-have-names.test.js` reads the website's code and fails on a box (a text box, a multi-line box or a pull-down) that a screen reader, the software that reads a page aloud, would have no name for. It was loose in a few ways, found in review of [#2386](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2386), so a box with no name could have passed. Now: a label names a box only when both are in the same component of the file, or the label is beside the place the box's own small component is drawn (the test follows the box's `id` there, also when the component is picked from a list); a label has to say something (an empty `<label>`, or the shared admin field with no `label`, names nothing); a wrapper that takes an `id` is read from its own body, in the code as the parser sees it (its syntax tree) and not by a text pattern, so a later function in the file, an `id` of the same name inside it and `data-id` no longer count; the shared admin field names the box inside it, not one beside it or one inside a `<div>` that takes the field's id in the box's place; and a label wrapped around two boxes, or around a button and a box, names only the first, which is the HTML rule. Some correct forms the older check refused are now accepted: a `>` inside a prop, a wrapper written as an arrow function or one that passes its id to another wrapper, the shared field drawn with `wrap`, and a box that takes its id from the shared field through a function. No box on the site was found without a name: the stricter rule first flagged 16 boxes in 8 files, all of them boxes whose label is where their component is drawn, and the rule was taught that form; no file was changed or exempted. Test only: no screen, route or request field changed.
+
+- **The Doc Vault's banner says what the Public tick does.**
+  The line at the top of the Doc Vault (the private document store in the admin portal) said "Never shown on the public
+  site". Since [#2378](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2378) a stored file that the owner ticks
+  **Public** on a certification's Evidence row is shown to visitors, so the line now reads "Private. Only signed-in admins
+  see this. Nothing here is shown on the public site unless you tick it Public on a certification." Owner decision
+  2026-12-26. Only the wording changed; the runbook's quote of it is updated too.
+
+- **Admin forms: one shared field draws the label, the box and the hint ([#2386](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2386)).**
+  Six admin forms each had their own small helper that drew a label, a box and a hint line, and each box had to
+  name its own hint (`aria-describedby`, the attribute by which a control names the lines a screen reader,
+  software that reads the page aloud, reads with it). They now draw through one shared field, `AdminField`
+  (`frontend/src/components/admin/shared/AdminField.jsx`), which owns the ids of the hint and error lines and
+  gives the box its description, so a new form cannot draw a hint and forget to tie it to its box. The forms are
+  the Forge Studio brief and queue forms, the Session Catalog entry form, the Drafts editor, the talk form on
+  Speaking, and the Events form with its trip item form. Nothing a sighted or screen-reader user gets has
+  changed: each form's rendered HTML was compared before and after, and the only difference is the spelling of
+  the generated hint ids on the Events forms. The role gate (`RoleGate`) and the shared field join lists of ids
+  with one helper, `joinIds` (`frontend/src/lib/ariaIds.js`). The Ambassador, interview and Doc Vault forms keep
+  their own helpers, because each draws lines the shared field does not (a "Still needed" line, a hint and a
+  problem together, a button beside the label). Browser-only: no route or request field changed.
 
 - **Ambassador: an evidence row filed from another Page now reads its record live, instead of keeping a copy** (owner
   decision 2026-12-25). An evidence row filed from a certification, a talk or a published piece has always stored a
@@ -447,6 +769,37 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Certifications: prerequisites, and Evidence and Prerequisites windows on the public About page
+  ([ADR 0054](docs/decisions/0054-public-certification-evidence.md)).** In the admin, a certification's editor has
+  a **Prerequisites** section beside Evidence: search the certifications by name, code or issuer and add the ones
+  that come before this one. Each is a link to that certification, kept as its id only, so nothing is copied; a
+  certification cannot list itself, cannot list another twice, and a row whose certification was deleted says so.
+  The link goes one way. Each Evidence row, a link or a Doc Vault document, has a **Public** tick that is off unless
+  the owner ticks it, so everything saved before this stays private. Ticking a Doc Vault document needs the
+  publisher role; a Word, Excel, PowerPoint or HEIC file and a text document cannot be ticked, because a browser
+  cannot show them. On the public About page each certification card has a Document icon and an Award icon. They
+  open the certification's window, which now has an address of its own (`/about?certification=<id>`), on
+  **Evidence** (the ticked items; a document opens inside the window, with no download control, and a link opens in
+  a new tab) or **Prerequisites** (each a link that shows that certification in the same window, tab and site). Only
+  prerequisites that are themselves shown on the page are listed. A ticked file is served by one new public route
+  that checks the stored records on every request, so unticking it, hiding the certification or moving the document
+  to Trash closes it at once. A visitor who can see a document can also save it, so the tick is the control. The
+  website works against the server that is live today: until the server is deployed and **Publish snapshot** is
+  pressed, both windows show their empty messages; saving a prerequisite is refused with a sentence saying why; and
+  a Public tick, which the older server would drop without a word, is reported as not kept when the save answers.
+  Displaying a hidden certification whose documents are ticked needs the publisher role too, and a save that
+  leaves a ticked document in place is written only if the certification did not change while it was being saved.
+
+- **A test asks Node.js what `import.meta.main` means ([#2373](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2373)).** About 60 scripts decide "was I
+  started directly?" with `import.meta.main`, a flag built into Node.js, and the Node.js documentation still marks
+  it "Stability: 1.0 - Early development" (https://nodejs.org/api/esm.html#importmetamain), so a later release may
+  change it. The check from [#2364](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2364) only notices
+  the flag being absent, not it being wrong. `scripts/import-meta-main.behaviour.test.mjs` writes a made-up script
+  into a temporary folder and starts it as a separate node program: started directly the guarded block runs,
+  imported it does not, and started through a symbolic link (a name that points at another file or folder) it
+  runs. It runs in CI on the newest release of the Node.js line the workflows name, so a release that changes the
+  flag turns CI red; the test's header says what to do then. A comment beside the lab host's Node.js pin
+  (`lab-host/ansible/group_vars/all.yml`) points at it. No script changed, and no server deploy is needed.
 - **Events: an event says when its talk on Speaking has another day or web page.** An event and its talk each keep
   their own date and event web page. They were copied once, when one was made from the other, so correcting one page
   left the other as it was, and the Calendar could draw the two on different days with nothing saying so. On the

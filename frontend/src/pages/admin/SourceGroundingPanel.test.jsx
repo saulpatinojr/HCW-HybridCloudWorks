@@ -58,13 +58,22 @@ describe('SourceGroundingPanel', () => {
       /Makes one episode for AZ-104 and saves it as a draft in that course/
     );
     // Behind the question mark, and not on the page before it is pressed.
-    expect(screen.queryByText(/Gemini reads the pages/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Claude opens the pages/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'About Episode from sources' }));
     const said = screen.getByRole('group', { name: 'About Episode from sources' });
     expect(said).toHaveTextContent(
       /web pages and YouTube videos you choose, not from the study guide/
     );
-    expect(said).toHaveTextContent(/Gemini reads the pages and watches the videos itself/);
+    expect(said).toHaveTextContent(
+      /Claude opens the pages itself\. For a video, ElevenLabs turns what is said into text/
+    );
+  });
+
+  it('reads what a run makes with the sources box and with the button', () => {
+    render(<SourceGroundingPanel platform="azure" examCode="AZ-104" />);
+    const what = /^Makes one episode for AZ-104 and saves it as a draft in that course\./;
+    expect(screen.getByLabelText('Sources, one URL per line')).toHaveAccessibleDescription(what);
+    expect(button()).toHaveAccessibleDescription(what);
   });
 
   it('needs an exam code, which comes from the page form', () => {
@@ -125,10 +134,10 @@ describe('SourceGroundingPanel', () => {
     expect(button()).toBeEnabled();
   });
 
-  it('shows the job error when the run fails after being queued — Gemini refused, a source unread', async () => {
+  it('shows the job error when the run fails after being queued — Claude refused, a source unread', async () => {
     generateSourceEpisode.mockResolvedValue({
       status: 'failed',
-      error: 'Source grounding needs Gemini; it is disabled in the admin portal.',
+      error: 'Source grounding needs Claude; it is disabled in the admin portal.',
     });
     const onDone = vi.fn();
     render(<SourceGroundingPanel platform="azure" examCode="AZ-104" onDone={onDone} />);
@@ -136,7 +145,7 @@ describe('SourceGroundingPanel', () => {
     type('Sources, one URL per line', 'https://youtu.be/abc123');
     fireEvent.click(button());
 
-    expect(await screen.findByText(/Source grounding needs Gemini/)).toBeInTheDocument();
+    expect(await screen.findByText(/Source grounding needs Claude/)).toBeInTheDocument();
     // The set is reloaded anyway: a failure marker may have been written.
     expect(onDone).toHaveBeenCalledTimes(1);
   });

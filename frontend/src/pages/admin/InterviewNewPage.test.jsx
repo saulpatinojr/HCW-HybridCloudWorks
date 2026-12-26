@@ -2,7 +2,7 @@
  * /admin/interviews/new: the form refuses what the server would refuse with
  * a sentence beside the field; a pasted transcript, a link and a recording
  * each reach their route after the interview is created; a recording longer
- * than 9.5 hours is refused before anything is created; an interrupted
+ * than 6 hours is refused before anything is created; an interrupted
  * upload carries on without creating a second interview; INTERVIEW_DELETED
  * stops the upload for good; the optional photo goes through the image
  * upload onto the interview; and a transcript filled from a picked recording
@@ -13,7 +13,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import InterviewNewPage from './InterviewNewPage';
-import { CONSENT_WORDING_V1 } from '@/components/admin/interviews/interviewModel';
+import { CONSENT_WORDING_V2 } from '@/components/admin/interviews/interviewModel';
 
 const getJSON = vi.fn();
 const postJSON = vi.fn();
@@ -64,7 +64,7 @@ function fillGuest() {
   fireEvent.change(screen.getByLabelText('Title'), {
     target: { value: 'Landing zones in practice' },
   });
-  fireEvent.click(screen.getByLabelText(CONSENT_WORDING_V1));
+  fireEvent.click(screen.getByLabelText(CONSENT_WORDING_V2));
 }
 
 const routesCalled = () => postJSON.mock.calls.map(([route]) => route);
@@ -79,7 +79,7 @@ describe('InterviewNewPage', () => {
   it('names every missing field and sends nothing', async () => {
     answerRoutes();
     renderPage();
-    expect(screen.getByLabelText(CONSENT_WORDING_V1)).not.toBeChecked();
+    expect(screen.getByLabelText(CONSENT_WORDING_V2)).not.toBeChecked();
     submit();
     expect(await screen.findByText('The guest’s name is required.')).toBeInTheDocument();
     expect(screen.getByText('Give the interview a title.')).toBeInTheDocument();
@@ -283,9 +283,9 @@ describe('InterviewNewPage', () => {
     await screen.findByRole('heading', { name: 'Interview page' });
   });
 
-  it('refuses a recording over 9.5 hours before anything is created', async () => {
+  it('refuses a recording over 6 hours before anything is created', async () => {
     answerRoutes();
-    readDuration.mockImplementation(async () => 34_201);
+    readDuration.mockImplementation(async () => 21_601);
     renderPage();
     fillGuest();
     fireEvent.click(screen.getByLabelText('Upload a recording'));

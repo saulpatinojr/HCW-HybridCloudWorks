@@ -5,7 +5,7 @@
  *
  * The {setting} segment is allowlisted in the lib (default-heroes,
  * social-autopost, podcast-feeds, listen-and-learn-speech, podcast-voices,
- * newsletter-settings) — anything else 404s before touching Cosmos, the same
+ * learning-voices, article-voice, newsletter-settings) — anything else 404s before touching Cosmos, the same
  * pattern as cms/config/{collection}.
  *
  * `history` is a literal segment beside that template. Which of the two the

@@ -23,6 +23,7 @@ import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Check, Loader2, Plus, Trash2, X } from 'lucide-react';
+import AdminField from '@/components/admin/shared/AdminField';
 import InfoCard from '@/components/admin/shared/InfoCard';
 import PickImageButton from '@/components/admin/shared/PickImageButton';
 import PickRecordButton, { PickRow } from '@/components/admin/shared/PickRecordButton';
@@ -36,16 +37,17 @@ import {
   speakingStatusInfo,
 } from './eventModel';
 import { SESSION_STATUS_OPTIONS } from './sessionStatus';
-import AdminField from '@/components/admin/shared/AdminField';
 import TalkPipeline from './TalkPipeline';
 import TalkEventBox from './TalkEventBox';
 
 const INPUT = 'w-full text-sm border border-border rounded-md px-3 py-1.5 bg-background';
 
 /**
- * The shared field, which ties the hint to the box, in this form's look. The
- * box is one element, or a function when the box sits inside a row with a
- * button (see `AdminField`).
+ * The shared admin field (`AdminField`), in this form's look. It draws the
+ * label, the box and the hint under it, and gives the box the hint as its
+ * description (`aria-describedby`), so a screen reader reads the hint with
+ * the box. A box inside a row with a button (`TextField`) is given as a
+ * function, which is handed the description.
  */
 function Field({ id, label, hint, className = 'space-y-1', children }) {
   return (
@@ -54,7 +56,8 @@ function Field({ id, label, hint, className = 'space-y-1', children }) {
       label={label}
       hint={hint}
       className={className}
-      labelClassName="text-xs text-muted-foreground"
+      plainLabel
+      labelClassName="text-xs font-medium text-muted-foreground"
     >
       {children}
     </AdminField>
@@ -350,16 +353,15 @@ function ListEditor({ idPrefix, title, hint, rows, empty, fields, onChange }) {
   const update = (index, key, value) =>
     onChange(rows.map((row, i) => (i === index ? { ...row, [key]: value } : row)));
   const remove = (index) => onChange(rows.filter((_, i) => i !== index));
-  // The group names its hint, so it is read when a screen reader enters the group.
-  const hintId = `${idPrefix}-hint`;
   return (
     <fieldset
       className="md:col-span-2 space-y-2 rounded-md border border-border p-3"
-      aria-describedby={hint ? hintId : undefined}
+      aria-describedby={hint ? `${idPrefix}-hint` : undefined}
     >
       <legend className="px-1 text-xs font-medium text-muted-foreground">{title}</legend>
+      {/* The group names this line as its description, so it is read with the list. */}
       {hint && (
-        <p id={hintId} className="text-xs text-muted-foreground">
+        <p id={`${idPrefix}-hint`} className="text-xs text-muted-foreground">
           {hint}
         </p>
       )}

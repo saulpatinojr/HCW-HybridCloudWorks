@@ -3,7 +3,15 @@
  * handlers.js): the patch a chapter edit produces, the document a hand-made
  * chapter starts as, and which job regenerates a chapter by its kind.
  */
-import { EPISODE_KIND, STATUS, episodeKindOf, mirrorActiveVersion, versionsOf } from './publish.js';
+import {
+  EPISODE_KIND,
+  STATUS,
+  episodeKindOf,
+  mirrorActiveVersion,
+  publishRefusal,
+  speechPlanOf,
+  versionsOf,
+} from './publish.js';
 import { LISTEN_AND_LEARN_JOB_TYPE, parseSourceEpisodePayload } from './source-episode.js';
 import { chapterArchiveUpdates } from './library.js';
 import { MAX_SCRIPT_BYTES } from './script.js';
@@ -26,6 +34,7 @@ function activeVersionUpdates(chapter, activeVersionId) {
     durationSeconds: mirrored.durationSeconds,
     speechProvider: mirrored.speechProvider,
     speechModel: mirrored.speechModel,
+    ...speechPlanOf(mirrored),
   };
 }
 
@@ -33,7 +42,8 @@ function activeVersionUpdates(chapter, activeVersionId) {
  * The patch a chapter PATCH writes, from its parsed body against the chapter
  * as stored: edits are stamped, choosing a version rewrites the top-level
  * audio fields from it so the public players follow, and archive / restore
- * is a no-op when the chapter is already there.
+ * is a no-op when the chapter is already there. A chapter that would be on
+ * the site afterwards, with a take that may not be published, is refused.
  */
 export function chapterPatchUpdates(chapter, parsed, { at, by }) {
   const { title, order, sourceText, activeVersionId, archived, clearError } = parsed;
@@ -50,6 +60,11 @@ export function chapterPatchUpdates(chapter, parsed, { at, by }) {
   if (archived !== undefined) {
     Object.assign(updates, chapterArchiveUpdates(chapter, archived, { at }) || {});
   }
+  const changesWhatIsHeard = Boolean(updates.versions) || updates.status === STATUS.published;
+  const after = { ...chapter, ...updates };
+  const licence =
+    changesWhatIsHeard && after.status === STATUS.published ? publishRefusal(after) : null;
+  if (licence) return refuse(409, licence);
   return { ok: true, updates };
 }
 
@@ -80,6 +95,7 @@ export function newChapterDoc({ ref, parsed, sourceText, order, at, by }) {
     audioBytes: null,
     speechProvider: null,
     speechModel: null,
+    ...speechPlanOf(null),
     durationSeconds: null,
     audioError: null,
     videos: [],
@@ -135,6 +151,13 @@ const REGENERATION_PLANS = Object.freeze({
       },
       bytes: MAX_SCRIPT_BYTES,
     };
+  },
+  // The chapter does not say which recording it came from, on purpose.
+  [EPISODE_KIND.recording]() {
+    return refuse(
+      400,
+      'This class was made from a recording. To make it again, open that recording on the Recording Hub and choose the audio class there'
+    );
   },
   [EPISODE_KIND.guide]({ chapter, set, ref, cert, modelFields }) {
     if (!set?.studyGuideUrl) {

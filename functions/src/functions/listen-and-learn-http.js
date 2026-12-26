@@ -70,6 +70,15 @@ httpRoute('generateListenAndLearnSourceEpisode', {
     handlers().generateSourceEpisode(request, context, queueIo(context)),
 });
 
+httpRoute('generateListenAndLearnFromRecording', {
+  methods: ['POST'],
+  authLevel: 'anonymous',
+  route: 'cms/listen-and-learn/from-recording',
+  extraOutputs: [queueOutput],
+  handler: (request, context) =>
+    handlers().generateFromRecording(request, context, queueIo(context)),
+});
+
 httpRoute('listenAndLearnSpeechOptions', {
   methods: ['GET'],
   authLevel: 'anonymous',

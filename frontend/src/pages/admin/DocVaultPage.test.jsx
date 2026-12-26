@@ -238,7 +238,7 @@ describe('the page', () => {
     renderPage();
     expect(await screen.findByRole('heading', { level: 1, name: 'Doc Vault' })).toBeTruthy();
     expect(screen.getByRole('note').textContent).toBe(
-      'Private. Only signed-in admins see this. Never shown on the public site.'
+      'Private. Only signed-in admins see this. Nothing here is shown on the public site unless you tick it Public on a certification.'
     );
     expect(getJSON).toHaveBeenCalledWith('cms/doc-vault');
   });
@@ -480,6 +480,17 @@ describe('the viewer and Copy', () => {
     expect(writeText).toHaveBeenCalledWith(makeDoc().body);
     expect(await screen.findByText('Copied')).toBeTruthy();
     expect(screen.getByText('Copy the text: done.')).toBeTruthy();
+  });
+
+  it('reads what each Copy gives with both Copy buttons', async () => {
+    renderPage();
+    fireEvent.click(within(await list()).getByRole('button', { name: /^Cover letter/ }));
+    await viewer();
+    for (const name of ['Copy the text', 'Copy as plain text']) {
+      expect(screen.getByRole('button', { name })).toHaveAccessibleDescription(
+        /^Copy gives the text exactly as saved\./
+      );
+    }
   });
 
   it('copies the plain-text form without the markdown marks', async () => {
@@ -1276,7 +1287,9 @@ describe('before the container exists, and the role', () => {
     expect(screen.getByText(/docs\/runbooks\/doc-vault\.md/)).toBeTruthy();
     // The private line stays up in every state.
     expect(
-      screen.getByText('Private. Only signed-in admins see this. Never shown on the public site.')
+      screen.getByText(
+        'Private. Only signed-in admins see this. Nothing here is shown on the public site unless you tick it Public on a certification.'
+      )
     ).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Try again/ }));
     expect(await list()).toBeTruthy();

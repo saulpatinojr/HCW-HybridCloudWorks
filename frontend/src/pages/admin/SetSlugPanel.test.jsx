@@ -272,8 +272,19 @@ describe('SetSlugPanel', () => {
   it('offers the suggestion back once the operator has typed over it', async () => {
     render(<SetSlugPanel item={collided} onApplied={vi.fn()} />);
     expect(screen.queryByRole('button', { name: 'Use it' })).not.toBeInTheDocument();
+    // No suggestion drawn: the box reads only what setting a slug does.
+    expect(screen.getByRole('textbox')).toHaveAccessibleDescription(/^Writes the slug/);
 
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'something-else' } });
+    // The suggestion is read with the box, without its button's words.
+    const described = screen.getByRole('textbox').getAttribute('aria-describedby').split(' ');
+    expect(described).toHaveLength(2);
+    const suggestion = document.getElementById(described[0]);
+    expect(suggestion).toHaveTextContent(/^Suggested .*: /);
+    expect(suggestion).not.toHaveTextContent('Use it');
+    expect(screen.getByRole('button', { name: /Set slug/ })).toHaveAccessibleDescription(
+      /^Writes the slug/
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Use it' }));
     expect(screen.getByRole('textbox')).toHaveValue(WANTED);
   });

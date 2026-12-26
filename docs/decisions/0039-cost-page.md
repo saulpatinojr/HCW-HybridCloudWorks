@@ -72,7 +72,8 @@ Before this, cost lived in four places that did not meet:
    source, editor), on Telegram once per new warning or critical alert, and in
    a monthly closing digest. Renewals are a new Calendar kind, `renewal`.
 8. **Editor role.** The page is not shown to viewers. Koda reads the three GET
-   routes under its existing Platform switch and none of the writes.
+   routes under its existing Platform switch and none of the writes. Since
+   ADR 0056 its answers leave out the prepaid Claude credit.
 
 ## Consequences and accepted risks
 

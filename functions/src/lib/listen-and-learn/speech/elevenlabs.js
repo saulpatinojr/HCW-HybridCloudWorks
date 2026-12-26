@@ -2,10 +2,7 @@
  * Render a two-host dialogue to MP3 with ElevenLabs.
  *
  * Added when the owner approved a paid ElevenLabs plan on 2026-09-08 (ADR 0029
- * §2a, #436). It is the PODCAST voice — article and Plaud transcripts that go
- * to Podbean — and only that (owner rule 2026-09-09, §2b): Listen & Learn is
- * read by Gemini TTS and never by this module, whatever keys are present.
- * The product switch in speech/index.js is what enforces that.
+ * §2a, #436). It reads the podcast and, since ADR 0055, Listen & Learn too.
  *
  * **Started on the free plan (owner, 2026-09-26; §2a amended).** Before its
  * first dialogue request a render reads the account and refuses a job the
@@ -45,7 +42,7 @@
  *     measures UTF-8 bytes; borrowing it was safe but wasteful — a CJK script
  *     is three bytes a character and would have gone out in three times as
  *     many requests as it needed.
- *   - **Billing is per character**, USD 0.10 per 1,000 on the plans in
+ *   - **Billing is per character**, USD 0.08 per 1,000 on the plans in
  *     question, and the API reports what it charged in a `character-cost`
  *     response header. That figure is preferred over our own count for the
  *     usage row: what was billed beats what was sent. On a plan's allowance
@@ -60,8 +57,8 @@
  * column would need a second code path in the page and in `totalCostUsd`, and
  * every historical row would lack it. So a character IS the output unit here:
  * `completionTokens` is the billed character count, `promptTokens` is 0, and
- * `COST_TABLE.elevenlabs[model]` is expressed as USD per 1M characters (0.10
- * per 1,000 = 100 per 1M). `getCostEstimate` then prices the row without
+ * `COST_TABLE.elevenlabs[model]` is expressed as USD per 1M characters (0.08
+ * per 1,000 = 80 per 1M). `getCostEstimate` then prices the row without
  * knowing the unit changed, which is the whole point. The row is flagged
  * `estimatedTokens` only when the header was absent and the count is ours.
  *
@@ -77,8 +74,8 @@
  * on a retry, so neither is retried, and both carry `code: 'quota_exceeded'`
  * and the HTTP status. The pre-flight refusal carries the same code, with
  * `details.preflight` set. Nothing falls back to another provider on it: the
- * podcast has one provider (§2b), and generate.js records the sentence as
- * the draft's `audioError`.
+ * there is one provider, and the pipeline records the sentence as the
+ * draft's `audioError`.
  *
  * A 402 is not always about credit. ElevenLabs also answers 402
  * `paid_plan_required` when a free-plan key asks for a Voice Library voice
@@ -116,9 +113,12 @@
  * with nothing chosen a render stops before it sends anything, with
  * `code: 'voices_not_chosen'` and a sentence that says where to choose.
  *
- * `LISTEN_AND_LEARN_VOICE_MAYA` / `…_ELENA` are NOT read here any more. They
- * are Gemini's and Azure's, for Listen & Learn, and a Gemini voice name in
- * them was one step from being posted here as a `voice_id` (§2b, #725).
+ * Listen & Learn passes its own `voices` the same way: a book's, else the
+ * ones chosen for Learning, else the podcast's (learning-voices.js).
+ *
+ * `LISTEN_AND_LEARN_VOICE_MAYA` / `…_ELENA` are NOT read here. They hold
+ * Gemini and Azure names, and such a name was one step from being posted here
+ * as a `voice_id` (#725).
  */
 import { characterCount, chunkTurnsByCharacters, MAX_CHARACTERS_PER_REQUEST } from './elevenlabs-chunks.js';
 import {
@@ -127,11 +127,10 @@ import {
   VOICE_PICKER_PAGE,
   assertCreditsCover,
   creditsNeeded as creditsNeededFor,
-  dialogueRefusal,
   invalidateSubscription,
   isQuotaExceeded,
 } from './elevenlabs-account.js';
-import { errorCode as failureCode } from '../../http/error-response.js';
+import { requestAudio } from './elevenlabs-request.js';
 import { isElevenLabsVoiceId } from './elevenlabs-voice-plan.js';
 import { DEFAULT_SPEAKERS } from '../script.js';
 
@@ -152,23 +151,25 @@ export const ELEVENLABS_MODEL_SETTING = 'LISTEN_AND_LEARN_ELEVENLABS_MODEL';
  * route serves the same bytes-per-second whichever provider read the episode.
  */
 export const ELEVENLABS_OUTPUT_FORMAT = 'mp3_44100_64';
-const OUTPUT_BITS_PER_SECOND = 64_000;
+export const OUTPUT_BITS_PER_SECOND = 64_000;
 const CONTENT_TYPE = 'audio/mpeg';
 
 /** None: the owner chooses (see "Voices" in the header). */
 export const ELEVENLABS_DEFAULT_VOICES = Object.freeze({});
 
-/** The hosts a podcast script is written for; a turn by either needs a chosen voice. */
-const PODCAST_HOSTS = new Set(Object.values(DEFAULT_SPEAKERS));
+/**
+ * The speakers a script is written for: the two hosts, and the narrator of a
+ * single-voice Listen & Learn chapter (speech-settings.js NARRATOR_SPEAKER,
+ * restated because that module imports from this directory). A turn by one of
+ * them needs a chosen voice.
+ */
+const KNOWN_SPEAKERS = new Set([...Object.values(DEFAULT_SPEAKERS), 'Narrator']);
 
 /** `code` for a render with no voice chosen for a host. Nothing is sent. */
 export const VOICES_NOT_CHOSEN = 'voices_not_chosen';
 
 /** `code` for a voice that is not an ElevenLabs voice id. Nothing is sent. */
 export const INVALID_VOICE = 'invalid_voice';
-
-/** Attempts per request. Which statuses are retried is `dialogueRefusal`'s call. */
-const MAX_ATTEMPTS = 3;
 
 // Cutting a dialogue into requests lives in elevenlabs-chunks.js; exported
 // again here so callers keep importing from elevenlabs.js.
@@ -207,7 +208,7 @@ export function voicesNotChosenMessage(hosts) {
  */
 export function buildInputs(turns, voices) {
   const unchosen = [
-    ...new Set(turns.filter((t) => !voices[t.speaker] && PODCAST_HOSTS.has(t.speaker)).map((t) => t.speaker)),
+    ...new Set(turns.filter((t) => !voices[t.speaker] && KNOWN_SPEAKERS.has(t.speaker)).map((t) => t.speaker)),
   ];
   if (unchosen.length > 0) {
     throw new ElevenLabsSpeechError(voicesNotChosenMessage(unchosen), { code: VOICES_NOT_CHOSEN });
@@ -230,67 +231,17 @@ export function buildInputs(turns, voices) {
   });
 }
 
-/**
- * One Text to Dialogue request, retried on 429, 5xx and no answer.
- *
- * @param {object[]} inputs - the turns, each with its voice id
- * @param {object} options - key, model, fetchImpl, sleep, signal
- * @returns {Promise<object>}
- */
-async function synthesizeOne(inputs, { key, model, fetchImpl, sleep, signal }) {
-  let lastError = null;
-
-  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
-    if (signal?.aborted) throw signal.reason || new Error('aborted');
-    const sent = await postDialogue(inputs, { key, model, fetchImpl, signal });
-    if (sent.response?.ok) return readDialogueAudio(sent.response);
-    const failure = sent.failure ?? (await dialogueFailure(sent.response));
-    lastError = failure.error;
-    if (!failure.retryable || attempt === MAX_ATTEMPTS) throw lastError;
-    await sleep(attempt * 500);
-  }
-
-  throw lastError;
-}
-
-/** One Text to Dialogue request: `{ response }`, or a retryable `{ failure }` when ElevenLabs could not be reached. */
-async function postDialogue(inputs, { key, model, fetchImpl, signal }) {
-  try {
-    const response = await fetchImpl(`${DIALOGUE_URL}?output_format=${ELEVENLABS_OUTPUT_FORMAT}`, {
-      method: 'POST',
-      headers: {
-        'xi-api-key': key,
-        'Content-Type': 'application/json',
-        Accept: CONTENT_TYPE,
-      },
-      body: JSON.stringify({ model_id: model, inputs }),
-      signal,
-    });
-    return { response };
-  } catch (err) {
-    const error = new ElevenLabsSpeechError(`Failed to reach ElevenLabs (${failureCode(err?.cause ?? err)}).`);
-    return { failure: { error, retryable: true } };
-  }
-}
-
-/** The audio of a 2xx answer, and the characters ElevenLabs says it billed. */
-async function readDialogueAudio(response) {
-  const audio = Buffer.from(await response.arrayBuffer());
-  // `Number(null)` is 0, which would read as "billed nothing"; only a
-  // header that is actually present and numeric counts as the API's word.
-  const header = response.headers?.get?.('character-cost');
-  const billed = header === null || header === undefined || header === '' ? NaN : Number(header);
-  return { audio, billedCharacters: Number.isFinite(billed) ? billed : null };
-}
-
-/**
- * The refusal of an answer that is not a 2xx. Out of credit and a paid-only
- * voice are named and never retried; 429 and 5xx are retried; anything else
- * is reported as the API said it.
- */
-async function dialogueFailure(response) {
-  return dialogueRefusal(response.status, await response.text().catch(() => ''));
-}
+/** One Text to Dialogue request (elevenlabs-request.js retries it). */
+const synthesizeOne = (inputs, { key, model, fetchImpl, sleep, signal }) =>
+  requestAudio({
+    url: `${DIALOGUE_URL}?output_format=${ELEVENLABS_OUTPUT_FORMAT}`,
+    body: { model_id: model, inputs },
+    key,
+    accept: CONTENT_TYPE,
+    fetchImpl,
+    sleep,
+    signal,
+  });
 
 /**
  * Synthesise a whole dialogue, returning one MP3.

@@ -9,7 +9,7 @@
  * nothing here to render even if someone tried. What you get is a light.
  */
 
-import React, { useRef, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Loader2, Save, Wand2 } from 'lucide-react';
@@ -67,6 +67,8 @@ function SecretStateLine({ item, busy }) {
 
 /** One credential: its light, its name, and somewhere to paste a new value. */
 export function SecretRow({ item, onSubmit, busy }) {
+  // The box for the new value names the line that says what the key is for.
+  const helpId = useId();
   const [value, setValue] = useState('');
   const inputRef = useRef(null);
   // "Used by Google Gemini" under the Google Gemini row says nothing: since
@@ -96,7 +98,9 @@ export function SecretRow({ item, onSubmit, busy }) {
             <span className="font-medium">{item.label}</span>
             <code className="text-xs text-muted-foreground">{item.secret}</code>
           </div>
-          <p className="mt-0.5 text-xs text-muted-foreground">{item.help}</p>
+          <p id={helpId} className="mt-0.5 text-xs text-muted-foreground">
+            {item.help}
+          </p>
           {usedBy.length > 0 ? (
             <p className="mt-0.5 text-xs text-muted-foreground">
               Used by <span className="font-medium">{usedBy.join(', ')}</span>
@@ -134,6 +138,7 @@ export function SecretRow({ item, onSubmit, busy }) {
           onChange={(event) => setValue(event.target.value)}
           className="w-full font-mono text-xs sm:w-64"
           aria-label={`New value for ${item.label}`}
+          aria-describedby={helpId}
         />
         {/*
           A REAL SUBMIT BUTTON, because Enter is not a control on a phone.

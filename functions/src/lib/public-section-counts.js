@@ -80,6 +80,7 @@ import {
   SQL_NOT_SOFT_DELETED,
   SQL_PUBLIC_CLAUSE,
   isPodcastMediaRetired,
+  SPEECH_LICENCE_FIELDS,
   servableListenAndLearnAudioUrl,
   isPublicDocument,
   isSoftDeleted,
@@ -368,6 +369,8 @@ export const LISTEN_AND_LEARN_COUNT_FIELDS = Object.freeze([
   'provider',
   'status',
   'audioUrl',
+  // A free-plan take is not served (servableListenAndLearnAudioUrl).
+  ...SPEECH_LICENCE_FIELDS,
   'softDeletedAt',
   'softDeleteExpiresAt',
 ]);

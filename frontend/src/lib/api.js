@@ -47,6 +47,9 @@ const FUNCTION_TIMEOUT_MS = {
   // default so a slow store answers instead of timing out; not retried, as the
   // title-derived id makes a repeat harmless but an extra audit row.
   'cms/drafts/from-markdown': 45000,
+  // The AI button beside Title and Subtitle on Drafts: one model call inside the
+  // server's 45 s (cms/drafts-suggest.js SUGGEST_HTTP_BUDGET_MS). Not retried.
+  'cms/drafts/suggest': 55000,
   // Lab start counts for the Labs hub Dashboard card: a point read and one
   // query over a small container. Above the default so a slow store answers
   // instead of a client-side timeout; a plain read, not retried.
@@ -69,8 +72,8 @@ const FUNCTION_TIMEOUT_MS = {
   // tool sync Sync Tools runs (30 s cap, SSE 25 s), in one request. Under
   // the 20 s default a slow sync would read as a failed sign-in.
   'cms/mcp/oauth/complete': 60000,
-  // Forge Studio's AI actions: the handler runs under an 85 s budget
-  // (forge-studio.js FORGE_ASSIST_HTTP_BUDGET_MS); sync-budgets.test.js in
+  // Forge Studio's AI actions: the handler runs under a 90 s budget
+  // (forge-studio/assist.js FORGE_ASSIST_HTTP_BUDGET_MS); sync-budgets.test.js in
   // functions pins this value above it.
   'cms/forge/assist': 95000,
   // The Doc Vault's list (which first clears expired Trash) and its adds: a

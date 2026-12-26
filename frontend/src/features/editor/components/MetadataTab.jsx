@@ -1,5 +1,5 @@
 import MediaImage from '@/components/shared/MediaImage';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import {
   Bot,
   Loader2,
@@ -64,6 +64,12 @@ export function MetadataTab() {
 
   const { title, summary, tags, authorName, publishedDate, sidebarContent, draft } = fields;
   const [historyOpen, setHistoryOpen] = useState(false);
+  // Each box names the line that explains it, so a screen reader reads the
+  // line with the box.
+  const hintBase = useId();
+  const tagsHintId = `${hintBase}-tags-hint`;
+  const summaryHintId = `${hintBase}-summary-hint`;
+  const sidebarHintId = `${hintBase}-sidebar-hint`;
 
   const wordCount = draft ? stripHtmlTags(draft).split(/\s+/).filter(Boolean).length : 0;
   const readMinutes = Math.max(1, Math.round(wordCount / 200));
@@ -203,14 +209,19 @@ export function MetadataTab() {
           onChange={(e) => setField('tags', e.target.value)}
           placeholder="aws, kubernetes, terraform"
           className="text-sm"
+          aria-describedby={tagsHintId}
         />
-        <p className="text-xs text-muted-foreground">Comma-separated</p>
+        <p id={tagsHintId} className="text-xs text-muted-foreground">
+          Comma-separated
+        </p>
       </div>
 
       {/* Summary — collapsible with AI button */}
       <CollapsibleSection title="Summary" defaultOpen>
         <div className="flex items-center justify-between mb-1.5">
-          <span className="text-xs text-muted-foreground">Used in article previews and cards</span>
+          <span id={summaryHintId} className="text-xs text-muted-foreground">
+            Used in article previews and cards
+          </span>
           <Button
             variant="ghost"
             size="sm"
@@ -230,6 +241,7 @@ export function MetadataTab() {
           value={summary}
           onChange={(e) => setField('summary', e.target.value)}
           aria-label="Summary"
+          aria-describedby={summaryHintId}
           className="min-h-[80px] text-sm"
           placeholder="One to three sentences summarizing the article..."
         />
@@ -237,13 +249,14 @@ export function MetadataTab() {
 
       {/* Sidebar content — collapsible */}
       <CollapsibleSection title="Sidebar Content">
-        <p className="text-xs text-muted-foreground">
+        <p id={sidebarHintId} className="text-xs text-muted-foreground">
           Optional markdown displayed in the article sidebar.
         </p>
         <Textarea
           value={sidebarContent}
           onChange={(e) => setField('sidebarContent', e.target.value)}
           aria-label="Sidebar content"
+          aria-describedby={sidebarHintId}
           className="min-h-[80px] text-sm font-mono"
           placeholder={'## Related\n- [Link](url)'}
         />

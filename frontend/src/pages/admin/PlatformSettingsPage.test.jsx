@@ -46,6 +46,7 @@ const empty = {
   'podcast-feeds': { feeds: [] },
   'listen-and-learn-speech': { geminiModel: 'gemini-3.1-flash-tts-preview' },
   'podcast-voices': { Maya: '', Elena: '' },
+  'learning-voices': { Maya: '', Elena: '', Narrator: '' },
   reminders: { reminders: [] },
 };
 
@@ -160,13 +161,17 @@ describe('tabs', () => {
     await screen.findByText('Podcast feeds');
     await screen.findByText('Listen & Learn voice');
     await screen.findByText('Not configured');
-    // Its two settings and the podcast voice's status (ElevenLabs,
+    // Its four settings (the Learning voices joined with ADR 0055, the Article
+    // voice with ADR 0056), the intro music (ADR 0056) and the podcast voice's status (ElevenLabs,
     // 2026-09-26; the podcast voices, #725). No key, so no voice list. The
     // Listen & Learn voice card loads nothing: the model is chosen under AI
     // Engine → Tasks (ADR 0034 slice 5).
-    await waitFor(() => expect(routesAsked()).toHaveLength(3));
+    await waitFor(() => expect(routesAsked()).toHaveLength(6));
     expect(routesAsked().sort()).toEqual(
       [
+        'cms/intro-music',
+        settingRoute('article-voice'),
+        settingRoute('learning-voices'),
         settingRoute('podcast-feeds'),
         settingRoute('podcast-voices'),
         ELEVENLABS_STATUS_ROUTE,
@@ -227,8 +232,9 @@ describe('tabs', () => {
     ['taxonomy', 'About Idea origins', /How an item became an idea/],
     ['social', 'About Social autoposting', /they are identifiers, not secrets/],
     ['audio', 'About Podcast feeds', /blank means no feed/],
-    ['audio', 'About Podcast voice', /refuses a job they cannot cover in full/],
+    ['audio', 'About ElevenLabs voices', /refuses a job they cannot cover in full/],
     ['audio', 'About Podcast voices', /there is no default/],
+    ['audio', 'About Learning voices', /Leave them empty to use the podcast voices/],
     ['reminders', 'About Reminders', /weekly after that until it is marked done/],
     ['history', 'About Change history', /counts and choices, never the contents/],
   ])('%s: keeps the explanation behind "%s"', async (tab, name, says) => {

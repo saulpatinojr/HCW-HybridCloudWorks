@@ -4,6 +4,12 @@
 **Decision date:** 2026-11-05
 **Owners:** Workload owner and architecture owner
 
+> **Changed in part by [ADR 0055](0055-claude-first-and-ai-costs.md)
+> (2026-12-26).** Plaud turns the recording into text, not Gemini (D3), and
+> the monthly limit on transcription is in minutes. A recording is at most
+> 100 MB and 6 hours. The recording still lives in a private container, and
+> every other decision here stands.
+
 Related: issue [#1565](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1565)
 (this design), its parent
 [#1344](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1344) (the
@@ -510,6 +516,10 @@ from the token, not the form. `publishContent` refuses an interview whose
 consent is missing, unconfirmed or dated in the future with
 `CONSENT_REQUIRED` (422). The audit row for the create carries the consent
 date and the admin's oid, nothing else.
+
+*Amended 2026-12-26:* the form now shows `CONSENT_WORDING_V2`, which adds that an
+outside service turns the recording into text, and the record stores `wording:
+'v2'`. Records with `v1` stay valid.
 
 **D10. The private container, retention and deletion.**
 

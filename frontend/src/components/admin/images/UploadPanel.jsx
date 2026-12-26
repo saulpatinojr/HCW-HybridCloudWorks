@@ -165,6 +165,7 @@ function FileDropZone({ inputRef, onFiles }) {
     >
       {/* Not `image/*`: the public container refuses SVG and anything outside the five raster types. */}
       <Input
+        aria-describedby="gallery-files-hint"
         ref={inputRef}
         id="gallery-files"
         type="file"
@@ -173,7 +174,7 @@ function FileDropZone({ inputRef, onFiles }) {
         onChange={(e) => onFiles(e.target.files)}
         className="cursor-pointer"
       />
-      <p className="mt-1.5 text-xs text-muted-foreground">
+      <p id="gallery-files-hint" className="mt-1.5 text-xs text-muted-foreground">
         Drop images here or browse. PNG, JPEG, WebP, GIF or AVIF, up to 15 MB each. Camera details
         (location, device, time) are removed before upload; a file they cannot be removed from is
         not uploaded. An AVIF is stored as a JPEG, and a GIF is uploaded as it is.
@@ -326,6 +327,7 @@ function ImportUrlSection({ options, onError, onMessage, onUploaded }) {
         <Link2 className="h-4 w-4" aria-hidden="true" /> Import from URL
       </label>
       <Input
+        aria-describedby="gallery-import-url-hint"
         id="gallery-import-url"
         value={importUrl}
         onChange={(e) => setImportUrl(e.target.value)}
@@ -338,7 +340,7 @@ function ImportUrlSection({ options, onError, onMessage, onUploaded }) {
         placeholder="Title (optional; the filename otherwise)"
         aria-label="Title for the imported image"
       />
-      <p className="text-xs text-muted-foreground">
+      <p id="gallery-import-url-hint" className="text-xs text-muted-foreground">
         The file is fetched once (12 MB cap, images only), stored in this site’s own storage and
         credited to its host. An image already in the gallery is not imported twice.
       </p>

@@ -12,7 +12,9 @@ import { checkAudioUrl, FETCH_JOB_TYPE } from './fetch-audio.js';
 import { TRANSCRIBE_JOB_TYPE } from './transcribe.js';
 import { DRAFT_JOB_TYPE } from './draft.js';
 import { checkTranscriptText, storeProvidedTranscript } from './transcript-text.js';
-import { MAX_AUDIO_SECONDS, probeAudioDuration, tooLong } from './duration.js';
+import { probeAudioDuration } from './duration.js';
+import { plaudNotReady, resumablePlaud } from './plaud-transcription.js';
+import { limitRefusal } from './transcribe-checks.js';
 import { isTombstoned } from './upload-checks.js';
 
 export const CONTENT_CONTAINER = 'content';
@@ -110,8 +112,8 @@ async function recordingLength({ store, storage }, read, audio) {
 
 /**
  * The refusal for a recording that cannot be transcribed now: none (422),
- * a transcription already running (409), or one too long for one prompt
- * (422); null when it can be.
+ * a transcription already running (409), Plaud not set up (409), or one too
+ * long or too large to send (422); null when it can be.
  */
 async function transcribeRefusal(deps, read, audio, current) {
   if (!isObject(audio) || !audio.path) {
@@ -120,13 +122,11 @@ async function transcribeRefusal(deps, read, audio, current) {
   if (await jobInFlight(deps.store, current.jobId)) {
     return json(409, { ok: false, error: `Transcript version ${current.version} is already being made.` });
   }
+  const notReady = plaudNotReady(deps.env);
+  if (notReady) return json(notReady.status, { ok: false, error: notReady.error, code: notReady.code });
   const durationSec = await recordingLength(deps, read, audio);
-  if (!tooLong(durationSec)) return null;
-  return json(422, {
-    ok: false,
-    error: `The recording is ${Math.round(durationSec / 60)} minutes long; Gemini takes at most ${MAX_AUDIO_SECONDS / 3600} hours in one prompt. Split it and upload the parts as separate interviews.`,
-    code: 'TOO_LONG',
-  });
+  const refusal = limitRefusal({ durationSec, bytes: audio.bytes });
+  return refusal && json(422, { ok: false, ...refusal });
 }
 
 /** POST cms/interviews/{id}/transcribe — editor; the next transcript version. */
@@ -146,8 +146,11 @@ export async function transcribe(deps, { request, auth, io }) {
     enqueue: io.enqueue,
   });
   const interview = objectOr(read.doc.interview);
+  // A recording Plaud is still working on is not sent again: its id goes
+  // over to the new job, which goes on waiting for it.
+  const plaud = resumablePlaud(current, audio.path, deps.now().getTime());
   await deps.store.patchDoc(CONTENT_CONTAINER, read.id, {
-    transcription: { version, jobId, status: 'queued' },
+    transcription: { version, jobId, status: 'queued', ...(plaud ? { plaud } : {}) },
     interview: { ...interview, stage: 'transcribing', error: null },
   });
   return json(202, { ...answer, transcriptVersion: version });

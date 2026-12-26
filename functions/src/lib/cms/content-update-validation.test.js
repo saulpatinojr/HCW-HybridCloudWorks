@@ -351,6 +351,14 @@ describe("protected fields cannot be reached through a dotted name (review of #1
     ).toThrow(/protected field: deepReview/);
   });
 
+  it("refuses an article's audio, so a save cannot point readers' player anywhere (ADR 0056)", () => {
+    for (const field of ["articleAudio", "listenAudio"]) {
+      expect(() => validateAndNormalizeUpdateContentItemUpdates({ [field]: { url: "https://example.com/x.mp3" } })).toThrow(
+        new RegExp(`protected field: ${field}`),
+      );
+    }
+  });
+
   it("refuses the recording an AI draft was written from, so a save cannot plant or change it (#2096)", () => {
     expect(() =>
       validateAndNormalizeUpdateContentItemUpdates({ sourceRecordingId: "rec-example" }),

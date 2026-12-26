@@ -69,7 +69,7 @@ export async function runTranscriptGeneration(payload, { context, signal } = {})
   const report = await generateTranscriptFromArticle({
     articleId: parsed.value.articleId,
     store: { readDoc, upsertDoc, patchDoc },
-    storage: { uploadBlob },
+    storage: { uploadBlob, readBlobForDelivery, deleteBlob },
     // modelForTask: the podcastVoice task's model (ADR 0034 slice 5).
     ai: { generateJsonResponse, getCostEstimate, modelForTask },
     signal,
@@ -214,7 +214,7 @@ export async function runRecordingGeneration(payload, { context, signal } = {}) 
   const report = await generateTranscriptFromRecording({
     ...parsed.value,
     store: { readDoc, upsertDoc, patchDoc },
-    storage: { uploadBlob },
+    storage: { uploadBlob, readBlobForDelivery, deleteBlob },
     // modelForTask: the podcastVoice task's model (ADR 0034 slice 5).
     ai: { generateJsonResponse, getCostEstimate, modelForTask },
     signal,

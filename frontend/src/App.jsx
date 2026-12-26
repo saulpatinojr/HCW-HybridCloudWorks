@@ -27,7 +27,7 @@ const lazyPage = (loader) => lazy(loader);
 // Shared
 const HomePage = lazyPage(() => import('@/pages/shared/HomePage'));
 const AboutPage = lazyPage(() => import('@/pages/shared/AboutPage'));
-const ContactPage = lazyPage(() => import('@/pages/shared/ContactPage'));
+const CertificationsPage = lazyPage(() => import('@/pages/shared/CertificationsPage'));
 const SpeakingPage = lazyPage(() => import('@/pages/shared/SpeakingPage'));
 const EducationIndexPage = lazyPage(() => import('@/pages/shared/EducationIndexPage'));
 const LabsLearnPage = lazyPage(() => import('@/pages/shared/LabsLearnPage'));
@@ -384,8 +384,16 @@ function App() {
               {/* --- Root & Shared --- */}
               <Route path="/" element={<HomePage />} />
               <Route path="/about" element={<AboutPage />} />
-              <Route path="/contact" element={<ContactPage />} />
+              {/* The Contact page became the last section of About on
+                  2026-12-26. A link inside the site (an add-on's "contact"
+                  message, an old bookmark opened in the app) lands here and
+                  is sent on; staticwebapp.config.json does the same for an
+                  address typed or followed from outside. */}
+              <Route path="/contact" element={<ContactRedirect />} />
               <Route path="/speaking" element={<SpeakingPage />} />
+              {/* A static first segment, so it outranks `/:provider` the way
+                  `/speaking` and `/education` do. */}
+              <Route path="/certifications" element={<CertificationsPage />} />
               {/* Cross-provider Learn index. A static first segment outranks
                   `/:provider` in route ranking, so this wins over the provider
                   layout the same way `/preview/:id` and `/tools/*` do. */}
@@ -594,6 +602,12 @@ function App() {
       <DeferredChrome immediate={isAdminRoute} />
     </div>
   );
+}
+
+/** `/contact`, with whatever query it carried, to the About page's Contact section. */
+function ContactRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={`/about${search}#contact`} replace />;
 }
 
 /**

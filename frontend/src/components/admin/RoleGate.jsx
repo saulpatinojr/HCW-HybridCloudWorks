@@ -1,6 +1,6 @@
 import React, { useId } from 'react';
-import { cn } from '@/lib/utils';
 import { joinIds } from '@/lib/ariaIds';
+import { cn } from '@/lib/utils';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import { roleLabel, roleLevel, satisfiesRole } from '@/config/adminNav';
 
@@ -20,8 +20,9 @@ import { roleLabel, roleLevel, satisfiesRole } from '@/config/adminNav';
  * With the role, or above it, the children render exactly as written. Below
  * it, each child element is rendered with `aria-disabled="true"`, its click
  * replaced by a no-op, and the reason beneath it as visible text that the
- * control names through `aria-describedby` (added after any line the control
- * already names there, such as its hint) — so a screen reader hears
+ * control names through `aria-describedby`, ahead of any description the
+ * control already names (the reason is added, never put in its place) — so a
+ * screen reader hears
  * "Publish, unavailable, Publishing needs the publisher role" where a sighted
  * user reads the same sentence under the button. `aria-disabled` rather than
  * `disabled`, deliberately: a `disabled` button leaves the tab order and
@@ -93,10 +94,9 @@ function gateControls(children, reasonId) {
     }
     return React.cloneElement(child, {
       'aria-disabled': 'true',
-      // Joined to what the control already names (a hint under a switch,
-      // say), never in its place: the hint is still on the page, so it is
-      // still read, and the reason is read after it.
-      'aria-describedby': joinIds(child.props['aria-describedby'], reasonId),
+      // Why it is off first, then whatever lines the control already named,
+      // so its own hint is still read.
+      'aria-describedby': joinIds(reasonId, child.props['aria-describedby']),
       onClick: blocked,
       className: cn(child.props.className, 'cursor-not-allowed opacity-50'),
     });

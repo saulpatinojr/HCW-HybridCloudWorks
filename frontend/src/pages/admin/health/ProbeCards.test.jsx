@@ -97,6 +97,22 @@ describe('a probe card', () => {
     );
   });
 
+  it('reads why Test all leaves a probe out with its Test button, and names nothing otherwise', () => {
+    const costly = PROBES.find((probe) => probe.run && !probe.safe && probe.costNote);
+    const plain = PROBES.find((probe) => probe.run && probe.safe);
+    const draw = (probe) =>
+      render(<ProbeCard probe={probe} result={null} running={false} onRun={() => {}} now={NOW} />);
+    const first = draw(costly);
+    expect(
+      screen.getByRole('button', { name: `Test ${costly.label}` })
+    ).toHaveAccessibleDescription(`Not in Test all: ${costly.costNote}`);
+    first.unmount();
+    draw(plain);
+    expect(screen.getByRole('button', { name: `Test ${plain.label}` })).not.toHaveAttribute(
+      'aria-describedby'
+    );
+  });
+
   it('has the same three parts on every card: header, body, then a footer pinned last', () => {
     render(
       <ProbeCard

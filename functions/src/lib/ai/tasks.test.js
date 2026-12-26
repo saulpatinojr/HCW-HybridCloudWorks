@@ -23,7 +23,6 @@ import { PROVIDERS, isPriced } from './router.js';
 import { KNOWN_PROVIDERS, MEDIA_PROVIDERS, PROVIDER_CAPABILITIES, providerCarries } from './provider-order.js';
 import { RECOMMENDED_BY_MODALITY, recommendedModelFor } from './provider-recommendations.js';
 import { pricingFor } from './model-catalog-doc.js';
-import { audioInputRateFor } from './model-tables.js';
 
 describe('the registry and the feature catalogue are one list', () => {
   it('has exactly the feature names, in the same order, less the planned tasks', () => {
@@ -41,7 +40,7 @@ describe('the registry and the feature catalogue are one list', () => {
   });
 
   it('a planned task has no feature switch: a toggle for nothing would read as a working one', () => {
-    // recordingTranscript left this list with ADR 0040 (#1565): Gemini carries stt now.
+    // recordingTranscript left this list with ADR 0040 (#1565); Plaud serves it since ADR 0055.
     expect(PLANNED_TASKS).toEqual(['pageOcr', 'embeddings']);
     for (const id of PLANNED_TASKS) expect(AI_FEATURES[id], id).toBeUndefined();
   });
@@ -70,13 +69,13 @@ describe('every task says what it needs', () => {
     }
   });
 
-  it('grounding is a need only the grounded tasks have, and only Gemini can meet', () => {
+  it('grounding is a need only the grounded tasks have, and only Claude can meet', () => {
     const grounded = TASK_NAMES.filter((id) => AI_TASKS[id].needs.includes('grounding'));
     // The Deep review's source check (ADR 0051) reads pages the same way.
     expect(grounded).toEqual(['deepReviewSources', 'sourceGrounding']);
-    for (const id of grounded) expect(AI_TASKS[id].recommended.provider, id).toBe('gemini');
+    for (const id of grounded) expect(AI_TASKS[id].recommended.provider, id).toBe('anthropic');
     expect(Object.keys(RECOMMENDED_BY_MODALITY).filter((p) => RECOMMENDED_BY_MODALITY[p].grounding)).toEqual([
-      'gemini',
+      'anthropic',
     ]);
   });
 
@@ -85,6 +84,7 @@ describe('every task says what it needs', () => {
     expect(media).toEqual([
       'listenAndLearnSpeech',
       'podcastVoice',
+      'articleVoice',
       'coverArt',
       'manualImages',
       'recordingTranscript',
@@ -96,11 +96,14 @@ describe('every task says what it needs', () => {
       expect(AI_TASKS[id].needs, id).toEqual([AI_TASKS[id].modality]);
       expect(AI_TASKS[id].public, id).toBe(false);
     }
-    for (const id of ['listenAndLearnSpeech', 'podcastVoice', 'coverArt', 'manualImages', 'recordingTranscript']) {
+    for (const id of ['listenAndLearnSpeech', 'podcastVoice', 'articleVoice', 'coverArt', 'manualImages']) {
       expect(defaultModeFor(AI_TASKS[id]), id).toBe('recommended');
     }
+    // Plaud is not a router provider, so there is nothing to recommend (ADR 0055).
+    expect(defaultModeFor(AI_TASKS.recordingTranscript)).toBe('global');
     for (const id of PLANNED_TASKS) expect(defaultModeFor(AI_TASKS[id]), id).toBe('global');
-    expect(defaultModeFor(AI_TASKS.forgeDrafting)).toBe('global');
+    // A task with an order of its own starts on it.
+    expect(defaultModeFor(AI_TASKS.forgeDrafting)).toBe('custom');
     expect(defaultModeFor(undefined)).toBe('global');
   });
 
@@ -126,6 +129,8 @@ describe('every task says what it needs', () => {
       expect(providerCarries(provider, ['text']), provider).toBe(true);
     }
     expect(providerCarries('gemini', ['tts'])).toBe(true);
+    // Web research is Claude's alone.
+    expect(providerCarries('gemini', ['grounding'])).toBe(false);
     expect(providerCarries('bedrock', ['text'])).toBe(false);
   });
 });
@@ -135,6 +140,12 @@ describe('recommendations are claims with a date, naming a priced model', () => 
     for (const [id, task] of Object.entries(AI_TASKS)) {
       if (task.planned) {
         expect(task.recommended, `${id} is planned and must recommend nothing`).toBeNull();
+        continue;
+      }
+      // Served outside the router: no provider of its to name (ADR 0055).
+      if (task.only && !task.only.some((provider) => KNOWN_PROVIDERS.includes(provider))) {
+        expect(id).toBe('recordingTranscript');
+        expect(task.recommended).toBeNull();
         continue;
       }
       const { provider, model, reason, asOf } = task.recommended;
@@ -147,29 +158,28 @@ describe('recommendations are claims with a date, naming a priced model', () => 
     }
   });
 
-  it('the media tasks recommend the model that was their default before slice 5, so nothing changes on merge', () => {
+  it('the media tasks recommend their one provider’s model; ElevenLabs reads both audio products (ADR 0055)', () => {
     expect(AI_TASKS.listenAndLearnSpeech.recommended).toMatchObject({
-      provider: 'gemini',
-      model: 'gemini-3.8-flash-tts',
+      provider: 'elevenlabs',
+      model: 'eleven_v3',
     });
+    expect(AI_TASKS.articleVoice.recommended).toMatchObject({ provider: 'elevenlabs', model: 'eleven_v4' });
     expect(AI_TASKS.podcastVoice.recommended).toMatchObject({ provider: 'elevenlabs', model: 'eleven_v3' });
     expect(AI_TASKS.coverArt.recommended).toMatchObject({ provider: 'replicate', model: 'google/imagen-4-fast' });
     expect(AI_TASKS.manualImages.recommended).toMatchObject({ provider: 'replicate', model: 'google/imagen-4-fast' });
   });
 
-  it('the interview transcription is Gemini-only, recommends a model priced for audio, and drafts on the global order (ADR 0040)', () => {
+  it('the interview transcription is Plaud-only, outside the router, and drafting starts with Claude (ADR 0040, ADR 0055)', () => {
     const transcript = AI_TASKS.recordingTranscript;
     expect(transcript.planned).toBeUndefined();
-    expect(transcript.only).toEqual(['gemini']);
-    expect(transcript.recommended).toMatchObject({ provider: 'gemini', model: 'gemini-3.6-flash', asOf: '2026-11-05' });
-    expect(audioInputRateFor('gemini', transcript.recommended.model)).toBeGreaterThan(0);
-    expect(PROVIDER_CAPABILITIES.gemini).toContain('stt');
-    expect(KNOWN_PROVIDERS.filter((p) => providerCarries(p, ['stt']))).toEqual(['gemini']);
-    expect(recommendedModelFor('gemini', 'stt').model).toBe(transcript.recommended.model);
+    expect(transcript.only).toEqual(['plaud']);
+    expect(transcript.recommended).toBeNull();
+    // So no provider the router knows can ever be handed a guest's recording.
+    expect(KNOWN_PROVIDERS).not.toContain('plaud');
     const drafting = AI_TASKS.interviewDrafting;
     expect(drafting).toMatchObject({ modality: 'json', needs: ['text', 'json'], public: false });
     expect(drafting.only).toBeUndefined();
-    expect(defaultModeFor(drafting)).toBe('global');
+    expect(drafting.defaultChain.map(({ provider }) => provider)).toEqual(['anthropic', 'foundry']);
   });
 
   it('no public task recommends a trial-tier provider', () => {

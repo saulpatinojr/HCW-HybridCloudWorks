@@ -53,6 +53,7 @@
  * so a job that times out still leaves the `transcriptionId` in its error
  * for an operator to read back by hand.
  */
+import { USAGE_SOURCES, recordAiUsage } from '../ai/usage.js';
 import { mediaUrlFor } from '../blob-paths.js';
 import { PODCAST_AUDIO_CONTAINER } from './store.js';
 import {
@@ -226,6 +227,26 @@ export function toRecordingDoc({ id, title, uploadPath, transcriptionId, result,
 }
 
 /**
+ * One usage row per recording Plaud took, with its length in seconds. Plaud
+ * publishes no price past its free hours, so the row is marked unpriced and
+ * no figure is made up. The length is Plaud's; a run that never got the
+ * transcript does not know it, and its row says only that one was sent.
+ */
+async function recordTranscription({ store, uuid }, durationMs, log) {
+  const row = await recordAiUsage(
+    { store, uuid },
+    {
+      provider: 'plaud',
+      model: EMBEDDED_SOURCE,
+      source: USAGE_SOURCES.podcastRecordingTranscript,
+      unpriced: true,
+      audioSeconds: (durationMs || 0) / 1000,
+    }
+  );
+  if (!row) log?.warn?.(`${UPLOAD_JOB_TYPE}: usage row not written`);
+}
+
+/**
  * Run one upload through Plaud Embedded and store the transcript.
  *
  * @param {object} params
@@ -290,6 +311,7 @@ export async function transcribeUpload({
     keepForPlaud = err?.code === 'PLAUD_EMBEDDED_TIMEOUT';
     throw err;
   } finally {
+    if (transcriptionId) await recordTranscription({ store, uuid }, result?.durationMs, log);
     if (!keepForPlaud) await deleteUpload();
   }
 

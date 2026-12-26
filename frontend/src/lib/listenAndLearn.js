@@ -84,10 +84,10 @@ export async function fetchPublishedEpisodes({ platform, examCode } = {}) {
 // ── admin ───────────────────────────────────────────────────────────────────
 
 /**
- * The two Gemini TTS models by their short names (functions/src/lib/
- * listen-and-learn/speech-settings.js is the source). Used to name the
- * model on the queued line; the choice itself is the Listen & Learn speech
- * task's, under AI Engine → Tasks (ADR 0034 slice 5).
+ * The two older Gemini voice models by their short names, for a server from
+ * before ADR 0055 that still names one on the queued line. Learning is read
+ * by ElevenLabs now; the model is the Listen & Learn speech task's, under AI
+ * Engine → Tasks.
  */
 export const GEMINI_TTS_MODEL_TIERS = Object.freeze({
   'gemini-3.1-flash-tts-preview': 'Best',
@@ -259,6 +259,20 @@ export async function followJob(accepted, { onUpdate, signal } = {}) {
       maxWaitMs: RUN_WAIT_MS,
     }
   );
+}
+
+/**
+ * Make an audio class from one recording and wait for it (ADR 0055). Resolves
+ * to the class when the recording already has one in this book
+ * (`{ alreadyMade: true, areaSlug, status }`), or to the finished job.
+ *
+ * @param {object} fields `platform`, `examCode`, `recordingId` or `storedRecordingId`, and optionally `title`, `certTitle`, `again`
+ */
+export async function makeClassFromRecording(fields, { onAccepted, onUpdate, signal } = {}) {
+  const answer = await postJSON('cms/listen-and-learn/from-recording', fields);
+  if (answer?.alreadyMade) return answer;
+  onAccepted?.(answer);
+  return followJob(answer, { onUpdate, signal });
 }
 
 /**

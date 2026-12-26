@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { brainApi } from '@/lib/brainApi';
@@ -10,6 +10,10 @@ export default function DraftFromNote({ item, form, version, dirty }) {
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // The button names the line that says why it is switched off, while that
+  // line is drawn.
+  const saveFirstId = `${useId()}-hint`;
+  const saveFirst = !version || dirty;
   async function create() {
     setBusy(true);
     setError('');
@@ -63,11 +67,17 @@ export default function DraftFromNote({ item, form, version, dirty }) {
           {error}
         </p>
       )}
-      <Button disabled={busy || !version || dirty || Boolean(result)} onClick={create}>
+      <Button
+        disabled={busy || !version || dirty || Boolean(result)}
+        onClick={create}
+        aria-describedby={saveFirst ? saveFirstId : undefined}
+      >
         Create draft
       </Button>
-      {(!version || dirty) && (
-        <p className="text-sm">Save the note first to preserve its source version.</p>
+      {saveFirst && (
+        <p id={saveFirstId} className="text-sm">
+          Save the note first to preserve its source version.
+        </p>
       )}
       {result && (
         <div className="mt-3 flex items-center gap-4">

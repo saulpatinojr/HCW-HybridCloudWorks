@@ -12,13 +12,28 @@
  */
 import { AuthoredError } from '../http/error-response.js';
 
-/** The version name stored on every record that agreed to the sentence below. */
-export const CONSENT_WORDING_VERSION = 'v1';
+/** The version the form shows today. */
+export const CONSENT_WORDING_VERSION = 'v2';
 
-/** The sentence the form shows. A change to it is a new version, never an edit. */
+/** The sentence the form showed until 2026-12-26. Never edited: records name it. */
 export const CONSENT_WORDING_V1 =
   'The guest has agreed that this interview may be published on hybridcloudworks.com, ' +
   'and knows the recording is kept privately for the site’s records.';
+
+/**
+ * The sentence the form shows. It adds that an outside service turns the
+ * recording into text, so the guest knows before saying yes. A change to it
+ * is a new version, never an edit.
+ */
+export const CONSENT_WORDING_V2 =
+  'The guest has agreed that this interview may be published on hybridcloudworks.com, ' +
+  'and knows that an outside service turns the recording into text and that the recording ' +
+  'is kept privately for the site’s records.';
+
+/** Every sentence a record may name. */
+export const CONSENT_WORDINGS = Object.freeze({ v1: CONSENT_WORDING_V1, v2: CONSENT_WORDING_V2 });
+
+const isKnownWording = (version) => typeof version === 'string' && Object.hasOwn(CONSENT_WORDINGS, version);
 
 /** The code a refusal carries, on create and at publish. */
 export const CONSENT_REQUIRED = 'CONSENT_REQUIRED';
@@ -55,7 +70,10 @@ export const todayOf = (now) => now().toISOString().slice(0, 10);
 /**
  * The consent block the form sent, checked.
  *
- * @param {unknown} input - `{ confirmed, date }` from the request body
+ * The form says which sentence it showed (`wording`). A page opened before the
+ * second version sends none, and it showed the first.
+ *
+ * @param {unknown} input - `{ confirmed, date, wording? }` from the request body
  * @param {{ now: () => Date }} clock
  * @returns {{ confirmed: true, date: string, wording: string }}
  * @throws {ConsentError}
@@ -74,7 +92,11 @@ export function validateConsent(input, { now }) {
   if (date > todayOf(now)) {
     throw new ConsentError('The consent date cannot be in the future.');
   }
-  return { confirmed: true, date, wording: CONSENT_WORDING_VERSION };
+  const wording = input.wording ?? 'v1';
+  if (!isKnownWording(wording)) {
+    throw new ConsentError('The form showed an agreement this site does not know. Reload the page and try again.');
+  }
+  return { confirmed: true, date, wording };
 }
 
 /**
@@ -100,7 +122,7 @@ export function attributeConsent(consent, user = {}, nowIso) {
  * Why a stored interview may not be published on the strength of its consent
  * record, as `{ code, error }`, or null when the record is in order: present,
  * confirmed, carrying a real date that is not in the future, attributed to a
- * signed-in administrator (`confirmedBy.oid`) and agreeing to the wording
+ * signed-in administrator (`confirmedBy.oid`) and agreeing to a wording
  * version this code knows. A record missing the attribution did not come
  * from POST cms/interviews, whatever else it says.
  *
@@ -128,7 +150,7 @@ const CONSENT_RULES = Object.freeze([
   [(consent) => !realDate(consent.date), 'The consent record has no valid date.'],
   [(consent, now) => realDate(consent.date) > todayOf(now), 'The consent date is in the future.'],
   [
-    (consent) => consent.wording !== CONSENT_WORDING_VERSION,
+    (consent) => !isKnownWording(consent.wording),
     'The consent record does not name the wording the guest agreed to.',
   ],
   [hasNoAdministrator, 'The consent record was not confirmed by a signed-in administrator.'],

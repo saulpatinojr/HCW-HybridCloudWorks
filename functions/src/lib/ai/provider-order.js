@@ -4,23 +4,18 @@
  * table and the feature catalogue can both read it without a cycle; every
  * caller still imports it from ai-config.js or router.js (PROVIDERS).
  *
- * Owner decision, 2026-08-23: Gemini first, then OpenAI, then Claude. NVIDIA
- * (#701) is appended last and is placed per feature — see
- * PER_FEATURE_PROVIDERS in features-catalogue.js. By default it stays last
- * for content features, as their backup (2026-09-29), an administrator can
- * move it to the front for one feature, and for the public ones it is
- * removed.
+ * Owner decision, 2026-12-26: Claude writes and checks, so Claude is first.
+ * Microsoft Foundry is its backup and second. OpenAI and NVIDIA follow; where
+ * each of them may serve is set per feature (features-catalogue.js). Before
+ * that day the list was a cost order with Gemini first (2026-08-23).
  *
- * This is a cost ordering, not a quality one. Gemini Flash-Lite is roughly a
- * tenth of Claude Sonnet per token, and the work behind these calls — summarise
- * a page, write alt text, grade a draft — is well inside what the cheap model
- * does correctly. `CONTENTFORGE_AI_PROVIDER` still pins a provider outright,
- * and per-provider `order` in the portal overrides this list.
+ * GEMINI STAYS, AND IS NEVER A DEFAULT (owner decision 2026-12-26: "not
+ * remove, just not default"). It can write and read pictures when the owner
+ * names it in a task's chain or adds it to the Priority list. CHOSEN_ONLY
+ * below keeps it out of every list this code makes by itself.
  *
- * Foundry (#849, 2026-10-04) is appended too and is also placed per feature:
- * 'first' for the content features the owner triggers, 'off' for the public
- * ones. Its global position is last so a stored card that predates it keeps
- * its order; the placement is what moves it to the front where it serves.
+ * `CONTENTFORGE_AI_PROVIDER` still pins a provider outright, and the saved
+ * Priority list overrides this one.
  *
  * MEDIA PROVIDERS (ADR 0034 slice 5, #860). ElevenLabs (the podcast voice)
  * and Replicate (image generation) join the catalogue and the resolver as
@@ -36,12 +31,24 @@
  * ElevenLabs and a chain for a drafting task cannot.
  */
 export const DEFAULT_PROVIDER_ORDER = Object.freeze([
-  'gemini',
-  'openai',
   'anthropic',
-  'nvidia',
   'foundry',
+  'openai',
+  'nvidia',
+  'gemini',
 ]);
+
+/**
+ * Providers used only when the owner names them. The router knows them and
+ * the page offers them, but no default list and no change of saved settings
+ * may put one in.
+ */
+export const CHOSEN_ONLY_PROVIDERS = Object.freeze(['gemini']);
+
+/** The Priority list when nothing is saved: the order above without the chosen-only ones. */
+export const AUTOMATIC_PROVIDER_ORDER = Object.freeze(
+  DEFAULT_PROVIDER_ORDER.filter((provider) => !CHOSEN_ONLY_PROVIDERS.includes(provider))
+);
 
 /** The providers that serve audio and images only: keyed is enabled, no card, never in the Priority list. */
 export const MEDIA_PROVIDERS = Object.freeze(['elevenlabs', 'replicate']);
@@ -53,7 +60,8 @@ export const KNOWN_PROVIDERS = Object.freeze([...DEFAULT_PROVIDER_ORDER, ...MEDI
  * The capabilities each provider can carry at all (tasks.js CAPABILITIES),
  * whatever its models say: a chain step naming a provider that cannot carry
  * the task's `needs` is refused on save and turned away by the resolver.
- * Gemini's TTS models read through the Interactions API the speech side
+ * Gemini writes and reads pictures when it is chosen; web reading is Claude's
+ * alone (claude-research.js). Its TTS models read through the Interactions API the speech side
  * already uses (listen-and-learn/speech/gemini.js); ElevenLabs is the
  * podcast voice (ADR 0029 §2b); Replicate makes the cover and manual images
  * (triggers/ai-cover.js). Gemini carries `stt` since ADR 0040 (#1565):
@@ -63,9 +71,9 @@ export const KNOWN_PROVIDERS = Object.freeze([...DEFAULT_PROVIDER_ORDER, ...MEDI
  * rather than being absent.
  */
 export const PROVIDER_CAPABILITIES = Object.freeze({
-  gemini: Object.freeze(['text', 'json', 'vision', 'grounding', 'tts', 'stt']),
+  gemini: Object.freeze(['text', 'json', 'vision', 'tts', 'stt']),
   openai: Object.freeze(['text', 'json', 'vision']),
-  anthropic: Object.freeze(['text', 'json', 'vision']),
+  anthropic: Object.freeze(['text', 'json', 'vision', 'grounding']),
   nvidia: Object.freeze(['text', 'json']),
   foundry: Object.freeze(['text', 'json', 'vision']),
   elevenlabs: Object.freeze(['tts']),

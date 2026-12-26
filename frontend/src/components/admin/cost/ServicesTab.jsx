@@ -37,6 +37,8 @@ import {
   statusInfo,
 } from '@/lib/cost';
 import useCostServices from './useCostServices';
+import useLinkedItem, { linkedId } from '@/hooks/useLinkedItem';
+import { LINK_PARAMS } from '@/lib/itemLinks';
 import { DateText, Figure, Figures, Money, SectionCard } from './costShared';
 
 const SELECT_CLASS =
@@ -325,12 +327,20 @@ export function ServiceForm({ initial, heading, submitLabel, saving, onSubmit, o
   );
 }
 
-/** One ledger row: name, vendor and plan, the figures, the badge, Edit and Remove. */
-function ServiceRow({ item, saving, onEdit, onRemove }) {
-  const [editing, setEditing] = useState(false);
+/**
+ * One ledger row: name, vendor and plan, the figures, the badge, Edit and
+ * Remove. A row that a link names (`?subscription=`, from a card on the AI
+ * tab) scrolls into view, is marked, and starts open so it can be filled in.
+ */
+function ServiceRow({ item, saving, onEdit, onRemove, linkable = false }) {
+  const { ref, linked, linkedProps, linkedClassName } = useLinkedItem(
+    LINK_PARAMS.subscription,
+    linkable ? item.id : null
+  );
+  const [editing, setEditing] = useState(linked);
   if (editing) {
     return (
-      <li>
+      <li ref={ref} {...linkedProps} className={linked ? `rounded-xl ${linkedClassName}` : ''}>
         <ServiceForm
           initial={draftOf(item)}
           heading={`Edit: ${item.name}`}
@@ -348,7 +358,11 @@ function ServiceRow({ item, saving, onEdit, onRemove }) {
   }
   const overdue = Number.isFinite(item.daysUntilRenewal) && item.daysUntilRenewal < 0;
   return (
-    <li className="flex flex-wrap items-start gap-3 rounded-xl border border-border p-4">
+    <li
+      ref={ref}
+      {...linkedProps}
+      className={`flex flex-wrap items-start gap-3 rounded-xl border border-border p-4 ${linkedClassName}`}
+    >
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-medium">{item.name}</span>
@@ -502,6 +516,17 @@ function LedgerTotals({ ledger, summary, figures }) {
   );
 }
 
+/** Said when a link named a row the owner has since removed, so nothing opens in silence. */
+function LinkedRowGone({ ledger }) {
+  const wanted = linkedId(LINK_PARAMS.subscription);
+  if (!wanted || !ledger.loaded || ledger.items.some((item) => item.id === wanted)) return null;
+  return (
+    <p role="status" className="text-sm text-muted-foreground">
+      The row this link opens is no longer on the sheet. Add it again below if you still pay for it.
+    </p>
+  );
+}
+
 export default function ServicesTab({ summary, onChanged }) {
   const ledger = useCostServices({ onChanged });
   const { items, saving } = ledger;
@@ -547,6 +572,7 @@ export default function ServicesTab({ summary, onChanged }) {
   return (
     <div className="space-y-4">
       <LedgerTotals ledger={ledger} summary={summary} figures={figures} />
+      <LinkedRowGone ledger={ledger} />
 
       {ledger.suggestions.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -627,6 +653,8 @@ export default function ServicesTab({ summary, onChanged }) {
             {group.items.map((item) => (
               <ServiceRow
                 key={item.id}
+                // Only here, so a row also listed above as overdue opens once.
+                linkable
                 item={item}
                 saving={saving}
                 onEdit={(fields) => edit(item.id, fields)}

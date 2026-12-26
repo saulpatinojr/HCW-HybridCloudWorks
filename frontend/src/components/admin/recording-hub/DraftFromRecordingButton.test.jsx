@@ -10,6 +10,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 
+import { Toaster } from '@/components/ui/toaster';
 import DraftFromRecordingButton, { AI_CONTENT_TYPES, editorPath } from './DraftFromRecordingButton';
 
 const postJSON = vi.fn();
@@ -75,6 +76,15 @@ describe('DraftFromRecordingButton', () => {
     });
     expect(sendJSON).not.toHaveBeenCalled();
     expect(editorPath('a b')).toBe('/admin/editor/a%20b');
+  });
+
+  it('says so when the transcript was too long to read whole', async () => {
+    postJSON.mockResolvedValue({ contentId: 'draft-1', shortened: true });
+    draw();
+    render(<Toaster />);
+    openDialog();
+    fireEvent.click(screen.getByRole('button', { name: 'Create draft' }));
+    expect(await screen.findByText(/covers the first part only/)).toBeInTheDocument();
   });
 
   it('makes one draft when Create draft is pressed twice while the first request is out', async () => {

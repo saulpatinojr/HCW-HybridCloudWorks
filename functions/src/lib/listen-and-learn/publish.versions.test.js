@@ -211,7 +211,8 @@ describe('mergeRegeneration', () => {
 describe('saveEpisodeFailure keeps a published chapter on the site (ADR 0033 §4)', () => {
   const makeStore = (existing) => ({
     readDoc: vi.fn(async () => existing),
-    upsertDoc: vi.fn(async () => {}),
+    createDoc: vi.fn(async () => {}),
+    replaceDocIfMatch: vi.fn(async () => {}),
   });
 
   it('records lastError and keeps status, audio and approval for a published chapter', async () => {
@@ -231,7 +232,7 @@ describe('saveEpisodeFailure keeps a published chapter on the site (ADR 0033 §4
       order: 0,
       now: NOW,
     });
-    const [container, doc] = store.upsertDoc.mock.calls[0];
+    const [container, doc] = store.replaceDocIfMatch.mock.calls[0];
     expect(container).toBe(EPISODE_CONTAINER);
     expect(doc).toMatchObject({
       status: STATUS.published,
@@ -255,7 +256,7 @@ describe('saveEpisodeFailure keeps a published chapter on the site (ADR 0033 §4
       now: NOW,
       kind: 'manual',
     });
-    const [, doc] = store.upsertDoc.mock.calls[0];
+    const [, doc] = store.createDoc.mock.calls[0];
     expect(doc.status).toBe(STATUS.failed);
     expect(doc.error).toHaveLength(500);
     expect(doc.kind).toBe('manual');

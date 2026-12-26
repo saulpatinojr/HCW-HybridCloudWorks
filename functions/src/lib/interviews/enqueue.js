@@ -9,9 +9,9 @@
  *
  * The transcribe route also reads the recording's length from its headers
  * the first time (duration.js), stores it as `provenance.audio.durationSec`,
- * and refuses a recording over Gemini's 9.5-hour cap with TOO_LONG
- * (422) before any job is queued, since every window request would attach
- * the whole file and the first would fail after a full upload.
+ * and refuses, before any job is queued, a recording over six hours
+ * (TOO_LONG, 422) or over 100 MB (TOO_LARGE, 422), and any recording while
+ * Plaud is not set up (PLAUD_NOT_CONFIGURED, 409).
  *
  * All four are `editor`, the role of the job types they queue
  * (jobs.roles.test.js pairs them). Each reads the interview document first
@@ -105,9 +105,10 @@ const guarded = (deps, label, run) => async (request, context, io = {}) => {
  * @param {{ uploadBlob: Function, readBlobRangeForDelivery: Function }} deps.storage
  * @param {() => string} [deps.uuid]
  * @param {() => Date} [deps.now]
+ * @param {object} [deps.env]
  */
-export function createInterviewJobHandlers({ guard, store, storage, uuid = randomUUID, now = () => new Date() }) {
-  const deps = { guard, store, storage, uuid, now };
+export function createInterviewJobHandlers({ guard, store, storage, uuid = randomUUID, now = () => new Date(), env = process.env }) {
+  const deps = { guard, store, storage, uuid, now, env };
   return {
     audioFromUrl: guarded(deps, 'fetch', audioFromUrl),
     transcribe: guarded(deps, 'transcribe', transcribe),

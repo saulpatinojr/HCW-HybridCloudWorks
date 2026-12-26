@@ -213,6 +213,23 @@ export async function searchVideos(
 }
 
 /**
+ * How long each video is, in seconds, by id. A video YouTube does not answer
+ * for (private, removed) is absent, and a live stream counts as 0.
+ *
+ * @param {string[]} ids
+ * @param {{ apiKey: string, fetchImpl?: Function }} options
+ * @returns {Promise<Map<string, number>>}
+ */
+export async function readVideoLengths(ids, { apiKey, fetchImpl = fetch }) {
+  const answer = await youtubeGet(
+    VIDEOS_URL,
+    { key: apiKey, part: 'contentDetails', id: ids.join(',') },
+    { fetchImpl }
+  );
+  return new Map((answer.items || []).map((item) => [item.id, parseIsoDuration(item.contentDetails?.duration)]));
+}
+
+/**
  * One ranked video list per skill area.
  *
  * Videos are deduped across areas: the same "full AZ-104 course" ranks well

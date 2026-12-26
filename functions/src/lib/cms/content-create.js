@@ -192,6 +192,9 @@ export async function createContentDocument({
     deepReview: _deepReview,
     // The same for the draft writer's record: its job trusts the note ids in it.
     draftWriter: _draftWriter,
+    // And for the article's audio (ADR 0056): made for this article, or not at all.
+    articleAudio: _articleAudio,
+    listenAudio: _listenAudio,
     ...rest
   } = data;
 

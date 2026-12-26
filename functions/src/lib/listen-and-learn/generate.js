@@ -20,11 +20,21 @@
  *   fix rather than a state to ship in. The feature is therefore useful the
  *   day it deploys and gains audio the day the key lands, without a code
  *   change or a regeneration of anything but the audio.
+ *
+ * CREDITS (ADR 0055). The voice is ElevenLabs, paid for from a monthly
+ * allowance, and a certification is several episodes. So the run checks that
+ * the credits cover every episode before it writes the first script, and
+ * checks again before each one (speech-preflight.js). When they run out part
+ * of the way through, the run stops there: the finished episodes are saved,
+ * a script that was already paid for is saved as a draft without audio, and
+ * the areas not reached are reported as skipped. It stops the same way when
+ * the book is deleted while it works.
  */
 import { fetchStudyGuide } from './studyguide.js';
 import { AuthoredError, authoredMessage, storedFailure } from '../http/error-response.js';
 import { findVideosForAreas } from './videos.js';
-import { generateEpisodeScript } from './script.js';
+import { MAX_SCRIPT_BYTES, generateEpisodeScript } from './script.js';
+import { addIntroMusic } from '../intro-music/add-intro.js';
 import { speechUsageRows, synthesizeDialogue, SpeechNotConfiguredError } from './speech/index.js';
 import {
   saveEpisode,
@@ -32,10 +42,22 @@ import {
   saveSet,
   uploadEpisodeAudio,
   versionStamp,
+  versionsOf,
+  EPISODE_CONTAINER,
   STATUS,
+  assertBookNotDeleted,
+  setId,
 } from './publish.js';
+import { liveDoc } from './episode-write.js';
+import { meteredUsage } from './usage-meter.js';
 import { speechArgsFor, voiceSettingsOf } from './speech-settings.js';
-import { recordAiUsageBatch, totalCostUsd, USAGE_SOURCES } from '../ai/usage.js';
+import { learningVoiceFor } from './learning-voices.js';
+import {
+  NOT_STARTED_OUT_OF_CREDITS,
+  assertSpeechAffordable,
+  isOutOfCredits,
+} from './speech-preflight.js';
+import { recordAiUsageBatch, USAGE_SOURCES } from '../ai/usage.js';
 
 /**
  * Site platform → study-guide provider.
@@ -74,6 +96,7 @@ function resolveDeps(deps = {}) {
     persistFailure: deps.persistFailure || saveEpisodeFailure,
     persistSet: deps.persistSet || saveSet,
     recordUsage: deps.recordUsage || null,
+    readAccount: deps.readAccount,
   };
 }
 
@@ -87,14 +110,13 @@ function resolveDeps(deps = {}) {
  * Exported for the source-grounded run (source-episode.js, #433), which
  * renders one episode's audio under exactly this policy.
  *
- * Always the `listenAndLearn` product: Gemini TTS, with Azure AI Speech as
- * the fallback, never ElevenLabs (speech/index.js). `model` is the model the
+ * Always the `listenAndLearn` product, which ElevenLabs reads
+ * (speech/index.js). `model` is the model the
  * job resolved for the `listenAndLearnSpeech` task (ADR 0034 slice 5,
  * router.js modelForTask), or null for the setting and module default.
- * `voice` is the book's own voice settings (speech-settings.js
- * `voiceSettingsOf`, ADR 0033 §4): the hosts' voices, a narrator for a
- * single-voice chapter, the language, the rate, and an explicit provider,
- * each of which outranks the defaults for this book only. `now` stamps the blob path so this take has a path of
+ * `voice` is the book's voice settings with the chosen voices filled in
+ * (learning-voices.js `learningVoiceFor`): the hosts, a narrator for a
+ * single-voice chapter, the language and the rate. `now` stamps the blob path so this take has a path of
  * its own and never overwrites the one before it.
  */
 export async function renderAudio({
@@ -110,6 +132,8 @@ export async function renderAudio({
   now = new Date().toISOString(),
   synthesize,
   uploadAudio,
+  store = null,
+  addIntro = addIntroMusic,
   signal = null,
 }) {
   if (signal?.aborted) throw signal.reason || new Error('aborted');
@@ -134,6 +158,8 @@ export async function renderAudio({
     throw err;
   }
 
+  if (store) rendered = await addIntro('listenAndLearn', rendered, { store, storage });
+
   const uploaded = await uploadAudio({
     storage,
     provider: platform,
@@ -153,18 +179,43 @@ export async function renderAudio({
     speechProvider: rendered.provider || null,
     speechModel: rendered.model || null,
     voice: speech.voices,
+    // The plan it was made on decides whether it may be published
+    // (speech-licence.js). Null for a provider that has no plan.
+    speechTier: rendered.subscription?.tier ?? null,
+    speechFreePlan: rendered.subscription ? rendered.subscription.freePlan === true : null,
     // Gemini measures this from the PCM it decoded, so for that provider it
     // is the real length; Azure derives it from the text at a pessimistic
     // speaking rate, so there it is an over-estimate. The field name is the
     // document's, which the players read as the duration either way.
     durationSeconds: rendered.estimatedSeconds ?? null,
-    // What the synthesis is billed on. TTS prices audio output an order of
-    // magnitude above text, so this is the number that decides an episode's
-    // cost — see the COST_TABLE note in ai/router.js.
+    ...(rendered.introMusic ? { introMusic: rendered.introMusic } : {}),
+    // What the synthesis is billed on, which decides an episode's cost: for
+    // ElevenLabs the characters it read (speech/elevenlabs.js, "How cost is
+    // recorded").
     promptTokens: rendered.promptTokens ?? 0,
     completionTokens: rendered.completionTokens ?? 0,
     estimatedTokens: rendered.estimatedTokens === true,
   };
+}
+
+/**
+ * The audio of one area, or `{ error, outOfCredits }` when the credits ran
+ * out under it: the script has been paid for by then, so it is worth keeping.
+ *
+ * Not for a chapter that already has a take. Its transcript has to stay the
+ * one its audio reads, so there the refusal is thrown and the caller records
+ * it beside the take that stays live.
+ */
+async function renderOrKeepScript(params, { store, areaSlug }) {
+  try {
+    return await renderAudio(params);
+  } catch (err) {
+    if (!isOutOfCredits(err)) throw err;
+    const id = setId(params.platform, params.examCode);
+    const existing = store?.readDoc ? liveDoc(await store.readDoc(EPISODE_CONTAINER, areaSlug, id)) : null;
+    if (versionsOf(existing).length > 0) throw err;
+    return { error: storedFailure(err, 'The ElevenLabs credits ran out.'), outOfCredits: true };
+  }
 }
 
 /**
@@ -215,28 +266,42 @@ async function generateOneArea({
       ? (params) => ai.generateJsonResponse({ ...params, feature: 'listenAndLearn' })
       : undefined;
 
+  // Recorded as soon as each part is paid for, and before the save, so that
+  // an episode which is then not kept is still counted (usage-meter.js).
+  const usage = meteredUsage(recordUsage);
   const scriptUsage = [];
-  const script = await writeScript({
-    cert,
-    area,
-    generate,
-    usageOut: scriptUsage,
-  });
+  let script;
+  try {
+    script = await writeScript({
+      cert,
+      area,
+      generate,
+      usageOut: scriptUsage,
+    });
+  } finally {
+    await usage.record(scriptUsage.map((u) => ({ ...u, source: USAGE_SOURCES.listenAndLearnScript })));
+  }
 
-  const audio = await renderAudio({
-    script,
-    platform,
-    examCode,
-    areaSlug: area.slug,
-    storage,
-    env,
-    model: ttsModel,
-    voice,
-    now,
-    synthesize,
-    uploadAudio,
-    signal,
-  });
+  const audio = await renderOrKeepScript(
+    {
+      script,
+      platform,
+      examCode,
+      areaSlug: area.slug,
+      storage,
+      env,
+      model: ttsModel,
+      voice,
+      now,
+      synthesize,
+      uploadAudio,
+      store,
+      signal,
+    },
+    { store, areaSlug: area.slug }
+  );
+
+  await usage.record(speechUsageRows('listenAndLearn', audio));
 
   const saved = await persistEpisode(store, {
     provider: platform,
@@ -250,14 +315,6 @@ async function generateOneArea({
     actorId,
   });
 
-  // Recorded after the episode is saved, never before: a usage row for work
-  // that was then lost would overstate spend, and the write is deliberately
-  // best-effort (ai/usage.js) so it cannot fail an episode that succeeded.
-  const usage = await recordUsage([
-    ...scriptUsage.map((u) => ({ ...u, source: USAGE_SOURCES.listenAndLearnScript })),
-    ...speechUsageRows('listenAndLearn', audio),
-  ]);
-
   return {
     areaSlug: area.slug,
     areaName: area.name,
@@ -267,8 +324,104 @@ async function generateOneArea({
     transcriptBytes: script.byteLength,
     trimmedTurns: script.trimmedTurns,
     videoCount: saved.videos.length,
-    costUsd: totalCostUsd(usage),
+    costUsd: usage.costUsd,
+    outOfCredits: audio.outOfCredits === true,
   };
+}
+
+/** The sentence of a credit check that failed for want of credits, else null; any other failure is thrown. */
+async function creditShortage(check) {
+  try {
+    await check();
+    return null;
+  } catch (err) {
+    if (!isOutOfCredits(err)) throw err;
+    return storedFailure(err, 'The ElevenLabs credits ran out.');
+  }
+}
+
+/** The report row of an area the run did not reach. Nothing was written for it. */
+const skippedArea = (area, stopped) => ({
+  areaSlug: area.slug,
+  areaName: area.name,
+  status: 'skipped',
+  error: stopped.why,
+});
+
+const NOT_STARTED_BOOK_DELETED = 'Not started: the book was deleted.';
+
+/** Why a run ends early: `sentence` for the run, `why` for each area it did not reach. */
+const outOfCreditsStop = (sentence) => ({ sentence, why: NOT_STARTED_OUT_OF_CREDITS });
+
+/** The stop a failure means for the whole run, or null when it is one area's. */
+function stopFor(err, sentence) {
+  if (isOutOfCredits(err)) return outOfCreditsStop(sentence);
+  return err?.bookDeleted ? { sentence, why: NOT_STARTED_BOOK_DELETED } : null;
+}
+
+/**
+ * The related videos of every area, gathered up front so cross-area deduping
+ * works. A failure here is survivable: the episodes ship without links.
+ */
+async function gatherVideos(findVideos, areas, options) {
+  try {
+    const found = await findVideos(areas, options);
+    return { videosByArea: new Map(found.map((r) => [r.areaSlug, r])), videoError: null };
+  } catch (err) {
+    // The search's sentence when it wrote one, else a fixed one with the
+    // code: the job result is served to the admin page as stored (#945).
+    return { videosByArea: new Map(), videoError: storedFailure(err, 'The video search failed.') };
+  }
+}
+
+/** Whether a failure is the job being stopped, which ends the run rather than one area. */
+const isAbort = (err, signal) =>
+  Boolean(signal?.aborted) || err?.name === 'AbortError' || err?.message === 'aborted';
+
+/**
+ * One area of a run: `{ result, stopped }`, where `stopped` is why the run
+ * ends here (the credits ran out, or the book was deleted), or null.
+ *
+ * One area failing must not abandon the rest — the spend on the areas that
+ * already succeeded is real, and a gap is more useful than nothing. The
+ * episode and the job result store this module's sentence, or a fixed one
+ * with the error's code, never a provider's words (#945).
+ */
+async function runArea(area, order, { signal, canSpeak, bookStillThere, generate, recordFailure }) {
+  try {
+    if (order > 0) await bookStillThere();
+    // Asked again for this episode alone: the credits are shared with the podcast.
+    const shortage = order > 0 ? await creditShortage(() => canSpeak(1)) : null;
+    if (shortage) {
+      const stopped = outOfCreditsStop(shortage);
+      return { result: skippedArea(area, stopped), stopped };
+    }
+    const { outOfCredits, ...result } = await generate(area, order);
+    return { result, stopped: outOfCredits ? outOfCreditsStop(result.audioError) : null };
+  } catch (err) {
+    if (isAbort(err, signal)) throw err;
+    const error = storedFailure(err, 'The episode could not be generated.');
+    await recordFailure(area, order, error);
+    return {
+      result: { areaSlug: area.slug, areaName: area.name, status: STATUS.failed, error },
+      stopped: stopFor(err, error),
+    };
+  }
+}
+
+/** Every area in turn, until the job is stopped, the credits run out or the book is deleted. */
+async function runAreas(areas, steps) {
+  const results = [];
+  let stopped = null;
+  for (const [order, area] of areas.entries()) {
+    if (steps.signal?.aborted) throw steps.signal.reason || new Error('aborted');
+    const done = stopped
+      ? { result: skippedArea(area, stopped), stopped }
+      : await runArea(area, order, steps);
+    results.push(done.result);
+    stopped = done.stopped;
+  }
+  return { results, stopped };
 }
 
 /**
@@ -320,6 +473,7 @@ export async function generateEpisodes({
     persistFailure,
     persistSet,
     recordUsage: injectedRecordUsage,
+    readAccount,
   } = resolveDeps(deps);
 
   // Spend is recorded against the same container the portal's Usage tab reads,
@@ -348,74 +502,51 @@ export async function generateEpisodes({
   // The merged set is what carries the book's voice settings (ADR 0033 §4);
   // a test double that returns nothing reads as the defaults.
   const set = await persistSet(store, { provider: platform, examCode, guide, cert, now, actorId });
-  const voice = voiceSettingsOf(set);
+  const voice = await learningVoiceFor(store, set);
 
-  // Videos are gathered for all areas up front so cross-area deduping works;
-  // a total failure here is survivable, the episodes just ship without links.
-  let videosByArea = new Map();
-  let videoError = null;
-  try {
-    const found = await findVideos(areas, { examCode, apiKey: youtubeApiKey });
-    videosByArea = new Map(found.map((r) => [r.areaSlug, r]));
-  } catch (err) {
-    // The search's sentence when it wrote one, else a fixed one with the
-    // code: the job result is served to the admin page as stored (#945).
-    videoError = storedFailure(err, 'The video search failed.');
-  }
+  // Before anything is spent: a voice for each host, and credits for every
+  // episode of this run at the longest a script may be.
+  const canSpeak = (episodes) =>
+    assertSpeechAffordable({ env, voice, characters: MAX_SCRIPT_BYTES, episodes, readAccount });
+  await canSpeak(areas.length);
 
-  const results = [];
+  const { videosByArea, videoError } = await gatherVideos(findVideos, areas, {
+    examCode,
+    apiKey: youtubeApiKey,
+  });
+
+  const runUsage = meteredUsage(recordUsage);
   const certForScript = { examCode: guide.examCode, title: cert.title || guide.title };
-
-  for (const [order, area] of areas.entries()) {
-    if (signal?.aborted) throw signal.reason || new Error('aborted');
-    try {
-      results.push(
-        await generateOneArea({
-          area,
-          order,
-          cert: certForScript,
-          platform,
-          examCode,
-          videos: videosByArea.get(area.slug)?.videos || [],
-          store,
-          storage,
-          env,
-          ttsModel,
-          voice,
-          actorId,
-          now,
-          ai,
-          writeScript,
-          synthesize,
-          uploadAudio,
-          persistEpisode,
-          recordUsage,
-          signal,
-        })
-      );
-    } catch (err) {
-      if (signal?.aborted || err?.name === 'AbortError' || err?.message === 'aborted') throw err;
-      // One area failing must not abandon the rest — the spend on the areas
-      // that already succeeded is real, and a gap is more useful than nothing.
-      // The episode and the job result store this module's sentence, or a
-      // fixed one with the error's code, never a provider's words (#945).
-      const failure = storedFailure(err, 'The episode could not be generated.');
-      await persistFailure(store, {
-        provider: platform,
-        examCode,
+  const { results, stopped } = await runAreas(areas, {
+    signal,
+    canSpeak,
+    bookStillThere: () => assertBookNotDeleted(store, { provider: platform, examCode, now }),
+    generate: (area, order) =>
+      generateOneArea({
         area,
-        error: failure,
         order,
+        cert: certForScript,
+        platform,
+        examCode,
+        videos: videosByArea.get(area.slug)?.videos || [],
+        store,
+        storage,
+        env,
+        ttsModel,
+        voice,
+        actorId,
         now,
-      });
-      results.push({
-        areaSlug: area.slug,
-        areaName: area.name,
-        status: STATUS.failed,
-        error: failure,
-      });
-    }
-  }
+        ai,
+        writeScript,
+        synthesize,
+        uploadAudio,
+        persistEpisode,
+        recordUsage: runUsage.record,
+        signal,
+      }),
+    recordFailure: (area, order, error) =>
+      persistFailure(store, { provider: platform, examCode, area, error, order, now }),
+  });
 
   const generated = results.filter((r) => r.status === STATUS.draft);
 
@@ -427,12 +558,16 @@ export async function generateEpisodes({
     areaCount: areas.length,
     generated: generated.length,
     failed: results.filter((r) => r.status === STATUS.failed).length,
+    // Areas not started because the run stopped early, and why it did.
+    skipped: results.filter((r) => r.status === 'skipped').length,
+    stoppedReason: stopped?.sentence ?? null,
     // Reported once at the top rather than only per area, because "no speech
     // key" is one configuration fact about the whole run, not five failures.
     withoutAudio: generated.filter((r) => r.audioError).length,
-    // What the run cost, summed from the rows actually written. The admin page
+    // What the run cost, summed from the rows actually written, those of a
+    // failed area included. The admin page
     // shows it when the job finishes, which is the moment it is worth knowing.
-    costUsd: parseFloat(results.reduce((sum, r) => sum + (r.costUsd || 0), 0).toFixed(6)),
+    costUsd: runUsage.costUsd,
     videoError,
     results,
   };

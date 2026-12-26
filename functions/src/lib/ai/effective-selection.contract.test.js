@@ -44,7 +44,7 @@ function storeOf({ providers = [], features = null, routing = null, catalog = nu
 const V2 = {
   id: 'ai-routing',
   version: 2,
-  global: { priority: [{ provider: 'foundry', model: null }, { provider: 'gemini', model: 'gemini-3.6-flash' }] },
+  global: { priority: [{ provider: 'foundry', model: null }, { provider: 'gemini', model: 'gemini-3.6-flash' }, { provider: 'openai', model: 'gpt-5-mini' }] },
   tasks: {
     forgeDrafting: { mode: 'recommended' },
     pricingExplain: { mode: 'global', exclude: ['openai'] },
@@ -161,11 +161,13 @@ describe('the effective read equals selectChain on the same documents, for every
         vision: recommendedModelFor('foundry', 'vision').model,
       },
     });
-    expect(priority.find((p) => p.provider === 'gemini').model).toBe('gemini-3.6-flash');
+    expect(priority.find((p) => p.provider === 'openai').model).toBe('gpt-5-mini');
+    // Saved before Claude led, so the read shows it changed (claude-first.js).
+    expect(priority.map((p) => p.provider)).toEqual(['anthropic', 'foundry', 'openai']);
   });
 
   it('reads past the cache: a document saved after the last load is what the answer reflects', async () => {
-    const routing = { ...V2, tasks: {} };
+    const routing = { ...V2, tasks: {}, claudeFirst: '2026-12-26' };
     const store = storeOf({ routing });
     const router = createAiRouter({ env: KEYS, log: { warn: vi.fn() }, store });
     await router.resolveProviderChain('forgeDrafting');
@@ -180,8 +182,8 @@ describe('the effective read equals selectChain on the same documents, for every
     expect(effective.tasks.forgeDrafting.mode).toBe('global');
     expect(effective.tasks.forgeDrafting.flags[0]).toMatch(/recommended model is not eligible/);
     expect(effective.tasks.forgeDrafting.rejected[0]).toMatchObject({
-      provider: 'foundry',
-      model: 'gpt-5-mini',
+      provider: 'anthropic',
+      model: 'claude-sonnet-5-6',
       selection: 'recommended',
       code: 'not-live',
     });

@@ -10,7 +10,9 @@
  *   Azure     one card per subscription or resource group with a budget:
  *             spend, Azure's forecast, the daily line and the top services
  *   AI        the usage ledger's estimate by provider and by task, the
- *             ElevenLabs credits, the image budget, the Foundry budget
+ *             ElevenLabs credits, the Claude credit left (estimated from the
+ *             balance the owner types), the image and Foundry budgets, and the
+ *             plan and price of each service from the Services sheet
  *   Services  the subscriptions ledger the owner keeps by hand: add, edit,
  *             remove, renewals coming up and overdue
  *   Alerts    every cost alert with its rule, and the settings that decide
@@ -40,7 +42,7 @@ import { TABS, resolveTab } from '@/components/admin/cost/tabs';
 const HELP = [
   'Overview is the month at a glance. Each tile opens the tab with the detail. The line at the bottom says what was read and when; Refresh reads Azure again (at most once every five minutes).',
   'Azure shows each subscription or resource group with a budget: what it has spent this month, what Azure expects by the end of the month, and which services cost the most. Azure updates its cost figures a few times a day, so today’s spend can lag by up to a day.',
-  'AI is the site’s own estimate from its usage ledger (every model call writes a row), plus the credits ElevenLabs reports and the monthly image budget. Most AI providers do not report a balance, so their figures are estimates, not invoices.',
+  'AI is the site’s own estimate from its usage ledger (every model call writes a row), plus the credits ElevenLabs reports and the monthly image budget. Most AI providers do not report a balance, so their figures are estimates, not invoices. For Claude, type the balance its billing page shows and the site estimates what is left. Each card also shows the plan and price you typed on the Services tab.',
   'Services is a sheet you keep: the subscriptions paid outside Azure (domain, Cloudflare, Publer and so on). Their renewal dates appear on the Calendar and raise an alert before they renew.',
   'Alerts lists everything that needs a look, worst first, with the rule behind it. Warnings and critical alerts are also sent once to Telegram, and to the dashboard’s Needs a decision list.',
 ];
@@ -83,7 +85,7 @@ export default function CostPage() {
           <OverviewTab summary={summary} pending={pending} onRefresh={refresh} />
         )}
         {activeTab === 'azure' && <AzureTab summary={summary} />}
-        {activeTab === 'ai' && <AiTab summary={summary} />}
+        {activeTab === 'ai' && <AiTab summary={summary} onRefresh={refresh} />}
         {activeTab === 'services' && (
           <ServicesTab summary={summary} onChanged={() => refresh(false)} />
         )}

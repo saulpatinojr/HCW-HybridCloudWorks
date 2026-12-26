@@ -91,6 +91,25 @@ describe('SocialAutopostCard', () => {
     expect(onChange).toHaveBeenLastCalledWith({ ...value, accountIds: [] });
   });
 
+  it('reads the no-accounts line out with the switch, and names no line once there is one', () => {
+    const draw = (shown) => (
+      <SocialAutopostCard
+        value={shown}
+        meta={meta}
+        saving={false}
+        onChange={vi.fn()}
+        onSave={vi.fn()}
+        publerAccounts={[]}
+      />
+    );
+    const { rerender } = render(draw({ ...value, accountIds: [] }));
+    expect(screen.getByRole('switch')).toHaveAccessibleDescription(
+      'No accounts yet. Autoposting cannot be turned on until one is added.'
+    );
+    rerender(draw(value));
+    expect(screen.getByRole('switch')).not.toHaveAttribute('aria-describedby');
+  });
+
   it('offers only the free-text row when Publer lists nothing', () => {
     render(
       <SocialAutopostCard

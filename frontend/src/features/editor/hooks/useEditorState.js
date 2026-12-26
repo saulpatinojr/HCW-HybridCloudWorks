@@ -19,6 +19,8 @@ import {
   saveFailure,
   toOrderedImages,
 } from './editorDocModel';
+import { toast } from '@/components/ui/use-toast';
+import { SHORTENED_NOTE } from '@/lib/shortenedNote';
 import { republishLive, saveDraft, transitionToQueue } from './editorPublish';
 import { watchRemoteDoc } from './remoteDocWatch';
 
@@ -145,6 +147,7 @@ function useAiFieldGenerator({ blog, draft, setField, field, instruction, failur
       const aiDraft = await requestAiDraft({ blog, draft, instruction });
       const value = String(aiDraft[field] || '').trim();
       if (value) setField(field, value);
+      if (aiDraft.shortened) toast({ title: 'Long source', description: SHORTENED_NOTE });
     } catch (err) {
       window.alert(err?.message || failureMessage);
     } finally {

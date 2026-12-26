@@ -49,6 +49,14 @@ and feeds never select it.
   reading time and the markdown body, with a live preview through the
   article renderer. Saves carry the version's ETag, so two tabs or devices
   cannot overwrite each other; the second is told to reload.
+- **AI beside Title and Subtitle** (2026-12-26) suggests three new lines from
+  the text on screen, in the owner's voice: a title that makes a claim, a
+  subtitle that informs with a little dry wit. Nothing changes until one is
+  picked, and nothing is saved until **Save**. It uses the **Forge Studio
+  assist** switch and model on the AI Engine page. Code:
+  `functions/src/lib/cms/drafts-suggest.js`.
+- **The caret on Body and on Preview** shows that column alone; a second press
+  brings the other back. The browser remembers the choice.
 - **Send to In Review** moves the same document to `in_review`, normalised and
   stamped exactly as the old repository import left it, and it continues
   through the review board and the Publish Queue as before.
@@ -79,7 +87,7 @@ and feeds never select it.
   against the writing guide, and stores one verdict on the draft with every
   finding located. A verdict of "Changes required", a failed review and a
   review still running stop the publish gate; fix the draft and run it again.
-  Two to four minutes, about fifty cents of Gemini usage. Code:
+  Two to four minutes, about $1 to $1.50 of Claude usage by estimate. Code:
   `functions/src/lib/content/deep-review/`,
   `frontend/src/components/admin/deep-review/DeepReviewPanel.jsx`.
 - **There is no import from the repository any more.** A pre-publish draft

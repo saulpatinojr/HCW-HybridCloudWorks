@@ -34,7 +34,7 @@
 # except what later stages COPY out of /out. The base already carries
 # ca-certificates and python3 with pip.
 # ---------------------------------------------------------------------------
-FROM python:3.15.3-slim-trixie@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS fetch
+FROM python:3.15.3-slim-trixie@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS fetch
 
 # Every RUN below is bash with pipefail (hadolint DL4006, #1575): a failing
 # command on the left of a pipe fails the step instead of being hidden by
@@ -282,7 +282,7 @@ RUN set -eu; . /build/versions.env; \
 # what the copied file holds. So toolbuild below copies only this file, and a
 # pin change for any other tool does not make it download or compile again.
 # ---------------------------------------------------------------------------
-FROM python:3.15.3-slim-trixie@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS toolpins
+FROM python:3.15.3-slim-trixie@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS toolpins
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 COPY versions.env /tmp/versions.env
 RUN --network=none set -eu; \
@@ -336,7 +336,7 @@ RUN --network=none set -eu; \
 # not make it download or compile again. Each tarball is checked against its
 # SHA256 before it is unpacked. The two compile steps run with no network.
 # ---------------------------------------------------------------------------
-FROM python:3.15.3-slim-trixie@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS toolbuild
+FROM python:3.15.3-slim-trixie@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS toolbuild
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 # The compiler and the headers of the two libraries the build links to. Debian's
@@ -417,7 +417,7 @@ RUN --network=none set -eu; . /build/toolpins.env; \
 # ---------------------------------------------------------------------------
 # runner
 # ---------------------------------------------------------------------------
-FROM python:3.15.3-slim-trixie@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS runner
+FROM python:3.15.3-slim-trixie@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS runner
 
 # Every RUN in this stage and `full` is bash with pipefail (hadolint DL4006, #1575): a failing
 # command on the left of a pipe fails the step instead of being hidden by

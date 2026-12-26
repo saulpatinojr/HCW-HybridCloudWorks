@@ -35,6 +35,8 @@ import { loadBlogSources } from '../lib/rss/source-config.js';
 import { app } from '@azure/functions';
 import * as store from '../lib/cosmos-client.js';
 import * as blobStorage from '../lib/blob-storage.js';
+import { withArticleAudioCleanup } from '../lib/article-audio/cleanup.js';
+import { createDashboardStatsMaintainer } from '../lib/triggers/dashboard-stats.js';
 import { createPublishHandlers } from '../lib/cms/publish.js';
 import { createDefaultInlineImageRehoster } from '../lib/cms/inline-images-default.js';
 import { getDefaultGuard } from '../lib/auth/default-guard.js';
@@ -217,7 +219,13 @@ timer('cleanupSoftDeletedContent', 'CLEANUP_SOFT_DELETED_CONTENT', '0 0 */4 * * 
   // 7-day grace window from softDeletedAt; with the 24 h above, an accidental
   // rejection is recoverable for ~8 days. Dry-run until CONTENT_HARD_DELETE=true
   // (T-302), and a mark with no recorded origin is never deleted.
-  createContentCleanup({ store, log: context }).hardDeleteSoftDeleted({
+  createContentCleanup({
+    store,
+    log: context,
+    onContentDeleted: withArticleAudioCleanup(blobStorage, (contentId) =>
+      createDashboardStatsMaintainer({ store, log: context }).applyTransition({ contentId, afterData: null })
+    ),
+  }).hardDeleteSoftDeleted({
     olderThanHours: 24 * 7,
     limit: 200,
   })

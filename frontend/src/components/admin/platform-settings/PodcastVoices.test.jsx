@@ -181,7 +181,7 @@ describe('PodcastVoices', () => {
     }
     render(<Held />);
     const maya = await screen.findByLabelText('Maya');
-    await within(maya).findByText('Talia — female, american, young');
+    await within(maya).findByText('Talia — female, american, young — last day 31 December 2026');
     expect(getJSON.mock.calls.filter(([route]) => route === ELEVENLABS_VOICES_ROUTE)).toHaveLength(
       1
     );
@@ -190,14 +190,17 @@ describe('PodcastVoices', () => {
   it('offers the usable voices per host and shows the others disabled, with the reason', async () => {
     render(<Harness />);
     const maya = await screen.findByLabelText('Maya');
-    await within(maya).findByText('Talia — female, american, young');
+    await within(maya).findByText('Talia — female, american, young — last day 31 December 2026');
 
     const usable = within(maya).getByRole('group', { name: 'Usable on this plan' });
     expect(
       within(usable)
         .getAllByRole('option')
         .map((o) => o.textContent)
-    ).toEqual(['Talia — female, american, young', 'Elara — female, british']);
+    ).toEqual(['Talia — female, american, young — last day 31 December 2026']);
+    // The account's own voices come first, in a group of their own.
+    const own = within(maya).getByRole('group', { name: 'Your voices' });
+    expect(within(own).getByRole('option').textContent).toBe('Elara — female, british');
     const unavailable = within(maya).getByRole('group', { name: 'Not available on this plan' });
     const emma = within(unavailable).getByRole('option');
     expect(emma.textContent).toBe(`Emma — female, american, young — ${LIBRARY_REASON}`);
@@ -223,7 +226,7 @@ describe('PodcastVoices', () => {
   it('saves exactly { Maya, Elena } to the platform-settings route, only once both are chosen', async () => {
     render(<Harness />);
     const maya = await screen.findByLabelText('Maya');
-    await within(maya).findByText('Talia — female, american, young');
+    await within(maya).findByText('Talia — female, american, young — last day 31 December 2026');
     const save = screen.getByRole('button', { name: /Save/ });
     expect(save.disabled).toBe(true);
 
@@ -248,7 +251,7 @@ describe('PodcastVoices', () => {
   it('will not save one voice for both hosts, and says why', async () => {
     render(<Harness />);
     const maya = await screen.findByLabelText('Maya');
-    await within(maya).findByText('Talia — female, american, young');
+    await within(maya).findByText('Talia — female, american, young — last day 31 December 2026');
     fireEvent.change(maya, { target: { value: TALIA } });
     fireEvent.change(screen.getByLabelText('Elena'), { target: { value: TALIA } });
     expect(screen.getByText(/Maya and Elena need different voices/)).toBeTruthy();
@@ -267,7 +270,7 @@ describe('PodcastVoices', () => {
     };
     render(<Harness />);
     const maya = await screen.findByLabelText('Maya');
-    await within(maya).findByText('Talia — female, american, young');
+    await within(maya).findByText('Talia — female, american, young — last day 31 December 2026');
     expect(maya.value).toBe(TALIA);
     const elena = screen.getByLabelText('Elena');
     expect(elena.value).toBe('GoneVoice00000000009');
@@ -320,7 +323,7 @@ describe('PodcastVoices', () => {
   it('offers a play button beside a host’s chosen voice', async () => {
     render(<Harness />);
     const maya = await screen.findByLabelText('Maya');
-    await within(maya).findByText('Talia — female, american, young');
+    await within(maya).findByText('Talia — female, american, young — last day 31 December 2026');
     expect(screen.queryByRole('button', { name: "Play Maya's voice" })).toBeNull();
     fireEvent.change(maya, { target: { value: TALIA } });
     fireEvent.click(screen.getByRole('button', { name: "Play Maya's voice" }));

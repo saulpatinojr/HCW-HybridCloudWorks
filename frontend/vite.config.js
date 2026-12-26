@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import { cfWebAnalyticsPlugin } from './scripts/cf-web-analytics.mjs';
 import { LAZY_ONLY_PACKAGES } from './scripts/lazy-only-packages.mjs';
+import { shippedDataFiles } from './scripts/shipped-data-files.mjs';
 
 // The markdown renderer and the parser packages it is built from.
 const MARKDOWN_PACKAGES = [
@@ -322,6 +323,16 @@ export default defineConfig(({ mode }) => {
     // Try VITE_ prefixed first, then try same name without VITE_ prefix as fallback
     defineConf[`import.meta.env.${key}`] = JSON.stringify(browserEnvValue(env, key));
   });
+
+  // The build-time copies of the published lists that are on disk for this
+  // build (public/data, written by `npm run build:data`), by name. A page
+  // asks for one only when it is named here, so a build whose data step was
+  // turned away does not ship a page that asks for a missing file
+  // (scripts/shipped-data-files.mjs has the history). Worked out by the
+  // build each time, never set by hand: a value in a .env file is replaced.
+  defineConf['import.meta.env.VITE_PUBLIC_DATA_FILES'] = JSON.stringify(
+    shippedDataFiles(path.resolve(import.meta.dirname, 'public/data')).join(',')
+  );
 
   // REQUIRE_API_BASE means "this is a deploy build". The name is now narrower
   // than the job — it gates the Entra variables too (#516) — and it is kept

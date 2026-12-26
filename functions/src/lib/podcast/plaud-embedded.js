@@ -320,7 +320,8 @@ export async function waitForTranscription({
     if (task.status === STATUS.success) {
       if (!task.data) {
         throw new PlaudEmbeddedError(
-          `Plaud Embedded reported SUCCESS for ${task.transcriptionId} but returned no data`
+          `Plaud Embedded reported SUCCESS for ${task.transcriptionId} but returned no data`,
+          { code: 'PLAUD_EMBEDDED_NO_DATA' }
         );
       }
       return task;

@@ -6,6 +6,14 @@
 /** The AI_FEATURES key (lib/ai/ai-config.js) the route runs under. */
 export const EXPLAIN_FEATURE = 'pricingExplain';
 
+/**
+ * How long one explanation may take the model, the backup provider included. A
+ * visitor is watching, the page sets no limit of its own, and the edge ends a
+ * request at about 100 s: 45 s is two tries at two short paragraphs, with a
+ * real "unavailable" answer well before that.
+ */
+export const EXPLAIN_AI_BUDGET_MS = 45_000;
+
 /** More than this and the model is padding; the page shows two paragraphs. */
 const MAX_TEXT_CHARS = 2000;
 

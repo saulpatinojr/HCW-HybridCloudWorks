@@ -34,7 +34,8 @@ import PickRecordButton, { PickRow } from '@/components/admin/shared/PickRecordB
 import { GENERATE_PLATFORMS, GITHUB_GENERATE_NOTE } from '@/lib/listenAndLearn';
 import SourceGroundingPanel from '@/pages/admin/SourceGroundingPanel';
 import { tabHref } from '@/components/admin/ai-engine/tabs';
-import { formatCost } from './episodeView';
+import { count, useElevenLabsStatus } from '@/components/admin/platform-settings/useElevenLabs';
+import { formatCost, providerName } from './episodeView';
 import {
   CERTIFICATION_FIELDS,
   EMPTY_GENERATE_FORM,
@@ -65,7 +66,7 @@ export function VoiceModelLine({ catalog }) {
     said = (
       <>
         This run is read with <code className="text-foreground">{model.model}</code>
-        {model.provider ? ` via ${model.provider}` : ''}.
+        {model.provider ? ` via ${providerName(model.provider)}` : ''}.
       </>
     );
   } else said = <>The voice model is the Listen &amp; Learn speech task&apos;s.</>;
@@ -76,6 +77,41 @@ export function VoiceModelLine({ catalog }) {
         AI Engine → Tasks
       </Link>
       .
+    </p>
+  );
+}
+
+/** The most lessons one study guide makes. */
+const MAX_LESSONS = 8;
+
+/**
+ * The credits a full run can need beside the credits left this month, from
+ * the same ElevenLabs reading the Audio settings show. Drawn only for a
+ * server that says what an episode needs (ADR 0055). The server checks again
+ * before it spends anything; this lets the owner see it first.
+ */
+function CreditsLine({ model }) {
+  const perLesson = model?.perEpisodeCredits;
+  const known = typeof perLesson === 'number';
+  const { status, loading, error } = useElevenLabsStatus(known);
+  if (!known) return null;
+  const most = perLesson * MAX_LESSONS;
+  const left = status?.subscription?.creditsLeft;
+  const readable = typeof left === 'number';
+  const short = readable && left < most;
+  let said = `ElevenLabs has ${count(left)} left this month.`;
+  if (loading) said = 'Reading the credits left…';
+  else if (error || !readable) said = 'The credits left could not be read; the run checks them.';
+  return (
+    <p
+      className={`text-xs ${short ? 'text-warn' : 'text-muted-foreground'}`}
+      data-testid="credits-line"
+    >
+      Up to {count(perLesson)} credits per lesson, so up to {count(most)} for a guide with{' '}
+      {MAX_LESSONS} lessons. {said}
+      {short
+        ? ' That may not cover a full guide: the run is refused before it starts when it needs more than is left.'
+        : ''}
     </p>
   );
 }
@@ -165,8 +201,8 @@ export default function GenerateTab({ hub }) {
             Makes one lesson for each scored area of a certification&apos;s study guide, each saved
             as a draft until it is approved. Lessons come from the official study guide and nothing
             else. A lesson the new guide no longer lists is marked &ldquo;Not in current
-            guide&rdquo; in the Library, not removed. Runs are read by Gemini TTS, never by
-            ElevenLabs.
+            guide&rdquo; in the Library, not removed. Runs are read by ElevenLabs, in the voices
+            chosen for Learning.
           </p>
           <p className="mb-0">{GITHUB_GENERATE_NOTE}</p>
         </CardHeading>
@@ -216,8 +252,9 @@ export default function GenerateTab({ hub }) {
               />
             </label>
             <VoiceModelLine catalog={catalog} />
+            <CreditsLine model={catalog?.model} />
             <div className="flex flex-wrap items-center gap-3">
-              <Button type="submit" disabled={generating}>
+              <Button type="submit" disabled={generating} aria-describedby="generate-run-hint">
                 {generating ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
                 ) : (
@@ -228,12 +265,12 @@ export default function GenerateTab({ hub }) {
               <span className="text-xs text-muted-foreground" aria-live="polite">
                 {progress ||
                   (typeof perEpisode === 'number'
-                    ? `Up to ${formatCost(perEpisode)} per lesson with ${effective}; a guide has at most eight.`
+                    ? `Up to ${formatCost(perEpisode)} per lesson with ${effective}; a guide has at most ${MAX_LESSONS}.`
                     : null)}
               </span>
             </div>
             {/* What the button does, so it stays beside the button. */}
-            <p className="last:mb-0 text-xs text-muted-foreground">
+            <p id="generate-run-hint" className="last:mb-0 text-xs text-muted-foreground">
               A run takes several minutes and saves each lesson as it finishes, so a run that times
               out still leaves the finished lessons. Running an exam code again adds a new take to
               each lesson and keeps its approval and your renames. The expected spend is shown here

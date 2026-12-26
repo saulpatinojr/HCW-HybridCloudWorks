@@ -23,6 +23,7 @@ import VaultFilePicker from '@/components/admin/shared/vault-files/VaultFilePick
 import useVaultFiles from '@/components/admin/shared/vault-files/useVaultFiles';
 import {
   isTextRef,
+  kindOf,
   liveName,
   readVaultFile,
   refKey,
@@ -30,7 +31,7 @@ import {
   vaultDocumentHref,
 } from '@/components/admin/shared/vault-files/vaultFiles';
 import { attachmentFileName, saveBlob } from '@/pages/admin/docVault/saveBlob';
-import { EVIDENCE_DOCS_MAX, withDocs } from './evidenceDocs';
+import { EVIDENCE_DOCS_MAX, notViewableReason, withDocs, withPublic } from './evidenceDocs';
 
 /** The certification editor has no Upload files button, so the picker's two sentences that name one are replaced. */
 const PICKER_WORDS = Object.freeze({
@@ -77,6 +78,8 @@ export function useEvidenceDocs(rows, onChange) {
       }
     },
     remove: (key) => onChange(rows.filter((row) => refKey(row.vault) !== key)),
+    /** Tick or untick a row for the public site. */
+    setPublic: (key, on) => onChange(withPublic(rows, key, on)),
     /** Download a row of the picker under its name; a failure is said, not thrown. */
     download: async (file) => {
       try {
@@ -88,12 +91,49 @@ export function useEvidenceDocs(rows, onChange) {
   };
 }
 
+/** The vault's own row for a kept entry, when its list has it: it knows the file's kind. */
+const listed = (row, library) =>
+  (library.rows || []).find((file) => refKey(refOf(file)) === refKey(row.vault)) || null;
+
+/**
+ * "Public": the owner's tick that a visitor may see this evidence on the
+ * Certifications page. Off unless ticked. A row that cannot be shown there says why
+ * and cannot be ticked; one already ticked can always be unticked.
+ */
+export function PublicTick({ id, checked, onChange, blocked = '', name }) {
+  const disabled = Boolean(blocked) && !checked;
+  return (
+    <label
+      htmlFor={id}
+      className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground"
+      title={blocked || 'Show this on the public Certifications page'}
+    >
+      <input
+        id={id}
+        type="checkbox"
+        className="h-3.5 w-3.5"
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+        aria-describedby={blocked ? `${id}-why` : undefined}
+      />
+      Public
+      <span className="sr-only">: show {name} on the public Certifications page</span>
+      {blocked && (
+        <span id={`${id}-why`} className="sr-only">
+          {blocked}
+        </span>
+      )}
+    </label>
+  );
+}
+
 /** The documents this certification points at, each a link to its place in the Doc Vault. */
 export function EvidenceDocRows({ docs }) {
   if (docs.rows.length === 0) return null;
   return (
     <ul aria-label="Evidence from the Doc Vault" className="space-y-2">
-      {docs.rows.map((row) => {
+      {docs.rows.map((row, index) => {
         const key = refKey(row.vault);
         const gone = isGone(row, docs.library);
         const name = liveName(row, docs.library);
@@ -124,6 +164,13 @@ export function EvidenceDocRows({ docs }) {
                 </span>
               )}
             </span>
+            <PublicTick
+              id={`cert-evidence-doc-public-${index}`}
+              checked={row.public === true}
+              onChange={(on) => docs.setPublic(key, on)}
+              blocked={notViewableReason(row, kindOf(listed(row, docs.library) || row))}
+              name={name}
+            />
             <Button
               type="button"
               size="sm"

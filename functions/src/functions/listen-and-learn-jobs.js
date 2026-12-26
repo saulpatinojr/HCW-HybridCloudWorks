@@ -24,8 +24,13 @@ import {
   generateSourceEpisode,
   parseSourceEpisodePayload,
 } from '../lib/listen-and-learn/source-episode.js';
-import { readDoc, upsertDoc, patchDoc } from '../lib/cosmos-client.js';
-import { uploadBlob } from '../lib/blob-storage.js';
+import {
+  RECORDING_CLASS_JOB_TYPE,
+  generateRecordingClass,
+  parseRecordingClassPayload,
+} from '../lib/listen-and-learn/recording-class.js';
+import { createDoc, readDoc, replaceDocIfMatch, upsertDoc } from '../lib/cosmos-client.js';
+import { readBlobForDelivery, uploadBlob } from '../lib/blob-storage.js';
 import {
   generateJsonResponse,
   getActiveAiProvider,
@@ -46,25 +51,29 @@ import {
   EPISODE_CONTAINER,
   EPISODE_KIND,
   SET_CONTAINER,
-  STATUS,
   mergeRegeneration,
   saveEpisodeFailure,
   setId,
+  speechPlanOf,
   uploadEpisodeAudio,
 } from '../lib/listen-and-learn/publish.js';
 import { MAX_SCRIPT_BYTES } from '../lib/listen-and-learn/script.js';
 import {
-  estimateGeminiCostUsd,
   estimateSpeechCostUsd,
   resolveSpeechProvider,
   speechUsageRows,
   synthesizeDialogue,
 } from '../lib/listen-and-learn/speech/index.js';
-import {
-  LISTEN_AND_LEARN_GEMINI_MODELS,
-  NARRATOR_SPEAKER,
-  voiceSettingsOf,
-} from '../lib/listen-and-learn/speech-settings.js';
+import { creditsNeeded } from '../lib/listen-and-learn/speech/elevenlabs-credits.js';
+import { NARRATOR_SPEAKER } from '../lib/listen-and-learn/speech-settings.js';
+import { learningVoiceFor } from '../lib/listen-and-learn/learning-voices.js';
+import { liveDoc, writeEpisode } from '../lib/listen-and-learn/episode-write.js';
+
+/** What every run here reads and writes with; a chapter is written only through the last two. */
+const store = { readDoc, upsertDoc, createDoc, replaceDocIfMatch };
+
+/** How long one guide or source run may take, and what the videos of a source run are held to. */
+const GENERATE_TIMEOUT_MS = 25 * 60 * 1000;
 
 /** Every synthesis and estimate here is for this product, never the podcast's. */
 const PRODUCT = 'listenAndLearn';
@@ -91,14 +100,14 @@ export const MAX_AREAS_PER_RUN = 8;
  *
  * A ceiling, not a forecast: no script exists yet, so each episode is priced
  * at `MAX_SCRIPT_BYTES` — the most UTF-8 BYTES a script may hold, which
- * `estimateSpeechCostUsd` treats as bytes; Gemini's duration is derived from
- * bytes at a deliberately slow speaking rate, so this over-estimates. The
+ * `estimateSpeechCostUsd` treats as bytes; ElevenLabs bills characters, and
+ * bytes are never fewer than characters, so this over-estimates. The
  * episode count is the areas requested or, when the guide has not been parsed
  * to know, the most a run may generate. The run cannot spend more than this
  * figure on speech; it usually spends less.
  *
- * The Listen & Learn product only — Gemini or Azure AI Speech, never
- * ElevenLabs, whatever keys are present (speech/index.js). `provider` is null
+ * `credits` is the same ceiling in ElevenLabs credits, the unit the plan's
+ * allowance is counted in. `provider` is null
  * when no speech provider will run, and `reason` says why, because the two
  * causes call for different actions: `not_configured` (no key at all — the
  * transcript-only state, not an error) or `pin_unavailable`
@@ -111,9 +120,8 @@ export const MAX_AREAS_PER_RUN = 8;
  * (`resolveRunModel`), and this hook is synchronous and sees only the
  * payload, so it cannot know which model that is. It does not guess:
  * `model` is null, `modelSource` is `'task'`, `modelNote` says where the
- * choice lives, and the ceiling is priced at the DEARER of the two Gemini
- * TTS models so that it is still a ceiling whichever one the task resolves
- * to (Copilot on #462). A `ttsModel` in the payload is ignored, never
+ * choice lives, and the price is the adapter's default model's, the only one
+ * the dialogue endpoint serves today. A `ttsModel` in the payload is ignored, never
  * echoed back.
  *
  * @param {object} payload the raw enqueue payload
@@ -126,7 +134,6 @@ export function speechEstimateForRun(payload, env = process.env) {
   const perEpisode = estimateSpeechCostUsd({
     product: PRODUCT,
     ceilingBytes: MAX_SCRIPT_BYTES,
-    model: dearestOfferedModel(),
     env,
   });
   if (!perEpisode) {
@@ -137,40 +144,26 @@ export function speechEstimateForRun(payload, env = process.env) {
       episodes,
       perEpisodeUsd: null,
       estimatedCostUsd: null,
+      credits: null,
       reason: noProviderReason(env),
     };
   }
   const perEpisodeUsd = perEpisode.estimatedCostUsd;
-  // Only Gemini has a model to name; Azure's is null with nothing to say.
-  const taskChooses = perEpisode.provider === 'gemini';
   return {
     provider: perEpisode.provider,
     model: null,
-    modelSource: taskChooses ? 'task' : null,
-    ...(taskChooses ? { modelNote: TASK_MODEL_NOTE } : {}),
+    modelSource: 'task',
+    modelNote: TASK_MODEL_NOTE,
     episodes,
     perEpisodeUsd,
     estimatedCostUsd:
       typeof perEpisodeUsd === 'number' ? roundUpUsd(perEpisodeUsd * episodes) : null,
+    credits: creditsNeeded(perEpisode.bytes) * episodes,
   };
 }
 
 /** What the 202 says in place of a model it cannot know. */
 export const TASK_MODEL_NOTE = 'the model is chosen under AI Engine → Tasks (Listen & Learn speech)';
-
-/**
- * The Gemini TTS model with the highest per-episode ceiling, so an estimate
- * made without knowing the task's choice is never below the one that will
- * run.
- */
-function dearestOfferedModel() {
-  return LISTEN_AND_LEARN_GEMINI_MODELS.map((m) => ({
-    id: m.id,
-    perEpisodeUsd: estimateGeminiCostUsd(m.id, MAX_SCRIPT_BYTES),
-  })).reduce((dearest, option) =>
-    (option.perEpisodeUsd ?? -1) > (dearest.perEpisodeUsd ?? -1) ? option : dearest
-  ).id;
-}
 
 /**
  * Why no speech provider will run: the switch returns null for "nothing is
@@ -250,11 +243,10 @@ export function parseGeneratePayload(payload) {
 /**
  * The model this run reads with: the `listenAndLearnSpeech` task's, from the
  * selection document through the router (ADR 0034 slice 5, #860), read once
- * per run before anything is spent. The resolver names the Gemini model;
- * Azure AI Speech stays the adapter's own fallback (speech/index.js), so a
- * task with nothing eligible — Gemini holds no key — answers null and lets
- * the switch decide between Azure and "not configured", as it did before
- * the resolver. A task switched off in the portal fails the run before the
+ * per run before anything is spent. A task with nothing eligible (no
+ * ElevenLabs key, or a stored choice that still names a Gemini model) answers
+ * null, and the switch uses the adapter's default or says "not configured"
+ * (speech/index.js). A task switched off in the portal fails the run before the
  * voice is called, as the registry's route text says.
  *
  * @param {{ modelForTask: Function }} ai the router
@@ -272,11 +264,11 @@ export async function resolveRunModel(ai) {
 
 /** One generation run against production dependencies. */
 export async function runListenAndLearnGeneration(payload, { context, job, signal } = {}) {
+  const endsAt = Date.now() + GENERATE_TIMEOUT_MS;
   if (signal?.aborted) throw signal.reason || new Error('aborted');
   const parsed = parseGeneratePayload(payload);
   if (parsed.error) throw new JobFailedError(parsed.error);
 
-  const store = { readDoc, upsertDoc, patchDoc };
   const ttsModel = await resolveRunModel({ modelForTask });
 
   if (parsed.value.kind === 'source') {
@@ -288,10 +280,11 @@ export async function runListenAndLearnGeneration(payload, { context, job, signa
       sources: source.sources,
       cert: source.cert,
       store,
-      storage: { uploadBlob },
-      ai: { generateGroundedJsonResponse, getCostEstimate },
+      storage: { uploadBlob, readBlobForDelivery },
+      ai: { generateGroundedJsonResponse, getCostEstimate, modelForTask },
       ttsModel,
       actorId: job?.requestedBy?.oid || null,
+      endsAt,
       signal,
     });
     // Counts only: the exam code is typed by an editor and is half of the
@@ -311,7 +304,7 @@ export async function runListenAndLearnGeneration(payload, { context, job, signa
     studyGuideUrl,
     cert,
     store,
-    storage: { uploadBlob },
+    storage: { uploadBlob, readBlobForDelivery },
     ai: { generateJsonResponse, getActiveAiProvider, getCostEstimate },
     ttsModel,
     youtubeApiKey: process.env.YOUTUBE_API_KEY || '',
@@ -323,7 +316,7 @@ export async function runListenAndLearnGeneration(payload, { context, job, signa
   // The model id is a setting, not content; naming it is what answers "why
   // does this run sound different" from the log alone.
   context?.log?.(
-    `generate-listen-and-learn: ${report.generated} drafted, ${report.failed} failed, ${report.withoutAudio} without audio, $${report.costUsd} spent (speech model ${ttsModel || 'default'})`
+    `generate-listen-and-learn: ${report.generated} drafted, ${report.failed} failed, ${report.skipped} not started, ${report.withoutAudio} without audio, $${report.costUsd} spent (speech model ${ttsModel || 'default'})`
   );
 
   return report;
@@ -346,18 +339,42 @@ export function parseSpeakChapterPayload(payload) {
   return { value: { platform, examCode, chapterId } };
 }
 
+/** Kept on a chapter whose text the owner changed while the old text was being read. */
+export const TEXT_CHANGED =
+  'The text was changed while this audio was being made, so the audio reads the earlier text. Make the audio again to hear the new one.';
+
+/**
+ * Write what a reading changed, onto the chapter as it is now: the owner may
+ * have edited, approved or archived it meanwhile, and that stays. A chapter
+ * deleted meanwhile is left alone, and the job says so.
+ */
+async function saveSpoken({ chapterId, id }, change) {
+  const saved = await writeEpisode(store, { id: chapterId, setId: id }, (stored) => {
+    const current = liveDoc(stored);
+    return current ? change(current) : null;
+  });
+  if (!saved) throw new JobFailedError('The chapter was deleted while its audio was being made, so nothing was saved.');
+  return saved;
+}
+
 /**
  * Speak one hand-made chapter's text as a new audio version (ADR 0033 §4).
  *
  * One narrator, the book's voice settings, the text chunked by the provider.
  * On success the take is appended to `versions[]` and made active, the
  * top-level audio fields mirror it, and the chapter's status is KEPT — a
- * published chapter stays published in its new voice. On a synthesis
+ * published chapter stays published in its new voice, unless the take was
+ * made on the ElevenLabs free plan, which is kept but not put on the site
+ * (publish.js mergeRegeneration). The text exists already, so the adapter's
+ * own credit check is the only one needed: nothing is spent before it. On a synthesis
  * failure the chapter keeps its current take and status and records
  * `lastError`, so the card can offer Retry and Keep current; a chapter that
  * had no take is marked failed. A missing speech provider is the
  * transcript-only state, not a failure: `audioError` says which setting is
  * missing and nothing else changes.
+ *
+ * The reading takes minutes, so the take is added to the chapter as it is
+ * when the reading ends (`saveSpoken`), not as it was when it began.
  */
 export async function runSpeakChapter(payload, { context, job, signal } = {}) {
   if (signal?.aborted) throw signal.reason || new Error('aborted');
@@ -365,13 +382,12 @@ export async function runSpeakChapter(payload, { context, job, signal } = {}) {
   if (parsed.error) throw new JobFailedError(parsed.error);
   const { platform, examCode, chapterId } = parsed.value;
 
-  const store = { readDoc, upsertDoc, patchDoc };
   const id = setId(platform, examCode);
   const [set, chapter] = await Promise.all([
     readDoc(SET_CONTAINER, id, id),
     readDoc(EPISODE_CONTAINER, chapterId, id),
   ]);
-  if (!chapter || chapter.softDeletedAt) {
+  if (!liveDoc(chapter)) {
     throw new JobFailedError(`No chapter ${chapterId} in ${id}`);
   }
   const text = typeof chapter.sourceText === 'string' ? chapter.sourceText.trim() : '';
@@ -380,7 +396,7 @@ export async function runSpeakChapter(payload, { context, job, signal } = {}) {
   const now = new Date().toISOString();
   const actorId = job?.requestedBy?.oid || null;
   const ttsModel = await resolveRunModel({ modelForTask });
-  const voice = voiceSettingsOf(set);
+  const voice = await learningVoiceFor(store, set);
 
   let audio;
   try {
@@ -389,7 +405,7 @@ export async function runSpeakChapter(payload, { context, job, signal } = {}) {
       platform,
       examCode,
       areaSlug: chapterId,
-      storage: { uploadBlob },
+      storage: { uploadBlob, readBlobForDelivery },
       env: process.env,
       model: ttsModel,
       voice,
@@ -397,6 +413,7 @@ export async function runSpeakChapter(payload, { context, job, signal } = {}) {
       now,
       synthesize: synthesizeDialogue,
       uploadAudio: uploadEpisodeAudio,
+      store,
       signal,
     });
   } catch (err) {
@@ -419,18 +436,11 @@ export async function runSpeakChapter(payload, { context, job, signal } = {}) {
 
   if (audio.error) {
     // No provider: nothing to version. Say why on the chapter and stop.
-    await patchDoc(
-      EPISODE_CONTAINER,
-      chapterId,
-      { audioError: audio.error, updatedAt: now },
-      {
-        partitionKey: id,
-      }
-    );
+    const saved = await saveSpoken({ chapterId, id }, (current) => ({ ...current, audioError: audio.error, updatedAt: now }));
     context?.log?.('speak-listen-and-learn-chapter: no speech provider');
     return {
       chapterId,
-      status: chapter.status,
+      status: saved.status,
       generated: 1,
       failed: 0,
       withoutAudio: 1,
@@ -444,8 +454,7 @@ export async function runSpeakChapter(payload, { context, job, signal } = {}) {
   );
   const costUsd = totalCostUsd(usage);
 
-  const fresh = {
-    ...chapter,
+  const spoken = {
     kind: EPISODE_KIND.manual,
     audioUrl: audio.url,
     audioPath: audio.path,
@@ -453,19 +462,25 @@ export async function runSpeakChapter(payload, { context, job, signal } = {}) {
     durationSeconds: audio.durationSeconds ?? null,
     speechProvider: audio.speechProvider,
     speechModel: audio.speechModel,
+    ...speechPlanOf(audio),
     voice: audio.voice,
-    audioError: null,
+    ...(audio.introMusic ? { introMusic: audio.introMusic } : {}),
     generatedAt: now,
   };
-  const merged = mergeRegeneration(chapter, fresh, { now, actorId, costUsd });
-  await upsertDoc(EPISODE_CONTAINER, merged);
+  const merged = await saveSpoken({ chapterId, id }, (current) =>
+    mergeRegeneration(
+      current,
+      { ...current, ...spoken, audioError: current.sourceText === chapter.sourceText ? null : TEXT_CHANGED },
+      { now, actorId, costUsd }
+    )
+  );
 
   context?.log?.(
     `speak-listen-and-learn-chapter: ${audio.bytes} bytes, $${costUsd} spent (${audio.speechProvider} ${audio.speechModel || ''})`
   );
   return {
     chapterId,
-    status: merged.status === STATUS.archived ? STATUS.archived : merged.status,
+    status: merged.status,
     audioBytes: audio.bytes,
     durationSeconds: audio.durationSeconds ?? null,
     generated: 1,
@@ -475,15 +490,51 @@ export async function runSpeakChapter(payload, { context, job, signal } = {}) {
   };
 }
 
+/** One recording → one draft class, against production dependencies. */
+export async function runRecordingClass(payload, { context, job, signal } = {}) {
+  if (signal?.aborted) throw signal.reason || new Error('aborted');
+  const parsed = parseRecordingClassPayload(payload);
+  if (parsed.error) throw new JobFailedError(parsed.error);
+
+  const report = await generateRecordingClass({
+    payload,
+    store,
+    storage: { uploadBlob, readBlobForDelivery },
+    ai: { generateJsonResponse, getCostEstimate },
+    ttsModel: await resolveRunModel({ modelForTask }),
+    actorId: job?.requestedBy?.oid || null,
+    signal,
+  });
+  // Counts only: a recording is private, its title included.
+  context?.log?.(
+    report.alreadyMade
+      ? `${RECORDING_CLASS_JOB_TYPE}: the class was already there, $0 spent`
+      : `${RECORDING_CLASS_JOB_TYPE}: drafted${report.audioError ? ' without audio' : ''}, ${report.attributionLeaks} speaker label(s) to review, $${report.costUsd} spent`
+  );
+  return report;
+}
+
+registerJobType(RECORDING_CLASS_JOB_TYPE, {
+  // A draft, like the podcast's own job; publishing it is a separate action.
+  role: 'editor',
+  description:
+    'Turn one stored or Plaud library recording into an audio class: script it, read it aloud and save it as a draft Listen & Learn episode for review.',
+  // One recording id, the book, and up to three short titles.
+  maxPayloadBytes: 2048,
+  // Up to three Plaud reads, one model call, the dialogue requests, an upload.
+  timeoutMs: 15 * 60 * 1000,
+  worker: runRecordingClass,
+});
+
 registerJobType(SPEAK_CHAPTER_JOB_TYPE, {
   // Speaks and stores a take; publishing it is a separate action.
   role: 'editor',
   description:
     'Read one hand-made Audio Library chapter aloud from its stored text and save the take as a new version.',
   maxPayloadBytes: 1024,
-  // A 60,000-character chapter is about fourteen Gemini requests at a few
-  // seconds each, plus one upload.
-  timeoutMs: 10 * 60 * 1000,
+  // A 60,000-character chapter is about thirty ElevenLabs requests of 2,000
+  // characters at several seconds each, one after another, plus one upload.
+  timeoutMs: 20 * 60 * 1000,
   worker: runSpeakChapter,
 });
 
@@ -499,7 +550,7 @@ registerJobType('generate-listen-and-learn', {
   maxPayloadBytes: 16384,
   // Five areas at roughly two minutes each — one model call plus one or two
   // synthesis requests plus an upload — with headroom for a slow guide fetch.
-  timeoutMs: 25 * 60 * 1000,
+  timeoutMs: GENERATE_TIMEOUT_MS,
   // The expected speech spend, in the 202, so the admin page can show it at
   // the moment the run is requested rather than after the usage rows land.
   acceptedDetails: (payload) => ({ speech: speechEstimateForRun(payload) }),

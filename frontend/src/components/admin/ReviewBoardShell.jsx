@@ -86,8 +86,7 @@ export function MetadataSelect({ id, label, value, onChange, options }) {
 /**
  * A card holding one textarea: a list typed one item per line, or a block of
  * code or prose. `help` is the one-line note under the field, when there is
- * one; the field names it as its description, so a screen reader reads the
- * note with the field.
+ * one.
  */
 export function TextareaCard({
   title,
@@ -99,6 +98,7 @@ export function TextareaCard({
   help,
   spellCheck,
 }) {
+  // The box names the note as its description, so a screen reader reads it with the box.
   const helpId = useId();
   return (
     <Card>

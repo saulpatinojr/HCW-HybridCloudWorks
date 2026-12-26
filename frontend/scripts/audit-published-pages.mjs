@@ -117,14 +117,15 @@ const EMPTY_COPY = [
  * Failures the repository has already decided to live with. They are recorded
  * on the page (notes) but do not make it a defect, because re-raising a
  * decided item on every crawl is noise that hides the next real one. Each
- * entry names the decision.
+ * entry names the decision, as `{ match: (url) => boolean, note: string }`.
+ *
+ * Empty today. It held the two build-time data files
+ * (`/data/certifications.json`, `/data/speakerevents.json`), which answered
+ * 404 because the deploy cannot write them (issue #175). A page now asks for
+ * such a file only when the build has it (src/lib/publicData.js), so a 404
+ * on one would be a real fault and is no longer passed over.
  */
-const KNOWN_ACCEPTED = [
-  {
-    match: (u) => /\/data\/(certifications|speakerevents)\.json$/.test(u),
-    note: 'static data snapshot absent (issue #175: Cloudflare challenges the CI generator; the page falls back to the API at runtime)',
-  },
-];
+const KNOWN_ACCEPTED = [];
 
 /**
  * A request the browser cancelled rather than one the network failed to
@@ -435,8 +436,7 @@ async function main() {
 
 // Run only when executed directly, so the test file can import the pure
 // helpers without starting a crawl.
-const invokedDirectly =
-  import.meta.main;
+const invokedDirectly = import.meta.main;
 if (invokedDirectly) {
   main().catch((error) => {
     console.error(`audit failed: ${error?.message || error}`);

@@ -16,6 +16,7 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { expectDescriptionsResolve } from '@/components/admin/shared/describedByChecks';
 
 import StageOneCard from './StageOneCard';
 import StageTwoCard from './StageTwoCard';
@@ -44,6 +45,18 @@ describe('StageOneCard', () => {
   it('renders', () => {
     render(<StageOneCard {...props} />);
     expect(screen.getByText(/Stage 1/)).toBeInTheDocument();
+  });
+
+  it('reads the "differs" warning with the provider pull-down, only while it is drawn', () => {
+    const { rerender } = render(<StageOneCard {...props} />);
+    const provider = screen.getByLabelText('Cloud Provider');
+    expect(provider).not.toHaveAttribute('aria-describedby');
+    rerender(
+      <StageOneCard {...props} provider="aws" inferredProvider="azure" hasProviderMismatch />
+    );
+    expect(provider).toHaveAccessibleDescription(
+      'Selected provider differs from URL signal (azure).'
+    );
   });
 
   it('offers every content type', () => {
@@ -91,6 +104,13 @@ describe('StageTwoCard', () => {
     render(<StageTwoCard {...props} />);
     // /Stage 2/ alone matches a field's hint too, which mentions the stage.
     expect(screen.getByRole('heading', { name: 'Stage 2: Sources' })).toBeInTheDocument();
+  });
+
+  it('reads what Submit does with the Submit button', () => {
+    render(<StageTwoCard {...props} />);
+    expect(screen.getByRole('button', { name: 'Submit' })).toHaveAccessibleDescription(
+      /^Submit generates AI title/
+    );
   });
 
   it('gates the Add button on a supported document URL', () => {
@@ -156,6 +176,24 @@ describe('StageThreeCard', () => {
   it('renders', () => {
     render(<StageThreeCard {...props} />);
     expect(screen.getByText(/Stage 3/)).toBeInTheDocument();
+  });
+
+  it('reads the lines under the prompt pull-downs and the Generate button out with them', () => {
+    const { container, rerender } = render(<StageThreeCard {...props} />);
+    const library = screen.getByRole('group', { name: 'Prompt Library' });
+    expect(library).toHaveAccessibleDescription(
+      'Select a saved Prompt Set and Prompt Name for this page.'
+    );
+    expect(library).toContainElement(screen.getByLabelText('Prompt name'));
+    expect(screen.getByRole('button', { name: 'Generate' })).toHaveAccessibleDescription(
+      /Generated images are saved to the/
+    );
+    expectDescriptionsResolve(container);
+    rerender(<StageThreeCard {...props} promptLibraryError="Made-up refusal" />);
+    expect(screen.getByRole('group', { name: 'Prompt Library' })).toHaveAccessibleDescription(
+      'Select a saved Prompt Set and Prompt Name for this page. Made-up refusal'
+    );
+    expectDescriptionsResolve(container);
   });
 
   it('offers a file picker for every slot', () => {

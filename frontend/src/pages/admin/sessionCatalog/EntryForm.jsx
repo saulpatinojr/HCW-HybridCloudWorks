@@ -14,7 +14,12 @@ import { FORMATS, LEVELS, SHORT_750_MAX, STATUSES, TRACKS, slugFromTitle } from 
 const selectClass =
   'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
 
-/** The shared field, which ties the hint to the box, in this form's spacing. */
+/**
+ * The shared admin field (`AdminField`), in this form's look. It draws the
+ * label, the box and the hint under it, and gives the box the hint as its
+ * description (`aria-describedby`), so a screen reader reads the hint with
+ * the box.
+ */
 function Row({ label, hint, children, id }) {
   return (
     <AdminField id={id} label={label} hint={hint} className="space-y-1">

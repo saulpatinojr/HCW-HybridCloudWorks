@@ -6,6 +6,7 @@
 import React, { useId, useState } from 'react';
 import { ExternalLink, Link2, Loader2, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import LinkedSentence from '@/components/admin/shared/LinkedSentence';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -69,6 +70,11 @@ export default function ReferencePicker({
   onBody,
 }) {
   const pasteId = useId();
+  // The list and its button name the line above them, and the Find button
+  // names the reason it is switched off, each only while its line is drawn.
+  const tickHintId = `${pasteId}-tick-hint`;
+  const blockedId = `${pasteId}-blocked-hint`;
+  const problemId = `${pasteId}-error`;
   const [ticked, setTicked] = useState([]);
   const [message, setMessage] = useState('');
   const { links, problem } = pastedLinks(pasted);
@@ -96,10 +102,10 @@ export default function ReferencePicker({
       <h3 className="mb-0 text-sm font-semibold">References</h3>
       {references.length > 0 && (
         <>
-          <p className="mb-0 text-sm text-muted-foreground">
+          <p id={tickHintId} className="mb-0 text-sm text-muted-foreground">
             Tick the pages readers should see. Nothing is added until you press the button.
           </p>
-          <ul className="space-y-2" aria-label="Pages to choose from">
+          <ul className="space-y-2" aria-label="Pages to choose from" aria-describedby={tickHintId}>
             {references.map((reference) => (
               <Reference
                 key={reference.url}
@@ -111,13 +117,23 @@ export default function ReferencePicker({
               />
             ))}
           </ul>
-          <Button type="button" size="sm" onClick={add} disabled={locked || !chosen.length}>
+          <Button
+            type="button"
+            size="sm"
+            onClick={add}
+            disabled={locked || !chosen.length}
+            aria-describedby={tickHintId}
+          >
             <Link2 className="mr-1 h-4 w-4" />
             Add {chosen.length || ''} to article
           </Button>
         </>
       )}
-      {note && <p className="mb-0 text-sm text-warn">{note}</p>}
+      {note && (
+        <p className="mb-0 text-sm text-warn">
+          <LinkedSentence>{note}</LinkedSentence>
+        </p>
+      )}
       <p aria-live="polite" className="mb-0 text-sm text-muted-foreground">
         {message}
       </p>
@@ -128,8 +144,13 @@ export default function ReferencePicker({
           rows={2}
           value={pasted}
           onChange={(event) => onPasted(event.target.value)}
+          aria-describedby={problem ? problemId : undefined}
         />
-        {problem && <p className="mb-0 text-xs text-destructive">{problem}</p>}
+        {problem && (
+          <p id={problemId} className="mb-0 text-xs text-destructive">
+            {problem}
+          </p>
+        )}
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <Button
@@ -137,6 +158,7 @@ export default function ReferencePicker({
           size="sm"
           variant="outline"
           disabled={Boolean(blocked || problem || locked)}
+          aria-describedby={blocked ? blockedId : undefined}
           onClick={() => {
             setMessage('');
             onFind(links);
@@ -149,7 +171,11 @@ export default function ReferencePicker({
           )}
           Find references
         </Button>
-        {blocked && <span className="text-xs text-muted-foreground">{blocked}</span>}
+        {blocked && (
+          <span id={blockedId} className="text-xs text-muted-foreground">
+            {blocked}
+          </span>
+        )}
       </div>
     </section>
   );

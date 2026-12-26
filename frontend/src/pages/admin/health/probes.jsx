@@ -57,7 +57,7 @@
  * attached anywhere on that path.
  */
 
-import React from 'react';
+import React, { useId } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import CardHeading from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
@@ -317,9 +317,16 @@ function UnauthenticatedResult({ unauth }) {
   );
 }
 
-export function ProbeButton({ busy, icon: Icon, onClick, children }) {
+/** `describedBy` is the id of a line that says what the button does. */
+export function ProbeButton({ busy, icon: Icon, onClick, describedBy, children }) {
   return (
-    <Button size="sm" variant="outline" onClick={onClick} disabled={busy}>
+    <Button
+      size="sm"
+      variant="outline"
+      onClick={onClick}
+      disabled={busy}
+      aria-describedby={describedBy}
+    >
       {busy ? (
         <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
       ) : (
@@ -339,6 +346,8 @@ export function LabsProbeCard({
   onUnauth,
   resolveBox = null,
 }) {
+  // Both buttons name the line above them, so a screen reader reads it with each.
+  const whatHintId = `${useId()}-hint`;
   return (
     <Card>
       <CardHeading
@@ -352,14 +361,24 @@ export function LabsProbeCard({
       </CardHeading>
       <CardContent className="space-y-3 pt-0">
         {/* What pressing a button does stays on the card; the detail is one press away. */}
-        <p className="text-sm text-muted-foreground">
+        <p id={whatHintId} className="text-sm text-muted-foreground">
           Each button submits one test job. The signed-in one reads it back, then cancels it.
         </p>
         <div className="flex flex-wrap gap-2">
-          <ProbeButton busy={labsBusy} icon={FlaskConical} onClick={onLabs}>
+          <ProbeButton
+            busy={labsBusy}
+            icon={FlaskConical}
+            onClick={onLabs}
+            describedBy={whatHintId}
+          >
             Run authenticated probe
           </ProbeButton>
-          <ProbeButton busy={unauthBusy} icon={ShieldOff} onClick={onUnauth}>
+          <ProbeButton
+            busy={unauthBusy}
+            icon={ShieldOff}
+            onClick={onUnauth}
+            describedBy={whatHintId}
+          >
             Run unauthenticated probe
           </ProbeButton>
         </div>

@@ -13,7 +13,9 @@
  *   POST cms/podcast/elevenlabs/sample   renders SAMPLE_DIALOGUE, two turns
  *                                        and under 300 characters, through
  *                                        the real provider, in the saved
- *                                        podcast voices
+ *                                        podcast voices, or with
+ *                                        `?product=listenAndLearn` in the
+ *                                        ones Learning uses (ADR 0055)
  *   GET  cms/podcast/elevenlabs/voices   the voices this key may list, each
  *                                        marked usable on the current plan or
  *                                        not, and why (#725)
@@ -79,7 +81,8 @@
  * step, rather than one closure holding both routes.
  */
 import { authoredMessage, errorCode, errorFacts } from '../http/error-response.js';
-import { readSetting, synthesizeDialogue } from '../listen-and-learn/speech/index.js';
+import { SPEECH_TASKS, readSetting, synthesizeDialogue } from '../listen-and-learn/speech/index.js';
+import { resolveLearningVoices } from '../listen-and-learn/learning-voices.js';
 import {
   API_KEYS_PAGE,
   readSubscription,
@@ -156,6 +159,12 @@ export const SAMPLE_CHARACTERS = SAMPLE_DIALOGUE.reduce(
   (total, turn) => total + characterCount(turn.text),
   0
 );
+
+/** What the sample may be read as, and the AI task that chooses its model. */
+const SAMPLE_TASKS = Object.freeze({
+  podcast: SPEECH_TASKS.podcast,
+  listenAndLearn: SPEECH_TASKS.listenAndLearn,
+});
 
 const SAMPLE_INFO = Object.freeze({ characters: SAMPLE_CHARACTERS, turns: SAMPLE_DIALOGUE.length });
 
@@ -289,6 +298,7 @@ async function recordLastSample(deps, run, rendered, { audioUrl, at, billed }, c
     id: LAST_SAMPLE_CONFIG_ID,
     configScope: ADMIN_CONFIG_PARTITION,
     audioUrl,
+    product: run.product,
     voices: namedVoices(run.voices, deps.voiceNames(run.key)),
     charactersBilled: billed,
     billedEstimated: rendered.estimatedTokens === true,
@@ -338,14 +348,22 @@ async function reportSample(deps, run, rendered, context) {
  * voice is a 409 that sends nothing, so the check never reaches ElevenLabs
  * to learn what this page already knows.
  *
- * @returns {Promise<{ key: string, voices: Record<string,string> } | { refusal: object }>}
+ * @returns {Promise<{ product: string, key: string, voices: Record<string,string> } | { refusal: object }>}
  */
-async function samplePreconditions(deps, context) {
+async function samplePreconditions(deps, request, context) {
+  // The body is never read: the text is fixed, and only the voices are chosen.
+  const product = request.query?.get?.('product') ?? 'podcast';
+  if (!Object.hasOwn(SAMPLE_TASKS, product)) {
+    return { refusal: json(400, { error: 'product must be podcast or listenAndLearn' }) };
+  }
   const key = readSetting(deps.env, ELEVENLABS_KEY_SETTING);
   if (!key) return { refusal: json(503, { error: NOT_CONFIGURED_REASON, code: 'NOT_CONFIGURED' }) };
   let stored;
   try {
-    stored = await deps.readVoices(deps.store);
+    stored =
+      product === 'listenAndLearn'
+        ? (await resolveLearningVoices(deps.store.readDoc)).voices
+        : await deps.readVoices(deps.store);
   } catch (error) {
     context.warn?.(`elevenLabsSample: podcast voices read failed (${error?.code ?? 'unknown'})`);
     return {
@@ -362,7 +380,7 @@ async function samplePreconditions(deps, context) {
       refusal: json(409, { error: voicesNotChosenMessage(unchosen), code: VOICES_NOT_CHOSEN }),
     };
   }
-  return { key, voices };
+  return { product, key, voices };
 }
 
 /** The 200 for a rendered sample, or a 500 if reporting it failed after the spend. */
@@ -382,20 +400,20 @@ async function renderSample(deps, request, context) {
   const auth = await deps.guard.requireRole(request, 'editor');
   if (auth.error) return auth.error;
 
-  const { key, voices, refusal } = await samplePreconditions(deps, context);
+  const { product, key, voices, refusal } = await samplePreconditions(deps, request, context);
   if (refusal) return refusal;
 
-  // The sample reads with the podcastVoice task's model (ADR 0034 slice 5),
+  // The sample reads with the product's own task's model (ADR 0034 slice 5),
   // so a check hears the voice an episode will get; a task with nothing
   // eligible or switched off is refused with the resolver's sentence.
   let model = null;
   if (typeof deps.ai?.modelForTask === 'function') {
     try {
-      model = (await deps.ai.modelForTask({ task: 'podcastVoice' })).model;
+      model = (await deps.ai.modelForTask({ task: SAMPLE_TASKS[product] })).model;
     } catch (error) {
       context.log?.(`elevenLabsSample: refused (${error?.code || error?.name || 'error'})`);
       return json(statusFor(error), {
-        error: authoredMessage(error, 'The podcast voice model could not be chosen.'),
+        error: authoredMessage(error, 'The voice model could not be chosen.'),
         code: error?.code || error?.name || null,
       });
     }
@@ -404,7 +422,7 @@ async function renderSample(deps, request, context) {
   let rendered;
   try {
     rendered = await deps.synthesize({
-      product: 'podcast',
+      product,
       dialogue: SAMPLE_DIALOGUE,
       voices,
       model,
@@ -419,7 +437,7 @@ async function renderSample(deps, request, context) {
     });
   }
 
-  return respondWithReport(deps, { key, voices }, rendered, context);
+  return respondWithReport(deps, { key, voices, product }, rendered, context);
 }
 
 /**

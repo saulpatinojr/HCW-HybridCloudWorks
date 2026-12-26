@@ -536,4 +536,12 @@ describe('what the card is, one press away (#1951)', () => {
     await ready();
     expect(screen.getByText(/no longer private to this portal/)).toBeInTheDocument();
   });
+
+  it('reads what the file is out with the download button', async () => {
+    renderPanel();
+    await ready();
+    expect(screen.getByRole('button', { name: 'Download .ics' })).toHaveAccessibleDescription(
+      /saves your open alerts as a calendar file/
+    );
+  });
 });

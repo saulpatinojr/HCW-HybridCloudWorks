@@ -128,6 +128,14 @@ describe('readSets and setArchivedFilter', () => {
 });
 
 describe('runSummary', () => {
+  it('says why a run stopped early, in the server’s own words', () => {
+    // The book was deleted while the run was going: the rest was not started.
+    const reason = 'The book was deleted while it was being made, so nothing was saved.';
+    expect(runSummary({ generated: 1, skipped: 3, stoppedReason: reason }, 'succeeded')).toBe(
+      `Done — 1 drafted, 3 not started. ${reason}`
+    );
+  });
+
   it('says only the status when the job returned no report', () => {
     expect(runSummary(undefined, 'failed')).toBe('Run failed');
   });

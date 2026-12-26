@@ -125,14 +125,14 @@ function fileRefusal(raw) {
 /** Why a declared size cannot be uploaded, or null. */
 function bytesRefusalOf(bytes) {
   if (!Number.isInteger(bytes) || bytes < 1) return 'bytes must be a whole number of bytes, at least 1';
-  if (bytes > MAX_AUDIO_BYTES) return `File exceeds the ${Math.round(MAX_AUDIO_BYTES / 1024 / 1024)} MiB upload limit`;
+  if (bytes > MAX_AUDIO_BYTES) return `File exceeds the ${Math.round(MAX_AUDIO_BYTES / 1024 / 1024)} MB upload limit. Export it as M4A or MP3 at a lower quality and upload it again`;
   return null;
 }
 
 /**
  * The browser reads the duration from the file's metadata; a file whose
- * duration cannot be read is refused, and one longer than Gemini takes in
- * one prompt (MAX_AUDIO_SECONDS) is refused with TOO_LONG before a byte is
+ * duration cannot be read is refused, and one longer than Plaud can tell the
+ * speakers apart in (MAX_AUDIO_SECONDS) is refused with TOO_LONG before a byte is
  * stored. Both are 422: the request is well formed, the file is not fit.
  */
 function durationRefusalOf(durationSec) {
@@ -145,7 +145,7 @@ function durationRefusalOf(durationSec) {
   }
   if (durationSec > MAX_AUDIO_SECONDS) {
     return {
-      error: `The recording is longer than ${MAX_AUDIO_SECONDS} seconds (9.5 hours), the most one transcription can take`,
+      error: `The recording is longer than ${MAX_AUDIO_SECONDS / 3600} hours, the most one transcription can take. Split it and upload the parts as separate interviews.`,
       code: 'TOO_LONG',
       status: 422,
     };

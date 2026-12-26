@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { useNavigate } from 'react-router';
 import IntegrationBadge from '@/components/admin/shared/IntegrationBadge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -22,6 +22,7 @@ import { aiEngine } from '@/lib/aiEngine';
 import { catalogEntries, describeRefresh } from '@/lib/aiEngine/catalog';
 import PriorityList from './PriorityList';
 import useSelection from './useSelection';
+import AudioServiceCards from './AudioServiceCards';
 import OrganisationLogo from '@/components/admin/shared/OrganisationLogo';
 import { organisationAccent, organisationLogo } from '@/lib/organisationLogos';
 import { cn } from '@/lib/utils';
@@ -166,6 +167,8 @@ function ModelList({ provider, entry, onHideModel }) {
 }
 
 export function ProviderCard({ provider, catalogEntry = null, onToggle, onTest, onHideModel }) {
+  // The switch names the provider's description as its own.
+  const aboutId = useId();
   const [testing, setTesting] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const navigate = useNavigate();
@@ -199,7 +202,9 @@ export function ProviderCard({ provider, catalogEntry = null, onToggle, onTest, 
                 <span className="text-xs text-muted-foreground">{provider.latencyMs}ms</span>
               )}
             </div>
-            <p className="mb-0 mt-0.5 text-xs text-muted-foreground">{provider.description}</p>
+            <p id={aboutId} className="mb-0 mt-0.5 text-xs text-muted-foreground">
+              {provider.description}
+            </p>
 
             {!isUnavailable && catalogEntry && (
               <ModelList provider={provider} entry={catalogEntry} onHideModel={onHideModel} />
@@ -214,6 +219,7 @@ export function ProviderCard({ provider, catalogEntry = null, onToggle, onTest, 
               onCheckedChange={(v) => onToggle(provider.id, v)}
               disabled={isUnavailable}
               aria-label={`Enable ${provider.name}`}
+              aria-describedby={aboutId}
             />
             <div className="flex items-center gap-1">
               <Button
@@ -278,6 +284,8 @@ export function ProviderCard({ provider, catalogEntry = null, onToggle, onTest, 
 }
 
 export function FeatureSwitches() {
+  // Each switch names the line that says what its feature does.
+  const aboutBase = useId();
   const { toast } = useToast();
   const [features, setFeatures] = useState(null);
   const [catalogue, setCatalogue] = useState({});
@@ -364,7 +372,7 @@ export function FeatureSwitches() {
             >
               <div className="min-w-0">
                 <div className="font-medium text-sm">{catalogue[name]?.label || name}</div>
-                <div className="text-xs text-muted-foreground mt-0.5">
+                <div id={`${aboutBase}-${name}`} className="text-xs text-muted-foreground mt-0.5">
                   {catalogue[name]?.description}
                 </div>
                 <div className="text-xs text-muted-foreground mt-0.5">{catalogue[name]?.route}</div>
@@ -374,6 +382,7 @@ export function FeatureSwitches() {
                 disabled={busy === name}
                 onCheckedChange={(next) => handleToggle(name, next)}
                 aria-label={catalogue[name]?.label || name}
+                aria-describedby={`${aboutBase}-${name}`}
               />
             </div>
           ))
@@ -518,6 +527,8 @@ export default function ServicesTab({
           />
         ))}
       </div>
+
+      <AudioServiceCards />
     </div>
   );
 }

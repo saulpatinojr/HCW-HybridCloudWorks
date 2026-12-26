@@ -7,7 +7,17 @@ import React from 'react';
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
-import { NEEDED_WORDS, ProgramsFieldset, SelectField, TextAreaField, TextField } from './Parts';
+import {
+  Field,
+  LinkList,
+  NEEDED_WORDS,
+  ProgramsFieldset,
+  SelectField,
+  SourcePicker,
+  groupLabelId,
+  TextAreaField,
+  TextField,
+} from './Parts';
 
 const noop = () => {};
 
@@ -108,5 +118,50 @@ describe('a field and the lines under it', () => {
     expect(screen.getByRole('group', { name: 'Counts for' })).toHaveAccessibleDescription(
       'Leave clear to count for every program.'
     );
+  });
+
+  it('describes a list of links by the line under its name, and names none when there is no line', () => {
+    const { rerender } = render(
+      <LinkList
+        idPrefix="links"
+        title="Links"
+        hint="Where it can be read."
+        rows={[]}
+        onChange={noop}
+      />
+    );
+    expect(screen.getByRole('group', { name: 'Links' })).toHaveAccessibleDescription(
+      'Where it can be read.'
+    );
+    rerender(<LinkList idPrefix="links" title="Links" rows={[]} onChange={noop} />);
+    expect(screen.getByRole('group', { name: 'Links' })).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('names a group of tick boxes by the label above it, which then points at no single box', () => {
+    const { container } = render(
+      <Field group id="types" label="Evidence types">
+        <SourcePicker
+          idPrefix="type"
+          labelledBy={groupLabelId('types')}
+          value={[]}
+          onChange={noop}
+          sources={['manual']}
+        />
+      </Field>
+    );
+    const group = screen.getByRole('group', { name: 'Evidence types' });
+    expect(group.querySelectorAll('input[type="checkbox"]')).toHaveLength(1);
+    // The label is not tied to an id that no control has.
+    expect(container.querySelector('label[for="types"]')).toBeNull();
+    expect(container.querySelector('#types')).toBeNull();
+  });
+
+  it('still ties an ordinary field’s label to its box', () => {
+    const { container } = render(
+      <Field id="plain" label="Plain">
+        <input id="plain" />
+      </Field>
+    );
+    expect(screen.getByLabelText('Plain')).toBe(container.querySelector('#plain'));
   });
 });

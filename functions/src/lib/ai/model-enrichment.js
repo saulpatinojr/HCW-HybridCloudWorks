@@ -11,6 +11,7 @@
  * Capabilities never come from a provider's free text (ADR 0034 §2). A model
  * no pattern names is text only; the catalogue marks it unpriced.
  */
+import { CLAUDE_CURRENT } from './claude-models.js';
 
 const TEXT_JSON = Object.freeze(['text', 'json']);
 const TEXT_JSON_VISION = Object.freeze(['text', 'json', 'vision']);
@@ -48,6 +49,8 @@ export const ENRICHMENT_TABLE = Object.freeze([
     modality: null,
     context: null,
   },
+  // What the MODEL can do; what this site may ask Gemini for is
+  // PROVIDER_CAPABILITIES (no web reading).
   // Gemini: every generateContent model reads images and returns JSON; the
   // Interactions API grounds on pages and YouTube (router.js header); and
   // every one reads audio from the Files API (`stt`, ADR 0040 — the
@@ -58,6 +61,15 @@ export const ENRICHMENT_TABLE = Object.freeze([
   { pattern: /^gpt-4\.1/, capabilities: TEXT_JSON_VISION, modality: 'text', context: 1_047_576 },
   { pattern: /^gpt-4/, capabilities: TEXT_JSON_VISION, modality: 'text', context: 128_000 },
   { pattern: /^o\d/, capabilities: TEXT_JSON, modality: 'text', context: 200_000 },
+  // Claude 4.6 and later, and Haiku 5.5: a one-million-token context, and the
+  // web search and page reading tools the grounded calls use
+  // (claude-research.js). Older ids keep 200,000 and no grounding.
+  {
+    pattern: CLAUDE_CURRENT,
+    capabilities: ['text', 'json', 'vision', 'grounding'],
+    modality: 'text',
+    context: 1_000_000,
+  },
   { pattern: /^claude-/, capabilities: TEXT_JSON_VISION, modality: 'text', context: 200_000 },
   // NVIDIA's catalogue ids are `<org>/<model>`; context is not published
   // per trial-tier model, so it stays null rather than guessed.

@@ -12,11 +12,20 @@ import { ENGINE_CHOICES, engineOf } from '@/lib/agenticView';
 
 const REASON = 'Changing which engine a task runs on needs the super_admin role.';
 
+// The line under the list says what choosing Agentic AI means for a task.
+// Each group of engine buttons names it, so it is read with the group.
+const ENGINE_HINT_ID = 'agentic-engine-hint';
+
 function TaskRow({ task, engine, busy, onPick }) {
   return (
     <li className="flex flex-wrap items-center gap-2">
       <span className="min-w-40 text-sm font-medium">{task.label}</span>
-      <div role="group" aria-label={`Engine for ${task.label}`} className="flex flex-wrap gap-2">
+      <div
+        role="group"
+        aria-label={`Engine for ${task.label}`}
+        aria-describedby={ENGINE_HINT_ID}
+        className="flex flex-wrap gap-2"
+      >
         {ENGINE_CHOICES.map((choice) => (
           <RoleGate key={choice.id} minRole="super_admin" reason={REASON}>
             <Button
@@ -60,7 +69,7 @@ export default function AgenticEnginePicker({ status, busyIds, run, showEngines 
           />
         ))}
       </ul>
-      <p className="mb-0 text-xs text-muted-foreground">
+      <p id={ENGINE_HINT_ID} className="mb-0 text-xs text-muted-foreground">
         Under Agentic AI a task waits for the worker computer, however long that takes, and never
         moves to a cloud model on its own. Its answer is always a draft. While social captions are
         on Agentic AI, auto-posting writes a caption draft instead of scheduling a post.

@@ -10,7 +10,9 @@ import {
   cleanUrl,
   firstDefined,
   normalizeCertification,
+  normalizeEvidence,
   normalizeIssuer,
+  normalizePrerequisites,
   resolveImageUrl,
   toBool,
   toDate,
@@ -194,6 +196,8 @@ describe('normalizeCertification', () => {
       tags: ['azure', 'architecture'],
       display: true,
       featured: true,
+      prerequisites: [],
+      evidence: [],
     });
   });
 
@@ -241,6 +245,8 @@ describe('normalizeCertification', () => {
       tags: [],
       display: false,
       featured: false,
+      prerequisites: [],
+      evidence: [],
     });
   });
 
@@ -249,5 +255,60 @@ describe('normalizeCertification', () => {
       display: false,
       featured: false,
     });
+  });
+});
+
+describe('what a certification links to', () => {
+  it('keeps prerequisite ids as text, each once, never its own', () => {
+    expect(normalizePrerequisites(['b', ' c ', 'b', 'a', '', 7, null], 'a')).toEqual(['b', 'c']);
+    expect(normalizePrerequisites('b', 'a')).toEqual([]);
+    expect(normalizePrerequisites(undefined, 'a')).toEqual([]);
+  });
+
+  it('keeps a public link only when it is a web address', () => {
+    expect(
+      normalizeEvidence([
+        { type: 'link', label: 'Transcript', url: 'https://example.com/t' },
+        { type: 'link', label: '', url: 'http://example.com/u' },
+        { type: 'link', label: 'Bad', url: 'javascript:alert(1)' },
+        { type: 'link', label: 'Relative', url: '/somewhere' },
+      ])
+    ).toEqual([
+      { type: 'link', label: 'Transcript', url: 'https://example.com/t' },
+      { type: 'link', label: 'http://example.com/u', url: 'http://example.com/u' },
+    ]);
+  });
+
+  it('keeps a public document only when it is a kind the page can show and its ids are plain', () => {
+    const doc = {
+      type: 'document',
+      name: 'Example.pdf',
+      kind: 'pdf',
+      documentId: 'doc-1',
+      attachmentId: '0_a',
+    };
+    expect(
+      normalizeEvidence([
+        doc,
+        { ...doc, kind: 'docx' },
+        { ...doc, documentId: '../x' },
+        { ...doc, attachmentId: '' },
+        { ...doc, name: '' },
+        { type: 'other' },
+        null,
+        'text',
+      ])
+    ).toEqual([doc, { ...doc, name: 'Document' }]);
+    expect(normalizeEvidence(undefined)).toEqual([]);
+  });
+
+  it('reads both from a published row', () => {
+    const row = normalizeCertification({
+      id: 'a',
+      prerequisites: ['b', 'a'],
+      evidence: [{ type: 'link', label: 'Page', url: 'https://example.com/p' }],
+    });
+    expect(row.prerequisites).toEqual(['b']);
+    expect(row.evidence).toEqual([{ type: 'link', label: 'Page', url: 'https://example.com/p' }]);
   });
 });

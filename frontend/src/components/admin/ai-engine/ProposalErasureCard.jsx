@@ -106,7 +106,7 @@ export default function ProposalErasureCard() {
       </CardHeading>
       <CardContent className="space-y-4">
         {/* What a delete does stays beside the button that does it. */}
-        <p className="text-sm text-muted-foreground">
+        <p id="developer-erase-delete-hint" className="text-sm text-muted-foreground">
           A delete cannot be undone, and it removes the proposal from the organizer’s list too.
         </p>
         <div className="flex flex-wrap items-end gap-2">
@@ -162,6 +162,7 @@ export default function ProposalErasureCard() {
                     variant="outline"
                     disabled={deleting === proposal.id}
                     aria-label={`Delete the proposal on ${proposal.eventId || 'unknown event'}`}
+                    aria-describedby="developer-erase-delete-hint"
                     onClick={() => setConfirm(proposal)}
                   >
                     {deleting === proposal.id ? (

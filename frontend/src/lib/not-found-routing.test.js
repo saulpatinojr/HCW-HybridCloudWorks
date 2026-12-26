@@ -484,8 +484,10 @@ describe('unknown addresses answer 404 (#1613)', () => {
     }
   });
 
-  it('has no redirect but those five kinds, each to a page the site builds', () => {
+  it('has no redirect but those six kinds, each to a page the site builds', () => {
     expect(redirectRules()).toEqual([
+      // The Contact page became the last section of About (2026-12-26).
+      { route: '/contact', redirect: '/about#contact', statusCode: 301 },
       ...certRedirects(),
       ...labsRedirects(),
       ...oneAddressRedirects(),
@@ -494,7 +496,9 @@ describe('unknown addresses answer 404 (#1613)', () => {
     ]);
     const prerendered = new Set(routes(manifest));
     for (const rule of redirectRules()) {
-      expect(prerendered.has(rule.redirect), `${rule.route} -> ${rule.redirect}`).toBe(true);
+      // The page is what must be built; a `#section` after it is the place on that page.
+      const [page] = rule.redirect.split('#');
+      expect(prerendered.has(page), `${rule.route} -> ${rule.redirect}`).toBe(true);
     }
   });
 

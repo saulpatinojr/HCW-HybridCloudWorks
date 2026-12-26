@@ -33,6 +33,8 @@ import {
   replaceDocIfMatch,
   upsertDoc,
 } from '../lib/cosmos-client.js';
+import { withArticleAudioCleanup } from '../lib/article-audio/cleanup.js';
+import { deleteBlob, getContainerClient } from '../lib/blob-storage.js';
 import { createDashboardStatsMaintainer } from '../lib/triggers/dashboard-stats.js';
 import { createPublishHandlers } from '../lib/cms/publish.js';
 import { createDefaultInlineImageRehoster } from '../lib/cms/inline-images-default.js';
@@ -67,10 +69,11 @@ const agentOver = (guard, context) =>
     store: { queryDocs, readDoc, createDoc, patchDoc, deleteDocIfMatch, upsertDoc },
     publicStore: { queryDocs, readDoc },
     processPublish: (contentId, params, reads) => publishPipeline(context, reads)(contentId, params),
-    onContentDeleted: (contentId) =>
+    onContentDeleted: withArticleAudioCleanup({ getContainerClient, deleteBlob }, (contentId) =>
       createDashboardStatsMaintainer({
         store: { readDoc, upsertDoc, replaceDocIfMatch, deleteDoc, patchDoc },
-      }).applyTransition({ contentId, afterData: null }),
+      }).applyTransition({ contentId, afterData: null })
+    ),
     log: context,
   });
 

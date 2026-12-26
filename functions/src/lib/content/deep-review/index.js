@@ -8,7 +8,7 @@
  * A thrown error means the review failed, and the job stores it as failed.
  */
 import { deterministicFindings } from './checks.js';
-import { extractClaims } from './claims.js';
+import { extractClaims, plainIfTimedOut } from './claims.js';
 import { reviewEditorial } from './editorial.js';
 import { checkClaims } from './sources.js';
 import { claimFindings, orderFindings, summarize, verdictFor } from './verdict.js';
@@ -36,10 +36,13 @@ export function usageTotals(usage) {
  * @param {object} deps.doc - the content document
  * @param {{ generateJsonResponse: Function, generateResearchedJsonResponse: Function }} deps.ai
  * @param {() => Date} [deps.now]
+ * @param {number} [deps.timeLimitMs] - what the job gives the review; every paid run is held to what is left of it
  * @param {AbortSignal} [deps.signal]
  * @returns {Promise<object>} the review, status `complete`
  */
-export async function runDeepReview({ doc, ai, now = () => new Date(), signal }) {
+export async function runDeepReview({ doc, ai, now = () => new Date(), timeLimitMs = Infinity, signal }) {
+  const endsAt = now().getTime() + timeLimitMs;
+  const timeLeft = () => endsAt - now().getTime();
   const text = reviewedText(doc);
   const contentHash = contentHashOf(doc);
   const usage = [];
@@ -48,8 +51,10 @@ export async function runDeepReview({ doc, ai, now = () => new Date(), signal })
   const [listed, editorial] = await Promise.all([
     extractClaims({ ai, text, signal, usageOut: usage }),
     reviewEditorial({ ai, text, signal, usageOut: usage }),
-  ]);
-  const checked = await checkClaims({ ai, claims: listed.claims, body: text.body, signal, usageOut: usage });
+  ]).catch((error) => {
+    throw plainIfTimedOut(error);
+  });
+  const checked = await checkClaims({ ai, claims: listed.claims, body: text.body, timeLeft, signal, usageOut: usage });
 
   const findings = orderFindings([...rules, ...claimFindings(checked.claims), ...editorial]);
   return {

@@ -45,11 +45,13 @@ export default function AlsoAttached({ rows, onToggle, busy = false }) {
       className="rounded-md border border-border p-3"
       role="group"
       aria-labelledby="workspace-also-attached"
+      aria-describedby="workspace-also-attached-hint"
     >
       <h4 id="workspace-also-attached" className="text-sm font-medium">
         {ALSO_ATTACHED}
       </h4>
-      <p className="mt-1 text-xs text-muted-foreground">
+      {/* The group names this line, so it is read on the way into the tick boxes. */}
+      <p id="workspace-also-attached-hint" className="mt-1 text-xs text-muted-foreground">
         Attached to this application, but not listed under a requirement above. Untick one to detach
         it.
       </p>

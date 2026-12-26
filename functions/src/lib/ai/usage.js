@@ -25,8 +25,8 @@ export const USAGE_CONTAINER = 'ai_usage';
 export const USAGE_SOURCES = Object.freeze({
   admin: 'admin',
   listenAndLearnScript: 'listen-and-learn:script',
-  // A source-grounded episode's script (#433): Gemini reading the owner's
-  // pages and videos, billed as input. Its own row so the cost of grounding
+  // A source-grounded episode's script (#433): Claude reading the owner's
+  // pages (and the text of a video), billed as input. Its own row so the cost of grounding
   // on sources is attributable apart from the guide-grounded scripts; the
   // audio half is the same row as every other episode's.
   listenAndLearnSourceScript: 'listen-and-learn:source-script',
@@ -40,6 +40,14 @@ export const USAGE_SOURCES = Object.freeze({
   // two-turn sample of under 300 characters. Its own row so a check never
   // reads as episode spend.
   podcastSample: 'podcast:sample',
+  // An uploaded recording Plaud turned into text (ADR 0055): minutes, no
+  // price, and not counted in the interviews' monthly minutes.
+  podcastRecordingTranscript: 'podcast:recording-transcript',
+  // A live article read aloud (ADR 0056): the product of `ai:articleVoice`
+  // rows, and what the month's allowance for articles counts.
+  articleAudio: 'article:audio',
+  // An intro composed for the podcast or Learning (ADR 0056), in credits.
+  introMusic: 'intro-music',
   // The AI Engine's Test button (#180): a one-word prompt capped at 16
   // tokens. The slug predates this table (proxy.js wrote it inline), and
   // stored rows carry it, so it is registered as it was written.
@@ -88,6 +96,23 @@ export function featureSource(feature) {
 }
 
 /**
+ * The fields a row carries only when they say something. The flags are
+ * only ever true, never false: an absent flag reads as "reported", which is
+ * what every historical row is.
+ */
+function optionalFields({ estimatedTokens, unpriced, selection, product, timedOut, webSearches, audioSeconds }) {
+  return {
+    ...(estimatedTokens ? { estimatedTokens: true } : {}),
+    ...(unpriced ? { unpriced: true } : {}),
+    ...(timedOut ? { timedOut: true } : {}),
+    ...(typeof selection === 'string' && selection ? { selection } : {}),
+    ...(typeof product === 'string' && product ? { product } : {}),
+    ...(Number.isInteger(webSearches) && webSearches > 0 ? { webSearches } : {}),
+    ...(audioSeconds > 0 ? { audioSeconds: Math.round(audioSeconds) } : {}),
+  };
+}
+
+/**
  * Write one usage row.
  *
  * @param {object} deps
@@ -111,6 +136,8 @@ export function featureSource(feature) {
  * @param {boolean} [record.unpriced] true when the cost table has no rate
  *   for the model; the row then costs 0 and says so, instead of a default
  *   rate posing as a figure
+ * @param {boolean} [record.timedOut] true for a Claude request we stopped
+ *   waiting for: it is billed, nobody can say how much, so it is unpriced too
  * @param {string} [record.selection] how the resolver chose the candidate
  *   that served (ADR 0034 §3): `explicit`, `recommended`, `custom` or
  *   `global`; absent on rows from before the resolver and on callers that
@@ -120,6 +147,10 @@ export function featureSource(feature) {
  *   `listen-and-learn:audio`, `images:cover`, `images:manual` — kept beside
  *   the task source so the audio pages and the ElevenLabs card can still
  *   find their own rows while the Usage tab groups by task
+ * @param {number} [record.audioSeconds] the length of the audio sent, for a
+ *   service that is billed or limited by time and not by tokens
+ * @param {number} [record.webSearches] web searches Claude made in this call,
+ *   already inside `costUsd` ($10 per 1,000); absent when it made none
  * @returns {Promise<object|null>} the row written, or null if the write failed
  */
 export async function recordAiUsage(
@@ -134,8 +165,11 @@ export async function recordAiUsage(
     estimatedTokens,
     recordedRowId,
     unpriced,
+    timedOut,
     selection,
     product,
+    audioSeconds,
+    webSearches,
   }
 ) {
   // Everything is inside the try, including building the row. Pricing it calls
@@ -163,12 +197,7 @@ export async function recordAiUsage(
           ? costUsd
           : ai.getCostEstimate(provider, model, inTokens, outTokens),
       source: source || USAGE_SOURCES.admin,
-      // Only ever true, never false: an absent flag reads as "reported", which
-      // is what every historical row is.
-      ...(estimatedTokens ? { estimatedTokens: true } : {}),
-      ...(isUnpriced ? { unpriced: true } : {}),
-      ...(typeof selection === 'string' && selection ? { selection } : {}),
-      ...(typeof product === 'string' && product ? { product } : {}),
+      ...optionalFields({ estimatedTokens, unpriced: isUnpriced, selection, product, timedOut, webSearches, audioSeconds }),
       timestamp: now().toISOString(),
     };
 

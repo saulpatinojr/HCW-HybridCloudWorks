@@ -35,6 +35,9 @@ export const AFTER_MODEL_MARGIN_MS = 5_000;
  * that computed NaN has a bug, and failing before anything is sent says so;
  * silently running without a budget would hide it.
  *
+ * A task that writes a long text gives its first provider more than half
+ * (`leaderReserveMs`).
+ *
  * @param {number} budgetMs
  * @param {number} startedAt  `now()` when the call began
  * @returns {{ totalMs: number, deadline: number, reserveMs: number }}
@@ -43,6 +46,43 @@ export function startBudget(budgetMs, startedAt) {
   const totalMs = Number.isFinite(budgetMs) ? Math.max(0, Math.floor(budgetMs)) : 0;
   return { totalMs, deadline: startedAt + totalMs, reserveMs: Math.floor(totalMs / 2) };
 }
+
+/**
+ * What stays back for the backup when the leader takes `share` of the budget:
+ * the rest, and never less than one attempt needs, or the backup could not
+ * start at all.
+ */
+export const leaderReserveMs = (totalMs, share) => Math.max(MIN_ATTEMPT_MS, Math.floor(totalMs * (1 - share)));
+
+/** The most a leader may spend out of a whole budget, for a caller that sizes its request by it. */
+export const leaderShareMs = (totalMs, share) => totalMs - leaderReserveMs(totalMs, share);
+
+/**
+ * How fast Claude Sonnet 5.6 is taken to write, and what goes by before the
+ * first word (the connection, reading the prompt, a little thinking). NOT
+ * MEASURED: no request had been sent to it when this was written. Correct both
+ * from the first real drafts; the limits below follow by themselves.
+ */
+export const CLAUDE_TOKENS_PER_SECOND = 60;
+export const CLAUDE_START_MS = 5_000;
+/** English and Markdown, about. */
+const CHARS_PER_TOKEN = 4;
+
+/** The longest text Claude is expected to finish in `ms`, in characters. */
+export const claudeWritesChars = (ms) =>
+  Math.floor((Math.max(0, ms - CLAUDE_START_MS) / 1000) * CLAUDE_TOKENS_PER_SECOND * CHARS_PER_TOKEN);
+
+/**
+ * A background call's limit (tasks.js `backgroundMs`). Not a budget in the
+ * sense above: nobody waits, so nothing is held back and Claude is not asked to
+ * hurry. It only makes sure the call ends inside its job.
+ */
+export const startBackgroundLimit = (limitMs, startedAt) => ({
+  background: true,
+  totalMs: limitMs,
+  deadline: startedAt + limitMs,
+  reserveMs: 0,
+});
 
 /**
  * How long one provider may spend on a budgeted call, its retries included.

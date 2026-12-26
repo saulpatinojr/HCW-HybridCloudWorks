@@ -13,8 +13,12 @@
  *
  * Microsoft Foundry is billed by Azure and has its own resource-group budget,
  * so its card points at the Azure scope that carries it rather than reading
- * anything twice. Google, Anthropic, OpenAI and NVIDIA expose no balance to an
- * ordinary API key, so their cards show the ledger's estimate and say so.
+ * anything twice. Google, OpenAI and NVIDIA expose no balance to an ordinary
+ * API key, so their cards show the ledger's estimate and say so. Anthropic
+ * exposes none either; its credit left is estimated from the balance the owner
+ * typed (claude-credit.js). Perplexity, the Claude subscription, GitHub
+ * Copilot, Plaud and Firecrawl are known only from the owner's ledger, whose
+ * facts ai-section.js puts on the cards.
  *
  * Every read here degrades on its own: ElevenLabs failing leaves the ledger
  * figures standing, and the card says what could not be read.
@@ -24,22 +28,19 @@ import { storedFailure } from '../http/error-response.js';
 import { readKey, KEYLESS_PROVIDERS } from '../ai/router.js';
 import { IMAGE_PROVIDER } from '../triggers/ai-cover.js';
 import { readSubscription } from '../listen-and-learn/speech/elevenlabs-account.js';
+import { AI_SERVICES } from './ai-services.js';
+import { readClaudeCredit } from './claude-credit.js';
 import { money, monthOf, percent, previousMonthOf } from './model.js';
 
-/** The provider cards, in the order the page shows them. */
-export const PROVIDER_CARDS = Object.freeze([
-  { id: 'foundry', label: 'Microsoft Foundry (Azure)', kind: 'azure-budget', scopeId: 'foundry' },
-  { id: 'elevenlabs', label: 'ElevenLabs', kind: 'credits', setting: 'ELEVENLABS_API_KEY' },
-  { id: 'replicate', label: 'Replicate (images)', kind: 'budget', setting: 'REPLICATE_API_KEY' },
-  { id: 'gemini', label: 'Google Gemini', kind: 'ledger', setting: 'GEMINI_API_KEY' },
-  { id: 'anthropic', label: 'Anthropic', kind: 'ledger', setting: 'ANTHROPIC_API_KEY' },
-  { id: 'openai', label: 'OpenAI', kind: 'ledger', setting: 'OPENAI_API_KEY' },
-  { id: 'nvidia', label: 'NVIDIA API', kind: 'free', setting: 'NVIDIA_API_KEY' },
-]);
+/** The provider cards, in the order the page shows them (ai-services.js). */
+export const PROVIDER_CARDS = AI_SERVICES;
 
 export const LEDGER_NOTE = 'This provider exposes no balance to the site; the figure is the site’s own estimate from its usage ledger.';
 export const FOUNDRY_NOTE = 'Billed by Azure. Its resource-group budget is on the Cloud Spend tab.';
 export const FREE_NOTE = 'Free, rate-limited tier: it bills nothing.';
+export const PREPAID_NOTE =
+  'Anthropic gives the site no way to read the balance. What is left is an estimate: the balance you typed, less what this site’s own calls have cost since.';
+export const SUBSCRIPTION_NOTE = 'A subscription. Its plan and price are what you typed on the Services tab.';
 export const IMAGE_COUNT_DEFAULT = 200;
 
 /** First instant of `month` (YYYY-MM) and of the month after, as ISO. */
@@ -184,6 +185,9 @@ const CARD_EXTRAS = {
   }),
   free: () => ({ note: FREE_NOTE }),
   ledger: () => ({ note: LEDGER_NOTE }),
+  prepaid: () => ({ note: PREPAID_NOTE }),
+  // The site's usage estimate knows nothing about a subscription: null, not 0.
+  subscription: () => ({ monthToDate: null, calls: null, note: SUBSCRIPTION_NOTE }),
 };
 
 /**
@@ -196,7 +200,8 @@ const CARD_EXTRAS = {
  * @param {() => Date} [deps.now]
  * @param {Function} [deps.readCreditsImpl] test seam
  * @param {number|null} [deps.budgetUsd] the page's AI budget setting
- * @returns {Promise<{ ai: object, sources: object[] }>}
+ * @param {object|null} [deps.claudeBalance] the balance the owner typed (settings.claudeBalance)
+ * @returns {Promise<{ ai: object, claudeCredit: object|null, sources: object[] }>}
  */
 export async function readAiCosts({
   store,
@@ -205,6 +210,7 @@ export async function readAiCosts({
   now = () => new Date(),
   readCreditsImpl = readCredits,
   budgetUsd = null,
+  claudeBalance = null,
 }) {
   const at = now();
   const month = monthOf(at);
@@ -238,13 +244,26 @@ export async function readAiCosts({
     ...(credits.configured ? {} : { skipped: 'ELEVENLABS_API_KEY is not configured' }),
   });
 
+  const claudeCredit = await readClaudeCredit({ store, balance: claudeBalance, at });
+  if (claudeCredit) {
+    sources.push({
+      id: 'claude-credit',
+      ok: !claudeCredit.failed,
+      error: claudeCredit.failed ? 'The Claude spend since your balance could not be read.' : null,
+      readAt: at.toISOString(),
+    });
+  }
+
   const image = imageBudgetFrom(env);
   const byProvider = new Map(monthToDate.byProvider.map((row) => [row.provider, row]));
   const ledgerRow = (id) => byProvider.get(id) ?? { costUsd: 0, calls: 0, tokens: 0, unpricedCalls: 0 };
 
   const providers = PROVIDER_CARDS.map((card) => {
     const row = ledgerRow(card.id);
-    const configured = card.setting ? readKey(env, card.setting) !== '' : KEYLESS_PROVIDERS.includes(card.id);
+    // A subscription the site holds no key for has nothing to configure here.
+    const configured = card.setting
+      ? readKey(env, card.setting) !== ''
+      : card.kind === 'subscription' || KEYLESS_PROVIDERS.includes(card.id);
     const base = {
       id: card.id,
       label: card.label,
@@ -259,6 +278,7 @@ export async function readAiCosts({
 
   return {
     ai: { monthToDate, previousMonth, budgetUsd, providers },
+    claudeCredit,
     sources,
   };
 }

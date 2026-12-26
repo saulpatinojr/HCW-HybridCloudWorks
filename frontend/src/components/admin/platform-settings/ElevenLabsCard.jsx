@@ -1,5 +1,6 @@
 /**
- * The podcast voice on the Audio tab: ElevenLabs's plan and credits, what the
+ * The ElevenLabs voices on the Audio tab, for the podcast and (ADR 0055) for
+ * Listen & Learn: ElevenLabs's plan and credits, what the
  * last render billed, and the owner's live check (#432; ADR 0029 §2a, amended
  * 2026-09-26).
  *
@@ -17,6 +18,11 @@
  * no default voice, so the live check waits for a saved pair, and a 402
  * `paid_plan_required` says to choose voices the plan allows.
  *
+ * Below it, the Learning voices picker (LearningVoices.jsx), and a second
+ * button on the live check that reads the same sample in those voices. That
+ * button is offered only once the server has answered for the Learning
+ * setting: an older one ignores `?product=` and would bill a podcast sample.
+ *
  * The server does the work (functions/src/lib/podcast/elevenlabs-admin.js).
  * This card reads it, and runs the check on a click, never on load, because
  * the check spends credits.
@@ -33,14 +39,13 @@
  * block.
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
-import CardHeading, { SectionHeading } from '@/components/admin/shared/CardHeading';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import IntegrationBadge from '@/components/admin/shared/IntegrationBadge';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { AlertTriangle, Loader2, Mic, Play, RefreshCw } from 'lucide-react';
-import ConfirmModal from '@/components/admin/ConfirmModal';
+import { AlertTriangle, Loader2, Mic, RefreshCw } from 'lucide-react';
 import { resolveMediaUrl } from '@/lib/functionsBase';
 import { safeUrl } from '@/lib/safeUrl';
 import { relativeTime, useSetting } from './settingShared';
@@ -50,6 +55,9 @@ import {
   count,
   useElevenLabs,
 } from './useElevenLabs';
+import SampleCheck, { savedVoicesChosen } from './ElevenLabsSampleCheck';
+import ArticleVoice from './ArticleVoice';
+import LearningVoices from './LearningVoices';
 import PodcastVoices, { PODCAST_HOSTS, useVoiceList } from './PodcastVoices';
 
 // The routes, the figure format and the card's reads live in useElevenLabs.js;
@@ -58,10 +66,6 @@ export { ELEVENLABS_SAMPLE_ROUTE, ELEVENLABS_STATUS_ROUTE, useElevenLabs };
 
 const day = (iso) =>
   typeof iso === 'string' && iso.length >= 10 ? `${iso.slice(0, 10)} (UTC)` : 'not reported';
-
-/** "about 257 credits", or "credits" before the sample's size is known. */
-const aboutCredits = (characters) =>
-  typeof characters === 'number' ? `about ${count(characters)} credits` : 'credits';
 
 /**
  * What wrote the last ElevenLabs usage row, as a person reads it. An
@@ -73,6 +77,9 @@ const aboutCredits = (characters) =>
 const RENDER_SOURCES = Object.freeze({
   'podcast:audio': 'an episode',
   'podcast:sample': 'a live check',
+  'listen-and-learn:audio': 'a Learning episode',
+  'article:audio': 'an article',
+  'intro-music': 'intro music',
 });
 
 /** The sentence for a last-render row, by its product, else its source; undefined for neither. */
@@ -103,7 +110,8 @@ function FreePlanNote() {
       <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warn" />
       <span>
         Free plan: no commercial licence. Episodes voiced on it are for testing and are never
-        published to Podbean; approval refuses them. Upgrade, then regenerate, to publish.
+        published to Podbean; approval refuses them, and Learning episodes the same way. Upgrade,
+        then regenerate, to publish.
       </span>
     </p>
   );
@@ -127,16 +135,6 @@ function LastRender({ lastRender, lastRenderError }) {
     </p>
   );
 }
-
-/** Refusals whose fix is in the Podcast voices section above, not a retry. */
-const VOICE_FIXES = Object.freeze({
-  paid_plan_required:
-    'Choose voices your plan allows under Podcast voices above (the ones listed as usable), Save, and run the check again.',
-  voices_not_chosen:
-    'Choose a voice for each host under Podcast voices above, Save, and run the check again.',
-  invalid_voice:
-    'Choose the voices again under Podcast voices above, Save, and run the check again.',
-});
 
 /** "Rendered 2026-09-27 14:03 (UTC), 257 characters billed then." */
 function sampleFacts(lastSample) {
@@ -190,128 +188,13 @@ function LastSample({ lastSample, lastSampleError, names, configured }) {
         // eslint-disable-next-line jsx-a11y/media-has-caption
         <audio controls preload="metadata" src={src} className="h-8 w-full" />
       ) : null}
-      <p className="text-xs text-muted-foreground">{sampleFacts(lastSample)}</p>
+      <p className="text-xs text-muted-foreground">
+        {sampleFacts(lastSample)}
+        {lastSample.product === 'listenAndLearn' ? ' Read as Learning is read.' : ''}
+      </p>
       <p className="text-xs text-muted-foreground">{sampleVoices(lastSample.voices, names)}</p>
       <p className="text-xs font-medium">Replaying costs nothing.</p>
     </section>
-  );
-}
-
-function SampleResult({ sample }) {
-  if (!sample) return null;
-  if (sample.error) {
-    const fix = VOICE_FIXES[sample.code];
-    return (
-      <div className="space-y-1">
-        <p className="text-sm text-destructive">{sample.error}</p>
-        {fix ? <p className="text-sm font-medium">{fix}</p> : null}
-      </div>
-    );
-  }
-  return (
-    <div className="space-y-1">
-      {sample.audioUrl ? (
-        <p className="text-xs text-muted-foreground">
-          Kept as the Last sample above, to replay for nothing.
-        </p>
-      ) : (
-        <p className="text-xs text-warn">{sample.audioError ?? 'No audio was returned.'}</p>
-      )}
-      <p className="text-sm">
-        {`Characters billed: ${count(sample.charactersBilled)}`}
-        {sample.billedEstimated ? ' (our count)' : ''}
-      </p>
-      <p className="text-sm">
-        {`Credits left: ${count(sample.creditsLeft)} of ${count(sample.creditLimit)}`}
-      </p>
-    </div>
-  );
-}
-
-function LiveCheck({ characters, configured, voicesChosen, running, onRun, sample }) {
-  return (
-    <div className="space-y-2 rounded-xl border border-border p-4">
-      <SectionHeading as="h4" className="font-medium" title="Live check">
-        Renders a fixed two-turn sample of {count(characters)} characters through the real provider,
-        about {count(characters)} credits, in the saved podcast voices. It proves the key, both
-        voices and the credit check without spending a month on an episode. It asks before it
-        spends.
-      </SectionHeading>
-      {configured && !voicesChosen ? (
-        <p className="text-xs text-warn">
-          Choose the podcast voices first: save a voice for each host above.
-        </p>
-      ) : null}
-      <Button
-        type="button"
-        size="sm"
-        onClick={onRun}
-        disabled={running || !configured || !voicesChosen}
-      >
-        {running ? (
-          <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
-        ) : (
-          <Play className="mr-2 h-3.5 w-3.5" />
-        )}
-        {typeof characters === 'number'
-          ? `Render a new sample (${aboutCredits(characters)})`
-          : 'Render a new sample'}
-      </Button>
-      <SampleResult sample={sample} />
-    </div>
-  );
-}
-
-/** Whether the saved pair is the pair the last sample used. */
-function sameVoices(saved, lastSample) {
-  const voices = lastSample?.voices;
-  if (!saved || !voices) return false;
-  return PODCAST_HOSTS.every(
-    (host) => Boolean(saved[host]) && voices[host]?.voiceId === saved[host]
-  );
-}
-
-/** What a render spends, of what is left, and that the last sample replays free. */
-function confirmDescription({ characters, creditsLeft, lastSample }) {
-  const spend =
-    typeof creditsLeft === 'number'
-      ? `This spends ${aboutCredits(characters)} of the ${count(creditsLeft)} left.`
-      : `This spends ${aboutCredits(characters)}; the credits left could not be read.`;
-  return lastSample
-    ? `${spend} The last sample can be replayed free under Last sample.`
-    : `${spend} There is no sample to replay yet.`;
-}
-
-/**
- * The one step between the button and the spend, in the admin pages'
- * ConfirmModal. It asks; it never blocks.
- */
-function RenderConfirm({
-  open,
-  characters,
-  creditsLeft,
-  lastSample,
-  sameAsLast,
-  onConfirm,
-  onCancel,
-}) {
-  return (
-    <ConfirmModal
-      open={open}
-      title="Render a new sample?"
-      description={confirmDescription({ characters, creditsLeft, lastSample })}
-      preview={
-        sameAsLast ? (
-          <p className="text-sm font-medium text-warn">
-            The last sample already used these voices.
-          </p>
-        ) : null
-      }
-      confirmLabel={`Render (${aboutCredits(characters)})`}
-      destructive={false}
-      onConfirm={onConfirm}
-      onCancel={onCancel}
-    />
   );
 }
 
@@ -338,13 +221,6 @@ function StatusBody({ status }) {
   );
 }
 
-/** Whether a valid pair is saved: what the live check and every episode read. */
-function savedVoicesChosen(setting) {
-  if (setting.loading || setting.error) return false;
-  if (!setting.meta.exists || setting.meta.stored !== 'valid') return false;
-  return PODCAST_HOSTS.every((host) => Boolean(setting.value?.[host]));
-}
-
 /** Voice names by id, from the one listing the picker also shows. */
 function useVoiceNames(list) {
   return useMemo(
@@ -356,44 +232,64 @@ function useVoiceNames(list) {
   );
 }
 
+/** The account: loading, unreadable with a retry, or its plan and last render. */
+function AccountState({ eleven }) {
+  if (eleven.loading) {
+    return (
+      <p className="flex items-center gap-2 text-sm text-muted-foreground">
+        <Loader2 className="h-4 w-4 animate-spin" /> Loading the ElevenLabs account…
+      </p>
+    );
+  }
+  if (eleven.error) {
+    return (
+      <div
+        role="alert"
+        className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm"
+      >
+        <span>ElevenLabs: {eleven.error}</span>
+        <Button type="button" size="sm" variant="outline" onClick={eleven.reload}>
+          <RefreshCw className="mr-2 h-3.5 w-3.5" /> Retry
+        </Button>
+      </div>
+    );
+  }
+  return <StatusBody status={eleven.status} />;
+}
+
 export default function ElevenLabsCard({ authReady }) {
   const eleven = useElevenLabs(authReady);
   const voices = useSetting('podcast-voices', authReady);
+  const learning = useSetting('learning-voices', authReady);
+  const article = useSetting('article-voice', authReady);
   const { status, loading, error } = eleven;
   const configured = status?.configured === true;
   const voiceList = useVoiceList(configured);
   const names = useVoiceNames(voiceList.list);
-  const [confirming, setConfirming] = useState(false);
   // A render in this session is newer than what the status read last said.
   const fresh = eleven.sample?.lastSample ?? null;
   const lastSample = fresh ?? status?.lastSample ?? null;
-  const characters = status?.sample?.characters;
 
   return (
     <Card>
-      <CardHeading icon={Mic} title="Podcast voice" badge={<IntegrationBadge id="elevenlabs" />}>
-        ElevenLabs reads podcast episodes and never Listen &amp; Learn. Before a render sends
-        anything it checks the credits left, and refuses a job they cannot cover in full.
+      <CardHeading
+        icon={Mic}
+        title="ElevenLabs voices"
+        badge={<IntegrationBadge id="elevenlabs" />}
+      >
+        ElevenLabs reads the podcast, Listen &amp; Learn and articles from one monthly allowance of
+        credits. Before a render sends anything it checks the credits left, and refuses a job they
+        cannot cover in full.
       </CardHeading>
       <CardContent className="space-y-4 pt-0">
-        {loading ? (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" /> Loading the ElevenLabs account…
-          </p>
-        ) : null}
-        {!loading && error ? (
-          <div
-            role="alert"
-            className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm"
-          >
-            <span>ElevenLabs: {error}</span>
-            <Button type="button" size="sm" variant="outline" onClick={eleven.reload}>
-              <RefreshCw className="mr-2 h-3.5 w-3.5" /> Retry
-            </Button>
-          </div>
-        ) : null}
-        {!loading && !error ? <StatusBody status={status} /> : null}
+        <AccountState eleven={eleven} />
         <PodcastVoices setting={voices} configured={configured} voiceList={voiceList} />
+        <LearningVoices
+          setting={learning}
+          podcastVoices={savedVoicesChosen(voices) ? voices.saved : null}
+          voiceList={voiceList}
+        />
+        <ArticleVoice setting={article} voiceList={voiceList} />
         {fresh || (!loading && !error) ? (
           <LastSample
             lastSample={lastSample}
@@ -402,25 +298,12 @@ export default function ElevenLabsCard({ authReady }) {
             configured={configured}
           />
         ) : null}
-        <LiveCheck
-          characters={characters}
+        <SampleCheck
+          eleven={eleven}
           configured={configured}
-          voicesChosen={savedVoicesChosen(voices)}
-          running={eleven.running}
-          onRun={() => setConfirming(true)}
-          sample={eleven.sample}
-        />
-        <RenderConfirm
-          open={confirming}
-          characters={characters}
-          creditsLeft={status?.subscription?.creditsLeft}
+          podcast={voices}
+          learning={learning}
           lastSample={lastSample}
-          sameAsLast={sameVoices(voices.saved, lastSample)}
-          onConfirm={() => {
-            setConfirming(false);
-            eleven.runSample();
-          }}
-          onCancel={() => setConfirming(false)}
         />
       </CardContent>
     </Card>

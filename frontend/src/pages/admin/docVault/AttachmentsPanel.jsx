@@ -9,7 +9,7 @@
  * Until the server half is deployed the list answers 404, and the panel says
  * attached files are not available yet; the rest of the page is unaffected.
  */
-import React, { useRef, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { Download, Eye, FileText, Loader2, Paperclip, RefreshCw, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -85,6 +85,8 @@ function AttachmentRow({ item, busy, canRemove, onView, onDownload, onRemove }) 
 
 function PanelBody({ files, inTrash, onView, onAsk }) {
   const picker = useRef(null);
+  // The Attach button names the line that says why it is switched off.
+  const fullId = `${useId()}-hint`;
   if (files.status === 'idle' || files.status === 'loading') {
     return (
       <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -150,6 +152,7 @@ function PanelBody({ files, inTrash, onView, onAsk }) {
             type="button"
             size="sm"
             disabled={Boolean(files.busy) || full}
+            aria-describedby={full ? fullId : undefined}
             onClick={() => picker.current?.click()}
             className="gap-1"
           >
@@ -161,7 +164,7 @@ function PanelBody({ files, inTrash, onView, onAsk }) {
             {files.busy === 'upload' ? 'Attaching…' : 'Attach a file'}
           </Button>
           {full && (
-            <span className="text-xs text-muted-foreground">
+            <span id={fullId} className="text-xs text-muted-foreground">
               This document holds {files.limit} files, the most it can. Remove one to attach
               another.
             </span>

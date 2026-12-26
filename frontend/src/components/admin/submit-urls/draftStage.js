@@ -8,6 +8,7 @@
  *
  * Behaviour here is deliberately identical to the inline handlers it replaces.
  */
+import { SHORTENED_NOTE } from '@/lib/shortenedNote';
 import { postJSON } from '@/lib/api';
 import { isArticleTopic } from '@/lib/articleTopics';
 import { ensureTldrSectionAtEnd } from '@/lib/contentDraft';
@@ -357,11 +358,12 @@ export async function submitDraft(state, event) {
     // Any images generated from the previous draft describe text that no
     // longer exists, so they go rather than being silently carried forward.
     state.resetGeneratedDraftAssets();
+    const done = isRegeneration
+      ? 'Draft regenerated in memory with the latest KB articles, document URLs, files, and prompt. Review Stage 3 images before saving.'
+      : 'Draft generated in memory. Continue to Stages 3 and 4.';
     state.setResult({
       stage: 2,
-      message: isRegeneration
-        ? 'Draft regenerated in memory with the latest KB articles, document URLs, files, and prompt. Review Stage 3 images before saving.'
-        : 'Draft generated in memory. Continue to Stages 3 and 4.',
+      message: response?.draft?.shortened ? `${done} ${SHORTENED_NOTE}` : done,
     });
   } catch (err) {
     state.setError(err.message || 'Submission failed.');

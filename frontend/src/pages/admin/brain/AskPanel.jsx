@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { SectionHeading } from '@/components/admin/shared/CardHeading';
@@ -31,6 +31,8 @@ export default function AskPanel({ enabled, onSaveNote, context }) {
   const [busy, setBusy] = useState(false);
   const [answer, setAnswer] = useState(null);
   const [error, setError] = useState('');
+  // The question box names the line that says where its text goes.
+  const whereHintId = `${useId()}-hint`;
   const unsavedContext = context?.version === 0;
   async function ask(event) {
     event.preventDefault();
@@ -68,7 +70,7 @@ export default function AskPanel({ enabled, onSaveNote, context }) {
         </SectionHeading>
         <AskContext context={context} unsaved={unsavedContext} />
         {/* Where your text goes stays in view (#1951). */}
-        <p className="mb-0 mt-2 text-sm text-muted-foreground">
+        <p id={whereHintId} className="mb-0 mt-2 text-sm text-muted-foreground">
           Relevant excerpts go to your configured Foundry model only when you ask.
         </p>
       </div>
@@ -104,6 +106,7 @@ export default function AskPanel({ enabled, onSaveNote, context }) {
           <textarea
             className="mt-1 min-h-28 w-full rounded-lg border bg-background p-3"
             maxLength={2000}
+            aria-describedby={whereHintId}
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             placeholder="Using my existing material, outline the next article in this series and show what research is missing."

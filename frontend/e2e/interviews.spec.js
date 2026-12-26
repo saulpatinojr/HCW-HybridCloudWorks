@@ -13,7 +13,7 @@ import { test, expect } from './fixtures/entra.js';
  *    Chromium reads from its header, uploaded as two raw blocks (a full one
  *    and a short last one) with the declared SHA-256, completed, and queued
  *    for transcription.
- * 3. A recording that says it lasts more than 9.5 hours is refused before
+ * 3. A recording that says it lasts more than 6 hours is refused before
  *    anything is created.
  *
  * Nothing here reaches a real API or storage: every `/api/` route is the
@@ -85,7 +85,7 @@ function silentWav(data) {
  * A small MP3 whose Xing header declares a length of `seconds`: one frame
  * carrying the header, then a few silent frames. The browser reads the
  * length from that header, so a file of a few kilobytes can say it lasts
- * over 9.5 hours. MPEG-1 Layer III, 128 kbit/s, 44.1 kHz, stereo: frames of
+ * over 6 hours. MPEG-1 Layer III, 128 kbit/s, 44.1 kHz, stereo: frames of
  * 417 bytes and 1152 samples.
  */
 function longMp3(seconds) {
@@ -275,10 +275,7 @@ test('a recording is uploaded in blocks with its hash, then queued for transcrip
   await expectNoSideways(page);
 });
 
-test('a recording over 9.5 hours is refused before anything is sent', async ({
-  page,
-  identity,
-}) => {
+test('a recording over 6 hours is refused before anything is sent', async ({ page, identity }) => {
   const created = [];
   page.on('request', (request) => {
     if (request.url().endsWith('/api/cms/interviews') && request.method() === 'POST') {
@@ -291,11 +288,9 @@ test('a recording over 9.5 hours is refused before anything is sent', async ({
   await page.getByLabel('Recording file').setInputFiles({
     name: 'long.mp3',
     mimeType: 'audio/mpeg',
-    buffer: longMp3(34_201),
+    buffer: longMp3(21_601),
   });
-  await expect(
-    page.getByText(/the most one transcription can take is 9 hours 30 minutes/)
-  ).toBeVisible();
+  await expect(page.getByText(/the most one transcription can take is 6 hours/)).toBeVisible();
   await page.getByRole('button', { name: 'Create interview' }).click();
   await expect(
     page.getByText('Some fields need attention; each says what is missing.')

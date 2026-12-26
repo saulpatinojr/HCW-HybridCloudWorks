@@ -5,31 +5,11 @@
  * (sessionizeEvents.js) and placed (sessionizeGeocode.js).
  */
 import { fetchPublicSnapshot } from '@/lib/publicApi';
+import { loadStaticSnapshot } from '@/lib/publicData';
 import { DEFAULT_SESSIONIZE_SPEAKER_ID } from '@/lib/adminSettings';
 import { newerSnapshot } from '@/lib/speakingEvents';
 import { combineEvents } from './sessionizeEvents';
 import { resolveLocations } from './sessionizeGeocode';
-
-/**
- * The build-time copy of the snapshot, whole: `loadPublicDataSnapshot` answers
- * only the rows, and choosing between the deploy-time copy and the live
- * publish needs the stamp on each (ADR 0033 §1). Null when the file is absent
- * or not JSON — the live snapshot then stands alone.
- */
-async function loadStaticSnapshot(path) {
-  try {
-    const response = await fetch(path, {
-      headers: { Accept: 'application/json' },
-      cache: 'default',
-    });
-    const contentType = response.headers.get('content-type') || '';
-    if (!response.ok || !contentType.toLowerCase().includes('application/json')) return null;
-    const payload = await response.json();
-    return Array.isArray(payload?.items) ? payload : null;
-  } catch {
-    return null;
-  }
-}
 
 /**
  * The published speaking snapshot to render: the newer of the deploy-time
@@ -38,7 +18,7 @@ async function loadStaticSnapshot(path) {
  */
 export async function loadSpeakingSnapshot() {
   const [staticDoc, liveDoc] = await Promise.all([
-    loadStaticSnapshot('/data/speakerevents.json'),
+    loadStaticSnapshot('speakerevents'),
     fetchPublicSnapshot('speakerevents').catch(() => null),
   ]);
   return newerSnapshot(staticDoc, liveDoc) || { items: [], meta: null };

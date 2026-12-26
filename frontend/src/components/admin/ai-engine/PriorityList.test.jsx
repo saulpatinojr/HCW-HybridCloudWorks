@@ -86,6 +86,17 @@ describe('PriorityList', () => {
     );
   });
 
+  it('describes each row’s model pull-down by that row’s own "will use" line', () => {
+    renderList();
+    for (const provider of ['foundry', 'gemini']) {
+      const line = screen.getByTestId(`priority-will-use-${provider}`);
+      const select = document.getElementById(`priority-${provider}-model`);
+      // A screen reader reads the line with the pull-down (aria-describedby).
+      expect(select).toHaveAttribute('aria-describedby', line.id);
+      expect(line.id).toBe(`priority-${provider}-model-hint`);
+    }
+  });
+
   it('Up and Down save the reordered document; the ends are disabled', () => {
     const onSave = renderList();
     expect(screen.getByRole('button', { name: 'Move Foundry up' })).toBeDisabled();

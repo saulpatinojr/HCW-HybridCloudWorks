@@ -72,16 +72,8 @@ import { useToast } from '@/components/ui/use-toast';
 import { Award, Loader2, GraduationCap, Plus, Trash2, Wand2 } from 'lucide-react';
 import PickImageButton from '@/components/admin/shared/PickImageButton';
 import { PickRow } from '@/components/admin/shared/PickRecordButton';
-import { detectIssuer, getLearnUrl } from '@/lib/certIssuers';
-import {
-  COLLECTION,
-  emptyForm,
-  fromIso,
-  issuerOf,
-  resolveImage,
-  toIso,
-  validateCertForm,
-} from './certView';
+import { getLearnUrl } from '@/lib/certIssuers';
+import { COLLECTION, validateCertForm } from './certView';
 import {
   BadgeImageField,
   DisplayOrderField,
@@ -90,103 +82,17 @@ import {
   VisibilityFlags,
 } from './editorFields';
 import CertPipeline from './CertPipeline';
-import { EvidenceDocRows, EvidenceDocsButton, useEvidenceDocs } from './EvidenceDocs';
+import { EvidenceDocRows, EvidenceDocsButton, PublicTick, useEvidenceDocs } from './EvidenceDocs';
 import {
-  EVIDENCE_FILES_NOT_YET,
-  docRows,
-  evidenceFilesChange,
-  evidenceFilesRefused,
-} from './evidenceDocs';
+  buildPayload,
+  initialForm,
+  readSaveAnswer,
+  refusalWords,
+  studyGuideChange,
+} from './certForm';
+import Prerequisites from './Prerequisites';
 
-const linkRows = (value) =>
-  Array.isArray(value)
-    ? value.map((row) =>
-        typeof row === 'string'
-          ? { label: row, url: row }
-          : { label: row?.label || '', url: row?.url || '' }
-      )
-    : [];
-
-export function initialForm(cert) {
-  return {
-    ...emptyForm,
-    ...cert,
-    name: cert.name || '',
-    code: cert.code || '',
-    verifyUrl: cert.verifyUrl || '',
-    issuer: issuerOf(cert) === 'Unknown' && !cert._docId ? '' : issuerOf(cert),
-    issueDate: toIso(cert.issueDate),
-    expDate: toIso(cert.expDate),
-    renewalDate: toIso(cert.renewalDate),
-    renewalRequirements: cert.renewalRequirements || '',
-    description: cert.description || '',
-    imageUrl: cert.imageUrl || resolveImage(cert) || '',
-    learnUrl: cert.learnUrl || '',
-    studyGuideUrl: typeof cert.studyGuideUrl === 'string' ? cert.studyGuideUrl : '',
-    evidence: linkRows(cert.evidence),
-    evidenceFiles: docRows(cert.evidenceFiles),
-    relatedLearning: linkRows(cert.relatedLearning),
-  };
-}
-
-const cleanLinks = (rows) =>
-  (rows || [])
-    .map((row) => ({ label: String(row.label || '').trim(), url: String(row.url || '').trim() }))
-    .filter((row) => row.url)
-    .map((row) => ({ label: row.label || row.url, url: row.url }));
-
-/**
- * The study guide link as a save names it, and only when the owner changed
- * it: `{ studyGuideUrl }` with the new text (without the spaces around it),
- * or with `null` when a stored link was cleared. `{}` when the box holds what
- * the certification stores, which for one that stores none is an empty box.
- *
- * @param {object} form the editor's form
- * @param {object} [cert] the certification as it is stored; none for a new one
- */
-export function studyGuideChange(form, cert) {
-  const s = (v) => (typeof v === 'string' ? v.trim() : '');
-  const typed = s(form.studyGuideUrl);
-  return typed === s(cert?.studyGuideUrl) ? {} : { studyGuideUrl: typed || null };
-}
-
-/**
- * The document a save writes. Dates are plain calendar days; order 0 is kept.
- * `cert` is the certification as it is stored (none for a new one): the
- * study guide link is compared with it and sent only when it changed.
- */
-export function buildPayload(form, cert) {
-  const s = (v) => String(v ?? '').trim();
-  const canonicalIssuer = detectIssuer(form.issuer)?.name || s(form.issuer) || 'Unknown';
-  // Blank means unordered (999); an explicit 0 is a real first place.
-  const blankOrder =
-    form.display_order === '' || form.display_order === null || form.display_order === undefined;
-  const order = blankOrder ? 999 : Number(form.display_order);
-  return {
-    name: s(form.name),
-    code: s(form.code) || null,
-    // No `vendor`: the site works out the vendor from the issuer whenever it
-    // shows a cert (getVendorForIssuer), and the server refuses the field, so
-    // sending it failed every save (#1663).
-    issuer: canonicalIssuer,
-    issueDate: fromIso(form.issueDate),
-    expDate: fromIso(form.expDate),
-    renewalDate: fromIso(form.renewalDate),
-    renewalRequirements: s(form.renewalRequirements) || null,
-    verifyUrl: s(form.verifyUrl) || null,
-    learnUrl: s(form.learnUrl) || null,
-    ...studyGuideChange(form, cert),
-    imageUrl: s(form.imageUrl) || null,
-    description: s(form.description) || null,
-    evidence: cleanLinks(form.evidence),
-    ...evidenceFilesChange(form, cert),
-    relatedLearning: cleanLinks(form.relatedLearning),
-    display: Boolean(form.display),
-    certState: Boolean(form.certState),
-    featured: Boolean(form.featured),
-    display_order: Number.isInteger(order) && order >= 0 ? order : 999,
-  };
-}
+export { buildPayload, initialForm, studyGuideChange };
 
 function readAsBase64(file) {
   return new Promise((resolve, reject) => {
@@ -278,21 +184,19 @@ function useSave({ cert, form, setErrors, onSaved, onClose, toast, uploaded }) {
     try {
       const payload = buildPayload(form, cert);
       // The server stamps _createdAt/_updatedAt.
-      if (isNew) {
-        const created = await postJSON(`cms/${COLLECTION}`, payload);
-        onSaved({ _docId: created.id, ...payload });
-      } else {
-        await sendJSON(`cms/${COLLECTION}/${cert._docId}`, 'PATCH', payload);
-        onSaved({ ...cert, ...payload });
-      }
+      const answer = isNew
+        ? await postJSON(`cms/${COLLECTION}`, payload)
+        : await sendJSON(`cms/${COLLECTION}/${cert._docId}`, 'PATCH', payload);
+      const result = readSaveAnswer({ payload, answer, cert, isNew });
+      onSaved(result.saved);
       // Uploads replaced by a later upload or a typed URL are not referenced by the saved row.
       await discardUploads(uploaded, payload.imageUrl);
-      toast({ title: isNew ? 'Certification added' : 'Saved' });
+      toast(result.toast);
       onClose();
     } catch (err) {
       toast({
         title: 'Save failed',
-        description: evidenceFilesRefused(err) ? EVIDENCE_FILES_NOT_YET : err.message,
+        description: refusalWords(err, form),
         variant: 'destructive',
       });
     } finally {
@@ -396,10 +300,11 @@ function LearnUrlField({ form, set, toast, error }) {
         onChange={(e) => set('learnUrl', e.target.value)}
         placeholder="https://learn.microsoft.com/en-us/credentials/certifications/…"
         aria-invalid={Boolean(error) || undefined}
-        aria-describedby={error ? 'cert-learn-url-error' : undefined}
+        aria-describedby={describedBy('cert-learn-url', error, true)}
       />
       <FieldError id="cert-learn-url-error" message={error} />
-      <p className="text-xs text-muted-foreground mt-1">
+      {/* The box names this line as well as its problem, so both are read with it. */}
+      <p id="cert-learn-url-hint" className="text-xs text-muted-foreground mt-1">
         Used to link this cert to the official learning path on the provider site.
       </p>
     </div>
@@ -424,18 +329,28 @@ function LinkListField({
   extraRows = null,
   extraActions = null,
   hasExtra = false,
+  publicTick = false,
 }) {
   const update = (index, key, value) =>
     onChange(rows.map((row, i) => (i === index ? { ...row, [key]: value } : row)));
   return (
-    <fieldset className="col-span-2 space-y-2 rounded-md border border-border p-3">
+    <fieldset
+      className="col-span-2 space-y-2 rounded-md border border-border p-3"
+      aria-describedby={hint ? `cert-${idPrefix}-hint` : undefined}
+    >
       <legend className="px-1 text-xs font-medium">{title}</legend>
-      <p className="text-xs text-muted-foreground">{hint}</p>
+      {/* The group names this line as its description, so it is read with the list. */}
+      <p id={`cert-${idPrefix}-hint`} className="text-xs text-muted-foreground">
+        {hint}
+      </p>
       {rows.length === 0 && !hasExtra && <p className="text-xs text-muted-foreground">None yet.</p>}
       {rows.map((row, index) => {
         const error = errors[`${idPrefix}.${index}`];
         return (
-          <div key={index} className="grid grid-cols-[1fr_2fr_auto] gap-2 items-start">
+          <div
+            key={index}
+            className={`grid gap-2 items-start ${publicTick ? 'grid-cols-[1fr_2fr_auto_auto]' : 'grid-cols-[1fr_2fr_auto]'}`}
+          >
             <div>
               <Label className="text-xs" htmlFor={`cert-${idPrefix}-${index}-label`}>
                 Label
@@ -461,6 +376,16 @@ function LinkListField({
               />
               <FieldError id={`cert-${idPrefix}-${index}-error`} message={error} />
             </div>
+            {publicTick && (
+              <div className="mt-6">
+                <PublicTick
+                  id={`cert-${idPrefix}-${index}-public`}
+                  checked={row.public === true}
+                  onChange={(on) => update(index, 'public', on)}
+                  name={row.label || row.url || `link ${index + 1}`}
+                />
+              </div>
+            )}
             <Button
               type="button"
               size="sm"
@@ -546,8 +471,8 @@ export default function CertEditor({ cert, allCerts, onClose, onSaved }) {
               {isNew ? 'Add Certification' : 'Edit Certification'}
             </DialogTitle>
             <DialogDescription>
-              Dates are calendar days. Only certifications with Show on About page ticked are
-              published, at the next Update Cert Catalog.
+              Dates are calendar days. Only certifications with Show on Certifications page ticked
+              are published, at the next Update Cert Catalog.
             </DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-3">
@@ -655,7 +580,7 @@ export default function CertEditor({ cert, allCerts, onClose, onSaved }) {
             <LinkListField
               idPrefix="evidence"
               title="Evidence"
-              hint="Transcript, badge page, exam result: a link (From URL), or a document kept in the Doc Vault (From Docs). Each is kept once, here; an Ambassador evidence row filed from this certification shows them."
+              hint="Transcript, badge page, exam result: a link (From URL), or a document kept in the Doc Vault (From Docs). Tick Public on the ones a visitor may see on the Certifications page; the rest stay private. Each is kept once, here; an Ambassador evidence row filed from this certification shows them."
               rows={form.evidence}
               onChange={(rows) => set('evidence', rows)}
               errors={errors}
@@ -664,6 +589,13 @@ export default function CertEditor({ cert, allCerts, onClose, onSaved }) {
               extraRows={<EvidenceDocRows docs={docs} />}
               extraActions={<EvidenceDocsButton docs={docs} />}
               hasExtra={form.evidenceFiles.length > 0}
+              publicTick
+            />
+            <Prerequisites
+              ids={form.prerequisites}
+              onChange={(ids) => set('prerequisites', ids)}
+              allCerts={allCerts}
+              ownId={cert._docId}
             />
             <LinkListField
               idPrefix="relatedLearning"

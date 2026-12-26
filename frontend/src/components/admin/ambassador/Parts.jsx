@@ -48,6 +48,9 @@ export function NeededNote({ id }) {
   );
 }
 
+/** The id of a group field's label, for the group's `aria-labelledby`. */
+export const groupLabelId = (id) => `${id}-label`;
+
 const hintId = (id) => `${id}-hint`;
 
 /**
@@ -56,6 +59,13 @@ const hintId = (id) => `${id}-hint`;
  * it with the box. A button that goes with the hint is passed as `action`
  * and drawn under the hint, outside it, so its label is not read out as part
  * of the description. The action stays when an error takes the hint's place.
+ *
+ * With `group`, the children are a group of controls (tick boxes) and no one
+ * control has `id`. The label then points at nothing (`htmlFor` is left off)
+ * and carries the id `groupLabelId(id)`, which the group names with
+ * `aria-labelledby`, so a screen reader reads the label with the group. A
+ * group is not described by `hint`, `needed` or `error`: do not pass them
+ * with `group` until the group names those lines too.
  */
 export function Field({
   id,
@@ -64,14 +74,21 @@ export function Field({
   action,
   error,
   needed = false,
+  group = false,
   className = '',
   children,
 }) {
   return (
     <div className={`min-w-0 ${className}`}>
-      <Label className="text-xs" htmlFor={id}>
-        {label}
-      </Label>
+      {group ? (
+        <Label className="text-xs" id={groupLabelId(id)}>
+          {label}
+        </Label>
+      ) : (
+        <Label className="text-xs" htmlFor={id}>
+          {label}
+        </Label>
+      )}
       {children}
       {needed && !error && <NeededNote id={id} />}
       {hint && !error && (
@@ -226,9 +243,17 @@ export function LinkList({
   const update = (index, key, value) =>
     onChange(rows.map((row, i) => (i === index ? { ...row, [key]: value } : row)));
   return (
-    <fieldset className="space-y-2 rounded-md border border-border p-3">
+    <fieldset
+      className="space-y-2 rounded-md border border-border p-3"
+      aria-describedby={hint ? hintId(idPrefix) : undefined}
+    >
       <legend className="px-1 text-xs font-medium">{title}</legend>
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {/* The group names this line as its description, so it is read with the list. */}
+      {hint && (
+        <p id={hintId(idPrefix)} className="text-xs text-muted-foreground">
+          {hint}
+        </p>
+      )}
       {rows.length === 0 && <p className="text-xs text-muted-foreground">None yet.</p>}
       {rows.map((row, index) => (
         <div
@@ -354,12 +379,20 @@ export function ProgramsFieldset({ programs, value, onChange }) {
   );
 }
 
-/** Checkboxes over the evidence sources. */
-export function SourcePicker({ idPrefix, value, onChange, sources }) {
+/**
+ * Checkboxes over the evidence sources. `labelledBy` is the id of the label
+ * drawn above them (a `Field` with `group`): the boxes are then one group
+ * that the label names.
+ */
+export function SourcePicker({ idPrefix, value, onChange, sources, labelledBy }) {
   const toggle = (source) =>
     onChange(value.includes(source) ? value.filter((s) => s !== source) : [...value, source]);
   return (
-    <div className="flex flex-wrap gap-2">
+    <div
+      className="flex flex-wrap gap-2"
+      role={labelledBy ? 'group' : undefined}
+      aria-labelledby={labelledBy}
+    >
       {sources.map((source) => (
         <label key={source} className="flex items-center gap-1.5 text-xs">
           <input

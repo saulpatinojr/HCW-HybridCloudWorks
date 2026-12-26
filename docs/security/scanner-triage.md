@@ -349,11 +349,14 @@ Declaring the environment changes nothing by itself: a repository secret stays
 readable from a job in any environment. The control arrives when the secret
 becomes an *environment* secret on `automation`.
 
-Each of these three jobs self-arms: an absent secret makes it report "not set
-— skipping" and pass **green**. (Since 2026-12-25 `tfc-plan-check.yml` is the
-exception: an empty `TFC_TOKEN` fails its run and the error names the secret
-and where it is set. The other two still pass green.) So the order is
-load-bearing, and only one order is safe:
+On 2026-09-18, when this was written, each of these three jobs self-armed: an absent secret
+made it report "not set — skipping" and pass **green**. None does now. Since
+2026-12-25 an empty `TFC_TOKEN` fails the `tfc-plan-check.yml` run, and since
+2026-12-26 an empty `MANIFEST_APP_PRIVATE_KEY` (or an empty `MANIFEST_APP_ID`
+variable) fails the "Is the App configured?" step of the other two, and of
+the five other jobs that open a pull request with the App, whenever there is
+a pull request to open. Each error names what is missing and where it is set.
+The order still matters, and only one order is safe:
 
 1. **This PR first.** A job that declares an environment can still read a
    REPOSITORY secret: environment secrets *override* repository ones, which
@@ -364,10 +367,12 @@ load-bearing, and only one order is safe:
    resolves.
 
 The reverse is the trap: move the secret to `automation` while the job has no
-`environment:` key and it resolves EMPTY. The job then reports "not set:
-skipping" and passes green (or, for `tfc-plan-check.yml` since 2026-12-25,
-fails) while the automation is dead: the #630 shape, a
-silent no-op behind a passing check.
+`environment:` key and it resolves EMPTY. Until the dates above the job then
+reported "not set: skipping" and passed green while the automation was dead:
+the #630 shape, a silent no-op behind a passing check. Now the job fails
+instead. That is a red run and not a silent one, but the pull request is
+still not opened, and a job that opens one only when something changed
+(every App job) shows the failure only on such a day.
 
 Stated explicitly because the opposite order is an easy and costly thing to
 assume. See [Owner follow-up](#owner-follow-up-2026-09-18).
@@ -416,7 +421,7 @@ HCP Terraform settings.
    would leave those runs waiting rather than failing. A branch restriction is the useful rule here.
 2. **Move `MANIFEST_APP_PRIVATE_KEY` and `TFC_TOKEN`** from repository secrets
    to `automation` environment secrets: **after** this PR merges, never
-   before, for the silent-green reason above.
+   before, for the reason above (silent and green then; a failed run now).
 3. **`TFC_TOKEN` hygiene**: team token, with an expiry, as above.
 
 ## checkov

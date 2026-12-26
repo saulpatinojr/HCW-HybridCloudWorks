@@ -2,7 +2,7 @@
  * One source-grounded Listen & Learn episode (#433): the payload rules, and
  * the run.
  *
- *   owner's URLs → validated list → dialogue (Gemini reads the sources) → MP3 → draft doc
+ *   owner's URLs → validated list → dialogue written from the sources → MP3 → draft doc
  *
  * The sibling of `generate.js`, which runs a whole certification from its
  * study guide. This runs ONE episode from pages and videos the owner chose,
@@ -10,17 +10,18 @@
  * because almost nothing is shared: there is no guide to fetch, no areas to
  * loop over, no "watch next" videos to find, and no partial success to
  * preserve — one episode either lands as a draft or the run fails, and the
- * job carries the sentence saying why. What IS shared is imported from the
- * guide run rather than restated: `renderAudio` (a missing speech key
- * degrades, a broken one fails), `saveEpisode` (drafts only, whole-document
- * replace), `saveEpisodeFailure` (merge, keep the last good transcript).
+ * job carries the sentence saying why. The run itself is single-episode.js,
+ * shared with the class made from a recording (recording-class.js).
+ *
+ * A YouTube video is turned into text first (youtube-transcript.js), and the
+ * text is handed to the script writer beside the pages.
  *
  * WHAT THE RUN WILL NOT DO. It will not write anything when the router
- * refuses the call — an invalid source list, Gemini absent from the provider
- * chain, the feature disabled in the portal. Those are refusals stated before
+ * refuses the call — an invalid source list, no provider that can read the
+ * sources, the feature disabled in the portal. Those are refusals stated before
  * a byte is sent, and a failure marker for a run that never started would
  * read as a broken episode when the fix is configuration. Every other
- * failure — a source Gemini could not read, a model reply with no dialogue,
+ * failure — a source that could not be read, a model reply with no dialogue,
  * a rejected speech key — is recorded as a failed episode of kind `source`,
  * so the set shows the gap, and then rethrown so the job fails too.
  *
@@ -33,24 +34,13 @@
  * spending. Same sentences each time, because they are the same function.
  */
 import { validateGroundingSources } from '../ai/router.js';
-import { authoredMessage, storedFailure } from '../http/error-response.js';
-import { recordAiUsageBatch, totalCostUsd, USAGE_SOURCES } from '../ai/usage.js';
+import { authoredMessage } from '../http/error-response.js';
+import { USAGE_SOURCES } from '../ai/usage.js';
 import { generateEpisodeScript } from './script.js';
-import { speechUsageRows, synthesizeDialogue } from './speech/index.js';
-import { renderAudio, SUPPORTED_PLATFORMS, isSupportedPlatform } from './generate.js';
-import {
-  EPISODE_KIND,
-  SET_CONTAINER,
-  SOURCE_EPISODE_ORDER,
-  STATUS,
-  ensureSet,
-  saveEpisode,
-  saveEpisodeFailure,
-  setId,
-  sourceEpisodeId,
-  uploadEpisodeAudio,
-} from './publish.js';
-import { voiceSettingsOf } from './speech-settings.js';
+import { SUPPORTED_PLATFORMS, isSupportedPlatform } from './generate.js';
+import { EPISODE_KIND, SOURCE_EPISODE_ORDER, sourceEpisodeId } from './publish.js';
+import { draftSingleEpisode } from './single-episode.js';
+import { prepareVideos, videoLinkError } from './youtube-transcript.js';
 
 /**
  * The job that runs both kinds (functions/listen-and-learn-jobs.js). One
@@ -137,6 +127,8 @@ export function parseSourceEpisodePayload(payload) {
     }
     throw err;
   }
+  const linkError = videoLinkError(sources);
+  if (linkError) return { error: linkError };
 
   return {
     value: {
@@ -155,31 +147,6 @@ export function parseSourceEpisodePayload(payload) {
 }
 
 /**
- * A refusal the router states before spending — nothing was attempted, so
- * nothing is recorded as a failed episode. See the header.
- */
-function isRefusal(err) {
-  return (
-    err?.name === 'AiNotConfiguredError' ||
-    err?.name === 'AiFeatureDisabledError' ||
-    err?.code === 'AI_INVALID_SOURCES'
-  );
-}
-
-/** Real implementations unless a caller (or a test) supplies its own. */
-function resolveDeps(deps = {}) {
-  return {
-    writeScript: deps.writeScript || generateEpisodeScript,
-    synthesize: deps.synthesize || synthesizeDialogue,
-    uploadAudio: deps.uploadAudio || uploadEpisodeAudio,
-    persistEpisode: deps.persistEpisode || saveEpisode,
-    persistFailure: deps.persistFailure || saveEpisodeFailure,
-    persistSet: deps.persistSet || ensureSet,
-    recordUsage: deps.recordUsage || null,
-  };
-}
-
-/**
  * Generate one source-grounded episode and save it as a draft.
  *
  * @param {object} params
@@ -188,14 +155,14 @@ function resolveDeps(deps = {}) {
  * @param {string} params.title the episode's title; its slug is the document id
  * @param {Array<{ kind: 'page'|'video', url: string, title?: string }>} params.sources
  * @param {{ title?: string|null, slug?: string|null }} [params.cert]
- * @param {object} params.store Cosmos: readDoc, upsertDoc
+ * @param {object} params.store Cosmos: readDoc, upsertDoc, createDoc, replaceDocIfMatch
  * @param {object} params.storage Blob: uploadBlob
- * @param {{ generateGroundedJsonResponse: Function, getCostEstimate: Function }} params.ai the router
+ * @param {{ generateGroundedJsonResponse: Function, getCostEstimate: Function, modelForTask?: Function }} params.ai the router
  * @param {object} [params.env]
  * @param {string|null} [params.ttsModel] the model the job resolved for the listenAndLearnSpeech task, or null (listen-and-learn-jobs.js)
  * @param {string|null} [params.actorId]
  * @param {string} [params.now]
- * @param {object} [params.deps] test seams; see resolveDeps
+ * @param {object} [params.deps] test seams; see single-episode.js and youtube-transcript.js
  */
 export async function generateSourceEpisode({
   platform: rawPlatform,
@@ -211,6 +178,7 @@ export async function generateSourceEpisode({
   actorId = null,
   now = new Date().toISOString(),
   deps = {},
+  endsAt = Infinity,
   signal = null,
 }) {
   if (signal?.aborted) throw signal.reason || new Error('aborted');
@@ -234,120 +202,46 @@ export async function generateSourceEpisode({
   // and the worker computed — not from the padding.
   const { platform, examCode, title, areaSlug, sources: resolved, cert } = parsed.value;
 
-  const {
-    writeScript,
-    synthesize,
-    uploadAudio,
-    persistEpisode,
-    persistFailure,
-    persistSet,
-    recordUsage: injectedRecordUsage,
-  } = resolveDeps(deps);
-
-  const recordUsage =
-    injectedRecordUsage ||
-    ((records) =>
-      recordAiUsageBatch({ store, ai: { getCostEstimate: ai.getCostEstimate } }, records));
-
   // The "area" a source episode stands in for: its slug is the document id
   // and the blob path segment, its name is the title. No weighting — the
   // official guide gives none, and inventing one would be the claim to exam
   // authority the prompt forbids.
   const area = { slug: areaSlug, name: title, weightLabel: '', objectives: [] };
   const certForScript = { examCode, title: cert.title || examCode };
+  const writeScript = deps.writeScript || generateEpisodeScript;
+  const videos = resolved.filter((source) => source.kind === 'video');
 
-  const scriptUsage = [];
-  let script;
-  let audio;
-  try {
-    script = await writeScript({
-      cert: certForScript,
-      area,
-      usageOut: scriptUsage,
-      grounding: { sources: resolved, ai, generatedAt: now },
-    });
-
-    // The book's voice, when the set already exists (ADR 0033 §4); a store
-    // without `readDoc` — an older test double — reads as the defaults.
-    const existingSet =
-      typeof store?.readDoc === 'function'
-        ? await store.readDoc(SET_CONTAINER, setId(platform, examCode), setId(platform, examCode))
-        : null;
-
-    audio = await renderAudio({
-      script,
-      platform: platform,
-      examCode,
-      areaSlug,
-      storage,
-      env,
-      model: ttsModel,
-      voice: voiceSettingsOf(existingSet),
-      now,
-      synthesize,
-      uploadAudio,
-      signal,
-    });
-  } catch (err) {
-    if (signal?.aborted || err?.name === 'AbortError' || err?.message === 'aborted') {
-      throw err;
-    }
-    if (!isRefusal(err)) {
-      // A sentence, not the provider's words (#945); runJob logs the code.
-      await persistFailure(store, {
-        provider: platform,
-        examCode,
-        area,
-        error: storedFailure(err, 'The episode could not be generated.'),
-        order: SOURCE_EPISODE_ORDER,
-        now,
-        kind: EPISODE_KIND.source,
-      });
-    }
-    throw err;
-  }
-
-  // The set after the script, not before: a refused run leaves no trace, and
-  // a set that exists is left exactly as it is (publish.js `ensureSet`).
-  await persistSet(store, { provider: platform, examCode, cert, now, actorId });
-
-  await persistEpisode(store, {
-    provider: platform,
+  const report = await draftSingleEpisode({
+    platform,
     examCode,
+    cert,
     area,
-    script,
-    audio,
-    videos: [],
+    kind: EPISODE_KIND.source,
     order: SOURCE_EPISODE_ORDER,
-    now,
-    kind: EPISODE_KIND.source,
     sources: resolved,
+    scriptUsageSource: USAGE_SOURCES.listenAndLearnSourceScript,
+    // What a video would cost is checked before anything is spent on one.
+    prepare: () => (deps.prepareVideos || prepareVideos)({ videos, ai, env, endsAt, signal, deps }),
+    write: async ({ prepared, usageOut, recordUsage, checkCredits }) => {
+      const transcripts = await prepared.transcribe({ recordUsage });
+      // Reading the videos drew on the same ElevenLabs allowance the voices need.
+      if (transcripts.length > 0) await checkCredits();
+      return writeScript({
+        cert: certForScript,
+        area,
+        usageOut,
+        grounding: { sources: resolved, transcripts, ai, generatedAt: now },
+      });
+    },
+    store,
+    storage,
+    ai,
+    env,
+    ttsModel,
     actorId,
+    now,
+    deps,
+    signal,
   });
-
-  // After the save, never before, for the reason generate.js gives: a usage
-  // row for work that was then lost would overstate spend.
-  const usage = await recordUsage([
-    ...scriptUsage.map((u) => ({ ...u, source: USAGE_SOURCES.listenAndLearnSourceScript })),
-    ...speechUsageRows('listenAndLearn', audio),
-  ]);
-
-  return {
-    kind: EPISODE_KIND.source,
-    examCode,
-    platform: platform,
-    areaSlug,
-    title: script.title,
-    status: STATUS.draft,
-    sourceCount: resolved.length,
-    audioBytes: audio.bytes || 0,
-    audioError: audio.error || null,
-    transcriptBytes: script.byteLength,
-    trimmedTurns: script.trimmedTurns,
-    // The shape the admin page already reads from a guide run's report.
-    generated: 1,
-    failed: 0,
-    withoutAudio: audio.error ? 1 : 0,
-    costUsd: totalCostUsd(usage),
-  };
+  return { ...report, sourceCount: resolved.length };
 }

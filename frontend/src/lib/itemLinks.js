@@ -56,6 +56,7 @@ export function contentItemHref(item) {
  *   event        Events → that event open (#2228)
  *   session      Session Catalog → that entry open (#2228)
  *   service      Integrations → Services, with that service's card marked (with its `group`)
+ *   subscription  Cost → Services, with that row of the subscriptions ledger open to fill in
  */
 const LINK_PARAM_NAMES = [
   'transcript',
@@ -79,6 +80,8 @@ const LINK_PARAM_NAMES = [
   'session',
   // One service's card on Integrations → Services, marked and scrolled to.
   'service',
+  // One row of the subscriptions ledger on Cost → Services, open to fill in.
+  'subscription',
   // One document open in the owner's private document store, from a record
   // that uses one of its files. The link itself is made beside that store's
   // shared code (vault-files/vaultFiles.js), which may name its address.
@@ -99,6 +102,10 @@ export function serviceCardHref(service) {
   return `/admin/integrations?tab=services&group=${enc(String(service.group))}&${LINK_PARAMS.service}=${enc(String(service.id))}`;
 }
 
+/** One row of the subscriptions ledger on the Cost page's Services tab, open to fill in. */
+export const subscriptionHref = (id) =>
+  `/admin/cost?tab=services&${LINK_PARAMS.subscription}=${enc(String(id))}`;
+
 /**
  * The Editor, open at one piece. This is where a LIVE piece is opened from a
  * list of live pieces (Live Pages' own "Open Editor", Social's Published tab,
@@ -115,6 +122,11 @@ export const editorHref = (id) => ADMIN_ROUTES.EDITOR.replace(':id', enc(String(
 export function certificationHref(id, { tab = null } = {}) {
   const at = tab ? `tab=${enc(tab)}&` : '';
   return `/admin/certifications?${at}${LINK_PARAMS.certification}=${enc(String(id))}`;
+}
+
+/** One draft lesson on the Audio Library's Review tab, with its book open and the lesson marked. */
+export function episodeReviewHref({ platform, examCode, id }) {
+  return `/admin/listen-and-learn?tab=review&${LINK_PARAMS.platform}=${enc(String(platform))}&${LINK_PARAMS.exam}=${enc(String(examCode))}&${LINK_PARAMS.chapter}=${enc(String(id))}`;
 }
 
 /** One image set open on the Image Prompts page. */

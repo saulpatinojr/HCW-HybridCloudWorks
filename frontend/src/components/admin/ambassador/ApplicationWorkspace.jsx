@@ -91,10 +91,21 @@ function RequirementChecklist({ program, application, evidence, readiness, onTog
       {(program.requirements || []).map((req) => {
         const row = readiness?.requirements?.find((r) => r.id === req.id);
         const candidates = relevant.filter((e) => evidenceCountsToward(e, req, unit));
+        // Each requirement is a named group of tick boxes, described by the
+        // line that says what the requirement asks for, so a screen reader
+        // says which requirement a tick box belongs to and what it means.
+        const labelId = `requirement-${req.id}-label`;
+        const hintId = `requirement-${req.id}-hint`;
         return (
-          <div key={req.id} className="rounded-md border border-border p-3">
+          <div
+            key={req.id}
+            className="rounded-md border border-border p-3"
+            role="group"
+            aria-labelledby={labelId}
+            aria-describedby={req.description ? hintId : undefined}
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-medium">
+              <p id={labelId} className="text-sm font-medium">
                 {req.label}{' '}
                 <span className="text-xs text-muted-foreground">
                   · from {req.evidenceTypes.map(sourceLabel).join(', ') || 'any source'}, at least{' '}
@@ -116,7 +127,9 @@ function RequirementChecklist({ program, application, evidence, readiness, onTog
               )}
             </div>
             {req.description && (
-              <p className="mt-1 text-xs text-muted-foreground">{req.description}</p>
+              <p id={hintId} className="mt-1 text-xs text-muted-foreground">
+                {req.description}
+              </p>
             )}
             {candidates.length === 0 ? (
               <p className="mt-2 text-xs text-muted-foreground">

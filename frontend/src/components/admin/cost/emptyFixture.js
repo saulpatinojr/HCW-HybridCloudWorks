@@ -5,8 +5,10 @@
  * ledger, then given `ai.monthToDate: null`, which is what the server
  * deployed on 2026-11-01 sent. That answer broke every tab on 2026-11-02
  * ("Cannot read properties of null (reading 'monthToDate')"), so these are
- * what the page must draw without the figures a reading fills in.
+ * what the page must draw without the figures a reading fills in. The AI
+ * section lists its twelve services even then, each with nothing read.
  */
+import { EMPTY_AI_SUMMARY, UNREAD_CARDS } from './aiFixture';
 
 export const NEVER_READ = Object.freeze({
   ok: true,
@@ -30,7 +32,8 @@ export const NEVER_READ = Object.freeze({
   },
   ai: {
     previousMonth: null,
-    providers: [],
+    providers: UNREAD_CARDS,
+    summary: EMPTY_AI_SUMMARY,
     monthToDate: null,
     budgetUsd: null,
   },
@@ -92,7 +95,8 @@ export const AZURE_UNREADABLE = Object.freeze({
   },
   ai: {
     previousMonth: null,
-    providers: [],
+    providers: UNREAD_CARDS,
+    summary: EMPTY_AI_SUMMARY,
     monthToDate: null,
     budgetUsd: null,
   },

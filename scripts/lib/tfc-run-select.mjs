@@ -9,8 +9,39 @@
  * where the run is parked waiting on someone, not a claim to enumerate them all.
  * An unrecognised state therefore reads as "not awaiting", which errs toward
  * printing the caveat rather than silently omitting it.
+ *
+ * The list is not the only test: see `isAwaitingDecision` below, which also
+ * believes HCP Terraform when it says the run can be confirmed.
  */
 export const AWAITING_DECISION = new Set(['planned', 'cost_estimated', 'policy_checked', 'policy_override']);
+
+/**
+ * Whether a run is parked waiting for a person: its state is on the list
+ * above, or HCP Terraform itself says the run can be confirmed.
+ *
+ * WHY BOTH. The list is a subset, and HashiCorp's own table of run states
+ * (developer.hashicorp.com/terraform/cloud-docs/api-docs/run, "Run States")
+ * has states outside it where a run can also wait for a confirmation:
+ * `post_plan_completed` (a workspace with run tasks), `tf_policy_checked` and
+ * `planned_and_saved` ("can be confirmed for apply"). tfc-plan-check.yml ends
+ * red with "no plan is waiting for a confirmation" when this answers no for
+ * the newest run, so a run parked in one of those states would have been
+ * reported as not waiting while its Confirm button was live. Every run
+ * carries `attributes.actions["is-confirmable"]` (the same page's sample
+ * responses), which is HCP Terraform's own answer and does not depend on this
+ * file knowing the state's name.
+ *
+ * WHY NOT THE ATTRIBUTE ALONE. HashiCorp's page shows the attribute in sample
+ * responses and does not define it, so whether it is true for every token
+ * that can read the run is not written down; and `policy_override` waits for
+ * a person to override a policy, not to confirm. So the list stays, and the
+ * attribute can only add a yes: only the boolean `true` counts, and a missing
+ * or oddly typed value changes nothing.
+ */
+export function isAwaitingDecision(run) {
+  const attributes = run?.attributes;
+  return AWAITING_DECISION.has(attributes?.status) || attributes?.actions?.['is-confirmable'] === true;
+}
 
 /**
  * Run states that are over.
@@ -302,7 +333,7 @@ export function runLines(run, selectedBy) {
     throw new Error(`runLines: selectedBy must be run, commit or latest, not ${JSON.stringify(selectedBy)}`);
   }
   const status = run.attributes.status;
-  const awaiting = AWAITING_DECISION.has(status);
+  const awaiting = isAwaitingDecision(run);
   const lines = [
     `run     : ${run.id}`,
     `status  : ${status}`,

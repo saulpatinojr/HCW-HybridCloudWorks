@@ -71,24 +71,37 @@ const CONTENT_FEATURES = [
 ];
 
 /**
- * NVIDIA placed first for every content feature, as an administrator can
- * place it under AI Engine → Where AI is used.
+ * The stored settings of a site where NVIDIA is placed per feature, as an
+ * administrator does under AI Engine → Tasks: 'first' for its own chain ahead
+ * of the Priority list, 'order' to follow the list, 'off' to leave it out.
  *
- * Its DEFAULT there is the backup, 'order' (owner decision 2026-09-29). Most
- * tests in this file are about how NVIDIA behaves when it serves: request
- * shape, `<think>` stripping, retries, pacing, key verdicts, usage. Behind
- * three paid providers that answer, it would never be asked, and those tests
- * would pass without reaching it. So the store below places it first unless
- * a test says otherwise, and the defaults are asserted on their own under
- * "per-feature placement", with `store: null`.
+ * Its DEFAULT is the backup (owner decision 2026-09-29). Most tests in this
+ * file are about how NVIDIA behaves when it serves: request shape, `<think>`
+ * stripping, retries, pacing, key verdicts, usage. Behind paid providers that
+ * answer, it would never be asked, and those tests would pass without
+ * reaching it. So the store places it first unless a test says otherwise, and
+ * the defaults are asserted on their own under "per-feature placement".
  */
-const NVIDIA_FIRST = Object.freeze({
-  placement: { nvidia: Object.fromEntries(CONTENT_FEATURES.map((f) => [f, 'first'])) },
-});
+const ENTRIES = {
+  first: { mode: 'custom', chain: [{ provider: 'nvidia', model: null }], thenGlobal: true },
+  order: { mode: 'global' },
+  off: { mode: 'global', exclude: ['nvidia'] },
+};
+const FIRST_EVERYWHERE = Object.fromEntries(CONTENT_FEATURES.map((f) => [f, 'first']));
+const LIST = ['anthropic', 'openai', 'nvidia'].map((provider) => ({ provider, model: null }));
 
-const storeOf = (providers = [], features = NVIDIA_FIRST) => ({
+const storeOf = (providers = [], placement = FIRST_EVERYWHERE, priority = LIST) => ({
   queryDocs: vi.fn(async () => providers),
-  readDoc: vi.fn(async () => features),
+  readDoc: vi.fn(async (_c, id) =>
+    id === 'ai-routing'
+      ? {
+          version: 2,
+          claudeFirst: '2026-12-26',
+          global: { priority },
+          tasks: Object.fromEntries(Object.entries(placement).map(([task, place]) => [task, ENTRIES[place]])),
+        }
+      : null
+  ),
 });
 
 const router = (fetchImpl, { env = {}, ...rest } = {}) =>
@@ -119,12 +132,12 @@ describe('availability — a key makes it possible', () => {
     expect(r.availableProviders()).toEqual([]);
   });
 
-  it('sits last in the global order; placement, not order, puts it first', () => {
+  it('sits behind the paid text providers in the global order; the chain of a task puts it first', () => {
     expect(router(fetchFailing()).availableProviders()).toEqual([
-      'gemini',
-      'openai',
       'anthropic',
+      'openai',
       'nvidia',
+      'gemini',
     ]);
   });
 });
@@ -241,22 +254,10 @@ describe('per-feature placement', () => {
     // 56-117 s to answer, then did not answer 16 tokens inside 45 s.
     for (const feature of CONTENT_FEATURES) {
       const byDefault = router(fetchFailing(), { store: null });
-      expect(await chainOf(byDefault, feature), feature).toEqual([
-        'gemini',
-        'openai',
-        'anthropic',
-        'nvidia',
-      ]);
+      expect(await chainOf(byDefault, feature), feature).toEqual(['anthropic', 'openai', 'nvidia']);
 
-      const placed = router(fetchFailing(), {
-        store: storeOf([], { placement: { nvidia: { [feature]: 'first' } } }),
-      });
-      expect(await chainOf(placed, feature), feature).toEqual([
-        'nvidia',
-        'gemini',
-        'openai',
-        'anthropic',
-      ]);
+      const placed = router(fetchFailing(), { store: storeOf([], { [feature]: 'first' }) });
+      expect(await chainOf(placed, feature), feature).toEqual(['nvidia', 'anthropic', 'openai']);
     }
   });
 
@@ -264,12 +265,12 @@ describe('per-feature placement', () => {
     for (const feature of CONTENT_FEATURES) {
       const fetchImpl = fetchFailing();
       await router(fetchImpl, { store: null }).generateJsonResponse({ prompt: 'x', feature });
-      expect(fetchImpl.providers(), feature).toEqual(['gemini']);
+      expect(fetchImpl.providers(), feature).toEqual(['anthropic']);
     }
   });
 
   it('as the backup, it serves a content call when every provider above it cannot', async () => {
-    const fetchImpl = fetchFailing(['gemini', 'openai', 'anthropic'], 503, 'overloaded');
+    const fetchImpl = fetchFailing(['anthropic', 'openai'], 503, 'overloaded');
     await expect(
       router(fetchImpl, { store: null }).generateJsonResponse({ prompt: 'x', feature: 'forgeDrafting' })
     ).resolves.toEqual({});
@@ -278,7 +279,7 @@ describe('per-feature placement', () => {
 
   it('keeps the global order (last) for the Telegram assistant', async () => {
     const r = router(fetchFailing(), { store: null });
-    expect(await chainOf(r, 'telegram')).toEqual(['gemini', 'openai', 'anthropic', 'nvidia']);
+    expect(await chainOf(r, 'telegram')).toEqual(['anthropic', 'openai', 'nvidia']);
   });
 
   it('is never used by a call that names no feature', async () => {
@@ -288,33 +289,28 @@ describe('per-feature placement', () => {
 
   it('a stored placement moves it first for one feature, back into the order, or off', async () => {
     const r = router(fetchFailing(), {
-      store: storeOf([], {
-        placement: { nvidia: { forgeDrafting: 'first', inspector: 'order', critique: 'off' } },
-      }),
+      store: storeOf([], { forgeDrafting: 'first', inspector: 'order', critique: 'off' }),
     });
-    expect(await chainOf(r, 'forgeDrafting')).toEqual(['nvidia', 'gemini', 'openai', 'anthropic']);
-    expect(await chainOf(r, 'inspector')).toEqual(['gemini', 'openai', 'anthropic', 'nvidia']);
+    expect(await chainOf(r, 'forgeDrafting')).toEqual(['nvidia', 'anthropic', 'openai']);
+    expect(await chainOf(r, 'inspector')).toEqual(['anthropic', 'openai', 'nvidia']);
     expect(await chainOf(r, 'critique')).not.toContain('nvidia');
-    // Untouched features keep their default: the backup.
-    expect(await chainOf(r, 'socialCaption')).toEqual(['gemini', 'openai', 'anthropic', 'nvidia']);
   });
 
   it('switched off globally in the portal, it is off for every feature', async () => {
     const r = router(fetchFailing(), { store: storeOf([{ id: 'nvidia', enabled: false }]) });
     expect((await r.resolveProviderChain('forgeDrafting')).map((c) => c.provider)).toEqual([
-      'gemini',
-      'openai',
       'anthropic',
+      'openai',
     ]);
   });
 
   it('uses the model an administrator pinned for it', async () => {
     const fetchImpl = fetchFailing();
     const r = router(fetchImpl, {
-      store: storeOf([{ id: 'nvidia', enabled: true, defaultModel: 'z-ai/glm-5.3-flash' }]),
+      store: storeOf([], { telegram: 'order' }, [{ provider: 'nvidia', model: 'z-ai/glm-5.3-flash' }]),
     });
-    await r.generateTextResponse({ prompt: 'x', purpose: 'draft', feature: 'forgeDrafting' });
-    expect(JSON.parse(fetchImpl.mock.calls[0][1].body).model).toBe('z-ai/glm-5.3-flash');
+    await r.generateTextResponse({ prompt: 'x', purpose: 'draft', feature: 'telegram' });
+    expect(JSON.parse(fetchImpl.mock.calls.at(-1)[1].body).model).toBe('z-ai/glm-5.3-flash');
   });
 });
 
@@ -325,15 +321,13 @@ describe('the anonymous public features never route to it', () => {
     for (const feature of PUBLIC) {
       const fetchImpl = fetchFailing();
       await router(fetchImpl).generateJsonResponse({ prompt: 'x', feature });
-      expect(fetchImpl.providers(), feature).toEqual(['gemini']);
+      expect(fetchImpl.providers(), feature).toEqual(['anthropic']);
     }
   });
 
   it('not even when a stored placement asks for it — configuration cannot enable', async () => {
     const r = router(fetchFailing(), {
-      store: storeOf([{ id: 'nvidia', enabled: true, order: 0 }], {
-        placement: { nvidia: { pricingExplain: 'first', landingZoneExplain: 'order' } },
-      }),
+      store: storeOf([{ id: 'nvidia', enabled: true, order: 0 }], { pricingExplain: 'first', landingZoneExplain: 'order' }),
     });
     for (const feature of PUBLIC) {
       expect((await r.resolveProviderChain(feature)).map((c) => c.provider), feature).not.toContain(
@@ -343,7 +337,7 @@ describe('the anonymous public features never route to it', () => {
   });
 
   it('not when every provider above it fails — the chain simply ends', async () => {
-    const fetchImpl = fetchFailing(['gemini', 'openai', 'anthropic'], 503);
+    const fetchImpl = fetchFailing(['anthropic', 'openai'], 503);
     await expect(
       router(fetchImpl).generateJsonResponse({ prompt: 'x', feature: 'pricingExplain' })
     ).rejects.toThrow(/503/);
@@ -357,8 +351,8 @@ describe('the anonymous public features never route to it', () => {
       prompt: 'x',
       feature: 'landingZoneExplain',
     });
-    expect(fetchImpl.providers()).toEqual(['gemini']);
-    expect(log.warn).toHaveBeenCalledWith(expect.stringMatching(/not used for 'landingZoneExplain'/));
+    expect(fetchImpl.providers()).toEqual(['anthropic']);
+    expect(log.warn).toHaveBeenCalledWith(expect.stringMatching(/CONTENTFORGE_AI_PROVIDER=nvidia but it is not in the order of 'landingZoneExplain'; falling back to anthropic/));
   });
 
   it('with only an NVIDIA key, the call fails before anything is sent, saying why', async () => {
@@ -388,8 +382,8 @@ describe('failover from nvidia to the next provider', () => {
     // Asked first, so the failover is NVIDIA's own and not a paid provider
     // answering before it was reached.
     expect(fetchImpl.providers()[0]).toBe('nvidia');
-    expect(fetchImpl.providers().at(-1)).toBe('gemini');
-    expect(fetchImpl.providers().filter((p) => p !== 'nvidia')).toEqual(['gemini']);
+    expect(fetchImpl.providers().at(-1)).toBe('anthropic');
+    expect(fetchImpl.providers().filter((p) => p !== 'nvidia')).toEqual(['anthropic']);
   });
 
   it('retries a real 429 with backoff before failing over', async () => {
@@ -399,7 +393,7 @@ describe('failover from nvidia to the next provider', () => {
       prompt: 'x',
       feature: 'forgeDrafting',
     });
-    expect(fetchImpl.providers()).toEqual(['nvidia', 'nvidia', 'nvidia', 'gemini']);
+    expect(fetchImpl.providers()).toEqual(['nvidia', 'nvidia', 'nvidia', 'anthropic']);
     expect(sleep.mock.calls.map((c) => c[0])).toEqual([2000, 4000]);
   });
 
@@ -407,8 +401,8 @@ describe('failover from nvidia to the next provider', () => {
     const fetchImpl = fetchFailing(['nvidia'], 404, "Model 'z-ai/glm-5.3' not found");
     const usage = [];
     await router(fetchImpl).generateTextResponse({ prompt: 'x', feature: 'socialCaption', usageOut: usage });
-    expect(fetchImpl.providers()).toEqual(['nvidia', 'gemini']);
-    expect(usage.at(-1).provider).toBe('gemini');
+    expect(fetchImpl.providers()).toEqual(['nvidia', 'anthropic']);
+    expect(usage.at(-1).provider).toBe('anthropic');
   });
 
   it('a timeout is not retried on nvidia; it fails over at once', async () => {
@@ -428,17 +422,17 @@ describe('failover from nvidia to the next provider', () => {
       prompt: 'x',
       feature: 'forgeDrafting',
     });
-    expect(calls).toEqual(['nvidia', 'gemini']);
+    expect(calls).toEqual(['nvidia', 'anthropic']);
     expect(sleep).not.toHaveBeenCalled();
   });
 
   it('a 400 from the OTHER providers still does not fail over', async () => {
     // The nvidia exception is scoped: the frontier APIs keep the old rule.
-    const fetchImpl = fetchFailing(['gemini', 'openai', 'anthropic'], 400, 'invalid request');
+    const fetchImpl = fetchFailing(['anthropic', 'openai'], 400, 'invalid request');
     await expect(
       router(fetchImpl).generateTextResponse({ prompt: 'x', feature: 'telegram' })
     ).rejects.toThrow(/400/);
-    expect(fetchImpl.providers()).toEqual(['gemini']);
+    expect(fetchImpl.providers()).toEqual(['anthropic']);
   });
 
   it('reports a rejected key under NVIDIA_API_KEY, then fails over', async () => {
@@ -452,7 +446,7 @@ describe('failover from nvidia to the next provider', () => {
       'NVIDIA_API_KEY',
       expect.objectContaining({ ok: false, status: 401 })
     );
-    expect(fetchImpl.providers()).toEqual(['nvidia', 'gemini']);
+    expect(fetchImpl.providers()).toEqual(['nvidia', 'anthropic']);
   });
 });
 
@@ -463,7 +457,7 @@ describe('text only', () => {
       parts: [{ text: 'describe' }, { inlineData: { mimeType: 'image/png', data: 'AAAA' } }],
       feature: 'inspector',
     });
-    expect(fetchImpl.providers()).toEqual(['gemini']);
+    expect(fetchImpl.providers()).toEqual(['anthropic']);
   });
 
   it('says so when it is the only provider for an image call', async () => {
@@ -522,7 +516,7 @@ describe('pacing guard — under the ~40 RPM account limit', () => {
     for (let i = 0; i < 4; i += 1) {
       await r.generateTextResponse({ prompt: 'draft', feature: 'forgeDrafting' });
     }
-    expect(fetchImpl.providers()).toEqual(['nvidia', 'nvidia', 'gemini', 'gemini']);
+    expect(fetchImpl.providers()).toEqual(['nvidia', 'nvidia', 'anthropic', 'anthropic']);
     expect(sleep).not.toHaveBeenCalled();
 
     t += 60_000; // the window empties and nvidia serves again
@@ -584,8 +578,7 @@ describe('usage — recorded, at zero cost', () => {
         promptTokens: 120,
         completionTokens: 30,
         costUsd: 0,
-        // Placed first by the store above, which the selection document
-        // migrates to a custom chain (ADR 0034 §6, #858).
+        // Placed first by the store above.
         selection: 'custom',
       },
     ]);

@@ -241,7 +241,10 @@ describe('Certifications: each tab opens on its heading', () => {
     expect(screen.getByTestId('also-speaking')).toHaveTextContent(
       'Update Cert Catalog also refreshes the speaking-events snapshot.'
     );
-    movedBehind('Publishing', /The About page reads a published snapshot, not the collection/);
+    movedBehind(
+      'Publishing',
+      /The Certifications page reads a published snapshot, not the collection/
+    );
     movedBehind('Unpublished changes', /field by public field/);
   });
 
@@ -263,7 +266,7 @@ describe('Certifications: each tab opens on its heading', () => {
     expect(await screen.findByText('Cosmos DB connected')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Update Cert Catalog' })).toBeInTheDocument();
     expect(container.firstElementChild.className).not.toMatch(/max-w-|mx-auto/);
-    movedBehind('Certifications', /Curate the certification showcase on the About page/);
+    movedBehind('Certifications', /Curate the certification showcase on the Certifications page/);
   });
 });
 

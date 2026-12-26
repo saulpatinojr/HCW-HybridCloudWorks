@@ -215,6 +215,7 @@ const PUBLIC_ROUTES = new Set([
   // projected by name from the settings document, never the postal address or
   // the reply-to it also holds; a read failure answers the defaults.
   "public/newsletter/signup-config",
+  "public/article-audio/{contentId}/{takeId}", // only a live article's live audio — lib/article-audio/public.js
   "public/media/{container}/{*blobPath}", // container allowlist — lib/blob-paths.js
   // Returns one field, `imageUrl`, for one cached news-article image — never
   // the document, which carries an internal blob path and prompt metadata. It
@@ -233,6 +234,14 @@ const PUBLIC_ROUTES = new Set([
   // secret, missing doc, wrong status — answers the identical 404, so the
   // route cannot be used as an existence oracle — lib/public-preview.js.
   "public/preview/{contentId}",
+  // One interview recording, for Plaud to download (ADR 0055). Anonymous
+  // because Plaud has no sign-in here; the signed ?t= is the authorization:
+  // an HMAC with its own purpose key over the interview, the exact blob, a
+  // random link id and an expiry six hours out at most. The link id must
+  // still be on the interview, where it stays only while a transcription
+  // needs it. Every refusal is the same 404 —
+  // lib/interviews/audio-delivery.js.
+  "public/interview-audio/{interviewId}/{file}",
   // Approved Listen & Learn episodes for one certification. The generator
   // writes every episode as a draft and an editor approves them one at a time,
   // so this route returns only `status === 'published'` documents — the review
@@ -250,6 +259,15 @@ const PUBLIC_ROUTES = new Set([
   // scraper source for a platform validated against the provider list, and
   // capped. No document id is accepted from the caller.
   "public/cert-events",
+  // One evidence file of a displayed certification, to be looked at (owner
+  // decision 2026-12-26, ADR 0054). Public because the About page shows it to
+  // every visitor; safe because it serves only a file the owner ticked
+  // "Public" on that certification, checked against the stored records on
+  // every request (the certification is displayed, that exact reference is
+  // ticked, the document is not in the bin, the kind is one a browser shows),
+  // and every refusal is the identical 404, so it cannot be used to learn
+  // what the vault holds — lib/certifications/public-evidence.js.
+  "public/certifications/{certId}/evidence/{documentId}/{attachmentId}",
   // Reads no database, returns four enum values. The reason it is here rather
   // than guarded is that it backs indicators rendered to every anonymous
   // visitor on the landing page; the reason it is safe is that its cache bounds
@@ -630,6 +648,7 @@ describe("the Drafts stage routes", () => {
     "cms/drafts/{id}/back-to-drafts": ["POST"],
     "cms/drafts/{id}/writer": ["POST"],
     "cms/drafts/from-markdown": ["POST"],
+    "cms/drafts/suggest": ["POST"],
   };
 
   it.each(Object.entries(VERBS))(

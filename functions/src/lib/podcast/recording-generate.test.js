@@ -182,6 +182,38 @@ describe('credential failure detection', () => {
   });
 });
 
+describe('the recording’s own summary (ADR 0055)', () => {
+  const withNote = (note) =>
+    vi.fn(async (args) => (args.tool === 'get_note' ? note : happyCallTool()(args)));
+
+  it('is read from Plaud after the transcript and given to the writer', async () => {
+    const callTool = withNote({ ok: true, result: '## Points\n- Hub owns DNS', raw: {} });
+    const writeScript = vi.fn(async () => script());
+    await run({ deps: { callTool, writeScript } });
+    expect(callTool.mock.calls.map(([c]) => c.tool)).toEqual(['get_file', 'get_transcript', 'get_note']);
+    expect(writeScript.mock.calls[0][0].summary).toBe('## Points\n- Hub owns DNS');
+  });
+
+  it('missing or refused is fine: the episode is written without it', async () => {
+    const writeScript = vi.fn(async () => script());
+    const callTool = withNote({ ok: false, code: 'UNAUTHENTICATED', error: 'no' });
+    const report = await run({ deps: { callTool, writeScript } });
+    expect(report.status).toBe(STATUS.draft);
+    expect(writeScript.mock.calls[0][0].summary).toBeNull();
+  });
+
+  it('comes from the stored document for a stored recording, with no Plaud call', async () => {
+    const store = makeStore({
+      recordings: { r1: { id: 'r1', title: 'T', transcript: `${line(0)}\n${line(1)}\n${line(2)}`, summary: ' Kept ' } },
+    });
+    const writeScript = vi.fn(async () => script());
+    const callTool = vi.fn();
+    await run({ store, recordingId: undefined, storedRecordingId: 'r1', deps: { writeScript, callTool } });
+    expect(writeScript.mock.calls[0][0].summary).toBe('Kept');
+    expect(callTool).not.toHaveBeenCalled();
+  });
+});
+
 describe('readPlaudRecording', () => {
   it('reads the file for its title and times, the transcript for its segments', async () => {
     const callTool = happyCallTool();
@@ -267,7 +299,7 @@ describe('a full run from the Plaud library', () => {
       feature: 'podcastScript',
     });
 
-    expect(storage.uploadBlob.mock.calls[0].slice(0, 2)).toEqual(['podcast', 'plaud/rec-1.mp3']);
+    expect(storage.uploadBlob.mock.calls[0].slice(0, 2)).toEqual(['podcast', 'plaud/rec-1-20260908120000.mp3']);
     expect(storage.uploadBlob.mock.calls[0][4].metadata).toEqual({
       sourceKind: 'plaud',
       sourceId: 'rec-1',
@@ -283,7 +315,7 @@ describe('a full run from the Plaud library', () => {
       sourceTitle: 'Landing zone review',
       sourceProvider: null,
       status: STATUS.draft,
-      audioUrl: '/api/public/media/podcast/plaud/rec-1.mp3',
+      audioUrl: '/api/public/media/podcast/plaud/rec-1-20260908120000.mp3',
       audioError: null,
       source: { kind: 'plaud', recordingId: 'rec-1', title: 'Landing zone review' },
       attributionLeaks: [],

@@ -42,14 +42,14 @@ describe('the task', () => {
     expect(task.only).toEqual(['anthropic', 'foundry']);
     expect(task.public).toBe(false);
     expect(task.defaultChain).toEqual([
-      { provider: 'anthropic', model: 'claude-haiku-4-5' },
+      { provider: 'anthropic', model: 'claude-haiku-5-5' },
       { provider: 'foundry', model: 'gpt-5-mini' },
     ]);
     expect(defaultModeFor(task)).toBe('custom');
     expect(defaultEntryFor(task)).toEqual({
       mode: 'custom',
       chain: [
-        { provider: 'anthropic', model: 'claude-haiku-4-5' },
+        { provider: 'anthropic', model: 'claude-haiku-5-5' },
         { provider: 'foundry', model: 'gpt-5-mini' },
       ],
       thenGlobal: false,
@@ -60,24 +60,27 @@ describe('the task', () => {
     for (const { provider, model } of task.defaultChain) {
       expect(isPriced(provider, model), `${provider}/${model}`).toBe(true);
     }
-    expect(task.recommended).toMatchObject({ provider: 'anthropic', model: 'claude-haiku-4-5' });
-    const [input, output] = pricingFor('anthropic', 'claude-haiku-4-5');
-    for (const other of ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-opus-4-6', 'claude-sonnet-4-6']) {
+    expect(task.recommended).toMatchObject({ provider: 'anthropic', model: 'claude-haiku-5-5' });
+    const [input, output] = pricingFor('anthropic', 'claude-haiku-5-5');
+    for (const other of ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-opus-4-6', 'claude-sonnet-4-6', 'claude-sonnet-5-6']) {
       const [otherInput, otherOutput] = pricingFor('anthropic', other);
       expect(input, other).toBeLessThan(otherInput);
       expect(output, other).toBeLessThan(otherOutput);
     }
   });
 
-  it('the settings a server starts with, and ones migrated from the older format, make no entry for it', () => {
-    // Either would put Foundry first, as they do for the content tasks.
-    expect(defaultSelection().tasks.forgeDrafting.chain[0].provider).toBe('foundry');
-    expect(defaultSelection().tasks.documentNotes).toBeUndefined();
-    expect(migrateSelection({ providers: [{ id: 'foundry', order: 1 }, { id: 'anthropic', order: 2 }] }).tasks.documentNotes).toBeUndefined();
+  it('the settings a server starts with, and ones migrated from the older format, keep that order', () => {
+    // Its Foundry placement alone would put Foundry first.
+    for (const selection of [
+      defaultSelection(),
+      migrateSelection({ providers: [{ id: 'foundry', order: 1 }, { id: 'anthropic', order: 2 }] }),
+    ]) {
+      expect(selection.tasks.documentNotes).toEqual(defaultEntryFor(task));
+    }
   });
 
-  it('leaves every other task with the default it had', () => {
-    expect(defaultEntryFor(AI_TASKS.forgeDrafting)).toEqual({ mode: 'global' });
+  it('leaves the private tasks with the default they had', () => {
+    expect(defaultEntryFor(AI_TASKS.brainAssistant).mode).not.toBe('custom');
     expect(defaultEntryFor(AI_TASKS.documentScan)).toEqual({ mode: 'recommended' });
     expect(defaultEntryFor(undefined)).toEqual({ mode: 'global' });
     expect(AI_TASKS.documentScan.only).toEqual(['foundry']);
@@ -91,7 +94,7 @@ describe('the chain the resolver gives', () => {
     const { mode, chain } = chainFor({ selection: null });
     expect(mode).toBe('custom');
     expect(chain.map(({ provider, model }) => [provider, model])).toEqual([
-      ['anthropic', 'claude-haiku-4-5'],
+      ['anthropic', 'claude-haiku-5-5'],
       ['foundry', 'gpt-5-mini'],
     ]);
   });
@@ -202,7 +205,7 @@ describe('through the router', () => {
     const fetchImpl = network();
     expect(await ask(fetchImpl)).toBe('- notes from anthropic');
     expect(fetchImpl.providers()).toEqual(['anthropic']);
-    expect(fetchImpl.calls[0].body.model).toBe('claude-haiku-4-5');
+    expect(fetchImpl.calls[0].body.model).toBe('claude-haiku-5-5');
   });
 
   it('falls back to Foundry when the Claude API holds no key', async () => {
@@ -283,14 +286,14 @@ describe('through the router', () => {
   });
 });
 
-describe('moving on from a refused request is this task alone', () => {
+describe('moving on from a refused request is for the two tasks that send a file', () => {
   const unusable = (error, provider, options) => isProviderUnusable(error, provider, options);
 
-  it('only the document notes carry the flag', () => {
+  it('only the document notes and alt text carry the flag', () => {
     const flagged = Object.entries(AI_TASKS)
       .filter(([, task]) => task.failoverOnRequestRefusal === true)
       .map(([name]) => name);
-    expect(flagged).toEqual(['documentNotes']);
+    expect(flagged).toEqual(['documentNotes', 'altText']);
   });
 
   it.each([400, 413, 422])('a %i is not a reason to move on for any other task', (status) => {

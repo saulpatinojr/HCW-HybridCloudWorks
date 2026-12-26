@@ -20,6 +20,7 @@ import { buildSourceGroundedPrompt } from '../listen-and-learn/script.js';
 import { buildEstimatePrompt } from '../community-days/estimate.js';
 import { htmlToText } from '../community-days/events.js';
 import { cachedEvent } from '../community-days/fake-store.test-helper.js';
+import { LINES, buildSuggestPrompt } from '../cms/drafts-suggest.js';
 import { SCAN_SYSTEM_PROMPT, buildScanPrompt } from '../doc-vault/scan.js';
 
 /** The markers of a prompt, in the order they appear. */
@@ -29,11 +30,16 @@ const ONE_FENCE = ['BEGIN', 'END'];
 describe.each(HOSTILE_FENCE_TEXT)('a prompt given %s', (_what, text) => {
   it('source grounding (ai/grounding.js): the source list writes no marker', () => {
     const urls = [`https://example.com/a?x=${text}`, `https://example.com/${text}`];
-    const prompt = buildGroundedPrompt({ prompt: 'Summarise the sources.', pages: urls, videos: urls });
+    const prompt = buildGroundedPrompt({ prompt: 'Summarise the sources.', pages: urls });
     expect(markersOf(prompt)).toEqual([]);
   });
 
-  it('the Deep review researched call (ai/grounding.js): the page list writes no marker', () => {
+  it('source grounding (ai/grounding.js): a transcript sits in one fence, whatever it says', () => {
+    const prompt = buildGroundedPrompt({ prompt: 'Summarise.', transcripts: [{ url: `https://youtu.be/abc?x=${text}`, text: `Hello ${text}\n\nMore. ${text}` }] });
+    expect(markersOf(prompt)).toEqual(ONE_FENCE);
+  });
+
+  it('the Deep review researched call (ai/research.js): the page list writes no marker', () => {
     const prompt = buildResearchPrompt({ prompt: 'Check.', pages: [`https://example.com/a?x=${text}`], search: true });
     expect(markersOf(prompt)).toEqual([]);
   });
@@ -43,6 +49,12 @@ describe.each(HOSTILE_FENCE_TEXT)('a prompt given %s', (_what, text) => {
     ['editorial', buildEditorialPrompt],
   ])('the Deep review %s pass (content/deep-review): one fence, from the title, subtitle and body', (_name, build) => {
     const prompt = build({ title: `T ${text}`, subtitle: `S ${text}`, body: `## A\n\n${text}\n\nMore ${text}` });
+    expect(markersOf(prompt)).toEqual(ONE_FENCE);
+    expect(prompt.endsWith(`\n${C}`)).toBe(true);
+  });
+
+  it.each(Object.keys(LINES))('the Drafts suggestions (cms/drafts-suggest.js), a %s: one fence', (field) => {
+    const { prompt } = buildSuggestPrompt({ field, title: `T ${text}`, subtitle: `S ${text}`, article: `## A\n\n${text}`, avoid: [text] });
     expect(markersOf(prompt)).toEqual(ONE_FENCE);
     expect(prompt.endsWith(`\n${C}`)).toBe(true);
   });

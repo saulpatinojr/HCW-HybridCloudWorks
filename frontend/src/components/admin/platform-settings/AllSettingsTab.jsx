@@ -65,6 +65,15 @@ export const SETTINGS_INDEX = Object.freeze([
     history: true,
   },
   {
+    id: 'article-voice',
+    label: 'Article voice',
+    storedAt: 'admin_config/article_voice',
+    editedIn: 'Platform Settings → Audio',
+    readBy: 'Every article read aloud.',
+    href: '/admin/platform-settings?tab=audio',
+    history: true,
+  },
+  {
     id: 'podcast-voices',
     label: 'Podcast voices',
     storedAt: 'admin_config/podcast_voices',

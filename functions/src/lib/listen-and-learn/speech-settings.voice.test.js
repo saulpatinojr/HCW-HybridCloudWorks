@@ -11,6 +11,7 @@ import {
   GEMINI_VOICE_IDS,
   NARRATOR_SPEAKER,
   SPEAKING_RATE,
+  VOICE_PROVIDERS,
   isVoiceName,
   normalizeVoiceSettings,
   speechArgsFor,
@@ -59,12 +60,29 @@ describe('normalizeVoiceSettings', () => {
     });
   });
 
-  it('refuses a Gemini-bound voice that Gemini does not have, and any other malformed field', () => {
-    expect(normalizeVoiceSettings({ narrator: 'Nope' }).error).toMatch(/Gemini voices/);
+  it('takes an ElevenLabs voice id, and still takes the names a book held before (ADR 0055)', () => {
+    const id = 'MayaVoice00000000001';
+    const { value } = normalizeVoiceSettings({
+      provider: 'elevenlabs',
+      speakers: { Maya: id, Elena: 'Leda' },
+      narrator: id,
+    });
+    expect(value).toMatchObject({ provider: 'elevenlabs', speakers: { Maya: id, Elena: 'Leda' }, narrator: id });
+    // The live page saves this shape until its own change is deployed.
+    expect(normalizeVoiceSettings({ ...DEFAULT_VOICE_SETTINGS, provider: 'gemini' }).value).toMatchObject({
+      provider: 'gemini',
+      speakers: { Maya: 'Kore', Elena: 'Leda' },
+    });
+    // Offered from now on: only what can read.
+    expect(VOICE_PROVIDERS).toEqual(['auto', 'elevenlabs']);
+  });
+
+  it('refuses a voice that is neither, and any other malformed field', () => {
+    expect(normalizeVoiceSettings({ narrator: 'Nope' }).error).toMatch(/ElevenLabs voice id/);
     expect(normalizeVoiceSettings({ speakers: { Elena: 'en-US-AvaNeural' } }).error).toMatch(
-      /Gemini voices/
+      /ElevenLabs voice id/
     );
-    expect(normalizeVoiceSettings({ provider: 'elevenlabs' }).error).toMatch(
+    expect(normalizeVoiceSettings({ provider: 'polly' }).error).toMatch(
       /provider must be one of/
     );
     // A model is ignored, not refused: the listenAndLearnSpeech task owns it
@@ -96,27 +114,30 @@ describe('normalizeVoiceSettings', () => {
 });
 
 describe('speechArgsFor', () => {
-  it('hands the hosts their voices and passes no provider for auto', () => {
-    expect(speechArgsFor(DEFAULT_VOICE_SETTINGS)).toEqual({
-      voices: { Maya: 'Kore', Elena: 'Leda' },
-      lang: 'en-US',
-      speakingRate: 1,
-      provider: null,
-    });
+  const MAYA = 'MayaVoice00000000001';
+  const ELENA = 'ElenaVoice0000000002';
+
+  it('hands on only ElevenLabs voices, and no provider for auto or an older name', () => {
+    const args = { lang: 'en-US', speakingRate: 1, provider: null };
+    expect(speechArgsFor(DEFAULT_VOICE_SETTINGS)).toEqual({ ...args, voices: {} });
+    for (const provider of ['auto', 'gemini', 'azure']) {
+      const voice = { ...DEFAULT_VOICE_SETTINGS, provider, speakers: { Maya: MAYA, Elena: ELENA } };
+      expect(speechArgsFor(voice)).toEqual({ ...args, voices: { Maya: MAYA, Elena: ELENA } });
+    }
   });
 
   it('hands a narrator chapter one voice and an explicit provider through, never a model (the task’s)', () => {
     const voice = {
       ...DEFAULT_VOICE_SETTINGS,
-      provider: 'azure',
+      provider: 'elevenlabs',
       model: 'gemini-3.1-flash-tts-preview',
-      narrator: 'Puck',
+      narrator: MAYA,
     };
     expect(speechArgsFor(voice, { narrator: true })).toEqual({
-      voices: { [NARRATOR_SPEAKER]: 'Puck' },
+      voices: { [NARRATOR_SPEAKER]: MAYA },
       lang: 'en-US',
       speakingRate: 1,
-      provider: 'azure',
+      provider: 'elevenlabs',
     });
   });
 });

@@ -3,7 +3,7 @@
  * build the digest. Their settings, their card and the hook that runs them.
  * Moved out of probes.jsx, which re-exports them.
  */
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { postJSON } from '@/lib/api';
 import { runJob } from '@/lib/jobs';
 import { Card, CardContent } from '@/components/ui/card';
@@ -89,11 +89,15 @@ export function normalizeDigestError(message) {
 
 function ActionTile({ config, runningAction, actionInfoOpen, onRun, onToggleInfo }) {
   const Icon = config.icon;
+  // The run button names the line that says what it does.
+  const subtitleId = `${useId()}-hint`;
   return (
     <div className="h-full rounded-xl border p-4 flex flex-col gap-3">
       <div>
         <p className="text-sm font-semibold">{config.title}</p>
-        <p className="text-xs text-muted-foreground mt-1">{config.subtitle}</p>
+        <p id={subtitleId} className="text-xs text-muted-foreground mt-1">
+          {config.subtitle}
+        </p>
       </div>
       {actionInfoOpen[config.id] && (
         <div className="rounded-md border border-border bg-muted px-3 py-2 text-xs text-foreground">
@@ -107,6 +111,7 @@ function ActionTile({ config, runningAction, actionInfoOpen, onRun, onToggleInfo
           className="w-full gap-1"
           onClick={() => onRun(config.id)}
           disabled={runningAction !== ''}
+          aria-describedby={subtitleId}
         >
           <Icon className="h-4 w-4" />
           {runningAction === config.id ? config.runningLabel : config.buttonLabel}

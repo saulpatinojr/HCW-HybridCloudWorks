@@ -35,13 +35,25 @@ export function canonicalAudioType(contentType) {
   return Object.hasOwn(AUDIO_TYPES, type) ? type : null;
 }
 
-export const MAX_AUDIO_BYTES = 500 * 1024 * 1024;
+/**
+ * The largest recording taken. Its only use is to be transcribed, and Plaud
+ * downloads it through this app (audio-delivery.js), which holds a whole
+ * answer in memory: an instance has 2 GB, the file is copied on its way out,
+ * and the admin site runs on the same instance. An hour of MP3 or M4A at
+ * 128 kbps is about 58 MB. The website has the same number
+ * (frontend/src/lib/interviewAudioFile.js), and a test there pins it.
+ */
+export const MAX_AUDIO_BYTES = 100 * 1024 * 1024;
 
 export function audioBlobPath(interviewId, uploadId, ext) {
   return `audio/${interviewId}/${uploadId}.${ext}`;
 }
 
-export const MAX_AUDIO_SECONDS = 34_200; // Gemini's 9.5 hours per prompt
+/**
+ * Six hours: the longest recording Plaud tells the speakers apart in
+ * (docs.plaud.ai, read 2026-12-26), and an interview needs its speakers.
+ */
+export const MAX_AUDIO_SECONDS = 21_600;
 
 export function transcriptBlobPath(interviewId, version) {
   return `transcripts/${interviewId}/v${version}.json`;

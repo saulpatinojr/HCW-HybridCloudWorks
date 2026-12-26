@@ -41,7 +41,7 @@
  * WHAT IT DOES NOT READ, and why that is stated rather than hidden. The JS
  * bundles: the only absolute image URLs in them are the placeholders of three
  * admin URL inputs (measured 2026-10-15), and runtime image sources are
- * data-driven, not literals. The live API data the About page, the speaking
+ * data-driven, not literals. The live API data the Certifications page, the speaking
  * events and the audio pages fetch: CI cannot reach the API through
  * Cloudflare's bot protection, so those hosts were inventoried from the
  * owner's workstation and the command to repeat that is in the doc.

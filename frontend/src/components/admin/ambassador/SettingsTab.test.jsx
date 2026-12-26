@@ -251,3 +251,19 @@ describe('a save the server refuses', () => {
     expect(Object.keys(savedBody())).not.toContain('technologies');
   });
 });
+
+describe('the evidence type tick boxes in a program’s settings', () => {
+  it('are one group named by the label above them, and no label points at a missing box', async () => {
+    await edit(NAMING);
+    const dialog = screen.getByRole('dialog');
+    expect(
+      within(dialog).getByRole('group', { name: 'Evidence types this program values' })
+    ).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: /Add requirement/ }));
+    expect(within(dialog).getByRole('group', { name: 'Evidence types' })).toBeInTheDocument();
+    // Every label that names a box by id names one that is on the page.
+    for (const label of dialog.querySelectorAll('label[for]')) {
+      expect(document.getElementById(label.getAttribute('for')), label.textContent).not.toBeNull();
+    }
+  });
+});

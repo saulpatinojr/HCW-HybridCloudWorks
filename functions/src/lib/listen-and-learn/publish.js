@@ -53,26 +53,36 @@
  */
 import { mediaUrlFor } from '../blob-paths.js';
 import { AuthoredError } from '../http/error-response.js';
+import { learningFreePlanRefusal } from '../podcast/speech-licence.js';
+import { STATUS } from './episode-status.js';
+import {
+  EPISODE_CONTAINER,
+  assertNotDeletedSince,
+  isSoftDeleted,
+  liveDoc,
+  writeEpisode,
+  writeFromStored,
+} from './episode-write.js';
+import {
+  activeVersionOf,
+  mergeRegeneration,
+  mirrorActiveVersion,
+  speechPlanOf,
+  toVersion,
+  versionsOf,
+} from './takes.js';
 
 /** A title that yields no id; the sentence is written below (authored, #945). */
 export class EpisodeIdError extends AuthoredError {}
 
+export { STATUS, activeVersionOf, mergeRegeneration, mirrorActiveVersion, speechPlanOf, toVersion, versionsOf };
+export { STAMPED_PATH_PATTERN } from './takes.js';
+
 export const SET_CONTAINER = 'listen_and_learn';
-export const EPISODE_CONTAINER = 'listen_and_learn_episodes';
+export { EPISODE_CONTAINER };
 
 /** Blob container for episode audio. Declared in infra/main.tf. */
 export const AUDIO_CONTAINER = 'listenandlearn';
-
-export const STATUS = {
-  draft: 'draft',
-  published: 'published',
-  failed: 'failed',
-  // Kept but off the site (ADR 0033 §4). The public reads select
-  // `status = 'published'` in SQL, so an archived chapter leaves the site
-  // with no change to any projection; `statusBeforeArchive` is what Restore
-  // puts back.
-  archived: 'archived',
-};
 
 /** What an episode was grounded on. See the header. */
 export const EPISODE_KIND = Object.freeze({
@@ -81,18 +91,21 @@ export const EPISODE_KIND = Object.freeze({
   // A chapter made by hand from pasted text or an existing content item
   // (ADR 0033 §4), spoken by one narrator from `sourceText`.
   manual: 'manual',
+  // An audio class made from one private recording (recording-class.js). The
+  // document never says which recording: chapters are public once approved.
+  recording: 'recording',
 });
 
 /**
  * The one rule for reading `kind`: a document with none is a guide episode,
  * because every episode written before #433 was one and none of them carries
  * the field. Anything that is not a known kind is also read as guide rather
- * than passed through — a reader that branches on the value must not meet a
- * fourth one.
+ * than passed through — a reader that branches on the value must not meet
+ * one it does not know.
  */
 export function episodeKindOf(doc) {
   const kind = doc?.kind;
-  return kind === EPISODE_KIND.source || kind === EPISODE_KIND.manual ? kind : EPISODE_KIND.guide;
+  return Object.values(EPISODE_KIND).includes(kind) ? kind : EPISODE_KIND.guide;
 }
 
 /** The document id of a hand-made chapter: `manual_<slug of its title>`. */
@@ -120,140 +133,6 @@ export function versionStamp(now) {
   const date = now instanceof Date ? now : new Date(now || Date.now());
   const safe = Number.isNaN(date.getTime()) ? new Date() : date;
   return safe.toISOString().replace(/[-:T]/g, '').slice(0, 14);
-}
-
-/** A stamped path, or null: `azure/az-104/area-1-20261003140509.mp3`. */
-export const STAMPED_PATH_PATTERN = /-(\d{14})\.mp3$/;
-
-/**
- * One audio version from what `renderAudio` returned. `id` is the stamp
- * when the path carries one — stable, sortable, and unique within a chapter
- * — and `legacy` for the implicit version a pre-ADR-0033 document is read
- * as.
- */
-export function toVersion(audio, { now, actorId = null, costUsd = null } = {}) {
-  if (!audio?.url) return null;
-  const stamp = STAMPED_PATH_PATTERN.exec(String(audio.path || ''))?.[1];
-  return {
-    id: stamp || 'legacy',
-    audioUrl: audio.url,
-    audioPath: audio.path || null,
-    audioBytes: audio.bytes || null,
-    durationSeconds: audio.durationSeconds ?? null,
-    speechProvider: audio.speechProvider || null,
-    speechModel: audio.speechModel || null,
-    voice: audio.voice || null,
-    generatedAt: now || null,
-    generatedBy: actorId,
-    costUsd: typeof costUsd === 'number' ? costUsd : null,
-    active: true,
-  };
-}
-
-/**
- * A chapter's versions, oldest first. A document with none but with audio
- * is one implicit, active version built from its top-level fields; one with
- * neither has no versions.
- */
-export function versionsOf(doc) {
-  if (Array.isArray(doc?.versions) && doc.versions.length > 0) return doc.versions;
-  if (!doc?.audioUrl) return [];
-  return [
-    {
-      id: 'legacy',
-      audioUrl: doc.audioUrl,
-      audioPath: doc.audioPath || null,
-      audioBytes: doc.audioBytes || null,
-      durationSeconds: doc.durationSeconds ?? null,
-      speechProvider: doc.speechProvider || null,
-      speechModel: doc.speechModel || null,
-      voice: null,
-      generatedAt: doc.generatedAt || null,
-      generatedBy: null,
-      costUsd: null,
-      active: true,
-    },
-  ];
-}
-
-export function activeVersionOf(doc) {
-  const versions = versionsOf(doc);
-  return versions.find((v) => v.active) || versions[versions.length - 1] || null;
-}
-
-/** The top-level fields that mirror the active version, from that version. */
-export function mirrorActiveVersion(doc) {
-  const active = activeVersionOf(doc);
-  return {
-    ...doc,
-    audioUrl: active?.audioUrl || null,
-    audioPath: active?.audioPath || null,
-    audioBytes: active?.audioBytes || null,
-    durationSeconds: active?.durationSeconds ?? null,
-    speechProvider: active?.speechProvider || null,
-    speechModel: active?.speechModel || null,
-  };
-}
-
-/**
- * The document after a regeneration landed (ADR 0033 §4): the fresh script
- * and metadata, the previous takes kept and deactivated, the new take
- * active, and the APPROVAL KEPT — a published chapter stays published in
- * its new voice, which is what "regenerate" means to a listener. Where the
- * regeneration produced no audio (speech not configured), the previous
- * active take stays active and `audioError` says why there is no new one.
- * Edits an operator made by hand (a renamed title, a changed order) survive
- * because they are marked when written (`titleEditedAt`, `orderEditedAt`).
- *
- * @param {object|null} existing the stored document, or null for a first take
- * @param {object} fresh the document `toEpisodeDoc` built for this run
- * @param {{ now: string, actorId?: string|null, costUsd?: number|null }} meta
- */
-export function mergeRegeneration(existing, fresh, { now, actorId = null, costUsd = null } = {}) {
-  const previous = versionsOf(existing).map((v) => ({ ...v, active: false }));
-  const incoming = toVersion(
-    fresh.audioUrl
-      ? {
-          url: fresh.audioUrl,
-          path: fresh.audioPath,
-          bytes: fresh.audioBytes,
-          durationSeconds: fresh.durationSeconds,
-          speechProvider: fresh.speechProvider,
-          speechModel: fresh.speechModel,
-          voice: fresh.voice || null,
-        }
-      : null,
-    { now, actorId, costUsd }
-  );
-  // No new take: the last active one stays active.
-  const versions = incoming ? [...previous, incoming] : versionsOf(existing);
-
-  const keepStatus = existing?.status === STATUS.published || existing?.status === STATUS.archived;
-  const merged = {
-    ...fresh,
-    versions,
-    status: keepStatus ? existing.status : STATUS.draft,
-    approvedAt: keepStatus ? (existing.approvedAt ?? null) : null,
-    approvedBy: keepStatus ? (existing.approvedBy ?? null) : null,
-    ...(existing?.statusBeforeArchive ? { statusBeforeArchive: existing.statusBeforeArchive } : {}),
-    ...(existing?.archivedAt ? { archivedAt: existing.archivedAt } : {}),
-    ...(existing?.titleEditedAt
-      ? { title: existing.title, titleEditedAt: existing.titleEditedAt }
-      : {}),
-    ...(existing?.orderEditedAt
-      ? { order: existing.order, orderEditedAt: existing.orderEditedAt }
-      : {}),
-    ...(existing?.sourceContentId ? { sourceContentId: existing.sourceContentId } : {}),
-    firstGeneratedAt: existing?.firstGeneratedAt || existing?.generatedAt || now,
-    regeneratedAt: existing ? now : null,
-    lastError: null,
-    updatedAt: now,
-    updatedBy: actorId,
-  };
-  const mirrored = mirrorActiveVersion(merged);
-  // An old take kept active because the new run had no audio still carries
-  // the run's explanation.
-  return { ...mirrored, audioError: fresh.audioError || null };
 }
 
 /** The spellings the pipeline keeps an article's body under, first match wins. */
@@ -442,6 +321,8 @@ export function toEpisodeDoc({
     // Provenance for the audio, alongside the approver's for the decision.
     speechProvider: audio?.speechProvider || null,
     speechModel: audio?.speechModel || null,
+    ...speechPlanOf(audio),
+    ...(audio?.introMusic ? { introMusic: audio.introMusic } : {}),
     durationSeconds: audio?.durationSeconds ?? null,
     // Set when the script generated but synthesis did not — no key yet, or a
     // rejected one. The admin page shows it so "no player" is explained
@@ -465,6 +346,17 @@ export function toEpisodeDoc({
  * as versions. Until then this was a whole-document replace so that a new
  * take could not inherit an approval — which also meant every re-run took a
  * set off the site until each episode was approved again.
+ *
+ * A chapter marked deleted is not merged onto: a new one in its place is a
+ * draft with no approval and no earlier takes (episode-write.js). One deleted
+ * since `now`, the moment the run began, or whose book was, is not written:
+ * DeletedDuringRunError says so.
+ *
+ * `mayReplace(stored)` may throw to stop the write. It is asked about the
+ * chapter as it is at the moment of writing, so an approval that arrives
+ * while the run works is seen.
+ *
+ * @returns {Promise<object>} the chapter as written; its `status` is the real one
  */
 export async function saveEpisode(
   store,
@@ -483,6 +375,7 @@ export async function saveEpisode(
     sourceContentId,
     actorId = null,
     costUsd = null,
+    mayReplace = null,
   }
 ) {
   const fresh = toEpisodeDoc({
@@ -499,10 +392,20 @@ export async function saveEpisode(
     sourceText,
     sourceContentId,
   });
-  const existing = await store.readDoc(EPISODE_CONTAINER, fresh.id, fresh.setId);
-  const doc = mergeRegeneration(existing || null, fresh, { now, actorId, costUsd });
-  await store.upsertDoc(EPISODE_CONTAINER, doc);
-  return doc;
+  await assertBookNotDeleted(store, { provider, examCode, now });
+  return writeEpisode(store, fresh, (stored) => {
+    assertNotDeletedSince(stored, now, 'episode');
+    const existing = liveDoc(stored);
+    mayReplace?.(existing);
+    return mergeRegeneration(existing, fresh, { now, actorId, costUsd });
+  });
+}
+
+const readSet = (store, id) => store.readDoc(SET_CONTAINER, id, id);
+
+/** Stop a run whose book was deleted after it began (`now`). */
+export async function assertBookNotDeleted(store, { provider, examCode, now }) {
+  assertNotDeletedSince(await readSet(store, setId(provider, examCode)), now, 'book');
 }
 
 /**
@@ -527,7 +430,10 @@ export async function saveEpisode(
  * that passed `err.message` here is itself a site the repository guard
  * (no-raw-error-leaks.test.js) refuses.
  *
- * @param {object} store - `{ readDoc, upsertDoc }`
+ * A chapter marked deleted, or in a book marked deleted, is left alone: a
+ * failed run must not bring it back.
+ *
+ * @param {object} store - `{ readDoc, createDoc, replaceDocIfMatch }`
  * @param {{ provider: string, examCode: string, area: { slug: string, name?: string, weightLabel?: string },
  *   error: string, order?: number, now: string, kind?: string }} failure
  * @returns {Promise<void>}
@@ -536,15 +442,21 @@ export async function saveEpisodeFailure(
   store,
   { provider, examCode, area, error: sentence, order, now, kind }
 ) {
-  const id = setId(provider, examCode);
-  const existing = (await store.readDoc(EPISODE_CONTAINER, area.slug, id)) || {};
-  const message = String(sentence).slice(0, 500);
-  const keepLive = existing.status === STATUS.published || existing.status === STATUS.archived;
+  const key = { id: area.slug, setId: setId(provider, examCode) };
+  if (isSoftDeleted(await readSet(store, key.setId))) return;
+  const failure = { provider, examCode, area, sentence: String(sentence).slice(0, 500), order, now, kind };
+  await writeEpisode(store, key, (stored) =>
+    stored && !liveDoc(stored) ? null : failedDoc(stored || {}, key, failure)
+  );
+}
 
-  await store.upsertDoc(EPISODE_CONTAINER, {
+/** The chapter with the failure on it, from the stored one. */
+function failedDoc(existing, { id, setId: bookId }, { provider, examCode, area, sentence, order, now, kind }) {
+  const keepLive = existing.status === STATUS.published || existing.status === STATUS.archived;
+  return {
     ...existing,
-    id: area.slug,
-    setId: id,
+    id,
+    setId: bookId,
     provider,
     examCode,
     areaSlug: area.slug,
@@ -553,11 +465,11 @@ export async function saveEpisodeFailure(
     weightLabel: area.weightLabel || existing.weightLabel || '',
     order: Number.isInteger(order) ? order : (existing.order ?? 0),
     status: keepLive ? existing.status : STATUS.failed,
-    error: keepLive ? (existing.error ?? null) : message,
-    lastError: { message, at: now, attempt: 'regeneration' },
+    error: keepLive ? (existing.error ?? null) : sentence,
+    lastError: { message: sentence, at: now, attempt: 'regeneration' },
     generatedAt: keepLive ? existing.generatedAt || now : now,
     updatedAt: now,
-  });
+  };
 }
 
 /**
@@ -567,12 +479,24 @@ export async function saveEpisodeFailure(
  * re-run, and a set with no `kind` is a course, because every set written
  * before the library existed was one. `areaSlugs` is what the admin read
  * compares a guide chapter against to say "not in the current guide".
+ *
+ * A set marked deleted counts as absent, here and in `ensureSet`: a chapter
+ * made in one would belong to a book nobody can open. One deleted since
+ * `now`, the moment the run began, is not made again: the run stops.
  */
 export async function saveSet(store, { provider, examCode, guide, cert, now, actorId }) {
   const id = setId(provider, examCode);
-  const existing = (await store.readDoc(SET_CONTAINER, id, id)) || {};
+  return writeFromStored(store, setKey(id), (stored) => {
+    assertNotDeletedSince(stored, now, 'book');
+    return guideSetDoc(liveDoc(stored) || {}, { id, provider, examCode, guide, cert, now, actorId });
+  });
+}
 
-  const doc = {
+const setKey = (id) => ({ container: SET_CONTAINER, id, partitionKey: id });
+
+/** The set as a guide run leaves it, from the stored one. */
+function guideSetDoc(existing, { id, provider, examCode, guide, cert, now, actorId }) {
+  return {
     ...existing,
     id,
     provider,
@@ -591,9 +515,6 @@ export async function saveSet(store, { provider, examCode, guide, cert, now, act
     updatedAt: now,
     updatedBy: actorId || null,
   };
-
-  await store.upsertDoc(SET_CONTAINER, doc);
-  return doc;
 }
 
 /**
@@ -609,10 +530,18 @@ export async function saveSet(store, { provider, examCode, guide, cert, now, act
  */
 export async function ensureSet(store, { provider, examCode, cert, now, actorId }) {
   const id = setId(provider, examCode);
-  const existing = await store.readDoc(SET_CONTAINER, id, id);
-  if (existing) return existing;
+  let existing = null;
+  const made = await writeFromStored(store, setKey(id), (stored) => {
+    assertNotDeletedSince(stored, now, 'book');
+    existing = liveDoc(stored);
+    return existing ? null : bareSetDoc({ id, provider, examCode, cert, now, actorId });
+  });
+  return made || existing;
+}
 
-  const doc = {
+/** A set with no guide yet. */
+function bareSetDoc({ id, provider, examCode, cert, now, actorId }) {
+  return {
     id,
     provider,
     examCode,
@@ -629,19 +558,26 @@ export async function ensureSet(store, { provider, examCode, cert, now, actorId 
     updatedAt: now,
     updatedBy: actorId || null,
   };
-  await store.upsertDoc(SET_CONTAINER, doc);
-  return doc;
+}
+
+/**
+ * Why a chapter may not go on the site, or null: its live take was made on
+ * the ElevenLabs free plan. A chapter with no audio at all may.
+ */
+export function publishRefusal(doc) {
+  return learningFreePlanRefusal(activeVersionOf(doc));
 }
 
 /**
  * Approve or unapprove a single episode.
  *
  * Publishing stamps who approved it and when — for AI-generated study content
- * the provenance is the point, not decoration.
+ * the provenance is the point, not decoration. `ifMatch` is the version the
+ * caller judged; a chapter changed since then answers 412.
  */
 export async function setEpisodeStatus(
   store,
-  { provider, examCode, areaSlug, status, actorId, now }
+  { provider, examCode, areaSlug, status, actorId, now, ifMatch = null }
 ) {
   if (!Object.values(STATUS).includes(status)) {
     throw new Error(`Unknown episode status "${status}"`);
@@ -656,6 +592,6 @@ export async function setEpisodeStatus(
       approvedAt: status === STATUS.published ? now : null,
       approvedBy: status === STATUS.published ? actorId || null : null,
     },
-    { partitionKey: id }
+    { partitionKey: id, ...(ifMatch ? { ifMatch } : {}) }
   );
 }

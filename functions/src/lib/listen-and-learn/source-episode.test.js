@@ -31,11 +31,13 @@ import {
   validateGroundingSources,
 } from '../ai/router.js';
 import { classifySourceUrl } from '../../../../frontend/src/lib/sourceUrl.js';
+import { guardedWrites } from './guarded-store.test-helper.js';
 
 const NOW = '2026-09-09T12:00:00.000Z';
 
 const page = { kind: 'page', url: 'https://example.com/entra', title: 'Entra overview' };
-const video = { kind: 'video', url: 'https://www.youtube.com/watch?v=abc123' };
+const video = { kind: 'video', url: 'https://www.youtube.com/watch?v=dQabc123_-x' };
+const transcripts = [{ url: video.url, text: 'The words of the video.' }];
 
 const payload = (over = {}) => ({
   platform: 'azure',
@@ -62,6 +64,7 @@ function makeStore() {
   return {
     docs,
     readDoc: vi.fn(async (container, id) => docs[container]?.[id] ?? null),
+    ...guardedWrites(docs),
     upsertDoc: vi.fn(async (container, doc) => {
       docs[container][doc.id] = doc;
       return doc;
@@ -79,6 +82,8 @@ const makeAi = () => ({
 });
 
 const happyDeps = (over = {}) => ({
+  // Turning a video into text has its own tests (youtube-transcript.test.js).
+  prepareVideos: vi.fn(async () => ({ transcribe: async () => transcripts })),
   writeScript: vi.fn(async () => script()),
   synthesize: vi.fn(async () => ({
     audio: Buffer.from([1, 2, 3]),
@@ -215,6 +220,11 @@ describe('parseSourceEpisodePayload', () => {
     expect(parseSourceEpisodePayload(null).error).toBeTruthy();
   });
 
+  it('refuses a video link whose id is not a real one, before a job exists', () => {
+    const sources = [{ kind: 'video', url: 'https://www.youtube.com/watch?v=short' }];
+    expect(parseSourceEpisodePayload(payload({ sources })).error).toMatch(/not a link to one YouTube video/);
+  });
+
   it('names the job the guide run uses', () => {
     expect(LISTEN_AND_LEARN_JOB_TYPE).toBe('generate-listen-and-learn');
   });
@@ -231,7 +241,7 @@ describe('generateSourceEpisode — the run', () => {
 
     // The script was asked for with the grounding, never with `generate`.
     const call = deps.writeScript.mock.calls[0][0];
-    expect(call.grounding).toEqual({ sources: [page, video], ai, generatedAt: NOW });
+    expect(call.grounding).toEqual({ sources: [page, video], transcripts, ai, generatedAt: NOW });
     expect(call.generate).toBeUndefined();
     expect(call.area).toMatchObject({ slug: 'source_entra-id-basics', name: 'Entra ID basics' });
     expect(call.cert).toEqual({ examCode: 'AZ-104', title: 'Azure Administrator' });
@@ -292,7 +302,7 @@ describe('generateSourceEpisode — the run', () => {
     });
     await run({ deps });
 
-    const rows = deps.recordUsage.mock.calls[0][0];
+    const rows = deps.recordUsage.mock.calls.flatMap(([batch]) => batch);
     expect(rows.map((r) => r.source)).toEqual([
       USAGE_SOURCES.listenAndLearnSourceScript,
       'ai:listenAndLearnSpeech',
@@ -300,6 +310,33 @@ describe('generateSourceEpisode — the run', () => {
     expect(rows[1].product).toBe(USAGE_SOURCES.listenAndLearnAudio);
     expect(USAGE_SOURCES.listenAndLearnSourceScript).toBe('listen-and-learn:source-script');
     expect(rows[0]).toMatchObject({ provider: 'gemini', promptTokens: 9000 });
+  });
+
+  const paidScript = () =>
+    vi.fn(async ({ usageOut }) => {
+      usageOut.push({ provider: 'anthropic', model: 'm', promptTokens: 9 });
+      return script();
+    });
+  const sourcesOf = (deps) => deps.recordUsage.mock.calls.flatMap(([batch]) => batch.map((row) => row.source));
+
+  it('counts what was paid for when the episode is not saved, and when the reading fails', async () => {
+    const both = [USAGE_SOURCES.listenAndLearnSourceScript, 'ai:listenAndLearnSpeech'];
+    const unsaved = happyDeps({ writeScript: paidScript(), persistEpisode: vi.fn(async () => { throw new Error('down'); }) });
+    await expect(run({ deps: unsaved })).rejects.toThrow('down');
+    expect(sourcesOf(unsaved)).toEqual(both);
+    const unread = happyDeps({ writeScript: paidScript(), synthesize: vi.fn(async () => { throw new SpeechError('refused'); }) });
+    await expect(run({ deps: unread })).rejects.toThrow('refused');
+    expect(sourcesOf(unread)).toEqual(both.slice(0, 1));
+  });
+
+  it('does not make a book again that was deleted while the episode was being made', async () => {
+    const store = makeStore();
+    const book = { id: 'azure_az-104', softDeletedAt: '2026-09-09T12:05:00.000Z' };
+    const deps = happyDeps({ writeScript: vi.fn(async () => { store.docs[SET_CONTAINER]['azure_az-104'] = book; return script(); }) });
+    await expect(run({ store, deps })).rejects.toThrow('The book was deleted while it was being made, so nothing was saved.');
+    expect(store.docs[SET_CONTAINER]['azure_az-104']).toBe(book);
+    expect(store.docs[EPISODE_CONTAINER]).toEqual({});
+    expect(sourcesOf(deps)).toEqual(['ai:listenAndLearnSpeech']);
   });
 
   it('asks for the Listen & Learn product with the run’s model, like a guide run', async () => {
@@ -387,7 +424,7 @@ describe('generateSourceEpisode — the run', () => {
     expect(store.docs[EPISODE_CONTAINER]['source_entra-id-basics']).toMatchObject({
       status: STATUS.draft,
       audioUrl: null,
-      audioError: expect.stringContaining('GEMINI_API_KEY'),
+      audioError: expect.stringContaining('ELEVENLABS_API_KEY'),
     });
 
     const store2 = makeStore();

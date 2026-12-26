@@ -17,7 +17,12 @@ import { READING_LEVELS, START_MODES, TARGET_CHANNELS, TONES, briefHasSubstance 
 const SELECT_CLASS =
   'mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-60';
 
-/** The shared field, which ties the hint to the box, in this tab's spacing. */
+/**
+ * The shared admin field (`AdminField`), in this form's look. It draws the
+ * label, the box and the hint under it, and gives the box the hint as its
+ * description (`aria-describedby`), so a screen reader reads the hint with
+ * the box.
+ */
 function Field({ id, label, hint, children }) {
   return (
     <AdminField

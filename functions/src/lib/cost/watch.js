@@ -10,10 +10,13 @@
  * snapshot.
  *
  * WHAT IT DOES, each time it is due
+ *   0. Adds the first ledger row of each AI subscription, once
+ *      (first-entries.js).
  *   1. Rebuilds the snapshot (snapshot.js refreshSnapshot) when the last read
  *      is older than the page's `refreshHours` setting (6 by default: Azure's
  *      cost data moves a few times a day, so hourly reads would mostly repeat
  *      themselves and spend Cost Management's rate limit for nothing).
+ *      A Claude balance typed since then has its spend read on its own.
  *   2. Works out the signals (signals.js) and sends ONE Telegram message for
  *      every warning or critical signal the owner has not been told about,
  *      recording its id and the time in the snapshot's `notified`. A signal
@@ -29,9 +32,11 @@
  * per-source cooldown stops two instances from double-sending.
  */
 import { SITE_ORIGIN } from '../cms/piece-address.js';
+import { isReadingFor } from './claude-credit.js';
+import { ensureFirstEntries } from './first-entries.js';
 import { readLedger } from './ledger-store.js';
 import { CURRENCY, monthOf, previousMonthOf } from './model.js';
-import { buildSummary, changeSnapshot, readSnapshot, refreshSnapshot } from './snapshot.js';
+import { buildSummary, changeSnapshot, readSnapshot, refreshClaudeCredit, refreshSnapshot } from './snapshot.js';
 import { notable } from './signals.js';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -79,6 +84,29 @@ async function refreshOrKeep(deps, snapshot, ledger) {
   }
 }
 
+/** The ledger with its first AI rows; on a failure the ledger as it was, tried again next time. */
+async function addFirstEntries({ store, now, log }, ledger) {
+  try {
+    const { ledger: next, added } = await ensureFirstEntries({ store, ledger, now });
+    if (added > 0) log.info?.(`[costWatch] first subscription entries added: ${added}`);
+    return next;
+  } catch (error) {
+    log.warn?.(`[costWatch] the first subscription entries could not be added (${error?.code ?? 'error'})`);
+    return ledger;
+  }
+}
+
+/** The snapshot with the spend of a balance typed since it was built; unchanged when there is none or it fails. */
+async function readNewBalance({ store, now, log }, snapshot, balance) {
+  if (!snapshot || !balance || isReadingFor(snapshot.claudeCredit, balance)) return snapshot;
+  try {
+    return await refreshClaudeCredit({ store, balance, now });
+  } catch (error) {
+    log.warn?.(`[costWatch] the Claude spend could not be read (${error?.code ?? 'error'})`);
+    return snapshot;
+  }
+}
+
 /** One message per notable signal the owner has not been told about; the ids that went. */
 async function tellNewSignals(say, wanted, known) {
   const told = [];
@@ -122,12 +150,14 @@ async function recordCheck(store, { wanted, told, digest, at }) {
 async function runCheck(deps, say) {
   const at = deps.now();
   let snapshot = await readSnapshot(deps.store);
-  const ledger = await readLedger(deps.store);
+  let ledger = await readLedger(deps.store);
   const due = whatIsDue(snapshot, ledger, at.getTime());
   if (!due.refreshDue && !due.checkDue) return { checked: false, reason: 'not due' };
 
+  ledger = await addFirstEntries(deps, ledger);
   let wasRefreshed = false;
   if (due.refreshDue) ({ snapshot, refreshed: wasRefreshed } = await refreshOrKeep(deps, snapshot, ledger));
+  if (!wasRefreshed) snapshot = await readNewBalance(deps, snapshot, ledger.settings.claudeBalance);
 
   const summary = buildSummary({ snapshot, ledger, now: at });
   const wanted = notable(summary.signals);

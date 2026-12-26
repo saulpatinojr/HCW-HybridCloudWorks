@@ -13,12 +13,12 @@
  *
  *   1. The file is checked: one of three audio types (the same alias
  *      spellings the server folds), an extension that agrees with the type,
- *      1 byte to 500 MiB. The server checks all of it again; this is so a
+ *      1 byte to 100 MB. The server checks all of it again; this is so a
  *      wrong file is refused in a sentence before minutes of work.
  *   2. Its length in seconds is read by the browser from the file's own
  *      headers (`readAudioDuration`). A file whose length cannot be read is
  *      refused (the server would answer DURATION_REQUIRED), and one longer
- *      than 9.5 hours is refused here with TOO_LONG before a byte is sent.
+ *      than 6 hours is refused here with TOO_LONG before a byte is sent.
  *   3. Its SHA-256 is computed over the same 4 MiB slices the upload sends,
  *      one slice in memory at a time (lib/sha256.js). If hashing fails the
  *      upload fails: there is no empty-hash fallback, because the server

@@ -4,6 +4,12 @@
 **Decision date:** 2026-09-07
 **Owners:** Workload owner
 
+> **Changed in part by [ADR 0055](0055-claude-first-and-ai-costs.md)
+> (2026-12-26).** ElevenLabs now reads Listen & Learn episodes as well as the
+> podcast, so §2b's rule that Gemini reads them no longer holds. Audio made on
+> the ElevenLabs free plan is not put on the public Learning section, the same
+> rule §2a sets for the podcast. The rest of this record stands.
+
 ## Context
 
 The show's previous host retired its feed on 2026-09-05: the feed answered
@@ -445,7 +451,9 @@ help page was the mistake, so the account's own list now decides.
   `storage.googleapis.com/eleven-public-prod/`, the host and bucket in every
   example in ElevenLabs's reference. `frontend/staticwebapp.config.json` has
   no `media-src`, so media falls back to `'self'`, which admits neither that
-  host nor a `blob:` URL. It is not widened. An editor route,
+  host nor a `blob:` URL. It is not widened. (Since ADR 0056 there is a
+  `media-src` that allows this site's own `blob:` sounds; ElevenLabs's host
+  is still not allowed, so this route stays.) An editor route,
   `GET cms/podcast/elevenlabs/voices/{voiceId}/preview`, takes a voice id,
   never a URL. It looks the preview up in the key's own listing and fetches
   it only if it is on that exact host and inside that bucket, checked after

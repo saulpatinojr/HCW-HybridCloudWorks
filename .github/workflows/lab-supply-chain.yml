@@ -345,8 +345,13 @@ jobs:
           SET: ${{ matrix.set }}
         run: git apply "${RUNNER_TEMP}/lab-pins/${SET}.patch"
 
-      # Self-arming: before the App exists this reports that it opened
-      # nothing rather than failing every week.
+      # An empty key or id fails the run, and the error names which one and
+      # where it is set. Until 2026-12-26 this step warned and ended green,
+      # which was right only before the App existed: since then a deleted or
+      # renamed secret would have stopped these pull requests with no red
+      # run. It runs only when there is a pull request to open, so a run with
+      # nothing to do never fails here. `secrets` is not available to a
+      # job-level `if`, so the test happens in a step.
       - name: Is the App configured?
         id: app
         env:
@@ -354,11 +359,16 @@ jobs:
           MANIFEST_APP_ID: ${{ vars.MANIFEST_APP_ID }}
         run: |
           set -euo pipefail
-          if [ -n "${MANIFEST_APP_PRIVATE_KEY}" ] && [ -n "${MANIFEST_APP_ID}" ]; then
+          missing=""
+          if [ -z "${MANIFEST_APP_PRIVATE_KEY}" ]; then missing="the secret MANIFEST_APP_PRIVATE_KEY"; fi
+          if [ -z "${MANIFEST_APP_ID}" ]; then missing="${missing:+${missing} and }the variable MANIFEST_APP_ID"; fi
+          if [ -z "${missing}" ]; then
             echo "armed=true" >> "$GITHUB_OUTPUT"
           else
             echo "armed=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::A pin moved but the App is not configured, so no pull request was opened. Set the MANIFEST_APP_ID variable and the MANIFEST_APP_PRIVATE_KEY secret (T-726)." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "**No pull request was opened.** A pin moved, but the App that opens the pull request is not configured. Empty here: ${missing}." >> "$GITHUB_STEP_SUMMARY"
+            echo "::error title=The App is not configured::A pin moved, but no pull request was opened. Empty here: ${missing}. The secret is set as a repository secret at ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/settings/secrets/actions (Settings, Secrets and variables, Actions), or as a secret of the \`automation\` environment at ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/settings/environments. The variable is set at ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/settings/variables/actions, or as a variable of the same environment. This job reads either place. What each holds is in docs/standards/required-inputs.md, sections 4.2 and 4.3."
+            exit 1
           fi
 
       # No `npm ci`: the minter imports only node:crypto and node:url.

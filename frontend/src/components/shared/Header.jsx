@@ -97,7 +97,7 @@ const HUB_MIDDLE_LINKS = {
  *
  * Both the main landing page and every provider hub render exactly 9 columns
  * (`repeat(9, 100px)`) inside `<nav aria-label="Primary">`, followed by the
- * divider, `About` / `Contact`, and `Search... ⌘K`. Switching between the main
+ * divider, `About` / `Speaking` / `Certifications`, and `Search... ⌘K`. Switching between the main
  * landing page and any provider—or from one provider to another—keeps every
  * pill in the exact same pixel position; only the theme color and labels change.
  */
@@ -202,7 +202,8 @@ export default function Header() {
 
   const sharedLinks = [
     { label: 'About', path: staticRoutes.about },
-    { label: 'Contact', path: staticRoutes.contact },
+    { label: 'Speaking', path: staticRoutes.speaking },
+    { label: 'Certifications', path: staticRoutes.certifications },
   ];
 
   const hubLinks = getPrimaryNavItems(currentProvider);
@@ -217,7 +218,7 @@ export default function Header() {
       <SkipToMainContent href="#main-content" />
       <div className="max-w-[1400px] mx-auto h-full px-4 md:px-8 flex items-center justify-between lg:justify-center">
         {/* Symmetrical Centered Desktop Toolbar */}
-        <div className="hidden lg:flex items-center justify-center gap-4">
+        <div className="hidden lg:flex items-center justify-center gap-3">
           <nav
             aria-label="Primary"
             className="grid gap-1.5 items-center"
@@ -249,12 +250,14 @@ export default function Header() {
           {/* Divider - identical position on landing and every provider hub */}
           <div className="h-6 w-px bg-slate-300 dark:bg-slate-800 shrink-0" />
 
-          {/* Secondary Nav (About / Contact) - fixed 2-column grid */}
+          {/* Secondary Nav (About / Speaking / Certifications) - fixed 3-column grid */}
           <nav
             aria-label="Secondary"
             className="grid gap-1.5 items-center"
             style={{
-              gridTemplateColumns: 'repeat(2, 84px)',
+              // Each as wide as its label needs, so three entries cost the bar as
+              // little room as they can.
+              gridTemplateColumns: '60px 80px 122px',
             }}
           >
             {sharedLinks.map((item, index) => (
@@ -264,7 +267,7 @@ export default function Header() {
                 style={{ gridColumn: index + 1 }}
                 aria-current={location.pathname === item.path ? 'page' : undefined}
                 className={cn(
-                  'text-[11px] font-semibold uppercase tracking-wide transition-colors px-2.5 py-2 rounded-full border whitespace-nowrap inline-flex items-center justify-center w-full text-center',
+                  'text-[11px] font-semibold uppercase tracking-wide transition-colors px-2 py-2 rounded-full border whitespace-nowrap inline-flex items-center justify-center w-full text-center',
                   location.pathname === item.path
                     ? 'text-(--dark-gray) dark:text-(--light-gray) bg-secondary/15 border-secondary/40 shadow-2xs'
                     : 'text-slate-600 dark:text-slate-400 border-transparent hover:text-(--dark-gray) dark:hover:text-(--light-gray) hover:bg-secondary/15 hover:border-secondary/40'
@@ -283,13 +286,17 @@ export default function Header() {
             type="button"
             onClick={() => setCommandPaletteOpen(true)}
             aria-label="Search site (Cmd+K)"
-            className="inline-flex items-center justify-between gap-2 w-36 px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-800/60 text-muted-foreground hover:text-foreground transition-all text-xs cursor-pointer hover:border-slate-300 dark:hover:border-slate-700 shrink-0"
+            className="inline-flex items-center justify-between gap-2 2xl:w-36 px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-800/60 text-muted-foreground hover:text-foreground transition-all text-xs cursor-pointer hover:border-slate-300 dark:hover:border-slate-700 shrink-0"
           >
             <span className="inline-flex items-center gap-1.5">
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                 search
               </span>
-              <span className="font-medium">Search...</span>
+              {/* The word is shown only on a wide screen (1536px and up).
+                  Below that the bar has no room for it since the menu
+                  gained a third entry (2026-12-26); the icon, the ⌘K hint
+                  and the button's name still say what it is. */}
+              <span className="hidden 2xl:inline font-medium">Search...</span>
             </span>
             <kbd className="inline-flex items-center px-1.5 py-0.5 text-xs font-mono rounded bg-muted border border-border text-muted-foreground">
               ⌘K

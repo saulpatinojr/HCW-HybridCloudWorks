@@ -12,6 +12,10 @@
  *   Podcast voices         admin_config/podcast_voices          the two hosts' ElevenLabs voices,
  *                                                               picked by ear (PodcastVoices,
  *                                                               inside ElevenLabsCard, #725)
+ *   Article voice          admin_config/article_voice           the voice articles are read in (ArticleVoice,
+ *                                                               inside ElevenLabsCard, ADR 0056)
+ *   Intro music            cms/intro-music                      a short piece in front of new episodes
+ *                                                               (IntroMusicCard)
  *
  * Each card loads on its own, so one failing never hides the others.
  */
@@ -19,6 +23,7 @@
 import React, { useMemo } from 'react';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import ElevenLabsCard from './ElevenLabsCard';
+import IntroMusicCard from './IntroMusicCard';
 import { Card, CardContent } from '@/components/ui/card';
 import CardHeading from '@/components/admin/shared/CardHeading';
 import { Input } from '@/components/ui/input';
@@ -80,6 +85,7 @@ export function PodcastFeedsCard({ value, onChange, onSave, saving, meta }) {
               Main feed
             </Label>
             <Input
+              aria-describedby="feed-main-hint"
               id="feed-main"
               type="text"
               inputMode="url"
@@ -90,7 +96,7 @@ export function PodcastFeedsCard({ value, onChange, onSave, saving, meta }) {
               onChange={(event) => update({ mainFeedUrl: event.target.value })}
               className="font-mono text-xs"
             />
-            <p className="text-xs text-muted-foreground">
+            <p id="feed-main-hint" className="text-xs text-muted-foreground">
               The site&apos;s show — not any one provider&apos;s.
             </p>
           </div>
@@ -134,9 +140,8 @@ export function ListenAndLearnVoiceCard() {
   return (
     <Card>
       <CardHeading icon={Headphones} title="Listen & Learn voice">
-        Listen &amp; Learn is always Gemini TTS (Azure AI Speech as the fallback); ElevenLabs is the
-        podcast voice and is never used here. Recommended is the Economy voice; Best is one Custom
-        step away.
+        Listen &amp; Learn is read by ElevenLabs, in the Learning voices chosen on the next card, or
+        in the podcast voices when none are chosen there. This card says where the model is chosen.
       </CardHeading>
       <CardContent className="pt-0 text-sm">
         <p className="mb-0" data-testid="listen-and-learn-voice-note">
@@ -144,7 +149,7 @@ export function ListenAndLearnVoiceCard() {
           <a href={tabHref('routing')} className="text-primary underline underline-offset-4">
             AI Engine → Tasks
           </a>
-          , on the Listen &amp; Learn speech row.
+          , on the Listen &amp; Learn speech row. The voices are chosen under Learning voices below.
         </p>
       </CardContent>
     </Card>
@@ -172,6 +177,7 @@ export default function AudioTab() {
       />
       <ListenAndLearnVoiceCard />
       <ElevenLabsCard authReady={authReady} />
+      <IntroMusicCard authReady={authReady} />
     </div>
   );
 }

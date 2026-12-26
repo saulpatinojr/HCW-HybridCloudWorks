@@ -3,7 +3,6 @@ import { getCostEstimate } from './router.js';
 import { pricingFor } from './model-catalog-doc.js';
 import { AUDIO_INPUT_RATES, audioInputRateFor, modelRatesFor } from './model-tables.js';
 import { tokenUsage } from '../listen-and-learn/speech/gemini.js';
-import { migrateSelection } from './migrate-selection.js';
 
 const CASES = [
   ['gemini-3.8-flash-tts', '2027-01-01T00:00:00Z', [0.5, 9], [1, 18]],
@@ -26,12 +25,6 @@ describe('published introductory prices expire', () => {
 
 it('uses the published 25 output audio tokens per second, still marked estimated', () => {
   expect(tokenUsage(null, 10)).toEqual({ promptTokens: 0, completionTokens: 250, estimatedTokens: true });
-});
-
-it('preserves a saved legacy speech choice as a custom route after the recommendation changes', () => {
-  expect(migrateSelection({ media: { listenAndLearnSpeech: 'gemini-2.5-flash-preview-tts' } }).tasks.listenAndLearnSpeech).toMatchObject({
-    mode: 'custom', thenGlobal: false, chain: [{ provider: 'gemini', model: 'gemini-2.5-flash-preview-tts' }],
-  });
 });
 
 describe('audio input rates (ADR 0040, read from the pricing page 2026-11-05)', () => {

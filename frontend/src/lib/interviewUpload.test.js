@@ -3,7 +3,7 @@
  * D1 and D7): the file checks, the length read, the SHA-256 over 4 MiB slices
  * (never the whole file at once, never an empty fallback), the block plan,
  * three in flight, the per-block retry, the stop on INTERVIEW_DELETED, the
- * refusal of a recording over 9.5 hours before any request, and resuming a
+ * refusal of a recording over 6 hours before any request, and resuming a
  * failed upload on the same session.
  *
  * The audio types, aliases and limits are pinned against the server's own
@@ -81,8 +81,8 @@ describe('the server’s rules, pinned', () => {
   });
 
   it('uses the same size, length and block limits', () => {
-    expect(storage).toMatch(/MAX_AUDIO_BYTES = 500 \* 1024 \* 1024;/);
-    expect(MAX_AUDIO_BYTES).toBe(500 * 1024 * 1024);
+    expect(storage).toMatch(/MAX_AUDIO_BYTES = 100 \* 1024 \* 1024;/);
+    expect(MAX_AUDIO_BYTES).toBe(100 * 1024 * 1024);
     expect(storage).toMatch(
       new RegExp(
         `MAX_AUDIO_SECONDS = ${MAX_AUDIO_SECONDS.toLocaleString('en-US').replace(',', '_')};`
@@ -121,13 +121,13 @@ describe('file checks', () => {
     expect(audioFileProblem({ name: 'a.mp3', type: 'audio/mpeg', size: 0 })).toMatch(/empty/);
     expect(
       audioFileProblem({ name: 'a.mp3', type: 'audio/mpeg', size: MAX_AUDIO_BYTES + 1 })
-    ).toMatch(/500 MB/);
+    ).toMatch(/100 MB/);
     expect(audioFileProblem({ name: 'A.MP3', type: 'audio/mp3', size: MAX_AUDIO_BYTES })).toBe('');
   });
 
-  it('accepts 9.5 hours exactly and refuses one second more, or a length it cannot read', () => {
+  it('accepts 6 hours exactly and refuses one second more, or a length it cannot read', () => {
     expect(durationProblem(MAX_AUDIO_SECONDS)).toBe('');
-    expect(durationProblem(MAX_AUDIO_SECONDS + 1)).toMatch(/9 hours 30 minutes/);
+    expect(durationProblem(MAX_AUDIO_SECONDS + 1)).toMatch(/is 6 hours/);
     expect(durationProblem(null)).toMatch(/could not be read/);
     expect(durationProblem(Number.POSITIVE_INFINITY)).toMatch(/could not be read/);
     expect(durationProblem(0)).toMatch(/could not be read/);
@@ -299,7 +299,7 @@ describe('createAudioUpload', () => {
     expect(api.postJSON).toHaveBeenCalledTimes(2);
   });
 
-  it('refuses a recording over 9.5 hours before any request', async () => {
+  it('refuses a recording over 6 hours before any request', async () => {
     const api = fakeApi();
     const job = createAudioUpload({
       interviewId: 'int-1',
