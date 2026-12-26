@@ -27,7 +27,15 @@ describe('Footer', () => {
         <Footer />
       </MemoryRouter>
     );
-    for (const name of ['About', 'Speaking', 'Contact', 'Privacy Policy', 'Terms', 'Admin']) {
+    for (const name of [
+      'About',
+      'Speaking',
+      'Certifications',
+      'Contact',
+      'Privacy Policy',
+      'Terms',
+      'Admin',
+    ]) {
       expect(screen.getByRole('link', { name })).toBeInTheDocument();
     }
   });

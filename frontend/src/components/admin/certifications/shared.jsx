@@ -51,8 +51,8 @@ export function DeleteCertDialog({ cert, busy, onCancel, onConfirm }) {
             <p className="mb-0 font-semibold">Delete this certification?</p>
           </div>
           <p className="break-words text-xs text-muted-foreground">
-            <strong>{cert.name}</strong> will be permanently removed. The About page keeps showing
-            it until you run Update Cert Catalog in the page header.
+            <strong>{cert.name}</strong> will be permanently removed. The Certifications page keeps
+            showing it until you run Update Cert Catalog in the page header.
           </p>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={onCancel} disabled={busy}>

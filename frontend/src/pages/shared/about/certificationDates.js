@@ -1,5 +1,5 @@
 /**
- * How a certification's status and date line read on the About page, shared
+ * How a certification's status and date line read on the Certifications page, shared
  * by the card and the certification window. Moved out of
  * CertificationCard.jsx unchanged.
  */

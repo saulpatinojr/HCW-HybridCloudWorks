@@ -370,3 +370,27 @@ describe('Header Search & Mobile Navigation', () => {
     expect(screen.getByRole('dialog', { name: /command search palette/i })).toBeInTheDocument();
   });
 });
+
+describe('the menu after the divider (2026-12-26)', () => {
+  it('is About, Speaking and Certifications, and Contact is no longer in it', () => {
+    renderAt('/');
+    const links = within(screen.getByRole('navigation', { name: 'Secondary' })).getAllByRole(
+      'link'
+    );
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['About', '/about'],
+      ['Speaking', '/speaking'],
+      ['Certifications', '/certifications'],
+    ]);
+  });
+
+  it('marks the page the visitor is on', () => {
+    renderAt('/certifications');
+    const nav = within(screen.getByRole('navigation', { name: 'Secondary' }));
+    expect(nav.getByRole('link', { name: 'Certifications' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    expect(nav.getByRole('link', { name: 'About' })).not.toHaveAttribute('aria-current');
+  });
+});

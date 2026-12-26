@@ -91,6 +91,9 @@ const STANDALONE_ROUTES = [
   // The talks page. Its list is seeded from the deploy's data file when
   // there is one (prerender-routes.mjs, `readSpeakingSeed`).
   '/speaking',
+  // The certification list (it was the last section of `/about` until
+  // 2026-12-26). Built in its loading state; the list is read in the browser.
+  '/certifications',
   '/finops/tools',
   '/finops/focus',
   '/finops/architectures',
@@ -215,7 +218,6 @@ export function routes(manifest = null) {
   return [
     '/',
     '/about',
-    '/contact',
     ...VALID_PROVIDERS.flatMap((provider) => [
       `/${provider}`,
       ...PROVIDER_SECTIONS.map((section) => `/${provider}/${section}`),

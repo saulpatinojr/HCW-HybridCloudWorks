@@ -98,8 +98,8 @@ export default function CatalogTab({ certs, nowMs, actions, onNew }) {
   return (
     <div className="space-y-4">
       <TabIntro title="Catalog">
-        Every certification in the collection. Add one, edit it, show or hide it on the About page,
-        or feature it.
+        Every certification in the collection. Add one, edit it, show or hide it on the
+        Certifications page, or feature it.
       </TabIntro>
       {certs.loaded ? (
         <>

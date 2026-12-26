@@ -21,6 +21,16 @@ This project has not cut a tagged release; entries are grouped under
 
 - **The Learning voices can be cleared again.** Once voices were chosen for Learning under Platform Settings → Audio,
   nothing could undo it, because the server refused an empty choice. A **Use the podcast voices** button now does.
+- **The website deploy no longer looks for the Contact page, which is no longer built ([#2397](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2397) follow-up).**
+  Before it uploads the site, the deploy checks a few built pages by name (the "Verify the upload payload" step of
+  `.github/workflows/deploy-azure-frontend.yml`). One of them was `contact`. #2397 made Contact a section of the
+  About page, so that page is no longer built, and the first deploy after the merge stopped at this check with
+  "dist/contact/index.html has canonical links, expected exactly 1"
+  ([run 51911456599](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/runs/51911456599)). Nothing was
+  uploaded, so the live site stayed as it was before #2397. No pull request check runs the deploy workflow, which is
+  why this was not seen before the merge. The step now checks `speaking` and `certifications` in its place, and a
+  test (`frontend/src/lib/routes-are-complete.test.js`) fails when the deploy names a page the build does not make.
+
 - **The About page and the speaking widget no longer ask for two files the site does not have.**
   Every visit to the [About page](https://hybridcloudworks.com/about) asked for `/data/certifications.json`, and every
   page with the speaking widget asked for `/data/speakerevents.json`. Both are build-time copies (a file written while
@@ -306,6 +316,31 @@ This project has not cut a tagged release; entries are grouped under
   it blocks or cuts off an answer, the next model in the list is asked.
 - **The guest agreement on the interview form says that an outside service turns the recording into text.** Interviews
   made before keep the wording their guest agreed to.
+- **The top menu is now About, Speaking and Certifications, each a page of its own.**
+  Until now the menu's second group was About and Contact, and the About page carried the profile, a speaking
+  block and the whole certification list in one long page. Owner's request of 2026-12-26.
+  - **About** ([`/about`](https://hybridcloudworks.com/about)) keeps the profile and gains a Contact section at the
+    bottom: the contact details and the message form that were the Contact page, unchanged in how they work
+    (`frontend/src/pages/shared/about/ContactSection.jsx`). The old address `/contact` sends a visitor to
+    `/about#contact`, by a rule on the host (`frontend/staticwebapp.config.json`) for an address typed or followed
+    from outside, and in the site itself for a link inside it.
+  - **Speaking** ([`/speaking`](https://hybridcloudworks.com/speaking)) keeps its intro and the two lists that are
+    built into the page ahead of time ("Coming up", "Past talks"), and below them now shows the session cards that
+    were on About. The cards load only once a visitor scrolls near them, so the lists are on screen first. The
+    "Invite me to speak" button opens the Contact section with the speaking topic chosen.
+  - **Certifications** ([`/certifications`](https://hybridcloudworks.com/certifications)) is a new page with the
+    certification list as it was on About. The list is asked for as soon as the page opens; on About it waited
+    until the visitor scrolled to it. A certification's window is now at `/certifications?certification=<id>`, and
+    an older link of the form `/about?certification=<id>` is sent on to it.
+  - **The menu bar.** With a third entry the bar is wider, so its second group's columns are as narrow as their
+    labels allow and, below a screen width of 1536 pixels, the search button shows its icon and the ⌘K hint
+    without the word "Search...". The bar fits a 1366-pixel screen as before. The footer and the site search list
+    the new page too.
+  - **Words that follow the move.** The admin portal's certification and speaking screens now say "Certifications
+    page" and "Speaking page" where they said "About page" (the "Show on Certifications page" box, for one). A link
+    to `/about#contact` moves keyboard focus to the Contact section and announces it, as a change of page does.
+  Nothing about the server changes, and the lists shown are the same.
+
 - **About page: a certification shows the Document and Award icons only when it has something behind them, and the badge has a window of its own.**
   Owner decision 2026-12-26, after seeing the feature of [#2378](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2378)
   live. Every certification card showed a Document icon (Evidence) and an Award icon (Prerequisites), and both opened a

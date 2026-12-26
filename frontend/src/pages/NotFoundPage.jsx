@@ -37,7 +37,7 @@ export default function NotFoundPage() {
             Go Home
           </Link>
           <Link
-            to="/contact"
+            to="/about#contact"
             className="inline-flex items-center rounded-full border border-border px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-secondary/40"
           >
             Contact

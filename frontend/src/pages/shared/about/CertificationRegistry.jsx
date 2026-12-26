@@ -1,5 +1,6 @@
 /**
- * The About page's Certification Registry (#842): heading, then one of four
+ * The Certification Registry of the Certifications page (#842; on the About
+ * page until 2026-12-26): heading, then one of four
  * bodies — loading, error, empty, or the issuer groups. Moved out of
  * AboutPage.jsx on 2026-10-04 unchanged; the data is useCertifications.js.
  */
@@ -72,16 +73,16 @@ function RegistryBody({ registry, onOpen }) {
  */
 export default function CertificationRegistry({ registry, sectionRef, onOpen }) {
   return (
-    <section ref={sectionRef} className="space-y-6 mt-16">
+    <section ref={sectionRef} className="space-y-6">
       <div className="flex justify-center">
         <div className="inline-flex items-center gap-3 px-4 py-1.5 rounded-full bg-secondary/15 border border-secondary/40 mb-4">
-          <h3
+          <h2
             className="text-2xl text-slate-900 dark:text-white flex items-center gap-2"
             style={{ fontFamily: 'Mona Sans, Inter, sans-serif' }}
           >
             <span className="material-symbols-outlined text-accent-blue">verified</span>
             Certification Registry
-          </h3>
+          </h2>
         </div>
       </div>
 

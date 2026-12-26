@@ -1,5 +1,5 @@
 /**
- * A certification's two windows, over the About page (#842, widened
+ * A certification's two windows, over the Certifications page (#842, widened
  * 2026-12-26).
  *
  * The badge window is the badge's picture and nothing else, every badge drawn

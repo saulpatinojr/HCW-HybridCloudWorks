@@ -114,8 +114,8 @@ export default function PublishingTab({ data }) {
       </div>
       <p id="speaking-publish-snapshot-hint" className="text-sm text-muted-foreground">
         Publish snapshot writes the certifications and speaking events snapshots the public pages
-        read. The About page renders whichever is newer — this snapshot or the JSON baked into the
-        last deploy — so a publish shows to visitors right away, without a redeploy.
+        read. The Speaking page renders whichever is newer — this snapshot or the JSON baked into
+        the last deploy — so a publish shows to visitors right away, without a redeploy.
       </p>
       <div className="grid gap-4 md:grid-cols-2">
         <SnapshotCard snapshot={snapshot} />

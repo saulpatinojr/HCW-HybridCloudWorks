@@ -21,6 +21,12 @@ vi.mock('@/components/widgets/sessionizeFeed', () => ({
   loadSpeakingSnapshot: vi.fn(() => state.load()),
 }));
 
+// The session cards load from the conference schedule feed in the browser;
+// stood in for here, so these tests are about the page and its own lists.
+vi.mock('@/components/widgets/CustomSessionizeWidget', () => ({
+  default: () => <div data-testid="session-cards" />,
+}));
+
 const { default: SpeakingPage } = await import('./SpeakingPage');
 
 const snapshot = (items) => ({ items, publishedAt: '2026-06-01T10:00:00.000Z', meta: null });
@@ -85,9 +91,17 @@ describe('SpeakingPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Invite me to speak' })).toHaveAttribute(
       'href',
-      '/contact?topic=speaking'
+      '/about?topic=speaking#contact'
     );
     await screen.findByText('Example Conf 2026');
+  });
+
+  it('shows the session cards under the lists, whatever the lists say', async () => {
+    state.load = async () => snapshot([]);
+    renderPage();
+    expect(screen.getByRole('heading', { level: 2, name: 'Sessions' })).toBeInTheDocument();
+    expect(screen.getByTestId('session-cards')).toBeInTheDocument();
+    await screen.findByText('No talks are listed yet.');
   });
 
   it('says it is loading while the list is read, and does not say there are no talks', () => {

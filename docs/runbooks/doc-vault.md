@@ -482,11 +482,11 @@ that it shows no candidate number, address or score you want kept private.
    document cannot be shown by a browser, so save it as a PDF, add that to
    the vault and tick the PDF instead.
 3. Press **Save**. Ticking a document needs the publisher role; an editor
-   can tick a link only. Showing a hidden certification on the About page
+   can tick a link only. Showing a hidden certification on the Certifications page
    while one of its documents is ticked needs the publisher role too.
 4. Open the **Publishing** tab and press **Publish snapshot**. The public
    list changes only when you publish.
-5. Check it: on the [About page](https://hybridcloudworks.com/about), find
+5. Check it: on the [Certifications page](https://hybridcloudworks.com/certifications), find
    the certification's card and press its document icon. You should see the
    Evidence window with the items you ticked, and a document should open
    inside the window.
@@ -495,7 +495,7 @@ To take a document back, untick **Public** and press **Save**. The file stops
 being served at once, before any publish. Until the next **Publish snapshot**
 the Evidence window may still list its name; opening it then says the
 document is not available. Moving the document to Trash here, or hiding the
-certification from the About page, closes it the same way.
+certification from the Certifications page, closes it the same way.
 
 ### Reading a document to fill a form
 

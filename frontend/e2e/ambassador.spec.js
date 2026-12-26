@@ -8,7 +8,7 @@ test('public footer keeps site links without an ambassador credit', async ({ pag
   const footer = page.locator('footer');
   await footer.scrollIntoViewIfNeeded();
   await expect(footer.getByRole('link', { name: /ambassador/i })).toHaveCount(0);
-  for (const name of ['About', 'Contact', 'Privacy Policy', 'Terms', 'Admin']) {
+  for (const name of ['About', 'Certifications', 'Contact', 'Privacy Policy', 'Terms', 'Admin']) {
     await expect(footer.getByRole('link', { name, exact: true })).toBeVisible();
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(

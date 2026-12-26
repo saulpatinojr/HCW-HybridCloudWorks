@@ -278,7 +278,11 @@ export const routes = {
 export const staticRoutes = {
   home: '/',
   about: '/about',
+  // Sent on to the Contact section of About (App.jsx); kept because the
+  // add-on panes may still ask to go there (AddOnPanePage.jsx).
   contact: '/contact',
+  speaking: '/speaking',
+  certifications: '/certifications',
   // The cross-provider Learn pages. A static first segment, so they outrank
   // `/:provider/education` in App.jsx (#681).
   education: '/education',

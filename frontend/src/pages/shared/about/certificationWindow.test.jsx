@@ -1,5 +1,5 @@
 /**
- * The certification window on the About page: opened by the address, its
+ * The certification window on the Certifications page: opened by the address, its
  * Evidence and Prerequisites views, and following a prerequisite to another
  * certification in the same window. Every certification here is made up.
  */
@@ -70,7 +70,7 @@ const CERTS = [
   },
 ].map(normalizeCertification);
 
-/** The window as the About page wires it: opened and closed by the address. */
+/** The window as the Certifications page wires it: opened and closed by the address. */
 function Page() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -89,13 +89,13 @@ function Page() {
         link={readCertificationLink(searchParams)}
         certs={CERTS}
         loading={false}
-        onClose={() => navigate('/about')}
+        onClose={() => navigate('/certifications')}
       />
     </>
   );
 }
 
-const open = (address = '/about') =>
+const open = (address = '/certifications') =>
   render(
     <MemoryRouter initialEntries={[address]}>
       <Page />
@@ -115,11 +115,11 @@ afterEach(() => {
 
 describe('the address of a certification', () => {
   it('names the certification and, when it is not the badge, the view', () => {
-    expect(certificationHref('expert')).toBe('/about?certification=expert');
+    expect(certificationHref('expert')).toBe('/certifications?certification=expert');
     expect(certificationHref('expert', 'evidence')).toBe(
-      '/about?certification=expert&show=evidence'
+      '/certifications?certification=expert&show=evidence'
     );
-    expect(certificationHref('a b', 'nonsense')).toBe('/about?certification=a+b');
+    expect(certificationHref('a b', 'nonsense')).toBe('/certifications?certification=a+b');
   });
 
   it('is read back, and an unknown view is the badge', () => {
@@ -157,32 +157,32 @@ describe('a card', () => {
     open();
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(screen.getByRole('link', { name: 'Evidence for Example Architect Expert' }));
-    expect(address()).toBe('/about?certification=expert&show=evidence');
+    expect(address()).toBe('/certifications?certification=expert&show=evidence');
     expect(within(dialog()).getByRole('heading', { level: 2 }).textContent).toBe(
       'Evidence: Example Architect Expert'
     );
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Close' }));
-    expect(address()).toBe('/about');
+    expect(address()).toBe('/certifications');
     fireEvent.click(
       screen.getByRole('link', { name: 'Prerequisites for Example Architect Expert' })
     );
-    expect(address()).toBe('/about?certification=expert&show=prerequisites');
+    expect(address()).toBe('/certifications?certification=expert&show=prerequisites');
   });
 });
 
 describe('the window', () => {
   it('opens from the address alone and closes with Escape or a click outside', () => {
-    open('/about?certification=associate');
+    open('/certifications?certification=associate');
     expect(within(dialog()).getByRole('heading', { level: 2 }).textContent).toBe(
       'Example Administrator Associate'
     );
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(address()).toBe('/about');
+    expect(address()).toBe('/certifications');
   });
 
   it('says so when the address names a certification that is not on the list', () => {
-    open('/about?certification=nobody');
+    open('/certifications?certification=nobody');
     expect(within(dialog()).getByRole('heading', { level: 2 }).textContent).toBe(
       'Certification not found'
     );
@@ -191,7 +191,7 @@ describe('the window', () => {
 
   it('shows an icon only for a view the certification has', () => {
     // Evidence and prerequisites: both icons.
-    open('/about?certification=expert&show=evidence');
+    open('/certifications?certification=expert&show=evidence');
     let views = within(dialog()).getByRole('navigation', { name: 'Views of this certification' });
     expect(
       within(views)
@@ -202,7 +202,7 @@ describe('the window', () => {
     cleanup();
 
     // Prerequisites only: one icon, and an address that asks for Evidence shows what there is.
-    open('/about?certification=specialist&show=evidence');
+    open('/certifications?certification=specialist&show=evidence');
     views = within(dialog()).getByRole('navigation', { name: 'Views of this certification' });
     expect(
       within(views)
@@ -216,7 +216,7 @@ describe('the window', () => {
   });
 
   it('is the badge alone for a certification with neither evidence nor a prerequisite', () => {
-    open('/about?certification=associate&show=evidence');
+    open('/certifications?certification=associate&show=evidence');
     expect(within(dialog()).getByRole('heading', { level: 2 }).textContent).toBe(
       'Example Administrator Associate'
     );
@@ -230,7 +230,7 @@ describe('the window', () => {
     fireEvent.click(
       screen.getByRole('button', { name: 'View badge for Example Security Specialist' })
     );
-    expect(address()).toBe('/about?certification=specialist');
+    expect(address()).toBe('/certifications?certification=specialist');
     expect(
       within(dialog()).getByRole('img', { name: 'Example Security Specialist badge' })
     ).toBeTruthy();
@@ -247,15 +247,15 @@ describe('the window', () => {
 
 describe('Prerequisites', () => {
   it('lists only the ones on the page, and following one shows it in the same window', () => {
-    open('/about?certification=expert&show=prerequisites');
+    open('/certifications?certification=expert&show=prerequisites');
     const list = within(dialog()).getByRole('list', { name: 'Prerequisites' });
     const links = within(list).getAllByRole('link');
     // `gone` is not on the page, so it is not listed.
     expect(links).toHaveLength(1);
-    expect(links[0].getAttribute('href')).toBe('/about?certification=associate');
+    expect(links[0].getAttribute('href')).toBe('/certifications?certification=associate');
     expect(links[0].getAttribute('target')).toBeNull();
     fireEvent.click(links[0]);
-    expect(address()).toBe('/about?certification=associate');
+    expect(address()).toBe('/certifications?certification=associate');
     expect(within(dialog()).getByRole('heading', { level: 2 }).textContent).toBe(
       'Example Administrator Associate'
     );
@@ -265,7 +265,7 @@ describe('Prerequisites', () => {
 
   it('follows a prerequisite that has views of its own to its window, whose icons act on it', () => {
     render(
-      <MemoryRouter initialEntries={['/about?certification=top&show=prerequisites']}>
+      <MemoryRouter initialEntries={['/certifications?certification=top&show=prerequisites']}>
         <CertificationModal
           link={{ id: 'top', view: 'prerequisites' }}
           certs={[
@@ -285,7 +285,9 @@ describe('Prerequisites', () => {
       </MemoryRouter>
     );
     const link = within(dialog()).getByRole('link', { name: /Example Security Specialist/ });
-    expect(link.getAttribute('href')).toBe('/about?certification=specialist&show=prerequisites');
+    expect(link.getAttribute('href')).toBe(
+      '/certifications?certification=specialist&show=prerequisites'
+    );
   });
 });
 
@@ -297,7 +299,7 @@ describe('Evidence', () => {
       arrayBuffer: async () => new ArrayBuffer(8),
     }));
     vi.stubGlobal('fetch', fetched);
-    open('/about?certification=expert&show=evidence');
+    open('/certifications?certification=expert&show=evidence');
     const list = within(dialog()).getByRole('list', { name: 'Evidence' });
     const link = within(list).getByRole('link');
     expect(link.getAttribute('href')).toBe(LINK.url);
@@ -328,7 +330,7 @@ describe('Evidence', () => {
       evidence: [picture],
     });
     render(
-      <MemoryRouter initialEntries={['/about?certification=pic&show=evidence']}>
+      <MemoryRouter initialEntries={['/certifications?certification=pic&show=evidence']}>
         <CertificationModal
           link={{ id: 'pic', view: 'evidence' }}
           certs={[cert]}
@@ -356,7 +358,7 @@ describe('Evidence', () => {
         arrayBuffer: async () => new TextEncoder().encode('made-up notes').buffer,
       }))
     );
-    open('/about?certification=expert&show=evidence');
+    open('/certifications?certification=expert&show=evidence');
     fireEvent.click(within(dialog()).getByRole('button', { name: /Example notes\.txt/ }));
     const box = await waitFor(() =>
       within(dialog()).getByRole('textbox', { name: `Text of ${TEXT.name}` })
@@ -370,7 +372,7 @@ describe('Evidence', () => {
       'fetch',
       vi.fn(async () => ({ ok: false, status: 404 }))
     );
-    open('/about?certification=expert&show=evidence');
+    open('/certifications?certification=expert&show=evidence');
     fireEvent.click(within(dialog()).getByRole('button', { name: /Example score report\.pdf/ }));
     await waitFor(() =>
       expect(within(dialog()).getByRole('alert').textContent).toBe(

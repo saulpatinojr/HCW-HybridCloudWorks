@@ -1,7 +1,7 @@
 /**
  * Certifications Hub (route `/admin/certifications`) — CRUD for the
  * `certifications` container (via the cms/certifications API) that powers the
- * About page.
+ * Certifications page.
  *
  * Until #572 this was one list with an all / featured / expiring / hidden
  * toggle. It now has a tab per duty, at the Newsletter Hub's standard
@@ -183,7 +183,7 @@ export default function CertificationsPage() {
     <div className="space-y-6">
       <PageHeader
         icon={Award}
-        description="Curate the certification showcase on the About page: feature the wins, hide the noise, and stay ahead of renewals."
+        description="Curate the certification showcase on the Certifications page: feature the wins, hide the noise, and stay ahead of renewals."
         status={<StoreStatus certs={certs} />}
         actions={
           <>

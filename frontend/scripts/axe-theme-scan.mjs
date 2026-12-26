@@ -49,7 +49,8 @@ const PROVIDERS = ['aws', 'azure', 'gcp', 'github', 'terraform', 'finops'];
 const ROUTES = [
   '/',
   '/about',
-  '/contact',
+  '/speaking',
+  '/certifications',
   '/login',
   '/not-found-deliberate',
   // The Learn index (its catalogue lines failed contrast until 2026-09-29).
