@@ -45,6 +45,12 @@ import {
   SPEAKING_KEY,
   speakingSeed,
 } from './lib/content-manifest-speaking.mjs';
+import {
+  CERTIFICATIONS_KEY,
+  certificationsSeed,
+  fetchCertificationsSnapshot,
+  previousCertificationsEntry,
+} from './lib/content-manifest-certifications.mjs';
 import { addDesigns, isDesignItem } from './lib/content-manifest-designs.mjs';
 import { describeSectionCounts, sectionCounts, serverSections } from './lib/content-manifest-sections.mjs';
 // The field lists, imported from functions/ rather than copied, so the
@@ -237,6 +243,20 @@ export function buildManifest(
   return { generatedAt: null, routes, data, skipped, sections };
 }
 
+/**
+ * Put the Certifications page's list on a manifest
+ * (lib/content-manifest-certifications.mjs). No route is added:
+ * `/certifications` is a fixed page, built with or without the list.
+ *
+ * @param {object} manifest what `buildManifest` answered
+ * @param {object|null} certifications the page's entry, already cut down
+ *   (`certificationsSeed`, or the entry the manifest had before); null for none
+ */
+export function withCertifications(manifest, certifications) {
+  if (certifications) manifest.data[CERTIFICATIONS_KEY] = certifications;
+  return manifest;
+}
+
 export async function main() {
   // Published only, and still asserted in the QUERY rather than filtered after
   // — the query just lives in the app now
@@ -265,7 +285,19 @@ export async function main() {
     (speaking && speakingSeed(speaking, now.toISOString().slice(0, 10))) ??
     previousSpeakingEntry(previous);
 
-  const manifest = buildManifest(resources, sections, interviews, designs, talks);
+  // The certification list, read and kept in the same way.
+  const published = await fetchCertificationsSnapshot(process.env.FUNCTION_ORIGIN);
+  // A list that was read but holds no certification to show is treated as
+  // not read when the manifest already has one: an empty answer is far more
+  // often a publish that has not happened than a list with nothing in it.
+  const read = published && certificationsSeed(published);
+  const certifications =
+    (read && read.items.length > 0 ? read : null) ?? previousCertificationsEntry(previous) ?? read;
+
+  const manifest = withCertifications(
+    buildManifest(resources, sections, interviews, designs, talks),
+    certifications
+  );
   manifest.generatedAt = now.toISOString();
 
   mkdirSync(dirname(OUT_PATH), { recursive: true });

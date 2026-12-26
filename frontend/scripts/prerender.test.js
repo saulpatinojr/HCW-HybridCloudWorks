@@ -862,6 +862,7 @@ describe('seedFor: the one entry a route is handed (ADR 0040 added the interview
     expect(seedKeyFor('/azure/interviews')).toBe('interviews:list');
     expect(seedKeyFor('/azure/interviews/first-one')).toBe('interview:first-one');
     expect(seedKeyFor('/azure')).toBe('interviews:list');
+    expect(seedKeyFor('/certifications')).toBe('certifications:snapshot');
     // A design page, whatever its provider (#1628).
     expect(seedKeyFor('/azure/architecture-designs/hub-and-spoke')).toBe(
       'architecture:hub-and-spoke'
@@ -892,6 +893,17 @@ describe('seedFor: the one entry a route is handed (ADR 0040 added the interview
     });
     // A built-in design the manifest does not carry fetches in the browser.
     expect(seedFor(manifest, '/aws/architecture-designs/serverless-api')).toBeNull();
+  });
+
+  it('hands the Certifications page its list from the manifest, and no other page', () => {
+    const list = { publishedAt: '2026-12-26', items: [{ id: 'example', display: true }] };
+    const withList = { data: { ...manifest.data, 'certifications:snapshot': list } };
+    expect(seedFor(withList, '/certifications')).toEqual({ 'certifications:snapshot': list });
+    expect(seedFor(withList, '/about')).toBeNull();
+    expect(seedFor(withList, '/speaking')).toBeNull();
+    // A manifest written before the list travelled in it: the page is built
+    // in its loading state and reads the list in the browser.
+    expect(seedFor(manifest, '/certifications')).toBeNull();
     expect(seedFor(manifest, '/azure/frameworks')).toBeNull();
     expect(seedFor(null, '/azure')).toBeNull();
   });
