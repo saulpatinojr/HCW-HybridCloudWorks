@@ -19,6 +19,14 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **The role gate keeps a control's own description, and two Ambassador labels name their tick boxes ([#2380](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2380)).**
+  The role gate (the wrapper that switches a control off for a signed-in person below the needed role, and says
+  why under it) tied its reason to the control by writing over whatever lines the control already named as its
+  description, so a screen reader (software that reads the page aloud) lost the control's own hint for that person.
+  It now names the reason first and keeps the control's own lines. On the Ambassador Page's Settings, the labels
+  "Evidence types" and "Evidence types this program values" were tied to an id no box had; each row of tick boxes is
+  now a group named by its label. Nothing a sighted user sees changes, and which controls are gated is unchanged.
+  Website only; no server deploy is needed.
 - **A screen reader now reads a one-off hint with its box on the admin screens ([#2379](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2379)).**
   Follows [#2376](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2376), which fixed the shared field
   helpers. In 39 places across 30 admin screens, one box had a hint line of its own, written in place, that the box
