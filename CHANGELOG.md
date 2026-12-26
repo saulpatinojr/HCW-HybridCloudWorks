@@ -280,6 +280,18 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **About page: a certification shows the Document and Award icons only when it has something behind them, and the badge has a window of its own.**
+  Owner decision 2026-12-26, after seeing the feature of [#2378](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2378)
+  live. Every certification card showed a Document icon (Evidence) and an Award icon (Prerequisites), and both opened a
+  window that said there was nothing to show. Now a card shows the Document icon only when the certification has public
+  evidence and the Award icon only when it lists a prerequisite, and the window they open shows an icon only for the
+  views that exist: one icon when there is one, both when there are both. The badge is no longer a tab of that window.
+  Clicking a card's badge opens a separate window with the badge picture alone, every badge drawn in the same square
+  frame. A certification with neither evidence nor a prerequisite has only that badge window, and an address that asks
+  for a view the certification lacks shows what it has. Following a prerequisite opens that certification's own window
+  when it has one, otherwise its badge. The rules are in `frontend/src/pages/shared/about/certificationViews.js`.
+  Website only.
+
 - **The admin pages show the new AI tools and what they cost ([ADR 0055](docs/decisions/0055-claude-first-and-ai-costs.md)).**
   Cost → AI has a card for each AI service, an estimate of the Claude credit left worked out from a balance you type, and
   the plan and price of each subscription. AI Engine lists ElevenLabs and Plaud with a Test button. The voices for
