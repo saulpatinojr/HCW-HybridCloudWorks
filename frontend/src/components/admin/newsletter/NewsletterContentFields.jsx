@@ -211,6 +211,7 @@ export default function NewsletterContentFields({ value, options, onChange }) {
       <div className="space-y-1.5 md:w-1/2">
         <Label htmlFor="nl-window">Days back</Label>
         <Input
+          aria-describedby="nl-window-hint"
           id="nl-window"
           type="number"
           min={opts.windowDays.min}
@@ -218,7 +219,7 @@ export default function NewsletterContentFields({ value, options, onChange }) {
           value={value.windowDays}
           onChange={(event) => onChange({ windowDays: asNumber(event.target.value) })}
         />
-        <p className="mb-0 text-xs text-muted-foreground">
+        <p id="nl-window-hint" className="mb-0 text-xs text-muted-foreground">
           How far back to look for new items ({opts.windowDays.min} to {opts.windowDays.max} days).
         </p>
       </div>

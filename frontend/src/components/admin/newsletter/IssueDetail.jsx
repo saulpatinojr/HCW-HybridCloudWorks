@@ -355,6 +355,7 @@ function SendTimeField({ value, onChange, plan }) {
       <Label htmlFor="nl-send-at">Send time for this issue (optional)</Label>
       <div className="flex flex-wrap items-center gap-2">
         <Input
+          aria-describedby="nl-send-at-hint"
           id="nl-send-at"
           type="datetime-local"
           className="w-auto"
@@ -367,7 +368,9 @@ function SendTimeField({ value, onChange, plan }) {
           </Button>
         )}
       </div>
-      <p className="mb-0 text-xs text-muted-foreground">{sendTimeHint(value, plan, zone)}</p>
+      <p id="nl-send-at-hint" className="mb-0 text-xs text-muted-foreground">
+        {sendTimeHint(value, plan, zone)}
+      </p>
     </div>
   );
 }

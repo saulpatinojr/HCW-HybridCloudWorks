@@ -14,7 +14,7 @@
  * item sent to review hides from these hubs; "Ready / Published" is approved,
  * forge_ready and published — the statuses that are actually stored.
  */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useId, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Filter, Loader2, RefreshCw } from 'lucide-react';
 import ConfirmModal from '@/components/admin/ConfirmModal';
@@ -75,6 +75,8 @@ export async function fetchTypedContent(type, statusFilter, search = '') {
 }
 
 function ArticleSearch({ query, setQuery, setSearch, reload }) {
+  // The search box names the line under the buttons as its description.
+  const hintId = useId();
   return (
     <form
       className="flex flex-wrap items-end gap-3"
@@ -89,6 +91,7 @@ function ArticleSearch({ query, setQuery, setSearch, reload }) {
         Search article titles and summaries
         <Input
           aria-label="Search article titles and summaries"
+          aria-describedby={hintId}
           minLength={2}
           maxLength={100}
           value={query}
@@ -108,7 +111,7 @@ function ArticleSearch({ query, setQuery, setSearch, reload }) {
       >
         Refresh / clear
       </Button>
-      <p className="mb-0 w-full text-xs text-muted-foreground">
+      <p id={hintId} className="mb-0 w-full text-xs text-muted-foreground">
         Showing up to 200 articles in this status. Search checks the full collection before limiting
         results.
       </p>

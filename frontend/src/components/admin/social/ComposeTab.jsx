@@ -429,12 +429,13 @@ export default function ComposeTab({ ready = true, contentId = '' }) {
             4. Schedule (optional)
           </Label>
           <Input
+            aria-describedby="compose-schedule-hint"
             id="compose-schedule"
             type="datetime-local"
             value={scheduledAt}
             onChange={(e) => setScheduledAt(e.target.value)}
           />
-          <p className="mb-0 text-xs text-muted-foreground mt-1">
+          <p id="compose-schedule-hint" className="mb-0 text-xs text-muted-foreground mt-1">
             Leave blank to post immediately.
           </p>
         </div>

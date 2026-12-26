@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Card, CardContent } from '@/components/ui/card';
 import CardHeading, { SectionHeading } from '@/components/admin/shared/CardHeading';
@@ -43,7 +43,25 @@ export function mcpCardStatus(server) {
   };
 }
 
+/**
+ * The switch that turns a server on. It names the server's description as
+ * its own (`aria-describedby`) when the card draws one, so a screen reader
+ * reads what the server is with the switch.
+ */
+function ServerSwitch({ server, aboutId, onToggle }) {
+  return (
+    <Switch
+      checked={Boolean(server.enabled)}
+      onCheckedChange={(v) => onToggle(server.id, v)}
+      aria-label={`Enable ${server.name}`}
+      aria-describedby={server.description ? aboutId : undefined}
+    />
+  );
+}
+
 export function McpServerCard({ server, onToggle, onSync, onRemove }) {
+  // The switch names the server's description as its own, when there is one.
+  const aboutId = useId();
   const [syncing, setSyncing] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const { toast } = useToast();
@@ -106,15 +124,13 @@ export function McpServerCard({ server, onToggle, onSync, onRemove }) {
             </div>
             <p className="mb-0 mt-0.5 truncate text-xs text-muted-foreground">{server.url}</p>
             {server.description && (
-              <p className="mb-0 mt-0.5 text-xs text-muted-foreground">{server.description}</p>
+              <p id={aboutId} className="mb-0 mt-0.5 text-xs text-muted-foreground">
+                {server.description}
+              </p>
             )}
           </div>
           <div className="flex flex-col items-end gap-2 shrink-0">
-            <Switch
-              checked={Boolean(server.enabled)}
-              onCheckedChange={(v) => onToggle(server.id, v)}
-              aria-label={`Enable ${server.name}`}
-            />
+            <ServerSwitch server={server} aboutId={aboutId} onToggle={onToggle} />
             <div className="flex items-center gap-1">
               <Button
                 size="sm"

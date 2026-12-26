@@ -195,7 +195,8 @@ jobs:
           warm "terraform-mcp-server image" docker pull hashicorp/terraform-mcp-server:1.3.0@sha256:423a6b8e2ee06affcf090892f40c86469caba45fd2448ffa8ca5d717a174f7d5
           warm "github-mcp-server image" docker pull ghcr.io/github/github-mcp-server:v1.12.0@sha256:46cdbbd810faf6f7aed1745ea04057443f5cb9fcadc15c7308add18cf9a83e33
 
-      # Self-arming, like publish-content-manifest.yml: before the App exists
+      # Self-arming (publish-content-manifest.yml was too, until 2026-12-26;
+      # this step stays so on purpose, see the header): before the App exists
       # this reports honestly that it did not run rather than failing every
       # session. `secrets` is not available to a step-level `if`, so the test
       # happens inside the step. The App ID is read from both stores for the

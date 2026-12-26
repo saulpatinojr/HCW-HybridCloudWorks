@@ -19,6 +19,14 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **A screen reader now reads a one-off hint with its box on the admin screens ([#2379](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2379)).**
+  Follows [#2376](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2376), which fixed the shared field
+  helpers. In 39 places across 30 admin screens, one box had a hint line of its own, written in place, that the box
+  did not name, so a screen reader (software that reads the page aloud) never read it: for example the Time box of a
+  calendar alert, the slug box, the upload boxes, the switches on the AI Engine tabs and the boxes of the Submit URLs
+  stages. Each hint now has an id and its box names it, only while the hint is drawn. Lines about a button or a
+  whole section, status lines that change by themselves, and hints that hold a link were left as they are. Nothing a
+  sighted user sees changes. Website only; no server deploy is needed.
 - **A screen reader now reads the hint under a box across the admin forms' shared fields ([#2376](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2376)).**
   Follows [#2370](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2370), which fixed the Ambassador Page. A
   screen reader (software that reads the page aloud) reads a box together with the lines the box names as its
@@ -45,6 +53,26 @@ This project has not cut a tagged release; entries are grouped under
   reached the site, keeps the worker running for five heartbeat times after the result, and three new tests cover
   the crossing, the result sent again after a `5xx`, and a job lost just as the model answers. The
   [job contract](docs/architecture/agentic-ai-job-contract.md) (section 6, step 5) says the same.
+- **Workflows: a pull-request job fails when the repository App is not configured (follow-up to
+  [#2371](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2371)).** Seven jobs open a pull request with the
+  repository's GitHub App (`cloudflare-ranges.yml`, `lab-supply-chain.yml`, `publish-content-manifest.yml`,
+  `publish-lab-image.yml`, `update-avm-versions.yml`, `update-learn-catalogue.yml` and `update-version-floors.yml`). Each
+  first asks "Is the App configured?", which needs the secret `MANIFEST_APP_PRIVATE_KEY` and the variable
+  `MANIFEST_APP_ID`. When either was empty the step printed a warning and the run ended green with no pull request
+  opened, so a deleted or renamed key would have stopped all seven without one red run. The step now fails the run. Its
+  error says what the run found, that no pull request was opened, which of the two is empty (never a value), the three
+  settings pages where they are set, and `docs/standards/required-inputs.md`. The step still runs only when there is a
+  pull request to open, so a run with nothing to do cannot fail here. No credential was added, changed or removed.
+  `scripts/missing-secret-steps.test.mjs` runs each step's own bash with made-up values and with each one empty.
+- **Plan check: a run HCP Terraform says can be confirmed is read as waiting.** The plan check
+  (`tfc-plan-check.yml`) ends red with "Not checked: no plan is waiting for a confirmation" when the newest run's state
+  is not on a fixed list in `scripts/lib/tfc-run-select.mjs`. HashiCorp's
+  [run states](https://developer.hashicorp.com/terraform/cloud-docs/api-docs/run#run-states) include states outside
+  that list where a run can still wait for a confirmation (`post_plan_completed`, `tf_policy_checked`,
+  `planned_and_saved`), so such a run would have been reported as not waiting. The checker now also reads the field HCP Terraform
+  puts on each run to say whether it can be confirmed (`actions.is-confirmable`), and counts the run as waiting when
+  that field is `true`. The list is kept, and the field can only add a yes.
+
 - **Scripts: the old-Node.js check is held in every folder, on every pull request (follow-up to
   [#2364](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2364)).** A script that asks "was I started
   directly?" with `import.meta.main` must also stop on a Node.js too old to have that flag, or it runs nothing and

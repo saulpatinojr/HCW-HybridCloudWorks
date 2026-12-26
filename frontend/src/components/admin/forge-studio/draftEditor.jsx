@@ -38,6 +38,7 @@ export function DraftFields({ text, setText, bodyRef }) {
       <div>
         <Label htmlFor="draft-body">Body (markdown)</Label>
         <Textarea
+          aria-describedby="draft-body-hint"
           id="draft-body"
           ref={bodyRef}
           rows={24}
@@ -45,7 +46,7 @@ export function DraftFields({ text, setText, bodyRef }) {
           onChange={(event) => setText('body', event.target.value)}
           className="font-mono text-xs"
         />
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p id="draft-body-hint" className="mt-1 text-xs text-muted-foreground">
           Select a passage before Expand, Condense, Rewrite or Change tone to work on it alone;
           otherwise the whole body is used.
         </p>

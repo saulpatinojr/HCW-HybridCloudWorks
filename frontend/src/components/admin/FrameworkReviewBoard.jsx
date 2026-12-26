@@ -1,4 +1,4 @@
-import React, { useState, lazy, Suspense } from 'react';
+import React, { useId, useState, lazy, Suspense } from 'react';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
@@ -95,6 +95,8 @@ const PILLAR_LISTS = [
  * file is the framework's own fields.
  */
 export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete, saving, error }) {
+  // The documentation link box names the line under it as its description.
+  const docLinkHintId = useId();
   const [formData, setFormData] = useState(() => initialFrameworkForm(blog));
 
   const handleChange = (field, value) => setFormData((prev) => ({ ...prev, [field]: value }));
@@ -351,10 +353,11 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
                 value={formData.docLink}
                 onChange={(e) => handleChange('docLink', e.target.value)}
                 aria-label="Official documentation URL"
+                aria-describedby={docLinkHintId}
                 className="font-mono text-xs"
                 placeholder="https://docs.provider.com/framework/welcome.html"
               />
-              <p className="mt-2 mb-0 text-xs text-muted-foreground">
+              <p id={docLinkHintId} className="mt-2 mb-0 text-xs text-muted-foreground">
                 This appears on the Resources tab and the header button.
               </p>
             </CardContent>
