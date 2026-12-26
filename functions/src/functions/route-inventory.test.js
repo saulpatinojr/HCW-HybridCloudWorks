@@ -648,6 +648,7 @@ describe("the Drafts stage routes", () => {
     "cms/drafts/{id}/back-to-drafts": ["POST"],
     "cms/drafts/{id}/writer": ["POST"],
     "cms/drafts/from-markdown": ["POST"],
+    "cms/drafts/suggest": ["POST"],
   };
 
   it.each(Object.entries(VERBS))(

@@ -37,6 +37,14 @@ never in a job record or a log, and are removed when the draft goes to
 review. Finding references sends Anthropic (Claude, section 1) the draft's title
 and tags, and nothing else. Notes also need `BRAIN_AI_ENABLED`.
 
+**Title and subtitle suggestions (2026-12-26):** The AI button beside Title
+and Subtitle on Drafts sends the draft's title, subtitle and text (at most
+40,000 characters), with the owner's Voice & profile settings, through the
+`forgeAssist` task: Claude (section 1) first and Foundry second by default,
+like the other Forge Studio actions, and unlike the draft writer above. It
+sends no story answers and no notes, saves nothing, and is switched off with
+the **Forge Studio assist** task on the AI Engine page.
+
 **Doc Vault notes exception (owner decision 2026-12-24):** The Doc Vault has
 a second task that reads a stored document, and it does **not** stay on
 Foundry. When the owner presses **Write notes with AI** on a stored file, the

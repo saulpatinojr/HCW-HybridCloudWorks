@@ -436,9 +436,9 @@ export const AI_TASKS = Object.freeze({
   forgeAssist: task({
     label: 'Forge Studio assist',
     description:
-      'Outlines, expands, condenses, rewrites, retitles or fact-checks a draft from an action in Forge Studio.',
+      'Outlines, expands, condenses, rewrites, retitles or fact-checks a draft from an action in Forge Studio, and suggests a title or subtitle on Drafts.',
     route:
-      'The AI actions on the Draft tab in Forge Studio (ADR 0033). Off means each button answers that the feature is switched off; the draft text is untouched.',
+      'The AI actions on the Draft tab in Forge Studio (ADR 0033), and the AI buttons beside Title and Subtitle on Drafts. Off means each button answers that the feature is switched off; the draft text is untouched.',
     modality: 'text',
     needs: ['text'],
     public: false,

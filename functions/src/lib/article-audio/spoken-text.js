@@ -98,7 +98,7 @@ function plainLine(line) {
   return line
     .replace(/!\[[^[\]]{0,500}\]\([^)]{0,2000}\)/g, '')
     .replace(/\[\^[^[\]]{1,100}\]:?/g, '')
-    // The address may hold one pair of brackets of its own: `/wiki/Foo_(bar)`.
+    // The address may hold one pair of brackets of its own: `/Foo_(bar)`.
     .replace(/\[([^[\]]{0,500})\]\([^()]{0,2000}(?:\([^()]{0,500}\)[^()]{0,500})?\)/g, '$1')
     .replace(/\[([^[\]]{1,500})\]\[[^[\]]{0,200}\]/g, '$1')
     .replace(/<?\b(?:https?:\/\/|www\.)[^\s<>)]+>?/gi, '')
