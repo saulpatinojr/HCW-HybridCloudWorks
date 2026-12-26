@@ -7,7 +7,7 @@
  *   PATCH  cms/cost/services/{itemId}       edit one                          editor
  *   DELETE cms/cost/services/{itemId}       remove one                        editor
  *   GET    cms/cost/settings                the page's settings               editor
- *   PUT    cms/cost/settings                replace them                      editor
+ *   PUT    cms/cost/settings                save them; a key left out is kept editor
  *
  * Editor and above, like Platform Settings and the calendar alerts these sit
  * beside: what the platform costs is the owner's business, so the viewer role
@@ -30,7 +30,7 @@ import { randomUUID } from 'node:crypto';
 
 import { recordMutationAudit } from '../audit.js';
 import { authoredMessage, errorResponse, isAuthoredError, logFailure } from '../http/error-response.js';
-import { changeLedger, normalizeSettings, readLedger } from './ledger-store.js';
+import { changeLedger, mergeSettings, readLedger } from './ledger-store.js';
 import {
   CostLedgerFullError,
   CostServiceNotFoundError,
@@ -45,7 +45,7 @@ import {
   presentItem,
   suggestionsFor,
 } from './services.js';
-import { buildSummary, readSnapshot, refreshAllowed, refreshSnapshot } from './snapshot.js';
+import { buildSummary, readSnapshot, refreshAllowed, refreshClaudeCredit, refreshSnapshot } from './snapshot.js';
 import { dateOnly } from './model.js';
 
 export const COST_ROLE = 'editor';
@@ -232,17 +232,51 @@ async function getSettings(deps) {
   return privateJson(200, { ok: true, settings: ledger.settings });
 }
 
+/** What a save did to the typed Claude balance, for the audit row: never the amount. */
+function balanceChange(before, after) {
+  if (before?.typedAt === after?.typedAt) return 'kept';
+  return after ? 'set' : 'cleared';
+}
+
+/** Read the spend for a balance just typed. The save already worked, so a failure is only logged. */
+async function readNewBalance(deps, balance, context) {
+  try {
+    await refreshClaudeCredit({ store: deps.store, balance, now: deps.now });
+  } catch (error) {
+    context?.warn?.(`[cost] the Claude spend could not be read after a save (${error?.code ?? 'error'})`);
+  }
+}
+
 /** PUT cms/cost/settings */
 async function putSettings(deps, { request, context, user }) {
-  const settings = normalizeSettings(await readBody(request), { strict: true });
-  await changeLedger(deps.store, (state) => ({ write: true, state: { ...state, settings } }), { now: deps.now });
+  const body = await readBody(request);
+  const at = deps.now();
+  const { state, result: claudeBalance } = await changeLedger(
+    deps.store,
+    (current) => {
+      const settings = mergeSettings(current.settings, body, at);
+      return {
+        write: true,
+        state: { ...current, settings },
+        result: balanceChange(current.settings.claudeBalance, settings.claudeBalance),
+      };
+    },
+    { now: deps.now }
+  );
+  const { settings } = state;
   await audit(
     deps,
     AUDIT_ACTIONS.settings,
     user,
-    { telegram: settings.telegram, monthlyDigest: settings.monthlyDigest, refreshHours: settings.refreshHours },
+    {
+      telegram: settings.telegram,
+      monthlyDigest: settings.monthlyDigest,
+      refreshHours: settings.refreshHours,
+      claudeBalance,
+    },
     context
   );
+  if (claudeBalance === 'set') await readNewBalance(deps, settings.claudeBalance, context);
   return privateJson(200, { ok: true, settings });
 }
 
