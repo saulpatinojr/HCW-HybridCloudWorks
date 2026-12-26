@@ -14,13 +14,14 @@
  *     fails when that version leaves the rule.
  *   - lab-host/coder/templates/*: the Coder server runs them with the
  *     Terraform built into its own image, not the lab image's. Read on
- *     2026-12-05 for Coder v2.40.0, on 2026-12-15 for v2.40.1, and again on
- *     2026-12-17 for the pinned Coder (coder_image_tag v2.40.2 in
+ *     2026-12-05 for Coder v2.40.0, on 2026-12-15 for v2.40.1, on 2026-12-17
+ *     for v2.40.2, and again on 2026-12-26 for the pinned Coder
+ *     (coder_image_tag v2.40.4 in
  *     lab-host/ansible/group_vars/all.yml): its TerraformVersion is 1.17.3 and
  *     it accepts a Terraform from 1.1.0 to 1.17.9
- *     (https://github.com/coder/coder/blob/v2.40.2/provisioner/terraform/install.go),
+ *     (https://github.com/coder/coder/blob/v2.40.4/provisioner/terraform/install.go),
  *     and its image installs 1.17.3
- *     (https://github.com/coder/coder/blob/v2.40.2/scripts/Dockerfile.base, which
+ *     (https://github.com/coder/coder/blob/v2.40.4/scripts/Dockerfile.base, which
  *     reads the version from provisioner/terraform/terraform_SHA256SUMS).
  *     That is inside the rule, so the templates take it too. A future Coder
  *     that brings Terraform 2.x would be refused by `< 2.0` when the template
@@ -99,15 +100,16 @@ describe("the lab’s Terraform roots (#1864)", () => {
 
   // 1.17.2 was read from Coder v2.40.0's own source on 2026-12-05 and from
   // v2.40.1's on 2026-12-15; 1.17.3 from v2.40.2's (install.go and
-  // terraform_SHA256SUMS) on 2026-12-17. Coder is
+  // terraform_SHA256SUMS) on 2026-12-17 and from v2.40.4's on 2026-12-26.
+  // Coder is
   // pinned in group_vars, so a Coder upgrade fails here until someone reads
   // the new release's Terraform and updates both lines.
-  it("admits the Terraform the pinned Coder brings (1.17.3 in v2.40.2)", () => {
+  it("admits the Terraform the pinned Coder brings (1.17.3 in v2.40.4)", () => {
     const vars = readFileSync(
       path.join(repo, "lab-host", "ansible", "group_vars", "all.yml"),
       "utf8",
     );
-    expect(/^coder_image_tag:\s*(\S+)\s*$/m.exec(vars)?.[1]).toBe("v2.40.2");
+    expect(/^coder_image_tag:\s*(\S+)\s*$/m.exec(vars)?.[1]).toBe("v2.40.4");
     expect(
       terraformConstraintAdmits(TERRAFORM_REQUIRED_VERSION, "1.17.3"),
     ).toBe(true);
