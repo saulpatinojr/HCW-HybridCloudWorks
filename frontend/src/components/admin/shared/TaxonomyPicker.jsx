@@ -31,6 +31,9 @@ function Picker({ id, label, value, entries, loading, disabled, onChange, compac
   // A stored id that is disabled (or unknown) is still shown, named, so the
   // owner sees what the record carries rather than a silently changed value.
   const extra = value && !current ? [{ id: value, label: `${value} (disabled)` }] : [];
+  // The line under the pull-down says what the chosen entry means. The
+  // pull-down names it as its description, so a screen reader reads it too.
+  const about = !compact && current?.description ? `${id}-hint` : undefined;
   return (
     <div className={compact ? 'min-w-40' : ''}>
       <Label htmlFor={id} className="text-xs">
@@ -42,6 +45,7 @@ function Picker({ id, label, value, entries, loading, disabled, onChange, compac
         onChange={(event) => onChange(event.target.value)}
         disabled={disabled || loading}
         aria-busy={loading || undefined}
+        aria-describedby={about}
         className={SELECT_CLASS}
       >
         {loading && <option value={value || ''}>Loading…</option>}
@@ -52,8 +56,10 @@ function Picker({ id, label, value, entries, loading, disabled, onChange, compac
             </option>
           ))}
       </select>
-      {!compact && current?.description && (
-        <p className="mt-1 mb-0 text-xs text-muted-foreground">{current.description}</p>
+      {about && (
+        <p id={about} className="mt-1 mb-0 text-xs text-muted-foreground">
+          {current.description}
+        </p>
       )}
     </div>
   );

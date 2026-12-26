@@ -41,6 +41,11 @@ import TalkEventBox from './TalkEventBox';
 
 const INPUT = 'w-full text-sm border border-border rounded-md px-3 py-1.5 bg-background';
 
+/**
+ * A label, the box and the hint under it. The hint's id is `<id>-hint`, and
+ * the box names it (`aria-describedby`), so a screen reader reads the hint
+ * with the box.
+ */
 function Field({ id, label, hint, className = 'space-y-1', children }) {
   return (
     <div className={className}>
@@ -48,7 +53,11 @@ function Field({ id, label, hint, className = 'space-y-1', children }) {
         {label}
       </label>
       {children}
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {hint && (
+        <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+          {hint}
+        </p>
+      )}
     </div>
   );
 }
@@ -65,6 +74,7 @@ function TextField({ id, label, type = 'text', placeholder, value, onChange, hin
           id={id}
           value={value}
           min={min}
+          aria-describedby={hint ? `${id}-hint` : undefined}
           onChange={(e) => onChange(e.target.value)}
         />
       </PickRow>
@@ -136,6 +146,7 @@ function StatusField({ form, set }) {
         id="speaking-event-status"
         className={INPUT}
         value={form.status}
+        aria-describedby={info.help ? 'speaking-event-status-hint' : undefined}
         onChange={(e) => set('status')(e.target.value)}
       >
         {SPEAKING_STATUSES.map((status) => (
@@ -340,9 +351,17 @@ function ListEditor({ idPrefix, title, hint, rows, empty, fields, onChange }) {
     onChange(rows.map((row, i) => (i === index ? { ...row, [key]: value } : row)));
   const remove = (index) => onChange(rows.filter((_, i) => i !== index));
   return (
-    <fieldset className="md:col-span-2 space-y-2 rounded-md border border-border p-3">
+    <fieldset
+      className="md:col-span-2 space-y-2 rounded-md border border-border p-3"
+      aria-describedby={hint ? `${idPrefix}-hint` : undefined}
+    >
       <legend className="px-1 text-xs font-medium text-muted-foreground">{title}</legend>
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {/* The group names this line as its description, so it is read with the list. */}
+      {hint && (
+        <p id={`${idPrefix}-hint`} className="text-xs text-muted-foreground">
+          {hint}
+        </p>
+      )}
       {rows.length === 0 && <p className="text-xs text-muted-foreground">None yet.</p>}
       {rows.map((row, index) => (
         <div key={index} className="grid gap-2 md:grid-cols-[1fr_1fr_auto] items-end">

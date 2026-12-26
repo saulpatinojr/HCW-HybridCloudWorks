@@ -68,12 +68,21 @@ function StageNote({ draft }) {
   return null;
 }
 
+/**
+ * A label, the box and the hint under it. The hint's id is `<id>-hint`, and
+ * the box names it (`aria-describedby`), so a screen reader reads the hint
+ * with the box.
+ */
 function Field({ id, label, hint, children }) {
   return (
     <div className="space-y-1">
       <Label htmlFor={id}>{label}</Label>
       {children}
-      {hint && <p className="last:mb-0 text-xs text-muted-foreground">{hint}</p>}
+      {hint && (
+        <p id={`${id}-hint`} className="last:mb-0 text-xs text-muted-foreground">
+          {hint}
+        </p>
+      )}
     </div>
   );
 }
@@ -231,7 +240,13 @@ export default function DraftEditor({
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <Field id="draft-title" label="Title" hint="A claim or a number, not a topic.">
-              <Input id="draft-title" {...input('title')} maxLength={300} required />
+              <Input
+                id="draft-title"
+                aria-describedby="draft-title-hint"
+                {...input('title')}
+                maxLength={300}
+                required
+              />
             </Field>
           </div>
           <div className="sm:col-span-2">
@@ -243,7 +258,13 @@ export default function DraftEditor({
             <Input id="draft-date" {...input('date')} type="date" />
           </Field>
           <Field id="draft-track" label="Track" hint="how-to or build-log">
-            <Input id="draft-track" {...input('track')} list="draft-track-options" maxLength={40} />
+            <Input
+              id="draft-track"
+              aria-describedby="draft-track-hint"
+              {...input('track')}
+              list="draft-track-options"
+              maxLength={40}
+            />
             <datalist id="draft-track-options">
               {TRACK_SUGGESTIONS.map((track) => (
                 <option key={track} value={track} />
@@ -251,7 +272,12 @@ export default function DraftEditor({
             </datalist>
           </Field>
           <Field id="draft-part" label="Part" hint="n of N">
-            <Input id="draft-part" {...input('part')} maxLength={20} />
+            <Input
+              id="draft-part"
+              aria-describedby="draft-part-hint"
+              {...input('part')}
+              maxLength={20}
+            />
           </Field>
           <Field id="draft-reading" label="Reading (minutes)">
             <Input
@@ -265,7 +291,7 @@ export default function DraftEditor({
           </Field>
           <div className="sm:col-span-2">
             <Field id="draft-tags" label="Tags" hint="Comma-separated: azure, terraform, docker">
-              <Input id="draft-tags" {...input('tags')} />
+              <Input id="draft-tags" aria-describedby="draft-tags-hint" {...input('tags')} />
             </Field>
           </div>
           {/* `min-w-0`: on a phone a long chip would otherwise make this form,

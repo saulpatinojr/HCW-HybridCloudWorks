@@ -36,6 +36,12 @@ describe('TaxonomyPicker', () => {
     expect(screen.queryByRole('option', { name: 'Haiku' })).not.toBeInTheDocument();
     expect(screen.getByText('A written piece.')).toBeInTheDocument();
     expect(screen.getByText(WHY_IT_MATTERS)).toBeInTheDocument();
+    // Each pull-down names the line under it as its description, so a screen
+    // reader reads what the chosen entry means with the pull-down.
+    expect(kind).toHaveAccessibleDescription('A written piece.');
+    expect(screen.getByLabelText('Idea origin (how it started)')).toHaveAccessibleDescription(
+      'Typed in.'
+    );
 
     fireEvent.change(screen.getByLabelText('Idea origin (how it started)'), {
       target: { value: 'manual' },
@@ -57,6 +63,8 @@ describe('TaxonomyPicker', () => {
     render(<TaxonomyPicker kind="retired-kind" ideaOrigin="manual" onChange={() => {}} />);
     await waitFor(() => expect(screen.getByLabelText('Kind (what it becomes)')).not.toBeDisabled());
     expect(screen.getByRole('option', { name: 'retired-kind (disabled)' })).toBeInTheDocument();
+    // No line is drawn for an entry the lists do not have, so none is named.
+    expect(screen.getByLabelText('Kind (what it becomes)')).not.toHaveAttribute('aria-describedby');
   });
 });
 
