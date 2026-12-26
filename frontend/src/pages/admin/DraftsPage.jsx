@@ -68,6 +68,7 @@ function Alert({ tone = 'error', children }) {
 const DRAFTS_HELP = [
   'What this page is: the writing desk before the pipeline. Articles written here are saved in the site from any device; nothing is published from this page.',
   'New draft starts a blank one, or writes a first version from a web link you paste. Improve this draft suggests a better version of one you have; nothing changes until you accept it.',
+  'The AI button beside Title and Subtitle suggests three new ones in your voice; pick one or keep yours. The caret on Body and on Preview shows that one alone.',
   'Paste or upload brings in whole markdown files from your vault (or one pasted draft). Save keeps your text; two tabs cannot overwrite each other.',
   'Kind and idea origin classify the draft (what it becomes, how it started); set them before sending it on so downstream tools pick it up correctly.',
   'Where it goes next: Send to In Review puts the draft on the Review Queue under In Review. Back to Drafts brings it here again until it is approved.',
@@ -319,6 +320,7 @@ export default function DraftsPage() {
             )}
             {!editor.opening && current && (
               <DraftEditor
+                key={editor.sitting}
                 draft={writer.lock(current, writes.replacing)}
                 form={editor.form}
                 onChange={editor.change}

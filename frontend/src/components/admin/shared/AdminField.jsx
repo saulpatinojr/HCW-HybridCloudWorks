@@ -50,6 +50,7 @@
  * @param {object} props
  * @param {string} [props.id] the control's id; made up when left out
  * @param {React.ReactNode} props.label
+ * @param {React.ReactNode} [props.beside] buttons on the label's line, outside the label (not with `wrap`)
  * @param {React.ReactNode} [props.hint] text only
  * @param {React.ReactNode} [props.error] takes the hint's place
  * @param {boolean} [props.wrap] the label wraps the control and its lines
@@ -98,6 +99,7 @@ function described(children, { id, describedBy, invalid, needsId }) {
 export default function AdminField({
   id: givenId,
   label,
+  beside,
   hint,
   error,
   wrap = false,
@@ -142,16 +144,24 @@ export default function AdminField({
       </label>
     );
   }
+  const heading = plainLabel ? (
+    <label htmlFor={id} className={labelClassName}>
+      {label}
+    </label>
+  ) : (
+    <Label htmlFor={id} className={labelClassName}>
+      {label}
+    </Label>
+  );
   return (
     <div className={className}>
-      {plainLabel ? (
-        <label htmlFor={id} className={labelClassName}>
-          {label}
-        </label>
+      {beside ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {heading}
+          {beside}
+        </div>
       ) : (
-        <Label htmlFor={id} className={labelClassName}>
-          {label}
-        </Label>
+        heading
       )}
       {control}
       {lines}

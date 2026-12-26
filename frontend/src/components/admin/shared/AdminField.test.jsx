@@ -10,6 +10,16 @@ import { joinIds } from '@/lib/ariaIds';
 import AdminField, { fieldDescribedBy } from './AdminField';
 
 describe('AdminField', () => {
+  it('draws what is beside the label outside it, so the box keeps its name', () => {
+    render(
+      <AdminField id="made-up" label="Title" beside={<button type="button">AI</button>}>
+        <input id="made-up" />
+      </AdminField>
+    );
+    expect(screen.getByRole('textbox')).toHaveAccessibleName('Title');
+    expect(screen.getByRole('button', { name: 'AI' }).closest('label')).toBeNull();
+  });
+
   it('ties the hint to a box given as one element', () => {
     const { container } = render(
       <AdminField id="made-up" label="Title" hint="A claim or a number.">

@@ -20,6 +20,7 @@ import { buildSourceGroundedPrompt } from '../listen-and-learn/script.js';
 import { buildEstimatePrompt } from '../community-days/estimate.js';
 import { htmlToText } from '../community-days/events.js';
 import { cachedEvent } from '../community-days/fake-store.test-helper.js';
+import { LINES, buildSuggestPrompt } from '../cms/drafts-suggest.js';
 import { SCAN_SYSTEM_PROMPT, buildScanPrompt } from '../doc-vault/scan.js';
 
 /** The markers of a prompt, in the order they appear. */
@@ -48,6 +49,12 @@ describe.each(HOSTILE_FENCE_TEXT)('a prompt given %s', (_what, text) => {
     ['editorial', buildEditorialPrompt],
   ])('the Deep review %s pass (content/deep-review): one fence, from the title, subtitle and body', (_name, build) => {
     const prompt = build({ title: `T ${text}`, subtitle: `S ${text}`, body: `## A\n\n${text}\n\nMore ${text}` });
+    expect(markersOf(prompt)).toEqual(ONE_FENCE);
+    expect(prompt.endsWith(`\n${C}`)).toBe(true);
+  });
+
+  it.each(Object.keys(LINES))('the Drafts suggestions (cms/drafts-suggest.js), a %s: one fence', (field) => {
+    const { prompt } = buildSuggestPrompt({ field, title: `T ${text}`, subtitle: `S ${text}`, article: `## A\n\n${text}`, avoid: [text] });
     expect(markersOf(prompt)).toEqual(ONE_FENCE);
     expect(prompt.endsWith(`\n${C}`)).toBe(true);
   });
