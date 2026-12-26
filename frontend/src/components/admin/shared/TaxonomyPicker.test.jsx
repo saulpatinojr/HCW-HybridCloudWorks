@@ -93,8 +93,11 @@ describe('TaxonomyPicker', () => {
     render(<TaxonomyPicker kind="retired-kind" ideaOrigin="manual" onChange={() => {}} />);
     await waitFor(() => expect(screen.getByLabelText('Kind (what it becomes)')).not.toBeDisabled());
     expect(screen.getByRole('option', { name: 'retired-kind (disabled)' })).toBeInTheDocument();
-    // No line is drawn for an entry the lists do not have, so none is named.
-    expect(screen.getByLabelText('Kind (what it becomes)')).not.toHaveAttribute('aria-describedby');
+    // No line of its own is drawn for an entry the lists do not have, so the
+    // pull-down names only the sentence it shares with the other one.
+    expect(screen.getByLabelText('Kind (what it becomes)')).toHaveAccessibleDescription(
+      WHY_IT_MATTERS
+    );
   });
 });
 
