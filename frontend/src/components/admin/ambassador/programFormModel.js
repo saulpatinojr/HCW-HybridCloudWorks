@@ -137,9 +137,12 @@ function upkeepPayload(rule = EMPTY_PROGRAM_FORM.upkeep) {
   };
 }
 
-/** The requirements as a save sends them, each with an id (made up when blank). */
+/**
+ * The requirements as a save sends them, each with an id (made up when
+ * blank): `{ value }`, or `{ error }` naming the first one without a label.
+ */
 function requirementsPayload(requirements) {
-  return (requirements || []).map((r, index) => ({
+  const value = (requirements || []).map((r, index) => ({
     id: String(r.id || '').trim() || `req-${index + 1}`,
     label: String(r.label || '').trim(),
     description: String(r.description || '').trim(),
@@ -147,6 +150,8 @@ function requirementsPayload(requirements) {
     minCount: Math.max(0, Math.floor(Number(r.minCount) || 0)),
     weight: Math.max(0, Number(r.weight) || 0),
   }));
+  const unlabeled = value.findIndex((r) => !r.label);
+  return unlabeled === -1 ? { value } : { error: `Requirement ${unlabeled + 1} needs a label.` };
 }
 
 /**
@@ -160,13 +165,11 @@ function checkedProgramParts(form, program) {
   }
   const tracker = trackerPayload(form.contributionTrackerUrl);
   const upkeep = upkeepPayload(form.upkeep);
-  if (tracker.error || upkeep.error) return { error: tracker.error || upkeep.error };
   const requirements = requirementsPayload(form.requirements);
-  const unlabeled = requirements.findIndex((r) => !r.label);
-  if (unlabeled !== -1) return { error: `Requirement ${unlabeled + 1} needs a label.` };
   const checklist = checklistChange(form, program);
-  if (checklist.error) return { error: checklist.error };
-  return { tracker, upkeep, requirements, checklist };
+  const error = tracker.error || upkeep.error || requirements.error || checklist.error;
+  if (error) return { error };
+  return { tracker, upkeep, requirements: requirements.value, checklist };
 }
 
 /**
