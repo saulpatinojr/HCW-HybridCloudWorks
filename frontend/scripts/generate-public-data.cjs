@@ -32,6 +32,8 @@
  * complete HTTP status, Cloudflare metadata, and response snippet remain in the
  * step logs. The annotation stays single-line so GitHub Actions cannot truncate
  * or misparse it. The deploy still does not stop over a performance optimisation.
+ * A build left without the files says so to the pages (shipped-data-files.mjs),
+ * which then read the live list only and do not ask for a missing file.
  *
  * It DID fail the build, for about an hour on 2026-08-23, and that was wrong.
  * Cloudflare answers a GitHub runner with a managed challenge — datacenter IP,
@@ -186,7 +188,8 @@ main().catch((error) => {
   console.error(
     '  The site falls back to fetchPublicSnapshotItems at runtime, which is the\n' +
       '  path these components already had. Visitors get correct data; it costs\n' +
-      '  one extra API call on /about and the speaker widget. See issue #175.'
+      '  one API call on /about and the speaker widget in place of a cached file.\n' +
+      '  See issue #175.'
   );
   process.exit(0);
 });
