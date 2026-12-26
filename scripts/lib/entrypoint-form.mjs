@@ -149,19 +149,34 @@ export function importsTheCheck(name) {
 
 const WRITE_IT_OUT = `write the check into the file (copy the block that starts "if (typeof ${FLAG} !== 'boolean') {" from ${COPY_FROM})`;
 
-/** Whether the file already has the check in the form its folder asks for. */
-function taken(name, code) {
-  if (!importsTheCheck(name)) return hasWrittenOutCheck(code) && !ANY_IMPORT.test(code);
-  const imported = code.match(IMPORT_LINE);
-  return Boolean(imported) && posix.join(posix.dirname(name), imported[1]) === CHECK;
-}
-
 /** What to say when the object is used in a way the rule cannot read. */
 const UNREAD =
   `uses ${META} in a way this rule cannot read (not followed by one of its parts the rule knows), so it may read ${FLAG}. ` +
   `If it does, write ${FLAG} plainly and run this check again to see which form of the check the file needs. ` +
   `If it only reads another part of ${META}, add that part to REACHES in scripts/lib/entrypoint-form.mjs. ` +
   `If it only names ${META} in a string, add the file to NAMES_IT_ONLY there.`;
+
+/** What is wrong in a file that writes the check out, or '' when nothing is. */
+function writtenOutProblem(name, code) {
+  if (ANY_IMPORT.test(code)) return `imports the check, which is not there when the file is used without scripts/. Take the import out and ${WRITE_IT_OUT}`;
+  if (hasWrittenOutCheck(code)) return '';
+  if (CARRIES_ITS_OWN.includes(name)) return `does not have the check written out: ${WRITE_IT_OUT}`;
+  return (
+    `uses ${FLAG} and does not have the check written out. It is outside ${Object.keys(IMPORTS_THE_CHECK).join(' and ')}, ` +
+    `so it may be copied or deployed without scripts/: ${WRITE_IT_OUT}. If the whole repository is always checked out ` +
+    'wherever this file runs, add its folder to IMPORTS_THE_CHECK in scripts/lib/entrypoint-form.mjs with the reason, ' +
+    `and add the line ${importLineFor(name)}`
+  );
+}
+
+/** What is wrong in a file that imports the check, or '' when nothing is. */
+function importedProblem(name, code) {
+  const line = importLineFor(name);
+  const imported = code.match(IMPORT_LINE);
+  if (!imported) return `uses ${FLAG} without importing the check: add the line ${line}`;
+  // The path has to lead to the check itself, from the folder the script is in.
+  return posix.join(posix.dirname(name), imported[1]) === CHECK ? '' : `imports the check by a path that does not lead to it: the line is ${line}`;
+}
 
 /**
  * What is wrong with how a file takes the check, or '' when nothing is.
@@ -171,27 +186,11 @@ const UNREAD =
  */
 export function checkProblem(name, code) {
   if (name === CHECK || !reachesFlag(code)) return '';
-  if (!usesFlag(code)) {
-    // The flag is not written plainly, but the object it is a part of is used in a way that could read it.
-    if (NAMES_IT_ONLY.includes(name)) return '';
-    if (!taken(name, code)) return UNREAD;
-  }
-  const imported = code.match(IMPORT_LINE);
-  if (!importsTheCheck(name)) {
-    if (ANY_IMPORT.test(code)) return `imports the check, which is not there when the file is used without scripts/. Take the import out and ${WRITE_IT_OUT}`;
-    if (hasWrittenOutCheck(code)) return '';
-    if (CARRIES_ITS_OWN.includes(name)) return `does not have the check written out: ${WRITE_IT_OUT}`;
-    return (
-      `uses ${FLAG} and does not have the check written out. It is outside ${Object.keys(IMPORTS_THE_CHECK).join(' and ')}, ` +
-      `so it may be copied or deployed without scripts/: ${WRITE_IT_OUT}. If the whole repository is always checked out ` +
-      'wherever this file runs, add its folder to IMPORTS_THE_CHECK in scripts/lib/entrypoint-form.mjs with the reason, ' +
-      `and add the line ${importLineFor(name)}`
-    );
-  }
-  const line = importLineFor(name);
-  if (!imported) return `uses ${FLAG} without importing the check: add the line ${line}`;
-  // The path has to lead to the check itself, from the folder the script is in.
-  return posix.join(posix.dirname(name), imported[1]) === CHECK ? '' : `imports the check by a path that does not lead to it: the line is ${line}`;
+  const problem = importsTheCheck(name) ? importedProblem(name, code) : writtenOutProblem(name, code);
+  if (usesFlag(code) || !problem) return problem;
+  // The flag is not written plainly, but the object it is a part of is used in a way that could read it,
+  // and the file does not have the check: say that, unless a person has listed the file as only naming it.
+  return NAMES_IT_ONLY.includes(name) ? '' : UNREAD;
 }
 
 /**
