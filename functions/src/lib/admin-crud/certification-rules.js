@@ -8,6 +8,7 @@ import { isValidBlobPath } from '../blob-paths.js';
 import {
   STUDY_GUIDE_URL_MAX_CHARS,
   cleanCertNames,
+  cleanEvidenceLinks,
   cleanLinkList,
   isHttpUrl,
   isHttpsUrl,
@@ -17,6 +18,7 @@ import {
 } from './cert-values.js';
 
 import { cleanCertEvidenceFiles } from './cert-evidence-files.js';
+import { cleanCertPrerequisites } from './cert-prerequisites.js';
 
 export { toCalendarDate } from './cert-values.js';
 
@@ -72,6 +74,10 @@ export const CERTIFICATION_FIELDS = Object.freeze([
   // never a copy (cert-evidence-files.js). Kept in the admin document only:
   // sanitizeCertification (snapshots-publish.js) does not publish it.
   'evidenceFiles',
+  // The certifications that come before this one, as their ids
+  // (cert-prerequisites.js). The public list carries the ids of the ones
+  // that are themselves displayed.
+  'prerequisites',
   'relatedLearning',
   'renewalRequirements',
   // The editor's "Description / story" box. It was missing from this list,
@@ -185,7 +191,7 @@ function cleanDisplayOrder(out) {
 }
 
 function cleanCertLists(out) {
-  if ('evidence' in out) out.evidence = cleanLinkList(out.evidence);
+  if ('evidence' in out) out.evidence = cleanEvidenceLinks(out.evidence);
   if ('relatedLearning' in out) out.relatedLearning = cleanLinkList(out.relatedLearning);
   for (const key of ['renewalRequirements', 'description']) {
     if (key in out && out[key] !== null) out[key] = String(out[key]).trim().slice(0, 4000);
@@ -202,6 +208,7 @@ const CERT_STEPS = [
   cleanDisplayOrder,
   cleanCertLists,
   cleanCertEvidenceFiles,
+  cleanCertPrerequisites,
 ];
 
 /**

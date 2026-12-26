@@ -80,6 +80,24 @@ export function cleanLinkList(value, max = 50) {
 }
 
 /**
+ * A certification's evidence links. The same rows as cleanLinkList, and a
+ * row keeps `public: true` when it was sent exactly so: the owner's tick
+ * that this link may be shown on the public site (owner decision
+ * 2026-12-26). Anything else is no tick, so a row is private unless it says
+ * otherwise. Related learning has no tick and stays on cleanLinkList.
+ */
+export function cleanEvidenceLinks(value, max = 50) {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((item) => {
+      const link = cleanLink(item);
+      return link && item?.public === true ? { ...link, public: true } : link;
+    })
+    .filter(Boolean)
+    .slice(0, max);
+}
+
+/**
  * Characters that take no room on the screen: the zero-width space, joiner
  * and non-joiner, the word joiner and the byte-order mark. They arrive when
  * a name is pasted from a web page, cannot be seen in the editor, and make

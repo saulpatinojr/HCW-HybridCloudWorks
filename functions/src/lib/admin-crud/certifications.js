@@ -17,6 +17,21 @@ import {
   validateCertification,
 } from './certification-rules.js';
 import { errorFacts } from '../http/error-response.js';
+import { makesDocumentPublic } from './cert-evidence-files.js';
+
+/**
+ * The role a save needs beyond editor: publisher, when it would tick a Doc
+ * Vault document for the public site. The vault's own routes need that role
+ * (doc-vault/model.js DOC_VAULT_ROLE), so a lower role must not be able to
+ * let one of its documents out through a certification. Answers the refusal,
+ * or null when the save may go on.
+ */
+async function refuseVaultPublish(ctx, request, value, existing = null) {
+  if (!('evidenceFiles' in value)) return null;
+  if (!makesDocumentPublic(value.evidenceFiles, existing?.evidenceFiles)) return null;
+  const auth = await ctx.guard.requireRole(request, 'publisher');
+  return auth.error || null;
+}
 
 /** POST /api/cms/certifications — create; name is the page's one required field. */
 async function createCertification(ctx, request, context) {
@@ -25,6 +40,8 @@ async function createCertification(ctx, request, context) {
   try {
     const checked = checkNewCertification(validBody(await request.json().catch(() => null)));
     if (checked.error) return json(400, { error: checked.error });
+    const refused = await refuseVaultPublish(ctx, request, checked.value);
+    if (refused) return refused;
 
     const nowIso = ctx.now().toISOString();
     const doc = {
@@ -77,6 +94,8 @@ async function patchCertification(ctx, request, context) {
   try {
     const prepared = await prepareCertificationPatch(ctx.store, request);
     if (prepared.error) return prepared.error;
+    const refused = await refuseVaultPublish(ctx, request, prepared.value, prepared.existing);
+    if (refused) return refused;
     const updated = await ctx.store.patchDoc('certifications', prepared.id, {
       ...prepared.value,
       _updatedAt: ctx.now().toISOString(),

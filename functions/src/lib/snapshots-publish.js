@@ -19,6 +19,8 @@ const json = (status, body) => ({
 import { errorResponse } from './http/error-response.js';
 import { heldBackByStatus, sanitizeSpeakerEvent } from './snapshots-speaker-event.js';
 import { compactObject, getFirst, sanitizeImageValue, serializeValue } from './snapshots-values.js';
+import { cleanPrerequisites } from './admin-crud/cert-prerequisites.js';
+import { publicEvidenceOf, publicLinks } from './certifications/public-evidence.js';
 
 // The talk sanitizer and the value helper are part of this file's surface for its callers and tests.
 export { heldBackByStatus, sanitizeSpeakerEvent, serializeValue };
@@ -172,7 +174,8 @@ async function publishCollections(deps, collectionNames) {
       rows = outcome.rows;
       legacyBadges = { repointed: outcome.repointed, missing: outcome.missing };
     }
-    const items = snapshotItems(collectionName, rows);
+    let items = snapshotItems(collectionName, rows);
+    if (collectionName === 'certifications') items = await withLinksOut(store, rows, items, log);
     if (collectionName === 'speakerevents') {
       const held = rows.filter(heldBackByStatus).length;
       if (held > 0) heldBack[collectionName] = held;
@@ -197,6 +200,42 @@ async function publishCollections(deps, collectionNames) {
     ...(legacyBadges ? { legacyBadges } : {}),
     ...(Object.keys(heldBack).length ? { heldBackByStatus: heldBack } : {}),
   };
+}
+
+/**
+ * Each published certification with what it links to (owner decision
+ * 2026-12-26), added here and not in sanitizeCertification because both need
+ * more than the one row:
+ *
+ *   - `prerequisites`: the ids of its prerequisites that are themselves in
+ *     this list. One that is hidden or deleted is left out, so the public
+ *     list never names a certification it does not show.
+ *   - `evidence`: only the links and Doc Vault files the owner ticked for
+ *     the public site (certifications/public-evidence.js). Evidence that is
+ *     not ticked never reaches the list.
+ *
+ * A row with neither gains nothing, so an older page reads it as before.
+ */
+async function withLinksOut(store, rows, items, log) {
+  const shown = new Set(items.map((item) => item.id));
+  const rowById = new Map(rows.map((row) => [row.id, row]));
+  const canReadVault = typeof store.readDoc === 'function';
+  const out = [];
+  for (const item of items) {
+    const row = rowById.get(item.id) || {};
+    const prerequisites = cleanPrerequisites(row.prerequisites, item.id).filter((id) =>
+      shown.has(id)
+    );
+    const evidence = canReadVault
+      ? await publicEvidenceOf(store, row, log)
+      : publicLinks(row).map((link) => ({ type: 'link', ...link }));
+    out.push({
+      ...item,
+      ...(prerequisites.length ? { prerequisites } : {}),
+      ...(evidence.length ? { evidence } : {}),
+    });
+  }
+  return out;
 }
 
 /** The rows as the snapshot carries them: serialised, then through the collection's sanitizer if it has one. */
