@@ -17,18 +17,14 @@ import { recordMutationAudit } from '../audit.js';
 import { readBytesWithin, readJsonBodyWithin } from '../http/bounded-body.js';
 import { AuthoredError, authoredMessage, errorResponse, isAuthoredError } from '../http/error-response.js';
 import { assertOnlyKeys, fail, isPlainObject } from '../platform-setting-checks.js';
+import { MAX_SECONDS, MAX_UPLOAD_BYTES, MIN_SECONDS, UPLOAD_SAMPLE_RATE, uploadSeconds } from './clip.js';
 import {
   INTRO_MUSIC_CONTAINER,
-  MAX_SECONDS,
-  MAX_UPLOAD_BYTES,
-  MIN_SECONDS,
-  UPLOAD_SAMPLE_RATE,
   introRecord,
   isMaking,
   presentIntro,
   readIntroDoc,
   trackFile,
-  uploadSeconds,
 } from './model.js';
 import { changeIntro, discardUnkept, newTrackId, removeUnusedTracks } from './record.js';
 import { introFromPcm } from './sound.js';

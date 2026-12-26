@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import * as server from '../../../functions/src/lib/intro-music/model.js';
+import * as server from '../../../functions/src/lib/intro-music/clip.js';
 import { readAudioDuration } from './interviewAudioFile';
 import {
   CLIP_RATE,

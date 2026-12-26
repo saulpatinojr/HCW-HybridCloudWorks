@@ -2,7 +2,7 @@
  * A few seconds cut out of a music file, in the browser (ADR 0056). The
  * browser opens the file, so any kind it can play works, and only the chosen
  * part is sent: one channel of 16-bit samples at 44,100 a second, which is
- * what the server's upload route takes (functions/src/lib/intro-music/model.js).
+ * what the server's upload route takes (functions/src/lib/intro-music/clip.js).
  */
 import { readAudioDuration } from './interviewAudioFile';
 

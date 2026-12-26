@@ -13,6 +13,7 @@
  * reserved folder (blob-paths.js). Listeners only ever hear it inside an
  * episode, so it has no public address.
  */
+import { MAX_SECONDS, MIN_SECONDS } from './clip.js';
 import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
 
 export const INTRO_MUSIC_JOB_TYPE = 'make-intro-music';
@@ -21,23 +22,12 @@ export const INTRO_MUSIC_CONFIG_ID = 'intro_music';
 export const INTRO_MUSIC_CONTAINER = 'content';
 export const INTRO_MUSIC_PREFIX = 'intro-music/';
 
-export const MIN_SECONDS = 3;
-export const MAX_SECONDS = 10;
 export const MIN_PROMPT_CHARACTERS = 10;
 export const MAX_PROMPT_CHARACTERS = 500;
 /** What ElevenLabs charges a minute of music is about 900 credits, rounded up to 15 a second (read 2026-12-26). */
 export const CREDITS_PER_SECOND = 15;
 export const creditsFor = (seconds) => Math.ceil(seconds * CREDITS_PER_SECOND);
 
-/** An upload is the chosen part as the browser cut it: one channel of 16-bit samples at this rate. */
-export const UPLOAD_SAMPLE_RATE = 44_100;
-const uploadBytes = (seconds) => seconds * UPLOAD_SAMPLE_RATE * 2;
-export const MAX_UPLOAD_BYTES = uploadBytes(MAX_SECONDS);
-/** The whole seconds these bytes hold, or null when they are not such a part. */
-export function uploadSeconds(byteLength) {
-  const seconds = byteLength / uploadBytes(1);
-  return Number.isInteger(seconds) && seconds >= MIN_SECONDS && seconds <= MAX_SECONDS ? seconds : null;
-}
 export const isUpload = (track) => track?.source === 'upload';
 
 /** Where an intro can go in front: the speech products of listen-and-learn/speech/index.js, by their switch. */
