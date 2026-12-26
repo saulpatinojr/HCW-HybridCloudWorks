@@ -46,26 +46,12 @@
  * on the free plan never replaces the live one (listen-and-learn/publish.js).
  * Audio Gemini made is not ElevenLabs's, so none of this touches it.
  */
-import { isFreePlan } from '../listen-and-learn/speech/elevenlabs-account.js';
+import { isFreePlan, renderedOnFreePlan } from '../public-read-speech-plan.js';
+
+export { renderedOnFreePlan };
 
 export const FREE_PLAN_LICENCE_URL = 'https://help.elevenlabs.io/hc/en-us/articles/13313564601361';
 export const ELEVENLABS_PRICING_URL = 'https://elevenlabs.io/pricing';
-
-/**
- * Whether the transcript's stored audio was rendered by ElevenLabs on the
- * free plan, or on a plan that was not recorded.
- *
- * Only stored audio counts: a transcript with no `audioPath` puts nothing of
- * ElevenLabs's on the feed, and the host step skips it as `no_audio`.
- *
- * @param {object} doc a `podcast_transcripts` document
- */
-export function renderedOnFreePlan(doc) {
-  if (!doc?.audioPath || doc.speechProvider !== 'elevenlabs') return false;
-  if (doc.speechFreePlan === true) return true;
-  if (doc.speechFreePlan === false) return isFreePlan({ tier: doc.speechTier });
-  return true;
-}
 
 /**
  * The refusal sentence for a free-plan render, or null when the audio may

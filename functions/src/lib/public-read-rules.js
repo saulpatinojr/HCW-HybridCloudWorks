@@ -5,7 +5,7 @@
  * described at the top of public-reads.js, which re-exports the public names
  * so callers and tests import what they always did.
  */
-import { renderedOnFreePlan } from './podcast/speech-licence.js';
+import { renderedOnFreePlan } from './public-read-speech-plan.js';
 
 /** A JSON answer, cacheable for `cacheSeconds` when given. */
 export const json = (status, body, cacheSeconds = 0) => ({
