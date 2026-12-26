@@ -41,10 +41,10 @@ describe('the two choices', () => {
     expect(bestOut).toBe(economyOut * 2);
   });
 
-  it('recommends the reviewed multi-speaker model while retaining the legacy adapter default', () => {
+  it('are no longer what the task recommends: ElevenLabs reads (ADR 0055)', () => {
     expect(AI_TASKS.listenAndLearnSpeech.recommended).toMatchObject({
-      provider: 'gemini',
-      model: 'gemini-3.8-flash-tts',
+      provider: 'elevenlabs',
+      model: 'eleven_v3',
     });
   });
 });

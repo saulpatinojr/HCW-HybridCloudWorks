@@ -2,7 +2,7 @@
  * /admin/interviews/new: the form refuses what the server would refuse with
  * a sentence beside the field; a pasted transcript, a link and a recording
  * each reach their route after the interview is created; a recording longer
- * than 9.5 hours is refused before anything is created; an interrupted
+ * than 6 hours is refused before anything is created; an interrupted
  * upload carries on without creating a second interview; INTERVIEW_DELETED
  * stops the upload for good; the optional photo goes through the image
  * upload onto the interview; and a transcript filled from a picked recording
@@ -283,9 +283,9 @@ describe('InterviewNewPage', () => {
     await screen.findByRole('heading', { name: 'Interview page' });
   });
 
-  it('refuses a recording over 9.5 hours before anything is created', async () => {
+  it('refuses a recording over 6 hours before anything is created', async () => {
     answerRoutes();
-    readDuration.mockImplementation(async () => 34_201);
+    readDuration.mockImplementation(async () => 21_601);
     renderPage();
     fillGuest();
     fireEvent.click(screen.getByLabelText('Upload a recording'));

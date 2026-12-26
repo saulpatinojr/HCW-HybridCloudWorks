@@ -342,6 +342,32 @@ describe('renderSample', () => {
     );
   });
 
+  it('renders the same sample in the voices Learning uses when asked, and refuses another product', async () => {
+    const synthesize = vi.fn(async () => rendered());
+    const learning = { Maya: 'LearnMaya00000000001', Elena: 'LearnElena0000000002' };
+    const store = makeStore({
+      readDoc: vi.fn(async (_c, id) => (id === 'listen_and_learn_voices' ? learning : VOICES_DOC)),
+    });
+    const asked = (product) => ({ query: new URLSearchParams({ product }) });
+    const h = handlers({ store, synthesize, readAccount: vi.fn(async () => FREE) });
+    const res = await h.renderSample(asked('listenAndLearn'), context);
+    expect(res.status).toBe(200);
+    expect(synthesize).toHaveBeenCalledWith(
+      expect.objectContaining({
+        product: 'listenAndLearn',
+        dialogue: SAMPLE_DIALOGUE,
+        voices: expect.objectContaining(learning),
+      })
+    );
+    expect(body(res).lastSample).toMatchObject({ product: 'listenAndLearn', voices: { Maya: { voiceId: learning.Maya } } });
+
+    synthesize.mockClear();
+    for (const product of ['radio', 'constructor']) {
+      expect((await h.renderSample(asked(product), context)).status).toBe(400);
+    }
+    expect(synthesize).not.toHaveBeenCalled();
+  });
+
   it('reads the saved podcast voices, and with none chosen says so as a 409 that sends nothing', async () => {
     const synthesize = vi.fn();
     const storage = makeStorage();
@@ -419,6 +445,7 @@ describe('renderSample', () => {
         charactersBilled: 257,
         billedEstimated: false,
         model: 'eleven_v3',
+        product: 'podcast',
         recorded: true,
       },
     });
@@ -587,6 +614,7 @@ describe('the last sample', () => {
       charactersBilled: 257,
       billedEstimated: false,
       model: 'eleven_v3',
+      product: 'podcast',
       renderedAt: NOW.toISOString(),
     });
     expect(body(res).lastSample).toMatchObject({
@@ -748,6 +776,7 @@ describe('the last sample', () => {
       charactersBilled: 257,
       billedEstimated: false,
       model: 'eleven_v3',
+      product: 'podcast',
       recorded: false,
     });
     const sampleQuery = store.queryDocs.mock.calls.find(([, , params]) =>

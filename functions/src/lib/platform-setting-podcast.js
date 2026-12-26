@@ -6,6 +6,7 @@
 import { MAIN_FEED_PROVIDER, dedupeFeedsByProvider, isValidFeedEntry } from './timers/podcasts.js';
 import { isElevenLabsVoiceId } from './listen-and-learn/speech/elevenlabs-voice-plan.js';
 import { PODCAST_HOSTS } from './podcast/voice-settings.js';
+import { NARRATOR_SPEAKER } from './listen-and-learn/speech-settings.js';
 import {
   fail,
   isPlainObject,
@@ -130,19 +131,44 @@ function feedRow(entry, index, mainFeedUrl) {
 export function normalizePodcastVoices(body) {
   if (!isPlainObject(body)) fail('Body must be a JSON object');
   assertOnlyKeys(body, PODCAST_HOSTS, 'body');
+  return hostVoices(body);
+}
+
+/**
+ * `{ Maya, Elena, Narrator? }` → the document every Listen & Learn run reads
+ * (listen-and-learn/learning-voices.js, ADR 0055). The hosts follow the
+ * podcast's rules. The narrator, who reads a chapter alone, is optional and
+ * may share a host's voice; empty means the first host reads.
+ */
+export function normalizeLearningVoices(body) {
+  if (!isPlainObject(body)) fail('Body must be a JSON object');
+  assertOnlyKeys(body, [...PODCAST_HOSTS, NARRATOR_SPEAKER], 'body');
+  const narrator = String(body[NARRATOR_SPEAKER] ?? '').trim();
+  return {
+    ...hostVoices(body),
+    ...(narrator ? { [NARRATOR_SPEAKER]: voiceIdOf(NARRATOR_SPEAKER, narrator) } : {}),
+  };
+}
+
+/** A checked ElevenLabs voice id. */
+function voiceIdOf(speaker, id) {
+  if (!isElevenLabsVoiceId(id)) {
+    fail(
+      `${speaker} must be an ElevenLabs voice id, 20 letters and digits as the voice list shows it`
+    );
+  }
+  return id;
+}
+
+/** Both hosts' voices, each an id and the two different. */
+function hostVoices(body) {
   const voices = {};
   for (const host of PODCAST_HOSTS) {
     const raw = body[host];
     if (typeof raw !== 'string' || raw.trim() === '') {
       fail(`${host} needs a voice: choose one for each host`);
     }
-    const id = raw.trim();
-    if (!isElevenLabsVoiceId(id)) {
-      fail(
-        `${host} must be an ElevenLabs voice id, 20 letters and digits as the voice list shows it`
-      );
-    }
-    voices[host] = id;
+    voices[host] = voiceIdOf(host, raw.trim());
   }
   if (new Set(Object.values(voices)).size !== PODCAST_HOSTS.length) {
     fail(

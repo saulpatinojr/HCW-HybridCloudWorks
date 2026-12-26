@@ -62,7 +62,7 @@ describe('the resolver (select.js)', () => {
     expect(chain).toEqual([]);
     expect(rejected.find((r) => r.provider === 'elevenlabs')).toMatchObject({ code: 'no-key' });
     // Gemini carries tts, and is still turned away: the podcast voice is
-    // ElevenLabs-only (ADR 0029 §2b), a lock no document lifts.
+    // ElevenLabs-only (ADR 0055), a lock no document lifts.
     expect(rejected.find((r) => r.provider === 'gemini')).toMatchObject({
       code: 'policy',
       why: 'not eligible: Podcast voice is served by elevenlabs only',
@@ -74,46 +74,54 @@ describe('the resolver (select.js)', () => {
         why: `not eligible: ${provider} cannot carry tts`,
       });
     }
-    // And the other way: ElevenLabs never reads Listen & Learn, Gemini never makes an image.
+    // Gemini no longer reads Listen & Learn (ADR 0055), and never makes an image.
     const doc = v2({
-      listenAndLearnSpeech: { mode: 'custom', chain: [{ provider: 'elevenlabs' }], thenGlobal: false },
+      listenAndLearnSpeech: { mode: 'custom', chain: [{ provider: 'gemini' }], thenGlobal: false },
       coverArt: { mode: 'custom', chain: [{ provider: 'gemini', model: 'imagen-4.0-generate-001' }], thenGlobal: false },
     });
     const speech = selectChain({ task: 'listenAndLearnSpeech', selection: doc, catalog: null, availability: everyone });
-    expect(speech.rejected[0]).toMatchObject({ provider: 'elevenlabs', code: 'policy' });
-    // From whichever place of the list Gemini has: the chat providers ahead of it carry no speech.
-    expect(speech.chain[0]).toMatchObject({ provider: 'gemini', selection: 'global', modalityModel: 'gemini-3.8-flash-tts' });
+    expect(speech.rejected[0]).toMatchObject({ provider: 'gemini', code: 'policy' });
+    expect(speech.chain).toEqual([]);
     const cover = selectChain({ task: 'coverArt', selection: doc, catalog: null, availability: everyone });
     expect(cover.rejected.find((r) => r.provider === 'gemini')).toMatchObject({ provider: 'gemini', code: 'capability', missing: ['image'] });
     expect(cover.chain).toEqual([]);
   });
 
-  it('Gemini carries tts: a custom chain naming its TTS model serves Listen & Learn speech, a chat model does not', () => {
-    const best = v2({
+  it('Gemini still carries tts, and the product rule turns it away from Listen & Learn (ADR 0055)', () => {
+    const stored = v2({
       listenAndLearnSpeech: {
         mode: 'custom',
         chain: [{ provider: 'gemini', model: 'gemini-3.1-flash-tts-preview' }],
         thenGlobal: false,
       },
     });
-    const { chain } = selectChain({ task: 'listenAndLearnSpeech', selection: best, catalog: null, availability: everyone });
-    expect(chain).toEqual([
-      expect.objectContaining({ provider: 'gemini', model: 'gemini-3.1-flash-tts-preview', selection: 'custom' }),
-    ]);
-    const text = v2({
-      listenAndLearnSpeech: {
-        mode: 'custom',
-        chain: [{ provider: 'gemini', model: 'gemini-3.6-flash' }],
-        thenGlobal: false,
-      },
+    const { chain, rejected } = selectChain({ task: 'listenAndLearnSpeech', selection: stored, catalog: null, availability: everyone });
+    expect(chain).toEqual([]);
+    expect(rejected[0]).toMatchObject({
+      provider: 'gemini',
+      code: 'policy',
+      why: 'not eligible: Listen & Learn speech is served by elevenlabs only',
     });
-    const refused = selectChain({ task: 'listenAndLearnSpeech', selection: text, catalog: null, availability: everyone });
-    expect(refused.rejected[0]).toMatchObject({ provider: 'gemini', code: 'capability', missing: ['tts'] });
-    // §6: nothing eligible and no list behind it reads as global — and the
-    // list's Gemini step, judged on Gemini's TTS recommendation, serves.
-    expect(refused.mode).toBe('global');
-    expect(refused.flags[0]).toMatch(/no entry of the custom chain is eligible/);
-    expect(refused.chain[0]).toMatchObject({ provider: 'gemini', model: null, modalityModel: 'gemini-3.8-flash-tts' });
+  });
+
+  it('a stored chain that names only a retired provider is dropped on read, so the page can still save', () => {
+    const chain = [{ provider: 'gemini', model: 'gemini-3.1-flash-tts-preview' }];
+    const doc = v2({
+      listenAndLearnSpeech: { mode: 'custom', chain, thenGlobal: false },
+      recordingTranscript: { mode: 'custom', chain: [{ provider: 'gemini', model: 'gemini-3.6-flash' }], thenGlobal: false },
+      podcastVoice: { mode: 'custom', chain: [{ provider: 'elevenlabs', model: 'eleven_v4' }], thenGlobal: false },
+    });
+    for (const media of [null, { listenAndLearnSpeech: 'gemini-3.1-flash-tts-preview' }]) {
+      const read = applyMediaMigration(doc, media);
+      expect(Object.keys(read.tasks)).toEqual(['podcastVoice']);
+      expect(validateSelection(read, { availability: everyone })).toEqual([]);
+    }
+  });
+
+  it('no provider is ever eligible for a recording transcript: Plaud makes it, outside the router', () => {
+    const { chain, rejected } = selectChain({ task: 'recordingTranscript', selection: v2(), catalog: null, availability: everyone });
+    expect(chain).toEqual([]);
+    expect(rejected.find((r) => r.provider === 'gemini')).toMatchObject({ code: 'policy' });
   });
 
   it('a custom step naming a media provider and no model is judged on its modality recommendation', () => {
@@ -194,11 +202,8 @@ describe('the migration of the model fields the settings pages carried (migrate-
     const migrated = migrateSelection({
       media: { listenAndLearnSpeech: 'gemini-3.1-flash-tts-preview', podcastVoice: 'eleven_v4' },
     });
-    expect(migrated.tasks.listenAndLearnSpeech).toEqual({
-      mode: 'custom',
-      chain: [{ provider: 'gemini', model: 'gemini-3.1-flash-tts-preview' }],
-      thenGlobal: false,
-    });
+    // A stored Gemini voice is not turned into an ElevenLabs model id (ADR 0055).
+    expect(migrated.tasks).not.toHaveProperty('listenAndLearnSpeech');
     expect(migrated.tasks.podcastVoice).toEqual({
       mode: 'custom',
       chain: [{ provider: 'elevenlabs', model: 'eleven_v4' }],
@@ -209,7 +214,7 @@ describe('the migration of the model fields the settings pages carried (migrate-
 
   it('a stored model equal to the recommendation, or none, leaves the task on Recommended', () => {
     const same = migrateSelection({
-      media: { listenAndLearnSpeech: 'gemini-3.8-flash-tts', podcastVoice: 'eleven_v3' },
+      media: { listenAndLearnSpeech: 'eleven_v3', podcastVoice: 'eleven_v3' },
     });
     expect(same.tasks).not.toHaveProperty('listenAndLearnSpeech');
     expect(same.tasks).not.toHaveProperty('podcastVoice');
@@ -225,7 +230,7 @@ describe('the migration of the model fields the settings pages carried (migrate-
 
   it('applies to a stored v2 document that has no entry for the task, and never to one that has', () => {
     const stored = { id: 'ai-routing', version: 2, global: { priority: [{ provider: 'gemini', model: null }] }, tasks: {} };
-    const media = { listenAndLearnSpeech: 'gemini-3.1-flash-tts-preview', podcastVoice: null };
+    const media = { listenAndLearnSpeech: 'eleven_v4', podcastVoice: null };
     const applied = applyMediaMigration(normalizeSelection(stored), media);
     expect(applied.tasks.listenAndLearnSpeech).toMatchObject({ mode: 'custom', thenGlobal: false });
     expect(migrateSelection({ routing: stored, media }).tasks.listenAndLearnSpeech).toEqual(applied.tasks.listenAndLearnSpeech);
@@ -253,11 +258,7 @@ describe('the migration of the model fields the settings pages carried (migrate-
     });
     const { selection } = await loader.load();
     expect(readDoc).toHaveBeenCalledWith('admin_config', 'listen_and_learn_speech', 'admin_config');
-    expect(selection.tasks.listenAndLearnSpeech).toEqual({
-      mode: 'custom',
-      chain: [{ provider: 'gemini', model: 'gemini-3.1-flash-tts-preview' }],
-      thenGlobal: false,
-    });
+    expect(selection.tasks).not.toHaveProperty('listenAndLearnSpeech');
     expect(selection.tasks.podcastVoice).toEqual({
       mode: 'custom',
       chain: [{ provider: 'elevenlabs', model: 'eleven_v4' }],
@@ -394,8 +395,8 @@ describe('the router’s one door for the media call sites (router.js modelForTa
     });
     expect(await r.modelForTask({ task: 'coverArt' })).toMatchObject({ provider: 'replicate', model: 'google/imagen-4-fast' });
     expect(await r.modelForTask({ task: 'listenAndLearnSpeech' })).toMatchObject({
-      provider: 'gemini',
-      model: 'gemini-3.8-flash-tts',
+      provider: 'elevenlabs',
+      model: 'eleven_v3',
     });
   });
 
@@ -415,10 +416,12 @@ describe('the router’s one door for the media call sites (router.js modelForTa
     };
     const r = router(keys, storeOf({ selection }));
     expect(await r.modelForTask({ task: 'podcastVoice' })).toMatchObject({ provider: 'elevenlabs', model: 'eleven_v3', selection: 'custom' });
+    // The stored choice names a voice that no longer reads (ADR 0055): the
+    // task goes back to its recommendation.
     expect(await r.modelForTask({ task: 'listenAndLearnSpeech' })).toMatchObject({
-      provider: 'gemini',
-      model: 'gemini-3.1-flash-tts-preview',
-      selection: 'custom',
+      provider: 'elevenlabs',
+      model: 'eleven_v3',
+      selection: 'recommended',
     });
   });
 

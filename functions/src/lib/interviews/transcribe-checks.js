@@ -1,21 +1,48 @@
 /**
- * interviews/transcribe-checks.js — what the transcription job
- * (transcribe.js) checks before it spends anything: the interview has a
- * recording Gemini can take in one prompt, no other transcription of it is
- * still running, and the task resolves to a Gemini model priced for audio.
- * Each refusal is a JobFailedError sentence written here.
+ * interviews/transcribe-checks.js — what is checked before a recording is
+ * sent anywhere: the interview has one, it is inside Plaud's limits, no
+ * other transcription of it is still running, and the task is switched on.
+ * Each refusal is a sentence written here. The transcribe route
+ * (job-routes.js) asks the same questions before it queues the job.
  */
-import { audioInputRateFor } from '../ai/model-tables.js';
 import { JOBS_CONTAINER, JobFailedError, TERMINAL_JOB_STATUSES } from '../jobs.js';
 import { tooLong } from './duration.js';
+import { MAX_AUDIO_BYTES, MAX_AUDIO_SECONDS } from './storage.js';
+import { isTombstoned } from './upload-checks.js';
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
-/** The interview's recording (`provenance.audio`); throws when there is no interview, no recording, or one too long. */
-export function recordingOf(doc) {
+/** Why Plaud cannot take a recording of this length or size, as `{ error, code }`, or null. */
+export function limitRefusal({ durationSec, bytes }) {
+  if (tooLong(durationSec)) {
+    return {
+      error: `The recording is ${Math.round(durationSec / 60)} minutes long; the most one transcription can take is ${MAX_AUDIO_SECONDS / 3600} hours. Split it and upload the parts as separate interviews.`,
+      code: 'TOO_LONG',
+    };
+  }
+  if (Number(bytes) > MAX_AUDIO_BYTES) {
+    return {
+      error: `The recording file is ${Math.ceil(bytes / 1024 / 1024)} MB; the most that can be sent for transcription is ${MAX_AUDIO_BYTES / 1024 / 1024} MB. Export it as M4A or MP3 at a lower quality, or split it, and upload it again.`,
+      code: 'TOO_LARGE',
+    };
+  }
+  return null;
+}
+
+/** The interview, still there and not being deleted; throws otherwise. */
+export function liveInterview(doc) {
   if (!doc || doc.type !== 'interview') {
     throw new JobFailedError('No interview with that id.', { code: 'INTERVIEW_NOT_FOUND', status: 404 });
   }
+  if (isTombstoned(doc)) {
+    throw new JobFailedError('This interview is being deleted; nothing was transcribed.', { code: 'INTERVIEW_DELETED', status: 409 });
+  }
+  return doc;
+}
+
+/** The interview's recording (`provenance.audio`); throws when there is no interview, no recording, or one over a limit. */
+export function recordingOf(doc) {
+  liveInterview(doc);
   const audio = isObject(doc.provenance) && isObject(doc.provenance.audio) ? doc.provenance.audio : null;
   if (!audio?.path || !audio.contentType) {
     throw new JobFailedError('This interview has no recording to transcribe; upload one or fetch it from a URL first.', {
@@ -23,15 +50,8 @@ export function recordingOf(doc) {
       status: 422,
     });
   }
-  // A known length over Gemini's cap would fail on the first request after
-  // the whole upload; the enqueue route refuses it first, and so does the
-  // worker for a job queued through the generic door.
-  if (tooLong(audio.durationSec)) {
-    throw new JobFailedError(
-      `The recording is ${Math.round(audio.durationSec / 60)} minutes long; Gemini takes at most 9.5 hours in one prompt. Split it and upload the parts as separate interviews.`,
-      { code: 'TOO_LONG', status: 422 }
-    );
-  }
+  const refusal = limitRefusal(audio);
+  if (refusal) throw new JobFailedError(refusal.error, { code: refusal.code, status: 422 });
   return audio;
 }
 
@@ -40,7 +60,7 @@ export function recordingOf(doc) {
  * answer 409, and the generic enqueueJob route does not, so the worker
  * checks too. The job the document names is this one (a re-run after the
  * sweeper re-queued it) or a finished one; another still queued or
- * running means this run must not write over its parts.
+ * running means this run must not write over its work.
  */
 export async function assertNoOtherRun(store, doc, jobId) {
   const named = isObject(doc.transcription) ? doc.transcription.jobId : null;
@@ -54,20 +74,16 @@ export async function assertNoOtherRun(store, doc, jobId) {
   }
 }
 
-/** The model: the task's door, Gemini only, priced for audio. */
-export async function chooseTranscriptionModel(ai) {
-  const chosen = await ai.modelForTask({ task: 'recordingTranscript' });
-  if (chosen.provider !== 'gemini' || !chosen.model) {
-    throw new JobFailedError('The Recording transcripts task resolved to no Gemini model; pick one under AI Engine → Tasks.', {
-      code: 'MODEL_UNAVAILABLE',
-      status: 503,
-    });
+/**
+ * The task's on/off switch (AI Engine, Tasks). Plaud is not one of the
+ * router's providers, so a task that is on has no model to resolve to and
+ * the router answers AI_NOT_CONFIGURED: that answer means "on". Off, and
+ * anything else that went wrong, is thrown.
+ */
+export async function assertTaskOn(ai) {
+  try {
+    await ai.modelForTask({ task: 'recordingTranscript' });
+  } catch (error) {
+    if (error?.code !== 'AI_NOT_CONFIGURED') throw error;
   }
-  if (audioInputRateFor(chosen.provider, chosen.model) === null) {
-    throw new JobFailedError(`${chosen.model} has no audio input price in the cost table, so its spend cannot be counted; pick a priced model under AI Engine → Tasks.`, {
-      code: 'MODEL_UNPRICED',
-      status: 422,
-    });
-  }
-  return chosen;
 }

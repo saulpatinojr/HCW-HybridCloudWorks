@@ -4,6 +4,12 @@
 **Decision date:** 2026-11-05
 **Owners:** Workload owner and architecture owner
 
+> **Changed in part by [ADR 0055](0055-claude-first-and-ai-costs.md)
+> (2026-12-26).** Plaud turns the recording into text, not Gemini (D3), and
+> the monthly limit on transcription is in minutes. A recording is at most
+> 100 MB and 6 hours. The recording still lives in a private container, and
+> every other decision here stands.
+
 Related: issue [#1565](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1565)
 (this design), its parent
 [#1344](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1344) (the

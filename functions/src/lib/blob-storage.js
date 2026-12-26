@@ -31,6 +31,7 @@
  * stored blob from a failed upload. Outside a job none of this does anything.
  */
 
+import { readBody } from './blob-body.js';
 import {
   BlobServiceClient,
   generateBlobSASQueryParameters,
@@ -355,20 +356,23 @@ export async function headBlobForDelivery(containerName, blobName) {
  * @param {string} containerName
  * @param {string} blobName
  * @param {{start: number, end?: number|null}} range - inclusive byte offsets
+ * @param {{signal?: AbortSignal|null}} [options] - stops the download, part-way too
  * @returns {Promise<
  *   | {body: Buffer, contentType: string, etag: string, start: number, end: number, totalLength: number}
  *   | {unsatisfiable: true, totalLength: number}
  *   | null
  * >}
  */
-export async function readBlobRangeForDelivery(containerName, blobName, { start, end = null }) {
+export async function readBlobRangeForDelivery(containerName, blobName, { start, end = null }, { signal = null } = {}) {
   const containerClient = getContainerClient(containerName);
   const blobClient = containerClient.getBlobClient(blobName);
   const count = end === null || end === undefined ? undefined : end - start + 1;
 
   let response;
   try {
-    response = await blobClient.download(start, count);
+    response = await (signal
+      ? blobClient.download(start, count, { abortSignal: signal })
+      : blobClient.download(start, count));
   } catch (error) {
     if (isNotFound(error)) return null;
     if (error?.statusCode === 416 || error?.code === 'InvalidRange') {
@@ -379,11 +383,7 @@ export async function readBlobRangeForDelivery(containerName, blobName, { start,
     throw error;
   }
 
-  const chunks = [];
-  for await (const chunk of response.readableStreamBody) {
-    chunks.push(chunk);
-  }
-  const body = Buffer.concat(chunks);
+  const body = await readBody(response, signal);
 
   // The size normally rides on the ranged response's Content-Range, which is
   // what keeps a seek to one round trip. Without it — absent or malformed —

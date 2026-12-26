@@ -40,6 +40,9 @@ export const USAGE_SOURCES = Object.freeze({
   // two-turn sample of under 300 characters. Its own row so a check never
   // reads as episode spend.
   podcastSample: 'podcast:sample',
+  // An uploaded recording Plaud turned into text (ADR 0055): minutes, no
+  // price, and not counted in the interviews' monthly minutes.
+  podcastRecordingTranscript: 'podcast:recording-transcript',
   // The AI Engine's Test button (#180): a one-word prompt capped at 16
   // tokens. The slug predates this table (proxy.js wrote it inline), and
   // stored rows carry it, so it is registered as it was written.
@@ -92,7 +95,7 @@ export function featureSource(feature) {
  * only ever true, never false: an absent flag reads as "reported", which is
  * what every historical row is.
  */
-function optionalFields({ estimatedTokens, unpriced, timedOut, selection, product, webSearches }) {
+function optionalFields({ estimatedTokens, unpriced, selection, product, timedOut, webSearches, audioSeconds }) {
   return {
     ...(estimatedTokens ? { estimatedTokens: true } : {}),
     ...(unpriced ? { unpriced: true } : {}),
@@ -100,6 +103,7 @@ function optionalFields({ estimatedTokens, unpriced, timedOut, selection, produc
     ...(typeof selection === 'string' && selection ? { selection } : {}),
     ...(typeof product === 'string' && product ? { product } : {}),
     ...(Number.isInteger(webSearches) && webSearches > 0 ? { webSearches } : {}),
+    ...(audioSeconds > 0 ? { audioSeconds: Math.round(audioSeconds) } : {}),
   };
 }
 
@@ -138,6 +142,8 @@ function optionalFields({ estimatedTokens, unpriced, timedOut, selection, produc
  *   `listen-and-learn:audio`, `images:cover`, `images:manual` — kept beside
  *   the task source so the audio pages and the ElevenLabs card can still
  *   find their own rows while the Usage tab groups by task
+ * @param {number} [record.audioSeconds] the length of the audio sent, for a
+ *   service that is billed or limited by time and not by tokens
  * @param {number} [record.webSearches] web searches Claude made in this call,
  *   already inside `costUsd` ($10 per 1,000); absent when it made none
  * @returns {Promise<object|null>} the row written, or null if the write failed
@@ -157,6 +163,7 @@ export async function recordAiUsage(
     timedOut,
     selection,
     product,
+    audioSeconds,
     webSearches,
   }
 ) {
@@ -185,7 +192,7 @@ export async function recordAiUsage(
           ? costUsd
           : ai.getCostEstimate(provider, model, inTokens, outTokens),
       source: source || USAGE_SOURCES.admin,
-      ...optionalFields({ estimatedTokens, unpriced: isUnpriced, timedOut, selection, product, webSearches }),
+      ...optionalFields({ estimatedTokens, unpriced: isUnpriced, selection, product, timedOut, webSearches, audioSeconds }),
       timestamp: now().toISOString(),
     };
 

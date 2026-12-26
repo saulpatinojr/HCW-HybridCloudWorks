@@ -102,8 +102,8 @@ describe('interviews storage layout', () => {
     }
   });
 
-  it('caps a recording at 9.5 hours, the most Gemini takes in one prompt', () => {
-    expect(MAX_AUDIO_SECONDS).toBe(34_200);
+  it('caps a recording at six hours, the longest Plaud tells speakers apart in', () => {
+    expect(MAX_AUDIO_SECONDS).toBe(21_600);
   });
 
   it('accepts the three audio types the podcast upload accepts, each with one extension', () => {
@@ -134,7 +134,7 @@ describe('interviews storage layout', () => {
     }
   });
 
-  it('caps a recording at 500 MiB', () => {
-    expect(MAX_AUDIO_BYTES).toBe(524_288_000);
+  it('caps a recording at 100 MB, what the app can hand to Plaud from memory', () => {
+    expect(MAX_AUDIO_BYTES).toBe(104_857_600);
   });
 });

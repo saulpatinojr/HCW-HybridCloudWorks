@@ -31,6 +31,7 @@ export const ADMIN_CONFIG_KEEP = Object.freeze({
     'social_autopost',
     'podcast_feeds',
     'podcast_voices',
+    'listen_and_learn_voices',
     'newsletter_settings',
     'content_taxonomy',
     'reminders',

@@ -65,6 +65,7 @@ import { DEFAULT_PROVIDER_ORDER } from './provider-order.js';
 import { PER_FEATURE_PROVIDERS, placementFor } from './features-catalogue.js';
 import { normalizeRouting } from './routing-table.js';
 import { AI_TASKS, TASK_NAMES, isMediaTask } from './tasks.js';
+import { isOwnVoiceModel, withoutRetiredChains } from './retired-chains.js';
 import { SELECTION_VERSION, isSelectionV2, normalizeSelection } from './selection.js';
 import { KEEPS_A_SAVED_ORDER, applyClaudeFirst } from './claude-first.js';
 
@@ -205,9 +206,6 @@ const storedModelOf = (media, task) => {
   return model || null;
 };
 
-/** A Gemini voice model saved before the task moved to another provider means nothing there. */
-const isLeftFromGemini = (model, { provider }) => provider !== 'gemini' && model.startsWith('gemini-');
-
 /**
  * The media rule (header) over a normalised v2 document: for each task in
  * MEDIA_MIGRATION_TASKS with no entry, a stored model that differs from the
@@ -218,14 +216,15 @@ const isLeftFromGemini = (model, { provider }) => provider !== 'gemini' && model
  * @param {object} selection  A v2 document (normalised or stored).
  * @param {Record<string, string|null>|null} media  `{ listenAndLearnSpeech, podcastVoice }`.
  */
-export function applyMediaMigration(selection, media) {
+export function applyMediaMigration(stored, media) {
+  const selection = withoutRetiredChains(stored);
   if (!media) return selection;
   const added = {};
   for (const task of MEDIA_MIGRATION_TASKS) {
     if (isPlainObject(selection?.tasks?.[task])) continue;
     const model = storedModelOf(media, task);
     const recommended = AI_TASKS[task]?.recommended;
-    if (!model || !recommended || model === recommended.model || isLeftFromGemini(model, recommended)) continue;
+    if (!isOwnVoiceModel(recommended, model)) continue;
     added[task] = {
       mode: 'custom',
       chain: [{ provider: recommended.provider, model }],

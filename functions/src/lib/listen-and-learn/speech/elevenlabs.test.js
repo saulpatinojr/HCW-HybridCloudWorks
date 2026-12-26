@@ -194,7 +194,10 @@ describe('voices', () => {
         fetchImpl,
         sleep: noSleep,
       })
-    ).rejects.toThrow(/No voice configured for speaker "Narrator" \(known: Maya, Elena\)/);
+    ).rejects.toMatchObject({
+      code: 'voices_not_chosen',
+      message: expect.stringMatching(/no ElevenLabs voice is saved for Narrator/),
+    });
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 

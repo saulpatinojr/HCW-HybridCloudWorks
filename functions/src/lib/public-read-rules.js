@@ -5,6 +5,7 @@
  * described at the top of public-reads.js, which re-exports the public names
  * so callers and tests import what they always did.
  */
+import { renderedOnFreePlan } from './public-read-speech-plan.js';
 
 /** A JSON answer, cacheable for `cacheSeconds` when given. */
 export const json = (status, body, cacheSeconds = 0) => ({
@@ -191,10 +192,17 @@ export const RETIRED_LISTEN_AND_LEARN_AUDIO_HOSTS = Object.freeze([
   'firebasestorage.googleapis.com',
 ]);
 
-/** The `audioUrl` the public reads hand out: the row's, or '' when its host is retired. */
+/**
+ * The `audioUrl` the public reads hand out: the row's, or '' when its host is
+ * retired, or when the audio has no commercial licence: made by ElevenLabs on
+ * the free plan, or on a plan nobody recorded. Such a chapter cannot be
+ * published (ADR 0055); this is the second lock, by the same rule
+ * (podcast/speech-licence.js). A row with an address is a row with audio,
+ * whether or not it says where the file is.
+ */
 export function servableListenAndLearnAudioUrl(doc = {}) {
   const url = typeof doc?.audioUrl === 'string' ? doc.audioUrl : '';
-  if (!url) return '';
+  if (!url || doc.speechFreePlan === true || renderedOnFreePlan({ ...doc, audioPath: doc.audioPath || url })) return '';
   let hostname;
   try {
     hostname = retiredHostKey(new URL(url, 'https://www.hybridcloudworks.com').hostname);
@@ -735,7 +743,13 @@ export const LISTEN_AND_LEARN_MAX_LISTED = 200;
  * LIST_PROJECTION above.
  */
 const SOFT_DELETE_MARKERS = ['softDeletedAt', 'softDeleteExpiresAt'];
-export const LISTEN_AND_LEARN_LIST_PROJECTION = [...LISTEN_AND_LEARN_LIST_FIELDS, ...SOFT_DELETE_MARKERS]
+/** Read so `servableListenAndLearnAudioUrl` can judge a row; dropped by the allowlist like the markers. */
+export const SPEECH_LICENCE_FIELDS = Object.freeze(['audioPath', 'speechProvider', 'speechFreePlan', 'speechTier']);
+export const LISTEN_AND_LEARN_LIST_PROJECTION = [
+  ...LISTEN_AND_LEARN_LIST_FIELDS,
+  ...SOFT_DELETE_MARKERS,
+  ...SPEECH_LICENCE_FIELDS,
+]
   .map((f) => `c["${f}"]`)
   .join(', ');
 export const LISTEN_AND_LEARN_SET_PROJECTION = ['id', 'certTitle', 'certSlug', ...SOFT_DELETE_MARKERS]
@@ -766,6 +780,7 @@ export const PUBLIC_LISTEN_AND_LEARN_EPISODE_FIELDS = Object.freeze([
 export const LISTEN_AND_LEARN_EPISODE_PROJECTION = sqlProjection([
   ...PUBLIC_LISTEN_AND_LEARN_EPISODE_FIELDS,
   ...SOFT_DELETE_MARKERS,
+  ...SPEECH_LICENCE_FIELDS,
 ]);
 
 /**

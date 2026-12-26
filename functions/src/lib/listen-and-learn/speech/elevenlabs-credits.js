@@ -60,13 +60,5 @@ export function describeShortfall({ needed, left, limit, overage, resetAt }) {
   );
 }
 
-const FREE_TIER = 'free';
-const FREE_STATUSES = new Set(['free', 'free_disabled']);
-
-/** Whether a plan is the free one, from what the subscription says. */
-export function isFreePlan({ tier, status } = {}) {
-  return (
-    String(tier || '').toLowerCase() === FREE_TIER ||
-    FREE_STATUSES.has(String(status || '').toLowerCase())
-  );
-}
+// The free-plan rule stands in a file with no imports, because the public reads need it too.
+export { isFreePlan } from '../../public-read-speech-plan.js';

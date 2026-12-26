@@ -317,7 +317,7 @@ describe('generateSourceEpisode — the enqueue route (#433)', () => {
     certTitle: 'Azure Administrator',
     sources: [
       { kind: 'page', url: 'https://example.com/entra', title: 'Entra overview' },
-      { kind: 'video', url: 'https://youtu.be/abc123' },
+      { kind: 'video', url: 'https://youtu.be/dQabc123_-x' },
     ],
     ...over,
   });
@@ -375,7 +375,7 @@ describe('generateSourceEpisode — the enqueue route (#433)', () => {
       title: 'Entra ID basics',
       sources: [
         { kind: 'page', url: 'https://example.com/entra', title: 'Entra overview' },
-        { kind: 'video', url: 'https://youtu.be/abc123' },
+        { kind: 'video', url: 'https://youtu.be/dQabc123_-x' },
       ],
       certTitle: 'Azure Administrator',
     });

@@ -4,6 +4,12 @@
 **Decision date:** 2026-09-07
 **Owners:** Workload owner
 
+> **Changed in part by [ADR 0055](0055-claude-first-and-ai-costs.md)
+> (2026-12-26).** ElevenLabs now reads Listen & Learn episodes as well as the
+> podcast, so §2b's rule that Gemini reads them no longer holds. Audio made on
+> the ElevenLabs free plan is not put on the public Learning section, the same
+> rule §2a sets for the podcast. The rest of this record stands.
+
 ## Context
 
 The show's previous host retired its feed on 2026-09-05: the feed answered

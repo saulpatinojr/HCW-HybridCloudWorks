@@ -2117,6 +2117,28 @@ describe('config writes after the OAuth Connect security review (2026-10-08)', (
 });
 
 describe('AP-B6: mass assignment allowlists on admin integration writes', () => {
+  it('a recording’s audit row holds facts and lengths, and none of its words', async () => {
+    const words = { title: 'Private title', transcript: 'Alex Example said it aloud.', summary: 'A private summary.', speakers: ['Alex Example'], topics: ['private topic'], url: 'https://secret.example/a' };
+    const stored = { id: 'r1', ...words, source: 'plaud-embedded', status: 'new', durationMs: 5000, segments: [{ text: 'Alex Example said it aloud.' }] };
+    const audits = [];
+    const store = makeStore({
+      upsertDoc: vi.fn(async (container, row) => void (container !== 'recordings' && audits.push(row))),
+      readDoc: vi.fn(async () => stored),
+      patchDoc: vi.fn(async (_c, _id, changes) => ({ ...stored, ...changes })),
+    });
+    const h = createAdminIntegrationHandlers({ guard: allowGuard, store, ...fixed, uuid: () => 'r1' });
+    expect((await h.createRecording(makeRequest({ body: words }), context)).status).toBe(200);
+    expect((await h.patchRecording(makeRequest({ params: { id: 'r1' }, body: { transcript: 'Newer private words.', status: 'archived' } }), context)).status).toBe(200);
+    expect(audits).toHaveLength(2);
+    expect(JSON.stringify(audits)).not.toMatch(/private|Alex|aloud|secret\.example/i);
+    expect(audits[0].after).toMatchObject({ id: 'r1', status: 'new', transcriptChars: words.transcript.length, summaryChars: words.summary.length });
+    expect(audits[1]).toMatchObject({
+      before: { status: 'new', source: 'plaud-embedded', durationMs: 5000, segments: 1, transcriptChars: words.transcript.length },
+      after: { status: 'archived', transcriptChars: 20 },
+      details: { changedFields: ['status', 'transcript'] },
+    });
+  });
+
   it('recordings create and patch reject unknown fields with 400', async () => {
     const store = makeStore({
       readDoc: vi.fn(async () => ({ id: 'r1', status: 'new' })),
@@ -2193,6 +2215,28 @@ describe('AP-B6: mass assignment allowlists on admin integration writes', () => 
       status: 'new',
       id: 'fixed-uuid',
     });
+  });
+
+  it('keeps Plaud’s summary with a new copy of a library recording, and stores without one when there is none', async () => {
+    const plaud = { title: 'Sync', transcript: 'Hello', source: 'plaud_mcp', plaudId: 'pl_abc123', status: 'new' };
+    const stored = async (body, outcome) => {
+      const store = makeStore();
+      const callPlaudTool = vi.fn(async () => outcome);
+      const h = createAdminIntegrationHandlers({ guard: allowGuard, store, callPlaudTool, ...fixed });
+      const res = await h.createRecording(makeRequest({ body }), context);
+      expect(res.status).toBe(200);
+      return { doc: store.upsertDoc.mock.calls[0][1], calls: callPlaudTool.mock.calls };
+    };
+    const found = await stored(plaud, { ok: true, result: '- decided', raw: {} });
+    expect(found.doc.summary).toBe('- decided');
+    expect(found.calls[0][0]).toMatchObject({ tool: 'get_note', arguments: { file_id: 'pl_abc123' } });
+
+    expect((await stored(plaud, { ok: false, error: 'no' })).doc).not.toHaveProperty('summary');
+    // One the request brought is kept, and a paste asks Plaud nothing.
+    const own = await stored({ ...plaud, summary: 'Mine' }, { ok: true, result: 'Theirs' });
+    expect([own.doc.summary, own.calls.length]).toEqual(['Mine', 0]);
+    const paste = await stored({ title: 'P', transcript: 'T', source: 'manual_upload' }, { ok: true, result: 'x' });
+    expect(paste.calls).toHaveLength(0);
   });
 
   it('accepts the pasted-transcript payload uploadForms.jsx sends', async () => {

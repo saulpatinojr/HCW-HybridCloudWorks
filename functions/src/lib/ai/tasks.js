@@ -52,19 +52,18 @@
  *
  * THE INTERVIEW TASKS (ADR 0040, #1565). `recordingTranscript` (stt) left
  * the planned list on 2026-11-05: Gemini reads audio through its Files API
- * and generateContent (lib/interviews/gemini-files.js), so Gemini carries
- * `stt` (provider-order.js) and the task is Gemini-only by product rule —
- * the recording is a guest's voice and goes to the one provider the owner
- * chose, never to a failover. Its call site is the interview-transcribe job
- * (lib/interviews/transcribe.js), through `modelForTask`. The transcript
+ * and generateContent, and the task was Gemini-only. Since ADR 0055 Plaud
+ * transcribes (lib/podcast/plaud-embedded.js). The recording is a guest's
+ * voice and goes to the one service the owner chose, never to a failover, so
+ * `only` names Plaud, which the router does not run: the task is the on/off
+ * switch the interview-transcribe job (lib/interviews/transcribe.js) reads
+ * through `modelForTask`, and it has no model to choose. The transcript
  * then becomes a Q&A draft through `interviewDrafting`, a text task on the
  * owner's global order like forgeDrafting (lib/interviews/draft.js).
  *
  * `only` IS A PRODUCT RULE IN CODE, and no document lifts it (select.js
- * policy locks): the podcast voice is ElevenLabs and only ElevenLabs,
- * Listen & Learn is read by Gemini and never by ElevenLabs (ADR 0029 §2b;
- * Azure AI Speech is the adapter's own fallback, not a catalogue provider),
- * and the images are made by the one Replicate client. Without it the
+ * policy locks): the podcast and Listen & Learn are read by ElevenLabs and
+ * only ElevenLabs (ADR 0055), and the images are made by the one Replicate client. Without it the
  * Priority list's Gemini step, judged on Gemini's TTS recommendation, would
  * read the podcast the day the ElevenLabs recommendation was not yet
  * confirmed by a refresh.
@@ -466,25 +465,25 @@ export const AI_TASKS = Object.freeze({
     label: 'Listen & Learn speech',
     description: 'Reads a Listen & Learn episode or chapter aloud.',
     route:
-      'Every Listen & Learn run that makes audio. Off means the run fails before the voice is called; existing audio stays. Azure AI Speech stays the adapter’s own fallback (listen-and-learn/speech/index.js).',
+      'Every Listen & Learn run that makes audio. Off means the run fails before the voice is called; existing audio stays. ElevenLabs is the only voice (ADR 0055).',
     modality: 'tts',
     needs: ['tts'],
     public: false,
-    only: ['gemini'],
+    only: ['elevenlabs'],
     defaultMode: 'recommended',
     recommended: Object.freeze({
-      provider: 'gemini',
-      model: 'gemini-3.8-flash-tts',
+      provider: 'elevenlabs',
+      model: 'eleven_v3',
       reason:
-        'Google recommends 3.8 Flash TTS for long-form multi-speaker fidelity. $0.50 text input / $9 audio output per 1M through 2026-12-31; $1 / $18 thereafter. 3.8 Flash-Lite TTS is the cheaper Custom option ($0.50 / $6 through 2026-12-31, then $1 / $12). Existing explicit model choices are preserved.',
-      asOf: '2026-10-27',
+        'The same voice as the podcast: the one model the Text to Dialogue endpoint serves, one credit a character from the ElevenLabs allowance.',
+      asOf: '2026-12-26',
     }),
   }),
   podcastVoice: task({
     label: 'Podcast voice',
     description: 'Reads a podcast transcript aloud for Podbean.',
     route:
-      'Every podcast render and the Audio tab’s live check. Off means the transcript is saved without audio. ElevenLabs is the only podcast voice (ADR 0029 §2b).',
+      'Every podcast render and the Audio tab’s live check. Off means the transcript is saved without audio. ElevenLabs is the only podcast voice (ADR 0055).',
     modality: 'tts',
     needs: ['tts'],
     public: false,
@@ -536,21 +535,16 @@ export const AI_TASKS = Object.freeze({
   }),
   recordingTranscript: task({
     label: 'Recording transcripts',
-    description: 'Transcribes an interview recording to text with speaker labels, 20 minutes at a time.',
+    description: 'Turns an interview recording into text with speaker labels. Plaud does the work.',
     route:
       'The interview-transcribe job, queued from the Interviews admin page (ADR 0040). Off means the job fails before any audio is sent; a pasted transcript still drafts.',
     modality: 'stt',
     needs: ['stt'],
     public: false,
-    only: ['gemini'],
-    defaultMode: 'recommended',
-    recommended: Object.freeze({
-      provider: 'gemini',
-      model: 'gemini-3.6-flash',
-      reason:
-        'The Gemini Flash model the catalogue recommends for JSON and vision; the pricing page lists no separate audio input rate for it, so audio is billed at its input rate: $0.75 per 1M tokens through 2026-12-31, $1.50 from 2027-01-01 (aistudio.google.com/docs/pricing, read 2026-11-05). At 32 tokens a second of audio an hour costs about 9 cents.',
-      asOf: '2026-11-05',
-    }),
+    // Plaud is not one of the router's providers, so there is no model to
+    // choose here and nothing to recommend; the entry is the on/off switch.
+    only: ['plaud'],
+    recommended: null,
   }),
   interviewDrafting: task({
     label: 'Interview drafting',

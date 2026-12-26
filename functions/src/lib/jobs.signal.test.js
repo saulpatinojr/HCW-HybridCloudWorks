@@ -250,6 +250,7 @@ const EXPECTED_TYPES = [
   'fetch-rss-feeds',
   'forge-article',
   'forge-from-url',
+  'generate-class-from-recording',
   'generate-listen-and-learn',
   'generate-podcast-transcript',
   'generate-podcast-transcript-from-recording',

@@ -9,6 +9,14 @@ calls their routes. Each slice is reviewable on its own and touches nothing
 another slice owns; they revert in reverse merge order (D, C, B, A), as the
 ADR's D13 says, because C imports B's `schema.js` and B imports A's helpers.
 
+> **Transcription changed on 2026-12-26
+> ([ADR 0055](../decisions/0055-claude-first-and-ai-costs.md)).** This page is
+> the plan the four pull requests were built from. Plaud now turns the
+> recording into text, not Gemini, so what slice B says about the Gemini
+> client, hour-long windows and `INTERVIEW_TRANSCRIPTION_WINDOW_MINUTES` is
+> history. A recording is now at most 100 MB and 6 hours; the two constants
+> below show today's values.
+
 Read the ADR first; this page says *where* and *in what order*, the ADR says
 *what* and *why*. The letters D1 to D13 below point at the ADR's decisions.
 
@@ -91,13 +99,13 @@ export function canonicalAudioType(contentType) {
   return Object.hasOwn(AUDIO_TYPES, type) ? type : null;
 }
 
-export const MAX_AUDIO_BYTES = 500 * 1024 * 1024;
+export const MAX_AUDIO_BYTES = 100 * 1024 * 1024;
 
 export function audioBlobPath(interviewId, uploadId, ext) {
   return `audio/${interviewId}/${uploadId}.${ext}`;
 }
 
-export const MAX_AUDIO_SECONDS = 34_200; // Gemini's 9.5 hours per prompt
+export const MAX_AUDIO_SECONDS = 6 * 60 * 60; // the longest Plaud can tell speakers apart in
 
 export function transcriptBlobPath(interviewId, version) {
   return `transcripts/${interviewId}/v${version}.json`;

@@ -18,6 +18,8 @@ vi.mock('../lib/jobs.js', async (importOriginal) => ({
 }));
 vi.mock('../lib/cosmos-client.js', () => ({
   readDoc: vi.fn(),
+  createDoc: vi.fn(),
+  replaceDocIfMatch: vi.fn(),
   upsertDoc: vi.fn(),
   patchDoc: vi.fn(),
 }));
@@ -33,7 +35,7 @@ const sourcePayload = (over = {}) => ({
   title: 'Entra ID basics',
   sources: [
     { kind: 'page', url: 'https://example.com/entra' },
-    { kind: 'video', url: 'https://youtu.be/abc123' },
+    { kind: 'video', url: 'https://youtu.be/dQabc123_-x' },
   ],
   ...over,
 });

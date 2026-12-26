@@ -2,14 +2,10 @@
  * Provider selection, per product.
  *
  * The rule is the AI router's — a key makes a provider possible, and the
- * first configured one in preference order runs — applied per PRODUCT (owner
- * rule 2026-09-09, ADR 0029 §2b): Listen & Learn is Gemini then Azure, the
- * podcast is ElevenLabs alone, and nothing crosses over whatever keys exist.
- *
- * Until 2026-09-09 one global order put ElevenLabs first for every caller,
- * so the paid podcast voice read Listen & Learn and the Listen & Learn pin
- * governed the podcast. The tests of that order are replaced here by tests
- * of the product table, as §2b says they would be.
+ * first configured one in preference order runs — applied per PRODUCT. Since
+ * ADR 0055 both products are ElevenLabs alone. Gemini and Azure read Listen &
+ * Learn before that (ADR 0029 §2b); a setting that still names one of them is
+ * read as not set, because the live setting does until Terraform changes it.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { getCostEstimate } from '../../ai/router.js';
@@ -18,7 +14,7 @@ import { SUBSCRIPTION_URL, clearSubscriptionCache } from './elevenlabs-account.j
 import {
   CONTENT_TYPE,
   DEFAULT_VOICES,
-  GEMINI_MODEL_SETTING,
+  RETIRED_SPEECH_PROVIDERS,
   SPEECH_PIN_SETTINGS,
   SPEECH_PRODUCTS,
   SPEECH_USAGE_PRODUCTS,
@@ -37,7 +33,6 @@ const GEMINI = { GEMINI_API_KEY: 'g' };
 const AZURE = { AZURE_SPEECH_KEY: 'a', AZURE_SPEECH_REGION: 'eastus' };
 const ALL = { ...ELEVEN, ...GEMINI, ...AZURE };
 
-const LL = { product: 'listenAndLearn' };
 /**
  * The podcast product, with the voices every podcast caller passes: the
  * owner's stored choice (#725). ElevenLabs has no default voice, so a render
@@ -49,6 +44,7 @@ const PODCAST_VOICES = Object.freeze({
   Elena: 'ElenaVoice0000000002',
 });
 const POD = { product: 'podcast', voices: PODCAST_VOICES };
+const LL = { product: 'listenAndLearn', voices: PODCAST_VOICES };
 
 const DIALOGUE = [
   { speaker: 'Maya', text: 'Hello' },
@@ -73,13 +69,6 @@ const geminiOk = () =>
         },
       ],
     }),
-  }));
-
-const azureOk = () =>
-  vi.fn(async () => ({
-    ok: true,
-    status: 200,
-    arrayBuffer: async () => Uint8Array.from([0xff, 0xfb, 1, 2]).buffer,
   }));
 
 /**
@@ -149,11 +138,12 @@ describe('readSetting', () => {
 });
 
 describe('the product table', () => {
-  it('is the owner’s rule: Gemini then Azure for Listen & Learn, ElevenLabs alone for the podcast', () => {
+  it('is the owner’s rule: ElevenLabs alone for the podcast and for Listen & Learn (ADR 0055)', () => {
     expect(SPEECH_PRODUCTS).toEqual({
-      listenAndLearn: ['gemini', 'azure'],
+      listenAndLearn: ['elevenlabs'],
       podcast: ['elevenlabs'],
     });
+    expect(RETIRED_SPEECH_PROVIDERS).toEqual({ listenAndLearn: ['gemini', 'azure'], podcast: [] });
     expect(Object.isFrozen(SPEECH_PRODUCTS)).toBe(true);
     expect(Object.isFrozen(SPEECH_PRODUCTS.listenAndLearn)).toBe(true);
   });
@@ -194,95 +184,52 @@ describe('resolveSpeechProvider — Listen & Learn', () => {
     expect(resolveSpeechProvider({}, LL)).toBeNull();
   });
 
-  it('chooses Gemini even when the ElevenLabs key is present', () => {
-    // The defect: ElevenLabs first in a global order read every study
-    // episode the moment its key landed. ElevenLabs is the podcast voice only.
-    expect(resolveSpeechProvider(ALL, LL).name).toBe('gemini');
-    expect(resolveSpeechProvider({ ...ELEVEN, ...GEMINI }, LL).name).toBe('gemini');
-    expect(resolveSpeechProvider(GEMINI, LL).name).toBe('gemini');
-  });
-
-  it('never offers ElevenLabs, even as the only configured provider', () => {
-    expect(resolveSpeechProvider(ELEVEN, LL)).toBeNull();
-    expect(resolveSpeechProvider({ ...ELEVEN, ...AZURE }, LL).name).toBe('azure');
-  });
-
-  it('falls back to Azure when only it is configured', () => {
-    expect(resolveSpeechProvider(AZURE, LL).name).toBe('azure');
-    expect(resolveSpeechProvider({ ...GEMINI, ...AZURE }, LL).name).toBe('gemini');
-  });
-
-  it('does not count an Azure key with nowhere to send it', () => {
-    // A key and no region is not a usable configuration; treating it as one
-    // would pick Azure and then fail every episode.
-    expect(resolveSpeechProvider({ AZURE_SPEECH_KEY: 'a' }, LL)).toBeNull();
-    expect(
-      resolveSpeechProvider(
-        { AZURE_SPEECH_KEY: 'a', AZURE_SPEECH_ENDPOINT: 'https://h/cognitiveservices/v1' },
-        LL
-      ).name
-    ).toBe('azure');
+  it('is ElevenLabs, and never falls back to the providers that read it before', () => {
+    expect(resolveSpeechProvider(ALL, LL).name).toBe('elevenlabs');
+    expect(resolveSpeechProvider(ELEVEN, LL).name).toBe('elevenlabs');
+    expect(resolveSpeechProvider({ ...GEMINI, ...AZURE }, LL)).toBeNull();
   });
 
   it('ignores an unresolved Key Vault reference when deciding', () => {
     expect(
-      resolveSpeechProvider({ GEMINI_API_KEY: '@Microsoft.KeyVault(SecretUri=https://v/s/1)' }, LL)
-    ).toBeNull();
-    expect(
       resolveSpeechProvider(
-        { GEMINI_API_KEY: '@Microsoft.KeyVault(SecretUri=https://v/s/1)', ...AZURE },
+        { ELEVENLABS_API_KEY: '@Microsoft.KeyVault(SecretUri=https://v/s/1)', ...GEMINI },
         LL
-      ).name
-    ).toBe('azure');
+      )
+    ).toBeNull();
   });
 
-  it('honours a pin naming one of its own providers', () => {
-    expect(resolveSpeechProvider({ ...ALL, LISTEN_AND_LEARN_TTS_PROVIDER: 'azure' }, LL).name).toBe(
-      'azure'
-    );
+  it('reads the live setting’s old value as not set, whatever keys exist', () => {
+    // LISTEN_AND_LEARN_TTS_PROVIDER is "gemini" on the live app until
+    // Terraform changes it, and a book may hold the same name.
+    for (const old of ['gemini', 'Gemini', 'azure']) {
+      expect(resolveSpeechProvider({ ...ALL, LISTEN_AND_LEARN_TTS_PROVIDER: old }, LL).name).toBe(
+        'elevenlabs'
+      );
+      expect(resolveSpeechProvider(ALL, { ...LL, provider: old }).name).toBe('elevenlabs');
+      // Not set also means: with no ElevenLabs key there is no provider, not an error.
+      expect(resolveSpeechProvider({ ...GEMINI, LISTEN_AND_LEARN_TTS_PROVIDER: old }, LL)).toBeNull();
+    }
+  });
+
+  it('honours a pin naming its provider, and fails one that is not configured', () => {
     expect(
-      resolveSpeechProvider({ ...ALL, LISTEN_AND_LEARN_TTS_PROVIDER: 'gemini' }, LL).name
-    ).toBe('gemini');
-    expect(
-      resolveSpeechProvider({ ...ALL, LISTEN_AND_LEARN_TTS_PROVIDER: 'Gemini' }, LL).name
-    ).toBe('gemini');
+      resolveSpeechProvider({ ...ALL, LISTEN_AND_LEARN_TTS_PROVIDER: 'ElevenLabs' }, LL).name
+    ).toBe('elevenlabs');
+    expect(() =>
+      resolveSpeechProvider({ ...GEMINI, LISTEN_AND_LEARN_TTS_PROVIDER: 'elevenlabs' }, LL)
+    ).toThrow(/LISTEN_AND_LEARN_TTS_PROVIDER pins "elevenlabs", which is not configured/);
   });
 
-  it('fails a pin that is not configured rather than falling through', () => {
-    // Falling through would silently produce episodes in a voice nobody chose.
+  it('names its own provider when the pin is not one at all', () => {
     expect(() =>
-      resolveSpeechProvider({ ...GEMINI, LISTEN_AND_LEARN_TTS_PROVIDER: 'azure' }, LL)
-    ).toThrow(/LISTEN_AND_LEARN_TTS_PROVIDER pins "azure", which is not configured/);
-    expect(() =>
-      resolveSpeechProvider({ ...AZURE, LISTEN_AND_LEARN_TTS_PROVIDER: 'gemini' }, LL)
-    ).toThrow(SpeechNotConfiguredError);
-  });
-
-  it('refuses a pin naming elevenlabs with a sentence quoting the rule, key or no key', () => {
-    const rule =
-      /LISTEN_AND_LEARN_TTS_PROVIDER pins "elevenlabs", which is not a Listen & Learn provider — ElevenLabs is only the podcast voice; Listen & Learn audio is Gemini TTS, with Azure AI Speech as the fallback \(ADR 0029 §2b\)\. Listen & Learn may pin gemini or azure/;
-    expect(() =>
-      resolveSpeechProvider({ ...ALL, LISTEN_AND_LEARN_TTS_PROVIDER: 'elevenlabs' }, LL)
-    ).toThrow(rule);
-    expect(() =>
-      resolveSpeechProvider({ ...GEMINI, LISTEN_AND_LEARN_TTS_PROVIDER: 'ElevenLabs' }, LL)
-    ).toThrow(rule);
-    expect(() =>
-      resolveSpeechProvider({ ...ALL, LISTEN_AND_LEARN_TTS_PROVIDER: 'elevenlabs' }, LL)
-    ).toThrow(SpeechNotConfiguredError);
-  });
-
-  it('names its own providers when the pin is not one at all', () => {
-    expect(() =>
-      resolveSpeechProvider({ ...GEMINI, LISTEN_AND_LEARN_TTS_PROVIDER: 'polly' }, LL)
-    ).toThrow(
-      /LISTEN_AND_LEARN_TTS_PROVIDER is "polly"; Listen & Learn providers are gemini, azure/
-    );
+      resolveSpeechProvider({ ...ALL, LISTEN_AND_LEARN_TTS_PROVIDER: 'polly' }, LL)
+    ).toThrow(/LISTEN_AND_LEARN_TTS_PROVIDER is "polly"; Listen & Learn providers are elevenlabs/);
   });
 
   it('does not read the podcast’s pin', () => {
     expect(resolveSpeechProvider({ ...ALL, PODCAST_TTS_PROVIDER: 'polly' }, LL).name).toBe(
-      'gemini'
+      'elevenlabs'
     );
   });
 });
@@ -308,7 +255,7 @@ describe('resolveSpeechProvider — podcast', () => {
       resolveSpeechProvider({ ...GEMINI, PODCAST_TTS_PROVIDER: 'elevenlabs' }, POD)
     ).toThrow(/PODCAST_TTS_PROVIDER pins "elevenlabs", which is not configured/);
     expect(() => resolveSpeechProvider({ ...ALL, PODCAST_TTS_PROVIDER: 'gemini' }, POD)).toThrow(
-      /PODCAST_TTS_PROVIDER pins "gemini", which is not a podcast provider — ElevenLabs is only the podcast voice.*podcast may pin elevenlabs/
+      /PODCAST_TTS_PROVIDER pins "gemini", which is not a podcast provider — ElevenLabs is the voice of both the podcast and Listen & Learn.*podcast may pin elevenlabs/
     );
     // The Listen & Learn pin — the one Terraform sets to "gemini" — does not
     // reach the podcast. Before 2026-09-09 it did, which is what made the
@@ -320,18 +267,25 @@ describe('resolveSpeechProvider — podcast', () => {
 });
 
 describe('synthesizeDialogue', () => {
-  it('reads Listen & Learn with Gemini when every key is present, and reports which provider ran', async () => {
+  it('reads Listen & Learn with ElevenLabs when every key is present, and reports which provider ran', async () => {
     const eleven = elevenOk();
     const gemini = geminiOk();
     const fetchImpl = byHost({ 'elevenlabs.io': eleven, 'googleapis.com': gemini });
 
-    const result = await synthesizeDialogue({ ...LL, dialogue: DIALOGUE, env: ALL, fetchImpl });
+    // The live site: the old pin still set, and the old model still stored.
+    const result = await synthesizeDialogue({
+      ...LL,
+      dialogue: DIALOGUE,
+      model: 'gemini-3.8-flash-tts',
+      env: { ...ALL, LISTEN_AND_LEARN_TTS_PROVIDER: 'gemini' },
+      fetchImpl,
+    });
 
-    expect(result.provider).toBe('gemini');
-    expect(result.model).toBe('gemini-2.5-flash-preview-tts');
-    expect(result).not.toHaveProperty('fellBackFrom');
-    expect(gemini).toHaveBeenCalledTimes(1);
-    expect(eleven).not.toHaveBeenCalled();
+    expect(result.provider).toBe('elevenlabs');
+    expect(result.model).toBe('eleven_v3');
+    expect(dialogueCalls(eleven)).toHaveLength(1);
+    expect(gemini).not.toHaveBeenCalled();
+    expect(result.subscription).toMatchObject({ tier: 'free', freePlan: true });
   });
 
   it('reads the podcast with ElevenLabs', async () => {
@@ -351,115 +305,34 @@ describe('synthesizeDialogue', () => {
     expect(result.subscription).toMatchObject({ tier: 'free', freePlan: true });
   });
 
-  it('routes Listen & Learn to Azure when that is the configured one', async () => {
-    const fetchImpl = azureOk();
-    const result = await synthesizeDialogue({ ...LL, dialogue: DIALOGUE, env: AZURE, fetchImpl });
-
-    expect(result.provider).toBe('azure');
-    expect(fetchImpl.mock.calls[0][0]).toContain('tts.speech.microsoft.com');
-  });
-
-  it('returns the same content type whichever provider ran', async () => {
-    // The provider is an implementation detail of this directory: the blob
-    // path, the stored contentType and the <audio> element must not vary.
-    const viaEleven = await synthesizeDialogue({
-      ...POD,
-      dialogue: DIALOGUE,
-      env: ELEVEN,
-      fetchImpl: elevenOk(),
-    });
-    const viaGemini = await synthesizeDialogue({
-      ...LL,
-      dialogue: DIALOGUE,
-      env: GEMINI,
-      fetchImpl: geminiOk(),
-    });
-    const viaAzure = await synthesizeDialogue({
-      ...LL,
-      dialogue: DIALOGUE,
-      env: AZURE,
-      fetchImpl: azureOk(),
-    });
-
-    expect(viaEleven.contentType).toBe(CONTENT_TYPE);
-    expect(viaGemini.contentType).toBe(CONTENT_TYPE);
-    expect(viaAzure.contentType).toBe(CONTENT_TYPE);
+  it('returns an MP3', async () => {
+    const result = await synthesizeDialogue({ ...LL, dialogue: DIALOGUE, env: ELEVEN, fetchImpl: elevenOk() });
+    expect(result.contentType).toBe(CONTENT_TYPE);
     expect(CONTENT_TYPE).toBe('audio/mpeg');
   });
 
-  describe('the Gemini model', () => {
-    const modelSent = (fetchImpl) => JSON.parse(fetchImpl.mock.calls[0][1].body).model;
-
-    it('is the caller’s choice when one is given', async () => {
-      const fetchImpl = geminiOk();
-      const result = await synthesizeDialogue({
-        ...LL,
-        dialogue: DIALOGUE,
-        model: 'gemini-2.5-flash-preview-tts',
-        env: { ...GEMINI, [GEMINI_MODEL_SETTING]: 'gemini-3.1-flash-tts-preview' },
-        fetchImpl,
-      });
-      expect(modelSent(fetchImpl)).toBe('gemini-2.5-flash-preview-tts');
-      expect(result.model).toBe('gemini-2.5-flash-preview-tts');
+  describe('the model', () => {
+    it('an eleven_* id is sent, for either product, and the caller’s env is not written to', async () => {
+      for (const product of [POD, LL]) {
+        const env = { ...ELEVEN };
+        const fetchImpl = elevenOk();
+        const result = await synthesizeDialogue({
+          ...product,
+          dialogue: DIALOGUE,
+          model: 'eleven_v4',
+          env,
+          fetchImpl,
+        });
+        expect(result.model).toBe('eleven_v4');
+        expect(JSON.parse(dialogueCalls(fetchImpl)[0][1].body).model_id).toBe('eleven_v4');
+        expect(env).toEqual(ELEVEN);
+        // And the estimate prices the same model the render would use.
+        expect(
+          estimateSpeechCostUsd({ ...product, dialogue: DIALOGUE, model: 'eleven_v4', env })
+        ).toMatchObject({ provider: 'elevenlabs', model: 'eleven_v4' });
+      }
     });
 
-    it('is the setting when the caller chose nothing, and the module default under that', async () => {
-      const pinned = geminiOk();
-      await synthesizeDialogue({
-        ...LL,
-        dialogue: DIALOGUE,
-        env: { ...GEMINI, [GEMINI_MODEL_SETTING]: 'gemini-2.5-flash-preview-tts' },
-        fetchImpl: pinned,
-      });
-      expect(modelSent(pinned)).toBe('gemini-2.5-flash-preview-tts');
-
-      const bare = geminiOk();
-      await synthesizeDialogue({
-        ...LL,
-        dialogue: DIALOGUE,
-        model: null,
-        env: GEMINI,
-        fetchImpl: bare,
-      });
-      // Economy, the cheapest sensible voice (ADR 0033 §4).
-      expect(modelSent(bare)).toBe('gemini-2.5-flash-preview-tts');
-    });
-
-    it('never writes the choice into the caller’s env', async () => {
-      const env = { ...GEMINI };
-      await synthesizeDialogue({
-        ...LL,
-        dialogue: DIALOGUE,
-        model: 'gemini-2.5-flash-preview-tts',
-        env,
-        fetchImpl: geminiOk(),
-      });
-      expect(env).toEqual(GEMINI);
-    });
-
-
-    it('an eleven_* id reaches ElevenLabs and no other provider (ADR 0034 slice 5: the task’s model, by id-space)', async () => {
-      // The podcastVoice task resolves to an ElevenLabs id; a Gemini id for
-      // Listen & Learn never reaches ElevenLabs, as the test above holds.
-      const fetchImpl = elevenOk();
-      const result = await synthesizeDialogue({
-        ...POD,
-        dialogue: DIALOGUE,
-        model: 'eleven_v4',
-        env: ELEVEN,
-        fetchImpl,
-      });
-      expect(result.model).toBe('eleven_v4');
-      expect(JSON.parse(dialogueCalls(fetchImpl)[0][1].body).model_id).toBe('eleven_v4');
-      // And the estimate prices the same model the render would use.
-      expect(
-        estimateSpeechCostUsd({ product: 'podcast', dialogue: DIALOGUE, model: 'eleven_v4', env: ELEVEN })
-      ).toMatchObject({ provider: 'elevenlabs', model: 'eleven_v4' });
-      // An ElevenLabs id handed to Listen & Learn is not a Gemini model and is ignored there.
-      expect(
-        estimateSpeechCostUsd({ product: 'listenAndLearn', dialogue: DIALOGUE, model: 'eleven_v3', env: GEMINI })
-      ).toMatchObject({ provider: 'gemini', model: 'gemini-2.5-flash-preview-tts' });
-    });
     it('is ignored by the podcast, whose model is ElevenLabs’s own', async () => {
       const fetchImpl = elevenOk();
       const result = await synthesizeDialogue({
@@ -543,14 +416,12 @@ describe('synthesizeDialogue', () => {
   describe('not configured', () => {
     it('degrades Listen & Learn with a distinguishable error naming its own requirements', async () => {
       // generate.js keys off this name to publish a transcript-only episode
-      // rather than failing the area. Azure is not configured by its key
-      // alone (PROVIDERS.extra), and ElevenLabs is not a thing to seed for
-      // this product, so it is not named.
+      // rather than failing the area.
       const fetchImpl = vi.fn();
-      const attempt = synthesizeDialogue({ ...LL, dialogue: DIALOGUE, env: ELEVEN, fetchImpl });
+      const attempt = synthesizeDialogue({ ...LL, dialogue: DIALOGUE, env: { ...GEMINI, ...AZURE }, fetchImpl });
       await expect(attempt).rejects.toBeInstanceOf(SpeechNotConfiguredError);
       await expect(attempt).rejects.toThrow(
-        /^No Listen & Learn speech provider is configured — set GEMINI_API_KEY, or AZURE_SPEECH_KEY together with AZURE_SPEECH_REGION or AZURE_SPEECH_ENDPOINT$/
+        /^No Listen & Learn speech provider is configured — set ELEVENLABS_API_KEY$/
       );
       expect(fetchImpl).not.toHaveBeenCalled();
     });
@@ -577,7 +448,7 @@ describe('synthesizeDialogue', () => {
         synthesizeDialogue({
           ...LL,
           dialogue: DIALOGUE,
-          env: { ...ALL, LISTEN_AND_LEARN_TTS_PROVIDER: 'elevenlabs' },
+          env: { ...ALL, LISTEN_AND_LEARN_TTS_PROVIDER: 'polly' },
           fetchImpl: vi.fn(),
         })
       ).rejects.toBeInstanceOf(SpeechNotConfiguredError);
@@ -592,7 +463,7 @@ describe('synthesizeDialogue', () => {
 
   it('publishes a default voice map for every provider, and none for ElevenLabs, whose voices the owner chooses', () => {
     expect(Object.keys(DEFAULT_VOICES).sort()).toEqual(['azure', 'elevenlabs', 'gemini']);
-    // The two Listen & Learn providers name the same two hosts the script writes.
+    // The two older providers name the same two hosts the script writes.
     for (const provider of ['gemini', 'azure']) {
       expect(Object.keys(DEFAULT_VOICES[provider])).toEqual(['Maya', 'Elena']);
     }
@@ -612,22 +483,21 @@ describe('synthesizeDialogue', () => {
 describe('estimateSpeechCostUsd', () => {
   it('is null when nothing is configured for the product, or the pin is unusable', () => {
     expect(estimateSpeechCostUsd({ ...LL, dialogue: DIALOGUE, env: {} })).toBeNull();
-    // ElevenLabs alone configures nothing for Listen & Learn.
-    expect(estimateSpeechCostUsd({ ...LL, dialogue: DIALOGUE, env: ELEVEN })).toBeNull();
+    expect(estimateSpeechCostUsd({ ...LL, dialogue: DIALOGUE, env: { ...GEMINI, ...AZURE } })).toBeNull();
     expect(estimateSpeechCostUsd({ ...POD, dialogue: DIALOGUE, env: GEMINI })).toBeNull();
     expect(
       estimateSpeechCostUsd({
         ...LL,
         dialogue: DIALOGUE,
-        env: { ...ALL, LISTEN_AND_LEARN_TTS_PROVIDER: 'elevenlabs' },
+        env: { ...ALL, LISTEN_AND_LEARN_TTS_PROVIDER: 'polly' },
       })
     ).toBeNull();
   });
 
-  it('prices Listen & Learn with Gemini even when the ElevenLabs key is present', () => {
-    const estimate = estimateSpeechCostUsd({ ...LL, ceilingBytes: 9000, env: ALL });
-    expect(estimate.provider).toBe('gemini');
-    expect(estimate.model).toBe('gemini-2.5-flash-preview-tts');
+  it('prices Listen & Learn with ElevenLabs, whose voice reads it', () => {
+    expect(estimateSpeechCostUsd({ ...LL, ceilingBytes: 9000, env: ALL })).toEqual(
+      estimateSpeechCostUsd({ ...POD, ceilingBytes: 9000, env: ALL })
+    );
   });
 
   it('returns null, not $0, for a dialogue synthesis would refuse', async () => {
@@ -690,7 +560,7 @@ describe('estimateSpeechCostUsd', () => {
     expect(speakableTurns(padded)).toEqual(trimmed);
     for (const [product, env] of [
       [POD, ELEVEN],
-      [LL, GEMINI],
+      [LL, ELEVEN],
     ]) {
       expect(estimateSpeechCostUsd({ ...product, dialogue: padded, env })).toEqual(
         estimateSpeechCostUsd({ ...product, dialogue: trimmed, env })
@@ -724,29 +594,6 @@ describe('estimateSpeechCostUsd', () => {
     });
   });
 
-  it('gives a best-effort figure for Gemini that over- rather than under-estimates', () => {
-    // 9,000 bytes ÷ 13 bytes/s ≈ 692 s × 25 tokens/s ≈ 17,308 tokens at
-    // USD 20 per 1M (the 3.1 flash rate) ≈ USD 0.35 — about twice the
-    // ~USD 0.17 an episode measured on 2.5 flash, which is priced at half that.
-    const estimate = estimateSpeechCostUsd({
-      ...LL,
-      ceilingBytes: 9000,
-      model: 'gemini-3.1-flash-tts-preview',
-      env: GEMINI,
-    });
-    expect(estimate.provider).toBe('gemini');
-    expect(estimate.model).toBe('gemini-3.1-flash-tts-preview');
-    expect(estimate.estimatedCostUsd).toBeGreaterThan(0.34);
-    expect(estimate.estimatedCostUsd).toBeLessThan(0.6);
-    expect(estimate.estimatedCostUsd).toBe(
-      estimateGeminiCostUsd('gemini-3.1-flash-tts-preview', 9000)
-    );
-    // The default, Economy, is half of that (ADR 0033 §4).
-    const economy = estimateSpeechCostUsd({ ...LL, ceilingBytes: 9000, env: GEMINI });
-    expect(economy.model).toBe('gemini-2.5-flash-preview-tts');
-    expect(economy.estimatedCostUsd).toBeCloseTo(estimate.estimatedCostUsd / 2, 6);
-  });
-
   it('rounds a fractional token count UP, so the ceiling is never below the exact value', () => {
     // 1 byte ÷ 13 bytes/s × 25 tokens/s ≈ 1.92 tokens; rounding up avoids undercounting.
     // below the exact figure a "ceiling" must not sit under (Copilot on the
@@ -762,7 +609,7 @@ describe('estimateSpeechCostUsd', () => {
       getCostEstimate('gemini', 'gemini-3.1-flash-tts-preview', 0, 2)
     );
     // A fractional byte ceiling is taken up to the next whole byte, not to nearest.
-    expect(estimateSpeechCostUsd({ ...LL, ceilingBytes: 12.2, env: GEMINI })).toMatchObject({
+    expect(estimateSpeechCostUsd({ ...LL, ceilingBytes: 12.2, env: ELEVEN })).toMatchObject({
       bytes: 13,
     });
     expect(
@@ -787,7 +634,7 @@ describe('estimateSpeechCostUsd', () => {
     const cjk = [{ speaker: 'Maya', text: '語'.repeat(1300) }]; // 3 bytes each
 
     const cost = (dialogue) =>
-      estimateSpeechCostUsd({ ...LL, dialogue, env: GEMINI }).estimatedCostUsd;
+      estimateGeminiCostUsd('gemini-2.5-flash-preview-tts', Buffer.byteLength(dialogue[0].text));
     expect(cost(ascii)).toBeGreaterThan(0);
     expect(cost(accented)).toBeCloseTo(cost(ascii) * 2, 6);
     expect(cost(cjk)).toBeCloseTo(cost(ascii) * 3, 6);
@@ -803,7 +650,7 @@ describe('estimateSpeechCostUsd', () => {
     // script of three-byte characters is the widest that fits.
     const widest = [{ speaker: 'Maya', text: '語'.repeat(3000) }];
     for (const [product, env] of [
-      [LL, GEMINI],
+      [LL, ELEVEN],
       [POD, ELEVEN],
     ]) {
       const ceiling = estimateSpeechCostUsd({
@@ -817,57 +664,20 @@ describe('estimateSpeechCostUsd', () => {
     // And a plain ASCII script under the ceiling is priced strictly below it.
     const plain = [{ speaker: 'Maya', text: 'a'.repeat(8000) }];
     expect(
-      estimateSpeechCostUsd({ ...LL, ceilingBytes: 9000, env: GEMINI }).estimatedCostUsd
+      estimateSpeechCostUsd({ ...LL, ceilingBytes: 9000, env: ELEVEN }).estimatedCostUsd
     ).toBeGreaterThan(
-      estimateSpeechCostUsd({ ...LL, dialogue: plain, env: GEMINI }).estimatedCostUsd
+      estimateSpeechCostUsd({ ...LL, dialogue: plain, env: ELEVEN }).estimatedCostUsd
     );
   });
 
-  it('is honest that Azure Speech is not priced', () => {
-    expect(estimateSpeechCostUsd({ ...LL, ceilingBytes: 9000, env: AZURE })).toEqual({
-      provider: 'azure',
-      model: null,
-      bytes: 9000,
-      characters: null,
-      estimatedCostUsd: null,
-    });
-  });
-
-  it('follows a pin, a model choice and a model setting, in that order', () => {
+  it('prices its own model setting, and an unpriced model as unknown rather than free', () => {
     expect(
       estimateSpeechCostUsd({
         ...LL,
-        ceilingBytes: 1000,
-        env: { ...ALL, LISTEN_AND_LEARN_TTS_PROVIDER: 'azure' },
-      }).provider
-    ).toBe('azure');
-    // The caller's choice beats the setting; the setting beats the default.
-    const chosen = estimateSpeechCostUsd({
-      ...LL,
-      ceilingBytes: 9000,
-      model: 'gemini-2.5-flash-preview-tts',
-      env: { ...GEMINI, [GEMINI_MODEL_SETTING]: 'gemini-3.1-flash-tts-preview' },
-    });
-    expect(chosen.model).toBe('gemini-2.5-flash-preview-tts');
-    expect(chosen.estimatedCostUsd).toBe(
-      estimateGeminiCostUsd('gemini-2.5-flash-preview-tts', 9000)
-    );
-    expect(
-      estimateSpeechCostUsd({
-        ...LL,
-        ceilingBytes: 1000,
-        env: { ...GEMINI, [GEMINI_MODEL_SETTING]: 'gemini-2.5-pro-preview-tts' },
-      }).model
-    ).toBe('gemini-2.5-pro-preview-tts');
-    // The podcast prices its own model setting and ignores the Gemini one.
-    expect(
-      estimateSpeechCostUsd({
-        ...POD,
         ceilingBytes: 1000,
         model: 'gemini-2.5-flash-preview-tts',
         env: {
           ...ELEVEN,
-          [GEMINI_MODEL_SETTING]: 'gemini-3.1-flash-tts-preview',
           LISTEN_AND_LEARN_ELEVENLABS_MODEL: 'eleven_v4',
         },
       })
@@ -918,6 +728,6 @@ describe('speechUsageRows — the one audio row every pipeline writes (ADR 0034 
 
 it('does not show an unverified voice estimate as free', () => {
   expect(estimateSpeechCostUsd({
-    ...LL, ceilingBytes: 9000, model: 'gemini-unknown-tts', env: GEMINI,
-  })).toMatchObject({ provider: 'gemini', model: 'gemini-unknown-tts', estimatedCostUsd: null });
+    ...LL, ceilingBytes: 9000, model: 'eleven_unknown', env: ELEVEN,
+  })).toMatchObject({ provider: 'elevenlabs', model: 'eleven_unknown', estimatedCostUsd: null });
 });

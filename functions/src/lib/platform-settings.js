@@ -12,6 +12,8 @@
  *                             stored document is read once by lib/ai/ai-config.js as the migration's input)
  *   podcast-voices          → admin_config/podcast_voices          read by podcast/voice-settings.js, for
  *                             every podcast render (episodes and the live check, #725)
+ *   learning-voices         → admin_config/listen_and_learn_voices read by listen-and-learn/learning-voices.js, for
+ *                             every Listen & Learn run; empty means the podcast voices (ADR 0055)
  *   newsletter-settings     → admin_config/newsletter_settings     read by lib/newsletter/admin-handlers.js
  *                             and lib/newsletter/issue.js (content: sections, window, intro)
  *                             and lib/newsletter/signup-config.js (the public signup box)
@@ -57,6 +59,7 @@ export {
   SOCIAL_PROVIDERS,
   isAcceptableHeroUrl,
   normalizeDefaultHeroes,
+  normalizeLearningVoices,
   normalizePodcastFeeds,
   normalizePodcastVoices,
   normalizeSocialAutopost,

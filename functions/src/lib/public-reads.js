@@ -89,6 +89,7 @@ export {
   resolveFeedUrlForProvider,
   resolveMainFeedUrl,
   resolvePublishedDateValue,
+  SPEECH_LICENCE_FIELDS,
   servableListenAndLearnAudioUrl,
   stripInternalFields,
 } from './public-read-rules.js';

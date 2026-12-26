@@ -4,9 +4,9 @@
  *
  * The form's third input: a pasted transcript, or a Plaud export, for an
  * interview whose recording was transcribed elsewhere. No audio is stored,
- * nothing is sent to Gemini; the text is written to the private container
+ * nothing is sent to Plaud; the text is written to the private container
  * as the next transcript version (1 for a fresh interview; a version after
- * the Gemini ones when the owner pastes a better transcript later, so no
+ * the transcribed ones when the owner pastes a better transcript later, so no
  * earlier version is written over), in the same shape the transcription job
  * writes, and the interview goes straight to drafting.
  *

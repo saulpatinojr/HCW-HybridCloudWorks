@@ -86,7 +86,7 @@ Foundry only. See the
 ## 3. Google Gemini (Generative Language API)
 
 - **Models (defaults):** `gemini-3.5-flash-lite` for drafting and general calls, `gemini-3.6-flash` for analysis and multimodal work; for speech, the TTS models in `ADAPTER_MODELS` (for example `gemini-3.8-flash-tts`).
-- **Workloads:** Listen & Learn audio and interview transcripts. No text work since 2026-12-26 (ADR 0055); the owner has decided to stop using it altogether, in a later change.
+- **Workloads:** None by default since 2026-12-26 (ADR 0055): text work moved to Claude, reading aloud to ElevenLabs (section 7) and interview transcripts to Plaud (section 6). The key and the code stay until a later change removes them.
 - **Data in transit:** Transmitted over TLS 1.3 to `https://generativelanguage.googleapis.com/v1beta/models`.
 - **Training policy:** When accessed using paid API keys tied to Google Cloud billing (`GEMINI-API-KEY`), **customer data is NOT used to train Google models**.
 - **Retention:** Audio synthesis jobs and generated MP3 audio chunks are processed in memory and streamed directly to client storage; ephemeral caching expires within hours.
@@ -113,3 +113,27 @@ Foundry only. See the
 - **Data payload:** Short visual prompt descriptions (e.g. "Minimalist abstract diagram of hybrid cloud connectivity with blue and indigo gradients"). No text bodies or PII.
 - **Retention & storage:** Generated image URLs are valid for 24 hours. The application downloads the output image immediately to the `covers` container of the content storage account `stsiteprodcus01` (resource group `rg-stor-site-prod-cus`; `functions/src/lib/triggers/ai-cover.js`) and serves it from the site's own origin.
 - **Spend ceiling:** `CONTENTFORGE_IMAGE_COST_USD = 0.02` per image and a monthly budget of `CONTENTFORGE_IMAGE_MONTHLY_BUDGET_USD = 10`, both app settings in `infra/functionapp.tf`; `CONTENTFORGE_IMAGE_MONTHLY_MAX` (default 200 images) holds even when the price is unset. Replicate itself has no spend limit set (owner decision 2026-10-05), so this guard is the only stop.
+
+---
+
+## 6. Plaud (transcription)
+
+- **Workloads:** Turns a recording into text with the speakers told apart: an interview's recording, and a recording uploaded on the Recording Hub. Plaud's own library is read separately, through the owner's connection, and only brings recordings and summaries to this site.
+- **Data payload:** The recording itself, so **a guest's or a speaker's voice and everything they said**. This is the one case where a person's voice goes to an outside service. The guest's agreement covers publication and the private keeping of the recording; whether its wording should also name the transcription service is the owner's to decide.
+- **How an interview's recording gets there:** It stays in a private container. Plaud is given a signed link to that one file, which stops working when the transcription ends and after 6 hours at the latest. Anyone who got hold of a live link could download that one recording until then. The link is never logged or shown.
+- **How a Recording Hub upload gets there:** Through a public address nobody could guess. The file is deleted as soon as Plaud is done with it, and after seven days at the latest.
+- **Data in transit:** TLS, to `https://platform-us.plaud.ai/developer/api` unless `PLAUD_EMBEDDED_BASE_URL` names another of Plaud's servers.
+- **Retention at Plaud:** Seven days by default for a transcription, by Plaud's documentation (read 2026-09-08). This site copies the result as soon as it is ready. Plaud's terms on training were not checked.
+- **What is kept here:** The transcript in private storage or on the private recording. The usage row holds minutes only; an audit row holds ids, dates and lengths, never a title or a word.
+- **Limit:** 1,500 interview minutes a month (`INTERVIEW_TRANSCRIPTION_MONTHLY_MINUTES`). Plaud publishes no price past its free hours, so no dollar limit is possible; an upload on the Recording Hub is recorded but not limited.
+
+---
+
+## 7. ElevenLabs (speech)
+
+- **Workloads:** Reads podcast episodes and Listen & Learn episodes and classes aloud, and turns a public YouTube video into text when an episode is built from one.
+- **Data payload:** For reading aloud, the finished script. A class made from a private recording sends the class's script, never the recording or its title. For a video, only the video's public address: ElevenLabs downloads it itself.
+- **Data in transit:** TLS, to `https://api.elevenlabs.io`.
+- **Training and retention:** ElevenLabs' terms were not checked for this page.
+- **Licence:** Audio made on the free plan has no commercial licence, so it is never sent to the podcast host and never handed out on the public Learning section. The same holds for ElevenLabs audio whose plan was not recorded.
+- **Limits:** The account's credits are read before a run and the run is refused when they would not cover it. A video is at most 2 hours, and one episode's videos 3 hours together.

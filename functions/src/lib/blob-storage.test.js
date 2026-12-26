@@ -11,6 +11,7 @@
  * shape, the part no handler test can reach: that the module reads what
  * Terraform writes, and that no shared-key path survives.
  */
+import { Readable } from 'node:stream';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -447,6 +448,31 @@ describe('ranged delivery reads (#349)', () => {
     expect(out.totalLength).toBe(16);
     expect(out).toMatchObject({ start: 4, end: 7 });
     expect(propertiesSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('fills one buffer of the size storage names, and still returns every byte when the size is short or missing', async () => {
+    const chunks = ['45', '67'].map((text) => Buffer.from(text));
+    for (const [contentLength, expected] of [[4, '4567'], [3, '4567'], [9, '4567'], [undefined, '4567']]) {
+      const joined = vi.spyOn(Buffer, 'concat');
+      downloadSpy.mockResolvedValueOnce({ ...rangedResponse(4, 7), contentLength, readableStreamBody: Readable.from(chunks) });
+      const out = await readBlobRangeForDelivery('listenandlearn', 'a/b/c.mp3', { start: 4, end: 7 });
+      expect(joined.mock.calls.length > 0).toBe(contentLength === 3 || contentLength === undefined);
+      joined.mockRestore();
+      expect(out.body.toString()).toBe(expected);
+      expect(out.end).toBe(7);
+    }
+  });
+
+  it('stops a download that hangs between two pieces when its signal fires', async () => {
+    const hanging = new Readable({ read() {} });
+    hanging.push(Buffer.from('45'));
+    downloadSpy.mockResolvedValueOnce({ ...rangedResponse(4, 7), readableStreamBody: hanging });
+    const stop = new AbortController();
+    const reading = readBlobRangeForDelivery('listenandlearn', 'a/b/c.mp3', { start: 4, end: 7 }, { signal: stop.signal });
+    expect(downloadSpy).toHaveBeenLastCalledWith(4, 4, { abortSignal: stop.signal });
+    setImmediate(() => stop.abort());
+    await expect(reading).rejects.toMatchObject({ name: 'AbortError' });
+    expect(hanging.destroyed).toBe(true);
   });
 
   it('treats a malformed Content-Range the same way', async () => {

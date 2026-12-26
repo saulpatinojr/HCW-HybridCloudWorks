@@ -233,6 +233,14 @@ const PUBLIC_ROUTES = new Set([
   // secret, missing doc, wrong status — answers the identical 404, so the
   // route cannot be used as an existence oracle — lib/public-preview.js.
   "public/preview/{contentId}",
+  // One interview recording, for Plaud to download (ADR 0055). Anonymous
+  // because Plaud has no sign-in here; the signed ?t= is the authorization:
+  // an HMAC with its own purpose key over the interview, the exact blob, a
+  // random link id and an expiry six hours out at most. The link id must
+  // still be on the interview, where it stays only while a transcription
+  // needs it. Every refusal is the same 404 —
+  // lib/interviews/audio-delivery.js.
+  "public/interview-audio/{interviewId}/{file}",
   // Approved Listen & Learn episodes for one certification. The generator
   // writes every episode as a draft and an editor approves them one at a time,
   // so this route returns only `status === 'published'` documents — the review

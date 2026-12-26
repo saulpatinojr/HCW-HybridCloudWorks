@@ -62,6 +62,7 @@ export const SOURCE_LABELS = {
   'podcast:script': 'Podcast transcript — script',
   'podcast:audio': 'Podcast transcript — audio',
   'podcast:sample': 'Podcast voice — live check',
+  'podcast:recording-transcript': 'Recording Hub, upload to text',
   admin_test: 'AI Engine — Test',
   'ai-engine:probe': 'AI Engine — weekly check',
   // The Tasks tab's per-task Test (ADR 0034 slice 4): the same one-word

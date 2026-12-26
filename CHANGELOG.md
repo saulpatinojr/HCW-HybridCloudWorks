@@ -272,6 +272,18 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Plaud listens and ElevenLabs speaks ([#2390](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2390), [ADR 0055](docs/decisions/0055-claude-first-and-ai-costs.md)).**
+  ElevenLabs now reads every Learning (Listen & Learn) episode as well as the podcast. A run checks that the plan has
+  enough credits before it spends any, and audio made on the free plan can no longer be published there. Learning uses the
+  podcast's voices until its own are picked. Plaud turns interview recordings into text: the recording stays private and is
+  lent to Plaud through a signed link to that one file, which stops working when the job ends and after 6 hours at the
+  latest. Limits are 6 hours and 100 MB a recording, and 1,500 minutes a month. Plaud's own summary is kept with a
+  recording and helps the writers. New on the server: a draft audio class made from a recording, and YouTube videos turned into
+  text by ElevenLabs before Claude writes from them. The buttons for these follow in the website pull request.
+  Also fixed: a published Learning episode that was deleted and made again could come back published without being read;
+  it is now always a draft. Changes made while an episode or chapter is being voiced are no longer undone. The activity row for a
+  recording no longer holds its words. An article draft from a recording reads up to 120,000 characters, not 12,000, and
+  says when the text was cut.
 - **Claude leads the text work, and the Cost page's data covers every AI service ([#2388](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2388), [ADR 0055](docs/decisions/0055-claude-first-and-ai-costs.md)).**
   Claude now writes, checks and researches first, with Microsoft Foundry as the backup. The Second Brain, the Draft
   writer and the Document reader stay on Microsoft Foundry only, and Foundry can never serve a public page. The Deep

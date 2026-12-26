@@ -99,7 +99,7 @@ const handlers = (store, guard = editor, extra = {}) =>
     store,
     now: () => new Date(NOW),
     uuid: () => 'job-1',
-    env: { GEMINI_API_KEY: 'g' },
+    env: { ELEVENLABS_API_KEY: 'e', LISTEN_AND_LEARN_TTS_PROVIDER: 'gemini' },
     ...extra,
   });
 
@@ -355,7 +355,7 @@ describe('chapters', () => {
       droppedFromGuide: false,
     });
     expect(body.job).toMatchObject({ ok: true, jobId: 'job-1', type: SPEAK_CHAPTER_JOB_TYPE });
-    expect(body.job.speech).toMatchObject({ provider: 'gemini' });
+    expect(body.job.speech).toMatchObject({ provider: 'elevenlabs', credits: 24 });
     expect(enqueue).toHaveBeenCalledWith({ jobId: 'job-1', type: SPEAK_CHAPTER_JOB_TYPE });
     expect(store.docs[JOBS_CONTAINER]['job-1'].payload).toEqual({
       platform: 'azure',
@@ -615,6 +615,31 @@ describe('versions', () => {
     expect(store.docs[EPISODE_CONTAINER]['area-1'].audioUrl).toBe('/u/b');
   });
 
+  const removeOld = (store, deleteBlob) =>
+    handlers(store, editor, { storage: { deleteBlob } }).deleteVersion(
+      makeRequest({ params: { ...bookParams, chapterId: 'area-1', versionId: '20261001000000' } }),
+      context
+    );
+
+  it('keeps the file when the chapter changed since it was read, and answers 409', async () => {
+    const deleteBlob = vi.fn();
+    const store = makeStore({ sets: { 'azure_az-104': set() }, chapters: { 'area-1': { ...versioned(), _etag: '"1"' } } });
+    store.patchDoc.mockRejectedValueOnce(Object.assign(new Error('changed'), { code: 412 }));
+    expect((await removeOld(store, deleteBlob)).status).toBe(409);
+    expect(store.patchDoc.mock.calls[0][3]).toEqual({ partitionKey: 'azure_az-104', ifMatch: '"1"' });
+    expect(deleteBlob).not.toHaveBeenCalled();
+  });
+
+  it('removes the take first, so a file that cannot be deleted is only a leftover', async () => {
+    const store = makeStore({ sets: { 'azure_az-104': set() }, chapters: { 'area-1': versioned() } });
+    const deleteBlob = vi.fn(async () => {
+      expect(store.docs[EPISODE_CONTAINER]['area-1'].versions).toHaveLength(1);
+      throw new Error('storage is down');
+    });
+    expect((await removeOld(store, deleteBlob)).status).toBe(200);
+    expect(deleteBlob).toHaveBeenCalledTimes(1);
+  });
+
   it('refuses to delete the implicit legacy version while it is the only take', async () => {
     const store = makeStore({
       sets: { 'azure_az-104': set() },
@@ -654,8 +679,9 @@ describe('regenerateChapter — one chapter, the right job', () => {
     });
     // No router wired here, so the estimate prices the switch's own default.
     expect(body.speech).toMatchObject({
-      provider: 'gemini',
-      model: 'gemini-2.5-flash-preview-tts',
+      provider: 'elevenlabs',
+      model: 'eleven_v3',
+      credits: 9000,
     });
     expect(body.speech.estimatedCostUsd).toBeGreaterThan(0);
     expect(store.docs[JOBS_CONTAINER]['job-1'].payload).toEqual({
@@ -724,32 +750,63 @@ describe('speech options and the estimate', () => {
   it('names the default model, the voices, the providers and the one that would run', async () => {
     const store = makeStore();
     const res = parse(await handlers(store).speechOptions(makeRequest(), context));
-    expect(res.defaultModel).toBe('gemini-2.5-flash-preview-tts');
+    expect(res.defaultModel).toBe('eleven_v3');
     // No router wired: the task's model is unknown here, and nothing is editable.
     expect(res.model).toBeNull();
     expect(res).not.toHaveProperty('models');
     expect(res).not.toHaveProperty('storedModel');
     expect(res.voices.gemini).toHaveLength(30);
-    expect(res.speech.wouldRun).toBe('gemini');
-    expect(res.speech.providers.find((p) => p.id === 'elevenlabs').allowed).toBe(false);
+    // The old pin is still set on the live app: ignored, and not an error.
+    expect(res.speech).toMatchObject({
+      wouldRun: 'elevenlabs',
+      pinError: null,
+      pin: { value: null, ignored: 'gemini' },
+    });
+    expect(res.voiceProviders).toEqual(['auto', 'elevenlabs']);
+    expect(res.learningVoices).toEqual({ source: null, voices: {}, error: null });
+  });
+
+  it('names the default model when the task has nothing eligible, and says whose voices are used', async () => {
+    const none = Object.assign(new Error('nothing eligible'), { code: 'AI_NOT_CONFIGURED' });
+    const store = makeStore();
+    store.docs.admin_config = {
+      podcast_voices: { Maya: 'MayaVoice00000000001', Elena: 'ElenaVoice0000000002' },
+    };
+    const ai = { modelForTask: vi.fn(async () => Promise.reject(none)) };
+    const res = parse(await handlers(store, editor, { ai }).speechOptions(makeRequest(), context));
+    expect(res.model).toMatchObject({ provider: 'elevenlabs', model: 'eleven_v3', perEpisodeUsd: 0.72, perEpisodeCredits: 9000 });
+    expect(res.learningVoices).toMatchObject({
+      source: 'podcast',
+      voices: { Maya: 'MayaVoice00000000001', Elena: 'ElenaVoice0000000002', Narrator: 'MayaVoice00000000001' },
+    });
+  });
+
+  it('still opens when the chosen voices cannot be read, and says so', async () => {
+    const store = makeStore();
+    store.readDoc = vi.fn(async () => Promise.reject(new Error('cosmos words')));
+    const quiet = { ...context, warn: vi.fn() };
+    const res = await handlers(store).speechOptions(makeRequest(), quiet);
+    expect(res.status).toBe(200);
+    expect(parse(res).learningVoices.error).toBe('The chosen voices could not be read.');
+    expect(res.body).not.toContain('cosmos words');
   });
 
   it('reports the listenAndLearnSpeech task’s effective model through the router (ADR 0034 slice 5)', async () => {
     const store = makeStore();
     const ai = {
       modelForTask: vi.fn(async () => ({
-        provider: 'gemini',
-        model: 'gemini-3.1-flash-tts-preview',
+        provider: 'elevenlabs',
+        model: 'eleven_v3',
         selection: 'custom',
-        why: 'custom chain, step 1 · model gemini-3.1-flash-tts-preview',
+        why: 'custom chain, step 1 · model eleven_v3',
       })),
     };
     const res = parse(await handlers(store, editor, { ai }).speechOptions(makeRequest(), context));
     expect(ai.modelForTask).toHaveBeenCalledWith({ task: 'listenAndLearnSpeech' });
     expect(res.model).toMatchObject({
       task: 'listenAndLearnSpeech',
-      provider: 'gemini',
-      model: 'gemini-3.1-flash-tts-preview',
+      provider: 'elevenlabs',
+      model: 'eleven_v3',
       why: expect.stringContaining('custom chain'),
     });
     expect(res.model.perEpisodeUsd).toBeGreaterThan(0);
@@ -781,9 +838,10 @@ describe('speech options and the estimate', () => {
       await handlers(store).estimateSpeech(makeRequest({ body: { text: 'Hello' } }), context)
     );
     expect(plain).toMatchObject({
-      provider: 'gemini',
-      model: 'gemini-2.5-flash-preview-tts',
+      provider: 'elevenlabs',
+      model: 'eleven_v3',
       bytes: 5,
+      credits: 5,
     });
     const forBook = parse(
       await handlers(store).estimateSpeech(
@@ -791,13 +849,14 @@ describe('speech options and the estimate', () => {
         context
       )
     );
-    expect(forBook.model).toBe('gemini-2.5-flash-preview-tts');
+    // The book names the old provider, which chooses nothing (ADR 0055).
+    expect(forBook).toMatchObject({ provider: 'elevenlabs', model: 'eleven_v3', credits: 9000 });
     expect(forBook.estimatedCostUsd).toBeCloseTo(plain.estimatedCostUsd * (9000 / 5), 1);
 
     // With the router wired, the task's model prices the estimate; a
     // ttsModel in the body is ignored.
     const ai = {
-      modelForTask: vi.fn(async () => ({ provider: 'gemini', model: 'gemini-3.1-flash-tts-preview' })),
+      modelForTask: vi.fn(async () => ({ provider: 'elevenlabs', model: 'eleven_v4' })),
     };
     const best = parse(
       await handlers(store, editor, { ai }).estimateSpeech(
@@ -805,10 +864,103 @@ describe('speech options and the estimate', () => {
         context
       )
     );
-    expect(best.model).toBe('gemini-3.1-flash-tts-preview');
-    expect(best.estimatedCostUsd).toBeCloseTo(forBook.estimatedCostUsd * 2, 6);
+    // A model the cost table does not price is unknown, never free.
+    expect(best).toMatchObject({ model: 'eleven_v4', estimatedCostUsd: null, credits: 9000 });
     expect((await handlers(store).estimateSpeech(makeRequest({ body: {} }), context)).status).toBe(
       400
     );
+  });
+});
+
+describe('audio made on the ElevenLabs free plan never reaches the site (ADR 0055)', () => {
+  const free = { speechProvider: 'elevenlabs', speechTier: 'free', speechFreePlan: true };
+  const take = (id, over = {}) => ({ id, audioUrl: `/u/${id}.mp3`, audioPath: `p/${id}.mp3`, active: false, ...over });
+  const review = (store, status, guard = publisher) =>
+    handlers(store, guard).reviewEpisode(
+      makeRequest({ body: { ...bookParams, areaSlug: 'area-1', status } }),
+      context
+    );
+
+  it('refuses to publish it with 409, writes nothing, and still allows a return to draft', async () => {
+    const store = makeStore({ chapters: { 'area-1': chapter('area-1', free) } });
+    const res = await review(store, 'published');
+    expect(res.status).toBe(409);
+    expect(parse(res)).toMatchObject({
+      code: 'free_plan_licence',
+      error: expect.stringMatching(/free plan, which has no commercial licence/),
+    });
+    expect(store.patchDoc).not.toHaveBeenCalled();
+    expect((await review(store, 'draft')).status).toBe(200);
+  });
+
+  it('counts a plan that was not recorded as free', async () => {
+    const store = makeStore({ chapters: { 'area-1': chapter('area-1', { speechProvider: 'elevenlabs' }) } });
+    expect((await review(store, 'published')).status).toBe(409);
+  });
+
+  it('publishes paid audio, Gemini’s earlier audio, and a chapter with no audio, against the version it read', async () => {
+    for (const over of [
+      { speechProvider: 'elevenlabs', speechTier: 'creator', speechFreePlan: false },
+      { speechProvider: 'gemini' },
+      { audioUrl: null, audioPath: null },
+    ]) {
+      const store = makeStore({ chapters: { 'area-1': chapter('area-1', { ...over, _etag: '"1"' }) } });
+      expect((await review(store, 'published')).status).toBe(200);
+      expect(store.patchDoc.mock.calls[0][3]).toMatchObject({ ifMatch: '"1"' });
+    }
+  });
+
+  it('answers 409 when the chapter changed between the check and the write', async () => {
+    const store = makeStore({ chapters: { 'area-1': chapter('area-1', { _etag: '"1"' }) } });
+    store.patchDoc = vi.fn(async () => Promise.reject(Object.assign(new Error('precondition'), { code: 412 })));
+    const res = await review(store, 'published');
+    expect(res.status).toBe(409);
+    expect(parse(res).error).toMatch(/changed while you were editing/);
+  });
+
+  const patch = (store, body) =>
+    handlers(store).patchChapter(
+      makeRequest({ params: { ...bookParams, chapterId: 'area-1' }, body }),
+      context
+    );
+  const twoTakes = [take('a', { active: true, speechProvider: 'gemini' }), take('b', free)];
+
+  it('refuses to choose a free-plan take on a published chapter, and allows it on a draft', async () => {
+    const store = makeStore({
+      sets: { 'azure_az-104': set() },
+      chapters: { 'area-1': chapter('area-1', { status: STATUS.published, versions: twoTakes }) },
+    });
+    const res = await patch(store, { activeVersionId: 'b' });
+    expect(res.status).toBe(409);
+    expect(store.patchDoc).not.toHaveBeenCalled();
+
+    store.docs[EPISODE_CONTAINER]['area-1'].status = STATUS.draft;
+    expect((await patch(store, { activeVersionId: 'b' })).status).toBe(200);
+    expect(store.docs[EPISODE_CONTAINER]['area-1']).toMatchObject({ speechFreePlan: true, audioPath: 'p/b.mp3' });
+  });
+
+  it('a rename of a published chapter is not judged on its audio', async () => {
+    const store = makeStore({
+      sets: { 'azure_az-104': set() },
+      chapters: { 'area-1': chapter('area-1', { status: STATUS.published, ...free }) },
+    });
+    expect((await patch(store, { title: 'New title' })).status).toBe(200);
+  });
+
+  it('refuses to restore one to the site, and brings it back as a draft when its whole book is restored', async () => {
+    const archived = chapter('area-1', { ...free, status: STATUS.archived, statusBeforeArchive: STATUS.published });
+    const store = makeStore({ sets: { 'azure_az-104': set() }, chapters: { 'area-1': archived } });
+    expect((await patch(store, { archived: false })).status).toBe(409);
+
+    const book = makeStore({
+      sets: { 'azure_az-104': set({ archivedAt: NOW }) },
+      chapters: { 'area-1': { ...archived, archivedWithBook: true } },
+    });
+    const res = await handlers(book).patchBook(
+      makeRequest({ params: bookParams, body: { archived: false } }),
+      context
+    );
+    expect(res.status).toBe(200);
+    expect(book.docs[EPISODE_CONTAINER]['area-1'].status).toBe(STATUS.draft);
   });
 });

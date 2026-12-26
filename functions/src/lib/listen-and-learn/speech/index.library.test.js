@@ -1,43 +1,38 @@
 /**
  * The speech switch's Audio Library additions (ADR 0033 §4): a book's own
- * provider outranks the pin and is held to the product rule, language and
- * rate reach the provider, and the Advanced section's description of the
+ * provider is held to the product rule, language and rate reach the Azure
+ * adapter's SSML, and the Advanced section's description of the
  * providers is read from the switch rather than remembered.
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import {
   describeSpeechProviders,
   estimateSpeechCostUsd,
   resolveSpeechProvider,
-  synthesizeDialogue,
 } from './index.js';
 import { buildSsml } from './azure.js';
 
 const GEMINI = { GEMINI_API_KEY: 'g' };
-const BOTH = { ...GEMINI, AZURE_SPEECH_KEY: 'a', AZURE_SPEECH_REGION: 'eastus' };
+const BOTH = { ...GEMINI, ELEVENLABS_API_KEY: 'e' };
 const LL = { product: 'listenAndLearn' };
 
 describe('a book’s provider', () => {
-  it('outranks the product order and the pin when it is configured', () => {
-    expect(resolveSpeechProvider(BOTH, { ...LL, provider: 'azure' }).name).toBe('azure');
-    expect(
-      resolveSpeechProvider(
-        { ...BOTH, LISTEN_AND_LEARN_TTS_PROVIDER: 'gemini' },
-        { ...LL, provider: 'azure' }
-      ).name
-    ).toBe('azure');
-    expect(resolveSpeechProvider(BOTH, { ...LL, provider: null }).name).toBe('gemini');
+  it('is used when it is the product’s, and an older name reads as not set (ADR 0055)', () => {
+    expect(resolveSpeechProvider(BOTH, { ...LL, provider: 'elevenlabs' }).name).toBe('elevenlabs');
+    for (const old of ['gemini', 'azure', null]) {
+      expect(resolveSpeechProvider(BOTH, { ...LL, provider: old }).name).toBe('elevenlabs');
+    }
   });
 
-  it('fails by sentence rather than falling through when the book’s provider is not configured or not the product’s', () => {
-    expect(() => resolveSpeechProvider(GEMINI, { ...LL, provider: 'azure' })).toThrow(
-      /asks for "azure", which is not configured \(AZURE_SPEECH_KEY/
+  it('fails by sentence when it is not configured or not the product’s', () => {
+    expect(() => resolveSpeechProvider(GEMINI, { ...LL, provider: 'elevenlabs' })).toThrow(
+      /asks for "elevenlabs", which is not configured \(ELEVENLABS_API_KEY/
     );
-    expect(() => resolveSpeechProvider(BOTH, { ...LL, provider: 'elevenlabs' })).toThrow(
+    expect(() => resolveSpeechProvider(BOTH, { ...LL, provider: 'polly' })).toThrow(
       /not a Listen & Learn provider/
     );
     expect(
-      estimateSpeechCostUsd({ ...LL, ceilingBytes: 100, provider: 'azure', env: GEMINI })
+      estimateSpeechCostUsd({ ...LL, ceilingBytes: 100, provider: 'elevenlabs', env: GEMINI })
     ).toBeNull();
   });
 });
@@ -55,52 +50,46 @@ describe('language and rate', () => {
     expect(buildSsml(turns, { voices, speakingRate: 1 })).not.toContain('prosody');
   });
 
-  it('are handed to the provider by synthesizeDialogue', async () => {
-    const fetchImpl = vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      arrayBuffer: async () => new Uint8Array([0xff, 0xfb, 0, 0]).buffer,
-    }));
-    await synthesizeDialogue({
-      ...LL,
-      provider: 'azure',
-      dialogue: [{ speaker: 'Narrator', text: 'Chapter one.' }],
-      voices: { Narrator: 'en-US-AvaNeural' },
-      lang: 'fr-FR',
-      speakingRate: 0.9,
-      env: BOTH,
-      fetchImpl,
-    });
-    const ssml = fetchImpl.mock.calls[0][1].body;
-    expect(ssml).toContain('xml:lang="fr-FR"');
-    expect(ssml).toContain('<prosody rate="90%">');
-    expect(ssml).toContain('en-US-AvaNeural');
-  });
 });
 
 describe('describeSpeechProviders', () => {
   it('says which providers are configured, which the product may use, and which would run', () => {
-    const described = describeSpeechProviders({ ...GEMINI, ELEVENLABS_API_KEY: 'e' }, LL);
-    expect(described.order).toEqual(['gemini', 'azure']);
-    expect(described.wouldRun).toBe('gemini');
+    const described = describeSpeechProviders(BOTH, LL);
+    expect(described.order).toEqual(['elevenlabs']);
+    expect(described.wouldRun).toBe('elevenlabs');
     expect(described.pinError).toBeNull();
-    expect(described.pin).toEqual({ setting: 'LISTEN_AND_LEARN_TTS_PROVIDER', value: null });
+    expect(described.pin).toEqual({
+      setting: 'LISTEN_AND_LEARN_TTS_PROVIDER',
+      value: null,
+      ignored: null,
+    });
     const byId = Object.fromEntries(described.providers.map((p) => [p.id, p]));
-    expect(byId.gemini).toMatchObject({ configured: true, allowed: true, reason: null });
-    expect(byId.azure).toMatchObject({ configured: false, allowed: true });
+    expect(byId.elevenlabs).toMatchObject({ configured: true, allowed: true, reason: null });
+    expect(byId.gemini).toMatchObject({ configured: true, allowed: false });
+    expect(byId.gemini.reason).toMatch(/ElevenLabs is the voice/);
     expect(byId.azure.requirement).toMatch(/AZURE_SPEECH_KEY/);
-    expect(byId.elevenlabs).toMatchObject({ configured: true, allowed: false });
-    expect(byId.elevenlabs.reason).toMatch(/podcast voice/);
+  });
+
+  it('says that an older pin is ignored, without an error and without showing it as the pin', () => {
+    const described = describeSpeechProviders(
+      { ...BOTH, LISTEN_AND_LEARN_TTS_PROVIDER: 'gemini' },
+      LL
+    );
+    expect(described).toMatchObject({
+      wouldRun: 'elevenlabs',
+      pinError: null,
+      pin: { value: null, ignored: 'gemini' },
+    });
   });
 
   it('reports an unusable pin as a sentence instead of throwing', () => {
     const described = describeSpeechProviders(
-      { ...GEMINI, LISTEN_AND_LEARN_TTS_PROVIDER: 'azure' },
+      { ...GEMINI, LISTEN_AND_LEARN_TTS_PROVIDER: 'elevenlabs' },
       LL
     );
     expect(described.wouldRun).toBeNull();
-    expect(described.pinError).toMatch(/pins "azure", which is not configured/);
-    expect(described.pin.value).toBe('azure');
+    expect(described.pinError).toMatch(/pins "elevenlabs", which is not configured/);
+    expect(described.pin.value).toBe('elevenlabs');
   });
 
   it('with nothing configured says so without a provider', () => {

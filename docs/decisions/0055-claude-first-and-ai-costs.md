@@ -30,12 +30,27 @@ Two facts shaped how. The AI choices saved on the AI Engine page win over the de
 9. **The first ledger row of six AI subscriptions is added once,** with no price, by the hourly cost check and not by a page view. A mark in the same document keeps a deleted row deleted.
 10. **Gemini's code and key stay until a later pull request,** so this can be undone.
 
+### Audio: Plaud listens, ElevenLabs speaks
+
+11. **ElevenLabs reads every episode aloud,** Listen & Learn's as well as the podcast's. This replaces ADR 0029 §2b, which gave Listen & Learn to Gemini. Without a key or credits an episode is saved as text only.
+12. **Audio with no commercial licence is not public.** Audio made on the ElevenLabs free plan, or by ElevenLabs on a plan nobody recorded, cannot be approved for the Learning section, and the public pages leave it out as well.
+13. **Plaud turns interview recordings into text.** This replaces Gemini in ADR 0040. A recording is sent once: Plaud's number for the work is kept on the interview, and a later run asks about it instead of sending the recording again.
+14. **A private recording is lent, not published.** Plaud can only download from a web address, so it gets a signed link to that one file. The link stops working when the job ends, and after 6 hours at the latest. Every wrong link gets the same "not found".
+15. **A recording is at most 100 MB and 6 hours.** The file passes through the app's memory on its way to Plaud, and the whole site shares that memory. One instance of the app holds at most 100 MB of recordings at a time; a request over that is told to come back in 20 seconds.
+16. **The limit on transcription is in minutes, not dollars:** 1,500 a month (`INTERVIEW_TRANSCRIPTION_MONTHLY_MINUTES`). Plaud publishes no price past its free hours, so a dollar figure would be made up. `INTERVIEW_TRANSCRIPTION_WINDOW_MINUTES` is no longer used. Uploads on the Recording Hub are recorded too, under their own name, and do not count toward this limit.
+17. **A class can be made from a recording.** It is always a draft, it never says which recording it came from, one on the site is never replaced, and no agent key can start one. One made again after it was deleted starts from nothing: it does not get the old approval back.
+18. **ElevenLabs turns a YouTube video into text** for an episode built from one, because Claude cannot watch a video. A video is at most 2 hours, and one episode's videos 3 hours together.
+
 ## Consequences and accepted risks
 
 - A Deep review costs more: about $1 to $1.50 by estimate, up from about $0.50. Its limits (how many searches, how many pages, how much of each page) hold a review of 60 claims to about $2.60. The sum is written out in `sources.js`. It reads fewer and shorter pages than it could, so a few more claims may come back as not confirmed.
 - When the site stops waiting for Claude, Claude still bills the call and nothing says how much. Such a call is counted with the calls that have no known price, so the real credit is a little lower than the estimate.
 - While Claude is down or out of credit, the Deep review, the source check and web research stop. They say so and link the page to fix it.
 - The credit estimate cannot see use of the Claude account outside this site, or credit added later. The owner types the new balance after adding credit.
+- A live link to a recording works for anyone who has it until the job ends. It is never logged, stored or shown in full.
+- If two recordings are asked for at once, the second download is refused for a short while. Whether Plaud tries again by itself after that answer was not tested; if it does not, the job says so and Transcribe can be pressed again.
+- A published Listen & Learn chapter that ElevenLabs read before the plan was recorded loses more than its player: it also leaves the public podcast-style list of episodes and is not counted in the section's numbers. It comes back once its audio is made again on a paid plan.
+- No request was sent to the real Plaud transcription or ElevenLabs speech-to-text service while this was built.
 - No request was sent to the real Claude API while this was built; the request shapes follow Anthropic's documentation and were tested against a stand-in.
 
 ## Going back to the old server
@@ -65,6 +80,9 @@ After coming forward again, type the Claude balance once more and look through t
 - **A new version number for the saved choices.** Rejected: the live website would then have been refused when saving.
 - **Read the balance from Anthropic.** Not possible: its documentation lists no such route for this kind of account.
 - **Let the backup do web research from memory.** Rejected for the reason in decision 4.
+- **Put the recording in the public container while Plaud reads it.** Rejected: its address would work for anyone, and a failed clean-up would leave a private conversation open.
+- **Give Plaud a storage link.** Not possible: the storage account is closed to the internet (ADR 0031).
+- **Allow exactly one download at a time.** Not chosen: a service that fetches one file in several parts at once would block itself. Counting bytes keeps the same limit on memory.
 
 ## Validation and revisit triggers
 
@@ -77,5 +95,9 @@ After coming forward again, type the Claude balance once more and look through t
 - [ADR 0051](0051-deep-review.md) (Deep review), whose model choice this replaces
 - [ADR 0053](0053-draft-writer.md) (Draft writer), whose reference search now uses Claude
 - [ADR 0039](0039-cost-page.md) (the Cost page)
+- [ADR 0029](0029-podcast-hosting-and-audio-surface.md) (podcast and voices), whose §2b this replaces
+- [ADR 0040](0040-interviews-from-the-admin.md) (interviews), whose Gemini transcription this replaces
+- [ADR 0033](0033-contentforge-alignment.md) (audio versions and approval)
+- [ADR 0038](0038-koda-admin-access.md) (what an agent key may read of a recording)
 - [Cost runbook](../runbooks/cost.md)
 - [Claude pricing](https://platform.claude.com/docs/en/about-claude/pricing)

@@ -2,10 +2,7 @@
  * Render a two-host dialogue to MP3 with ElevenLabs.
  *
  * Added when the owner approved a paid ElevenLabs plan on 2026-09-08 (ADR 0029
- * §2a, #436). It is the PODCAST voice — article and Plaud transcripts that go
- * to Podbean — and only that (owner rule 2026-09-09, §2b): Listen & Learn is
- * read by Gemini TTS and never by this module, whatever keys are present.
- * The product switch in speech/index.js is what enforces that.
+ * §2a, #436). It reads the podcast and, since ADR 0055, Listen & Learn too.
  *
  * **Started on the free plan (owner, 2026-09-26; §2a amended).** Before its
  * first dialogue request a render reads the account and refuses a job the
@@ -45,7 +42,7 @@
  *     measures UTF-8 bytes; borrowing it was safe but wasteful — a CJK script
  *     is three bytes a character and would have gone out in three times as
  *     many requests as it needed.
- *   - **Billing is per character**, USD 0.10 per 1,000 on the plans in
+ *   - **Billing is per character**, USD 0.08 per 1,000 on the plans in
  *     question, and the API reports what it charged in a `character-cost`
  *     response header. That figure is preferred over our own count for the
  *     usage row: what was billed beats what was sent. On a plan's allowance
@@ -60,8 +57,8 @@
  * column would need a second code path in the page and in `totalCostUsd`, and
  * every historical row would lack it. So a character IS the output unit here:
  * `completionTokens` is the billed character count, `promptTokens` is 0, and
- * `COST_TABLE.elevenlabs[model]` is expressed as USD per 1M characters (0.10
- * per 1,000 = 100 per 1M). `getCostEstimate` then prices the row without
+ * `COST_TABLE.elevenlabs[model]` is expressed as USD per 1M characters (0.08
+ * per 1,000 = 80 per 1M). `getCostEstimate` then prices the row without
  * knowing the unit changed, which is the whole point. The row is flagged
  * `estimatedTokens` only when the header was absent and the count is ours.
  *
@@ -77,8 +74,8 @@
  * on a retry, so neither is retried, and both carry `code: 'quota_exceeded'`
  * and the HTTP status. The pre-flight refusal carries the same code, with
  * `details.preflight` set. Nothing falls back to another provider on it: the
- * podcast has one provider (§2b), and generate.js records the sentence as
- * the draft's `audioError`.
+ * there is one provider, and the pipeline records the sentence as the
+ * draft's `audioError`.
  *
  * A 402 is not always about credit. ElevenLabs also answers 402
  * `paid_plan_required` when a free-plan key asks for a Voice Library voice
@@ -116,9 +113,12 @@
  * with nothing chosen a render stops before it sends anything, with
  * `code: 'voices_not_chosen'` and a sentence that says where to choose.
  *
- * `LISTEN_AND_LEARN_VOICE_MAYA` / `…_ELENA` are NOT read here any more. They
- * are Gemini's and Azure's, for Listen & Learn, and a Gemini voice name in
- * them was one step from being posted here as a `voice_id` (§2b, #725).
+ * Listen & Learn passes its own `voices` the same way: a book's, else the
+ * ones chosen for Learning, else the podcast's (learning-voices.js).
+ *
+ * `LISTEN_AND_LEARN_VOICE_MAYA` / `…_ELENA` are NOT read here. They hold
+ * Gemini and Azure names, and such a name was one step from being posted here
+ * as a `voice_id` (#725).
  */
 import { characterCount, chunkTurnsByCharacters, MAX_CHARACTERS_PER_REQUEST } from './elevenlabs-chunks.js';
 import {
@@ -158,8 +158,13 @@ const CONTENT_TYPE = 'audio/mpeg';
 /** None: the owner chooses (see "Voices" in the header). */
 export const ELEVENLABS_DEFAULT_VOICES = Object.freeze({});
 
-/** The hosts a podcast script is written for; a turn by either needs a chosen voice. */
-const PODCAST_HOSTS = new Set(Object.values(DEFAULT_SPEAKERS));
+/**
+ * The speakers a script is written for: the two hosts, and the narrator of a
+ * single-voice Listen & Learn chapter (speech-settings.js NARRATOR_SPEAKER,
+ * restated because that module imports from this directory). A turn by one of
+ * them needs a chosen voice.
+ */
+const KNOWN_SPEAKERS = new Set([...Object.values(DEFAULT_SPEAKERS), 'Narrator']);
 
 /** `code` for a render with no voice chosen for a host. Nothing is sent. */
 export const VOICES_NOT_CHOSEN = 'voices_not_chosen';
@@ -207,7 +212,7 @@ export function voicesNotChosenMessage(hosts) {
  */
 export function buildInputs(turns, voices) {
   const unchosen = [
-    ...new Set(turns.filter((t) => !voices[t.speaker] && PODCAST_HOSTS.has(t.speaker)).map((t) => t.speaker)),
+    ...new Set(turns.filter((t) => !voices[t.speaker] && KNOWN_SPEAKERS.has(t.speaker)).map((t) => t.speaker)),
   ];
   if (unchosen.length > 0) {
     throw new ElevenLabsSpeechError(voicesNotChosenMessage(unchosen), { code: VOICES_NOT_CHOSEN });

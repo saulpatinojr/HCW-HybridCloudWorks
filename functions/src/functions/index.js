@@ -64,6 +64,7 @@ import "./podcast-jobs.js";
 import "./podcast-recordings-http.js";
 import "./public-media.js";
 import "./public-preview.js";
+import "./interview-audio.js";
 import "./public-content-manifest.js";
 import "./public-reads.js";
 import "./publish-http.js";

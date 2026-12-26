@@ -23,6 +23,7 @@ import {
   normalizeDefaultHeroes,
   normalizeNewsletterSettings,
   normalizePodcastFeeds,
+  normalizeLearningVoices,
   normalizePodcastVoices,
   normalizeSocialAutopost,
   parseIfMatch,
@@ -381,6 +382,17 @@ describe('podcast voices (#725)', () => {
       stored: null,
       updatedAt: null,
     });
+  });
+
+  it('takes the Learning voices by the same rules, with a narrator that may be left out (ADR 0055)', () => {
+    const hosts = { Maya: MAYA, Elena: ELENA };
+    expect(normalizeLearningVoices(hosts)).toEqual(hosts);
+    expect(normalizeLearningVoices({ ...hosts, Narrator: '' })).toEqual(hosts);
+    expect(normalizeLearningVoices({ ...hosts, Narrator: ` ${MAYA} ` })).toEqual({ ...hosts, Narrator: MAYA });
+    expectRejects(() => normalizeLearningVoices({ ...hosts, Narrator: 'Kore' }), /Narrator must be an ElevenLabs voice id/);
+    expectRejects(() => normalizeLearningVoices({ Maya: MAYA }), /Elena needs a voice/);
+    expectRejects(() => normalizeLearningVoices({ Maya: MAYA, Elena: MAYA }), /different voices/);
+    expect(presentSetting('learning-voices', null).value).toEqual({ Maya: '', Elena: '', Narrator: '' });
   });
 
   it('PUT stores the choice at admin_config/podcast_voices and audits both ids', async () => {
@@ -862,12 +874,13 @@ describe('newsletter settings', () => {
 });
 
 describe('presentSetting', () => {
-  it('names the eight settings and nothing else — the Listen & Learn voice left for AI Engine → Tasks (ADR 0034 slice 5); reminders joined 2026-10-06, labs-public 2026-12-05', () => {
+  it('names the nine settings and nothing else — the Listen & Learn voice left for AI Engine → Tasks (ADR 0034 slice 5); reminders joined 2026-10-06, labs-public 2026-12-05, learning-voices 2026-12-26', () => {
     expect(PLATFORM_SETTING_NAMES).toEqual([
       'default-heroes',
       'social-autopost',
       'podcast-feeds',
       'podcast-voices',
+      'learning-voices',
       'newsletter-settings',
       'content-taxonomy',
       'reminders',

@@ -16,6 +16,8 @@ vi.mock('../lib/jobs.js', async (importOriginal) => ({
 }));
 vi.mock('../lib/cosmos-client.js', () => ({
   readDoc: vi.fn(),
+  createDoc: vi.fn(),
+  replaceDocIfMatch: vi.fn(),
   upsertDoc: vi.fn(),
   patchDoc: vi.fn(),
   ADMIN_CONFIG_PARTITION: 'admin_config',
@@ -40,7 +42,6 @@ const {
   runSpeakChapter,
 } = await import('./listen-and-learn-jobs.js');
 const { MAX_SCRIPT_BYTES } = await import('../lib/listen-and-learn/script.js');
-const { estimateGeminiCostUsd } = await import('../lib/listen-and-learn/speech/index.js');
 
 const BEST = 'gemini-3.1-flash-tts-preview';
 const ECONOMY = 'gemini-2.5-flash-preview-tts';
@@ -159,9 +160,8 @@ describe('parseGeneratePayload', () => {
 
 describe('resolveRunModel', () => {
   // The model is the listenAndLearnSpeech task's, read through the router
-  // (ADR 0034 slice 5, #860): the resolver names the Gemini model; Azure AI
-  // Speech stays the switch's own fallback, so a task with nothing eligible
-  // answers null and lets the switch decide; a task switched off fails the
+  // (ADR 0034 slice 5, #860). A task with nothing eligible answers null and
+  // lets the switch use the voice's default; a task switched off fails the
   // run before the voice is called.
   const routerWith = (outcome) => ({
     modelForTask: vi.fn(async () => {
@@ -171,16 +171,16 @@ describe('resolveRunModel', () => {
   });
 
   it('reads the task’s model through the router, naming the task', async () => {
-    const ai = routerWith({ provider: 'gemini', model: BEST, selection: 'custom', why: 'custom chain, step 1' });
-    expect(await resolveRunModel(ai)).toBe(BEST);
+    const ai = routerWith({ provider: 'elevenlabs', model: 'eleven_v3', selection: 'custom', why: 'custom chain, step 1' });
+    expect(await resolveRunModel(ai)).toBe('eleven_v3');
     expect(ai.modelForTask).toHaveBeenCalledWith({ task: 'listenAndLearnSpeech' });
   });
 
-  it('is null when the task has nothing eligible, leaving the switch to Azure or "not configured"', async () => {
+  it('is null when the task has nothing eligible, leaving the switch to its default or "not configured"', async () => {
     const refused = new Error("No eligible model carries 'tts' for 'listenAndLearnSpeech'");
     refused.code = 'AI_NOT_CONFIGURED';
     expect(await resolveRunModel(routerWith(refused))).toBeNull();
-    expect(await resolveRunModel(routerWith({ provider: 'gemini', model: null }))).toBeNull();
+    expect(await resolveRunModel(routerWith({ provider: 'elevenlabs', model: null }))).toBeNull();
   });
 
   it('lets a switched-off task fail the run rather than reading in a voice nobody chose', async () => {
@@ -195,60 +195,31 @@ describe('resolveRunModel', () => {
 describe('speechEstimateForRun', () => {
   // Stated in the 202 before the run starts (ADR 0029 §2a). A ceiling: every
   // episode priced at MAX_SCRIPT_BYTES, the most UTF-8 bytes a script may
-  // hold. Always the Listen & Learn product: Gemini, never ElevenLabs.
-  const GEMINI = { GEMINI_API_KEY: 'g' };
-  const ALL = { ELEVENLABS_API_KEY: 'e', GEMINI_API_KEY: 'g' };
-  const perEpisode = (model) => estimateGeminiCostUsd(model, MAX_SCRIPT_BYTES);
+  // hold. ElevenLabs reads (ADR 0055), billed by the character.
+  const ELEVEN = { ELEVENLABS_API_KEY: 'e' };
+  const PER_EPISODE = 0.72;
 
-  it('prices every requested area at the script ceiling, with Gemini, at the dearer model', () => {
-    const estimate = speechEstimateForRun(valid({ areas: ['a', 'b'] }), GEMINI);
-    expect(MAX_SCRIPT_BYTES).toBe(9000);
-    expect(perEpisode(BEST)).toBeGreaterThan(0);
-    expect(estimate).toEqual({
-      provider: 'gemini',
-      model: null,
-      modelSource: 'task',
-      modelNote: TASK_MODEL_NOTE,
-      episodes: 2,
-      perEpisodeUsd: perEpisode(BEST),
-      estimatedCostUsd: roundUpUsd(perEpisode(BEST) * 2),
-    });
-    expect(estimate.estimatedCostUsd).toBeGreaterThanOrEqual(perEpisode(BEST) * 2);
-  });
-
-  it('does not name a model it cannot know: the task chooses when the run starts, so the figure is the dearer model’s', () => {
-    // The hook is synchronous and sees only the payload; the worker reads the
-    // listenAndLearnSpeech task's model through the router (ADR 0034 slice 5).
-    // Saying "2.5" here when the task resolves to "3.1" would be a 202 that
-    // disagrees with the run (Copilot on #462), so the model is null with a
-    // sentence, and the figure is the ceiling whichever the task chooses. A
-    // ttsModel in the payload is ignored, never echoed back.
-    for (const payload of [
-      valid({ areas: ['a', 'b'] }),
-      valid({ areas: ['a', 'b'], ttsModel: '' }),
-      valid({ areas: ['a', 'b'], ttsModel: ECONOMY }),
-      valid({ areas: ['a', 'b'], ttsModel: 'gemini-2.5-pro-preview-tts' }),
+  it('prices every requested area at the script ceiling, in dollars and in credits', () => {
+    // The old payload field and the old pin change nothing.
+    for (const [payload, env] of [
+      [valid({ areas: ['a', 'b'] }), ELEVEN],
+      [valid({ areas: ['a', 'b'], ttsModel: ECONOMY }), ELEVEN],
+      [valid({ areas: ['a', 'b'] }), { ...ELEVEN, GEMINI_API_KEY: 'g', LISTEN_AND_LEARN_TTS_PROVIDER: 'gemini' }],
     ]) {
-      const estimate = speechEstimateForRun(payload, GEMINI);
-      expect(estimate).toEqual({
-        provider: 'gemini',
+      expect(speechEstimateForRun(payload, env)).toEqual({
+        provider: 'elevenlabs',
+        // The task chooses the model when the run starts, so none is named.
         model: null,
         modelSource: 'task',
         modelNote: TASK_MODEL_NOTE,
         episodes: 2,
-        perEpisodeUsd: perEpisode(BEST),
-        estimatedCostUsd: roundUpUsd(perEpisode(BEST) * 2),
+        perEpisodeUsd: PER_EPISODE,
+        estimatedCostUsd: 1.44,
+        credits: MAX_SCRIPT_BYTES * 2,
       });
-      expect(estimate.perEpisodeUsd).toBeGreaterThan(perEpisode(ECONOMY));
-      expect(JSON.stringify(estimate)).not.toContain('pro-preview');
     }
+    expect(MAX_SCRIPT_BYTES).toBe(9000);
     expect(TASK_MODEL_NOTE).toBe('the model is chosen under AI Engine → Tasks (Listen & Learn speech)');
-    // A LISTEN_AND_LEARN_TTS_MODEL setting naming a cheaper model does not
-    // lower the figure either: the task could still resolve to Best.
-    expect(
-      speechEstimateForRun(valid({ areas: ['a'] }), { ...GEMINI, LISTEN_AND_LEARN_TTS_MODEL: ECONOMY })
-        .perEpisodeUsd
-    ).toBe(perEpisode(BEST));
   });
 
   it('trims the run total to six decimals without ever dropping below the exact figure', () => {
@@ -263,22 +234,15 @@ describe('speechEstimateForRun', () => {
     }
   });
 
-  it('describes Gemini even when the ElevenLabs key is present — that key is the podcast’s', () => {
-    const estimate = speechEstimateForRun(valid({ areas: ['a'] }), ALL);
-    expect(estimate.provider).toBe('gemini');
-    expect(estimate.model).toBeNull();
-    expect(estimate.perEpisodeUsd).toBe(perEpisode(BEST));
-  });
-
   it('assumes the most a run may generate when the areas are not yet known', () => {
-    const estimate = speechEstimateForRun(valid(), GEMINI);
+    const estimate = speechEstimateForRun(valid(), ELEVEN);
     expect(estimate.episodes).toBe(MAX_AREAS_PER_RUN);
-    expect(estimate.estimatedCostUsd).toBeCloseTo(perEpisode(BEST) * MAX_AREAS_PER_RUN, 6);
+    expect(estimate.estimatedCostUsd).toBeCloseTo(PER_EPISODE * MAX_AREAS_PER_RUN, 6);
   });
 
   it('never prices more areas than a run may generate', () => {
     const areas = Array.from({ length: MAX_AREAS_PER_RUN + 3 }, (_, i) => `area-${i}`);
-    expect(speechEstimateForRun(valid({ areas }), GEMINI).episodes).toBe(MAX_AREAS_PER_RUN);
+    expect(speechEstimateForRun(valid({ areas }), ELEVEN).episodes).toBe(MAX_AREAS_PER_RUN);
   });
 
   it('says there is no provider rather than pricing nothing at zero, and why', () => {
@@ -289,47 +253,31 @@ describe('speechEstimateForRun', () => {
       episodes: MAX_AREAS_PER_RUN,
       perEpisodeUsd: null,
       estimatedCostUsd: null,
+      credits: null,
       reason: 'not_configured',
     };
     expect(speechEstimateForRun(valid(), {})).toEqual(none);
-    // An ElevenLabs key alone configures nothing for this product.
-    expect(speechEstimateForRun(valid(), { ELEVENLABS_API_KEY: 'e' })).toEqual(none);
+    // The keys that read it before configure nothing now.
+    expect(speechEstimateForRun(valid(), { GEMINI_API_KEY: 'g' })).toEqual(none);
   });
 
   it('tells an unusable pin apart from nothing configured', () => {
     // Both price as null; only one of them is the normal transcript-only
     // state. The other is a setting to correct before the audio step fails.
-    const pinned = { GEMINI_API_KEY: 'g', LISTEN_AND_LEARN_TTS_PROVIDER: 'azure' };
+    const pinned = { LISTEN_AND_LEARN_TTS_PROVIDER: 'elevenlabs' };
     expect(speechEstimateForRun(valid(), pinned)).toMatchObject({
       provider: null,
       reason: 'pin_unavailable',
     });
-    // A pin naming the podcast's provider is unusable too, key or no key.
-    const crossed = { ...ALL, LISTEN_AND_LEARN_TTS_PROVIDER: 'elevenlabs' };
-    expect(speechEstimateForRun(valid(), crossed).reason).toBe('pin_unavailable');
-    const unknown = { GEMINI_API_KEY: 'g', LISTEN_AND_LEARN_TTS_PROVIDER: 'polly' };
+    const unknown = { ...ELEVEN, LISTEN_AND_LEARN_TTS_PROVIDER: 'polly' };
     expect(speechEstimateForRun(valid(), unknown).reason).toBe('pin_unavailable');
-    // A usable pin — the one Terraform sets — carries no reason at all.
-    const usable = { ...ALL, LISTEN_AND_LEARN_TTS_PROVIDER: 'gemini' };
+    const usable = { ...ELEVEN, LISTEN_AND_LEARN_TTS_PROVIDER: 'elevenlabs' };
     expect(speechEstimateForRun(valid(), usable)).not.toHaveProperty('reason');
-    expect(speechEstimateForRun(valid(), usable).provider).toBe('gemini');
-  });
-
-  it('is honest that Azure Speech is not priced', () => {
-    const azure = { AZURE_SPEECH_KEY: 'a', AZURE_SPEECH_REGION: 'eastus' };
-    expect(speechEstimateForRun(valid({ areas: ['a'] }), azure)).toEqual({
-      provider: 'azure',
-      model: null,
-      modelSource: null,
-      episodes: 1,
-      perEpisodeUsd: null,
-      estimatedCostUsd: null,
-    });
   });
 
   it('does not throw on a payload the worker would refuse', () => {
-    expect(() => speechEstimateForRun(null, GEMINI)).not.toThrow();
-    expect(speechEstimateForRun({ areas: 'not-a-list' }, GEMINI).episodes).toBe(MAX_AREAS_PER_RUN);
+    expect(() => speechEstimateForRun(null, ELEVEN)).not.toThrow();
+    expect(speechEstimateForRun({ areas: 'not-a-list' }, ELEVEN).episodes).toBe(MAX_AREAS_PER_RUN);
   });
 });
 

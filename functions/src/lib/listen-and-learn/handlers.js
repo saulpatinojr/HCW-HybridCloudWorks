@@ -33,6 +33,7 @@
  *   chapter-plans.js     the pure planning behind the chapter writes
  *   speech-handlers.js   speech options, the estimate, the source-grounded
  *                        episode enqueue, the review decision
+ *   recording-class-handlers.js  the audio class made from a recording
  */
 import { toChapterView } from './library.js';
 import {
@@ -53,6 +54,7 @@ import {
   regenerateChapter,
   reorderChapters,
 } from './chapter-handlers.js';
+import { generateFromRecording } from './recording-class-handlers.js';
 import {
   estimateSpeech,
   generateSourceEpisode,
@@ -90,6 +92,7 @@ const ROUTES = Object.freeze({
   speechOptions,
   estimateSpeech,
   generateSourceEpisode,
+  generateFromRecording,
   reviewEpisode,
 });
 

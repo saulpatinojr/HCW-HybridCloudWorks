@@ -2,7 +2,7 @@
  * Where the interview comes from (ADR 0040, D7): exactly one of a pasted
  * transcript, an audio file uploaded from this computer, or a link the
  * server downloads. Choosing a file reads its length straight away, so a
- * recording longer than 9.5 hours (or one whose length cannot be read) is
+ * recording longer than 6 hours (or one whose length cannot be read) is
  * refused here, before anything is created or sent.
  *
  * The transcript can also be filled from a stored recording (#1984): the
@@ -24,7 +24,7 @@ import { useRecordingPick } from './useRecordingPick';
 
 const CHOICES = [
   ['transcript', 'Paste a transcript', 'A transcript you already have, or a Plaud export.'],
-  ['file', 'Upload a recording', 'An MP3, M4A or WAV file of up to 500 MB and 9.5 hours.'],
+  ['file', 'Upload a recording', 'An MP3, M4A or WAV file of up to 100 MB and 6 hours.'],
   ['url', 'Link to a recording', 'An https:// address the site downloads the recording from.'],
 ];
 

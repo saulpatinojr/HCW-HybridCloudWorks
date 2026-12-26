@@ -132,7 +132,7 @@ describe('block arithmetic and paths', () => {
     expect(blockIdFor(0)).toBe(Buffer.from('000000').toString('base64'));
     expect(blockIdFor(124)).toBe(Buffer.from('000124').toString('base64'));
     expect(blockIdFor(0).length).toBe(blockIdFor(124).length);
-    expect(MAX_BLOCK_COUNT).toBe(125);
+    expect(MAX_BLOCK_COUNT).toBe(25);
     expect(Math.ceil(MAX_AUDIO_BYTES / BLOCK_SIZE)).toBe(MAX_BLOCK_COUNT);
   });
 
@@ -168,7 +168,7 @@ describe('isSoundSession (a session is re-derived at use, never trusted from the
     ['a type not canonical', { contentType: 'audio/mp3' }],
     ['a type the extension does not match', { contentType: 'audio/wav' }],
     ['an extension not in the table', { ext: 'exe', path: audioBlobPath('int-1', UPLOAD_ID, 'exe') }],
-    ['a size past the cap', { bytes: MAX_AUDIO_BYTES + 1, blockCount: 126 }],
+    ['a size past the cap', { bytes: MAX_AUDIO_BYTES + 1, blockCount: 51 }],
     ['a size that is not a whole number', { bytes: 1.5, blockCount: 1 }],
     ['a duration past the cap', { durationSec: MAX_AUDIO_SECONDS + 1 }],
     ['a missing duration', { durationSec: undefined }],
@@ -235,7 +235,7 @@ describe('parseOpenBody', () => {
     expect(parseOpenBody(openBody({ contentType: 'video/mp4', fileName: 'a.mp4' })).error).toMatch(/Unsupported audio type/);
     expect(parseOpenBody(openBody({ contentType: 'audio/aac', fileName: 'a.m4a' })).error).toMatch(/Unsupported audio type/);
     expect(parseOpenBody(openBody({ fileName: 'a.wav' })).error).toMatch(/extension does not match/);
-    expect(parseOpenBody(openBody({ bytes: MAX_AUDIO_BYTES + 1 })).error).toMatch(/500 MiB/);
+    expect(parseOpenBody(openBody({ bytes: MAX_AUDIO_BYTES + 1 })).error).toMatch(/100 MB upload limit\. Export it as M4A or MP3/);
     expect(parseOpenBody(openBody({ bytes: 0 })).error).toMatch(/at least 1/);
     expect(parseOpenBody(openBody({ bytes: 1.5 })).error).toMatch(/whole number/);
     expect(parseOpenBody(openBody({ sha256: 'xyz' })).error).toMatch(/sha256/);
@@ -250,10 +250,10 @@ describe('parseOpenBody', () => {
     }
   });
 
-  it('accepts exactly the size cap and exactly 34,200 seconds', () => {
+  it('accepts exactly the size cap and exactly 21,600 seconds', () => {
     expect(parseOpenBody(openBody({ bytes: MAX_AUDIO_BYTES })).value.bytes).toBe(MAX_AUDIO_BYTES);
-    expect(MAX_AUDIO_SECONDS).toBe(34_200);
-    expect(parseOpenBody(openBody({ durationSec: 34_200 })).value.durationSec).toBe(34_200);
+    expect(MAX_AUDIO_SECONDS).toBe(21_600);
+    expect(parseOpenBody(openBody({ durationSec: 21_600 })).value.durationSec).toBe(21_600);
     expect(parseOpenBody(openBody({ durationSec: 0.5 })).value.durationSec).toBe(0.5);
   });
 
@@ -314,7 +314,7 @@ describe('openUpload', () => {
     expect(store.patchDoc).not.toHaveBeenCalled();
   });
 
-  it('422s a recording longer than 34,200 seconds with TOO_LONG, and one without a duration with DURATION_REQUIRED, before any read', async () => {
+  it('422s a recording longer than 21,600 seconds with TOO_LONG, and one without a duration with DURATION_REQUIRED, before any read', async () => {
     const long = await handlers().openUpload(makeRequest({ body: openBody({ durationSec: 34_201 }) }), ctx);
     expect(long.status).toBe(422);
     expect(JSON.parse(long.body)).toMatchObject({ code: 'TOO_LONG' });
@@ -322,7 +322,7 @@ describe('openUpload', () => {
     expect(none.status).toBe(422);
     expect(JSON.parse(none.body)).toMatchObject({ code: 'DURATION_REQUIRED' });
     expect(store.readDoc).not.toHaveBeenCalled();
-    const ok = await handlers().openUpload(makeRequest({ body: openBody({ durationSec: 34_200 }) }), ctx);
+    const ok = await handlers().openUpload(makeRequest({ body: openBody({ durationSec: 21_600 }) }), ctx);
     expect(ok.status).toBe(201);
   });
 

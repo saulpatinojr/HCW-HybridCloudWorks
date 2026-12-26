@@ -185,13 +185,11 @@ export const SECRET_CATALOG = Object.freeze([
     secret: "ELEVENLABS-API-KEY",
     section: "ai-services",
     label: "ElevenLabs",
-    // The podcast voice ONLY — article and Plaud transcripts to Podbean
-    // (ADR 0029 §2a, scoped by §2b); never Listen & Learn, which is Gemini
-    // TTS. A re-minted key needs an app restart to take effect. On the free
-    // plan from 2026-09-26 (§2a amended); the permissions are the three the
-    // podcast needs (Voices → Read since #725, for the voice picker), see
+    // Reads the podcast (ADR 0029 §2a) and Listen & Learn (ADR 0055), and
+    // turns a YouTube video into text. A re-minted key needs an app restart
+    // to take effect. The four permissions are explained in
     // docs/standards/required-inputs.md.
-    help: "API key. Reads podcast episodes aloud. Create it restricted to Text to Speech (Access), User (Read) and Voices (Read), with a credit limit. Free plan: 10,000 credits a month, one per character, and free-plan episodes are not published.",
+    help: "API key. Reads podcast and Listen & Learn episodes aloud, and turns YouTube videos into text. Create it restricted to Text to Speech (Access), Speech to Text (Access), User (Read) and Voices (Read), with a credit limit. Free plan: 10,000 credits a month, one per character, and free-plan episodes are not published.",
     probe: null,
   },
   {

@@ -197,7 +197,7 @@ describe('fetchAudioToContainer', () => {
   it('turns the guard’s refusals into stored sentences by code, never by the guard’s words', async () => {
     const cases = [
       [{ code: 'URL_REFUSED', refused: true, message: 'Private IP access denied: 10.0.0.5' }, 'URL_REFUSED', 422, /not one this site will fetch/],
-      [{ code: 'BODY_TOO_LARGE', message: 'Response body exceeds 524288000 bytes' }, 'BODY_TOO_LARGE', 502, /larger than 500 MiB/],
+      [{ code: 'BODY_TOO_LARGE', message: 'Response body exceeds 104857600 bytes' }, 'BODY_TOO_LARGE', 502, /larger than 100 MB/],
       [{ code: 'FETCH_TIMEOUT', message: 'timeout after 600000 ms' }, 'FETCH_TIMEOUT', 502, /10 minutes/],
       [{ code: 'UNSUPPORTED_TYPE', message: 'Unsupported content type: text/html' }, 'UNSUPPORTED_TYPE', 422, /mp3, m4a or wav/],
       [{ code: 'FETCH_STATUS', status: 404, message: 'HTTP 404' }, 'FETCH_STATUS', 502, /not a 2xx/],
