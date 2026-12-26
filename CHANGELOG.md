@@ -272,6 +272,13 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **The Doc Vault's banner says what the Public tick does.**
+  The line at the top of the Doc Vault (the private document store in the admin portal) said "Never shown on the public
+  site". Since [#2378](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2378) a stored file that the owner ticks
+  **Public** on a certification's Evidence row is shown to visitors, so the line now reads "Private. Only signed-in admins
+  see this. Nothing here is shown on the public site unless you tick it Public on a certification." Owner decision
+  2026-12-26. Only the wording changed; the runbook's quote of it is updated too.
+
 - **Ambassador: an evidence row filed from another Page now reads its record live, instead of keeping a copy** (owner
   decision 2026-12-25). An evidence row filed from a certification, a talk or a published piece has always stored a
   link to that record, but it also kept its own copy of the record's title, date, link, technology and description,

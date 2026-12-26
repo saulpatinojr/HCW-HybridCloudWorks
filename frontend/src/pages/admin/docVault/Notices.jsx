@@ -11,7 +11,7 @@ import { PRIVATE_BANNER } from './docVaultModel';
 /** The runs list of the workspace that holds the estate's Terraform (docs/runbooks/doc-vault.md). */
 const RUNS_URL = 'https://app.terraform.io/app/hcw/workspaces/hcw-azure/runs';
 
-/** "Private. Only signed-in admins see this. Never shown on the public site." */
+/** "Private. Only signed-in admins see this. Nothing here is shown on the public site unless you tick it Public on a certification." */
 export function PrivateBanner() {
   return (
     <p

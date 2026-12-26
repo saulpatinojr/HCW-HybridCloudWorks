@@ -238,7 +238,7 @@ describe('the page', () => {
     renderPage();
     expect(await screen.findByRole('heading', { level: 1, name: 'Doc Vault' })).toBeTruthy();
     expect(screen.getByRole('note').textContent).toBe(
-      'Private. Only signed-in admins see this. Never shown on the public site.'
+      'Private. Only signed-in admins see this. Nothing here is shown on the public site unless you tick it Public on a certification.'
     );
     expect(getJSON).toHaveBeenCalledWith('cms/doc-vault');
   });
@@ -1287,7 +1287,9 @@ describe('before the container exists, and the role', () => {
     expect(screen.getByText(/docs\/runbooks\/doc-vault\.md/)).toBeTruthy();
     // The private line stays up in every state.
     expect(
-      screen.getByText('Private. Only signed-in admins see this. Never shown on the public site.')
+      screen.getByText(
+        'Private. Only signed-in admins see this. Nothing here is shown on the public site unless you tick it Public on a certification.'
+      )
     ).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Try again/ }));
     expect(await list()).toBeTruthy();
