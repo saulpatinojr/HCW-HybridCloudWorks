@@ -219,6 +219,7 @@ nav:
           - 0052 Agentic AI local worker: decisions/0052-agentic-ai-local-worker.md
           - 0053 Draft writer and references: decisions/0053-draft-writer.md
           - 0054 Public certification evidence: decisions/0054-public-certification-evidence.md
+          - 0055 Claude first and AI costs: decisions/0055-claude-first-and-ai-costs.md
       - Runbooks:
           - Deployment: runbooks/deployment-runbook.md
           - Admin sign-in rollback: runbooks/admin-signin-rollback.md
