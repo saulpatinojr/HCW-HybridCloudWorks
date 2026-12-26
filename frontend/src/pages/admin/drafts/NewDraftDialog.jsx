@@ -46,6 +46,7 @@ function LinkForm({ story, onStory, saving, onSaving, onWrite }) {
         <div className="space-y-1">
           <Label htmlFor="new-draft-link">Web link</Label>
           <Input
+            aria-describedby="new-draft-link-hint"
             id="new-draft-link"
             type="url"
             inputMode="url"
@@ -53,7 +54,7 @@ function LinkForm({ story, onStory, saving, onSaving, onWrite }) {
             value={url}
             onChange={(event) => onStory({ ...story, url: event.target.value })}
           />
-          <p className="mb-0 text-xs text-muted-foreground">
+          <p id="new-draft-link-hint" className="mb-0 text-xs text-muted-foreground">
             The page to write from. The writer puts it in your own voice and adds content blocks.
           </p>
         </div>

@@ -280,6 +280,7 @@ function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected })
               body: (
                 <div className="mt-2 space-y-2">
                   <Input
+                    aria-describedby="plaud-tokens-hint"
                     type="password"
                     className="h-9 text-xs font-mono"
                     placeholder="access_token — eyJ…"
@@ -289,6 +290,7 @@ function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected })
                   />
                   <div className="flex gap-2">
                     <Input
+                      aria-describedby="plaud-tokens-hint"
                       type="password"
                       className="h-9 text-xs font-mono flex-1"
                       placeholder="refresh_token — eyJ… (required to stay connected)"
@@ -305,7 +307,10 @@ function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected })
                       Save & Test
                     </Button>
                   </div>
-                  <p className="text-xs text-muted-foreground flex items-center gap-1">
+                  <p
+                    id="plaud-tokens-hint"
+                    className="text-xs text-muted-foreground flex items-center gap-1"
+                  >
                     <ShieldCheck className="h-3 w-3" />
                     Both values are stored server-side in Cosmos DB and never sent back to the
                     browser after saving. Leaving the refresh field blank keeps the token already

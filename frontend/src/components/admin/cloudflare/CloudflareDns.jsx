@@ -190,12 +190,13 @@ function RecordDialog({ open, record, status, busy, onClose, onSave }) {
           <div>
             <Label htmlFor="dns-content">Content</Label>
             <Input
+              aria-describedby="dns-content-hint"
               id="dns-content"
               value={form.content}
               disabled={busy}
               onChange={(event) => set('content')(event.target.value)}
             />
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p id="dns-content-hint" className="mt-1 text-xs text-muted-foreground">
               The address (A, AAAA), the name it points to (CNAME, MX) or the text (TXT).
             </p>
           </div>

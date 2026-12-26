@@ -133,6 +133,7 @@ function SubmitJobForm({ jobTypes, type, spec, payload, submitting, onType, onPa
             Job type
           </Label>
           <select
+            aria-describedby={spec?.description ? 'labs-job-type-hint' : undefined}
             id="labs-job-type"
             value={type}
             onChange={(e) => onType(e.target.value)}
@@ -145,7 +146,9 @@ function SubmitJobForm({ jobTypes, type, spec, payload, submitting, onType, onPa
             ))}
           </select>
           {spec?.description && (
-            <p className="mb-0 mt-1 text-xs text-muted-foreground">{spec.description}</p>
+            <p id="labs-job-type-hint" className="mb-0 mt-1 text-xs text-muted-foreground">
+              {spec.description}
+            </p>
           )}
         </div>
         <div>
@@ -153,6 +156,7 @@ function SubmitJobForm({ jobTypes, type, spec, payload, submitting, onType, onPa
             Payload
           </Label>
           <Textarea
+            aria-describedby={spec?.maxPayloadBytes ? 'labs-job-payload-hint' : undefined}
             id="labs-job-payload"
             value={payload}
             onChange={(e) => onPayload(e.target.value)}
@@ -161,7 +165,7 @@ function SubmitJobForm({ jobTypes, type, spec, payload, submitting, onType, onPa
             className="mt-1 font-mono text-xs"
           />
           {spec?.maxPayloadBytes && (
-            <p className="mb-0 mt-1 text-xs text-muted-foreground">
+            <p id="labs-job-payload-hint" className="mb-0 mt-1 text-xs text-muted-foreground">
               Max {Math.round(spec.maxPayloadBytes / 1024)} KB
             </p>
           )}

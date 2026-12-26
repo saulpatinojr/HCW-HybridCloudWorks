@@ -78,6 +78,7 @@ function ProfilePicker({ profiles, profileId, onSelect }) {
         Profile
       </Label>
       <select
+        aria-describedby="linkie-profile-hint"
         id="linkie-profile"
         value={profileId || ''}
         onChange={(e) => onSelect(e.target.value)}
@@ -89,7 +90,7 @@ function ProfilePicker({ profiles, profileId, onSelect }) {
           </option>
         ))}
       </select>
-      <span className="text-xs text-muted-foreground">
+      <span id="linkie-profile-hint" className="text-xs text-muted-foreground">
         Posts and analytics are scoped to this profile.
       </span>
     </div>

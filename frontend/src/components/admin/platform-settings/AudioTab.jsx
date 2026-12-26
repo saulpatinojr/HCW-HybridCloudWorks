@@ -80,6 +80,7 @@ export function PodcastFeedsCard({ value, onChange, onSave, saving, meta }) {
               Main feed
             </Label>
             <Input
+              aria-describedby="feed-main-hint"
               id="feed-main"
               type="text"
               inputMode="url"
@@ -90,7 +91,7 @@ export function PodcastFeedsCard({ value, onChange, onSave, saving, meta }) {
               onChange={(event) => update({ mainFeedUrl: event.target.value })}
               className="font-mono text-xs"
             />
-            <p className="text-xs text-muted-foreground">
+            <p id="feed-main-hint" className="text-xs text-muted-foreground">
               The site&apos;s show — not any one provider&apos;s.
             </p>
           </div>

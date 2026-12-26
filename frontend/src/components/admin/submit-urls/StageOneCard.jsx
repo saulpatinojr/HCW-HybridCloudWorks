@@ -45,6 +45,7 @@ export default function StageOneCard({
             Cloud Provider
           </Label>
           <select
+            aria-describedby={inferredProvider && !provider ? 'stage-one-provider-hint' : undefined}
             id="stage-one-provider"
             value={provider}
             onChange={(e) => setProvider(e.target.value)}
@@ -57,7 +58,7 @@ export default function StageOneCard({
             ))}
           </select>
           {inferredProvider && !provider && (
-            <p className="mb-0 text-xs text-muted-foreground mt-1">
+            <p id="stage-one-provider-hint" className="mb-0 text-xs text-muted-foreground mt-1">
               Auto-detected from URL: {inferredProvider}
             </p>
           )}
@@ -102,6 +103,7 @@ export default function StageOneCard({
             Blog Landing Zone
           </Label>
           <select
+            aria-describedby="stage-one-landing-zone-hint"
             id="stage-one-landing-zone"
             value={blogLandingProvider}
             onChange={(e) => setBlogLandingProvider(e.target.value)}
@@ -114,7 +116,7 @@ export default function StageOneCard({
               </option>
             ))}
           </select>
-          <p className="mb-0 text-xs text-muted-foreground mt-1">
+          <p id="stage-one-landing-zone-hint" className="mb-0 text-xs text-muted-foreground mt-1">
             {contentType === 'blog'
               ? `Subpage destination: /${(resolvedBlogLandingProvider || 'provider').toLowerCase()}/blog`
               : 'Landing zone applies to blog content only.'}
