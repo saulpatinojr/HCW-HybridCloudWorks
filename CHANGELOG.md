@@ -21,15 +21,15 @@ This project has not cut a tagged release; entries are grouped under
 
 - **The test that looks for a step going on without its credential no longer depends on one output name (follow-up to [#2374](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2374)).**
   A workflow step (one command block of an automated job) that asks "is my secret set?" should fail the run when the
-  answer is no. The last test in `scripts/missing-secret-steps.test.mjs` is the catch-all for that, and until now it
+  answer is no. The last test in `scripts/missing-secret-steps.test.mjs` looks across every workflow for that, and until now it
   saw only steps that write the output name `armed=false`; a step asking the same question under another name was
   invisible to it. It now finds every step whose `env:` takes a value from `secrets.` and whose script tests one of
   its own secret or variable names for being empty, then runs that step's own bash with the names empty, once for
-  each kind of event (pull request, push, schedule, manual run). A step must end red with an `::error` line, or be on
-  the test's list with a reason and the events it may end green on. The run can start no program but `cat` and
-  `tee`. The rule finds 17 steps today. Fourteen fail as they should (the thirteen from #2371 and #2374, and
+  each kind of event (pull request, push, schedule, manual run). A step must fail the run with an `::error` line that
+  names what is empty, or be on the test's list with a reason and the events on which it may pass. The run can
+  start no program by name but `cat` and `tee`. The rule finds 17 steps today. Fourteen fail as they should (the thirteen from #2371 and #2374, and
   `lab-host-arc-run.yml`'s "Refuse while ARC_RUN_CLIENT_ID is unset"). Three are listed: the two Copilot setup steps
-  as before, and `addon-image-scout.yml`'s "A Docker credential for Scout is set", which skips green on a pull
+  as before, and `addon-image-scout.yml`'s "A Docker credential for Scout is set", which is skipped with a warning on a pull
   request only and fails on the weekly and manual runs, as its header and
   [the Docker Scout runbook](docs/runbooks/docker-scout.md) say. No workflow changed, and no credential was added,
   changed or removed.

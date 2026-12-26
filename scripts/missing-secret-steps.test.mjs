@@ -70,9 +70,9 @@ const stepOf = (gate) => jobOf(gate).job?.steps.find((s) => s.name === gate.step
 const bashUsable =
   (process.platform !== 'win32' || Boolean(process.env.MSYSTEM)) && spawnSync('bash', ['-c', 'true'], { encoding: 'utf8' }).status === 0;
 
-// The kinds of event that start a workflow here, for the catch-all at the end of this file.
+// The four kinds of event that start a workflow holding such a step, for the last test in this file.
 const EVENTS = ['pull_request', 'push', 'schedule', 'workflow_dispatch'];
-// The only programs the catch-all lets a step start: they print or copy text and reach nothing.
+// The only programs the last test lets a step start by name: they print or copy text, and reach nothing but the files the script names.
 const ALLOWED_TOOLS = ['cat', 'tee'];
 // bash by its full path, for a run whose PATH is an empty folder.
 // (On Windows the Git Bash path is turned into a Windows one with cygpath.)
@@ -227,31 +227,45 @@ describe.skipIf(!bashUsable)('the step, run as a runner runs it', { timeout: 300
  *   1. its `env:` block takes at least one value from `secrets.`; and
  *   2. its `run:` script tests one of its own `env:` names that comes from
  *      `secrets.` or `vars.` for being empty, in one of the ways bash is
- *      written here: `[ -n "${NAME}" ]`, `[ -z "${NAME}" ]`, or a comparison
- *      with the empty text (`[ "${NAME}" = "" ]`).
+ *      written here: `[ -n "${NAME}" ]`, `[ -z "${NAME}" ]`, the same two
+ *      with `test` in place of the brackets, or a comparison with the empty
+ *      text (`[ "${NAME}" = "" ]`).
  *
  * DECIDE (by running it). The step's own bash is run with those names empty:
  * all of them at once, then each one alone, and each of those once per kind
  * of event that can start a workflow (EVENTS below), because a step may treat
  * a pull request differently from the weekly run. A run counts as "fails the
  * run" only when it ends with a non-zero exit code AND prints an `::error`
- * line, so the red run says why. Anything else (it ended green, or it stopped
- * for some other reason without an error line) is a step that goes on, or
- * falls over, without its credential, and it must be on the TOLERANT list
- * below with a reason.
+ * line that names one of the secrets or variables that were empty, so the
+ * failed run says which one to set. (An error line about something else does
+ * not count: a step that shrugs at its empty secret and then fails because a
+ * download did would otherwise look correct.) Anything else (it passed, or it
+ * stopped for some other reason) is a step that goes on, or falls over,
+ * without its credential, and it must be on the TOLERANT list below with a
+ * reason.
  *
- * The run is safe to do here. The script is given a made-up value for every
- * other name and an empty folder as its PATH (the list of folders bash looks
- * in for programs), so the only programs it can start are the two harmless
- * ones in ALLOWED_TOOLS. A step that carries on past its test and reaches for
- * anything else (`az`, `gh`, `curl`) stops with "command not found", prints
- * no error line, and is therefore reported, never run for real.
+ * The run is kept harmless. The script is given a made-up value for every
+ * other name, folders inside a throwaway folder for the places a runner
+ * offers (RUNNER_TEMP, HOME and the like), and an empty folder as its PATH
+ * (the list of folders bash looks in for programs), so the only programs it
+ * can start by name are the two in ALLOWED_TOOLS. A step that carries on
+ * past its test and reaches for anything else (`az`, `gh`, `curl`) stops with
+ * "command not found" and is therefore reported, not run for real. This is
+ * not a locked box: a program written with its full path (`/usr/bin/curl`)
+ * would still start. No step found today does that, and a workflow script is
+ * reviewed like any other code here.
  *
- * What this cannot see, so that nobody trusts it further than it reaches: a
- * step that hands the secret to a script file and lets that script decide
- * (monitor-deploy-drift.yml does, on purpose; its comment says why), a test
- * written in a way not listed in FIND, and an action (`uses:`) that takes the
- * secret as an input.
+ * What this cannot see, so that nobody trusts it further than it reaches:
+ *   - a step that hands the secret to a script file and lets that script
+ *     decide (monitor-deploy-drift.yml does, on purpose; its comment says why);
+ *   - a test written in a way not listed in FIND (for example the secret
+ *     copied to another name first);
+ *   - an action (`uses:`) that takes the secret as an input;
+ *   - a branch that depends on some other input. The event is given both as
+ *     GITHUB_EVENT_NAME and to any `env:` name set to
+ *     `${{ github.event_name }}`; every other input gets one made-up value.
+ * The DECIDE half needs bash. Where there is none (Windows without Git Bash)
+ * it is skipped; CI runs on Linux, so the check always runs there.
  */
 describe('every step that tests a credential for being empty fails the run, or is named here', { timeout: 120000 }, () => {
   // `onlyOn` lists the events on which the step may end without failing. The
@@ -277,12 +291,16 @@ describe('every step that tests a credential for being empty fails the run, or i
 
   const names = (step) => Object.entries(step.env).filter(([, value]) => /\b(secrets|vars)\./.test(value)).map(([name]) => name);
   const readsASecret = (step) => Object.values(step.env).some((value) => /\bsecrets\./.test(value));
-  // The ways FIND knows of testing NAME for being empty. `[^\]\n]*` keeps the match inside one `[ ... ]`.
+  // The ways FIND knows of testing NAME for being empty. `[^\]\n]*` keeps the
+  // match inside one `[ ... ]`; `(?![A-Za-z0-9_])` stops NAME matching a longer
+  // name that begins the same way; `(?::-)?` allows the `${NAME:-}` spelling.
   const testedForEmpty = (step) =>
     names(step).filter((name) => {
-      const ref = `"?\\$\\{?${name}\\}?"?`;
-      return new RegExp(`\\[[^\\]\\n]*(?:-[nz] ${ref}|${ref} !?==? (?:""|'')|(?:""|'') !?==? ${ref})`).test(step.run);
+      const ref = `"?\\$\\{?${name}(?![A-Za-z0-9_])(?::-)?\\}?"?`;
+      return new RegExp(`(?:\\[|\\btest +)[^\\]\\n]*(?:-[nz] +${ref}|${ref} +!?==? +(?:""|'')|(?:""|'') +!?==? +${ref})`).test(step.run);
     });
+  // The secrets and variables behind an `env:` name: `${{ secrets.A || vars.B }}` gives A and B.
+  const sourcesOf = (step, name) => [...step.env[name].matchAll(/\b(?:secrets|vars)\.([A-Za-z0-9_]+)/g)].map((found) => found[1]);
 
   const candidates = [];
   for (const file of readdirSync(WORKFLOWS).filter((name) => /\.ya?ml$/.test(name))) {
@@ -338,11 +356,29 @@ describe('every step that tests a credential for being empty fails the run, or i
           GITHUB_SERVER_URL: 'https://github.com',
           GITHUB_REPOSITORY: 'example-owner/example-repo',
           GITHUB_EVENT_NAME: event,
+          GITHUB_RUN_ID: '1',
+          GITHUB_SHA: '0000000000000000000000000000000000000000',
+          GITHUB_REF: 'refs/heads/main',
+          GITHUB_REF_NAME: 'main',
+          GITHUB_WORKFLOW: 'made-up workflow',
+          GITHUB_ACTOR: 'example-owner',
+          GITHUB_ENV: path('env.txt'),
+          GITHUB_PATH: path('path.txt'),
+          GITHUB_WORKSPACE: scratch,
+          RUNNER_TEMP: scratch,
+          HOME: scratch,
+          TMPDIR: scratch,
         };
-        for (const name of Object.keys(step.env)) env[name] = empty.includes(name) ? '' : 'made-up-value-0001';
+        for (const [name, value] of Object.entries(step.env)) {
+          if (empty.includes(name)) env[name] = '';
+          else env[name] = /^\$\{\{\s*github\.event_name\s*\}\}$/.test(value) ? event : 'made-up-value-0001';
+        }
         // bash is started by its full path, because the PATH above holds nothing.
         const got = spawnSync(BASH, ['-e', path('step.sh')], { encoding: 'utf8', timeout: 20000, cwd: scratch, env });
-        const failedWithAReason = got.status !== 0 && got.status !== null && /^::error/m.test(got.stdout);
+        // The error line must name a secret or variable that was empty in this run.
+        const emptied = empty.flatMap((name) => sourcesOf(step, name));
+        const errors = (got.stdout ?? '').split('\n').filter((line) => line.startsWith('::error'));
+        const failedWithAReason = got.status !== 0 && got.status !== null && errors.some((line) => emptied.some((source) => line.includes(source)));
         return !failedWithAReason;
       });
 
