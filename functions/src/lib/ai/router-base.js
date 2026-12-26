@@ -17,8 +17,8 @@ import { COST_TABLE, isPriced, modelRatesFor } from './model-tables.js';
  * provider that is not implemented. Keeping them as one constant is what stops
  * the two drifting — `ai-config.test.js` asserts the members match.
  *
- * The order changed on 2026-08-23 (owner decision) from Anthropic-first to
- * Gemini-first; the reasoning is on DEFAULT_PROVIDER_ORDER.
+ * Claude is first and Microsoft Foundry second (owner decision 2026-12-26);
+ * the reasoning is on DEFAULT_PROVIDER_ORDER.
  */
 export const PROVIDERS = DEFAULT_PROVIDER_ORDER;
 
@@ -61,7 +61,7 @@ export function getCostEstimate(provider, model, promptTokens = 0, completionTok
   const rates = COST_TABLE[provider] || {};
   if (!isPriced(provider, model)) return 0;
   // Image costs are supplied by the image caller, never inferred from token counts.
-  const [inRate, outRate] = modelRatesFor(provider, model, at) || (provider === 'nvidia' ? rates.default : null) || [0, 0];
+  const [inRate, outRate] = modelRatesFor(provider, model, at, promptTokens) || (provider === 'nvidia' ? rates.default : null) || [0, 0];
   return parseFloat(
     ((promptTokens / 1_000_000) * inRate + (completionTokens / 1_000_000) * outRate).toFixed(8)
   );

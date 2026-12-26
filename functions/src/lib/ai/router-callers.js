@@ -22,6 +22,14 @@ import {
   toOpenAiContent,
   toPlainText,
 } from './router-parts.js';
+import {
+  assertClaudeFinished,
+  assertClaudeText,
+  claudeBody,
+  claudeText,
+  claudeUsage,
+  postToClaude,
+} from './claude-messages.js';
 
 export function recordUsage(usageOut, provider, model, promptTokens, completionTokens) {
   if (!Array.isArray(usageOut)) return;
@@ -39,7 +47,7 @@ export function recordUsage(usageOut, provider, model, promptTokens, completionT
 
 export function modelFor(ctx, provider, purpose = 'general') {
   const entry = DEFAULT_MODEL_TABLE[provider];
-  if (!entry) return DEFAULT_MODEL_TABLE.gemini.general[1];
+  if (!entry) return DEFAULT_MODEL_TABLE.anthropic.general[1];
   const [envVar, fallback] = entry[purpose] || entry.general;
   return ctx.env[envVar] || fallback;
 }
@@ -54,52 +62,45 @@ export const logUsage = (ctx, provider, usage, model, purpose) => {
   }
 };
 
+/**
+ * Claude (claude-messages.js has the rules). Usage is noted before the answer
+ * is judged, because a refused or cut-off answer is billed all the same.
+ * `effort` and `maxTokens` come from the task (tasks.js `claude`). Only the
+ * portal's Test and Playground set `allowCutOff`: they cap plain text
+ * themselves, so what fitted is what they asked for.
+ */
 async function callAnthropic(
   ctx,
-  { prompt, parts, model, purpose, expectJson, systemPrompt, usageOut, timeoutMs, signal }
+  { prompt, parts, model, purpose, expectJson, systemPrompt, usageOut, maxTokens, effort, allowCutOff, timeoutMs, signal }
 ) {
-  const apiKey = readKey(ctx.env, KEY_ENV.anthropic);
   const selectedModel = model || modelFor(ctx, 'anthropic', purpose);
-  // A static system prompt is marked for the prompt cache; the JSON-only
-  // instruction trails it uncached so the cache boundary stays on the
-  // expensive context.
-  let system;
-  if (systemPrompt) {
-    system = [
-      {
-        type: 'text',
-        text: systemPrompt,
-        cache_control: { type: 'ephemeral' },
-      },
-    ];
-    if (expectJson) system.push({ type: 'text', text: JSON_ONLY });
-  } else if (expectJson) {
-    system = JSON_ONLY;
-  }
-  const data = await postJson(ctx.fetchImpl, 'https://api.anthropic.com/v1/messages', {
-    headers: {
-      'x-api-key': apiKey,
-      'anthropic-version': '2023-06-01',
-      'anthropic-beta': 'prompt-caching-2024-07-31',
-    },
-    body: {
-      model: selectedModel,
-      max_tokens: 4096,
-      temperature: 0.2,
-      messages: [{ role: 'user', content: toAnthropicContent(parts, prompt) }],
-      ...(system !== undefined ? { system } : {}),
-    },
-    // Undefined keeps postJson's CHAT_TIMEOUT_MS.
-    timeoutMs,
-    signal,
+  const body = claudeBody({
+    model: selectedModel,
+    messages: [{ role: 'user', content: toAnthropicContent(parts, prompt) }],
+    systemPrompt,
+    expectJson,
+    effort,
+    maxTokens,
   });
-  const usage = data?.usage || {};
-  recordUsage(usageOut, 'anthropic', selectedModel, usage.input_tokens, usage.output_tokens);
-  logUsage(ctx, 'anthropic', usage, selectedModel, purpose);
-  return (data?.content || [])
-    .filter((b) => b?.type === 'text')
-    .map((b) => b.text)
-    .join('\n');
+  const data = await postToClaude(ctx, body, { timeoutMs, signal });
+  recordClaudeUsage(usageOut, selectedModel, claudeUsage(selectedModel, data?.usage));
+  logUsage(ctx, 'anthropic', data?.usage || {}, selectedModel, purpose);
+  assertClaudeFinished(data, { allowCutOff });
+  return assertClaudeText(claudeText(data?.content));
+}
+
+/** One Claude call's usage entry; the web searches it made, when it made any. */
+export function recordClaudeUsage(usageOut, model, { promptTokens, completionTokens, webSearches, costUsd }) {
+  if (!Array.isArray(usageOut)) return;
+  usageOut.push({
+    provider: 'anthropic',
+    model,
+    promptTokens,
+    completionTokens,
+    costUsd,
+    ...(webSearches ? { webSearches } : {}),
+    ...(isPriced('anthropic', model) ? {} : { unpriced: true }),
+  });
 }
 
 /**

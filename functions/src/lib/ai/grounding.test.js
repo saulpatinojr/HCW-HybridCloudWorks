@@ -1,50 +1,43 @@
 /**
  * grounding.js — the pure half of source grounding. The source-list rules
  * are pinned through router.test.js (which imports them from router.js);
- * this covers what moved here and is not reachable from the router's
- * surface: the sentence for a chain without Gemini, and the two readers of
- * a completed interaction.
+ * this covers the sentence for a chain without Claude, and the transcripts.
  */
 import { describe, it, expect } from 'vitest';
-import { failedRetrievals, groundedOutputText, groundingUnavailable } from './grounding.js';
+import { GROUNDING_LIMITS, TRANSCRIPT_MAX_CHARS, groundingUnavailable, validateTranscripts } from './grounding.js';
 
 describe('groundingUnavailable', () => {
-  it('names the fix for each reason Gemini is not in the chain, in that order', () => {
+  it('names the fix for each reason Claude is not in the chain, in that order', () => {
     expect(groundingUnavailable({ available: [], disabled: [], pinned: '' })).toMatch(
-      /GEMINI_API_KEY is not set/
+      /ANTHROPIC_API_KEY is not set/
     );
     expect(
-      groundingUnavailable({ available: ['gemini'], disabled: ['gemini'], pinned: '' })
+      groundingUnavailable({ available: ['anthropic'], disabled: ['anthropic'], pinned: '' })
     ).toMatch(/disabled in the admin portal/);
     expect(
-      groundingUnavailable({ available: ['gemini', 'openai'], disabled: [], pinned: 'openai' })
+      groundingUnavailable({ available: ['anthropic', 'openai'], disabled: [], pinned: 'openai' })
     ).toMatch(/pins openai/);
-    expect(groundingUnavailable({ available: ['gemini'], disabled: [], pinned: '' })).toMatch(
+    expect(groundingUnavailable({ available: ['anthropic'], disabled: [], pinned: '' })).toMatch(
       /not in the provider chain/
     );
   });
 });
 
-describe('interaction readers', () => {
-  const data = {
-    steps: [
-      { type: 'url_context_result', result: [{ url: 'https://a', status: 'success' }] },
-      {
-        type: 'url_context_result',
-        result: [{ url: 'https://b', status: 'paywall' }, { status: 'error' }],
-      },
-      { type: 'model_output', content: [{ type: 'text', text: '{"a":' }, { type: 'image' }] },
-      { type: 'model_output', content: [{ type: 'text', text: '1}' }] },
-    ],
-  };
+describe('validateTranscripts', () => {
+  const one = { url: ' https://youtu.be/abc ', text: ' Hello. ' };
 
-  it('joins every text block of every model_output step', () => {
-    expect(groundedOutputText(data)).toBe('{"a":1}');
-    expect(groundedOutputText({})).toBe('');
+  it('trims each transcript and keeps its address', () => {
+    expect(validateTranscripts([one])).toEqual([{ url: 'https://youtu.be/abc', text: 'Hello.' }]);
+    expect(validateTranscripts(undefined)).toEqual([]);
   });
 
-  it('lists only the retrievals the API reported as not successful', () => {
-    expect(failedRetrievals(data)).toEqual(['https://b (paywall)', 'a source (error)']);
-    expect(failedRetrievals({ steps: [] })).toEqual([]);
+  it.each([
+    [[{ text: 'x' }], /Transcript 1 has no url/],
+    [[{ url: 'nope', text: 'x' }], /not a valid URL/],
+    [[one, { url: 'https://youtu.be/b', text: '  ' }], /Transcript 2 has no text/],
+    [[{ url: 'https://youtu.be/b', text: 'x'.repeat(TRANSCRIPT_MAX_CHARS + 1) }], /longer than 400000 characters/],
+    [Array(GROUNDING_LIMITS.videos + 1).fill(one), /at most 10 transcripts/],
+  ])('refuses a bad list in a sentence', (list, message) => {
+    expect(() => validateTranscripts(list)).toThrow(message);
   });
 });

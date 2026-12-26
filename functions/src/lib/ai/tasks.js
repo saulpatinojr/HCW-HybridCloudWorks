@@ -20,12 +20,18 @@
  * stale one; the fix is a new line here with a new date, reviewed like any
  * other code.
  *
- * Owner decisions behind the choices (2026-10-04): Microsoft Foundry is the
- * paid provider for content work, first for the content features and never
- * for the public explain route; GPT-5 mini for anything that reads a whole
- * draft or article, nano for short answers. The public route stays on
- * Gemini Flash-Lite, the cheapest fast model the owner has run there since
- * 2026-08-23. Source grounding is Gemini by construction (router.js header).
+ * Owner decision behind the choices (2026-12-26): Claude writes and checks.
+ * Sonnet 5.6 does the work that reads or writes a whole piece, Haiku 5.5 the
+ * short answers, and Microsoft Foundry's GPT-5 mini is the backup for both.
+ * Three things are different on purpose:
+ *   - The private tools (Second Brain, Draft writer, Document reader) stay on
+ *     Microsoft Foundry and nothing else.
+ *   - The two public explain tasks are backed up by OpenAI, not Foundry,
+ *     because the owner keeps the paid Foundry provider off the public route
+ *     (2026-10-04) and the NVIDIA trial tier may not serve visitors.
+ *   - Anything that must search the web or read a page is Claude only
+ *     (claude-research.js); no backup can do it, and one that answered from
+ *     memory would look like a check that never happened.
  *
  * THE AUDIO AND IMAGE TASKS (ADR 0034 slice 5, #860). Listen & Learn
  * speech, the podcast voice, the cover art and the manual images are tasks
@@ -68,10 +74,19 @@
  * (owner decision). A recommendation alone could not promise that order: a
  * chat task's recommendation steps aside while the catalogue has not
  * confirmed its model, and the Priority list, which may put Foundry first,
- * would then decide. So the task carries its order as a default custom
- * chain (defaultEntryFor), which holds until the owner edits the task on the
- * Tasks tab, and `only` still refuses every other provider whatever is
- * stored.
+ * would then decide. Since 2026-12-26 every task Claude leads works this way,
+ * so the change held from the first call after the deploy. Such a task carries
+ * its order as a default custom chain (defaultEntryFor), which holds until the
+ * owner edits the task on the Tasks tab, and `only`, where a task has it,
+ * still refuses every other provider whatever is stored.
+ *
+ * HOW HARD CLAUDE WORKS (`claude`). A Claude model decides how long to think
+ * unless it is told, and thinking is paid for and waited for. `effort: 'low'`
+ * marks the short answers; everything else is `medium`. A call somebody is
+ * waiting for (one with a time budget) is always `low`, whatever the task says
+ * (router.js attemptArgs). `maxTokens` is the room for thinking and answer
+ * together; an answer that does not fit is thrown away, never cut short.
+ * `attemptTimeoutMs` is how long one attempt of a background task may take.
  */
 
 /** The kinds of answer a task asks for, the audio and image ones included (ADR 0034 §2). */
@@ -109,34 +124,54 @@ const foundryMini = (why) =>
     asOf: ASOF,
   });
 
-const foundryNano = (why) =>
+const CLAUDE_ASOF = '2026-12-26';
+const SONNET = 'claude-sonnet-5-6';
+const HAIKU = 'claude-haiku-5-5';
+
+/** Claude Sonnet 5.6: whole drafts, articles and transcripts, read or written. */
+const claudeSonnet = (why) =>
   Object.freeze({
-    provider: 'foundry',
-    model: 'gpt-5-nano',
-    reason: `${why} GPT-5 nano on Foundry: $0.05 in / $0.40 out per 1M tokens, the cheapest model on the catalogue, 2.5 s on the card's Test (2026-10-04).`,
-    asOf: ASOF,
+    provider: 'anthropic',
+    model: SONNET,
+    reason: `${why} Claude Sonnet 5.6: $2.00 in / $10.00 out per 1M tokens (owner decision 2026-12-26).`,
+    asOf: CLAUDE_ASOF,
   });
 
-const geminiLite = (why) =>
-  Object.freeze({
-    provider: 'gemini',
-    model: 'gemini-3.5-flash-lite',
-    reason: `${why} Gemini 3.5 Flash-Lite: $0.30 in / $2.50 out per 1M tokens, 0.5 s on the card's Test, and the owner keeps the paid Foundry provider off the public route (2026-10-04).`,
-    asOf: ASOF,
-  });
-
-/**
- * Claude Haiku 4.5 on the Claude API: the cheapest Claude model the cost
- * table prices (model-tables.js), which is enough for a short summary of one
- * document.
- */
+/** Claude Haiku 5.5: the cheapest Claude model, for short answers. */
 const claudeHaiku = (why) =>
   Object.freeze({
     provider: 'anthropic',
-    model: 'claude-haiku-4-5',
-    reason: `${why} Claude Haiku 4.5 on the Claude API: $1.00 in / $5.00 out per 1M tokens, the cheapest Claude model the cost table prices.`,
-    asOf: '2026-12-24',
+    model: HAIKU,
+    reason: `${why} Claude Haiku 5.5: $0.10 in / $0.50 out per 1M tokens, five times that when the prompt passes 100,000 tokens (owner decision 2026-12-26).`,
+    asOf: CLAUDE_ASOF,
   });
+
+const chainOf = (...steps) => Object.freeze(steps.map(([provider, model]) => Object.freeze({ provider, model })));
+
+/** The orders tasks have until the owner edits them (header: A TASK WITH AN ORDER OF ITS OWN). */
+const SONNET_THEN_FOUNDRY = Object.freeze({
+  defaultMode: 'custom',
+  defaultChain: chainOf(['anthropic', SONNET], ['foundry', 'gpt-5-mini']),
+});
+const HAIKU_THEN_FOUNDRY = Object.freeze({
+  defaultMode: 'custom',
+  defaultChain: chainOf(['anthropic', HAIKU], ['foundry', 'gpt-5-mini']),
+});
+const HAIKU_THEN_OPENAI = Object.freeze({
+  defaultMode: 'custom',
+  defaultChain: chainOf(['anthropic', HAIKU], ['openai', 'gpt-5-nano']),
+});
+const SONNET_ONLY = Object.freeze({
+  only: Object.freeze(['anthropic']),
+  defaultMode: 'custom',
+  defaultChain: chainOf(['anthropic', SONNET]),
+});
+
+/** A short answer: little thinking, a small ceiling (header: HOW HARD CLAUDE WORKS). */
+const SHORT_ANSWER = Object.freeze({ claude: Object.freeze({ effort: 'low', maxTokens: 4096 }) });
+
+/** One attempt of a background task that writes or judges a whole piece. */
+const LONG_ATTEMPT = Object.freeze({ attemptTimeoutMs: 180_000 });
 
 const task = (fields) => Object.freeze(fields);
 
@@ -187,10 +222,8 @@ export const AI_TASKS = Object.freeze({
     // the request by the first is not a reason to give up: the second is
     // asked. Read where the router decides to fail over (router.js).
     failoverOnRequestRefusal: true,
-    defaultChain: Object.freeze([
-      Object.freeze({ provider: 'anthropic', model: 'claude-haiku-4-5' }),
-      Object.freeze({ provider: 'foundry', model: 'gpt-5-mini' }),
-    ]),
+    defaultChain: HAIKU_THEN_FOUNDRY.defaultChain,
+    ...SHORT_ANSWER,
     recommended: claudeHaiku('Reads one private file, or one picture of it, and writes a few plain lines. The Claude API is tried first and Microsoft Foundry second; no other provider is tried.'),
   }),
   inspector: task({
@@ -200,7 +233,9 @@ export const AI_TASKS = Object.freeze({
     modality: 'json',
     needs: ['text', 'json'],
     public: false,
-    recommended: foundryMini('Reads a whole article and returns structured fields.'),
+    ...SONNET_THEN_FOUNDRY,
+    ...LONG_ATTEMPT,
+    recommended: claudeSonnet('Reads a whole article and returns structured fields.'),
   }),
   altText: task({
     label: 'Image alt text',
@@ -209,7 +244,11 @@ export const AI_TASKS = Object.freeze({
     modality: 'vision',
     needs: ['text', 'vision'],
     public: false,
-    recommended: foundryMini('Looks at the image itself; mini supports image inputs.'),
+    ...HAIKU_THEN_FOUNDRY,
+    ...SHORT_ANSWER,
+    // The two differ in the picture sizes they take, as for documentNotes.
+    failoverOnRequestRefusal: true,
+    recommended: claudeHaiku('Looks at the image itself and writes one line.'),
   }),
   critique: task({
     label: 'Inspector critique',
@@ -218,7 +257,9 @@ export const AI_TASKS = Object.freeze({
     modality: 'json',
     needs: ['text', 'json'],
     public: false,
-    recommended: foundryMini('Judges the inspector against the article; a quality pass.'),
+    ...SONNET_THEN_FOUNDRY,
+    ...LONG_ATTEMPT,
+    recommended: claudeSonnet('Judges the inspector against the article; a quality pass.'),
   }),
   // ── the Deep review (ADR 0051) ─────────────────────────────────────────────
   deepReview: task({
@@ -231,17 +272,13 @@ export const AI_TASKS = Object.freeze({
     needs: ['text', 'json'],
     public: false,
     // One review, one provider: the claim list and the source check must read
-    // the same draft the same way, and the trial tier's minute-long queue
-    // would stall a review the owner is waiting on (ADR 0051).
-    only: ['gemini'],
-    defaultMode: 'recommended',
-    recommended: Object.freeze({
-      provider: 'gemini',
-      model: 'gemini-3.6-flash',
-      reason:
-        'The same model that checks the sources, so one review reads the draft once with one provider; a review lists 40 to 60 claims, which is more structured output than the mini tiers return reliably. Gemini 3.6 Flash: $1.50 in / $7.50 out per 1M tokens (the cost table; aistudio.google.com/docs/pricing). About 12,000 tokens in and 10,000 out per review for these two passes.',
-      asOf: '2026-12-20',
-    }),
+    // the same draft the same way, and only Claude can do the source check
+    // (ADR 0051).
+    ...SONNET_ONLY,
+    // The claim list is long, and there is no backup to finish it.
+    claude: Object.freeze({ effort: 'medium', maxTokens: 24_000 }),
+    attemptTimeoutMs: 280_000,
+    recommended: claudeSonnet('The same model that checks the sources, so one review reads the draft once with one provider; a review lists 40 to 60 claims.'),
   }),
   deepReviewSources: task({
     label: 'Deep review source check',
@@ -252,13 +289,8 @@ export const AI_TASKS = Object.freeze({
     modality: 'json',
     needs: ['text', 'json', 'grounding'],
     public: false,
-    recommended: Object.freeze({
-      provider: 'gemini',
-      model: 'gemini-3.6-flash',
-      reason:
-        'Only Gemini can search and read web pages (router.js header). $1.50 in / $7.50 out per 1M tokens including the pages it reads, plus Google Search at $14 per 1,000 queries after 5,000 free a month (aistudio.google.com/docs/google-search, read 2026-12-20). About 230,000 tokens and 100 to 150 searches per review.',
-      asOf: '2026-12-20',
-    }),
+    ...SONNET_ONLY,
+    recommended: claudeSonnet('Searches the web and opens the official pages itself. Web search is $10 per 1,000 searches on top of the tokens, which include the pages it reads.'),
   }),
   forgeDrafting: task({
     label: 'Forge drafting',
@@ -267,7 +299,9 @@ export const AI_TASKS = Object.freeze({
     modality: 'text',
     needs: ['text'],
     public: false,
-    recommended: foundryMini('The longest output on the site; the mini tier writes it at a fifth of GPT-5’s price.'),
+    ...SONNET_THEN_FOUNDRY,
+    ...LONG_ATTEMPT,
+    recommended: claudeSonnet('The longest writing on the site, and the text readers see.'),
   }),
   forgeGrading: task({
     label: 'Forge grading',
@@ -276,7 +310,9 @@ export const AI_TASKS = Object.freeze({
     modality: 'json',
     needs: ['text', 'json'],
     public: false,
-    recommended: foundryMini('Reads a whole draft and scores it.'),
+    ...SONNET_THEN_FOUNDRY,
+    ...LONG_ATTEMPT,
+    recommended: claudeSonnet('Reads a whole draft and scores it.'),
   }),
   telegram: task({
     label: 'Telegram assistant',
@@ -285,7 +321,9 @@ export const AI_TASKS = Object.freeze({
     modality: 'text',
     needs: ['text'],
     public: false,
-    recommended: foundryNano('Short owner-only replies where speed matters more than depth.'),
+    ...HAIKU_THEN_FOUNDRY,
+    ...SHORT_ANSWER,
+    recommended: claudeHaiku('Short owner-only replies where speed matters more than depth.'),
   }),
   voiceCalibration: task({
     label: 'Voice calibration',
@@ -294,7 +332,9 @@ export const AI_TASKS = Object.freeze({
     modality: 'json',
     needs: ['text', 'json'],
     public: false,
-    recommended: foundryMini('Reads several published posts at once and returns structured suggestions.'),
+    ...SONNET_THEN_FOUNDRY,
+    ...LONG_ATTEMPT,
+    recommended: claudeSonnet('Reads several published posts at once and returns structured suggestions.'),
   }),
   socialCaption: task({
     label: 'Social captions',
@@ -308,7 +348,9 @@ export const AI_TASKS = Object.freeze({
     // than a week is stale, so it expires.
     queueable: true,
     waitLimitDays: 7,
-    recommended: foundryNano('A caption is a sentence or two.'),
+    ...HAIKU_THEN_FOUNDRY,
+    ...SHORT_ANSWER,
+    recommended: claudeHaiku('A caption is a sentence or two.'),
   }),
   speakingEstimate: task({
     label: 'Speaking acceptance estimate',
@@ -319,7 +361,9 @@ export const AI_TASKS = Object.freeze({
     modality: 'json',
     needs: ['text', 'json'],
     public: false,
-    recommended: foundryNano('One event page of text in, a number and three short reasons out.'),
+    ...HAIKU_THEN_FOUNDRY,
+    ...SHORT_ANSWER,
+    recommended: claudeHaiku('One event page of text in, a number and three short reasons out.'),
   }),
   listenAndLearn: task({
     label: 'Listen & Learn scripts',
@@ -329,22 +373,19 @@ export const AI_TASKS = Object.freeze({
     modality: 'text',
     needs: ['text'],
     public: false,
-    recommended: foundryMini('A long two-voice script from a study guide.'),
+    ...SONNET_THEN_FOUNDRY,
+    ...LONG_ATTEMPT,
+    recommended: claudeSonnet('A long two-voice script from a study guide.'),
   }),
   sourceGrounding: task({
     label: 'Source grounding',
-    description: 'Reads owner-supplied web pages and YouTube videos to ground a generation.',
+    description: 'Reads the web pages the owner chose, and the text of a YouTube video, to ground a generation.',
     route: 'Listen & Learn source-grounded episodes (#433).',
     modality: 'json',
     needs: ['text', 'json', 'grounding'],
     public: false,
-    recommended: Object.freeze({
-      provider: 'gemini',
-      model: 'gemini-3.6-flash',
-      reason:
-        'The only provider that reads pages and YouTube videos, through the Interactions API (router.js header); Gemini 3.6 Flash: $1.50 in / $7.50 out per 1M tokens including the fetched pages.',
-      asOf: ASOF,
-    }),
+    ...SONNET_ONLY,
+    recommended: claudeSonnet('Reads the web pages itself, and refuses the run when one could not be opened. Page text is billed as input.'),
   }),
   podcastScript: task({
     label: 'Podcast transcripts',
@@ -354,7 +395,9 @@ export const AI_TASKS = Object.freeze({
     modality: 'text',
     needs: ['text'],
     public: false,
-    recommended: foundryMini('A long two-voice script from an article.'),
+    ...SONNET_THEN_FOUNDRY,
+    ...LONG_ATTEMPT,
+    recommended: claudeSonnet('A long two-voice script from an article.'),
   }),
   pricingExplain: task({
     label: 'Pricing explanations',
@@ -365,7 +408,10 @@ export const AI_TASKS = Object.freeze({
     modality: 'text',
     needs: ['text'],
     public: true,
-    recommended: geminiLite('Anonymous traffic, short answers, cached.'),
+    // The backup is OpenAI (header): Foundry and NVIDIA may not serve visitors.
+    ...HAIKU_THEN_OPENAI,
+    ...SHORT_ANSWER,
+    recommended: claudeHaiku('Anonymous traffic, short answers, cached.'),
   }),
   forgeAssist: task({
     label: 'Forge Studio assist',
@@ -376,7 +422,8 @@ export const AI_TASKS = Object.freeze({
     modality: 'text',
     needs: ['text'],
     public: false,
-    recommended: foundryMini('Rewrites and expands whole drafts while the owner waits.'),
+    ...SONNET_THEN_FOUNDRY,
+    recommended: claudeSonnet('Rewrites and expands whole drafts while the owner waits.'),
   }),
   landingZoneExplain: task({
     label: 'Landing zone explanations',
@@ -387,7 +434,10 @@ export const AI_TASKS = Object.freeze({
     modality: 'text',
     needs: ['text'],
     public: true,
-    recommended: geminiLite('Anonymous traffic, short answers, cached.'),
+    // The backup is OpenAI (header): Foundry and NVIDIA may not serve visitors.
+    ...HAIKU_THEN_OPENAI,
+    ...SHORT_ANSWER,
+    recommended: claudeHaiku('Anonymous traffic, short answers, cached.'),
   }),
   // ── audio and image (ADR 0034 slice 5, #860) ──────────────────────────────
   listenAndLearnSpeech: task({
@@ -488,7 +538,11 @@ export const AI_TASKS = Object.freeze({
     modality: 'json',
     needs: ['text', 'json'],
     public: false,
-    recommended: foundryMini('Reads a whole transcript and returns a structured Q&A list; the honesty guard checks the answer against the transcript.'),
+    ...SONNET_THEN_FOUNDRY,
+    // Its caller gives one pass three minutes (interviews/draft-pass.js), so
+    // the backup must still have time when Claude has used its own.
+    attemptTimeoutMs: 100_000,
+    recommended: claudeSonnet('Reads a whole transcript and returns a structured Q&A list; the honesty guard checks the answer against the transcript.'),
   }),
   pageOcr: task({
     label: 'Page OCR',

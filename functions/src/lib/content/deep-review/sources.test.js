@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { batchesOf, checkClaims, isOfficialUrl, judgeClaim, linksInDraft, pagesForBatch } from './sources.js';
+import { OFFICIAL_HOSTS, batchesOf, checkClaims, isOfficialUrl, judgeClaim, linksInDraft, pagesForBatch } from './sources.js';
 
 const LEARN = 'https://learn.microsoft.com/azure/foundry/how-to/create-cost-controls';
 const claim = (id, extra = {}) => ({ id, claim: `claim ${id}`, quote: `quote ${id}`, kind: 'fact', product: '', search: '', location: null, ...extra });
@@ -75,6 +75,9 @@ describe('checking the claims', () => {
     expect(find).toMatchObject({ search: true, feature: 'deepReviewSources' });
     expect(find.pages).toBeUndefined();
     expect(readCall).toMatchObject({ pages: [LEARN], feature: 'deepReviewSources' });
+    // Both passes stay on official sites, and the paid searches follow the claims.
+    expect(find.searches).toBe(3);
+    for (const call of [find, readCall]) expect(call.allowedDomains).toBe(OFFICIAL_HOSTS);
   });
 
   it('marks every claim unverified when no official page turns up, without a read call', async () => {

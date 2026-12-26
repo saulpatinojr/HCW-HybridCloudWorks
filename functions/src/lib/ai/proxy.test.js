@@ -139,11 +139,11 @@ describe('aiProxy', () => {
     // succeeds against Gemini answers the wrong question.
     const ai = okAi();
     await build({ ai }).aiProxy(
-      makeRequest({ provider: 'anthropic', prompt: 'hi', model: 'claude-haiku-4-5' }),
+      makeRequest({ provider: 'anthropic', prompt: 'hi', model: 'claude-haiku-5-5' }),
       context
     );
     expect(ai.callProvider).toHaveBeenCalledWith(
-      expect.objectContaining({ provider: 'anthropic', model: 'claude-haiku-4-5' })
+      expect.objectContaining({ provider: 'anthropic', model: 'claude-haiku-5-5' })
     );
   });
 

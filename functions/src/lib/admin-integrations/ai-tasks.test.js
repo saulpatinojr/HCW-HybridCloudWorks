@@ -191,17 +191,18 @@ describe('POST cms/ai-routing/test/{task}', () => {
       'ai-routing': {
         id: 'ai-routing',
         version: 2,
-        global: { priority: [{ provider: 'nvidia', model: null }, { provider: 'gemini', model: null }] },
-        tasks: {},
+        global: { priority: [{ provider: 'nvidia', model: null }, { provider: 'anthropic', model: null }] },
+        claudeFirst: '2026-12-26',
+        tasks: { pricingExplain: { mode: 'global' }, telegram: { mode: 'global' } },
       },
     };
     const store = makeStore({ readDoc: vi.fn(async (_c, id) => docs[id] || null) });
     const router = createAiRouter({
-      env: { NVIDIA_API_KEY: 'nv', GEMINI_API_KEY: 'g' },
+      env: { NVIDIA_API_KEY: 'nv', ANTHROPIC_API_KEY: 'a' },
       log: { warn: vi.fn() },
       store,
     });
-    const callProvider = okFor('gemini');
+    const callProvider = okFor('anthropic');
     const res = await handlers({
       store,
       effectiveSelection: router.resolveEffectiveSelection,
@@ -209,8 +210,8 @@ describe('POST cms/ai-routing/test/{task}', () => {
     }).testAiTask(makeRequest({ params: { task: 'pricingExplain' } }), context);
     const body = JSON.parse(res.body);
     expect(body.ok).toBe(true);
-    expect(body.answeredBy.provider).toBe('gemini');
-    expect(callProvider.mock.calls.map((c) => c[0].provider)).toEqual(['gemini']);
+    expect(body.answeredBy.provider).toBe('anthropic');
+    expect(callProvider.mock.calls.map((c) => c[0].provider)).toEqual(['anthropic']);
     expect(body.rejected).toContainEqual(
       expect.objectContaining({ provider: 'nvidia', code: 'policy', why: 'not eligible: trial tier on a public route' })
     );

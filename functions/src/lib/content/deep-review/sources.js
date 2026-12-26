@@ -2,20 +2,19 @@
  * sources.js — the Deep review's source check: each claim against official
  * documentation, read for this review (ADR 0051).
  *
- * Two passes per batch of claims, both through Gemini's Interactions API
- * (router `generateResearchedJsonResponse`):
+ * Two passes per batch of claims, both by Claude with its web tools (router
+ * `generateResearchedJsonResponse`), which may only look on OFFICIAL_HOSTS:
  *
- *   1. FIND. Google Search turned on, no pages: for each claim, the official
+ *   1. FIND. Web search turned on, no pages: for each claim, the official
  *      page that would settle it. Only urls on an official documentation host
- *      (OFFICIAL_HOSTS, or a host the draft itself links to on such a site)
  *      are kept.
  *   2. READ. Those pages, plus the official pages the draft links to, read
- *      with the URL context tool: for each claim, supported, contradicted or
+ *      with the web fetch tool: for each claim, supported, contradicted or
  *      not settled, with the page and a short quote.
  *
  * WHY A VERDICT NEEDS A PAGE THAT WAS READ. A model can name a plausible page
  * it never opened. So a "supported" or "contradicted" answer counts only when
- * the page it cites is one the URL context tool reported reading in that same
+ * the page it cites is one the web fetch tool really delivered in that same
  * call, on an official host. Anything else becomes "unverified", with the
  * reason, and the owner sees exactly which claims nothing confirmed.
  *
@@ -87,14 +86,14 @@ export function linksInDraft(body = '') {
 
 const clip = (value, max) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 
-export const FIND_SYSTEM_PROMPT = `You find official documentation for technical claims. Use Google Search. Prefer the vendor's own documentation (Microsoft Learn, AWS docs, Google Cloud docs, HashiCorp, GitHub Docs, a library's own README) over blogs, forums or news.
+export const FIND_SYSTEM_PROMPT = `You find official documentation for technical claims. Use web search. Prefer the vendor's own documentation (Microsoft Learn, AWS docs, Google Cloud docs, HashiCorp, GitHub Docs, a library's own README) over blogs, forums or news.
 
 Return ONLY valid JSON, no markdown fences:
 { "candidates": [ { "id": "the claim id", "urls": ["the one or two official pages most likely to settle it"] } ] }
 
 Give a url only if a search result showed it. Never build or guess a url.`;
 
-export const READ_SYSTEM_PROMPT = `You check technical claims against documentation pages that you read with the URL context tool. You are strict: a claim is supported only when a page you read says it, and contradicted only when a page you read says otherwise. Your own memory is not evidence.
+export const READ_SYSTEM_PROMPT = `You check technical claims against documentation pages that you open with the web fetch tool. You are strict: a claim is supported only when a page you read says it, and contradicted only when a page you read says otherwise. Your own memory is not evidence.
 
 Return ONLY valid JSON, no markdown fences:
 {
@@ -205,6 +204,9 @@ async function checkBatch({ ai, claims, draftLinks, signal, usageOut }) {
         prompt: buildFindPrompt(claims),
         systemPrompt: FIND_SYSTEM_PROMPT,
         search: true,
+        // One search a claim, and one or two to look again.
+        searches: claims.length + 2,
+        allowedDomains: OFFICIAL_HOSTS,
         feature: 'deepReviewSources',
         signal,
         usageOut,
@@ -225,6 +227,7 @@ async function checkBatch({ ai, claims, draftLinks, signal, usageOut }) {
         prompt: buildReadPrompt(claims),
         systemPrompt: READ_SYSTEM_PROMPT,
         pages,
+        allowedDomains: OFFICIAL_HOSTS,
         feature: 'deepReviewSources',
         signal,
         usageOut,

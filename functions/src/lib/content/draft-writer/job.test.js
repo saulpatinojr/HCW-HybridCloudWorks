@@ -299,17 +299,18 @@ describe('finding references', () => {
       { url: `${LEARN}/reviewed`, origin: 'deep-review', title: 'A page', works: true, problem: null },
     ]);
     expect(stored.postContent).toBe('Some text.');
-    // Google is sent the title and tags, and none of the private words or text.
+    // The search is sent the title and tags, and none of the private words or text.
     const sent = JSON.stringify(ai.generateResearchedJsonResponse.mock.calls);
     expect(sent).toContain('New draft');
     for (const words of [SECRET, 'Some text', 'example.com']) expect(sent).not.toContain(words);
   });
 
   it.each([
-    [402, 'credit is used up'],
-    [500, 'did not answer'],
-  ])('still gives the rest of the list when the search answers %i', async (status, sentence) => {
-    const ai = { generateResearchedJsonResponse: vi.fn(async () => { throw Object.assign(new Error('x'), { status }); }) };
+    ['AI_OUT_OF_CREDIT', 'no credit left. Add credit at https://platform.claude.com/spending/billing'],
+    ['AI_WEB_SEARCH_OFF', 'switched off in the Claude account. Switch it on at https://platform.claude.com/settings/capabilities'],
+    [undefined, 'did not answer'],
+  ])('still gives the rest of the list when the search fails (%s)', async (code, sentence) => {
+    const ai = { generateResearchedJsonResponse: vi.fn(async () => { throw Object.assign(new Error('x'), { code }); }) };
     const { stored } = await run(doc(), { fetchPage: opens, ai });
     expect(stored.draftWriter.references).toHaveLength(4);
     expect(stored.draftWriter.referencesNote).toContain(sentence);

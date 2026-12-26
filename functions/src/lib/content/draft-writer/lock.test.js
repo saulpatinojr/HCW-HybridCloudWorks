@@ -71,7 +71,7 @@ describe('Foundry only', () => {
         return aborted;
       };
       expect(await limitOf('draftWriter')).toBe(200_000);
-      expect(await limitOf('forgeDrafting')).toBe(60_000);
+      expect(await limitOf('telegram')).toBe(60_000);
     } finally {
       vi.useRealTimers();
     }

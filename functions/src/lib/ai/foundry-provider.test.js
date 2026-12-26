@@ -30,6 +30,8 @@ const KEYS = {
   FOUNDRY_ENDPOINT: `${ENDPOINT}/`,
 };
 
+const { ANTHROPIC_API_KEY: _claude, ...WITHOUT_CLAUDE } = KEYS;
+
 const HOSTS = {
   'generativelanguage.googleapis.com': 'gemini',
   'api.openai.com': 'openai',
@@ -101,7 +103,7 @@ describe('the request', () => {
 
   it('asks for response_format json_object on a JSON generation', async () => {
     const fetchImpl = fetchRecording();
-    await router(fetchImpl).generateJsonResponse({ prompt: 'x', feature: 'inspector' });
+    await router(fetchImpl, { env: WITHOUT_CLAUDE }).generateJsonResponse({ prompt: 'x', feature: 'inspector' });
     const call = fetchImpl.calls.find((c) => c.provider === 'foundry');
     expect(JSON.parse(call.init.body).response_format).toEqual({ type: 'json_object' });
   });
@@ -174,10 +176,10 @@ describe('the audience', () => {
 });
 
 describe('placement', () => {
-  it('is a per-feature provider: first for content features, locked off the public route and grounding', () => {
+  it('is a per-feature provider: the backup for content features, locked off the public route and grounding', () => {
     expect(PER_FEATURE_PROVIDERS).toContain('foundry');
     for (const feature of ['forgeDrafting', 'forgeGrading', 'inspector', 'altText', 'podcastScript']) {
-      expect(PROVIDER_PLACEMENT_DEFAULTS.foundry[feature], feature).toBe('first');
+      expect(PROVIDER_PLACEMENT_DEFAULTS.foundry[feature], feature).toBe('order');
     }
     for (const feature of ['pricingExplain', 'landingZoneExplain', 'sourceGrounding']) {
       expect(placementFor({ placement: { foundry: { [feature]: 'first' } } }, 'foundry', feature)).toBe(
@@ -186,9 +188,9 @@ describe('placement', () => {
     }
   });
 
-  it('serves a content feature before the paid providers above it, and never the public explain route', async () => {
+  it('serves a content feature when Claude cannot, before the other paid providers, and never the public explain route', async () => {
     const fetchImpl = fetchRecording();
-    const r = router(fetchImpl);
+    const r = router(fetchImpl, { env: WITHOUT_CLAUDE });
     await r.generateTextResponse({ prompt: 'x', feature: 'forgeDrafting', purpose: 'draft' });
     expect(fetchImpl.providers()).toEqual(['foundry']);
     expect(JSON.parse(fetchImpl.calls[0].init.body).model).toBe('gpt-5-mini');

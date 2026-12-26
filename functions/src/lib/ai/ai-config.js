@@ -64,7 +64,7 @@ import {
 } from './containers.js';
 import { ROUTING_DOC_ID, normalizeRouting } from './routing-table.js';
 import { isSelectionV2, normalizeSelection } from './selection.js';
-import { applyMediaMigration, migrateSelection } from './migrate-selection.js';
+import { migrateSelection } from './migrate-selection.js';
 import { readModelCatalog } from './model-catalog-doc.js';
 import { errorFacts } from '../http/error-response.js';
 
@@ -194,13 +194,17 @@ async function readCatalog(store, { now, log }) {
 /**
  * The selection document (ADR 0034 §2) as the resolver reads it: a stored
  * version 2 normalised, anything else — the v1 `{ routes }` document, or
- * none — migrated in memory from the three documents. Nothing is written
+ * none — migrated in memory from the three documents, and either of them
+ * changed once so that Claude leads (claude-first.js). Nothing is written
  * on read; the first PUT after the migration stores version 2.
  */
 export function selectionFrom({ providers, features, routing, media = null }) {
-  return isSelectionV2(routing)
-    ? applyMediaMigration(normalizeSelection(routing), media)
-    : migrateSelection({ providers, features, routing, media });
+  return migrateSelection({
+    providers,
+    features,
+    routing: isSelectionV2(routing) ? normalizeSelection(routing) : routing,
+    media,
+  });
 }
 
 /**

@@ -25,8 +25,8 @@ export const USAGE_CONTAINER = 'ai_usage';
 export const USAGE_SOURCES = Object.freeze({
   admin: 'admin',
   listenAndLearnScript: 'listen-and-learn:script',
-  // A source-grounded episode's script (#433): Gemini reading the owner's
-  // pages and videos, billed as input. Its own row so the cost of grounding
+  // A source-grounded episode's script (#433): Claude reading the owner's
+  // pages (and the text of a video), billed as input. Its own row so the cost of grounding
   // on sources is attributable apart from the guide-grounded scripts; the
   // audio half is the same row as every other episode's.
   listenAndLearnSourceScript: 'listen-and-learn:source-script',
@@ -88,6 +88,21 @@ export function featureSource(feature) {
 }
 
 /**
+ * The fields a row carries only when they say something. The two flags are
+ * only ever true, never false: an absent flag reads as "reported", which is
+ * what every historical row is.
+ */
+function optionalFields({ estimatedTokens, unpriced, selection, product, webSearches }) {
+  return {
+    ...(estimatedTokens ? { estimatedTokens: true } : {}),
+    ...(unpriced ? { unpriced: true } : {}),
+    ...(typeof selection === 'string' && selection ? { selection } : {}),
+    ...(typeof product === 'string' && product ? { product } : {}),
+    ...(Number.isInteger(webSearches) && webSearches > 0 ? { webSearches } : {}),
+  };
+}
+
+/**
  * Write one usage row.
  *
  * @param {object} deps
@@ -120,6 +135,8 @@ export function featureSource(feature) {
  *   `listen-and-learn:audio`, `images:cover`, `images:manual` — kept beside
  *   the task source so the audio pages and the ElevenLabs card can still
  *   find their own rows while the Usage tab groups by task
+ * @param {number} [record.webSearches] web searches Claude made in this call,
+ *   already inside `costUsd` ($10 per 1,000); absent when it made none
  * @returns {Promise<object|null>} the row written, or null if the write failed
  */
 export async function recordAiUsage(
@@ -136,6 +153,7 @@ export async function recordAiUsage(
     unpriced,
     selection,
     product,
+    webSearches,
   }
 ) {
   // Everything is inside the try, including building the row. Pricing it calls
@@ -163,12 +181,7 @@ export async function recordAiUsage(
           ? costUsd
           : ai.getCostEstimate(provider, model, inTokens, outTokens),
       source: source || USAGE_SOURCES.admin,
-      // Only ever true, never false: an absent flag reads as "reported", which
-      // is what every historical row is.
-      ...(estimatedTokens ? { estimatedTokens: true } : {}),
-      ...(isUnpriced ? { unpriced: true } : {}),
-      ...(typeof selection === 'string' && selection ? { selection } : {}),
-      ...(typeof product === 'string' && product ? { product } : {}),
+      ...optionalFields({ estimatedTokens, unpriced: isUnpriced, selection, product, webSearches }),
       timestamp: now().toISOString(),
     };
 
