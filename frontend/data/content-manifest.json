@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T06:23:29.756Z",
+  "generatedAt": "2026-12-26T07:29:56.481Z",
   "routes": [
     "/azure/blog/ai-0n8jwlc9",
     "/azure/blog/governance-1k5ayjbe",
@@ -1299,6 +1299,1422 @@
           "presentationUrl": "https://www.linkedin.com/events/7515842344152313856/",
           "status": "accepted",
           "display": true
+        }
+      ],
+      "publishedAt": "2026-12-26"
+    },
+    "certifications:snapshot": {
+      "items": [
+        {
+          "id": "0vZD7ef0SRYblgil2q3u",
+          "display": true,
+          "name": "FinOps for Containers",
+          "issueDate": "2025-12-15T06:00:00.000Z",
+          "expDate": "2027-12-15T06:00:00.000Z",
+          "certState": true,
+          "verifyUrl": "http://verify.skilljar.com/c/obqirgaysmxm",
+          "issuer": "FinOps Foundation",
+          "credentialImage": "https://images.credly.com/size/340x340/images/7aeeb9d3-5780-455b-ae92-3433fca700f1/image.png"
+        },
+        {
+          "id": "1958374c-dce0-4217-a548-c37a2585ac36",
+          "display": true,
+          "name": "Implement Agentic AI - Accelerate Agentic AI",
+          "issueDate": "2026-10-07",
+          "certState": true,
+          "verifyUrl": "https://www.credly.com/badges/d73ae011-d969-4c83-b6e0-17d3f11f2b87/public_url",
+          "displayOrder": 1,
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "/api/public/media/certifications/new-1791362101398/images/badge-1791362101398.png"
+        },
+        {
+          "id": "1cxCczzR59ONxRZsynWa",
+          "display": true,
+          "name": "Microsoft Threat Protection Partner Airlift",
+          "issueDate": "2025-11-14T06:00:00.000Z",
+          "certState": true,
+          "verifyUrl": "https://www.credly.com/badges/42773f5f-e28f-49cd-a832-d68228a57f55/public_url",
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "https://images.credly.com/size/340x340/images/9e9caa64-f541-428d-a7af-b6d2efbf3a04/image.png"
+        },
+        {
+          "id": "2pRB9vyaRsnTNfr2rCV3",
+          "display": true,
+          "name": "FinOps Certified Engineer",
+          "issueDate": "2025-12-15T06:00:00.000Z",
+          "expDate": "2027-12-15T06:00:00.000Z",
+          "certState": true,
+          "verifyUrl": "http://verify.skilljar.com/c/jiit3gveomss",
+          "issuer": "FinOps Foundation",
+          "credentialImage": "https://images.credly.com/size/340x340/images/90c78afd-e885-4525-8f5e-e5834d8cb13d/image.png"
+        },
+        {
+          "id": "2uG3s5ixRVET5bGSYB0p",
+          "display": true,
+          "name": "Dr Migrate Specialist",
+          "issueDate": "2025-09-03T05:00:00.000Z",
+          "certState": "TRUE",
+          "code": "",
+          "verifyUrl": "https://www.linkedin.com/in/saulpatino/details/certifications/",
+          "issuer": "Altra",
+          "credentialImage": "https://d3j0t7vrtr92dk.cloudfront.net/altra/1753426700_DRM-Specialist_1__1_.png"
+        },
+        {
+          "id": "3MXkJ5pjA62CVBqPx1mk",
+          "display": true,
+          "name": "GitHub Copilot",
+          "issueDate": "2026-07-02T00:00:00.000Z",
+          "expDate": "2028-07-02T00:00:00.000Z",
+          "certState": true,
+          "code": "GH-300",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "displayOrder": 3,
+          "issuer": "GitHub",
+          "credentialImage": "/api/public/media/certifications/3MXkJ5pjA62CVBqPx1mk/images/badge-1783997509437.png"
+        },
+        {
+          "id": "4q0ws4WpG4g88lRD3IwP",
+          "display": true,
+          "name": "Agentic AI Deal Ready - Proficient",
+          "issueDate": "2025-09-17T05:00:00.000Z",
+          "certState": "TRUE",
+          "code": "",
+          "verifyUrl": "https://www.credly.com/badges/c394f9c1-3258-41b3-934a-ac0e7882383f/public_url",
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "https://images.credly.com/size/340x340/images/a89079be-7f4a-406b-b196-dd78464ddbc6/image.png"
+        },
+        {
+          "id": "5nrZvQA2Pcdv5ed55LgP",
+          "display": true,
+          "name": "AWS Certified Solutions Architect - Professional",
+          "issueDate": "2025-08-24T05:00:00.000Z",
+          "expDate": "2028-08-24T05:00:00.000Z",
+          "certState": true,
+          "code": "SAP-C02",
+          "verifyUrl": "https://www.credly.com/badges/7d1b5713-0e58-4bc3-8708-1c37850737e2/public_url",
+          "issuer": "Amazon Web Services",
+          "credentialImage": "https://images.credly.com/size/340x340/images/2d84e428-9078-49b6-a804-13c15383d0de/image.png",
+          "image": [
+            {
+              "url": "/api/public/media/certifications/5nrZvQA2Pcdv5ed55LgP/images/badge-image.png"
+            }
+          ]
+        },
+        {
+          "id": "5pJTWwde1Xig5DLsIDTo",
+          "display": true,
+          "name": "Microsoft Certified: Azure Administrator Associate",
+          "issueDate": "2019-04-27T00:00:00.000Z",
+          "expDate": "2027-10-27T00:00:00.000Z",
+          "certState": true,
+          "code": "AZ-104",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "displayOrder": 999,
+          "issuer": "Microsoft Azure",
+          "credentialImage": "https://images.credly.com/size/680x680/images/336eebfc-0ac3-4553-9a67-b402f491f185/azure-administrator-associate-600x600.png"
+        },
+        {
+          "id": "61AcIIHW8oKePBNM5VZW",
+          "display": true,
+          "name": "FY25 Microsoft 365 Business Value Sales Proficiency",
+          "issueDate": "2024-10-17T05:00:00.000Z",
+          "certState": "TRUE",
+          "code": "",
+          "verifyUrl": "https://www.credly.com/badges/22cd5b7c-af57-4f7e-82cb-f78f47d459a8/public_url",
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "https://images.credly.com/size/680x680/images/00dbfe6a-16bf-499d-8ba5-f02400cab379/image.png"
+        },
+        {
+          "id": "67hNHUrpr8DptdJFpnQi",
+          "display": true,
+          "name": "Generative AI Leader",
+          "issueDate": "2025-12-23T06:00:00.000Z",
+          "expDate": "2028-12-28T06:00:00.000Z",
+          "certState": true,
+          "code": "CERT-FUN-GAIL",
+          "verifyUrl": "https://www.credly.com/badges/feaaf419-5e82-409e-af44-afe4a0ef71ac/public_url",
+          "issuer": "Google Cloud",
+          "credentialImage": "https://images.credly.com/size/680x680/images/ec23e41a-0f32-4a98-9c00-28925621b281/image.png"
+        },
+        {
+          "id": "74GrtQFAFkhRgYWUTkf8",
+          "display": true,
+          "name": "Microsoft Certified Trainer",
+          "issueDate": "2025-12-28",
+          "expDate": "2028-02-28",
+          "certState": true,
+          "code": "MCT",
+          "verifyUrl": "https://prod.mct.pvue2.com/assets/certificate.html?token=tRk-zPA7hrHGBwP_5bgL1zaXg18Yl27Gi26QZZEyIog&url=https://prod-back.mct.pvue2.com",
+          "displayOrder": 999,
+          "issuer": "Microsoft",
+          "credentialImage": "/api/public/media/certifications/74GrtQFAFkhRgYWUTkf8/images/badge-1791188702011.png",
+          "image": [
+            {
+              "url": "/api/public/media/certifications/74GrtQFAFkhRgYWUTkf8/images/badge-1791188702011.png"
+            }
+          ]
+        },
+        {
+          "id": "7XmqWA2SCgRgaXmk8FJY",
+          "display": true,
+          "name": "AWS Certified Solutions Architect - Associate",
+          "issueDate": "2022-08-29T05:00:00.000Z",
+          "expDate": "2028-08-24T05:00:00.000Z",
+          "certState": true,
+          "code": "SAA-C02",
+          "verifyUrl": "https://www.credly.com/badges/567be7ef-1a62-467d-8a07-c86f174a6893/public_url",
+          "issuer": "Amazon Web Services",
+          "credentialImage": "https://images.credly.com/size/340x340/images/0e284c3f-5164-4b21-8660-0d84737941bc/image.png",
+          "image": [
+            {
+              "url": "/api/public/media/certifications/7XmqWA2SCgRgaXmk8FJY/images/badge-image.png"
+            }
+          ]
+        },
+        {
+          "id": "7dd95e7f-48a0-4bea-b598-9ddfd6d23b5c",
+          "display": true,
+          "name": "Microsoft Pro Badge: GitHub Copilot",
+          "issueDate": "2026-11-10",
+          "expDate": "2027-05-10",
+          "certState": true,
+          "code": "Proficient",
+          "verifyUrl": "https://www.credly.com/badges/563fbbbb-2416-4805-a87b-72318d26cd40/public_url",
+          "displayOrder": 1,
+          "featured": true,
+          "issuer": "GitHub",
+          "credentialImage": "/api/public/media/certifications/new-1794369438651/images/badge-1794369438651.png"
+        },
+        {
+          "id": "81YLNm9yv5jyxCZdbVLv",
+          "display": true,
+          "name": "Professional Security Operations Engineer",
+          "issueDate": "2025-01-05T06:00:00.000Z",
+          "expDate": "2028-01-05T06:00:00.000Z",
+          "certState": true,
+          "code": "CERT-P-SOE",
+          "verifyUrl": "https://www.credly.com/badges/4a13f633-d73b-401e-abf4-b4b529bea75b/public_url",
+          "issuer": "Google Cloud",
+          "credentialImage": "https://images.credly.com/size/340x340/images/59ad6615-4b4c-4508-88f5-0c397597f437/image.png"
+        },
+        {
+          "id": "8WBOfCs0tKpAXt1w274C",
+          "display": true,
+          "name": "Empower Azure AI: Partner Sales & GTM",
+          "issueDate": "2025-09-19T05:00:00.000Z",
+          "certState": "TRUE",
+          "code": "",
+          "verifyUrl": "https://www.credly.com/badges/b4bc93de-ca0e-401c-8205-bc39dd47e038/public_url",
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "https://images.credly.com/size/340x340/images/02614151-f469-4732-a1ea-4f3d01c4f9c5/image.png"
+        },
+        {
+          "id": "96jxj5ip0VDsaBxUEHeJ",
+          "display": true,
+          "name": "Microsoft Sales: Threat Protection - Proficient",
+          "issueDate": "2026-02-03T06:00:00.000Z",
+          "certState": true,
+          "verifyUrl": "https://www.credly.com/badges/84acea0c-f3e2-4406-87bd-b5d4784c4352/public_url",
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "https://images.credly.com/size/340x340/images/4132d1d0-6822-4c8f-9c0d-21c0fe13a419/image.png"
+        },
+        {
+          "id": "9c1f89d0-04dc-4ff8-b29b-eac749c14ff5",
+          "display": true,
+          "name": "AWS Certified AI Business Strategist",
+          "issueDate": "2026-10-04",
+          "expDate": "2029-10-04",
+          "certState": true,
+          "code": "AB1-C01",
+          "verifyUrl": "https://www.credly.com/badges/3de31f48-1453-4d27-af53-9ea8105c3505/public_url",
+          "displayOrder": 1,
+          "issuer": "Amazon Web Services",
+          "credentialImage": "/api/public/media/certifications/new-1791199981117/images/badge-1791199981117.png",
+          "image": [
+            {
+              "url": "/api/public/media/certifications/new-1791199981117/images/badge-1791199981117.png"
+            }
+          ]
+        },
+        {
+          "id": "AIS3CJZg8NnS7WthKnhm",
+          "display": true,
+          "name": "Microsoft Certified: Cybersecurity Architect Expert",
+          "issueDate": "2024-10-13T00:00:00.000Z",
+          "expDate": "2027-10-14T00:00:00.000Z",
+          "certState": true,
+          "code": "SC-100",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "displayOrder": 999,
+          "issuer": "Microsoft Azure",
+          "credentialImage": "https://images.credly.com/size/680x680/images/0ba22331-acf9-4e8a-8ce3-b4cc3d376040/image.png"
+        },
+        {
+          "id": "AZZ6cyPoMoiRlC3YMpp2",
+          "display": true,
+          "name": "Microsoft Certified: AI Business Professional",
+          "issueDate": "2026-07-10T00:00:00.000Z",
+          "certState": true,
+          "code": "AB-730",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "displayOrder": 2,
+          "issuer": "Microsoft Azure",
+          "credentialImage": "/api/public/media/certifications/AZZ6cyPoMoiRlC3YMpp2/images/badge-image.svg",
+          "image": [
+            {
+              "url": "/api/public/media/certifications/AZZ6cyPoMoiRlC3YMpp2/images/badge-image.svg"
+            }
+          ]
+        },
+        {
+          "id": "ApaNu6viZFKyZus8sl7q",
+          "display": true,
+          "name": "GitHub Actions",
+          "issueDate": "2026-07-02T00:00:00.000Z",
+          "expDate": "2028-07-02T00:00:00.000Z",
+          "certState": true,
+          "code": "GH-200",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "displayOrder": 2,
+          "issuer": "GitHub",
+          "credentialImage": "/api/public/media/certifications/ApaNu6viZFKyZus8sl7q/images/badge-image.png"
+        },
+        {
+          "id": "AqRHgDgAl0ktwN1VQmnW",
+          "display": true,
+          "name": "FinOps Certified: Technology Value",
+          "issueDate": "2026-06-28T00:00:00.000Z",
+          "expDate": "2028-06-28T00:00:00.000Z",
+          "certState": true,
+          "verifyUrl": "https://verify.skilljar.com/c/esqvcv9xpm3e",
+          "displayOrder": 1,
+          "issuer": "FinOps Foundation",
+          "credentialImage": "/api/public/media/certifications/AqRHgDgAl0ktwN1VQmnW/images/badge-1784367790390.png"
+        },
+        {
+          "id": "AzO8pYfLLOCNENewktsw",
+          "display": true,
+          "name": "VMware Certified Professional - Network Virtualization",
+          "issueDate": "2025-05-04T05:00:00.000Z",
+          "expDate": "2028-05-04T05:00:00.000Z",
+          "certState": true,
+          "code": "VCP-NV",
+          "verifyUrl": "https://cp.certmetrics.com/vmware/en/public/verify/credential/d6971cc1c81d43d5af24028958a313b1",
+          "issuer": "Broadcom",
+          "credentialImage": "https://images.credly.com/size/680x680/images/e053b370-cf46-40d1-a64f-a2500091d0c7/image.png"
+        },
+        {
+          "id": "B2XhE4RfIlpHDv3V3OLy",
+          "display": true,
+          "name": "Transform AI with Business Central - Proficient",
+          "issueDate": "2026-02-03T06:00:00.000Z",
+          "certState": true,
+          "verifyUrl": "https://www.credly.com/badges/a885481d-32cd-4782-99e3-4708aad3fc61/public_url",
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "https://images.credly.com/size/340x340/images/3f38653f-ccb8-47d4-8695-7596ab8e9dfc/image.png"
+        },
+        {
+          "id": "BZsLVeVvYIbo10kKUmoi",
+          "display": true,
+          "name": "Microsoft Certified: Azure AI Fundamentals",
+          "issueDate": "2021-02-27T06:00:00.000Z",
+          "certState": "TRUE",
+          "code": "AI-900",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "issuer": "Microsoft Azure",
+          "credentialImage": "https://images.credly.com/size/680x680/images/4136ced8-75d5-4afb-8677-40b6236e2672/azure-ai-fundamentals-600x600.png"
+        },
+        {
+          "id": "Bn0TXt3r3s2hhCbitxiE",
+          "display": true,
+          "name": "AWS Partner: Sales Accredited",
+          "issueDate": "2025-11-11T06:00:00.000Z",
+          "certState": true,
+          "verifyUrl": "https://www.credly.com/badges/f267ac64-4c91-4a32-9894-d35cc6819515",
+          "issuer": "Amazon Web Services Training and Certification",
+          "credentialImage": "https://images.credly.com/size/340x340/images/46ea4542-72a8-46a1-8d68-b72c4ca50820/image.png"
+        },
+        {
+          "id": "C09EsMUIOKlo0kaajPH5",
+          "display": true,
+          "name": "Microsoft Community Contributor - 2025",
+          "issueDate": "2025-03-07T06:00:00.000Z",
+          "certState": "TRUE",
+          "code": "",
+          "verifyUrl": "https://www.credly.com/badges/ee998155-8fae-46ab-b07a-04472bd7edc4/public_url",
+          "issuer": "Microsoft Management Customer Connection Program",
+          "credentialImage": "https://images.credly.com/size/680x680/images/96cd27f3-f113-4a4a-aa8c-5ca38bdb3edb/image.png"
+        },
+        {
+          "id": "CLzysaL6PJpYrIPNiMz6",
+          "display": true,
+          "name": "Microsoft Certified: Windows Server Hybrid Administrator Associate",
+          "issueDate": "2022-09-02T00:00:00.000Z",
+          "expDate": "2027-09-03T00:00:00.000Z",
+          "certState": true,
+          "code": "AZ-800/801",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "displayOrder": 999,
+          "issuer": "Microsoft Azure",
+          "credentialImage": "https://images.credly.com/size/680x680/images/9383e4b7-dbc0-4618-be67-3cd02fba948a/image.png"
+        },
+        {
+          "id": "CWqxrI1B4lHctDhpVbsW",
+          "display": true,
+          "name": "Microsoft Community Advocate - 2025",
+          "issueDate": "2025-04-18T05:00:00.000Z",
+          "certState": "TRUE",
+          "code": "",
+          "verifyUrl": "https://www.credly.com/badges/96f8408b-1226-462d-9c94-a6dbff42e3da/public_url",
+          "issuer": "Microsoft Management Customer Connection Program",
+          "credentialImage": "https://images.credly.com/size/680x680/images/cb565224-a2bd-40b6-b744-ffea40e0b008/image.png"
+        },
+        {
+          "id": "DAjVlbz9LVPXnT1ZUVzd",
+          "display": true,
+          "name": "Microsoft Certified: Azure Network Engineer Associate",
+          "issueDate": "2023-08-03T05:00:00.000Z",
+          "expDate": "2027-05-13T05:00:00.000Z",
+          "certState": true,
+          "code": "AZ-700",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "issuer": "Microsoft Azure",
+          "credentialImage": "https://images.credly.com/size/680x680/images/c3a2e51d-7984-48cc-a4cb-88d4e8487037/azure-network-engineer-associate-600x600.png",
+          "image": [
+            {
+              "url": "/api/public/media/certifications/DAjVlbz9LVPXnT1ZUVzd/images/badge-image.png"
+            }
+          ]
+        },
+        {
+          "id": "DTAucByUaovnnT55sTNj",
+          "display": true,
+          "name": "Microsoft Certified: Security, Compliance, and Identity Fundamentals",
+          "issueDate": "2022-07-03T00:00:00.000Z",
+          "certState": true,
+          "code": "SC-900",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "displayOrder": 999,
+          "issuer": "Microsoft Azure",
+          "credentialImage": "https://images.credly.com/size/680x680/images/fc1352af-87fa-4947-ba54-398a0e63322e/security-compliance-and-identity-fundamentals-600x600.png"
+        },
+        {
+          "id": "DodRHvmrUVzyBp02UPM6",
+          "display": true,
+          "name": "Microsoft Certified: Identity and Access Administrator Associate",
+          "issueDate": "2023-04-21T05:00:00.000Z",
+          "expDate": "2027-04-21T05:00:00.000Z",
+          "certState": true,
+          "code": "SC-300",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "issuer": "Microsoft Azure",
+          "credentialImage": "https://images.credly.com/size/680x680/images/91295436-0704-4b98-8e1a-ef5f937bda21/identity-and-access-administrator-associate-600x600.png",
+          "image": [
+            {
+              "url": "/api/public/media/certifications/DodRHvmrUVzyBp02UPM6/images/badge-image.png"
+            }
+          ]
+        },
+        {
+          "id": "Ela8iFlRBdL2db4EVvkY",
+          "display": true,
+          "name": "Microsoft Certified Educator",
+          "issueDate": "2025-12-13T06:00:00.000Z",
+          "expDate": "2030-12-13T06:00:00.000Z",
+          "certState": true,
+          "code": "MCE",
+          "verifyUrl": "https://www.credly.com/badges/bb9509df-5037-48f2-8844-f9e927ffe7f1/public_url",
+          "issuer": "Microsoft",
+          "credentialImage": "https://images.credly.com/size/340x340/images/54f7ea40-48bc-4217-b398-b81bae6de175/MCE.png"
+        },
+        {
+          "id": "F44bvsKVvBmDd5xa3n1N",
+          "display": true,
+          "name": "Management Community Influencer - 2025",
+          "issueDate": "2025-07-18T05:00:00.000Z",
+          "certState": "TRUE",
+          "code": "",
+          "verifyUrl": "https://www.credly.com/badges/d401fad1-a996-4f58-8f16-6915f9a520e1/public_url",
+          "issuer": "Microsoft Management Customer Connection Program",
+          "credentialImage": "https://images.credly.com/images/cf7eb7aa-fd41-436a-9816-626dc51c69ee/image.png"
+        },
+        {
+          "id": "KaPQMRBdDDJCRoTGyQ95",
+          "display": true,
+          "name": "Microsoft Certified Professional",
+          "issueDate": "2017-01-25T00:00:00.000Z",
+          "certState": true,
+          "code": "MCP",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "displayOrder": 1,
+          "issuer": "Microsoft",
+          "credentialImage": "https://iconape.com/wp-content/files/gl/352751/png/microsoft-certified-professional-logo.png"
+        },
+        {
+          "id": "Khmd6pttGej9jaaLmHu7",
+          "display": true,
+          "name": "FinOps Certified Professional",
+          "issueDate": "2026-01-15T06:00:00.000Z",
+          "expDate": "2029-01-15T06:00:00.000Z",
+          "certState": true,
+          "verifyUrl": "https://www.credly.com/badges/c46a769c-d362-4d99-a159-6d495b729d8c/public_url",
+          "issuer": "FinOps Foundation",
+          "credentialImage": "https://images.credly.com/size/340x340/images/5f226770-5930-4afd-b040-8bf266b50f8e/image.png"
+        },
+        {
+          "id": "KuWBDgqEPZY2aqQxhuF0",
+          "display": true,
+          "name": "CSP Copilot for M365 Technical Champion",
+          "issueDate": "2024-10-13T05:00:00.000Z",
+          "certState": "TRUE",
+          "code": "",
+          "verifyUrl": "https://www.credly.com/badges/57d4f124-a6ea-4f8c-945f-2eb2ee392002/public_url",
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "https://images.credly.com/size/340x340/images/26a3209a-cd15-4d47-9fa8-b4b9f35adb50/image.png"
+        },
+        {
+          "id": "KyxHCosJNvlOkJu44rfx",
+          "display": true,
+          "name": "FY25 Modern Security Operations Bootcamp",
+          "issueDate": "2024-10-17T05:00:00.000Z",
+          "certState": "TRUE",
+          "code": "",
+          "verifyUrl": "https://www.credly.com/badges/be43a2b4-b0e2-41e3-8fc5-fe148a6cfa39/public_url",
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "https://images.credly.com/size/340x340/images/979a50e8-bc40-4cf6-b682-f2bc1fe08e18/image.png"
+        },
+        {
+          "id": "LF8BsOnXEl4HlVbGuwd7",
+          "display": true,
+          "name": "Microsoft Certified: Azure AI Engineer Associate",
+          "issueDate": "2026-05-18T00:00:00.000Z",
+          "expDate": "2027-05-18T00:00:00.000Z",
+          "certState": true,
+          "code": "AI-102",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "displayOrder": 999,
+          "issuer": "Microsoft Azure",
+          "credentialImage": "/api/public/media/certifications/LF8BsOnXEl4HlVbGuwd7/images/badge-1783749316501.png"
+        },
+        {
+          "id": "LNWdM6QlJlS3ae5nX2oJ",
+          "display": true,
+          "name": "FY25 Microsoft GitHub Partner Bootcamp",
+          "issueDate": "2025-05-22T05:00:00.000Z",
+          "certState": "TRUE",
+          "code": "",
+          "verifyUrl": "https://www.credly.com/badges/564dc05f-4ba8-4cbd-92c2-975e64449501/public_url",
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "https://images.credly.com/size/680x680/images/4adad8b3-dfa9-43b2-bba9-24fce0c02c33/image.png"
+        },
+        {
+          "id": "MSgswjd0JOJhGQx7UC1d",
+          "display": true,
+          "name": "Microsoft Certified: Power Platform Functional Consultant Associate",
+          "issueDate": "2026-06-28T00:00:00.000Z",
+          "expDate": "2027-06-28T00:00:00.000Z",
+          "certState": true,
+          "code": "PL-200",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "displayOrder": 2,
+          "issuer": "Microsoft Azure",
+          "credentialImage": "/api/public/media/certifications/MSgswjd0JOJhGQx7UC1d/images/badge-image.svg",
+          "image": [
+            {
+              "url": "/api/public/media/certifications/MSgswjd0JOJhGQx7UC1d/images/badge-image.svg"
+            }
+          ]
+        },
+        {
+          "id": "Mlu1vxnlIiuCdYR5Mz1q",
+          "display": true,
+          "name": "Management Top Partner Contributor | April 2025",
+          "issueDate": "2025-05-16T05:00:00.000Z",
+          "certState": "TRUE",
+          "code": "",
+          "verifyUrl": "https://www.credly.com/badges/b679ccb9-7aa0-4920-8c8b-3315ed9c19ca/public_url",
+          "issuer": "Microsoft Management Customer Connection Program",
+          "credentialImage": "https://images.credly.com/size/680x680/images/9f468790-7ce2-4bd3-a068-ca3b973efeb7/image.png"
+        },
+        {
+          "id": "NbEc0mRISivCEjZhuDlT",
+          "display": true,
+          "name": "GitHub Foundations",
+          "issueDate": "2026-04-06T00:00:00.000Z",
+          "certState": true,
+          "code": "GH-900",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "displayOrder": 1,
+          "issuer": "GitHub",
+          "credentialImage": "/api/public/media/certifications/NbEc0mRISivCEjZhuDlT/images/badge-image.png",
+          "image": [
+            {
+              "url": "/api/public/media/certifications/NbEc0mRISivCEjZhuDlT/images/badge-image.png"
+            }
+          ]
+        },
+        {
+          "id": "Nr6jKAb6PRpPFxChwIFD",
+          "display": true,
+          "name": "AWS Certified Cloud Practitioner",
+          "issueDate": "2022-07-31T05:00:00.000Z",
+          "expDate": "2028-08-24T05:00:00.000Z",
+          "certState": true,
+          "code": "CLF-C01",
+          "verifyUrl": "https://www.credly.com/badges/344de2e7-3450-4cb9-adfe-0e4a2dd9ccae/public_url",
+          "issuer": "Amazon Web Services",
+          "credentialImage": "https://images.credly.com/size/340x340/images/00634f82-b07f-4bbd-a6bb-53de397fc3a6/image.png"
+        },
+        {
+          "id": "NwGNGw0SeDOucf8lWXjH",
+          "display": true,
+          "name": "Microsoft Certified: Power Automate RPA Developer Associate",
+          "issueDate": "2026-06-23T00:00:00.000Z",
+          "expDate": "2027-06-23T00:00:00.000Z",
+          "certState": true,
+          "code": "PL-500",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "displayOrder": 1,
+          "issuer": "Microsoft Azure",
+          "credentialImage": "/api/public/media/certifications/NwGNGw0SeDOucf8lWXjH/images/badge-image.svg",
+          "image": [
+            {
+              "url": "/api/public/media/certifications/NwGNGw0SeDOucf8lWXjH/images/badge-image.svg"
+            }
+          ]
+        },
+        {
+          "id": "NzBVtbH0Hate4lFPkPPf",
+          "display": true,
+          "name": "Networking Pre-sales Technical Expert",
+          "issueDate": "2026-02-06T06:00:00.000Z",
+          "expDate": "2027-02-06T06:00:00.000Z",
+          "certState": true,
+          "verifyUrl": "https://www.credly.com/badges/5ed839ed-166e-4509-8e08-af30e73d8ef7/public_url",
+          "issuer": "Google Cloud Partners",
+          "credentialImage": "https://images.credly.com/size/340x340/images/daef5ca9-6209-4d6a-86c9-3eeadfdc2d59/image.png"
+        },
+        {
+          "id": "O4EkU3YDgvMcgugFt7hB",
+          "display": true,
+          "name": "M365 Copilot Project Ready - Proficient",
+          "issueDate": "2025-09-09T05:00:00.000Z",
+          "certState": "TRUE",
+          "code": "",
+          "verifyUrl": "https://www.credly.com/badges/fa9f6587-292a-4516-a937-2173e604e15c/public_url",
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "https://images.credly.com/size/680x680/images/fdded94e-a6a2-4b04-818f-65f499b478f0/image.png"
+        },
+        {
+          "id": "PyQIlZ6cfzebBSx8y51j",
+          "display": true,
+          "name": "FinOps Certified Practitioner",
+          "issueDate": "2025-11-13T06:00:00.000Z",
+          "expDate": "2027-11-14T06:00:00.000Z",
+          "certState": true,
+          "verifyUrl": "http://verify.skilljar.com/c/moayqkeyj79p",
+          "issuer": "FinOps Foundation",
+          "credentialImage": "https://images.credly.com/size/340x340/images/08a5010a-0c0a-448c-981e-c116fedd380c/image.png"
+        },
+        {
+          "id": "Q0xmzlm5X9BsKMtBmRpJ",
+          "display": true,
+          "name": "Microsoft 365 Certified: Teams Administrator Associate",
+          "issueDate": "2026-06-07T00:00:00.000Z",
+          "expDate": "2027-06-07T00:00:00.000Z",
+          "certState": true,
+          "code": "MS-700",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "displayOrder": 100,
+          "issuer": "Microsoft 365",
+          "credentialImage": "/api/public/media/certifications/Q0xmzlm5X9BsKMtBmRpJ/images/badge-image.svg",
+          "image": [
+            {
+              "url": "/api/public/media/certifications/Q0xmzlm5X9BsKMtBmRpJ/images/badge-image.svg"
+            }
+          ]
+        },
+        {
+          "id": "QBfsKo0ZJxbN6bcHmlkl",
+          "display": true,
+          "name": "Pro Code with Copilot Studio - Proficient",
+          "issueDate": "2025-11-27T06:00:00.000Z",
+          "certState": true,
+          "verifyUrl": "https://www.credly.com/badges/588402e5-51b9-4ce7-a911-c986f040d5ea/public_url",
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "https://images.credly.com/size/340x340/images/e62e1031-6f8b-42e8-bf41-b003dcd921d8/image.png"
+        },
+        {
+          "id": "R3N5EMufrB03mfmfRetg",
+          "display": true,
+          "name": "AWS Certified AI Practitioner",
+          "issueDate": "2025-12-20T06:00:00.000Z",
+          "expDate": "2028-12-20T06:00:00.000Z",
+          "certState": true,
+          "code": "AIF-C01",
+          "verifyUrl": "https://www.credly.com/badges/6efbe6be-48a4-4000-8501-3b4e48a7b101/public_url",
+          "issuer": "Amazon Web Services",
+          "credentialImage": "https://images.credly.com/size/340x340/images/4d4693bb-530e-4bca-9327-de07f3aa2348/image.png"
+        },
+        {
+          "id": "RckcKAtvJU2vT1GLpgtd",
+          "display": true,
+          "name": "FY25 Microsoft Fabric Partner Sales Bootcamp",
+          "issueDate": "2025-06-20T05:00:00.000Z",
+          "certState": "TRUE",
+          "code": "",
+          "verifyUrl": "https://www.credly.com/badges/60f4eca2-78ff-4229-bf3c-1240f93fbc56/public_url",
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "https://images.credly.com/size/680x680/images/89f27e08-74d7-4c3a-aa0f-677f25fecfa3/image.png"
+        },
+        {
+          "id": "S4Qi713Xck1ZmJX5cHik",
+          "display": true,
+          "name": "AWS Certified CloudOps Engineer – Associate",
+          "issueDate": "2026-01-02T06:00:00.000Z",
+          "expDate": "2029-01-02T06:00:00.000Z",
+          "certState": true,
+          "code": "SOA-C03",
+          "verifyUrl": "https://www.credly.com/badges/b460a71f-27b0-425f-928a-7340e673841c/public_url",
+          "issuer": "Amazon Web Services",
+          "credentialImage": "https://images.credly.com/size/340x340/images/88a6405e-0f26-442a-95ed-f9b9db4c857e/image.png"
+        },
+        {
+          "id": "SETBt444iZtNLBoReNno",
+          "display": true,
+          "name": "Management Community Champion - 2025",
+          "issueDate": "2025-04-25T05:00:00.000Z",
+          "certState": "TRUE",
+          "code": "",
+          "verifyUrl": "https://www.credly.com/badges/6a229d3e-fefe-47ac-ae23-8baea2d09dbd/public_url",
+          "issuer": "Microsoft Management Customer Connection Program",
+          "credentialImage": "https://images.credly.com/images/2e58f51d-ed56-4c19-b753-dce2e1e36295/image.png"
+        },
+        {
+          "id": "T7dAIjAaubgFy0dIBF2D",
+          "display": true,
+          "name": "AWS Certified Machine Learning Engineer – Associate",
+          "issueDate": "2026-01-01T06:00:00.000Z",
+          "expDate": "2029-01-01T06:00:00.000Z",
+          "certState": true,
+          "code": "MLA-C01",
+          "verifyUrl": "https://www.credly.com/badges/5a226567-d071-4b16-a231-d5559a5e426e/public_url",
+          "issuer": "Amazon Web Services",
+          "credentialImage": "https://images.credly.com/size/340x340/images/1a634b4e-3d6b-4a74-b118-c0dcb429e8d2/image.png"
+        },
+        {
+          "id": "TS4Y2eP17TSQgkMJcgm7",
+          "display": true,
+          "name": "MCSA: Windows Server 2016",
+          "issueDate": "2021-01-28T06:00:00.000Z",
+          "certState": "TRUE",
+          "code": "",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "issuer": "Microsoft",
+          "credentialImage": "https://images.credly.com/images/ebc901fb-d403-4598-bfb7-da80289afdbd/MCSA-Windows_Server_2016-600x600.png"
+        },
+        {
+          "id": "TU0SOr2uliKMRd4gT4gq",
+          "display": true,
+          "name": "Microsoft Certified: Azure Virtual Desktop Specialty",
+          "issueDate": "2022-07-27T00:00:00.000Z",
+          "expDate": "2027-07-28T00:00:00.000Z",
+          "certState": true,
+          "code": "AZ-140",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "displayOrder": 999,
+          "issuer": "Microsoft Azure",
+          "credentialImage": "https://images.credly.com/size/680x680/images/ea009208-e2d6-432e-bbf6-d34d28b0835f/azure-virtual-desktop-specialty-600x600.png"
+        },
+        {
+          "id": "TZNnKLvLf1PkV5CesFOv",
+          "display": true,
+          "name": "Microsoft Certified: Azure Data Fundamentals",
+          "issueDate": "2021-02-27T00:00:00.000Z",
+          "certState": true,
+          "code": "DP-900",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "displayOrder": 999,
+          "issuer": "Microsoft Azure",
+          "credentialImage": "https://images.credly.com/size/680x680/images/70eb1e3f-d4de-4377-a062-b20fb29594ea/azure-data-fundamentals-600x600.png"
+        },
+        {
+          "id": "TfGb1KheHvjU0g53dK6Y",
+          "display": true,
+          "name": "M365 Copilot + Agents Sales - Proficient",
+          "issueDate": "2025-09-13T05:00:00.000Z",
+          "certState": "TRUE",
+          "code": "",
+          "verifyUrl": "https://www.credly.com/badges/92c3b9a8-1964-424b-8a04-a6f36a3533f1/public_url",
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "https://images.credly.com/size/680x680/images/63dee362-8d35-418f-bad7-12998041926f/image.png"
+        },
+        {
+          "id": "TscGkoL6JtbkRqBjJm5E",
+          "display": true,
+          "name": "AWS Certified Advanced Networking - Specialty",
+          "issueDate": "2025-11-12T06:00:00.000Z",
+          "expDate": "2028-11-12T06:00:00.000Z",
+          "certState": true,
+          "code": "ANS-C01",
+          "verifyUrl": "https://www.credly.com/badges/1d441fc2-2227-4050-8ffa-1132d88af900/public_url",
+          "issuer": "Amazon Web Services",
+          "credentialImage": "https://images.credly.com/size/340x340/images/4d08274f-64c1-495e-986b-3143f51b1371/image.png"
+        },
+        {
+          "id": "TscGkoL6JtbkRqBjJm5F",
+          "display": true,
+          "name": "AWS Certified Security - Specialty",
+          "issueDate": "2025-11-08T06:00:00.000Z",
+          "expDate": "2028-11-08T06:00:00.000Z",
+          "certState": true,
+          "code": "SCS-C02",
+          "verifyUrl": "https://www.credly.com/badges/bade2ee1-bf48-4171-a178-709c062105a6/public_url",
+          "issuer": "Amazon Web Services",
+          "credentialImage": "https://images.credly.com/size/340x340/images/53acdae5-d69f-4dda-b650-d02ed7a50dd7/image.png",
+          "image": [
+            {
+              "url": "/api/public/media/certifications/TscGkoL6JtbkRqBjJm5F/images/badge-image-a954dd077ddc.png"
+            }
+          ]
+        },
+        {
+          "id": "Ue9kIvAugaAsPI1nofPd",
+          "display": true,
+          "name": "Microsoft Certified: Azure Fundamentals",
+          "issueDate": "2019-08-16T05:00:00.000Z",
+          "certState": "TRUE",
+          "code": "AZ-900",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "issuer": "Microsoft Azure",
+          "credentialImage": "https://images.credly.com/size/680x680/images/be8fcaeb-c769-4858-b567-ffaaa73ce8cf/image.png"
+        },
+        {
+          "id": "UkK6jaVmTIqfRrv2iLuo",
+          "display": true,
+          "name": "FY24 Microsoft Copilot Sales Champion",
+          "issueDate": "2024-07-06T05:00:00.000Z",
+          "certState": "TRUE",
+          "code": "",
+          "verifyUrl": "https://www.credly.com/badges/6bcf0a21-97d8-447f-b667-e068be01716a/public_url",
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "https://images.credly.com/size/340x340/images/a3ad6904-fe84-485d-a91c-3eb282098463/image.png"
+        },
+        {
+          "id": "UrI0RYGF4l2nAfmAFsex",
+          "display": true,
+          "name": "Microsoft Innovative Educator Expert",
+          "issueDate": "2026-10-01",
+          "expDate": "2027-10-01",
+          "certState": true,
+          "code": "MIEE",
+          "verifyUrl": "https://www.credly.com/badges/c172fa8c-eb79-4343-9c74-234bacefe9d3/public_url",
+          "displayOrder": 999,
+          "issuer": "Microsoft",
+          "credentialImage": "/api/public/media/certifications/UrI0RYGF4l2nAfmAFsex/images/badge-1791194397349.png"
+        },
+        {
+          "id": "VpZV0ypnrYpUelrB12HW",
+          "display": true,
+          "name": "Microsoft Certified: SQL AI Developer Associate",
+          "issueDate": "2026-07-11T00:00:00.000Z",
+          "expDate": "2027-07-11T00:00:00.000Z",
+          "certState": true,
+          "code": "DP-800",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "displayOrder": 1,
+          "issuer": "Microsoft Azure",
+          "credentialImage": "/api/public/media/certifications/VpZV0ypnrYpUelrB12HW/images/badge-1783749389801.png"
+        },
+        {
+          "id": "XT3auLxLjGXi6dea2C8Z",
+          "display": true,
+          "name": "MCSA: Windows Server 2012",
+          "issueDate": "2021-01-24T06:00:00.000Z",
+          "certState": "TRUE",
+          "code": "",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "issuer": "Microsoft",
+          "credentialImage": "https://images.credly.com/images/bf0a142a-600e-448d-a359-4eb454561539/MCSA-Windows_Server_2012-600x600.png"
+        },
+        {
+          "id": "YG7VudAsDDrRFtsJ8YUt",
+          "display": true,
+          "name": "Microsoft Community Leader - 2025",
+          "issueDate": "2025-09-19T05:00:00.000Z",
+          "certState": "TRUE",
+          "code": "",
+          "verifyUrl": "https://www.credly.com/badges/a75d2d43-e31d-43b6-a005-bc7c8c117343/public_url",
+          "issuer": "Microsoft Management Customer Connection Program",
+          "credentialImage": "https://images.credly.com/size/340x340/images/2df0bd99-0e84-4918-a85f-1a7561ac7d1c/image.png"
+        },
+        {
+          "id": "YWeMqbtUasnz2FDhU1bM",
+          "display": true,
+          "name": "Certified Professional - VMware Cloud Foundation Architect",
+          "issueDate": "2026-05-07T05:00:00.000Z",
+          "expDate": "2029-05-07T17:36:31.000Z",
+          "certState": true,
+          "code": "2V0-13.25",
+          "verifyUrl": "https://www.credly.com/badges/e0206253-e64b-4c17-a939-a04d4f26081a/public_url",
+          "issuer": "Broadcom",
+          "credentialImage": "https://images.credly.com/size/340x340/images/c7332edb-ef50-425e-9f32-c094a598ca00/image.png"
+        },
+        {
+          "id": "bVbNQs6jLK8KrpnZ3RNh",
+          "display": true,
+          "name": "Professional Cloud Architect",
+          "issueDate": "2025-10-27T05:00:00.000Z",
+          "expDate": "2027-10-27T05:00:00.000Z",
+          "certState": true,
+          "code": "CERT-P-CA",
+          "verifyUrl": "https://www.credly.com/badges/bb29d496-5405-49bb-b399-15d903b36af4/public_url",
+          "issuer": "Google Cloud",
+          "credentialImage": "https://images.credly.com/size/340x340/images/71c579e0-51fd-4247-b493-d2fa8167157a/image.png"
+        },
+        {
+          "id": "c3de1807-9ffe-45dc-896e-b10c0df223eb",
+          "display": true,
+          "name": "Frontier Transformation Engineer",
+          "issueDate": "2026-10-07",
+          "expDate": "2027-10-07",
+          "certState": true,
+          "verifyUrl": "https://www.credly.com/badges/34faa90f-002f-4b3e-ba86-45b0d7e55507/public_url",
+          "displayOrder": 1,
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "/api/public/media/certifications/new-1791800474524/images/badge-1791800474524.png",
+          "image": [
+            {
+              "url": "/api/public/media/certifications/new-1791800474524/images/badge-1791800474524.png"
+            }
+          ]
+        },
+        {
+          "id": "d2IJOi2AthliFfYlHZRx",
+          "display": true,
+          "name": "Microsoft 365 Certified: Information Security Administrator Associate",
+          "issueDate": "2026-06-17T00:00:00.000Z",
+          "expDate": "2027-06-17T00:00:00.000Z",
+          "certState": true,
+          "code": "SC-401",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "displayOrder": 1,
+          "issuer": "Microsoft 365",
+          "credentialImage": "/api/public/media/certifications/d2IJOi2AthliFfYlHZRx/images/badge-image.svg",
+          "image": [
+            {
+              "url": "/api/public/media/certifications/d2IJOi2AthliFfYlHZRx/images/badge-image.svg"
+            }
+          ]
+        },
+        {
+          "id": "fiwP4ZoTg3osRoduuEPd",
+          "display": true,
+          "name": "GitHub Advanced Security",
+          "issueDate": "2026-06-12T00:00:00.000Z",
+          "expDate": "2028-06-13T00:00:00.000Z",
+          "certState": true,
+          "code": "GH-500",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "displayOrder": 5,
+          "issuer": "GitHub",
+          "credentialImage": "/api/public/media/certifications/fiwP4ZoTg3osRoduuEPd/images/badge-image.png"
+        },
+        {
+          "id": "gMxGa6q63IStJDsLDHm4",
+          "display": true,
+          "name": "Microsoft Certified: Azure Security Engineer Associate",
+          "issueDate": "2020-05-18T05:00:00.000Z",
+          "expDate": "2027-05-18T05:00:00.000Z",
+          "certState": true,
+          "code": "AZ-500",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "issuer": "Microsoft Azure",
+          "credentialImage": "https://images.credly.com/size/680x680/images/1ad16b6f-2c71-4a2e-ae74-ec69c4766039/azure-security-engineer-associate600x600.png",
+          "image": [
+            {
+              "url": "/api/public/media/certifications/gMxGa6q63IStJDsLDHm4/images/badge-image.png"
+            }
+          ]
+        },
+        {
+          "id": "h9uQ4RnBYfcWt8JJdlLP",
+          "display": true,
+          "name": "Microsoft 365 Certified: Copilot and Agent Administration Fundamentals",
+          "issueDate": "2026-01-30T00:00:00.000Z",
+          "certState": true,
+          "code": "AB-900",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "displayOrder": 901,
+          "issuer": "Microsoft 365",
+          "credentialImage": "https://learn.microsoft.com/en-us/media/learn/certification/badges/microsoft-certified-fundamentals-badge.svg"
+        },
+        {
+          "id": "hAVHIO80ygLtZXqBzvmN",
+          "display": true,
+          "name": "Agentic AI Solution Architecture - Proficient",
+          "issueDate": "2025-09-18T05:00:00.000Z",
+          "certState": "TRUE",
+          "code": "",
+          "verifyUrl": "https://www.credly.com/badges/e2b59d09-b1cd-4309-a32b-e5a1e3e9de31/public_url",
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "https://images.credly.com/size/340x340/images/85c65375-5acd-4c50-bc3e-06e7ed57a0bc/image.png"
+        },
+        {
+          "id": "i1pC4jExCVHM9QSqYtHB",
+          "display": true,
+          "name": "AWS Partner: Technical Accredited",
+          "issueDate": "2025-11-11T06:00:00.000Z",
+          "certState": true,
+          "verifyUrl": "https://www.credly.com/badges/ea64b263-fd66-425a-8734-98be7e3b69f0",
+          "issuer": "Amazon Web Services Training and Certification",
+          "credentialImage": "https://images.credly.com/size/340x340/images/8f006312-3154-45bf-a845-4a043641e83c/image.png"
+        },
+        {
+          "id": "i8nFOQJB6JGH3IqPVzgG",
+          "display": true,
+          "name": "Infrastructure Modernization Pre-sales Technical Expert",
+          "issueDate": "2026-01-13T06:00:00.000Z",
+          "expDate": "2027-10-13T05:00:00.000Z",
+          "certState": true,
+          "verifyUrl": "https://www.credly.com/badges/bf4eb793-14d8-4664-8c9d-dcae64d185c2/public_url",
+          "issuer": "Google Cloud Partners",
+          "credentialImage": "https://images.credly.com/size/340x340/images/ca33cb91-2d7b-46b3-8350-adebc1f6d305/image.png"
+        },
+        {
+          "id": "iOYa0vzWR6eFgCVh1vR9",
+          "display": true,
+          "name": "GitHub Certified: Agentic AI Developer",
+          "issueDate": "2026-07-27T00:00:00.000Z",
+          "expDate": "2027-07-27T00:00:00.000Z",
+          "certState": true,
+          "code": "GH-600",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "displayOrder": 6,
+          "issuer": "GitHub",
+          "credentialImage": "/api/public/media/certifications/iOYa0vzWR6eFgCVh1vR9/images/badge-1785220857694.png"
+        },
+        {
+          "id": "iUrjcUOkd9fHNEkBAPED",
+          "display": true,
+          "name": "CSP Copilot for M365 Training Sales Champion",
+          "issueDate": "2024-07-17T05:00:00.000Z",
+          "certState": "TRUE",
+          "code": "",
+          "verifyUrl": "https://www.credly.com/badges/a9ea38b3-e0b8-4441-aec1-cbadfdc0dc29/public_url",
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "https://images.credly.com/size/680x680/images/e4c4bf05-2f87-451c-ab65-5d4ebd1a9d0b/image.png"
+        },
+        {
+          "id": "jhHTufrv4gjcVp30PtzG",
+          "display": true,
+          "name": "Microsoft Certified: Security Operations Analyst Associate",
+          "issueDate": "2023-01-31T06:00:00.000Z",
+          "expDate": "2027-01-31T06:00:00.000Z",
+          "certState": true,
+          "code": "SC-200",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "issuer": "Microsoft Azure",
+          "credentialImage": "https://images.credly.com/size/680x680/images/7e75516f-5149-4d19-8d09-aa3dab4907cb/security-operations-analyst-associate-600x600.png",
+          "image": [
+            {
+              "url": "/api/public/media/certifications/jhHTufrv4gjcVp30PtzG/images/badge-image.png"
+            }
+          ]
+        },
+        {
+          "id": "k2v1GqX8EBdcPb1f7osj",
+          "display": true,
+          "name": "Data Security with Purview - Proficient",
+          "issueDate": "2025-11-24T06:00:00.000Z",
+          "certState": true,
+          "verifyUrl": "https://www.credly.com/badges/5b7b6a67-131c-44f5-9175-aa544f0831b5/public_url",
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "https://images.credly.com/size/340x340/images/c61b6464-892c-4576-863b-f5d4621b42a9/image.png"
+        },
+        {
+          "id": "kGOJlQcscC1DqZDYE14g",
+          "display": true,
+          "name": "Microsoft Certified: Power Platform Solution Architect Expert",
+          "issueDate": "2026-06-28T00:00:00.000Z",
+          "expDate": "2027-06-28T00:00:00.000Z",
+          "certState": true,
+          "code": "PL-600",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "displayOrder": 1,
+          "issuer": "Microsoft Azure",
+          "credentialImage": "/api/public/media/certifications/kGOJlQcscC1DqZDYE14g/images/badge-image.svg",
+          "image": [
+            {
+              "url": "/api/public/media/certifications/kGOJlQcscC1DqZDYE14g/images/badge-image.svg"
+            }
+          ]
+        },
+        {
+          "id": "kcJ4juyrAPUfQVXHSypo",
+          "display": true,
+          "name": "FY25 Microsoft Copilot Sales Champion",
+          "issueDate": "2025-04-22T05:00:00.000Z",
+          "certState": "TRUE",
+          "code": "",
+          "verifyUrl": "https://www.credly.com/badges/436b4910-74bf-4cfd-9819-4b4be451e243/public_url",
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "https://images.credly.com/size/680x680/images/57923565-a7f7-4f81-8f8d-0f9a40586461/image.png"
+        },
+        {
+          "id": "l9jHJ1FJ4lftp7thQDtB",
+          "display": true,
+          "name": "Copilot Business Value - Proficient",
+          "issueDate": "2025-11-27T06:00:00.000Z",
+          "certState": true,
+          "verifyUrl": "https://www.credly.com/badges/1b4ca6e0-7d05-4470-9726-96415ebb49cf/public_url",
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "https://images.credly.com/size/340x340/images/8de19275-e160-4d51-b9a6-e1d0fedcc3c9/image.png"
+        },
+        {
+          "id": "lQDKsPUcRnXMrxUz0wvE",
+          "display": true,
+          "name": "Copilot for Microsoft 365 Technical Champion",
+          "issueDate": "2024-10-13T05:00:00.000Z",
+          "certState": "TRUE",
+          "code": "",
+          "verifyUrl": "https://www.credly.com/badges/57d4f124-a6ea-4f8c-945f-2eb2ee392002/public_url",
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "https://images.credly.com/size/680x680/images/13c2692d-46f7-4728-a5b4-dff3d58dc227/image.png"
+        },
+        {
+          "id": "lSMhJDp88rlUM25u6jfn",
+          "display": true,
+          "name": "Professional Cloud Network Engineer",
+          "issueDate": "2025-11-11T06:00:00.000Z",
+          "expDate": "2027-12-11T06:00:00.000Z",
+          "certState": true,
+          "code": "CERT-P-CNE",
+          "verifyUrl": "https://www.credly.com/badges/75aa851c-02b3-4216-86d8-6242c502b1bd",
+          "issuer": "Google Cloud",
+          "credentialImage": "https://images.credly.com/images/08a802bf-f2fa-44fb-8110-92acf6195738/image.png"
+        },
+        {
+          "id": "lWgl8NLt1N3sF8IZUbmJ",
+          "display": true,
+          "name": "Microsoft Certified: Fabric Analytics Engineer Associate",
+          "issueDate": "2025-04-28T00:00:00.000Z",
+          "expDate": "2027-04-28T00:00:00.000Z",
+          "certState": true,
+          "code": "DP-600",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "displayOrder": 999,
+          "issuer": "Microsoft Azure",
+          "credentialImage": "/api/public/media/certifications/lWgl8NLt1N3sF8IZUbmJ/images/badge-1783749343114.png"
+        },
+        {
+          "id": "lWxVWKfHCBsx5tTRhMgy",
+          "display": true,
+          "name": "Microsoft Certified: Azure Solutions Architect Expert",
+          "issueDate": "2020-03-21T05:00:00.000Z",
+          "expDate": "2027-05-10T05:00:00.000Z",
+          "certState": true,
+          "code": "AZ-305",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "issuer": "Microsoft Azure",
+          "credentialImage": "https://images.credly.com/size/680x680/images/987adb7e-49be-4e24-b67e-55986bd3fe66/azure-solutions-architect-expert-600x600.png",
+          "image": [
+            {
+              "url": "/api/public/media/certifications/lWxVWKfHCBsx5tTRhMgy/images/badge-image.png"
+            }
+          ]
+        },
+        {
+          "id": "lzrvg67bYec5JZXzWUgW",
+          "display": true,
+          "name": "Migrate and modernize your estate on Azure - Proficient",
+          "issueDate": "2026-04-17T05:00:00.000Z",
+          "certState": true,
+          "verifyUrl": "https://www.credly.com/badges/91161553-2526-4bc2-bc70-8a5eb69bdf29/public_url",
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "https://images.credly.com/size/340x340/images/105ca3f7-410a-4eff-90ca-c5196a0c2045/image.png"
+        },
+        {
+          "id": "m9zGKNpo3o2ON94L3eKk",
+          "display": true,
+          "name": "Microsoft Certified: Power Platform Fundamentals",
+          "issueDate": "2022-07-04T00:00:00.000Z",
+          "certState": true,
+          "code": "PL-900",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "displayOrder": 999,
+          "issuer": "Microsoft Azure",
+          "credentialImage": "https://images.credly.com/size/680x680/images/2a6251f2-737b-4bf6-9190-d77570cc76fc/CERT-Fundamentals-Power-Platform.png"
+        },
+        {
+          "id": "mNQywzfaqc22oJv52m7Q",
+          "display": true,
+          "name": "Microsoft Community Rockstar - 2025",
+          "issueDate": "2025-11-21T06:00:00.000Z",
+          "certState": true,
+          "verifyUrl": "https://www.credly.com/badges/dfd480c1-8b46-4b38-bc34-669bb1b6b1c4/public_url",
+          "issuer": "Microsoft Management Customer Connection Program",
+          "credentialImage": "https://images.credly.com/size/340x340/images/113a0999-8b3d-4333-accb-29cde9dbb31e/image.png"
+        },
+        {
+          "id": "nXFdPaQcInm22QiF1u5O",
+          "display": true,
+          "name": "Cloud Digital Leader",
+          "issueDate": "2025-05-15T05:00:00.000Z",
+          "expDate": "2028-05-15T05:00:00.000Z",
+          "certState": true,
+          "code": "CERT-FUN-CDL",
+          "verifyUrl": "https://www.credly.com/badges/3c7651c3-5136-4f82-b0c3-9d19ff377754/public_url",
+          "issuer": "Google Cloud",
+          "credentialImage": "https://images.credly.com/size/680x680/images/44994cda-b5b0-44cb-9a6d-d29b57163073/image.png",
+          "image": [
+            {
+              "url": "/api/public/media/certifications/nXFdPaQcInm22QiF1u5O/images/badge-image.png"
+            }
+          ]
+        },
+        {
+          "id": "nYWyzoM2zyEL5935Ca80",
+          "display": true,
+          "name": "Microsoft Sales Titan: Threat Protection",
+          "issueDate": "2026-02-03T06:00:00.000Z",
+          "certState": true,
+          "verifyUrl": "https://www.credly.com/badges/5571f907-63a3-4be3-9078-0aa18028b8c3/public_url",
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "https://images.credly.com/size/340x340/images/b2772258-76df-4546-b43d-d93784d56513/image.png"
+        },
+        {
+          "id": "pSYnaeWjrV38aN1UqjSL",
+          "display": true,
+          "name": "Azure: Migrate and Modernize - Proficient",
+          "issueDate": "2026-02-03T06:00:00.000Z",
+          "certState": true,
+          "verifyUrl": "https://www.credly.com/badges/d22d1368-f9e7-4292-83cf-a2ff6c0596ed/public_url",
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "https://images.credly.com/size/340x340/images/bcdeb84f-514e-424f-8631-fed9e945c204/image.png"
+        },
+        {
+          "id": "pa1RLefERYRNMg8qmRag",
+          "display": true,
+          "name": "M365 Copilot + Agents Technical - Proficient",
+          "issueDate": "2025-09-13T05:00:00.000Z",
+          "certState": "TRUE",
+          "code": "",
+          "verifyUrl": "https://www.credly.com/badges/808a18a9-0d73-49f4-9f52-a88a77233011/public_url",
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "https://images.credly.com/size/680x680/images/574c65d3-a20a-4d33-8376-e694fe756aa3/image.png"
+        },
+        {
+          "id": "paeIfWV0mVaNegIp8XHY",
+          "display": true,
+          "name": "Migration Foundations",
+          "issueDate": "2026-01-09T06:00:00.000Z",
+          "certState": true,
+          "verifyUrl": "https://www.credly.com/badges/cca5b014-aacd-43d3-ac5d-5eab127f6a07/public_url",
+          "issuer": "Amazon Web Services Training and Certification",
+          "credentialImage": "https://images.credly.com/size/340x340/images/af87a78c-bd87-4f68-a179-d3edf6ac59d1/image.png"
+        },
+        {
+          "id": "qW7R13G3ZgYoetDpi28q",
+          "display": true,
+          "name": "Microsoft Certified: Agentic AI Business Solutions Architect",
+          "issueDate": "2026-06-09T00:00:00.000Z",
+          "expDate": "2027-06-09T00:00:00.000Z",
+          "certState": true,
+          "code": "AB-100",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "displayOrder": 1,
+          "issuer": "Microsoft Azure",
+          "credentialImage": "/api/public/media/certifications/qW7R13G3ZgYoetDpi28q/images/badge-image.svg",
+          "image": [
+            {
+              "url": "/api/public/media/certifications/qW7R13G3ZgYoetDpi28q/images/badge-image.svg"
+            }
+          ]
+        },
+        {
+          "id": "rNYxPFSU5N3kAUxWVLHq",
+          "display": true,
+          "name": "Business Case Builder & Agents Value Envisioning Tool - Proficient",
+          "issueDate": "2025-11-27T06:00:00.000Z",
+          "certState": true,
+          "verifyUrl": "https://www.credly.com/badges/72d1f24b-0a17-4d84-9fd6-f5c100029ec5/public_url",
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "https://images.credly.com/size/340x340/images/722db2a6-16e6-481f-bc11-20abcb357905/image.png"
+        },
+        {
+          "id": "rhO8qA7sKF2atNVS6RtW",
+          "display": true,
+          "name": "FinOps for AI",
+          "issueDate": "2026-02-21T06:00:00.000Z",
+          "expDate": "2028-02-21T06:00:00.000Z",
+          "certState": true,
+          "verifyUrl": "https://www.credly.com/badges/f3d54bfb-f9bc-401d-adae-c2dc6305a879/public_url",
+          "issuer": "FinOps Foundation",
+          "credentialImage": "https://images.credly.com/size/340x340/images/72b43e38-c930-4e57-b1e7-e4aebdf9f651/image.png"
+        },
+        {
+          "id": "sBycWXYyDNliCsDhrQ2S",
+          "display": true,
+          "name": "Jumpstart Advocacy champion Level 1",
+          "issueDate": "2024-11-19T06:00:00.000Z",
+          "certState": "TRUE",
+          "code": "",
+          "verifyUrl": "https://www.credly.com/badges/40853939-3101-4dba-9de8-f77c1313407b",
+          "issuer": "Arc Jumpstart",
+          "credentialImage": "https://images.credly.com/size/680x680/images/fced98cc-7b97-4b83-88ff-e8556f40de42/image.png"
+        },
+        {
+          "id": "sEsYN72KCLK9L8PA5Fm4",
+          "display": true,
+          "name": "Simplify agent development with Copilot Studio - Proficient",
+          "issueDate": "2025-11-27T06:00:00.000Z",
+          "certState": true,
+          "verifyUrl": "https://www.credly.com/badges/a31f573c-8079-4322-9518-eff41980ef89/public_url",
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "https://images.credly.com/size/340x340/images/2edd90fb-3bc5-441e-b970-2dfc1c5799eb/image.png"
+        },
+        {
+          "id": "sw9VWM3BfFmLqOfwERu7",
+          "display": true,
+          "name": "Professional Machine Learning Engineer",
+          "issueDate": "2025-12-28T06:00:00.000Z",
+          "expDate": "2027-12-28T06:00:00.000Z",
+          "certState": true,
+          "code": "CERT-P-MLE",
+          "verifyUrl": "https://www.credly.com/badges/1cba0492-0821-463d-9d05-93452feb7e56/public_url",
+          "issuer": "Google Cloud",
+          "credentialImage": "https://images.credly.com/size/340x340/images/05e71e7e-92a1-4821-8530-4176b2e3c4b4/image.png"
+        },
+        {
+          "id": "tNVf7SLq7OyuHMESPgis",
+          "display": true,
+          "name": "Microsoft 365 Certified: Fundamentals",
+          "issueDate": "2022-07-02T00:00:00.000Z",
+          "certState": true,
+          "code": "MS-900",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "displayOrder": 900,
+          "issuer": "Microsoft 365",
+          "credentialImage": "/api/public/media/certifications/tNVf7SLq7OyuHMESPgis/images/badge-1783751446435.png"
+        },
+        {
+          "id": "u6sStGWOhB4qzg8PJqSL",
+          "display": true,
+          "name": "FY25 Microsoft Cloud Sales Bootcamp - Defender",
+          "issueDate": "2025-06-30T05:00:00.000Z",
+          "certState": "TRUE",
+          "code": "",
+          "verifyUrl": "https://www.credly.com/badges/15efc7cf-934b-4284-9b02-d265760d3de9/public_url",
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "https://images.credly.com/size/680x680/images/12cdf2a8-1208-4915-98a8-f5fb26eb8adf/image.png"
+        },
+        {
+          "id": "vHALPSZqGSvRXXK7Xqgo",
+          "display": true,
+          "name": "FinOps Certified FOCUS Analyst",
+          "issueDate": "2025-11-14T06:00:00.000Z",
+          "expDate": "2027-11-15T06:00:00.000Z",
+          "certState": true,
+          "verifyUrl": "http://verify.skilljar.com/c/d9pn66dkjcup",
+          "issuer": "FinOps Foundation",
+          "credentialImage": "https://images.credly.com/size/340x340/images/c28f46e1-b0cf-4581-a963-d04db79cd39c/image.png"
+        },
+        {
+          "id": "w6HwW4LHKVRKdlwNBh3N",
+          "display": true,
+          "name": "FY25 Microsoft 365 Copilot Project Ready",
+          "issueDate": "2024-10-17T05:00:00.000Z",
+          "certState": "TRUE",
+          "code": "",
+          "verifyUrl": "https://www.credly.com/badges/fcc53449-4cab-4184-89a2-30e7a08061eb/public_url",
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "https://images.credly.com/size/680x680/images/ac54113c-1579-4bb3-b72e-b709a376c12c/image.png"
+        },
+        {
+          "id": "wHGj1I27TyjizNo3pSKZ",
+          "display": true,
+          "name": "Modernize apps and databases - Skilled",
+          "issueDate": "2025-12-08T06:00:00.000Z",
+          "certState": true,
+          "verifyUrl": "https://www.credly.com/badges/5c6a3ccb-1aa9-4f92-864d-086e328a3ed9/public_url",
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "https://images.credly.com/size/680x680/images/bc6c449f-d2ad-4daa-b6e5-8f4667f9c8ee/image.png"
+        },
+        {
+          "id": "waA06yTDjpSbcgdN6CJr",
+          "display": true,
+          "name": "Claude Certified Architect – Foundations",
+          "issueDate": "2026-07-12",
+          "expDate": "2027-07-12",
+          "certState": true,
+          "code": "CCA-F",
+          "verifyUrl": "https://www.credly.com/badges/a95451aa-a20c-4147-8211-1b335120d50a/public_url",
+          "displayOrder": 1,
+          "issuer": "Anthropic",
+          "credentialImage": "/api/public/media/certifications/waA06yTDjpSbcgdN6CJr/images/badge-1783997712248.png"
+        },
+        {
+          "id": "yI7kIcGi9LXaRRpUZDpt",
+          "display": true,
+          "name": "AI Workforce - Proficient",
+          "issueDate": "2026-02-03T06:00:00.000Z",
+          "certState": true,
+          "verifyUrl": "https://www.credly.com/badges/b3e60c50-c5b8-4825-ba9b-4155f4f4de59/public_url",
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "https://images.credly.com/size/340x340/images/ffbe610f-2662-4e17-957e-4b569b913751/image.png"
+        },
+        {
+          "id": "z5TqZfZ8cA5qVZsX3ULh",
+          "display": true,
+          "name": "Microsoft Certified: AI Transformation Leader",
+          "issueDate": "2026-07-10T00:00:00.000Z",
+          "certState": true,
+          "code": "AB-731",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "displayOrder": 1,
+          "issuer": "Microsoft Azure",
+          "credentialImage": "/api/public/media/certifications/z5TqZfZ8cA5qVZsX3ULh/images/badge-image.svg",
+          "image": [
+            {
+              "url": "/api/public/media/certifications/z5TqZfZ8cA5qVZsX3ULh/images/badge-image.svg"
+            }
+          ]
+        },
+        {
+          "id": "zRcwrvL9eklJSzjnAL31",
+          "display": true,
+          "name": "Microsoft Certified: Fabric Data Engineer Associate",
+          "issueDate": "2025-04-13T00:00:00.000Z",
+          "expDate": "2027-04-14T00:00:00.000Z",
+          "certState": true,
+          "code": "DP-700",
+          "verifyUrl": "https://learn.microsoft.com/en-us/users/saulpatinojr/transcript/d4993ir4gpz8g40",
+          "displayOrder": 999,
+          "issuer": "Microsoft Azure",
+          "credentialImage": "/api/public/media/certifications/zRcwrvL9eklJSzjnAL31/images/badge-1783749365216.png"
+        },
+        {
+          "id": "zSM9tQNLbLU3mAsTBG7k",
+          "display": true,
+          "name": "AI Workforce - Titan",
+          "issueDate": "2026-02-03T06:00:00.000Z",
+          "certState": true,
+          "verifyUrl": "https://www.credly.com/badges/24c15f9b-a57d-4105-8895-212ae30ed50f/public_url",
+          "issuer": "Microsoft Global Channel Partner Sales",
+          "credentialImage": "https://images.credly.com/size/340x340/images/e9a25bc4-3629-4f12-b043-4b79cddb50c6/image.png"
+        },
+        {
+          "id": "zmorGWQHHdNm1NJ8DAe6",
+          "display": true,
+          "name": "Certified in Cybersecurity (CC)",
+          "issueDate": "2026-02-22T06:00:00.000Z",
+          "expDate": "2029-02-22T06:00:00.000Z",
+          "certState": true,
+          "code": "CC",
+          "verifyUrl": "https://www.credly.com/badges/c777b909-ad0c-4c00-80b4-29072585db53/public_url",
+          "issuer": "ISC2",
+          "credentialImage": "https://images.credly.com/size/340x340/images/2030e43f-8003-4d4b-9630-847add403c87/image.png"
         }
       ],
       "publishedAt": "2026-12-26"
