@@ -12,14 +12,16 @@
  */
 
 /**
- * The sentence the consent box shows. Copied from CONSENT_WORDING_V1 in
- * functions/src/lib/interviews/consent.js, which stores `wording: 'v1'` on
- * the record; interviewModel.test.js reads that file and fails if the two
+ * The sentence the consent box shows. Copied from CONSENT_WORDING_V2 in
+ * functions/src/lib/interviews/consent.js. The form sends its version, and the
+ * server stores it on the record. A server from before version 2 stores `v1`,
+ * which says less than the guest agreed to and never more; interviewModel.test.js reads that file and fails if the two
  * differ, because the record says the guest agreed to exactly these words.
  */
-export const CONSENT_WORDING_V1 =
+export const CONSENT_WORDING_V2 =
   'The guest has agreed that this interview may be published on hybridcloudworks.com, ' +
-  'and knows the recording is kept privately for the site’s records.';
+  'and knows that an outside service turns the recording into text and that the recording ' +
+  'is kept privately for the site’s records.';
 
 // The shared limits and the form rules live in their own files; they are
 // exported from here too, where the pages import them.

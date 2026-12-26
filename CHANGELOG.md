@@ -19,6 +19,8 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **The Learning voices can be cleared again.** Once voices were chosen for Learning under Platform Settings → Audio,
+  nothing could undo it, because the server refused an empty choice. A **Use the podcast voices** button now does.
 - **The About page and the speaking widget no longer ask for two files the site does not have.**
   Every visit to the [About page](https://hybridcloudworks.com/about) asked for `/data/certifications.json`, and every
   page with the speaking widget asked for `/data/speakerevents.json`. Both are build-time copies (a file written while
@@ -297,6 +299,12 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Google Gemini stays as a choice, and is never a default ([ADR 0055](docs/decisions/0055-claude-first-and-ai-costs.md)).**
+  The plan was to remove it; the owner chose to keep it. It can write and read pictures for a task that names it under
+  AI Engine → Tasks, or for every task that follows the Priority list once it is added there. Nothing uses it by itself,
+  and it does no web research and no audio. The Gemini cards say so.
+- **The guest agreement on the interview form says that an outside service turns the recording into text.** Interviews
+  made before keep the wording their guest agreed to.
 - **The admin pages show the new AI tools and what they cost ([ADR 0055](docs/decisions/0055-claude-first-and-ai-costs.md)).**
   Cost → AI has a card for each AI service, an estimate of the Claude credit left worked out from a balance you type, and
   the plan and price of each subscription. AI Engine lists ElevenLabs and Plaud with a Test button. The voices for

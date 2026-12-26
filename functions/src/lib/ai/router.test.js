@@ -157,7 +157,7 @@ describe('request shaping', () => {
     expect(fetch.mock.calls[0][1].headers.Authorization).toBe('Bearer o');
   });
 
-  it('gemini: never asked for text by a task, and still answers the Test button until it is removed', async () => {
+  it('gemini: never asked by itself, even with the only key, and still answers the Test button', async () => {
     const fetch = vi.fn(async () => geminiReply('hi'));
     const r = createAiRouter({ env: { GEMINI_API_KEY: 'g' }, fetch, sleep: noSleep, log: quiet });
     await expect(r.generateJsonResponse({ prompt: 'p' })).rejects.toMatchObject({ code: 'AI_NOT_CONFIGURED' });

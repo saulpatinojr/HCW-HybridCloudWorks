@@ -24,7 +24,7 @@ import { readJsonBodyWithin } from '../http/bounded-body.js';
 import { authoredMessage, errorCode, errorResponse } from '../http/error-response.js';
 import { createContentDocument } from '../cms/content-create.js';
 import { SQL_NOT_SOFT_DELETED } from '../public-reads.js';
-import { CONSENT_WORDING_V1, ConsentError, attributeConsent, validateConsent } from './consent.js';
+import { CONSENT_WORDINGS, ConsentError, attributeConsent, validateConsent } from './consent.js';
 import { checkInterviewFields } from './sibling-modules.js';
 import { deleteInterviewAssets, readTranscript } from './interview-assets.js';
 import { recordingInUse } from './enqueue.js';
@@ -266,7 +266,7 @@ async function get(deps, { request, context }) {
     const transcript = await readTranscript({ blobs: deps.blobs, log: context }, doc);
     return json(
       200,
-      { ok: true, interview: doc, etag: doc._etag || null, transcript, consentWording: CONSENT_WORDING_V1 },
+      { ok: true, interview: doc, etag: doc._etag || null, transcript, consentWording: CONSENT_WORDINGS[doc.consent?.wording] ?? null },
       PRIVATE
     );
   } catch (error) {

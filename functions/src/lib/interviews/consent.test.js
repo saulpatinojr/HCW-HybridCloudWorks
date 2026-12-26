@@ -7,6 +7,8 @@ import { describe, expect, it } from 'vitest';
 import {
   CONSENT_REQUIRED,
   CONSENT_WORDING_V1,
+  CONSENT_WORDING_V2,
+  CONSENT_WORDINGS,
   CONSENT_WORDING_VERSION,
   ConsentError,
   attributeConsent,
@@ -21,7 +23,8 @@ describe('validateConsent', () => {
     expect(validateConsent({ confirmed: true, date: '2026-11-05' }, clock)).toEqual({
       confirmed: true,
       date: '2026-11-05',
-      wording: CONSENT_WORDING_VERSION,
+      // A page opened before the second sentence names none; it showed the first.
+      wording: 'v1',
     });
     expect(validateConsent({ confirmed: true, date: '2026-10-01' }, clock).date).toBe('2026-10-01');
   });
@@ -48,8 +51,18 @@ describe('validateConsent', () => {
     expect(error.message).toMatch(/consent|agree/i);
   });
 
+  it('stores the sentence the form says it showed, and refuses one it does not know', () => {
+    const stored = (wording) => validateConsent({ confirmed: true, date: '2026-11-05', wording }, clock).wording;
+    expect(stored('v2')).toBe('v2');
+    expect(stored('v1')).toBe('v1');
+    for (const wording of ['v3', 'constructor', 2, '']) expect(() => stored(wording), String(wording)).toThrow(/Reload the page/);
+  });
+
   it('keeps the wording in code, under a version, so a later change is a new version', () => {
-    expect(CONSENT_WORDING_VERSION).toBe('v1');
+    expect(CONSENT_WORDING_VERSION).toBe('v2');
+    expect(CONSENT_WORDINGS).toEqual({ v1: CONSENT_WORDING_V1, v2: CONSENT_WORDING_V2 });
+    expect(CONSENT_WORDING_V2).toMatch(/an outside service turns the recording into text/);
+    expect(CONSENT_WORDING_V1).not.toMatch(/outside service/);
     expect(CONSENT_WORDING_V1).toContain('hybridcloudworks.com');
     expect(CONSENT_WORDING_V1).toMatch(/recording is kept privately/);
   });
@@ -85,6 +98,7 @@ describe('consentRefusal, the publish-time check', () => {
 
   it('is null for a record in order', () => {
     expect(consentRefusal(good, clock)).toBeNull();
+    expect(consentRefusal({ consent: { ...good.consent, wording: 'v2' } }, clock)).toBeNull();
   });
 
   it.each([

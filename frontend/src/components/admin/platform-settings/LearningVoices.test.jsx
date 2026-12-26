@@ -86,6 +86,37 @@ describe('LearningVoices', () => {
     );
   });
 
+  it('goes back to the podcast voices with one press, offered only while voices are saved', async () => {
+    getJSON.mockResolvedValue({
+      value: { Maya: TWO, Elena: THREE },
+      exists: true,
+      stored: 'valid',
+    });
+    render(<Harness podcast={PODCAST} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Use the podcast voices' }));
+    await waitFor(() =>
+      expect(sendJSON.mock.calls).toEqual([[ROUTE, 'PUT', { Maya: '', Elena: '' }]])
+    );
+    expect(await screen.findByText(/Learning is read in the podcast voices/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Use the podcast voices' })).toBeNull();
+  });
+
+  it('keeps the saved voices when a server from before this refuses to clear them', async () => {
+    getJSON.mockResolvedValue({
+      value: { Maya: TWO, Elena: THREE },
+      exists: true,
+      stored: 'valid',
+    });
+    sendJSON.mockRejectedValue(
+      Object.assign(new Error('Maya needs a voice: choose one for each host'), { status: 400 })
+    );
+    render(<Harness podcast={PODCAST} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Use the podcast voices' }));
+    await waitFor(() => expect(sendJSON).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole('button', { name: 'Use the podcast voices' })).toBeEnabled();
+    expect(screen.getByRole('combobox', { name: 'Maya in Learning' })).toHaveValue(TWO);
+  });
+
   it('will not save one voice for both hosts', async () => {
     render(<Harness podcast={PODCAST} />);
     await screen.findByRole('combobox', { name: 'Maya in Learning' });

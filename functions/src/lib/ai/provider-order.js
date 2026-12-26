@@ -9,11 +9,10 @@
  * each of them may serve is set per feature (features-catalogue.js). Before
  * that day the list was a cost order with Gemini first (2026-08-23).
  *
- * GEMINI IS LAST AND ANSWERS NO TEXT CALL. It stays in the list because its
- * key, its card and its two audio jobs (speech and transcription) are still
- * here until the pull request that removes it. What keeps it from text is
- * PROVIDER_CAPABILITIES below, which names those two jobs and nothing else, so
- * no saved chain and no Priority list can bring it back for writing.
+ * GEMINI STAYS, AND IS NEVER A DEFAULT (owner decision 2026-12-26: "not
+ * remove, just not default"). It can write and read pictures when the owner
+ * names it in a task's chain or adds it to the Priority list. CHOSEN_ONLY
+ * below keeps it out of every list this code makes by itself.
  *
  * `CONTENTFORGE_AI_PROVIDER` still pins a provider outright, and the saved
  * Priority list overrides this one.
@@ -39,6 +38,18 @@ export const DEFAULT_PROVIDER_ORDER = Object.freeze([
   'gemini',
 ]);
 
+/**
+ * Providers used only when the owner names them. The router knows them and
+ * the page offers them, but no default list and no change of saved settings
+ * may put one in.
+ */
+export const CHOSEN_ONLY_PROVIDERS = Object.freeze(['gemini']);
+
+/** The Priority list when nothing is saved: the order above without the chosen-only ones. */
+export const AUTOMATIC_PROVIDER_ORDER = Object.freeze(
+  DEFAULT_PROVIDER_ORDER.filter((provider) => !CHOSEN_ONLY_PROVIDERS.includes(provider))
+);
+
 /** The providers that serve audio and images only: keyed is enabled, no card, never in the Priority list. */
 export const MEDIA_PROVIDERS = Object.freeze(['elevenlabs', 'replicate']);
 
@@ -49,8 +60,8 @@ export const KNOWN_PROVIDERS = Object.freeze([...DEFAULT_PROVIDER_ORDER, ...MEDI
  * The capabilities each provider can carry at all (tasks.js CAPABILITIES),
  * whatever its models say: a chain step naming a provider that cannot carry
  * the task's `needs` is refused on save and turned away by the resolver.
- * Gemini carries `tts` and `stt` only since 2026-12-26 (Claude took its text,
- * image reading and web reading). Its TTS models read through the Interactions API the speech side
+ * Gemini writes and reads pictures when it is chosen; web reading is Claude's
+ * alone (claude-research.js). Its TTS models read through the Interactions API the speech side
  * already uses (listen-and-learn/speech/gemini.js); ElevenLabs is the
  * podcast voice (ADR 0029 §2b); Replicate makes the cover and manual images
  * (triggers/ai-cover.js). Gemini carries `stt` since ADR 0040 (#1565):
@@ -60,7 +71,7 @@ export const KNOWN_PROVIDERS = Object.freeze([...DEFAULT_PROVIDER_ORDER, ...MEDI
  * rather than being absent.
  */
 export const PROVIDER_CAPABILITIES = Object.freeze({
-  gemini: Object.freeze(['tts', 'stt']),
+  gemini: Object.freeze(['text', 'json', 'vision', 'tts', 'stt']),
   openai: Object.freeze(['text', 'json', 'vision']),
   anthropic: Object.freeze(['text', 'json', 'vision', 'grounding']),
   nvidia: Object.freeze(['text', 'json']),

@@ -13,7 +13,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import InterviewNewPage from './InterviewNewPage';
-import { CONSENT_WORDING_V1 } from '@/components/admin/interviews/interviewModel';
+import { CONSENT_WORDING_V2 } from '@/components/admin/interviews/interviewModel';
 
 const getJSON = vi.fn();
 const postJSON = vi.fn();
@@ -64,7 +64,7 @@ function fillGuest() {
   fireEvent.change(screen.getByLabelText('Title'), {
     target: { value: 'Landing zones in practice' },
   });
-  fireEvent.click(screen.getByLabelText(CONSENT_WORDING_V1));
+  fireEvent.click(screen.getByLabelText(CONSENT_WORDING_V2));
 }
 
 const routesCalled = () => postJSON.mock.calls.map(([route]) => route);
@@ -79,7 +79,7 @@ describe('InterviewNewPage', () => {
   it('names every missing field and sends nothing', async () => {
     answerRoutes();
     renderPage();
-    expect(screen.getByLabelText(CONSENT_WORDING_V1)).not.toBeChecked();
+    expect(screen.getByLabelText(CONSENT_WORDING_V2)).not.toBeChecked();
     submit();
     expect(await screen.findByText('The guest’s name is required.')).toBeInTheDocument();
     expect(screen.getByText('Give the interview a title.')).toBeInTheDocument();

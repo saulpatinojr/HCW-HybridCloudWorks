@@ -178,7 +178,8 @@ export function createBody(form) {
     guest: { name: String(form.guestName).trim(), ...(role ? { role } : {}) },
     bio: String(form.bio || '').trim(),
     tags: parseTags(form.tags),
-    consent: { confirmed: true, date: form.consentDate },
+    // `wording`: which version of the sentence the box showed (interviewModel.js).
+    consent: { confirmed: true, date: form.consentDate, wording: 'v2' },
   };
 }
 

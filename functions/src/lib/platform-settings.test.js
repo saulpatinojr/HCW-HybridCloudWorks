@@ -391,6 +391,11 @@ describe('podcast voices (#725)', () => {
     expect(normalizeLearningVoices({ ...hosts, Narrator: ` ${MAYA} ` })).toEqual({ ...hosts, Narrator: MAYA });
     expectRejects(() => normalizeLearningVoices({ ...hosts, Narrator: 'Kore' }), /Narrator must be an ElevenLabs voice id/);
     expectRejects(() => normalizeLearningVoices({ Maya: MAYA }), /Elena needs a voice/);
+    // All empty clears the choice; half of one, or no hosts named, is still a mistake.
+    expect(normalizeLearningVoices({ Maya: '', Elena: '' })).toEqual({ Maya: '', Elena: '' });
+    expectRejects(() => normalizeLearningVoices({ Maya: MAYA, Elena: '' }), /Elena needs a voice/);
+    expectRejects(() => normalizeLearningVoices({ Maya: '', Elena: '', Narrator: MAYA }), /Maya needs a voice/);
+    expectRejects(() => normalizeLearningVoices({}), /Maya needs a voice/);
     expectRejects(() => normalizeLearningVoices({ Maya: MAYA, Elena: MAYA }), /different voices/);
     expect(presentSetting('learning-voices', null).value).toEqual({ Maya: '', Elena: '', Narrator: '' });
   });

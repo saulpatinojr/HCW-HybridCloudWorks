@@ -49,8 +49,8 @@ export const ENRICHMENT_TABLE = Object.freeze([
     modality: null,
     context: null,
   },
-  // What the MODEL can do; what this site still asks Gemini for is
-  // PROVIDER_CAPABILITIES (audio only since 2026-12-26).
+  // What the MODEL can do; what this site may ask Gemini for is
+  // PROVIDER_CAPABILITIES (no web reading).
   // Gemini: every generateContent model reads images and returns JSON; the
   // Interactions API grounds on pages and YouTube (router.js header); and
   // every one reads audio from the Files API (`stt`, ADR 0040 — the
