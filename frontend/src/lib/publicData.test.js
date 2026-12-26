@@ -106,12 +106,19 @@ describe('no other file asks for a build-time copy by its address', () => {
     });
   }
 
-  it('finds the `/data/….json` address in publicData.js only', () => {
-    // A quote, then /data/, then a name ending .json or a `${` that builds
-    // one. A `*` or a space is prose in a comment, not an address.
-    const address = /['"`]\/data\/[^'"`*\s]*(\.json|\$\{)/;
+  it('finds no line that builds a `/data/….json` address outside publicData.js', () => {
+    // A line that names /data/ and .json, or joins something onto /data/.
+    // Comment lines and imports (a module path, read at build time) are not
+    // requests. This reads text, so an address put together from parts on
+    // different lines would get past it; it is a tripwire, not a proof.
+    const address = /\/data\/.*\.json|\/data\/['"`]?\s*\+|\/data\/\$\{/;
+    const isCode = (line) => !/^\s*(\*|\/\/|\/\*|import\b)/.test(line);
     const found = sourceFiles(SRC)
-      .filter((file) => address.test(readFileSync(file, 'utf8')))
+      .filter((file) =>
+        readFileSync(file, 'utf8')
+          .split('\n')
+          .some((line) => isCode(line) && address.test(line))
+      )
       .map((file) => relative(SRC, file).split('\\').join('/'));
     // A new page that reads a build-time copy calls loadStaticSnapshot(name),
     // which asks only for a file the build shipped.

@@ -328,7 +328,8 @@ export default defineConfig(({ mode }) => {
   // build (public/data, written by `npm run build:data`), by name. A page
   // asks for one only when it is named here, so a build whose data step was
   // turned away does not ship a page that asks for a missing file
-  // (scripts/shipped-data-files.mjs has the history).
+  // (scripts/shipped-data-files.mjs has the history). Worked out by the
+  // build each time, never set by hand: a value in a .env file is replaced.
   defineConf['import.meta.env.VITE_PUBLIC_DATA_FILES'] = JSON.stringify(
     shippedDataFiles(path.resolve(import.meta.dirname, 'public/data')).join(',')
   );

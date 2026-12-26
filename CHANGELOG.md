@@ -32,7 +32,9 @@ This project has not cut a tagged release; entries are grouped under
   (`frontend/scripts/shipped-data-files.mjs`) and tells the browser code, and a page asks for a file only when the
   build has it (`loadStaticSnapshot` in `frontend/src/lib/publicData.js`, one function where there were two copies).
   Nothing else changes: the lists shown are the same, and a deploy that can write the files again uses them with no
-  further change. A test fails if any other source file asks for a `/data/....json` address directly.
+  further change. A test looks through the source for any other line that builds a `/data/....json` address, and the
+  page audit (`frontend/scripts/audit-published-pages.mjs`) no longer passes over a 404 on these two files, because one
+  would now be a real fault.
 
 - **About page: opening a certification's address no longer logs an error in the browser console.**
   A certification's window on the About page has its own address (`/about?certification=...`, from
