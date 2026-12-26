@@ -233,7 +233,7 @@ function Describe({ track, intro, busy, act, box }) {
       <p id={noteId} className="mb-0 text-xs text-muted-foreground">
         Fills in the description above, so you can make new music in this style. Uses about{' '}
         {credits} credits. ElevenLabs checks the file for copyrighted music and keeps half the
-        credits if it finds some. Some ElevenLabs plans may not offer this.
+        credits if it finds some.
       </p>
     </div>
   );
