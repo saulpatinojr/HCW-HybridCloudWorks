@@ -21,7 +21,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * @param {number} options.needed credits
  * @param {string} options.what the thing the credits are for, as the refusal names it
  * @param {(spent: { credits: number, creditsEstimated: boolean }) => Promise<void>} [options.onSpent] told once
- * @param {(call: { key: string, fetchImpl: Function, sleep: Function, onBilled: (billed: number|null) => void }) => Promise<object>} work
+ * @param {(call: { key: string, fetchImpl: Function, sleep: Function, onBilled: (billed: number|null, how?: { estimated: boolean }) => void }) => Promise<object>} work
  * @returns {Promise<object>} what `work` answered, with `credits` and `creditsEstimated`
  */
 export async function withMusicCredits(
@@ -35,8 +35,8 @@ export async function withMusicCredits(
     throw new ElevenLabsSpeechError('Making music needs a paid ElevenLabs plan. Nothing was sent, so no credits were spent.');
   }
   let spent = null;
-  const onBilled = (billed) => {
-    spent = { credits: billed ?? needed, creditsEstimated: billed === null };
+  const onBilled = (billed, { estimated = billed === null } = {}) => {
+    spent = { credits: billed ?? needed, creditsEstimated: estimated };
   };
   try {
     const made = await work({ key, fetchImpl, sleep, onBilled });

@@ -161,7 +161,7 @@ describe('describeMusic', () => {
     const onSpent = vi.fn(async () => {});
     const { made } = describeWith(() => Response.json({ detail: { message: 'Copyright SECRET' } }, { status: 400 }), { onSpent });
     await expect(made).rejects.toThrow(/copyrighted music/);
-    expect(onSpent.mock.calls).toEqual([[{ credits: 38, creditsEstimated: false }]]);
+    expect(onSpent.mock.calls).toEqual([[{ credits: 38, creditsEstimated: true }]]);
   });
 
   it('counts the charge when the answer says too little', async () => {
@@ -185,7 +185,9 @@ describe('describeMusic', () => {
     const read = (status, detail) => uploadRefusal(status, JSON.stringify({ detail })).error;
     expect(read(422, { message: 'copyrighted' }).code).toBe(COPYRIGHT_FOUND);
     expect(read(422, { message: 'SECRET' }).message).toMatch(/did not accept this file/);
-    expect(read(401, { status: 'missing_permissions' }).message).toMatch(/Turn it on for this key/);
+    for (const [status, detail] of [[401, { status: 'missing_permissions' }], [403, { message: 'SECRET' }]]) {
+      expect(read(status, detail).message).toMatch(/only on its larger plans/);
+    }
     expect(read(401, { status: 'quota_exceeded' }).message).toMatch(/out of credit/);
     expect(uploadRefusal(503, '').retryable).toBe(true);
   });
@@ -296,6 +298,17 @@ describe('the record', () => {
       expect(usage).toMatchObject([{ source: 'intro-music', completionTokens: 75 }]);
     });
 
+    it('says so when the music was replaced while it was being described', async () => {
+      doc = { id: 'intro_music', _etag: 'v0', draft: track(A), saved: own(B) };
+      files.set(trackFile(A), 'a').set(trackFile(B), 'b');
+      const describe = async () => {
+        doc = { ...doc, draft: null, saved: track(A) };
+        return { description: 'warm piano, slow tempo', credits: 75 };
+      };
+      await expect(run(B, { describe })).rejects.toThrow(/removed or replaced/);
+      expect(doc.run).toMatchObject({ status: 'failed', kind: 'describe', trackId: B });
+    });
+
     it('sends nothing for music that is gone, was made here, or while other work runs', async () => {
       const describe = vi.fn();
       doc = { id: 'intro_music', _etag: 'v0', draft: track(B) };
@@ -354,6 +367,15 @@ describe('the record', () => {
       expect([...files.keys()].sort()).toEqual([trackFile(A), trackFile(body.intro.draft.id)].sort());
       expect(files.get(trackFile(body.intro.draft.id))[0]).toBe(0xff);
       expect(usage).toEqual([]);
+    });
+
+    it('keeps the file when the record was written but the answer was lost', async () => {
+      store.createDoc.mockImplementationOnce(async (_container, next) => {
+        doc = { ...structuredClone(next), _etag: 'v1' };
+        throw new Error('cut off');
+      });
+      expect((await send(part(3))).status).toBe(500);
+      expect([...files.keys()]).toEqual([trackFile(doc.draft.id)]);
     });
 
     it('refuses another length, silence, and an upload while music is being made, and keeps no file', async () => {

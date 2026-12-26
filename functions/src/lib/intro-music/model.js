@@ -102,6 +102,7 @@ export function presentIntro(doc, nowMs) {
     run: run && {
       status: making ? 'making' : 'failed',
       kind: run.kind === 'describe' ? 'describe' : 'make',
+      trackId: run.trackId ?? null,
       error: making ? null : run.error || 'The last attempt stopped before it finished. Try again.',
     },
     draft: presentTrack(draft),

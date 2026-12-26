@@ -1084,7 +1084,7 @@ export const SERVICES = Object.freeze([
       'Platform Settings (Audio)',
     ],
     dataDirection:
-      'Outbound: episode scripts, the text of live articles, the description of the intro music and the address of a public YouTube video go to ElevenLabs; audio and transcripts come back.',
+      'Outbound: episode scripts, the text of live articles, the description of the intro music (or a few seconds of your own music, when you ask for it to be described) and the address of a public YouTube video go to ElevenLabs; audio and transcripts come back.',
     securityNote:
       'Read on the server only. Create the key restricted to Text to Speech, Speech to Text (Access), Music (Access), User (Read) and Voices (Read), with a credit limit. Without Speech to Text only YouTube sources stop, and without Music only new intro music; the voices still work.',
   },

@@ -24,7 +24,7 @@ import PrivateAudio from '@/components/admin/shared/PrivateAudio';
 import { useMadeRecord } from '@/components/admin/shared/useMadeRecord';
 import { getJSON, sendJSON } from '@/lib/api';
 import { runJob } from '@/lib/jobs';
-import { textAfterPick } from '@/lib/pickedText';
+import { textAfterPick, wroteAfterPick } from '@/lib/pickedText';
 import { isMissingRoute } from '@/lib/serverRoute';
 import UploadMusic from './UploadMusic';
 
@@ -77,15 +77,20 @@ const wordsFor = ({ draft, saved }) => {
  */
 function useDescription(intro) {
   const words = wordsFor(intro);
-  const [box, setBox] = useState({ text: words, wrote: words });
-  if (words && words !== box.wrote) {
-    setBox({ text: textAfterPick(box.text, box.wrote, words), wrote: words });
+  const [box, setBox] = useState({ text: words, wrote: words, seen: words });
+  if (words && words !== box.seen) {
+    setBox({
+      text: textAfterPick(box.text, box.wrote, words),
+      wrote: wroteAfterPick(box.text, box.wrote, words),
+      seen: words,
+    });
   }
-  return [box.text, (text) => setBox({ ...box, text })];
+  return [box.text, (text) => setBox({ ...box, text, wrote: '' })];
 }
 
+const DESCRIBE = 'describe:';
 const isDescribing = (busy, run) =>
-  busy === 'describe' || (run?.status === 'making' && run.kind === 'describe');
+  Boolean(busy?.startsWith(DESCRIBE)) || (run?.status === 'making' && run.kind === 'describe');
 
 function MakeForm({ intro, error, busy, act, prompt, setPrompt }) {
   const { limits, run } = intro;
@@ -95,7 +100,7 @@ function MakeForm({ intro, error, busy, act, prompt, setPrompt }) {
   const lengthOk =
     Number.isInteger(seconds) && seconds >= limits.minSeconds && seconds <= limits.maxSeconds;
   const ready = lengthOk && text.length >= limits.minPrompt && text.length <= limits.maxPrompt;
-  const working = busy === 'make' || busy === 'describe' || run?.status === 'making';
+  const working = busy === 'make' || isDescribing(busy, run) || run?.status === 'making';
   const making = working && !isDescribing(busy, run);
   const lengthNote = lengthOk
     ? `Uses about ${seconds * limits.creditsPerSecond} credits.`
@@ -203,7 +208,10 @@ function Describe({ track, intro, busy, act, box }) {
       </div>
     );
   }
-  const describing = isDescribing(busy, intro.run);
+  const describing =
+    busy === DESCRIBE + track.id ||
+    (isDescribing(null, intro.run) && intro.run.trackId === track.id);
+  const noteId = `intro-describe-note-${track.id}`;
   const credits = track.durationSeconds * intro.limits.creditsPerSecond;
   return (
     <div className="space-y-1">
@@ -211,9 +219,9 @@ function Describe({ track, intro, busy, act, box }) {
         type="button"
         size="sm"
         variant="outline"
-        aria-describedby="intro-describe-note"
+        aria-describedby={noteId}
         disabled={Boolean(busy) || intro.run?.status === 'making'}
-        onClick={() => act('describe', (signal) => describeMusic(track.id, signal))}
+        onClick={() => act(DESCRIBE + track.id, (signal) => describeMusic(track.id, signal))}
       >
         {describing ? (
           <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
@@ -222,10 +230,10 @@ function Describe({ track, intro, busy, act, box }) {
         )}
         {describing ? 'Describing…' : 'Describe it'}
       </Button>
-      <p id="intro-describe-note" className="mb-0 text-xs text-muted-foreground">
+      <p id={noteId} className="mb-0 text-xs text-muted-foreground">
         Fills in the description above, so you can make new music in this style. Uses about{' '}
         {credits} credits. ElevenLabs checks the file for copyrighted music and keeps half the
-        credits if it finds some.
+        credits if it finds some. Some ElevenLabs plans may not offer this.
       </p>
     </div>
   );
@@ -280,7 +288,7 @@ function IntroBody({ intro, error, busy, act }) {
           <Button
             type="button"
             size="sm"
-            disabled={Boolean(busy)}
+            disabled={Boolean(busy) || isDescribing(busy, intro.run)}
             onClick={() => act('save', () => changeIntro('PUT', { saveDraft: draft.id }))}
           >
             <Save className="mr-2 h-4 w-4" aria-hidden="true" />

@@ -4,8 +4,11 @@
  * part is sent: one channel of 16-bit samples at 44,100 a second, which is
  * what the server's upload route takes (functions/src/lib/intro-music/model.js).
  */
+import { readAudioDuration } from './interviewAudioFile';
+
 export const CLIP_RATE = 44_100;
 export const MAX_MUSIC_BYTES = 50 * 1024 * 1024;
+const TOO_LONG = 'Music files can be up to 15 minutes long.';
 /** An open file takes about 23 MB of memory a minute, so a long one could stop the page. */
 export const MAX_MUSIC_SECONDS = 15 * 60;
 
@@ -23,11 +26,16 @@ export function musicFileProblem(file) {
  * Open a music file.
  *
  * @param {File} file
+ * @param {{ minSeconds: number }} limits the server's answer
  * @returns {Promise<AudioBuffer>}
  */
-export async function openMusic(file) {
+export async function openMusic(file, { minSeconds }) {
   const problem = musicFileProblem(file);
   if (problem) throw new Error(problem);
+  // Read from the file's own headers first: opening a long file is what costs the memory.
+  // A file whose headers do not say is opened, and measured then.
+  const seconds = await readAudioDuration(file, { timeoutMs: 5000 }).catch(() => 0);
+  if (seconds > MAX_MUSIC_SECONDS) throw new Error(TOO_LONG);
   let music;
   try {
     // An offline context opens a file without asking for the speakers.
@@ -36,8 +44,9 @@ export async function openMusic(file) {
   } catch {
     throw new Error(UNREADABLE);
   }
-  if (music.duration > MAX_MUSIC_SECONDS)
-    throw new Error('Music files can be up to 15 minutes long.');
+  if (music.duration > MAX_MUSIC_SECONDS) throw new Error(TOO_LONG);
+  if (music.duration < minSeconds)
+    throw new Error(`Choose music of ${minSeconds} seconds or more.`);
   return music;
 }
 
@@ -47,7 +56,8 @@ export function partProblem({ start, seconds, duration, limits }) {
     return `Choose ${limits.minSeconds} to ${limits.maxSeconds} seconds.`;
   }
   if (!Number.isFinite(start) || start < 0) return 'Start at 0 or later.';
-  return start + seconds > duration ? 'The file ends before this part does. Start earlier.' : '';
+  if (start + seconds <= duration) return '';
+  return `The file ends before this part does. ${start > 0 ? 'Start earlier.' : 'Choose a shorter length.'}`;
 }
 
 /** Numbers from -1 to 1 as 16-bit samples, low byte first. */

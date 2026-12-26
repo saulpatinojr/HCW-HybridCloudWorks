@@ -11,7 +11,7 @@ import { USAGE_SOURCES, recordAiUsage } from '../ai/usage.js';
 import { MUSIC_MODEL, composeIntro } from './compose.js';
 import { describeMusic } from './describe.js';
 import { INTRO_MUSIC_CONTAINER, introRecord, isMaking, isTrackId, isUpload, parseIntroPayload, readIntroDoc, trackFile } from './model.js';
-import { changeIntro, newTrackId, removeUnusedTracks } from './record.js';
+import { changeIntro, discardUnkept, newTrackId, removeUnusedTracks } from './record.js';
 
 /** A minute short of the job's own limit: after that no write is let through, so a charge could not be recorded. */
 const WORKING_LIMIT_MS = 4 * 60 * 1000;
@@ -27,13 +27,6 @@ const recordSpend = ({ store, ai }, { credits, creditsEstimated }) =>
       source: USAGE_SOURCES.introMusic,
     }
   );
-
-/** Remove music that was stored but is not on the record: nothing would ever name it. */
-async function discardUnkept({ store, storage }, { id }) {
-  const { draft, saved } = introRecord(await readIntroDoc(store).catch(() => ({ draft: { id } })));
-  if (draft?.id === id || saved?.id === id) return;
-  await storage.deleteBlob(INTRO_MUSIC_CONTAINER, trackFile(id)).catch(() => {});
-}
 
 async function makeTrack(deps, { prompt, seconds, signal }) {
   const onSpent = (spent) => recordSpend(deps, spent);
@@ -58,8 +51,8 @@ const isTaken = (record, { jobId, now }) => isMaking(record.run, now().getTime()
  * `{ change, result }`: the change that puts what it made on the record.
  * When it fails, the record keeps the sentence and the job fails with it.
  */
-async function underClaim({ store, storage, now, log, jobId }, { kind, sentence: fallback }, work) {
-  const run = { kind, jobId, startedAt: now().toISOString() };
+async function underClaim({ store, storage, now, log, jobId }, { sentence: fallback, ...what }, work) {
+  const run = { ...what, jobId, startedAt: now().toISOString() };
   await changeIntro(store, (record) => {
     if (isTaken(record, { jobId, now })) {
       throw new JobFailedError('Music is already being made or described. Wait for it to finish.');
@@ -124,7 +117,7 @@ export async function runDescribeMusicJob(
   const trackId = payload?.trackId;
   if (!isTrackId(trackId)) throw new JobFailedError('Choose the music to describe.');
   const deps = { store, storage, now, log, jobId: job?.id || null };
-  return underClaim(deps, { kind: 'describe', sentence: 'The music could not be described.' }, async () => {
+  return underClaim(deps, { kind: 'describe', trackId, sentence: 'The music could not be described.' }, async () => {
     const { draft, saved } = introRecord(await readIntroDoc(store));
     const track = [draft, saved].find((kept) => kept?.id === trackId && isUpload(kept));
     const file = track ? await storage.readBlobForDelivery(INTRO_MUSIC_CONTAINER, trackFile(trackId)) : null;
@@ -136,11 +129,16 @@ export async function runDescribeMusicJob(
       onSpent: (spent) => recordSpend({ store, ai }, spent),
     });
     return {
-      change: (record) => ({
-        ...record,
-        draft: withDescription(record.draft, trackId, description),
-        saved: withDescription(record.saved, trackId, description),
-      }),
+      change: (record) => {
+        if (record.draft?.id !== trackId && record.saved?.id !== trackId) {
+          throw new JobFailedError('That music was removed or replaced while it was being described, so its description was not kept.');
+        }
+        return {
+          ...record,
+          draft: withDescription(record.draft, trackId, description),
+          saved: withDescription(record.saved, trackId, description),
+        };
+      },
       result: { trackId, credits },
     };
   });

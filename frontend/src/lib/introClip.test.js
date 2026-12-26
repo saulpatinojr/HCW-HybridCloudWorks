@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as server from '../../../functions/src/lib/intro-music/model.js';
+import { readAudioDuration } from './interviewAudioFile';
 import {
   CLIP_RATE,
   MAX_MUSIC_BYTES,
@@ -54,11 +55,14 @@ describe('the part of a music file', () => {
     expect(problem()).toBe('');
     expect(problem({ start: 55 })).toBe('');
     expect(problem({ start: 55.1 })).toMatch(/file ends/);
+    expect(problem({ duration: 4 })).toMatch(/shorter length/);
     expect(problem({ start: -1 })).toMatch(/0 or later/);
     expect(problem({ start: NaN })).toMatch(/0 or later/);
     for (const seconds of [2, 11, 4.5, NaN]) expect(problem({ seconds })).toMatch(/3 to 10/);
   });
 });
+
+vi.mock('./interviewAudioFile', () => ({ readAudioDuration: vi.fn(async () => 60) }));
 
 describe('opening a file', () => {
   it('refuses an empty or a very large one before reading it', async () => {
@@ -79,8 +83,25 @@ describe('opening a file', () => {
     answer(async () => {
       throw new Error('raw words');
     });
-    await expect(openMusic(file)).rejects.toThrow(/could not be opened as music/);
+    await expect(openMusic(file, limits)).rejects.toThrow(/could not be opened as music/);
     answer(async () => ({ duration: 3600 }));
-    await expect(openMusic(file)).rejects.toThrow(/15 minutes/);
+    await expect(openMusic(file, limits)).rejects.toThrow(/15 minutes/);
+    answer(async () => ({ duration: 2 }));
+    await expect(openMusic(file, limits)).rejects.toThrow(/3 seconds or more/);
+  });
+
+  it('does not open a file that says it is too long, and opens one that does not say', async () => {
+    const file = { size: 5, arrayBuffer: vi.fn(async () => new ArrayBuffer(5)) };
+    readAudioDuration.mockResolvedValueOnce(3600);
+    await expect(openMusic(file, limits)).rejects.toThrow(/15 minutes/);
+    expect(file.arrayBuffer).not.toHaveBeenCalled();
+    vi.stubGlobal(
+      'OfflineAudioContext',
+      class {
+        decodeAudioData = async () => ({ duration: 30 });
+      }
+    );
+    readAudioDuration.mockRejectedValueOnce(new Error('unreadable'));
+    expect(await openMusic(file, limits)).toEqual({ duration: 30 });
   });
 });

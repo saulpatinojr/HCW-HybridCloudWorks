@@ -27,9 +27,18 @@ const refused = (sentence, status, code = null) => ({
   error: new ElevenLabsSpeechError(sentence, { status, code }),
 });
 
+/**
+ * ElevenLabs' page for this request names no plan, but its own guide for
+ * developers calls it an enterprise feature (both read 2026-12-26). Sending the
+ * owner to the key's permissions would lead nowhere, so this says what is likely.
+ */
+const NOT_OFFERED =
+  'ElevenLabs would not describe music for this account. It may offer that only on its larger plans. You can still use your file as the intro, or describe the music yourself.';
+
 /** What a refusal of an upload means. ElevenLabs' own sentence is read, never repeated. */
 export function uploadRefusal(status, bodyText) {
-  if (isQuotaExceeded(status, bodyText) || isPermissionAnswer(status, bodyText)) return musicRefusal(status, bodyText);
+  if (isQuotaExceeded(status, bodyText)) return musicRefusal(status, bodyText);
+  if (status === 403 || isPermissionAnswer(status, bodyText)) return refused(NOT_OFFERED, status);
   if (status < 500 && /copyright/i.test(errorMessage(bodyText))) {
     return refused(
       'ElevenLabs found copyrighted music in this file, so it was not described. It keeps half the credits for that check.',
@@ -104,7 +113,7 @@ export async function describeMusic({ audio, durationSeconds, signal = null, ...
       }
       return { description };
     } catch (error) {
-      if (error?.code === COPYRIGHT_FOUND) call.onBilled(Math.ceil(needed / 2));
+      if (error?.code === COPYRIGHT_FOUND) call.onBilled(Math.ceil(needed / 2), { estimated: true });
       throw error;
     }
   });

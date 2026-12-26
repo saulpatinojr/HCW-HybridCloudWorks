@@ -170,8 +170,35 @@ describe('IntroMusicCard', () => {
     expect(box).toHaveValue(WORDS);
   });
 
+  it('never loses a description the owner typed and already made music from', async () => {
+    const box = await show(intro());
+    fireEvent.change(box, { target: { value: PROMPT } });
+    jobs.runJob.mockResolvedValue({ status: 'succeeded' });
+    const answer = (draft) => api.getJSON.mockResolvedValue({ ok: true, intro: intro({ draft }) });
+    answer({ ...own(), source: 'made', prompt: PROMPT });
+    fireEvent.click(screen.getByRole('button', { name: 'Make' }));
+    await screen.findByText('Newest, not saved');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Make' })).toBeEnabled());
+    answer(own({ description: WORDS }));
+    fireEvent.click(screen.getByRole('button', { name: 'Make' }));
+    await screen.findByText('From your own file');
+    expect(box).toHaveValue(PROMPT);
+  });
+
+  it('gives each file its own cost', async () => {
+    await show(
+      intro({
+        draft: own({ durationSeconds: 3 }),
+        saved: own({ id: 'other', durationSeconds: 10 }),
+      })
+    );
+    const [draft, saved] = screen.getAllByRole('button', { name: 'Describe it' });
+    expect(draft).toHaveAccessibleDescription(/about 45 credits/);
+    expect(saved).toHaveAccessibleDescription(/about 150 credits/);
+  });
+
   it('says which work is running, and starts no other', async () => {
-    await show(intro({ draft: own(), run: { status: 'making', kind: 'describe' } }));
+    await show(intro({ draft: own(), run: { status: 'making', kind: 'describe', trackId: B } }));
     expect(screen.getByRole('button', { name: 'Describing…' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Make' })).toBeDisabled();
   });

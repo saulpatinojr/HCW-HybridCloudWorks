@@ -18,9 +18,10 @@ import { cutPart, openMusic, partProblem, wavOf } from '@/lib/introClip';
 const UPLOAD_ROUTE = 'cms/intro-music/upload';
 const numberIn = (typed) => (typed.trim() === '' ? NaN : Number(typed));
 
-/** The part as a sound the page can play. `null` while it is being cut or cannot be. */
+/** The part as a sound the page can play: `null` while it is being cut, `failed` when it could not be. */
 function usePart(music, { start, seconds, problem }) {
   const [part, setPart] = useState(null);
+  const [failed, setFailed] = useState(null);
   const key = problem ? null : `${start}:${seconds}`;
   useEffect(() => {
     if (!key) return undefined;
@@ -30,15 +31,17 @@ function usePart(music, { start, seconds, problem }) {
       .then((samples) => {
         if (gone) return;
         url = URL.createObjectURL(wavOf(samples));
-        setPart({ music, key, samples, url });
+        setPart({ key, samples, url });
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!gone) setFailed(key);
+      });
     return () => {
       gone = true;
       if (url) URL.revokeObjectURL(url);
     };
   }, [music, key, start, seconds]);
-  return part && part.music === music && part.key === key ? part : null;
+  return { part: part?.key === key && key ? part : null, failed: Boolean(key) && failed === key };
 }
 
 function Seconds({ id, label, describedBy, ...input }) {
@@ -53,11 +56,12 @@ function Seconds({ id, label, describedBy, ...input }) {
 function ChoosePart({ opened, limits, busy, send, close }) {
   const { music, name } = opened;
   const [from, setFrom] = useState('0');
-  const [length, setLength] = useState('5');
+  const [length, setLength] = useState(() => String(Math.min(5, Math.floor(music.duration))));
   const start = numberIn(from);
   const seconds = numberIn(length);
-  const problem = partProblem({ start, seconds, duration: music.duration, limits });
-  const part = usePart(music, { start, seconds, problem });
+  const wrong = partProblem({ start, seconds, duration: music.duration, limits });
+  const { part, failed } = usePart(music, { start, seconds, problem: wrong });
+  const problem = failed ? 'This part could not be cut. Choose another start.' : wrong;
   const note = problem || `The file is ${Math.floor(music.duration)} seconds long.`;
   return (
     <div className="space-y-3">
@@ -108,7 +112,7 @@ function ChoosePart({ opened, limits, busy, send, close }) {
 }
 
 /** The chosen file, opened. Only the newest choice counts. */
-function useMusicFile() {
+function useMusicFile(limits) {
   const [state, setState] = useState({});
   const newest = useRef(0);
   const set = (next) => {
@@ -119,7 +123,7 @@ function useMusicFile() {
   const open = async (file) => {
     if (!file) return;
     const mine = set({ opening: true });
-    const next = await openMusic(file).then(
+    const next = await openMusic(file, limits).then(
       (music) => ({ opened: { music, name: file.name, id: mine } }),
       (error) => ({ error: error.message })
     );
@@ -132,12 +136,18 @@ function useMusicFile() {
  * @param {{ limits: object, busy: ?string, act: Function }} props the card's limits, the action in flight, and its runner
  */
 export default function UploadMusic({ limits, busy, act }) {
-  const file = useMusicFile();
+  const file = useMusicFile(limits);
   const input = useRef(null);
+  const button = useRef(null);
+  // The button that was pressed goes away with the form, so focus returns to the one that opened it.
+  const close = () => {
+    file.close();
+    button.current?.focus();
+  };
   const send = (samples) =>
     act('upload', async () => {
       const { intro } = await putBytes(UPLOAD_ROUTE, samples);
-      file.close();
+      close();
       return intro;
     });
   return (
@@ -157,11 +167,15 @@ export default function UploadMusic({ limits, busy, act }) {
           }}
         />
         <Button
+          ref={button}
           type="button"
           size="sm"
           variant="outline"
-          disabled={Boolean(busy) || file.opening}
-          onClick={() => input.current?.click()}
+          className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+          aria-disabled={Boolean(busy) || file.opening || undefined}
+          onClick={() => {
+            if (!busy && !file.opening) input.current?.click();
+          }}
         >
           {file.opening ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
@@ -186,7 +200,7 @@ export default function UploadMusic({ limits, busy, act }) {
           limits={limits}
           busy={busy}
           send={send}
-          close={file.close}
+          close={close}
         />
       ) : null}
     </section>

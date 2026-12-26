@@ -30,7 +30,7 @@ import {
   trackFile,
   uploadSeconds,
 } from './model.js';
-import { changeIntro, newTrackId, removeUnusedTracks } from './record.js';
+import { changeIntro, discardUnkept, newTrackId, removeUnusedTracks } from './record.js';
 import { introFromPcm } from './sound.js';
 
 const ROLE = 'editor';
@@ -143,7 +143,7 @@ async function upload(deps, call) {
       return { ...record, run: null, draft: track };
     });
   } catch (error) {
-    await deps.storage.deleteBlob(INTRO_MUSIC_CONTAINER, trackFile(id)).catch(() => {});
+    await discardUnkept(deps, track);
     throw error;
   }
   await audit(deps, call, 'intro_music_uploaded');

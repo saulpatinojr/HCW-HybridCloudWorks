@@ -267,6 +267,7 @@ test('a part of the owner’s own file is cut in the browser and only that part 
   await noSidewaysScroll(page);
   await page.getByRole('button', { name: 'Use this part' }).click();
   await expect(page.getByText('From your own file')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Upload music' })).toBeFocused();
   await expect(page.getByRole('button', { name: 'Describe it' })).toBeEnabled();
   // Three seconds of one channel at 44,100 a second, and it is the tone, not the silence before it.
   expect(sent.length).toBe(3 * 44_100 * 2);
