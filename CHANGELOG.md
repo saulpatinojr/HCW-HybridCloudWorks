@@ -27,8 +27,8 @@ This project has not cut a tagged release; entries are grouped under
   `current-names.js`): one query for a whole answer, and none when no row names a text document. The name kept is
   still what is shown when the document is in Trash or deleted, or the read fails. A stored file's name is answered
   as kept, because nothing can rename a stored file. Nothing is written: the record keeps its name and the row's
-  dated snapshot is untouched. The current title is answered only to a signed-in person with the publisher role, the
-  role the Doc Vault itself needs; an editor and an agent key get the kept name, as before. Server change: it takes
+  dated snapshot is untouched. The current title is answered only to a signed-in person with the publisher role or above,
+  the role the Doc Vault itself needs; an editor and an agent key get the kept name, as before. Server change: it takes
   effect at the next server deploy, and until then the list shows the kept name exactly as it does now. The website
   needed no change.
 - **A screen reader now reads the hint under a box on the Ambassador Page ([#2370](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2370)).** A screen reader (software

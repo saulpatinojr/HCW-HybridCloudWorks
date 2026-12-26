@@ -188,9 +188,11 @@ describe('lock 1: nothing outside the Doc Vault names its container or its code'
     // the vault's code, container or files.
     'functions/src/lib/blob-paths.js',
     // An evidence row lists the documents its linked record keeps here, and
-    // answers each text document under the title it has today (owner
-    // approval 2026-12-26). This one file asks current-names.js for titles
-    // by id, for a signed-in person with the vault's own role only. It reads
+    // answers each text document under the title it has today (the owner
+    // asked on 2026-12-26 for the name to be read on the server; this entry
+    // is put to the owner in that pull request). This one file asks
+    // current-names.js for titles by id, for a signed-in person with the
+    // vault's own role only. It reads
     // a title and nothing else of a document, writes nothing, and serves the
     // admin's evidence routes only; no public route imports it.
     'functions/src/lib/ambassador/record-file-names.js',

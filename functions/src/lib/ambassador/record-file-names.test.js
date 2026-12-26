@@ -264,7 +264,43 @@ describe('withCurrentFileNames', () => {
   });
 });
 
+describe('withCurrentFileNames, at its limits', () => {
+  const auth = { user: person, role: 'publisher' };
+
+  it('answers the kept name for a document past the most it asks for', async () => {
+    const ids = Array.from({ length: MAX_NAMED_DOCUMENTS + 1 }, (_, i) => `d${i}`);
+    const store = memStore({
+      [VAULT]: ids.map((id) => letter({ id, title: `Now ${id}` })),
+    });
+    const rows = ids.map((id) => ({ id, source: { files: [{ name: 'Kept', vault: { documentId: id } }] } }));
+    const out = await withCurrentFileNames({ store }, rows, auth);
+    expect(out[0].source.files[0].name).toBe('Now d0');
+    expect(out.at(-1).source.files[0].name).toBe('Kept');
+    expect(out).toHaveLength(rows.length);
+  });
+
+  it('answers an editor the kept name on a saved row too', async () => {
+    const store = seeded();
+    store.patchDoc = vi.fn(async (name, id, updates) => ({ ...store.data.get(name).get(id), ...updates }));
+    const res = await handlers(store, { role: 'editor' }).patchEvidence(
+      { ...request(), params: { id: CERT_ROW }, json: async () => ({ notes: 'a note' }) },
+      context
+    );
+    expect(parse(res).item.source.files).toEqual(KEPT);
+  });
+});
+
 describe('currentTitles', () => {
+  it('checks each record itself, whatever the store answers', async () => {
+    const answers = (doc) => ({ queryDocs: vi.fn(async () => [doc]) });
+    const titles = async (doc) => [...(await currentTitles(answers(doc), ['letter-1'])).keys()];
+    expect(await titles(letter())).toEqual(['letter-1']);
+    expect(await titles(letter({ docType: 'version' }))).toEqual([]);
+    expect(await titles(letter({ deletedAt: '2026-09-01T00:00:00.000Z' }))).toEqual([]);
+    expect(await titles(letter({ fileRecord: true }))).toEqual([]);
+    expect(await titles(null)).toEqual([]);
+  });
+
   it('makes no read for no ids', async () => {
     const store = memStore();
     expect(await currentTitles(store, [])).toEqual(new Map());

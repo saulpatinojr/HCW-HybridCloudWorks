@@ -722,6 +722,15 @@ are in is not one the public media route serves (`PUBLIC_MEDIA_CONTAINERS` in
 there, so no route but the vault's own can name it. Both are tested in
 `functions/src/lib/doc-vault/attachments.test.js`.
 
+One admin route outside the vault reads from it. When the Ambassador page's
+evidence is answered, a row filed from another Page's record lists the vault
+documents that record keeps, and the server reads the current title of each
+text document so the list shows today's name
+(`functions/src/lib/ambassador/record-file-names.js`). It reads titles only,
+only for a signed-in person with the publisher role or above, writes nothing,
+and like the vault's own list it writes no audit row, because it returns no
+text. It is named in the test's allowed list with this reason.
+
 What the vault never writes down: the text, the title, the tags and the link of
 a document are never put in a log line, an audit row or an error message. An
 audit row (kept 90 days) holds only the document's id, its version, its
