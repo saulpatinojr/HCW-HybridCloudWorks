@@ -35,8 +35,9 @@ This project has not cut a tagged release; entries are grouped under
   is not on a fixed list in `scripts/lib/tfc-run-select.mjs`. HashiCorp's
   [run states](https://developer.hashicorp.com/terraform/cloud-docs/api-docs/run#run-states) include states outside
   that list where a run can still wait for a confirmation (`post_plan_completed`, `tf_policy_checked`,
-  `planned_and_saved`), so such a run would have been reported as not waiting. The checker now also believes the run's
-  own `actions.is-confirmable` attribute when it is `true`. The list is kept, and the attribute can only add a yes.
+  `planned_and_saved`), so such a run would have been reported as not waiting. The checker now also reads the field HCP Terraform
+  puts on each run to say whether it can be confirmed (`actions.is-confirmable`), and counts the run as waiting when
+  that field is `true`. The list is kept, and the field can only add a yes.
 
 - **Ambassador: an evidence row's "From the record" list shows a document's name today (follow-up to
   [#2365](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2365)).** An evidence row filed from another

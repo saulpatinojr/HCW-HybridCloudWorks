@@ -209,8 +209,9 @@ describe('every other step that goes on without its secret is named here', () =>
   // These two steps also write `armed=false` and end green, on purpose: they
   // set up tools for Copilot code review, the review still runs without the
   // tools, and a failed setup would be reported on every pull request. (The
-  // seven "Is the App configured?" steps were on this list until the owner
-  // decided they should fail too; they are tested above.) The list is here so
+  // seven "Is the App configured?" steps were on this list until 2026-12-26,
+  // when the brief for the follow-up to #2371 recorded the owner's decision
+  // that they should fail too; they are tested above.) The list is here so
   // that a new step of this shape is argued for, not missed.
   // It sees only steps that write `armed=false`. A step that tests a secret
   // under another name (addon-image-scout.yml writes `set=false`) is outside it.

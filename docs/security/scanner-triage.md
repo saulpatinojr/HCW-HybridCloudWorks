@@ -349,14 +349,14 @@ Declaring the environment changes nothing by itself: a repository secret stays
 readable from a job in any environment. The control arrives when the secret
 becomes an *environment* secret on `automation`.
 
-When this was written each of these three jobs self-armed: an absent secret
+On 2026-09-18, when this was written, each of these three jobs self-armed: an absent secret
 made it report "not set — skipping" and pass **green**. None does now. Since
 2026-12-25 an empty `TFC_TOKEN` fails the `tfc-plan-check.yml` run, and since
 2026-12-26 an empty `MANIFEST_APP_PRIVATE_KEY` (or an empty `MANIFEST_APP_ID`
 variable) fails the "Is the App configured?" step of the other two, and of
 the five other jobs that open a pull request with the App, whenever there is
 a pull request to open. Each error names what is missing and where it is set.
-The order is still load-bearing, and only one order is safe:
+The order still matters, and only one order is safe:
 
 1. **This PR first.** A job that declares an environment can still read a
    REPOSITORY secret: environment secrets *override* repository ones, which
