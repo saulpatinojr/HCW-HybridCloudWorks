@@ -12,19 +12,16 @@
  * no form.
  */
 import React from 'react';
-import { Loader2, RefreshCw } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { PODCAST_HOSTS } from './PodcastVoices';
+import SettingLoadFailed from './SettingLoadFailed';
 import { SaveRow, StoredState } from './settingShared';
 import { usePreviewPlayer } from './VoicePreview';
 import VoiceSelect, { voicesOf } from './VoiceSelect';
 
 const NARRATOR = 'Narrator';
-
-/** The server that is live has no such setting yet. */
-export const isMissingSetting = (setting) =>
-  setting.errorStatus === 404 || setting.errorStatus === 400;
 
 const hasBothHosts = (voices) => PODCAST_HOSTS.every((host) => Boolean(voices?.[host]));
 
@@ -43,28 +40,6 @@ function NothingChosen({ podcastVoices }) {
       Nothing chosen here and no podcast voices saved, so a Learning run is refused until one of the
       two is saved.
     </p>
-  );
-}
-
-function LoadFailed({ setting }) {
-  if (isMissingSetting(setting)) {
-    return (
-      <p className="last:mb-0 text-sm text-muted-foreground">
-        Voices for Learning can be chosen once the server update is in. Nothing else on this page
-        waits for it.
-      </p>
-    );
-  }
-  return (
-    <div
-      role="alert"
-      className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm"
-    >
-      <span>Learning voices: {setting.error}</span>
-      <Button type="button" size="sm" variant="outline" onClick={setting.reload}>
-        <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden="true" /> Retry
-      </Button>
-    </div>
   );
 }
 
@@ -177,7 +152,13 @@ export default function LearningVoices({ setting, podcastVoices, voiceList }) {
           voices…
         </p>
       ) : null}
-      {!setting.loading && setting.error ? <LoadFailed setting={setting} /> : null}
+      {!setting.loading && setting.error ? (
+        <SettingLoadFailed
+          setting={setting}
+          name="Learning voices"
+          missing="Voices for Learning can be chosen once the server update is in. Nothing else on this page waits for it."
+        />
+      ) : null}
       {ready ? (
         <LearningForm
           setting={setting}

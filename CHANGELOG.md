@@ -68,6 +68,15 @@ This project has not cut a tagged release; entries are grouped under
   again; a visitor saw a working page, found in the live check on 2026-12-26. The window is now drawn one step after
   the first draw (`frontend/src/pages/shared/about/useInBrowser.js`), so the first draw matches the HTML. Website only.
 
+- **Listen to an article, your own voice first, and intro music: the screens (ADR 0056).** A live article has an
+  **Audio** button on Live Pages and in the Editor: it shows the credits a reading costs, makes the audio, plays it back
+  and puts it live. Readers then get a small player at the top of the article, with a line saying the audio is made with
+  AI. Platform Settings → Audio gains the Article voice with a monthly credit limit, and Intro music with a switch each
+  for podcast and Learning episodes. Every voice list shows the account's own voices first and marks the ones ElevenLabs
+  stops on 31 December 2026.
+- **An interview recording chosen from the computer can be read again.** The site's security header did not let the
+  browser open a sound held in the page (`blob:` in `media-src`), so its length could not be read before the upload.
+
 - **The server can read an article aloud, make intro music, and keeps the Claude credit from agents (ADR 0056).**
   This is the server half; the buttons and the player come with the website half.
   - **Listen to this article.** A live article can be read aloud in one chosen voice. Making the audio and putting it

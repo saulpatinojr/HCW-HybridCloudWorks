@@ -1062,8 +1062,8 @@ export const SERVICES = Object.freeze([
     icon: Volume2,
     name: 'ElevenLabs',
     description:
-      'Reads podcast episodes and Listen & Learn classes aloud, and turns a YouTube source into text.',
-    cost: 'A monthly plan with a credit allowance, which reading aloud spends; the Test shows how many credits are left. Turning a YouTube source into text is billed per hour of video.',
+      'Reads podcast episodes, Listen & Learn classes and articles aloud, makes the intro music, and turns a YouTube source into text.',
+    cost: 'A monthly plan with a credit allowance, which reading aloud and intro music spend; the Test shows how many credits are left. Turning a YouTube source into text is billed per hour of video.',
     costOnLedger: true,
     // Where a key is made and where its permissions are changed.
     url: 'https://elevenlabs.io/app/developers/api-keys',
@@ -1071,16 +1071,22 @@ export const SERVICES = Object.freeze([
     test: testElevenLabs,
     secrets: ['ELEVENLABS-API-KEY'],
     capabilities: [
-      'Text to speech for podcast episodes and Listen & Learn classes',
+      'Text to speech for podcast episodes, Listen & Learn classes and articles',
+      'Intro music of 3 to 10 seconds',
       'Speech to text for a YouTube source (up to 2 hours a video, 3 hours an episode)',
       'List voices',
       'Preview a voice',
     ],
-    usedIn: ['Recording Hub (Episodes)', 'Listen & Learn', 'Platform Settings (Audio)'],
+    usedIn: [
+      'Recording Hub (Episodes)',
+      'Listen & Learn',
+      'Live Pages (Audio)',
+      'Platform Settings (Audio)',
+    ],
     dataDirection:
-      'Outbound: episode scripts and the address of a public YouTube video go to ElevenLabs; audio and transcripts come back.',
+      'Outbound: episode scripts, the text of live articles, the description of the intro music and the address of a public YouTube video go to ElevenLabs; audio and transcripts come back.',
     securityNote:
-      'Read on the server only. Create the key restricted to Text to Speech, Speech to Text (Access), User (Read) and Voices (Read), with a credit limit. Without Speech to Text only YouTube sources stop; the voices still work.',
+      'Read on the server only. Create the key restricted to Text to Speech, Speech to Text (Access), Music (Access), User (Read) and Voices (Read), with a credit limit. Without Speech to Text only YouTube sources stop, and without Music only new intro music; the voices still work.',
   },
   {
     id: 'azure-speech',

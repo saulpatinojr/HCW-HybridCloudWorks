@@ -119,12 +119,18 @@ describe('Content-Security-Policy', () => {
   // mcdn.podbean.com alone failed at the storage hop. RSS.com's three hosts
   // left the list with it: no episode the public list serves is on them.
   // Trace an enclosure with `curl -sIL` before changing this list.
+  //
+  // `blob:` is this page's own memory, and nothing off the network: a
+  // recording picked for an interview (its length is read before the upload)
+  // and audio only a signed-in admin may hear (PrivateAudio.jsx), whose
+  // address an <audio> element could not sign in to (ADR 0056).
   it('lets audio stream from the API host and every hop of the show enclosures, and from nowhere else', () => {
     const media = directive('media-src');
     expect(media).toEqual([
       "'self'",
       'https://api-azure.hybridcloudworks.com',
       'https://*.podbean.com',
+      'blob:',
     ]);
     expect(directive('connect-src')).toContain(media[1]);
   });
@@ -222,13 +228,13 @@ describe('Content-Security-Policy', () => {
       // this site's own scripts can make a blob: address of this site.
       'blob:',
     ]);
-    // blob: is for a frame and nothing else: never a script or a plug-in.
+    // blob: is for a frame and for sound, and nothing else: never a script or a plug-in.
     expect(
       CSP.split(';')
         .map((part) => part.trim().split(/\s+/))
         .filter(([, ...sources]) => sources.includes('blob:'))
         .map(([name]) => name)
-    ).toEqual(['frame-src']);
+    ).toEqual(['media-src', 'frame-src']);
     // Every directive that lists any of those sources, compared token by
     // token with ===, like the Turnstile check above.
     const PANE_SOURCES = [...LAB_SOURCES, ...ADDON_SOURCES];

@@ -12,6 +12,10 @@
  *   Podcast voices         admin_config/podcast_voices          the two hosts' ElevenLabs voices,
  *                                                               picked by ear (PodcastVoices,
  *                                                               inside ElevenLabsCard, #725)
+ *   Article voice          admin_config/article_voice           the voice articles are read in (ArticleVoice,
+ *                                                               inside ElevenLabsCard, ADR 0056)
+ *   Intro music            cms/intro-music                      a short piece in front of new episodes
+ *                                                               (IntroMusicCard)
  *
  * Each card loads on its own, so one failing never hides the others.
  */
@@ -19,6 +23,7 @@
 import React, { useMemo } from 'react';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import ElevenLabsCard from './ElevenLabsCard';
+import IntroMusicCard from './IntroMusicCard';
 import { Card, CardContent } from '@/components/ui/card';
 import CardHeading from '@/components/admin/shared/CardHeading';
 import { Input } from '@/components/ui/input';
@@ -172,6 +177,7 @@ export default function AudioTab() {
       />
       <ListenAndLearnVoiceCard />
       <ElevenLabsCard authReady={authReady} />
+      <IntroMusicCard authReady={authReady} />
     </div>
   );
 }

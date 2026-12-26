@@ -71,6 +71,7 @@ export const SETTING_LABELS = Object.freeze({
   'social-autopost': 'Social autoposting',
   'podcast-feeds': 'Podcast feeds',
   'listen-and-learn-speech': 'Listen & Learn voice',
+  'article-voice': 'Article voice',
   'podcast-voices': 'Podcast voices',
   'learning-voices': 'Learning voices',
   'newsletter-settings': 'Newsletter settings',

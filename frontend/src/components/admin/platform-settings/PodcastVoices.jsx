@@ -22,7 +22,7 @@ import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react';
 import { getJSON } from '@/lib/api';
 import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { SaveRow, StoredState } from './settingShared';
-import VoiceSelect, { voicesOf } from './VoiceSelect';
+import VoiceSelect, { DEFAULT_ENDS, voicesOf } from './VoiceSelect';
 import { ELEVENLABS_VOICES_ROUTE, PlayButton, usePreviewPlayer } from './VoicePreview';
 
 export { ELEVENLABS_VOICES_ROUTE, previewRoute, usePreviewPlayer } from './VoicePreview';
@@ -35,7 +35,7 @@ export const PODCAST_HOSTS = Object.freeze(['Maya', 'Elena']);
 export const MY_VOICES_PAGE = 'https://elevenlabs.io/app/voice-lab';
 
 const TYPE_LABELS = Object.freeze({
-  default: 'Default voice',
+  default: `Default voice, ${DEFAULT_ENDS}`,
   own: 'Your voice',
   library: 'Voice Library',
 });
