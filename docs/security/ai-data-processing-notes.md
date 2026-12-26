@@ -140,7 +140,7 @@ Foundry only. See the
 ## 7. ElevenLabs (speech)
 
 - **Workloads:** Reads podcast episodes and Listen & Learn episodes and classes aloud, and turns a public YouTube video into text when an episode is built from one.
-- **Data payload:** For reading aloud, the finished script; for an article, the text of an article that is already public. For intro music, only the owner's description of the music. A class made from a private recording sends the class's script, never the recording or its title. For a video, only the video's public address: ElevenLabs downloads it itself.
+- **Data payload:** For reading aloud, the finished script; for an article, the text of an article that is already public. For intro music, only the owner's description of the music, or, when the owner presses Describe it, the few seconds they chose from their own file, which ElevenLabs stores on its side and checks for copyrighted music. A class made from a private recording sends the class's script, never the recording or its title. For a video, only the video's public address: ElevenLabs downloads it itself.
 - **Data in transit:** TLS, to `https://api.elevenlabs.io`.
 - **The owner's voice:** If the owner makes a copy of their voice, the recording and the copy are held by ElevenLabs, in the owner's account. The site keeps only the voice's id. It is removed on ElevenLabs' My Voices page.
 - **Training and retention:** ElevenLabs' terms were not checked for this page.

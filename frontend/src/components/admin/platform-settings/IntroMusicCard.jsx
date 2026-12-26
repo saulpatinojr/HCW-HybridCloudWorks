@@ -5,12 +5,13 @@
  *   GET/PUT/DELETE cms/intro-music               the record, save and switches, remove
  *   GET            cms/intro-music/tracks/{id}   listen
  *   job            make-intro-music { prompt, seconds }
+ *   job            describe-intro-music { trackId }   describe the owner's own file
  *
  * A new attempt never changes the saved music. An episode that already exists
  * never changes either.
  */
 import React, { useState } from 'react';
-import { Loader2, Music, Save, Trash2 } from 'lucide-react';
+import { Loader2, Music, Save, Trash2, WandSparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -23,7 +24,9 @@ import PrivateAudio from '@/components/admin/shared/PrivateAudio';
 import { useMadeRecord } from '@/components/admin/shared/useMadeRecord';
 import { getJSON, sendJSON } from '@/lib/api';
 import { runJob } from '@/lib/jobs';
+import { textAfterPick, wroteAfterPick } from '@/lib/pickedText';
 import { isMissingRoute } from '@/lib/serverRoute';
+import UploadMusic from './UploadMusic';
 
 export const INTRO_ROUTE = 'cms/intro-music';
 const trackRoute = (id) => `${INTRO_ROUTE}/tracks/${id}`;
@@ -53,25 +56,52 @@ function useIntroMusic(authReady) {
   };
 }
 
-async function makeMusic(prompt, seconds, signal) {
-  const job = await runJob(
-    'make-intro-music',
-    { prompt, seconds },
-    { signal, maxWaitMs: MAX_WAIT_MS }
-  );
-  if (job.status !== 'succeeded') throw new Error(job.error || 'The music was not made.');
+async function runToEnd(type, payload, signal, failed) {
+  const job = await runJob(type, payload, { signal, maxWaitMs: MAX_WAIT_MS });
+  if (job.status !== 'succeeded') throw new Error(job.error || failed);
+}
+const makeMusic = (prompt, seconds, signal) =>
+  runToEnd('make-intro-music', { prompt, seconds }, signal, 'The music was not made.');
+const describeMusic = (trackId, signal) =>
+  runToEnd('describe-intro-music', { trackId }, signal, 'The music was not described.');
+
+/** What the record suggests for the description box: the newest music's own words. */
+const wordsFor = ({ draft, saved }) => {
+  const track = draft ?? saved;
+  return track?.description || track?.prompt || '';
+};
+
+/**
+ * The description box. New words from the record fill it when it is empty or
+ * still holds what was filled before, never over the owner's own typing.
+ */
+function useDescription(intro) {
+  const words = wordsFor(intro);
+  const [box, setBox] = useState({ text: words, wrote: words, seen: words });
+  if (words && words !== box.seen) {
+    setBox({
+      text: textAfterPick(box.text, box.wrote, words),
+      wrote: wroteAfterPick(box.text, box.wrote, words),
+      seen: words,
+    });
+  }
+  return [box.text, (text) => setBox({ ...box, text, wrote: '' })];
 }
 
-function MakeForm({ intro, error, busy, act }) {
-  const { limits, run, draft, saved } = intro;
-  const [prompt, setPrompt] = useState(() => (draft ?? saved)?.prompt ?? '');
+const DESCRIBE = 'describe:';
+const isDescribing = (busy, run) =>
+  Boolean(busy?.startsWith(DESCRIBE)) || (run?.status === 'making' && run.kind === 'describe');
+
+function MakeForm({ intro, error, busy, act, prompt, setPrompt }) {
+  const { limits, run } = intro;
   const [typed, setTyped] = useState('5');
   const seconds = Number(typed);
   const text = prompt.trim();
   const lengthOk =
     Number.isInteger(seconds) && seconds >= limits.minSeconds && seconds <= limits.maxSeconds;
   const ready = lengthOk && text.length >= limits.minPrompt && text.length <= limits.maxPrompt;
-  const making = busy === 'make' || run?.status === 'making';
+  const working = busy === 'make' || isDescribing(busy, run) || run?.status === 'making';
+  const making = working && !isDescribing(busy, run);
   const lengthNote = lengthOk
     ? `Uses about ${seconds * limits.creditsPerSecond} credits.`
     : `Choose ${limits.minSeconds} to ${limits.maxSeconds} seconds.`;
@@ -115,7 +145,7 @@ function MakeForm({ intro, error, busy, act }) {
             onChange={(event) => setTyped(event.target.value)}
           />
         </div>
-        <Button type="submit" size="sm" disabled={!ready || Boolean(busy) || making}>
+        <Button type="submit" size="sm" disabled={!ready || Boolean(busy) || working}>
           {making ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
           ) : (
@@ -131,7 +161,7 @@ function MakeForm({ intro, error, busy, act }) {
           {making ? 'This takes a minute or two.' : lengthNote}
         </p>
       </div>
-      {run?.error && !making && run.error !== error ? (
+      {run?.error && !working && run.error !== error ? (
         <p role="alert" className="mb-0 text-sm text-destructive">
           Last try: {run.error}
         </p>
@@ -144,10 +174,68 @@ function Track({ track, title, children }) {
   return (
     <section aria-label={title} className="space-y-2 rounded-xl border border-border p-4">
       <h4 className="mb-0 text-sm font-medium">{title}</h4>
-      <p className="mb-0 text-xs text-muted-foreground">{track.prompt}</p>
+      <p className="mb-0 text-xs text-muted-foreground">
+        {track.source === 'upload' ? 'From your own file' : track.prompt}
+      </p>
       <PrivateAudio route={trackRoute(track.id)} label={title} />
       {children}
     </section>
+  );
+}
+
+/** Have the owner's own file described, so new music can be made in its style. It costs credits. */
+function Describe({ track, intro, busy, act, box }) {
+  if (track.source !== 'upload') return null;
+  if (track.description) {
+    const used = box.prompt === track.description;
+    return (
+      <div className="space-y-2">
+        <p className="mb-0 text-xs text-muted-foreground">
+          {used
+            ? 'Its description is in the box above. Edit it there, then press Make for new music in this style.'
+            : `Its description: ${track.description}`}
+        </p>
+        {used ? null : (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => box.setPrompt(track.description)}
+          >
+            Use this description
+          </Button>
+        )}
+      </div>
+    );
+  }
+  const describing =
+    busy === DESCRIBE + track.id ||
+    (isDescribing(null, intro.run) && intro.run.trackId === track.id);
+  const noteId = `intro-describe-note-${track.id}`;
+  const credits = track.durationSeconds * intro.limits.creditsPerSecond;
+  return (
+    <div className="space-y-1">
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        aria-describedby={noteId}
+        disabled={Boolean(busy) || intro.run?.status === 'making'}
+        onClick={() => act(DESCRIBE + track.id, (signal) => describeMusic(track.id, signal))}
+      >
+        {describing ? (
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+        ) : (
+          <WandSparkles className="mr-2 h-4 w-4" aria-hidden="true" />
+        )}
+        {describing ? 'Describing…' : 'Describe it'}
+      </Button>
+      <p id={noteId} className="mb-0 text-xs text-muted-foreground">
+        Fills in the description above, so you can make new music in this style. Uses about{' '}
+        {credits} credits. ElevenLabs checks the file for copyrighted music and keeps half the
+        credits if it finds some. Some ElevenLabs plans may not offer this.
+      </p>
+    </div>
   );
 }
 
@@ -180,23 +268,40 @@ function Switches({ intro, busy, act }) {
 function IntroBody({ intro, error, busy, act }) {
   const [asking, setAsking] = useState(false);
   const { draft, saved } = intro;
+  const [prompt, setPrompt] = useDescription(intro);
+  const describe = (track) => (
+    <Describe track={track} intro={intro} busy={busy} act={act} box={{ prompt, setPrompt }} />
+  );
   return (
     <div className="space-y-4">
-      <MakeForm intro={intro} error={error} busy={busy} act={act} />
+      <MakeForm
+        intro={intro}
+        error={error}
+        busy={busy}
+        act={act}
+        prompt={prompt}
+        setPrompt={setPrompt}
+      />
+      {intro.canUpload ? <UploadMusic limits={intro.limits} busy={busy} act={act} /> : null}
       {draft ? (
         <Track track={draft} title="Newest, not saved">
           <Button
             type="button"
             size="sm"
-            disabled={Boolean(busy)}
+            disabled={Boolean(busy) || isDescribing(busy, intro.run)}
             onClick={() => act('save', () => changeIntro('PUT', { saveDraft: draft.id }))}
           >
             <Save className="mr-2 h-4 w-4" aria-hidden="true" />
             {busy === 'save' ? 'Saving…' : 'Save this music'}
           </Button>
+          {describe(draft)}
         </Track>
       ) : null}
-      {saved ? <Track track={saved} title="Saved music" /> : null}
+      {saved ? (
+        <Track track={saved} title="Saved music">
+          {describe(saved)}
+        </Track>
+      ) : null}
       <Switches intro={intro} busy={busy} act={act} />
       {draft || saved ? (
         <Button
@@ -271,8 +376,9 @@ export default function IntroMusicCard({ authReady }) {
     <Card>
       <CardHeading icon={Music} title="Intro music">
         A short piece of music at the start of new episodes. Describe it, press Make, listen, then
-        save it or try again. ElevenLabs makes it from the same credits as the voices, on a paid
-        plan only, and the key needs access to Music.
+        save it or try again. You can also upload music of your own and use a part of it, which
+        costs nothing. ElevenLabs makes it from the same credits as the voices, on a paid plan only,
+        and the key needs access to Music.
       </CardHeading>
       <CardContent className="space-y-4 pt-0">
         <CardBody state={state} />

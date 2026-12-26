@@ -5,14 +5,14 @@
 import { httpRoute, httpRouteByMethod } from '../lib/auth/http-route.js';
 import { getDefaultGuard } from '../lib/auth/default-guard.js';
 import { createDoc, readDoc, replaceDocIfMatch, upsertDoc } from '../lib/cosmos-client.js';
-import { deleteBlob, readBlobForDelivery } from '../lib/blob-storage.js';
+import { deleteBlob, readBlobForDelivery, uploadBlob } from '../lib/blob-storage.js';
 import { createIntroMusicHandlers } from '../lib/intro-music/handlers.js';
 
 const handlers = () =>
   createIntroMusicHandlers({
     guard: getDefaultGuard(),
     store: { readDoc, createDoc, replaceDocIfMatch, upsertDoc },
-    storage: { deleteBlob, readBlobForDelivery },
+    storage: { uploadBlob, deleteBlob, readBlobForDelivery },
   });
 
 httpRouteByMethod('cmsIntroMusic', {
@@ -30,4 +30,11 @@ httpRoute('cmsIntroMusicTrack', {
   authLevel: 'anonymous',
   route: 'cms/intro-music/tracks/{trackId}',
   handler: (request, context) => handlers().listen(request, context),
+});
+
+httpRoute('cmsIntroMusicUpload', {
+  methods: ['PUT'],
+  authLevel: 'anonymous',
+  route: 'cms/intro-music/upload',
+  handler: (request, context) => handlers().upload(request, context),
 });

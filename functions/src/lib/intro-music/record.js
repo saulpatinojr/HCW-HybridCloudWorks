@@ -47,3 +47,14 @@ export async function removeUnusedTracks({ storage, log }, before, after) {
     }
   }
 }
+
+/**
+ * Remove music that was stored but is not on the record: nothing would ever
+ * name it. The record is read first, because a write whose answer was lost may
+ * still have landed.
+ */
+export async function discardUnkept({ store, storage }, { id }) {
+  const { draft, saved } = introRecord(await readIntroDoc(store).catch(() => ({ draft: { id } })));
+  if (draft?.id === id || saved?.id === id) return;
+  await storage.deleteBlob(INTRO_MUSIC_CONTAINER, trackFile(id)).catch(() => {});
+}

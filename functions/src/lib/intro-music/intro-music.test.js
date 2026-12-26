@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { addIntroMusic } from './add-intro.js';
 import { composeIntro, musicRefusal } from './compose.js';
+import { COPYRIGHT_FOUND, describeMusic, descriptionFrom, uploadRefusal } from './describe.js';
 import { createIntroMusicHandlers } from './handlers.js';
-import { runIntroMusicJob } from './job.js';
+import { runDescribeMusicJob, runIntroMusicJob } from './job.js';
 import { creditsFor, parseIntroPayload, trackFile } from './model.js';
 import { channelsOf, introFromPcm, resample } from './sound.js';
 
@@ -131,6 +132,67 @@ describe('composeIntro', () => {
   });
 });
 
+describe('describeMusic', () => {
+  const PLAN = { chunks: [{ positive_styles: ['warm piano', ' slow\n tempo ', 7] }, { positive_styles: ['Warm Piano', 'soft beat'] }] };
+  const describeWith = (upload, over = {}) => {
+    const fetchImpl = vi.fn(async (url, init) =>
+      String(url).includes('/subscription')
+        ? new Response(JSON.stringify({ character_count: 0, character_limit: 1000, tier: 'creator', status: 'active' }))
+        : upload(url, init)
+    );
+    const env = { ELEVENLABS_API_KEY: `describe-${Math.random()}` };
+    return { fetchImpl, made: describeMusic({ audio: Buffer.from('mp3'), durationSeconds: 5, env, fetchImpl, sleep: async () => {}, ...over }) };
+  };
+
+  it('sends the file as a form and answers with its styles, once each', async () => {
+    const onSpent = vi.fn(async () => {});
+    const { fetchImpl, made } = describeWith(() => Response.json({ song_id: 's', composition_plan: PLAN }), { onSpent });
+    expect(await made).toEqual({ description: 'warm piano, slow tempo, soft beat', credits: 75, creditsEstimated: true });
+    expect(onSpent).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchImpl.mock.calls.at(-1);
+    expect(url).toBe('https://api.elevenlabs.io/v1/music/upload');
+    // The boundary is fetch's to write, so no content type is set here.
+    expect(init.headers['Content-Type']).toBeUndefined();
+    expect(init.body.get('extract_composition_plan')).toBe('music_v2_5');
+    expect(await init.body.get('file').text()).toBe('mp3');
+  });
+
+  it('counts half the credits when copyrighted music is found, and says so', async () => {
+    const onSpent = vi.fn(async () => {});
+    const { made } = describeWith(() => Response.json({ detail: { message: 'Copyright SECRET' } }, { status: 400 }), { onSpent });
+    await expect(made).rejects.toThrow(/copyrighted music/);
+    expect(onSpent.mock.calls).toEqual([[{ credits: 38, creditsEstimated: true }]]);
+  });
+
+  it('counts the charge when the answer says too little', async () => {
+    for (const answer of [{}, { composition_plan: { chunks: [] } }, { composition_plan: { chunks: [{ positive_styles: ['jazz'] }] } }]) {
+      const onSpent = vi.fn(async () => {});
+      await expect(describeWith(() => Response.json(answer), { onSpent }).made).rejects.toThrow(/could not describe/);
+      expect(onSpent).toHaveBeenCalledTimes(1);
+    }
+    await expect(describeWith(() => new Response('not json')).made).rejects.toThrow(/could not describe/);
+  });
+
+  it('keeps the description inside the box', () => {
+    const many = Array.from({ length: 50 }, (_, i) => `a rather long style number ${i}`);
+    const text = descriptionFrom({ chunks: [{ positive_styles: many }] });
+    expect(text.length).toBeLessThanOrEqual(500);
+    expect(text).toMatch(/style number \d+$/);
+    expect(descriptionFrom({ chunks: 'no' })).toBeNull();
+  });
+
+  it('tells the refusals apart, never in ElevenLabs’ words', () => {
+    const read = (status, detail) => uploadRefusal(status, JSON.stringify({ detail })).error;
+    expect(read(422, { message: 'copyrighted' }).code).toBe(COPYRIGHT_FOUND);
+    expect(read(422, { message: 'SECRET' }).message).toMatch(/did not accept this file/);
+    for (const [status, detail] of [[401, { status: 'missing_permissions' }], [403, { message: 'SECRET' }]]) {
+      expect(read(status, detail).message).toMatch(/only on its larger plans/);
+    }
+    expect(read(401, { status: 'quota_exceeded' }).message).toMatch(/out of credit/);
+    expect(uploadRefusal(503, '').retryable).toBe(true);
+  });
+});
+
 describe('the record', () => {
   let doc;
   let files;
@@ -208,6 +270,56 @@ describe('the record', () => {
     });
   });
 
+  describe('the describe-intro-music job', () => {
+    const own = (id) => ({ id, source: 'upload', durationSeconds: 5, madeAt: 'x' });
+    const run = (trackId, options = {}) =>
+      runDescribeMusicJob(
+        { trackId },
+        {
+          store,
+          storage,
+          ai: { getCostEstimate: () => 0.01, isPriced: () => true },
+          job: { id: 'j' },
+          now: () => NOW,
+          describe: vi.fn(async ({ onSpent }) => {
+            await onSpent({ credits: 75, creditsEstimated: true });
+            return { description: 'warm piano, slow tempo', credits: 75 };
+          }),
+          ...options,
+        }
+      );
+
+    it('puts the description on the file it was asked about, and leaves the file', async () => {
+      doc = { id: 'intro_music', _etag: 'v0', draft: own(B), saved: track(A), useFor: { podcast: true } };
+      files.set(trackFile(A), 'a').set(trackFile(B), 'b');
+      await run(B);
+      expect(doc).toMatchObject({ run: null, draft: { id: B, description: 'warm piano, slow tempo' }, saved: { id: A }, useFor: { podcast: true } });
+      expect(files.size).toBe(2);
+      expect(usage).toMatchObject([{ source: 'intro-music', completionTokens: 75 }]);
+    });
+
+    it('says so when the music was replaced while it was being described', async () => {
+      doc = { id: 'intro_music', _etag: 'v0', draft: track(A), saved: own(B) };
+      files.set(trackFile(A), 'a').set(trackFile(B), 'b');
+      const describe = async () => {
+        doc = { ...doc, draft: null, saved: track(A) };
+        return { description: 'warm piano, slow tempo', credits: 75 };
+      };
+      await expect(run(B, { describe })).rejects.toThrow(/removed or replaced/);
+      expect(doc.run).toMatchObject({ status: 'failed', kind: 'describe', trackId: B });
+    });
+
+    it('sends nothing for music that is gone, was made here, or while other work runs', async () => {
+      const describe = vi.fn();
+      doc = { id: 'intro_music', _etag: 'v0', draft: track(B) };
+      files.set(trackFile(B), 'b');
+      for (const id of [A, B, 'x']) await expect(run(id, { describe })).rejects.toThrow();
+      doc = { ...doc, draft: own(B), run: { status: 'making', jobId: 'other', startedAt: NOW.toISOString() } };
+      await expect(run(B, { describe })).rejects.toThrow(/already being made/);
+      expect(describe).not.toHaveBeenCalled();
+    });
+  });
+
   describe('the routes', () => {
     const guard = { requireRole: vi.fn(async () => ({ user: { oid: 'o' } })) };
     const call = async (name, { body, params = {} } = {}) => {
@@ -219,7 +331,7 @@ describe('the record', () => {
 
     it('asks for the editor role on every one', async () => {
       guard.requireRole.mockResolvedValue({ error: { status: 403 } });
-      for (const name of ['read', 'save', 'remove', 'listen']) expect((await call(name)).status).toBe(403);
+      for (const name of ['read', 'save', 'upload', 'remove', 'listen']) expect((await call(name)).status).toBe(403);
       expect(guard.requireRole.mock.calls.every(([, role]) => role === 'editor')).toBe(true);
       guard.requireRole.mockResolvedValue({ user: { oid: 'o' } });
     });
@@ -237,6 +349,42 @@ describe('the record', () => {
       const { body } = await call('save', { body: { saveDraft: B, useFor: { learning: true } } });
       expect(body.intro).toMatchObject({ draft: null, saved: { id: B }, useFor: { podcast: false, learning: true } });
       expect([...files.keys()]).toEqual([trackFile(B)]);
+    });
+
+    const send = async (bytes) => {
+      const request = new Request('https://example.com/api/cms/intro-music/upload', { method: 'PUT', body: bytes });
+      const response = await createIntroMusicHandlers({ guard, store, storage, now: () => NOW }).upload(request, context);
+      return { status: response.status, body: JSON.parse(response.body) };
+    };
+    const part = (seconds) => tone({ sampleRate: 44_100, seconds });
+
+    it('keeps an uploaded part as the draft, for nothing, and leaves the saved music', async () => {
+      doc = { id: 'intro_music', _etag: 'v0', draft: track(B), saved: track(A), run: { status: 'failed', error: 'old' } };
+      files.set(trackFile(A), 'a').set(trackFile(B), 'b');
+      const { status, body } = await send(part(4));
+      expect(status).toBe(200);
+      expect(body.intro).toMatchObject({ run: null, canUpload: true, draft: { source: 'upload', durationSeconds: 4, credits: null }, saved: { id: A, source: 'made' } });
+      expect([...files.keys()].sort()).toEqual([trackFile(A), trackFile(body.intro.draft.id)].sort());
+      expect(files.get(trackFile(body.intro.draft.id))[0]).toBe(0xff);
+      expect(usage).toEqual([]);
+    });
+
+    it('keeps the file when the record was written but the answer was lost', async () => {
+      store.createDoc.mockImplementationOnce(async (_container, next) => {
+        doc = { ...structuredClone(next), _etag: 'v1' };
+        throw new Error('cut off');
+      });
+      expect((await send(part(3))).status).toBe(500);
+      expect([...files.keys()]).toEqual([trackFile(doc.draft.id)]);
+    });
+
+    it('refuses another length, silence, and an upload while music is being made, and keeps no file', async () => {
+      for (const bytes of [part(2), part(11), part(3).subarray(2), Buffer.alloc(0), Buffer.alloc(part(3).length)]) {
+        expect((await send(bytes)).status).toBe(400);
+      }
+      doc = { id: 'intro_music', _etag: 'v0', run: { status: 'making', jobId: 'j', startedAt: NOW.toISOString() } };
+      expect((await send(part(3))).body.error).toMatch(/Wait for it to finish/);
+      expect(files.size).toBe(0);
     });
 
     it('refuses a body it does not know', async () => {

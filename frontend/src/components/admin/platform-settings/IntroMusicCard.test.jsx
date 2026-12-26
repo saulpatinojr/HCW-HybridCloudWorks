@@ -124,4 +124,82 @@ describe('IntroMusicCard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByLabelText('Describe the music')).toBeInTheDocument();
   });
+
+  const own = (over = {}) => ({ id: B, source: 'upload', prompt: '', durationSeconds: 6, ...over });
+  const WORDS = 'warm piano, slow tempo';
+
+  it('shows no upload where the server does not take one', async () => {
+    await show(intro());
+    expect(screen.queryByRole('button', { name: 'Upload music' })).toBeNull();
+    cleanup();
+    await show(intro({ canUpload: true }));
+    expect(screen.getByRole('button', { name: 'Upload music' })).toBeEnabled();
+  });
+
+  it('has the owner’s own file described once, and fills the empty description with it', async () => {
+    const box = await show(intro({ draft: own() }));
+    expect(box).toHaveValue('');
+    expect(screen.getByText('From your own file')).toBeInTheDocument();
+    const press = screen.getByRole('button', { name: 'Describe it' });
+    expect(press).toHaveAccessibleDescription(/about 90 credits/);
+    jobs.runJob.mockResolvedValue({ status: 'succeeded' });
+    api.getJSON.mockResolvedValue({
+      ok: true,
+      intro: intro({ draft: own({ description: WORDS }) }),
+    });
+    fireEvent.click(press);
+    fireEvent.click(press);
+    await waitFor(() => expect(box).toHaveValue(WORDS));
+    expect(jobs.runJob).toHaveBeenCalledTimes(1);
+    expect(jobs.runJob.mock.calls[0].slice(0, 2)).toEqual(['describe-intro-music', { trackId: B }]);
+    expect(screen.getByText(/is in the box above/)).toBeInTheDocument();
+  });
+
+  it('keeps what the owner typed, and offers the file’s description beside it', async () => {
+    const box = await show(intro({ draft: own() }));
+    fireEvent.change(box, { target: { value: PROMPT } });
+    jobs.runJob.mockResolvedValue({ status: 'succeeded' });
+    api.getJSON.mockResolvedValue({
+      ok: true,
+      intro: intro({ draft: own({ description: WORDS }) }),
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Describe it' }));
+    const use = await screen.findByRole('button', { name: 'Use this description' });
+    expect(box).toHaveValue(PROMPT);
+    fireEvent.click(use);
+    expect(box).toHaveValue(WORDS);
+  });
+
+  it('never loses a description the owner typed and already made music from', async () => {
+    const box = await show(intro());
+    fireEvent.change(box, { target: { value: PROMPT } });
+    jobs.runJob.mockResolvedValue({ status: 'succeeded' });
+    const answer = (draft) => api.getJSON.mockResolvedValue({ ok: true, intro: intro({ draft }) });
+    answer({ ...own(), source: 'made', prompt: PROMPT });
+    fireEvent.click(screen.getByRole('button', { name: 'Make' }));
+    await screen.findByText('Newest, not saved');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Make' })).toBeEnabled());
+    answer(own({ description: WORDS }));
+    fireEvent.click(screen.getByRole('button', { name: 'Make' }));
+    await screen.findByText('From your own file');
+    expect(box).toHaveValue(PROMPT);
+  });
+
+  it('gives each file its own cost', async () => {
+    await show(
+      intro({
+        draft: own({ durationSeconds: 3 }),
+        saved: own({ id: 'other', durationSeconds: 10 }),
+      })
+    );
+    const [draft, saved] = screen.getAllByRole('button', { name: 'Describe it' });
+    expect(draft).toHaveAccessibleDescription(/about 45 credits/);
+    expect(saved).toHaveAccessibleDescription(/about 150 credits/);
+  });
+
+  it('says which work is running, and starts no other', async () => {
+    await show(intro({ draft: own(), run: { status: 'making', kind: 'describe', trackId: B } }));
+    expect(screen.getByRole('button', { name: 'Describing…' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Make' })).toBeDisabled();
+  });
 });

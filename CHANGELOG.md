@@ -68,6 +68,11 @@ This project has not cut a tagged release; entries are grouped under
   again; a visitor saw a working page, found in the live check on 2026-12-26. The window is now drawn one step after
   the first draw (`frontend/src/pages/shared/about/useInBrowser.js`), so the first draw matches the HTML. Website only.
 
+- **Intro music from a file of your own (ADR 0056).** Platform Settings → Audio → Intro music has an **Upload music**
+  button: pick 3 to 10 seconds of the file, hear them, and use them as the intro for no credits. **Describe it** has
+  ElevenLabs describe that part instead, which fills in the description for new music in the same style; it shows what
+  it costs first. Only the chosen part leaves the browser. The button appears once the server update is in.
+
 - **Listen to an article, your own voice first, and intro music: the screens (ADR 0056).** A live article has an
   **Audio** button on Live Pages and in the Editor: it shows the credits a reading costs, makes the audio, plays it back
   and puts it live. Readers then get a small player at the top of the article, with a line saying the audio is made with

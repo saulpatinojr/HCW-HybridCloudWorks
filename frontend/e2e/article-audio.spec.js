@@ -214,3 +214,65 @@ test('the Audio settings hold the article voice and the intro music, and the mus
   expect(await loaded(player)).toEqual({ seconds: 2, error: undefined });
   await noSidewaysScroll(page);
 });
+
+/** Six seconds as a WAV file: three of silence, then three of a tone. */
+function musicFile() {
+  const rate = 8000;
+  const data = Buffer.alloc(rate * 6 * 2);
+  for (let i = rate * 3; i < rate * 6; i += 1)
+    data.writeInt16LE(Math.round(9000 * Math.sin((2 * Math.PI * 440 * i) / rate)), i * 2);
+  const head = Buffer.from(silence().subarray(0, 44));
+  head.writeUInt32LE(36 + data.length, 4);
+  head.writeUInt32LE(data.length, 40);
+  return Buffer.concat([head, data]);
+}
+
+test('a part of the owner’s own file is cut in the browser and only that part is sent', async ({
+  page,
+  identity,
+}) => {
+  await serve(page, `/tracks/${TAKE}`);
+  const intro = {
+    run: null,
+    draft: null,
+    saved: null,
+    canUpload: true,
+    useFor: { podcast: false, learning: false },
+    limits: { minSeconds: 3, maxSeconds: 10, minPrompt: 10, maxPrompt: 500, creditsPerSecond: 15 },
+  };
+  const draft = { id: TAKE, source: 'upload', prompt: '', description: null, durationSeconds: 3 };
+  let sent = null;
+  identity.answerApi('cms/calendar-alerts', { alerts: [], today: '2026-12-26' });
+  identity.answerApi('cms/intro-music', { ok: true, intro });
+  identity.answerApi('cms/intro-music/upload', (request) => {
+    sent = request.postDataBuffer();
+    return { ok: true, intro: { ...intro, draft } };
+  });
+  await identity.signIn('/admin/platform-settings');
+  await expect(page.getByRole('heading', { name: 'All settings' })).toBeVisible();
+  await page.goto('/admin/platform-settings?tab=audio');
+  await page
+    .getByLabel('Music file')
+    .setInputFiles({ name: 'my-music.wav', mimeType: 'audio/wav', buffer: musicFile() });
+  await expect(page.getByText('The file is 6 seconds long.')).toBeVisible();
+  // Five seconds from the third do not fit in six.
+  await page.getByLabel('Start at').fill('3');
+  await expect(page.getByText(/file ends before this part/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Use this part' })).toBeDisabled();
+  await page.getByLabel('Length').fill('3');
+  expect(await loaded(page.getByLabel('The part you chose'))).toEqual({
+    seconds: 3,
+    error: undefined,
+  });
+  await noSidewaysScroll(page);
+  await page.getByRole('button', { name: 'Use this part' }).click();
+  await expect(page.getByText('From your own file')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Upload music' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Describe it' })).toBeEnabled();
+  // Three seconds of one channel at 44,100 a second, and it is the tone, not the silence before it.
+  expect(sent.length).toBe(3 * 44_100 * 2);
+  let loudest = 0;
+  for (let i = 0; i < 4410; i += 1) loudest = Math.max(loudest, Math.abs(sent.readInt16LE(i * 2)));
+  expect(loudest).toBeGreaterThan(5000);
+  await noSidewaysScroll(page);
+});

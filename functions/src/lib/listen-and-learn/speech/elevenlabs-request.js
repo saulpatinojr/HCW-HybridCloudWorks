@@ -1,8 +1,8 @@
 /**
- * elevenlabs-request.js — one ElevenLabs request that answers with audio,
+ * elevenlabs-request.js — one paid ElevenLabs request, its answer read as bytes,
  * retried on 429, 5xx and no answer. Shared by the two-host dialogue
  * (elevenlabs.js), an article read by one voice (elevenlabs-reading.js) and
- * the intro music (intro-music/compose.js), so the three cannot come to treat
+ * the intro music (intro-music/), so the three cannot come to treat
  * the same refusal differently.
  */
 import { errorCode as failureCode } from '../../http/error-response.js';
@@ -14,7 +14,7 @@ const MAX_ATTEMPTS = 3;
 /**
  * @param {object} request
  * @param {string} request.url
- * @param {object} request.body sent as JSON
+ * @param {object|FormData} request.body a form is sent as it is, anything else as JSON
  * @param {string} request.key
  * @param {string} [request.accept]
  * @param {(status: number, bodyText: string) => { error: Error, retryable: boolean }} [request.refusal]
@@ -50,11 +50,13 @@ export async function requestAudio({ refusal = dialogueRefusal, sleep, signal = 
 
 /** `{ response }`, or a retryable `{ failure }` when ElevenLabs could not be reached. */
 async function post({ url, body, key, accept = 'audio/mpeg', fetchImpl, signal }) {
+  // A form carries its own content type, with the boundary only fetch knows.
+  const isForm = body instanceof FormData;
   try {
     const response = await fetchImpl(url, {
       method: 'POST',
-      headers: { 'xi-api-key': key, 'Content-Type': 'application/json', Accept: accept },
-      body: JSON.stringify(body),
+      headers: { 'xi-api-key': key, Accept: accept, ...(isForm ? {} : { 'Content-Type': 'application/json' }) },
+      body: isForm ? body : JSON.stringify(body),
       signal,
     });
     return { response };
