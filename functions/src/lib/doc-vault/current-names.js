@@ -33,13 +33,14 @@ export const TITLES_BY_ID_QUERY =
 
 const inTrash = (doc) => doc.deletedAt !== undefined && doc.deletedAt !== null;
 
+const hasTitle = (doc) => typeof doc.title === 'string' && doc.title.trim() !== '';
+
+/** A document outside Trash that is not a file record. */
+const isTextDocument = (doc) =>
+  doc?.docType === DOC_TYPES.document && !inTrash(doc) && doc.fileRecord !== true;
+
 /** A text document outside Trash that has a title. Checked here as well as in the query. */
-const isNamedTextDocument = (doc) =>
-  doc?.docType === DOC_TYPES.document &&
-  !inTrash(doc) &&
-  doc.fileRecord !== true &&
-  typeof doc.title === 'string' &&
-  doc.title.trim() !== '';
+const isNamedTextDocument = (doc) => isTextDocument(doc) && hasTitle(doc);
 
 /**
  * The current title of each text document asked for, by document id. An id
