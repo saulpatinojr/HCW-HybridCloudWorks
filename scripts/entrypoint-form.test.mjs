@@ -27,7 +27,8 @@
  * script in another package may not match it.
  */
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -69,8 +70,11 @@ describe('how a script tells it was started directly', () => {
   it('finds the scripts, in every folder', () => {
     expect(operations.length).toBeGreaterThan(100);
     const names = files.map((file) => file.name);
-    for (const name of ['scripts/tfc-workspace-busy.mjs', LAB_IMAGES, 'frontend/scripts/prerender.mjs', 'functions/src/lib/notify.js', 'vps-agent/index.js']) {
-      expect(names, name).toContain(name);
+    for (const name of ['scripts/tfc-workspace-busy.mjs', LAB_IMAGES]) expect(names, name).toContain(name);
+    // Other packages are read too. They are asked for by folder and not by file name: a pull request that only
+    // renames a file there does not run this test, and would otherwise break it on main.
+    for (const folder of ['frontend/scripts/', 'frontend/src/', 'functions/', 'vps-agent/']) {
+      expect(names.some((name) => name.startsWith(folder)), folder).toBe(true);
     }
     // Tests and installed packages are left out.
     expect(names.filter((name) => /\.test\.[a-z]+$/.test(name) || name.includes('node_modules/'))).toEqual([]);
@@ -100,9 +104,10 @@ describe('how a script tells it was started directly', () => {
     const engines = JSON.parse(readFileSync(join(SCRIPTS, 'package.json'), 'utf8')).engines.node;
     expect(engines).toMatch(/^>=26\./);
     expect(engines.startsWith(`>=${NEEDED}.`)).toBe(true);
-    // The written-out copies spell the same version out.
+    // The written-out copies spell the same version out: the two there are today, and any added later in any folder.
+    // (Not an exact list: a pull request that adds one to another package does not run this test.)
     const written = files.filter((file) => hasWrittenOutCheck(file.code));
-    expect(written.map((file) => file.name).sort()).toEqual([LAB_IMAGES, GUIDE_DRIFT].sort());
+    for (const name of [LAB_IMAGES, GUIDE_DRIFT]) expect(written.map((file) => file.name), name).toContain(name);
     for (const file of written) expect(file.code, file.name).toContain(`it needs Node.js ${NEEDED} or newer`);
   });
 });
@@ -151,6 +156,10 @@ describe('the rule, tried on made-up files', () => {
     // Importing the check from there is refused: the check is not shipped with the file.
     expect(problem('functions/src/tools/a.mjs', `import '../../../scripts/lib/require-new-node.mjs';\n${guard}`)).toMatch(/not there/);
     expect(problem(LAB_IMAGES, `import '../../../../../scripts/lib/require-new-node.mjs';\n${guard}`)).toMatch(/not there/);
+    // Also with the block written out, and however the import is spelled: any import of the check fails where it is not shipped.
+    expect(problem('vps-agent/a.mjs', `import '../scripts/lib/require-new-node.mjs';\n${written}${guard}`)).toMatch(/not there/);
+    expect(problem('vps-agent/a.mjs', `import { NEEDED } from '../scripts/lib/require-new-node.mjs';\n${written}${guard}`)).toMatch(/not there/);
+    expect(problem('vps-agent/a.mjs', `import '../scripts/lib/require-new-node.mjs'; // the check\n${written}${guard}`)).toMatch(/not there/);
   });
 
   it('a file that travels without its folder writes the check out too', () => {
@@ -187,10 +196,34 @@ describe('the rule, tried on made-up files', () => {
       'if (started(import.meta)) main();\n',
     ]) {
       expect(reachesFlag(reach), reach).toBe(true);
-      expect(problem('scripts/a.mjs', reach), reach).toMatch(/without importing/);
-      expect(problem('vps-agent/a.js', reach), reach).toMatch(/written out/);
+      for (const name of ['scripts/a.mjs', 'vps-agent/a.js']) {
+        const found = problem(name, reach);
+        expect(found, reach).toMatch(/in a way this rule cannot read/);
+        expect(found, reach).toContain('write import.meta.main plainly');
+      }
+      // With the check taken in the form the folder asks for, it passes.
       expect(problem('scripts/a.mjs', `import './lib/require-new-node.mjs';\n${reach}`), reach).toBe('');
+      expect(problem('vps-agent/a.js', `${written}${reach}`), reach).toBe('');
     }
+  });
+
+  it('a file that reads some other part of import.meta the rule does not know is told how to say so, not to add the check', () => {
+    for (const other of ['if (import.meta.vitest) test();\n', 'if (import.meta.SSR) render();\n', "const name = 'import.meta';\n"]) {
+      const found = problem('frontend/src/a.js', other);
+      expect(found, other).toMatch(/in a way this rule cannot read/);
+      expect(found, other).toContain('add that part to REACHES in scripts/lib/entrypoint-form.mjs');
+      expect(found, other).toContain('add the file to NAMES_IT_ONLY');
+      expect(found, other).not.toMatch(/written out/);
+    }
+  });
+
+  it('taking comments out of an unusual file does not take long', () => {
+    const started = Date.now();
+    expect(withoutComments(`${'/* a */ '.repeat(20000)}if (import.meta.main) main();\n`)).toBe('if (import.meta.main) main();\n');
+    // Lines that open a comment that never closes: nothing to take out.
+    const open = '/*\n'.repeat(200000);
+    expect(withoutComments(open)).toBe(open);
+    expect(Date.now() - started).toBeLessThan(5000);
   });
 
   it('reads JavaScript and TypeScript, and leaves out tests and installed packages', () => {
@@ -247,10 +280,19 @@ describe('the check as ci.yml runs it (check-entrypoint-form.mjs)', () => {
     expect(run.stdout).toMatch(/Every script that uses import\.meta\.main stops on a Node\.js too old to have it; \d+ files read\./);
   });
 
-  it('a symbolic link and a folder are passed over, not followed', () => {
+  it('a symbolic link, a folder and a missing file are passed over; a link is never followed', () => {
     expect(readUnder(REPO)('scripts')).toBe(null);
     expect(readUnder(REPO)('scripts/no-such-file.mjs')).toBe(null);
     expect(readUnder(REPO)(CHECK)).toContain('export const NEEDED');
+    const folder = mkdtempSync(join(tmpdir(), 'entrypoint-form-'));
+    try {
+      writeFileSync(join(folder, 'real.mjs'), 'export const a = 1;\n');
+      symlinkSync(join(folder, 'real.mjs'), join(folder, 'link.mjs'));
+      expect(readUnder(folder)('real.mjs')).toBe('export const a = 1;\n');
+      expect(readUnder(folder)('link.mjs')).toBe(null);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 
   it('ci.yml runs it on every pull request, outside the path filter', () => {

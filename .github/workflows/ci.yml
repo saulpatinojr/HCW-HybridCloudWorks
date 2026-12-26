@@ -373,7 +373,7 @@ jobs:
       # the filter of each row is decided here, and the "Build the verify
       # matrix" step at the end puts only the rows whose files changed into
       # the matrix, so no runner starts for the others. The scripts row is
-      # the exception: it is always in the matrix, because four of its steps
+      # the exception: it is always in the matrix, because some of its steps
       # run on every pull request whatever changed (the verify job says
       # which), and its answer here only decides whether its lint and tests
       # run. The comments above each step are the reasons for the paths in
@@ -907,7 +907,7 @@ jobs:
             - name: scripts (operations)
               id: scripts
               dir: scripts
-              # Always in the matrix: four of its steps run on every pull request
+              # Always in the matrix: some of its steps run on every pull request
               # (the verify job says which); its answer only decides lint and test.
               always: true
               lint: npm run lint

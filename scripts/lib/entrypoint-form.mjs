@@ -33,8 +33,9 @@
  */
 import { posix } from 'node:path';
 
-/** The flag, put together from its parts so this file does not use it. */
-const FLAG = ['import', 'meta', 'main'].join('.');
+/** The object the flag is a part of, and the flag, each put together from its parts so this file does not use them. */
+const META = ['import', 'meta'].join('.');
+const FLAG = `${META}.main`;
 
 /** The shared check. A script imports it; importing it is the check. */
 export const CHECK = 'scripts/lib/require-new-node.mjs';
@@ -61,9 +62,10 @@ export const CARRIES_ITS_OWN = Object.freeze([
 ]);
 
 /**
- * Files that mention the object the flag hangs on without using it: the tool
- * that reads other files' code names it in a string. Listed by a person; a
- * test fails when an entry no longer needs to be here.
+ * Files that name the import.meta object (the object the flag is a part of)
+ * without reading the flag: the tool that reads other files' code names it in
+ * a string. Listed by a person; a test fails when an entry no longer needs to
+ * be here.
  */
 export const NAMES_IT_ONLY = Object.freeze([
   'scripts/lib/js-file-reads/evaluate-objects.mjs',
@@ -77,20 +79,30 @@ export function isScript(name) {
   return !name.split('/').includes('node_modules');
 }
 
-const BLOCK_AT_LINE_START = /^[ \t]*\/\*[\s\S]*?\*\/[ \t]*/gm;
+const BLOCKS_AT_LINE_START = /^[ \t]*(?:\/\*[\s\S]*?\*\/[ \t]*)+/gm;
 const LINE_COMMENT = /^[ \t]*\/\/.*$/gm;
 
 /**
  * A file's text without its comments, as far as that can be told without
- * parsing it: a block comment that opens at the start of a line is taken out
- * up to where it closes (code after it on the same line stays), and so is a
- * line that starts with //. A comment that follows code on its line stays,
- * which can only make the rule report more, never less.
+ * parsing it: block comments that open at the start of a line are taken out
+ * up to where they close (code after them on the same line stays), and so is
+ * a line that starts with //. A comment that follows code on its line stays.
+ *
+ * What reading text cannot tell, so the rule can be wrong there (none of
+ * these is in the repository, and each takes some effort to write):
+ *  - a block comment that opens after code on its line and runs over the next
+ *    lines: an import line or a written-out block inside it still counts;
+ *  - a string that runs over several lines: an import line inside it counts,
+ *    and a line inside it that starts like a comment is taken out;
+ *  - a written-out block placed where it never runs.
  */
 export function withoutComments(text) {
   let code = text;
   for (;;) {
-    const next = code.replace(BLOCK_AT_LINE_START, '').replace(LINE_COMMENT, '');
+    // Without a closing mark left there is no block comment to take out, and looking for one would read
+    // to the end of the file once for every line that opens one.
+    const blocksOut = code.includes('*/') ? code.replace(BLOCKS_AT_LINE_START, '') : code;
+    const next = blocksOut.replace(LINE_COMMENT, '');
     if (next === code) return code;
     code = next;
   }
@@ -118,6 +130,9 @@ const WRITTEN_OUT = /^if \(typeof import\.meta\.main !== 'boolean'\) \{\n(?:(?: 
 /** Whether the code (comments already out) has the check written out. */
 export const hasWrittenOutCheck = (code) => WRITTEN_OUT.test(code);
 
+/** Any import of the check, whatever it takes from it. */
+const ANY_IMPORT = /require-new-node\.mjs['"]/;
+
 /** A line that imports the check and nothing else, by a relative path. */
 const IMPORT_LINE = /^import ['"](\.{1,2}\/[^'"\n]*require-new-node\.mjs)['"];$/m;
 
@@ -134,6 +149,20 @@ export function importsTheCheck(name) {
 
 const WRITE_IT_OUT = `write the check into the file (copy the block that starts "if (typeof ${FLAG} !== 'boolean') {" from ${COPY_FROM})`;
 
+/** Whether the file already has the check in the form its folder asks for. */
+function taken(name, code) {
+  if (!importsTheCheck(name)) return hasWrittenOutCheck(code) && !ANY_IMPORT.test(code);
+  const imported = code.match(IMPORT_LINE);
+  return Boolean(imported) && posix.join(posix.dirname(name), imported[1]) === CHECK;
+}
+
+/** What to say when the object is used in a way the rule cannot read. */
+const UNREAD =
+  `uses ${META} in a way this rule cannot read (not followed by one of its parts the rule knows), so it may read ${FLAG}. ` +
+  `If it does, write ${FLAG} plainly and run this check again to see which form of the check the file needs. ` +
+  `If it only reads another part of ${META}, add that part to REACHES in scripts/lib/entrypoint-form.mjs. ` +
+  `If it only names ${META} in a string, add the file to NAMES_IT_ONLY there.`;
+
 /**
  * What is wrong with how a file takes the check, or '' when nothing is.
  *
@@ -142,10 +171,14 @@ const WRITE_IT_OUT = `write the check into the file (copy the block that starts 
  */
 export function checkProblem(name, code) {
   if (name === CHECK || !reachesFlag(code)) return '';
-  if (!usesFlag(code) && NAMES_IT_ONLY.includes(name)) return '';
+  if (!usesFlag(code)) {
+    // The flag is not written plainly, but the object it is a part of is used in a way that could read it.
+    if (NAMES_IT_ONLY.includes(name)) return '';
+    if (!taken(name, code)) return UNREAD;
+  }
   const imported = code.match(IMPORT_LINE);
   if (!importsTheCheck(name)) {
-    if (imported) return `imports the check, which is not there when the file is used without scripts/. Take the import out and ${WRITE_IT_OUT}`;
+    if (ANY_IMPORT.test(code)) return `imports the check, which is not there when the file is used without scripts/. Take the import out and ${WRITE_IT_OUT}`;
     if (hasWrittenOutCheck(code)) return '';
     if (CARRIES_ITS_OWN.includes(name)) return `does not have the check written out: ${WRITE_IT_OUT}`;
     return (

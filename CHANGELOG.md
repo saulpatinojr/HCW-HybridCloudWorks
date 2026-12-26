@@ -34,9 +34,12 @@ This project has not cut a tagged release; entries are grouped under
   import line or the block to copy, and says how to let a new folder import. The rule also reads more than it did: a
   guard on a line that opens with a comment, the flag reached as `import.meta['main']`, split over lines or through
   `import.meta` kept under another name, and an import line inside a block comment (which no longer counts). Still
-  not seen, because the rule reads text and does not parse it: a comment opener at the start of a line inside a
-  multi-line string, and a written-out block placed where it never runs. No server code changed, so no server deploy
-  is needed.
+  not seen, because the rule reads text and does not parse it: a block comment that opens after code on its line
+  and runs over the next lines (an import line or a written-out block inside it still counts), a string that runs
+  over several lines (an import line inside it counts, and a line inside it that starts like a comment is taken
+  out), and a written-out block placed where it never runs. None of these is in the repository. A file that uses
+  `import.meta` in a way the rule cannot read is reported with its own message, which says how to tell the rule
+  when the flag is not involved. No server code changed, so no server deploy is needed.
 - **Ambassador: an evidence row's "From the record" list shows a document's name today (follow-up to
   [#2365](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2365)).** An evidence row filed from another
   Page's record lists the Doc Vault documents that record keeps. The name beside each was the one the record kept
