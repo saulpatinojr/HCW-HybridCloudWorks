@@ -92,7 +92,8 @@ and the API answers 503 `NOT_PROVISIONED`. Nothing is lost and nothing breaks.
 4. Choose **Confirm & Apply**. The container is created in a few seconds.
 5. Open [Admin → Doc Vault](https://hybridcloudworks.com/admin/doc-vault) and
    press **Try again**. You should see an empty list and the line "Private.
-   Only signed-in admins see this. Never shown on the public site." If you still
+   Only signed-in admins see this. Nothing here is shown on the public site
+   unless you tick it Public on a certification." If you still
    see "no storage yet", wait a minute and press Try again once more.
 
 If you would rather check by command first (PowerShell, from the repository

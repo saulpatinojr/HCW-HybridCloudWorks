@@ -25,9 +25,13 @@ export const notesRoute = (id) => `${docRoute(id)}/notes`;
 /** The lowest role the page and every route behind it need. */
 export const DOC_VAULT_MIN_ROLE = 'publisher';
 
-/** The line that stays at the top of the page. Word for word as the owner asked. */
+/**
+ * The line that stays at the top of the page. Word for word as the owner
+ * asked; reworded on 2026-12-26 (owner decision) because a stored file ticked
+ * Public on a certification is shown to visitors (ADR 0054).
+ */
 export const PRIVATE_BANNER =
-  'Private. Only signed-in admins see this. Never shown on the public site.';
+  'Private. Only signed-in admins see this. Nothing here is shown on the public site unless you tick it Public on a certification.';
 
 export const CATEGORIES = Object.freeze([
   'Template',
