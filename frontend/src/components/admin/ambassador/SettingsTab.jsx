@@ -48,6 +48,7 @@ import {
   ReadsStatus,
   SelectField,
   SourcePicker,
+  groupLabelId,
   TextAreaField,
   TextField,
   allLanded,
@@ -109,8 +110,9 @@ function RequirementsEditor({ rows, onChange }) {
             value={req.description}
             onChange={(v) => update(index, { description: v })}
           />
-          <Field id={`req-${index}-types`} label="Evidence types">
+          <Field group id={`req-${index}-types`} label="Evidence types">
             <SourcePicker
+              labelledBy={groupLabelId(`req-${index}-types`)}
               idPrefix={`req-${index}-type`}
               value={req.evidenceTypes}
               onChange={(v) => update(index, { evidenceTypes: v })}
@@ -407,11 +409,13 @@ export function ProgramEditor({ program, programs = [], onClose, onSave, saving 
               hint="Stored here; the Calendar reads the dates."
             />
             <Field
+              group
               id="program-evidence-types"
               label="Evidence types this program values"
               className="md:col-span-2"
             >
               <SourcePicker
+                labelledBy={groupLabelId('program-evidence-types')}
                 idPrefix="program-type"
                 value={form.evidenceTypes}
                 onChange={set('evidenceTypes')}
