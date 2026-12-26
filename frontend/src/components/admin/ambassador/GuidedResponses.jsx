@@ -38,7 +38,7 @@ const describeId = (id) => `${id}-hint`;
  * above the control, error or not), then the "still needed" note. A line
  * that is not drawn is not named.
  */
-function describedBy(id, question, error, mark) {
+export function describedBy(id, question, error, mark) {
   const lines = [
     error && `${id}-error`,
     question.hint && describeId(id),

@@ -278,3 +278,17 @@ describe('a question with several controls reads its hint with the group', () =>
     );
   });
 });
+
+describe('what a question control is described by', () => {
+  it('names the error first, then the hint, then the "still needed" note, each only when drawn', async () => {
+    const { describedBy } = await import('./GuidedResponses');
+    const hinted = { hint: 'One per row.' };
+    expect(describedBy('q', hinted, 'Give an answer.', true)).toBe('q-error q-hint q-needed');
+    // An error no longer hides the hint, which stays on screen above the control.
+    expect(describedBy('q', hinted, 'Give an answer.', false)).toBe('q-error q-hint');
+    expect(describedBy('q', hinted, null, false)).toBe('q-hint');
+    expect(describedBy('q', {}, 'Give an answer.', false)).toBe('q-error');
+    expect(describedBy('q', {}, null, true)).toBe('q-needed');
+    expect(describedBy('q', {}, null, false)).toBeUndefined();
+  });
+});
