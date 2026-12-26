@@ -56,9 +56,10 @@ async function loadCertifications() {
 
 /**
  * `sectionRef` goes on the registry section: nothing is fetched until it is
- * within 200px of the viewport.
+ * within 200px of the viewport, or until `eager` is true (the address names
+ * one certification, whose window needs the list at once).
  */
-export function useCertifications() {
+export function useCertifications({ eager = false } = {}) {
   const [certifications, setCertifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -83,7 +84,7 @@ export function useCertifications() {
   }, []);
 
   useEffect(() => {
-    if (!inView) return;
+    if (!inView && !eager) return;
     const fetchData = async () => {
       setLoading(true);
       try {
@@ -100,7 +101,7 @@ export function useCertifications() {
     };
 
     fetchData();
-  }, [inView]);
+  }, [inView || eager]); // eslint-disable-line react-hooks/exhaustive-deps -- one load, whichever asks first
 
   const certificationsByIssuer = useMemo(() => groupByIssuer(certifications), [certifications]);
   const issuerOrder = useMemo(
@@ -119,6 +120,7 @@ export function useCertifications() {
     sectionRef,
     loading,
     error,
+    certifications,
     certificationsByIssuer,
     issuerOrder,
     expandedSections,

@@ -1,41 +1,42 @@
 /**
  * One certification on the About page's registry (#842). Moved out of
- * AboutPage.jsx on 2026-10-04 unchanged.
+ * AboutPage.jsx on 2026-10-04 unchanged. The badge opens the certification's
+ * window; the Document and Award icons open it on Evidence and on
+ * Prerequisites.
  */
 import React from 'react';
 import { motion } from 'framer-motion';
+import { Link } from 'react-router';
 import { resolveMediaUrl } from '@/lib/functionsBase';
+import { certDates, isRetiredCert } from './certificationDates';
+import { certificationHref } from './certificationLinks';
 
-const RETIRED_FLAGS = ['certState', 'is_valid', 'isValid', 'cert_state'];
-/** A row any of its validity spellings marks false. */
-const isRetiredCert = (cert) =>
-  RETIRED_FLAGS.some(
-    (key) => Object.prototype.hasOwnProperty.call(cert, key) && cert[key] === false
+/**
+ * The two icons beside the verify tick: Evidence (a document) and
+ * Prerequisites (an award). Each is a link to this certification's window on
+ * that view, so it has a real address. An icon is brighter when its view has
+ * something to show; the view says so itself when it has nothing.
+ */
+function ViewLink({ cert, view, icon, label, count }) {
+  const tone =
+    count > 0
+      ? 'text-accent-blue hover:text-slate-900 dark:hover:text-white'
+      : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200';
+  return (
+    <Link
+      to={certificationHref(cert.id, view)}
+      className={`flex h-6 w-6 items-center justify-center rounded transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-blue ${tone}`}
+      aria-label={`${label} for ${cert.name}`}
+      title={label}
+    >
+      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+        {icon}
+      </span>
+    </Link>
   );
-
-const formatDate = (date) =>
-  date
-    ? date.toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-      })
-    : 'N/A';
-
-/** The date line: the expiry when there is one, past or future, else the issue date. */
-function certDates(cert) {
-  const expDate = cert.exp_date ? new Date(cert.exp_date) : null;
-  const issueDate = cert.issue_date ? new Date(cert.issue_date) : null;
-  const isExpired = expDate && expDate < new Date();
-  if (!expDate) return { isExpired, dateLabel: 'Valid since', dateValue: formatDate(issueDate) };
-  return {
-    isExpired,
-    dateLabel: isExpired ? 'Expired on' : 'Valid until',
-    dateValue: formatDate(expDate),
-  };
 }
 
-const CertificationCard = ({ cert, onImageClick }) => {
+const CertificationCard = ({ cert, onOpen }) => {
   const isRetired = isRetiredCert(cert);
   const { isExpired, dateLabel, dateValue } = certDates(cert);
 
@@ -66,7 +67,7 @@ const CertificationCard = ({ cert, onImageClick }) => {
             <div className="absolute inset-0 bg-white/20 dark:bg-white/5 blur-md rounded-full"></div>
             <button
               type="button"
-              onClick={() => onImageClick(cert.image_url)}
+              onClick={() => onOpen(cert, 'badge')}
               className="cert-badge-container relative shrink-0 w-20 h-20 flex items-center justify-center p-2 rounded-xl border border-white/40 dark:border-white/10 hover:scale-110 transition-transform cursor-pointer overflow-hidden"
               aria-label={`View badge for ${cert.name}`}
             >
@@ -105,24 +106,40 @@ const CertificationCard = ({ cert, onImageClick }) => {
       </div>
 
       <div className="mt-3 pt-2.5 flex items-center justify-between border-t border-slate-300/70 dark:border-slate-700/50 relative z-10">
-        {cert.verify_url ? (
-          <a
-            href={cert.verify_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors"
-            aria-label={`Verify ${cert.name}`}
-          >
-            <span className="material-symbols-outlined text-[16px]">check_box</span>
-          </a>
-        ) : (
-          <span
-            className="flex items-center gap-1 text-[10px] font-bold text-slate-400 dark:text-slate-400"
-            aria-label={`Verification unavailable for ${cert.name}`}
-          >
-            <span className="material-symbols-outlined text-[16px]">check_box</span>
-          </span>
-        )}
+        <div className="flex items-center gap-1">
+          {cert.verify_url ? (
+            <a
+              href={cert.verify_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors"
+              aria-label={`Verify ${cert.name}`}
+            >
+              <span className="material-symbols-outlined text-[16px]">check_box</span>
+            </a>
+          ) : (
+            <span
+              className="flex items-center gap-1 text-[10px] font-bold text-slate-400 dark:text-slate-400"
+              aria-label={`Verification unavailable for ${cert.name}`}
+            >
+              <span className="material-symbols-outlined text-[16px]">check_box</span>
+            </span>
+          )}
+          <ViewLink
+            cert={cert}
+            view="evidence"
+            icon="description"
+            label="Evidence"
+            count={cert.evidence?.length || 0}
+          />
+          <ViewLink
+            cert={cert}
+            view="prerequisites"
+            icon="workspace_premium"
+            label="Prerequisites"
+            count={cert.prerequisites?.length || 0}
+          />
+        </div>
 
         {cert.code && (
           <div className="text-[10px] font-mono font-bold text-slate-400 dark:text-slate-400 bg-slate-100 dark:bg-slate-800/50 px-1.5 py-0.5 rounded">

@@ -5,7 +5,6 @@
  */
 import React from 'react';
 import IssuerSection from './IssuerSection';
-import { useCertifications } from './useCertifications';
 
 function Loading() {
   return (
@@ -45,7 +44,7 @@ function Empty() {
   );
 }
 
-function RegistryBody({ registry, onImageClick }) {
+function RegistryBody({ registry, onOpen }) {
   const { loading, error, issuerOrder, certificationsByIssuer, expandedSections, toggleSection } =
     registry;
   if (loading) return <Loading />;
@@ -60,15 +59,18 @@ function RegistryBody({ registry, onImageClick }) {
           certs={certificationsByIssuer[issuer] || []}
           isExpanded={expandedSections[issuer] !== false}
           onToggle={toggleSection}
-          onImageClick={onImageClick}
+          onOpen={onOpen}
         />
       ))}
     </div>
   );
 }
 
-export default function CertificationRegistry({ onImageClick }) {
-  const { sectionRef, ...registry } = useCertifications();
+/**
+ * `registry` is the page's one read of the list (useCertifications), shared
+ * with the certification window; `onOpen(cert, view)` opens that window.
+ */
+export default function CertificationRegistry({ registry, sectionRef, onOpen }) {
   return (
     <section ref={sectionRef} className="space-y-6 mt-16">
       <div className="flex justify-center">
@@ -83,7 +85,7 @@ export default function CertificationRegistry({ onImageClick }) {
         </div>
       </div>
 
-      <RegistryBody registry={registry} onImageClick={onImageClick} />
+      <RegistryBody registry={registry} onOpen={onOpen} />
     </section>
   );
 }

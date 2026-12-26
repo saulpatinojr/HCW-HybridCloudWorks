@@ -2,23 +2,35 @@
  * /about — the composition root (#842, 2026-10-04): the hero, the speaking
  * widget, the certification registry, and the badge modal the registry
  * opens. Each section is its own module under ./about; this file only
- * arranges them and holds the one piece of state they share, the enlarged
- * badge. Until 2026-10-04 everything below lived in this one component, 70
- * return statements and a complexity of 130, which qlty flagged on every PR
- * that touched the file.
+ * arranges them and holds what they share: the certification list, and the
+ * certification window the address opens. Until 2026-10-04 everything below
+ * lived in this one component, 70 return statements and a complexity of 130,
+ * which qlty flagged on every PR that touched the file.
  */
-import React, { useState } from 'react';
+import React, { useCallback } from 'react';
 import { Helmet } from 'react-helmet-async';
+import { useNavigate, useSearchParams } from 'react-router';
 import AboutHero from './about/AboutHero';
 import SpeakingSection from './about/SpeakingSection';
 import CertificationRegistry from './about/CertificationRegistry';
 import CertificationModal from './about/CertificationModal';
+import { certificationHref, readCertificationLink } from './about/certificationLinks';
+import { useCertifications } from './about/useCertifications';
 
 export default function AboutPage() {
-  const [selectedCertImage, setSelectedCertImage] = useState(null);
-  const closeModal = () => {
-    setSelectedCertImage(null);
-  };
+  // The certification window is opened by the address (`?certification=<id>`,
+  // certificationLinks.js), so it can be linked to and Back closes it. The
+  // list is read at once when the address names one; otherwise when the
+  // registry scrolls into view, as before.
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const link = readCertificationLink(searchParams);
+  const { sectionRef, certifications, ...registry } = useCertifications({ eager: Boolean(link) });
+  const openWindow = useCallback(
+    (cert, view) => navigate(certificationHref(cert.id, view)),
+    [navigate]
+  );
+  const closeModal = useCallback(() => navigate('/about', { replace: false }), [navigate]);
 
   return (
     <>
@@ -39,11 +51,16 @@ export default function AboutPage() {
         <SpeakingSection />
 
         {/* CERTIFICATION REGISTRY */}
-        <CertificationRegistry onImageClick={setSelectedCertImage} />
+        <CertificationRegistry registry={registry} sectionRef={sectionRef} onOpen={openWindow} />
       </main>
 
-      {/* CERTIFICATION IMAGE MODAL */}
-      <CertificationModal imageUrl={selectedCertImage} onClose={closeModal} />
+      {/* THE CERTIFICATION WINDOW */}
+      <CertificationModal
+        link={link}
+        certs={certifications}
+        loading={registry.loading}
+        onClose={closeModal}
+      />
     </>
   );
 }
