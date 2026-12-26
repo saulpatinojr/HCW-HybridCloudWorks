@@ -524,6 +524,17 @@ describe('NewsletterSettingsCard', () => {
       expect(option('Work in progress (not published)')).toBeDisabled();
       expect(option('Weekly brand (published)')).not.toBeDisabled();
       expect(screen.getByText(/not published cannot be chosen/)).toBeInTheDocument();
+      // The pull-down names that note, so a screen reader reads it with it.
+      expect(screen.getByLabelText('Email design')).toHaveAccessibleDescription(
+        'Templates that are not published cannot be chosen. Publish them in Resend, then reload.'
+      );
+    });
+
+    it('names no note on the design pull-down when every template is published', async () => {
+      answer({ templates: [{ id: 'tpl-made-up', name: 'Made-up design', status: 'published' }] });
+      render(<NewsletterSettingsCard />);
+      await screen.findByRole('option', { name: 'Made-up design (published)' });
+      expect(screen.getByLabelText('Email design')).not.toHaveAttribute('aria-describedby');
     });
 
     it('keeps the saved template and says why when the list cannot be loaded', async () => {
@@ -583,6 +594,10 @@ describe('the groups of the form, explained one press away (#1951)', () => {
     ).not.toBeInTheDocument();
     expect(explanationOf('Signup form')).toHaveTextContent(
       /The newsletter signup box on the public site/
+    );
+    // The group names that line, so a screen reader reads it with the group.
+    expect(screen.getByRole('group', { name: 'Signup form' })).toHaveAccessibleDescription(
+      'Changes reach visitors within about five minutes of saving.'
     );
   });
 });

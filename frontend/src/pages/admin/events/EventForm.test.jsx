@@ -63,6 +63,33 @@ describe('the Events form and its hints', () => {
     });
   });
 
+  it('describes the Reminders group by the line under its title', () => {
+    draw();
+    expect(screen.getByRole('group', { name: 'Reminders' })).toHaveAccessibleDescription(
+      /^One line and a date each: .* Each shows on the Calendar on its date\.$/
+    );
+    // A group with no such line names nothing.
+    expect(screen.getByRole('group', { name: 'The event' })).not.toHaveAttribute(
+      'aria-describedby'
+    );
+  });
+
+  it('describes the price windows group by the line under its title', () => {
+    draw();
+    expect(
+      screen.getByRole('group', { name: 'Registration price windows' })
+    ).toHaveAccessibleDescription(
+      'For example early, standard and late prices, each with the last day it is offered.'
+    );
+  });
+
+  it('describes the "I am speaking" tick box by what ticking it does', () => {
+    draw();
+    expect(
+      screen.getByRole('checkbox', { name: 'I am speaking at this event' })
+    ).toHaveAccessibleDescription(/^Also makes its talk on Speaking, hidden from the public site/);
+  });
+
   it('names no line on a box that has no hint', () => {
     draw();
     expect(screen.getByRole('textbox', { name: 'Event name' })).not.toHaveAttribute(

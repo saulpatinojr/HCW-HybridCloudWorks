@@ -312,6 +312,26 @@ describe('a row that was recorded before', () => {
   });
 });
 
+describe('a requirement and its tick boxes', () => {
+  it('is a group named by the requirement, with nothing more to read when it has no description', async () => {
+    render(<Page />);
+    const group = await screen.findByRole('group', { name: /^Talks/ });
+    expect(group).not.toHaveAttribute('aria-describedby');
+    expect(within(group).getAllByRole('checkbox').length).toBeGreaterThan(0);
+  });
+
+  it('reads the requirement’s description with the group', async () => {
+    const [requirement] = PROGRAM.requirements;
+    server.programs = [
+      { ...PROGRAM, requirements: [{ ...requirement, description: 'A made-up description.' }] },
+    ];
+    render(<Page />);
+    expect(await screen.findByRole('group', { name: /^Talks/ })).toHaveAccessibleDescription(
+      'A made-up description.'
+    );
+  });
+});
+
 describe('Also attached', () => {
   it('is not drawn while every attached row is listed under a requirement', async () => {
     render(<Page />);
@@ -345,6 +365,8 @@ describe('Also attached', () => {
     expect(tick).toBeChecked();
     expect(tick).toHaveAccessibleName(/filed under another program$/);
     expect(list.getByText(/Untick one to detach it/)).toBeInTheDocument();
+    // The group names that line, so it is read on the way into the tick boxes.
+    expect(alsoAttached()).toHaveAccessibleDescription(/Untick one to detach it\.$/);
 
     fireEvent.click(tick);
     await waitFor(() => expect(alsoAttached()).not.toBeInTheDocument());

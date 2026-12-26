@@ -17,7 +17,7 @@
  * file from the list in the browser and saves it to the owner's disk, so it
  * has no web address.
  */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { BellRing, CheckCircle2, Download, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -276,6 +276,9 @@ export default function CalendarAlertsPanel({ state }) {
   }
 
   const downloadCalendarFile = () => downloadCalendarFileOrSay(alerts, toast);
+  // The download button names the line that says what the file is, so a
+  // screen reader reads it with the button.
+  const icsHintId = `${useId()}-hint`;
 
   return (
     <section id="alerts" aria-labelledby="calendar-alerts-heading" className="scroll-mt-4">
@@ -299,6 +302,7 @@ export default function CalendarAlertsPanel({ state }) {
               variant="outline"
               disabled={openCount === 0}
               onClick={downloadCalendarFile}
+              aria-describedby={icsHintId}
             >
               <Download className="mr-1 h-4 w-4" aria-hidden="true" />
               Download .ics
@@ -316,7 +320,7 @@ export default function CalendarAlertsPanel({ state }) {
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-xs text-muted-foreground">
+          <p id={icsHintId} className="text-xs text-muted-foreground">
             “Download .ics” saves your open alerts as a calendar file for your own calendar. It is
             made in your browser and saved to your computer; it has no web address. If you import it
             into an online calendar, the alerts in it are then held by that calendar and no longer

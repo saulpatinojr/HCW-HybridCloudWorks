@@ -114,6 +114,7 @@ export default function UploadPanel({
         <div className="space-y-1">
           <Label htmlFor={fileId}>Files (one or many)</Label>
           <input
+            aria-describedby={`${fileId}-hint`}
             key={pickerKey}
             id={fileId}
             type="file"
@@ -123,7 +124,7 @@ export default function UploadPanel({
             onChange={(event) => setFiles(Array.from(event.target.files || []))}
             className="block w-full text-sm file:mr-3 file:rounded-md file:border file:bg-background file:px-3 file:py-1.5 file:text-sm"
           />
-          <p className="text-xs text-muted-foreground">
+          <p id={`${fileId}-hint`} className="text-xs text-muted-foreground">
             Files go in one at a time, each at most {formatFileSize(MAX_ATTACHMENT_BYTES)}; a text
             or markdown file at most {MAX_FILE_BYTES / 1024} KB (its text can be{' '}
             {MAX_BODY_BYTES / 1024} KB). A file with a problem does not stop the others.

@@ -300,10 +300,11 @@ function LearnUrlField({ form, set, toast, error }) {
         onChange={(e) => set('learnUrl', e.target.value)}
         placeholder="https://learn.microsoft.com/en-us/credentials/certifications/…"
         aria-invalid={Boolean(error) || undefined}
-        aria-describedby={error ? 'cert-learn-url-error' : undefined}
+        aria-describedby={describedBy('cert-learn-url', error, true)}
       />
       <FieldError id="cert-learn-url-error" message={error} />
-      <p className="text-xs text-muted-foreground mt-1">
+      {/* The box names this line as well as its problem, so both are read with it. */}
+      <p id="cert-learn-url-hint" className="text-xs text-muted-foreground mt-1">
         Used to link this cert to the official learning path on the provider site.
       </p>
     </div>

@@ -18,6 +18,7 @@ export default function ZonePicker({ zone, role = '', onPick }) {
         Zone
       </label>
       <select
+        aria-describedby={role ? 'cloudflare-zone-hint' : undefined}
         id="cloudflare-zone"
         className={SELECT_CLASS}
         value={zone}
@@ -30,7 +31,11 @@ export default function ZonePicker({ zone, role = '', onPick }) {
         ))}
       </select>
       {role ? (
-        <p className="text-sm text-muted-foreground" data-testid="zone-role">
+        <p
+          id="cloudflare-zone-hint"
+          className="text-sm text-muted-foreground"
+          data-testid="zone-role"
+        >
           {role}
         </p>
       ) : null}

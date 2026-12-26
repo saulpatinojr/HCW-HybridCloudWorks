@@ -206,6 +206,7 @@ export function SettingsForm({ settings, onSaved, save = saveCostSettings }) {
         <div className="flex items-center gap-2">
           <Switch
             id="cost-telegram"
+            aria-describedby="cost-telegram-hint"
             checked={draft.telegram}
             disabled={saving}
             onCheckedChange={(telegram) => edit({ telegram })}
@@ -217,6 +218,7 @@ export function SettingsForm({ settings, onSaved, save = saveCostSettings }) {
         <div className="flex items-center gap-2">
           <Switch
             id="cost-digest"
+            aria-describedby="cost-telegram-hint"
             checked={draft.monthlyDigest}
             disabled={saving}
             onCheckedChange={(monthlyDigest) => edit({ monthlyDigest })}
@@ -226,7 +228,8 @@ export function SettingsForm({ settings, onSaved, save = saveCostSettings }) {
           </Label>
         </div>
       </div>
-      <p className="text-xs text-muted-foreground">
+      {/* Both switches send to Telegram, so both name this line. */}
+      <p id="cost-telegram-hint" className="text-xs text-muted-foreground">
         Telegram messages go out through the same bot as the reminders sheet; test it or re-pair
         your phone under{' '}
         <Link to={REMINDERS_HREF} className="underline">

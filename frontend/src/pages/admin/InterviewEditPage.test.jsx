@@ -526,8 +526,13 @@ describe('review and publish', () => {
   it('holds Delete recording while a job is reading the recording', async () => {
     install({ doc: baseDoc({ qa: QA, interview: { stage: 'transcribing' } }) });
     renderPage({ role: 'publisher' });
-    expect(await screen.findByRole('button', { name: 'Delete recording' })).toBeDisabled();
-    expect(screen.getByText(/once the step working on it has finished/)).toBeInTheDocument();
+    const button = await screen.findByRole('button', { name: 'Delete recording' });
+    expect(button).toBeDisabled();
+    const why = screen.getByText(/once the step working on it has finished/);
+    // The button reads why it is held, and the sentence is not marked as a
+    // switched-off control.
+    expect(button).toHaveAccessibleDescription(why.textContent);
+    expect(why).not.toHaveAttribute('aria-disabled');
   });
 
   it('tells an editor that publishing needs the Publisher role, and sends nothing', async () => {

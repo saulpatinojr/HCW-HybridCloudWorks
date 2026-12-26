@@ -18,7 +18,7 @@
  *           on the same line
  */
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useId } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { SectionHeading } from '@/components/admin/shared/CardHeading';
@@ -51,6 +51,10 @@ function StaleNote({ result }) {
 }
 
 function ProbeActions({ probe, running, onRun }) {
+  // The Test button names the note that says why Test all leaves it out,
+  // while that note is drawn.
+  const costNoteId = `${useId()}-hint`;
+  const costNote = !probe.safe && probe.costNote ? probe.costNote : '';
   return (
     <div className="flex flex-wrap items-center gap-2">
       {probe.run ? (
@@ -60,6 +64,7 @@ function ProbeActions({ probe, running, onRun }) {
           onClick={() => onRun(probe)}
           disabled={running}
           aria-label={running ? `Testing ${probe.label}` : `Test ${probe.label}`}
+          aria-describedby={costNote ? costNoteId : undefined}
         >
           {running ? (
             <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -87,8 +92,10 @@ function ProbeActions({ probe, running, onRun }) {
           {probe.docs.label} <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
         </a>
       ) : null}
-      {!probe.safe && probe.costNote ? (
-        <span className="text-xs text-muted-foreground">Not in Test all: {probe.costNote}</span>
+      {costNote ? (
+        <span id={costNoteId} className="text-xs text-muted-foreground">
+          Not in Test all: {costNote}
+        </span>
       ) : null}
     </div>
   );

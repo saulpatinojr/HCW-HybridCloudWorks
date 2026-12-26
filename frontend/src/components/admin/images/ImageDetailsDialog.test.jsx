@@ -132,6 +132,10 @@ describe('ImageDetailsDialog', () => {
     expect(screen.queryByText('External URL')).not.toBeInTheDocument();
     expect(screen.queryByText('Storage healthy')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Edit \/ Crop/ })).toBeEnabled();
+    // No reason is drawn, so the button names none.
+    expect(screen.getByRole('button', { name: /Edit \/ Crop/ })).not.toHaveAttribute(
+      'aria-describedby'
+    );
   });
 
   it('says the file is missing, and turns Edit / Crop off, only when storage said so', async () => {
@@ -157,6 +161,10 @@ describe('ImageDetailsDialog', () => {
     expect(
       screen.getByText('This image is not stored by the site, so it cannot be edited here.')
     ).toBeInTheDocument();
+    // The button names the reason, so a screen reader reads why it is off.
+    expect(screen.getByRole('button', { name: /Edit \/ Crop/ })).toHaveAccessibleDescription(
+      'This image is not stored by the site, so it cannot be edited here.'
+    );
     expect(screen.getByRole('button', { name: /Replace file/ })).toBeEnabled();
   });
 

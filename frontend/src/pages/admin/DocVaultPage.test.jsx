@@ -482,6 +482,17 @@ describe('the viewer and Copy', () => {
     expect(screen.getByText('Copy the text: done.')).toBeTruthy();
   });
 
+  it('reads what each Copy gives with both Copy buttons', async () => {
+    renderPage();
+    fireEvent.click(within(await list()).getByRole('button', { name: /^Cover letter/ }));
+    await viewer();
+    for (const name of ['Copy the text', 'Copy as plain text']) {
+      expect(screen.getByRole('button', { name })).toHaveAccessibleDescription(
+        /^Copy gives the text exactly as saved\./
+      );
+    }
+  });
+
   it('copies the plain-text form without the markdown marks', async () => {
     const writeText = vi.fn(async () => {});
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });

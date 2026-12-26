@@ -130,7 +130,10 @@ describe('RehostImagesPanel', () => {
     expect(
       screen.getByText(/7 images · techcommunity\.microsoft\.com · in content/)
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Re-host selected (7)' })).toBeEnabled();
+    const run = screen.getByRole('button', { name: 'Re-host selected (7)' });
+    expect(run).toBeEnabled();
+    // What the button does is read with it.
+    expect(run).toHaveAccessibleDescription(/^Re-hosting copies each image to this site/);
   });
 
   // The admin design system keeps explanations off the page (#1951). What

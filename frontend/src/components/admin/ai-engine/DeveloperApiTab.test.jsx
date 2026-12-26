@@ -259,8 +259,15 @@ describe('DeveloperApiTab', () => {
     listDeveloperKeys.mockResolvedValue(answer([{ ...ACTIVE, scopes: ['cfs:manage'] }]));
     renderTab();
     const row = await screen.findByRole('listitem', { name: 'Key for Cloud Day' });
-    expect(within(row).getByRole('switch', { name: 'Manage calls for speakers' })).toBeDisabled();
+    const held = within(row).getByRole('switch', { name: 'Manage calls for speakers' });
+    expect(held).toBeDisabled();
     expect(within(row).getByText(/needs at least one scope/)).toBeInTheDocument();
+    // The held switch reads why it is held, after its own line; the others do not.
+    expect(held).toHaveAccessibleDescription(/A key needs at least one scope\. To stop it/);
+    for (const other of within(row).getAllByRole('switch')) {
+      if (other === held) continue;
+      expect(other).not.toHaveAccessibleDescription(/needs at least one scope/);
+    }
   });
 
   it('edits the organizer name and contact', async () => {

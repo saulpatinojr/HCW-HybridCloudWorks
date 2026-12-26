@@ -115,6 +115,10 @@ describe('NewsletterAudience', () => {
     render(<NewsletterAudience />);
     await screen.findByText('jane@example.com');
     expect(screen.getByText(/Searches the contacts loaded in each page/)).toBeInTheDocument();
+    // The search box names that line, so a screen reader reads it with the box.
+    expect(screen.getByLabelText('Search by email')).toHaveAccessibleDescription(
+      /Searches the contacts loaded in each page/
+    );
 
     fireEvent.change(screen.getByLabelText('Search by email'), { target: { value: 'ja' } });
     fireEvent.change(screen.getByLabelText('Search by email'), { target: { value: 'jane' } });

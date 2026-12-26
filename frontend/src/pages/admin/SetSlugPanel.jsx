@@ -36,7 +36,7 @@
  * be computed. Its message names what would fix it, so it is rendered as-is
  * rather than reworded here.
  */
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { toneClasses } from '@/lib/status';
 import { Link2, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -145,6 +145,8 @@ export function describeSetSlugResult(result = {}) {
 
 /** The slug control for one live article; the write republishes it, so the button is gated at the publisher role the route asks for. */
 export default function SetSlugPanel({ item, onApplied }) {
+  // The slug box names the line that says what setting a slug does.
+  const aboutId = useId();
   const suggested = suggestedSlugFor(item);
   const current = currentSlugOf(item);
   const sourceHref = sourceLinkHref(item.sourceUrl);
@@ -223,6 +225,11 @@ export default function SetSlugPanel({ item, onApplied }) {
           Slug for {item.Title || item.title || item.id}
         </label>
         <input
+          // The suggestion is named only while it is drawn, before the line
+          // that says what setting a slug does.
+          aria-describedby={
+            suggested && suggested !== value ? `${aboutId}-suggested ${aboutId}` : aboutId
+          }
           id={`slug-${item.id}`}
           type="text"
           value={value}
@@ -236,7 +243,12 @@ export default function SetSlugPanel({ item, onApplied }) {
           minRole="publisher"
           reason="Setting a slug republishes the page, which needs the publisher role."
         >
-          <Button size="sm" onClick={apply} disabled={saving || !value.trim()}>
+          <Button
+            size="sm"
+            onClick={apply}
+            disabled={saving || !value.trim()}
+            aria-describedby={aboutId}
+          >
             {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
             Set slug &amp; republish
           </Button>
@@ -245,7 +257,10 @@ export default function SetSlugPanel({ item, onApplied }) {
 
       {suggested && suggested !== value && (
         <p className="text-xs text-muted-foreground">
-          Suggested (this article&apos;s own <code>Slug</code> field): <code>{suggested}</code>{' '}
+          {/* Only the words are the box's description; the button is not in it. */}
+          <span id={`${aboutId}-suggested`}>
+            Suggested (this article&apos;s own <code>Slug</code> field): <code>{suggested}</code>
+          </span>{' '}
           <button
             type="button"
             onClick={() => setValue(suggested)}
@@ -257,7 +272,7 @@ export default function SetSlugPanel({ item, onApplied }) {
         </p>
       )}
 
-      <p className="text-xs text-muted-foreground">
+      <p id={aboutId} className="text-xs text-muted-foreground">
         Writes the slug and moves the article&apos;s URLs in one step. A slug another article holds
         is refused, and the value is normalised the way the publish pipeline would.
       </p>

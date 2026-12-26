@@ -19,6 +19,39 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **More hints across the admin portal are read by a screen reader ([#2381](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2381)).**
+  A screen reader (software that reads the page aloud) reads a control together with the lines the control names as
+  its description. This finishes the sweep that [#2376](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2376),
+  [#2379](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2379) and
+  [#2380](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2380) began, in the places they did not reach:
+  54 source files, among them the content editor's metadata and module boxes, the Doc Vault's Copy, Download and
+  Attach buttons, the Events form's Reminders and price-window rows, the Health page's test buttons, the Cloudflare
+  settings rows, the newsletter's audience search, template and domain settings, the stage three and four cards on
+  Submit URLs, the guided questions and requirement tick boxes of an Ambassador application, and several Save,
+  Generate and Publish buttons whose one line of explanation sits beside them. Each line is named only while it is
+  drawn; where a control already named an error, the hint is added to it and not put in its place. The "why it
+  matters" sentence under the Kind and Idea origin pull-downs is now read with both. Rows of boxes that share one
+  explanation became a named group that the explanation describes. On a guided question, an error used to be read
+  in place of the hint although both were on screen; both are now read. One thing a sighted person can notice, and
+  only when signed in below the publisher role: on an interview, the sentence that says why Delete recording is held
+  now sits under the "needs the publisher role" line and is no longer greyed out as if it were a switched-off
+  control. Nothing else changes in what is drawn. Browser-only; nothing changes on the server.
+- **The role gate keeps a control's own description, and two Ambassador labels name their tick boxes ([#2380](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2380)).**
+  The role gate (the wrapper that switches a control off for a signed-in person below the needed role, and says
+  why under it) tied its reason to the control by writing over whatever lines the control already named as its
+  description, so a screen reader (software that reads the page aloud) lost the control's own hint for that person.
+  It now names the reason first and keeps the control's own lines. On the Ambassador Page's Settings, the labels
+  "Evidence types" and "Evidence types this program values" were tied to an id no box had; each row of tick boxes is
+  now a group named by its label. Nothing a sighted user sees changes, and which controls are gated is unchanged.
+  Website only; no server deploy is needed.
+- **A screen reader now reads a one-off hint with its box on the admin screens ([#2379](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2379)).**
+  Follows [#2376](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2376), which fixed the shared field
+  helpers. In 39 places across 30 admin screens, one box had a hint line of its own, written in place, that the box
+  did not name, so a screen reader (software that reads the page aloud) never read it: for example the Time box of a
+  calendar alert, the slug box, the upload boxes, the switches on the AI Engine tabs and the boxes of the Submit URLs
+  stages. Each hint now has an id and its box names it, only while the hint is drawn. Lines about a button or a
+  whole section, status lines that change by themselves, and hints that hold a link were left as they are. Nothing a
+  sighted user sees changes. Website only; no server deploy is needed.
 - **A screen reader now reads the hint under a box across the admin forms' shared fields ([#2376](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2376)).**
   Follows [#2370](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2370), which fixed the Ambassador Page. A
   screen reader (software that reads the page aloud) reads a box together with the lines the box names as its
@@ -45,6 +78,47 @@ This project has not cut a tagged release; entries are grouped under
   reached the site, keeps the worker running for five heartbeat times after the result, and three new tests cover
   the crossing, the result sent again after a `5xx`, and a job lost just as the model answers. The
   [job contract](docs/architecture/agentic-ai-job-contract.md) (section 6, step 5) says the same.
+- **Workflows: a pull-request job fails when the repository App is not configured (follow-up to
+  [#2371](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2371)).** Seven jobs open a pull request with the
+  repository's GitHub App (`cloudflare-ranges.yml`, `lab-supply-chain.yml`, `publish-content-manifest.yml`,
+  `publish-lab-image.yml`, `update-avm-versions.yml`, `update-learn-catalogue.yml` and `update-version-floors.yml`). Each
+  first asks "Is the App configured?", which needs the secret `MANIFEST_APP_PRIVATE_KEY` and the variable
+  `MANIFEST_APP_ID`. When either was empty the step printed a warning and the run ended green with no pull request
+  opened, so a deleted or renamed key would have stopped all seven without one red run. The step now fails the run. Its
+  error says what the run found, that no pull request was opened, which of the two is empty (never a value), the three
+  settings pages where they are set, and `docs/standards/required-inputs.md`. The step still runs only when there is a
+  pull request to open, so a run with nothing to do cannot fail here. No credential was added, changed or removed.
+  `scripts/missing-secret-steps.test.mjs` runs each step's own bash with made-up values and with each one empty.
+- **Plan check: a run HCP Terraform says can be confirmed is read as waiting.** The plan check
+  (`tfc-plan-check.yml`) ends red with "Not checked: no plan is waiting for a confirmation" when the newest run's state
+  is not on a fixed list in `scripts/lib/tfc-run-select.mjs`. HashiCorp's
+  [run states](https://developer.hashicorp.com/terraform/cloud-docs/api-docs/run#run-states) include states outside
+  that list where a run can still wait for a confirmation (`post_plan_completed`, `tf_policy_checked`,
+  `planned_and_saved`), so such a run would have been reported as not waiting. The checker now also reads the field HCP Terraform
+  puts on each run to say whether it can be confirmed (`actions.is-confirmable`), and counts the run as waiting when
+  that field is `true`. The list is kept, and the field can only add a yes.
+
+- **Scripts: the old-Node.js check is held in every folder, on every pull request (follow-up to
+  [#2364](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2364)).** A script that asks "was I started
+  directly?" with `import.meta.main` must also stop on a Node.js too old to have that flag, or it runs nothing and
+  ends with exit 0. Two tests held that, but only in `scripts/`, `frontend/scripts/` and `lab-host/`, and only when a
+  pull request changed a file their path filters match. A script added to another package (the server code, an
+  agent, a docs tool) would not have been checked. No such script existed, so this closes a gap and fixes no live
+  fault. The rule is now one file, `scripts/lib/entrypoint-form.mjs`, used by both tests, and
+  `scripts/check-entrypoint-form.mjs` runs it over every JavaScript and TypeScript file git tracks (tests and
+  installed packages left out) as a step of the scripts row in `ci.yml` that runs on every pull request, whatever it
+  touches. Which form a file takes is decided by where it is: a script in `scripts/` or `frontend/scripts/` imports
+  `scripts/lib/require-new-node.mjs`; a file anywhere else has the check written into it, because it may be copied
+  or deployed without `scripts/`. The failure message names the file, says which form it needs, gives the exact
+  import line or the block to copy, and says how to let a new folder import. The rule also reads more than it did: a
+  guard on a line that opens with a comment, the flag reached as `import.meta['main']`, split over lines or through
+  `import.meta` kept under another name, and an import line inside a block comment (which no longer counts). Still
+  not seen, because the rule reads text and does not parse it: a block comment that opens after code on its line
+  and runs over the next lines (an import line or a written-out block inside it still counts), a string that runs
+  over several lines (an import line inside it counts, and a line inside it that starts like a comment is taken
+  out), and a written-out block placed where it never runs. None of these is in the repository. A file that uses
+  `import.meta` in a way the rule cannot read is reported with its own message, which says how to tell the rule
+  when the flag is not involved. No server code changed, so no server deploy is needed.
 - **Ambassador: an evidence row's "From the record" list shows a document's name today (follow-up to
   [#2365](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2365)).** An evidence row filed from another
   Page's record lists the Doc Vault documents that record keeps. The name beside each was the one the record kept

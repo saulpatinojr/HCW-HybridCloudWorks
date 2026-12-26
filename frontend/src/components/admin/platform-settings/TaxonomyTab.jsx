@@ -256,8 +256,8 @@ export default function TaxonomyTab() {
             onChange={(ideaOrigins) => setValue({ ...(value ?? {}), ideaOrigins })}
             disabled={saving}
           />
-          <SaveRow saving={saving} disabled={!value}>
-            <span className="text-xs text-muted-foreground">
+          <SaveRow saving={saving} disabled={!value} describedBy="taxonomy-save-hint">
+            <span id="taxonomy-save-hint" className="text-xs text-muted-foreground">
               Saving replaces both lists. Built-in entries can be turned off, never removed.
             </span>
           </SaveRow>

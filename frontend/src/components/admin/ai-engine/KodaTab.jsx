@@ -259,10 +259,13 @@ function CapabilitiesCard({ data, busyIds, onToggle, words }) {
               <Label htmlFor={`${words.id}-cap-${row.id}`} className="font-medium">
                 {row.label}
               </Label>
-              <p className="text-sm text-muted-foreground">{row.description}</p>
+              <p id={`${words.id}-cap-${row.id}-hint`} className="text-sm text-muted-foreground">
+                {row.description}
+              </p>
             </div>
             <RoleGate minRole="super_admin" reason={reason}>
               <Switch
+                aria-describedby={`${words.id}-cap-${row.id}-hint`}
                 id={`${words.id}-cap-${row.id}`}
                 checked={row.on}
                 disabled={disabled || busyIds.has(row.id)}

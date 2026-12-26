@@ -67,6 +67,13 @@ describe('SourceGroundingPanel', () => {
     expect(said).toHaveTextContent(/Gemini reads the pages and watches the videos itself/);
   });
 
+  it('reads what a run makes with the sources box and with the button', () => {
+    render(<SourceGroundingPanel platform="azure" examCode="AZ-104" />);
+    const what = /^Makes one episode for AZ-104 and saves it as a draft in that course\./;
+    expect(screen.getByLabelText('Sources, one URL per line')).toHaveAccessibleDescription(what);
+    expect(button()).toHaveAccessibleDescription(what);
+  });
+
   it('needs an exam code, which comes from the page form', () => {
     render(<SourceGroundingPanel platform="azure" examCode="" />);
     type('Episode title', 'T');

@@ -106,6 +106,7 @@ export function IssuerField({ form, set, allCerts }) {
       </Label>
       <div className="relative">
         <Input
+          aria-describedby={vendorMeta.path ? 'cert-editor-issuer-hint' : undefined}
           id="cert-editor-issuer"
           value={form.issuer}
           onChange={(e) => set('issuer', e.target.value)}
@@ -135,7 +136,7 @@ export function IssuerField({ form, set, allCerts }) {
         )}
       </div>
       {vendorMeta.path && (
-        <p className="text-xs text-muted-foreground mt-1">
+        <p id="cert-editor-issuer-hint" className="text-xs text-muted-foreground mt-1">
           Will appear on <span className="font-mono">{vendorMeta.path}</span>
         </p>
       )}
@@ -367,10 +368,16 @@ export function DisplayOrderField({ form, set, allCerts, docId, error }) {
   );
 }
 
-function Flag({ checked, onChange, children }) {
+/** A tick box and its words. `describedBy` is the id of a line under it that says more. */
+function Flag({ checked, onChange, describedBy, children }) {
   return (
     <label className="flex items-center gap-2 text-xs">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input
+        type="checkbox"
+        checked={checked}
+        aria-describedby={describedBy}
+        onChange={(e) => onChange(e.target.checked)}
+      />
       {children}
     </label>
   );
@@ -379,10 +386,14 @@ function Flag({ checked, onChange, children }) {
 export function VisibilityFlags({ form, set }) {
   return (
     <div className="flex flex-col gap-2 justify-end pb-1">
-      <Flag checked={form.display} onChange={(v) => set('display', v)}>
+      <Flag
+        checked={form.display}
+        onChange={(v) => set('display', v)}
+        describedBy="cert-editor-display-hint"
+      >
         Show on About page
       </Flag>
-      <p className="text-xs text-muted-foreground -mt-1">
+      <p id="cert-editor-display-hint" className="text-xs text-muted-foreground -mt-1">
         New certifications default to visible; hide only when you want them excluded from About.
       </p>
       <Flag checked={form.featured} onChange={(v) => set('featured', v)}>

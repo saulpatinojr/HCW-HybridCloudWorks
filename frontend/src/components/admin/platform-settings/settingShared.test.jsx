@@ -11,6 +11,7 @@ import {
   CHANGED_ELSEWHERE,
   HISTORY_FILTERABLE,
   SETTING_LABELS,
+  SaveRow,
   SettingSection,
   isStaleSave,
   settingRoute,
@@ -276,5 +277,20 @@ describe('SettingSection', () => {
     expect(renderCard).not.toHaveBeenCalled();
     screen.getByRole('button', { name: /Retry/ }).click();
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('SaveRow', () => {
+  it('reads the line beside Save out with the button, and names nothing when there is none', () => {
+    const { rerender } = render(
+      <SaveRow saving={false} describedBy="made-up-save-hint">
+        <span id="made-up-save-hint">Saving replaces the made-up list.</span>
+      </SaveRow>
+    );
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveAccessibleDescription(
+      'Saving replaces the made-up list.'
+    );
+    rerender(<SaveRow saving={false} />);
+    expect(screen.getByRole('button', { name: 'Save' })).not.toHaveAttribute('aria-describedby');
   });
 });

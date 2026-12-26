@@ -8,6 +8,7 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { expectDescriptionsResolve } from '@/components/admin/shared/describedByChecks';
 
 import StageFourCard from './StageFourCard';
 
@@ -165,5 +166,15 @@ describe('StageFourCard', () => {
   it('shows no saved link before anything is saved', () => {
     renderCard();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('reads the caption and the line under it out with the section buttons', () => {
+    const { container } = renderCard();
+    expect(
+      screen.getByRole('group', { name: 'Schema Section Blocks' })
+    ).toHaveAccessibleDescription(
+      'Use these buttons to insert the required sections named in the readiness checklist.'
+    );
+    expectDescriptionsResolve(container);
   });
 });
