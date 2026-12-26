@@ -90,20 +90,31 @@ import {
   VisibilityFlags,
 } from './editorFields';
 import CertPipeline from './CertPipeline';
-import { EvidenceDocRows, EvidenceDocsButton, useEvidenceDocs } from './EvidenceDocs';
+import { EvidenceDocRows, EvidenceDocsButton, PublicTick, useEvidenceDocs } from './EvidenceDocs';
 import {
   EVIDENCE_FILES_NOT_YET,
   docRows,
   evidenceFilesChange,
   evidenceFilesRefused,
+  PREREQUISITES_NOT_YET,
+  prerequisitesChange,
+  prerequisitesRefused,
+  PUBLISH_ROLE_NEEDED,
+  publishRoleRefused,
 } from './evidenceDocs';
+import Prerequisites, { prerequisiteIds } from './Prerequisites';
 
 const linkRows = (value) =>
   Array.isArray(value)
     ? value.map((row) =>
         typeof row === 'string'
           ? { label: row, url: row }
-          : { label: row?.label || '', url: row?.url || '' }
+          : {
+              label: row?.label || '',
+              url: row?.url || '',
+              // The owner's tick that a visitor may see this link; kept only when it is exactly true.
+              ...(row?.public === true ? { public: true } : {}),
+            }
       )
     : [];
 
@@ -125,6 +136,7 @@ export function initialForm(cert) {
     studyGuideUrl: typeof cert.studyGuideUrl === 'string' ? cert.studyGuideUrl : '',
     evidence: linkRows(cert.evidence),
     evidenceFiles: docRows(cert.evidenceFiles),
+    prerequisites: prerequisiteIds(cert.prerequisites),
     relatedLearning: linkRows(cert.relatedLearning),
   };
 }
@@ -134,6 +146,21 @@ const cleanLinks = (rows) =>
     .map((row) => ({ label: String(row.label || '').trim(), url: String(row.url || '').trim() }))
     .filter((row) => row.url)
     .map((row) => ({ label: row.label || row.url, url: row.url }));
+
+/** The evidence links as a save names them: the same rows, each with its public tick when it has one. */
+const cleanEvidence = (rows) =>
+  (rows || [])
+    .map((row) => ({
+      label: String(row.label || '').trim(),
+      url: String(row.url || '').trim(),
+      public: row.public === true,
+    }))
+    .filter((row) => row.url)
+    .map((row) => ({
+      label: row.label || row.url,
+      url: row.url,
+      ...(row.public ? { public: true } : {}),
+    }));
 
 /**
  * The study guide link as a save names it, and only when the owner changed
@@ -178,14 +205,23 @@ export function buildPayload(form, cert) {
     ...studyGuideChange(form, cert),
     imageUrl: s(form.imageUrl) || null,
     description: s(form.description) || null,
-    evidence: cleanLinks(form.evidence),
+    evidence: cleanEvidence(form.evidence),
     ...evidenceFilesChange(form, cert),
+    ...prerequisitesChange(form, cert),
     relatedLearning: cleanLinks(form.relatedLearning),
     display: Boolean(form.display),
     certState: Boolean(form.certState),
     featured: Boolean(form.featured),
     display_order: Number.isInteger(order) && order >= 0 ? order : 999,
   };
+}
+
+/** A refused save in words: the sentence for a refusal this editor knows, else the server's own. */
+function refusalWords(err) {
+  if (evidenceFilesRefused(err)) return EVIDENCE_FILES_NOT_YET;
+  if (prerequisitesRefused(err)) return PREREQUISITES_NOT_YET;
+  if (publishRoleRefused(err)) return PUBLISH_ROLE_NEEDED;
+  return err.message;
 }
 
 function readAsBase64(file) {
@@ -292,7 +328,7 @@ function useSave({ cert, form, setErrors, onSaved, onClose, toast, uploaded }) {
     } catch (err) {
       toast({
         title: 'Save failed',
-        description: evidenceFilesRefused(err) ? EVIDENCE_FILES_NOT_YET : err.message,
+        description: refusalWords(err),
         variant: 'destructive',
       });
     } finally {
@@ -424,6 +460,7 @@ function LinkListField({
   extraRows = null,
   extraActions = null,
   hasExtra = false,
+  publicTick = false,
 }) {
   const update = (index, key, value) =>
     onChange(rows.map((row, i) => (i === index ? { ...row, [key]: value } : row)));
@@ -435,7 +472,10 @@ function LinkListField({
       {rows.map((row, index) => {
         const error = errors[`${idPrefix}.${index}`];
         return (
-          <div key={index} className="grid grid-cols-[1fr_2fr_auto] gap-2 items-start">
+          <div
+            key={index}
+            className={`grid gap-2 items-start ${publicTick ? 'grid-cols-[1fr_2fr_auto_auto]' : 'grid-cols-[1fr_2fr_auto]'}`}
+          >
             <div>
               <Label className="text-xs" htmlFor={`cert-${idPrefix}-${index}-label`}>
                 Label
@@ -461,6 +501,16 @@ function LinkListField({
               />
               <FieldError id={`cert-${idPrefix}-${index}-error`} message={error} />
             </div>
+            {publicTick && (
+              <div className="mt-6">
+                <PublicTick
+                  id={`cert-${idPrefix}-${index}-public`}
+                  checked={row.public === true}
+                  onChange={(on) => update(index, 'public', on)}
+                  name={row.label || row.url || `link ${index + 1}`}
+                />
+              </div>
+            )}
             <Button
               type="button"
               size="sm"
@@ -655,7 +705,7 @@ export default function CertEditor({ cert, allCerts, onClose, onSaved }) {
             <LinkListField
               idPrefix="evidence"
               title="Evidence"
-              hint="Transcript, badge page, exam result: a link (From URL), or a document kept in the Doc Vault (From Docs). Each is kept once, here; an Ambassador evidence row filed from this certification shows them."
+              hint="Transcript, badge page, exam result: a link (From URL), or a document kept in the Doc Vault (From Docs). Tick Public on the ones a visitor may see on the About page; the rest stay private. Each is kept once, here; an Ambassador evidence row filed from this certification shows them."
               rows={form.evidence}
               onChange={(rows) => set('evidence', rows)}
               errors={errors}
@@ -664,6 +714,13 @@ export default function CertEditor({ cert, allCerts, onClose, onSaved }) {
               extraRows={<EvidenceDocRows docs={docs} />}
               extraActions={<EvidenceDocsButton docs={docs} />}
               hasExtra={form.evidenceFiles.length > 0}
+              publicTick
+            />
+            <Prerequisites
+              ids={form.prerequisites}
+              onChange={(ids) => set('prerequisites', ids)}
+              allCerts={allCerts}
+              ownId={cert._docId}
             />
             <LinkListField
               idPrefix="relatedLearning"
