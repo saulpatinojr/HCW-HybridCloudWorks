@@ -1808,8 +1808,8 @@ describe('change history', () => {
     const guard = { requireRole: vi.fn(async (_request, role) => { roles.push(role); return { error: { status: 403, body: '{}' } }; }) };
     const handlers = createPlatformSettingsHandlers({ guard, store: makeStore(), ...fixed });
     for (const setting of ['article-voice', 'podcast-voices', 'nope']) {
-      await handlers.putPlatformSetting(makeRequest({ params: { setting }, body: {} }), context);
-      await handlers.getPlatformSetting(makeRequest({ params: { setting } }), context);
+      await handlers.putSetting(makeRequest({ params: { setting }, body: {} }), context);
+      await handlers.getSetting(makeRequest({ params: { setting } }), context);
     }
     expect(roles).toEqual(['publisher', 'editor', 'editor', 'editor', 'editor', 'editor']);
   });
