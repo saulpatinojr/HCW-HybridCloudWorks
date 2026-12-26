@@ -4,7 +4,10 @@
  * Every function takes `ctx`, the worker's parts: `site`, `model`, `log`,
  * `report` (what the worker tells the site about itself), `timing`, `now` (the
  * steady clock) and `forgetToken`. A job in hand is `held`: the claim, plus
- * `leaseEndsAt` on the steady clock and `lost` once the site has taken it back.
+ * `leaseEndsAt` on the steady clock, `lost` once the site has taken it back,
+ * `tried` once a try of the result has been sent, `ended` once an answer to the
+ * result has ended the job, and `beat` and
+ * `sending`, the heartbeat and the try of the result that are on their way now.
  */
 import { randomUUID } from 'node:crypto';
 import { CONTRACT_VERSIONS, MAX_CLAIMED_MS } from './constants.js';
@@ -37,7 +40,10 @@ function readHeartbeat(ctx, held, answer, sentAt) {
     return false;
   }
   if (answer.status === 409 || answer.status === 404) {
-    ctx.log.warn('lease-lost', { jobId: held.job.id, status: answer.status, code: answer.body?.error });
+    // After a try of the result this may only mean the site finished the job on that
+    // try, so it is not written down as a lost lease; the result's answer will say.
+    if (held.tried) ctx.log.info('heartbeat-stopped', { jobId: held.job.id, status: answer.status, code: answer.body?.error });
+    else ctx.log.warn('lease-lost', { jobId: held.job.id, status: answer.status, code: answer.body?.error });
     held.lost = true;
     return true;
   }
@@ -47,20 +53,44 @@ function readHeartbeat(ctx, held, answer, sentAt) {
 }
 
 /**
- * Heartbeats every `heartbeatEveryMs` until `stop` is aborted or the lease is
- * lost, when `onLost` is called. A failed heartbeat is logged and the next one
- * tries again.
+ * One heartbeat: send it and read its answer. `held.beat` is this call while it is
+ * on its way, and is cleared before anything waiting on it goes on, so a result
+ * that waited for it sees `held.lost` already set. Resolves true when the lease is
+ * lost.
  */
-export async function heartbeats(ctx, held, stop, onLost) {
-  while (!stop.aborted) {
-    await sleep(held.heartbeatEveryMs, stop);
-    if (stop.aborted) break;
+async function beat(ctx, held, stop) {
+  try {
     const sentAt = ctx.now();
     const answer = await ctx.site.heartbeat(held.job.id, held.leaseId);
-    // A heartbeat already on its way when the result settled the job gets a 409
-    // that means nothing; once told to stop, its answer is not read.
-    if (stop.aborted) break;
-    if (readHeartbeat(ctx, held, answer, sentAt)) {
+    // Once told to stop (the worker is leaving the job), the answer is not read.
+    if (stop.aborted) return false;
+    return readHeartbeat(ctx, held, answer, sentAt);
+  } finally {
+    held.beat = null;
+  }
+}
+
+/**
+ * Heartbeats every `heartbeatEveryMs` until `stop` is aborted, the result has
+ * ended the job, or the lease is lost, when `onLost` is called. A failed heartbeat
+ * is logged and the next one tries again.
+ *
+ * A heartbeat and a try of the result are never on their way at the same time
+ * (`sendResult` waits for a heartbeat in the same way). The site finishes the job
+ * before it answers the result, so a heartbeat that crossed a result on the wire
+ * was answered 409, and the worker took that for a lost lease: it wrote lease-lost
+ * in its log and, when that try of the result had failed, did not send it again.
+ * Between tries of a result the heartbeat goes on, because it is what keeps the
+ * lease while the worker waits to try again.
+ */
+export async function heartbeats(ctx, held, stop, onLost) {
+  while (!stop.aborted && !held.ended) {
+    await sleep(held.heartbeatEveryMs, stop);
+    // A try of the result that is on its way is let finish first.
+    while (held.sending && !stop.aborted) await held.sending;
+    if (stop.aborted || held.ended) break;
+    held.beat = beat(ctx, held, stop);
+    if (await held.beat) {
       onLost();
       break;
     }
@@ -110,16 +140,45 @@ async function pauseBeforeRetry(ctx, held, tries, { answer, fields, signal }) {
 }
 
 /**
+ * One try of the result. `held.sending` is this call while it is on its way.
+ * `held.ended` is set, and `held.sending` cleared, before anything waiting on the
+ * try goes on, so the heartbeat that waited for it never follows an answer that
+ * ended the job.
+ */
+async function tryResult(ctx, held, body) {
+  try {
+    const answer = await ctx.site.result(held.job.id, body);
+    if (ENDED[answer.status]) held.ended = true;
+    return answer;
+  } finally {
+    held.sending = null;
+  }
+}
+
+/**
  * Send the result, with the same resultId on every try, while the lease has time
- * left and then once more. Returns 'settled' (200, 409, 404 or 422), 'refused' (a
- * 400 no retry would change; the caller hands the job back), or false when it gave
- * up or was stopped.
+ * left and then once more. Each try waits for a heartbeat that is on its way. The
+ * first try is not sent if a heartbeat has said the lease is lost (the contract: no
+ * result after a 409 or 404 heartbeat).
+ *
+ * Once a try has been sent, a heartbeat answered 409 no longer ends the tries. The
+ * site may have finished the job on a try whose answer was lost or was a 5xx, and it
+ * answers a heartbeat for a finished job 409 as well; only the result's own answer
+ * tells the two apart (the stored answer again, or 409). The heartbeat has stopped
+ * by then, so the tries still end when the lease time runs out.
+ *
+ * Returns 'settled' (200, 409, 404 or 422), 'refused' (a 400 no retry would change;
+ * the caller hands the job back), or false when it gave up or was stopped.
  */
 export async function sendResult(ctx, held, body, signal) {
   const tries = { attempt: 0, last: false, waitMs: ctx.timing.resultRetryFirstMs };
   for (;;) {
+    while (held.beat) await held.beat;
+    if (held.lost && tries.attempt === 0) return false;
     tries.attempt += 1;
-    const answer = await ctx.site.result(held.job.id, body);
+    held.tried = true;
+    held.sending = tryResult(ctx, held, body);
+    const answer = await held.sending;
     const fields = { jobId: held.job.id, status: answer.status, attempt: tries.attempt };
     const ended = ENDED[answer.status];
     if (ended) {
@@ -127,7 +186,7 @@ export async function sendResult(ctx, held, body, signal) {
       return ended.outcome;
     }
     if (answer.status === 401) ctx.forgetToken();
-    if (tries.last || held.lost || signal.aborted) {
+    if (tries.last || signal.aborted) {
       ctx.log.error('result-given-up', { ...fields, code: errorCode(answer) });
       return false;
     }
@@ -157,7 +216,7 @@ async function runHeld(ctx, held, claimSentAt, { signal, stopModel }) {
 
 /** Work one claimed job to its end. */
 export async function work(ctx, claimed, claimSentAt, signal) {
-  const held = { ...claimed, leaseEndsAt: claimSentAt + claimed.leaseRemainingMs, lost: false };
+  const held = { ...claimed, leaseEndsAt: claimSentAt + claimed.leaseRemainingMs, lost: false, tried: false, ended: false, beat: null, sending: null };
   const { job } = held;
   ctx.log.info('job-claimed', { jobId: job.id, task: safeTask(job.task), contractVersion: job.contractVersion, leaseMs: held.leaseRemainingMs });
   if (!CONTRACT_VERSIONS.includes(job.contractVersion)) {
