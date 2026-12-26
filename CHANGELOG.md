@@ -19,6 +19,15 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **A screen reader now reads the hint under a box across the admin forms' shared fields ([#2376](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2376)).**
+  Follows [#2370](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2370), which fixed the Ambassador Page. A
+  screen reader (software that reads the page aloud) reads a box together with the lines the box names as its
+  description. Eleven shared field helpers drew a hint that no box named, so the hint was on screen and never read:
+  the Session Catalog form, the Events form and its trip items, the Drafts editor, the talk form on Speaking and its
+  Sessions and Evidence lists, Forge Studio's brief and queue forms, the Kind and Idea origin pull-downs, the review
+  boards' text cards, and the link lists on Certifications and Ambassador. Each hint now has an id and its box, or
+  its list, names it, only while the hint is drawn. Nothing a sighted user sees changes. Website only; no server
+  deploy is needed.
 - **Agentic worker: a heartbeat no longer crosses the result on its way to the site.** The worker (the program on
   the owner's computer that takes queued AI jobs from the site and runs them on a local model) sends a heartbeat (a
   short "still working" call that keeps its hold on a job) on a timer, and stopped the timer only after the site had
@@ -455,6 +464,16 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **A test asks Node.js what `import.meta.main` means ([#2373](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2373)).** About 60 scripts decide "was I
+  started directly?" with `import.meta.main`, a flag built into Node.js, and the Node.js documentation still marks
+  it "Stability: 1.0 - Early development" (https://nodejs.org/api/esm.html#importmetamain), so a later release may
+  change it. The check from [#2364](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2364) only notices
+  the flag being absent, not it being wrong. `scripts/import-meta-main.behaviour.test.mjs` writes a made-up script
+  into a temporary folder and starts it as a separate node program: started directly the guarded block runs,
+  imported it does not, and started through a symbolic link (a name that points at another file or folder) it
+  runs. It runs in CI on the newest release of the Node.js line the workflows name, so a release that changes the
+  flag turns CI red; the test's header says what to do then. A comment beside the lab host's Node.js pin
+  (`lab-host/ansible/group_vars/all.yml`) points at it. No script changed, and no server deploy is needed.
 - **Events: an event says when its talk on Speaking has another day or web page.** An event and its talk each keep
   their own date and event web page. They were copied once, when one was made from the other, so correcting one page
   left the other as it was, and the Calendar could draw the two on different days with nothing saying so. On the

@@ -279,3 +279,15 @@ describe('order and issuer helpers', () => {
     expect(options).toContain('AWS');
   });
 });
+
+describe('the link lists and the lines under their names', () => {
+  it('describes each list by its line, so a screen reader reads it with the list', () => {
+    render(<CertEditor cert={{}} allCerts={[]} onClose={vi.fn()} onSaved={vi.fn()} />);
+    expect(screen.getByRole('group', { name: 'Related learning' })).toHaveAccessibleDescription(
+      'Courses, labs or Listen & Learn chapters that prepare for this certification.'
+    );
+    expect(screen.getByRole('group', { name: 'Evidence' })).toHaveAccessibleDescription(
+      /^Transcript, badge page, exam result/
+    );
+  });
+});

@@ -226,9 +226,17 @@ export function LinkList({
   const update = (index, key, value) =>
     onChange(rows.map((row, i) => (i === index ? { ...row, [key]: value } : row)));
   return (
-    <fieldset className="space-y-2 rounded-md border border-border p-3">
+    <fieldset
+      className="space-y-2 rounded-md border border-border p-3"
+      aria-describedby={hint ? hintId(idPrefix) : undefined}
+    >
       <legend className="px-1 text-xs font-medium">{title}</legend>
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {/* The group names this line as its description, so it is read with the list. */}
+      {hint && (
+        <p id={hintId(idPrefix)} className="text-xs text-muted-foreground">
+          {hint}
+        </p>
+      )}
       {rows.length === 0 && <p className="text-xs text-muted-foreground">None yet.</p>}
       {rows.map((row, index) => (
         <div
