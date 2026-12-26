@@ -501,12 +501,12 @@ export function clearSubscriptionCache() {
  * @param {(ms: number) => Promise<void>} [params.sleep]
  * @returns {Promise<ReturnType<typeof normalizeSubscription>>}
  */
-export async function assertCreditsCover({ key, characters, fetchImpl, sleep }) {
+export async function assertCreditsCover({ key, characters, what, fetchImpl, sleep }) {
   const subscription = await readSubscription({ key, fetchImpl, sleep });
   const needed = creditsNeeded(characters);
   const shortfall = creditShortfall(subscription, needed);
   if (shortfall) {
-    throw new ElevenLabsSpeechError(describeShortfall(shortfall), {
+    throw new ElevenLabsSpeechError(describeShortfall(shortfall, what), {
       status: null,
       code: QUOTA_EXCEEDED,
       details: { preflight: true, ...shortfall },

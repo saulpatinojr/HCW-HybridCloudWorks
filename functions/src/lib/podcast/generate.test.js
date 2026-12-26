@@ -168,6 +168,41 @@ describe('the podcast voices (#725)', () => {
   });
 });
 
+describe('making an episode again', () => {
+  const old = 'article/picking-a-state-backend.mp3';
+  const withOld = () => {
+    const store = makeStore();
+    store.docs[TRANSCRIPT_CONTAINER] = { 'article_picking-a-state-backend': { audioPath: old } };
+    return store;
+  };
+
+  it('gives the new recording its own address and removes the old one', async () => {
+    const storage = { ...makeStorage(), deleteBlob: vi.fn(async () => {}) };
+    await run({ store: withOld(), storage, deps: happyDeps() });
+    expect(storage.uploadBlob.mock.calls[0][1]).not.toBe(old);
+    expect(storage.deleteBlob.mock.calls).toEqual([['podcast', old]]);
+  });
+
+  it('keeps the old recording when no new one was made', async () => {
+    const storage = { ...makeStorage(), deleteBlob: vi.fn() };
+    const synthesize = vi.fn(async () => {
+      throw new Error('no voice');
+    });
+    await run({ store: withOld(), storage, deps: { ...happyDeps(), synthesize } });
+    expect(storage.deleteBlob).not.toHaveBeenCalled();
+  });
+
+  it('puts the intro in front before the file is stored, and says so on the transcript', async () => {
+    const store = makeStore();
+    const storage = makeStorage();
+    const addIntro = vi.fn(async (_product, rendered) => ({ ...rendered, audio: Buffer.from('intro+voice'), introMusic: 'added' }));
+    await run({ store, storage, deps: { ...happyDeps(), addIntro } });
+    expect(addIntro.mock.calls[0][0]).toBe('podcast');
+    expect(storage.uploadBlob.mock.calls[0][2].toString()).toBe('intro+voice');
+    expect(store.docs[TRANSCRIPT_CONTAINER]['article_picking-a-state-backend'].introMusic).toBe('added');
+  });
+});
+
 describe('a full run', () => {
   it('scripts, synthesises, uploads and saves one draft, then records both usage rows', async () => {
     const store = makeStore();
@@ -211,7 +246,7 @@ describe('a full run', () => {
     });
     expect(storage.uploadBlob.mock.calls[0].slice(0, 2)).toEqual([
       'podcast',
-      'article/picking-a-state-backend.mp3',
+      'article/picking-a-state-backend-20260908120000.mp3',
     ]);
 
     const saved = store.docs[TRANSCRIPT_CONTAINER]['article_picking-a-state-backend'];
@@ -271,7 +306,7 @@ describe('a full run', () => {
       speechProvider: 'elevenlabs',
       speechTier: 'free',
       speechFreePlan: true,
-      audioPath: 'article/picking-a-state-backend.mp3',
+      audioPath: 'article/picking-a-state-backend-20260908120000.mp3',
     });
   });
 

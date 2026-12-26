@@ -220,6 +220,7 @@ nav:
           - 0053 Draft writer and references: decisions/0053-draft-writer.md
           - 0054 Public certification evidence: decisions/0054-public-certification-evidence.md
           - 0055 Claude first and AI costs: decisions/0055-claude-first-and-ai-costs.md
+          - 0056 Article audio and intro music: decisions/0056-article-audio-and-intro-music.md
       - Runbooks:
           - Deployment: runbooks/deployment-runbook.md
           - Admin sign-in rollback: runbooks/admin-signin-rollback.md

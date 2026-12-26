@@ -154,6 +154,7 @@ const placements = ({ content, altText, brain = 'off' }) =>
     // skips them and the resolver turns a chat provider away by capability.
     listenAndLearnSpeech: 'off',
     podcastVoice: 'off',
+    articleVoice: 'off',
     coverArt: 'off',
     manualImages: 'off',
     // The interview transcription (ADR 0040): Gemini-only by product rule.

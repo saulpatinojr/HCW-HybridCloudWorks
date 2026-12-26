@@ -143,6 +143,7 @@ export async function draftSingleEpisode({
       voice,
       now,
       synthesize: io.synthesize,
+      store,
       uploadAudio: io.uploadAudio,
       signal,
     });

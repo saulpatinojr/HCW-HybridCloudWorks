@@ -239,7 +239,7 @@ function passesSignalOn(worker) {
   return false;
 }
 
-/** Every job type the registry must hold, today twenty-four plus noop. */
+/** Every job type the registry must hold, today twenty-seven plus noop. */
 const EXPECTED_TYPES = [
   'batch-inspect',
   'build-newsletter-issue',
@@ -257,6 +257,8 @@ const EXPECTED_TYPES = [
   'interview-draft',
   'interview-fetch-audio',
   'interview-transcribe',
+  'make-article-audio',
+  'make-intro-music',
   'noop',
   'publish-content',
   'publish-podcast-transcript',
@@ -271,6 +273,7 @@ const EXPECTED_TYPES = [
 
 /** Every module that registers them; lib/jobs.js registers noop itself. */
 const EXPECTED_MODULES = [
+  'functions/article-audio-jobs.js',
   'functions/cloud-tools-jobs.js',
   'functions/content-archive-http.js',
   'functions/cosmos-export.js',
@@ -278,6 +281,7 @@ const EXPECTED_MODULES = [
   'functions/forge-jobs.js',
   'functions/inspect-jobs.js',
   'functions/interviews-jobs.js',
+  'functions/intro-music-jobs.js',
   'functions/listen-and-learn-jobs.js',
   'functions/podcast-jobs.js',
   'functions/publish-jobs.js',

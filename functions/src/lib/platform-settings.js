@@ -285,15 +285,19 @@ async function audit({ store, now, uuid }, action, user, details) {
 }
 
 
+/** Who may save a setting: an editor, or the role its catalogue row names. */
+const SAVE_ROLE = (spec) => spec?.saveRole ?? 'editor';
+
 /**
- * The editor check and the setting the route names: `{ auth, name, spec }`,
- * or `{ response }` refusing (403 or 404).
+ * The role check and the setting the route names: `{ auth, name, spec }`,
+ * or `{ response }` refusing (403 or 404). Editor, unless `roleFor` reads
+ * another role from the setting (SAVE_ROLE).
  */
-async function openSetting({ guard }, request) {
-  const auth = await guard.requireRole(request, 'editor');
-  if (auth.error) return { response: auth.error };
+async function openSetting({ guard }, request, roleFor = () => 'editor') {
   const name = String(request.params?.setting || '');
   const spec = resolveSetting(request.params?.setting);
+  const auth = await guard.requireRole(request, roleFor(spec));
+  if (auth.error) return { response: auth.error };
   if (!spec) return { response: json(404, { error: 'Unknown platform setting' }) };
   return { auth, name, spec };
 }
@@ -370,7 +374,7 @@ async function getSetting(deps, request, context) {
  * would be replaced without naming one, `If-Match: *` included.
  */
 async function putSetting(deps, request, context) {
-  const opened = await openSetting(deps, request);
+  const opened = await openSetting(deps, request, SAVE_ROLE);
   if (opened.response) return opened.response;
   const { auth, name, spec } = opened;
 

@@ -30,6 +30,9 @@ import { dateOnly, money, parseDateOnly, percent } from './model.js';
 
 export const CLAUDE_PROVIDER = 'anthropic';
 export const CLAUDE_BILLING_URL = 'https://platform.claude.com/spending/billing';
+/** How every signal about the credit begins; agent-view.js finds the alerts by it. */
+export const CREDIT_TITLE = 'Claude credit';
+
 /** When to warn that the credit runs low, in percent left. */
 export const CREDIT_WARNING_PERCENT = 20;
 export const CREDIT_CRITICAL_PERCENT = 5;

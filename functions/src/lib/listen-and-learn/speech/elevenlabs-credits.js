@@ -48,14 +48,14 @@ export function creditShortfall(subscription, needed) {
  * "ElevenLabs has 1,000 credits left of 10,000, this episode needs 9,000; the
  * allowance resets on 2026-10-26 (UTC). Nothing was sent, …"
  */
-export function describeShortfall({ needed, left, limit, overage, resetAt }) {
+export function describeShortfall({ needed, left, limit, overage, resetAt }, what = 'this episode') {
   const extra = overage > 0 ? ` (plus ${numberFormat.format(overage)} of usage-based billing)` : '';
   const reset = resetAt
     ? `the allowance resets on ${resetAt.slice(0, 10)} (UTC)`
     : 'ElevenLabs did not say when the allowance resets';
   return (
     `ElevenLabs has ${numberFormat.format(left)} credits left of ${numberFormat.format(limit)}${extra}, ` +
-    `this episode needs ${numberFormat.format(needed)}; ${reset}. ` +
+    `${what} needs ${numberFormat.format(needed)}; ${reset}. ` +
     `Nothing was sent, so no credits were spent.`
   );
 }

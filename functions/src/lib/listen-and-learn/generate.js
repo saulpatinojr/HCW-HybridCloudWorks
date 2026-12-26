@@ -34,6 +34,7 @@ import { fetchStudyGuide } from './studyguide.js';
 import { AuthoredError, authoredMessage, storedFailure } from '../http/error-response.js';
 import { findVideosForAreas } from './videos.js';
 import { MAX_SCRIPT_BYTES, generateEpisodeScript } from './script.js';
+import { addIntroMusic } from '../intro-music/add-intro.js';
 import { speechUsageRows, synthesizeDialogue, SpeechNotConfiguredError } from './speech/index.js';
 import {
   saveEpisode,
@@ -131,6 +132,8 @@ export async function renderAudio({
   now = new Date().toISOString(),
   synthesize,
   uploadAudio,
+  store = null,
+  addIntro = addIntroMusic,
   signal = null,
 }) {
   if (signal?.aborted) throw signal.reason || new Error('aborted');
@@ -154,6 +157,8 @@ export async function renderAudio({
     }
     throw err;
   }
+
+  if (store) rendered = await addIntro('listenAndLearn', rendered, { store, storage });
 
   const uploaded = await uploadAudio({
     storage,
@@ -183,6 +188,7 @@ export async function renderAudio({
     // speaking rate, so there it is an over-estimate. The field name is the
     // document's, which the players read as the duration either way.
     durationSeconds: rendered.estimatedSeconds ?? null,
+    ...(rendered.introMusic ? { introMusic: rendered.introMusic } : {}),
     // What the synthesis is billed on, which decides an episode's cost: for
     // ElevenLabs the characters it read (speech/elevenlabs.js, "How cost is
     // recorded").
@@ -289,6 +295,7 @@ async function generateOneArea({
       now,
       synthesize,
       uploadAudio,
+      store,
       signal,
     },
     { store, areaSlug: area.slug }

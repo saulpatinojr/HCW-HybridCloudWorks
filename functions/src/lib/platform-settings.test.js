@@ -879,11 +879,12 @@ describe('newsletter settings', () => {
 });
 
 describe('presentSetting', () => {
-  it('names the nine settings and nothing else — the Listen & Learn voice left for AI Engine → Tasks (ADR 0034 slice 5); reminders joined 2026-10-06, labs-public 2026-12-05, learning-voices 2026-12-26', () => {
+  it('names the ten settings and nothing else — the Listen & Learn voice left for AI Engine → Tasks (ADR 0034 slice 5); reminders joined 2026-10-06, labs-public 2026-12-05, learning-voices and article-voice 2026-12-26', () => {
     expect(PLATFORM_SETTING_NAMES).toEqual([
       'default-heroes',
       'social-autopost',
       'podcast-feeds',
+      'article-voice',
       'podcast-voices',
       'learning-voices',
       'newsletter-settings',
@@ -1800,6 +1801,17 @@ describe('change history', () => {
       403
     );
     expect(store.queryDocs).not.toHaveBeenCalled();
+  });
+
+  it('asks for the publisher role to save what articles may spend, and the editor role to read it (ADR 0056)', async () => {
+    const roles = [];
+    const guard = { requireRole: vi.fn(async (_request, role) => { roles.push(role); return { error: { status: 403, body: '{}' } }; }) };
+    const handlers = createPlatformSettingsHandlers({ guard, store: makeStore(), ...fixed });
+    for (const setting of ['article-voice', 'podcast-voices', 'nope']) {
+      await handlers.putSetting(makeRequest({ params: { setting }, body: {} }), context);
+      await handlers.getSetting(makeRequest({ params: { setting } }), context);
+    }
+    expect(roles).toEqual(['publisher', 'editor', 'editor', 'editor', 'editor', 'editor']);
   });
 
   it('requires the editor role', async () => {

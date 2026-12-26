@@ -678,10 +678,10 @@ describe('estimateSpeechCostUsd', () => {
         model: 'gemini-2.5-flash-preview-tts',
         env: {
           ...ELEVEN,
-          LISTEN_AND_LEARN_ELEVENLABS_MODEL: 'eleven_v4',
+          LISTEN_AND_LEARN_ELEVENLABS_MODEL: 'eleven_v9',
         },
       })
-    ).toMatchObject({ provider: 'elevenlabs', model: 'eleven_v4', estimatedCostUsd: null });
+    ).toMatchObject({ provider: 'elevenlabs', model: 'eleven_v9', estimatedCostUsd: null });
   });
 });
 

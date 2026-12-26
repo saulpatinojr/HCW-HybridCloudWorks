@@ -23,7 +23,7 @@ vi.mock('../lib/cosmos-client.js', () => ({
   upsertDoc: vi.fn(),
   patchDoc: vi.fn(),
 }));
-vi.mock('../lib/blob-storage.js', () => ({ uploadBlob: vi.fn() }));
+vi.mock('../lib/blob-storage.js', () => ({ readBlobForDelivery: vi.fn(), uploadBlob: vi.fn() }));
 
 const { parseGeneratePayload } = await import('./listen-and-learn-jobs.js');
 const { LISTEN_AND_LEARN_JOB_TYPE } = await import('../lib/listen-and-learn/source-episode.js');

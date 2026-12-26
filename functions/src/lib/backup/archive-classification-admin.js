@@ -32,6 +32,10 @@ export const ADMIN_CONFIG_KEEP = Object.freeze({
     'podcast_feeds',
     'podcast_voices',
     'listen_and_learn_voices',
+    'article_audio_lease',
+    'article_voice',
+    // The saved intro and its switches (intro-music/model.js).
+    'intro_music',
     'newsletter_settings',
     'content_taxonomy',
     'reminders',

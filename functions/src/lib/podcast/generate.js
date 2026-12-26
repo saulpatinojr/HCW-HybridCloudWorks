@@ -31,17 +31,22 @@
  */
 import { isPublicDocument } from '../public-reads.js';
 import { generateArticleScript } from '../listen-and-learn/article-script.js';
+import { versionStamp } from '../listen-and-learn/publish.js';
+import { addIntroMusic } from '../intro-music/add-intro.js';
 import { speechUsageRows, synthesizeDialogue } from '../listen-and-learn/speech/index.js';
 import { readStoredPodcastVoices } from './voice-settings.js';
 import {
+  PODCAST_AUDIO_CONTAINER,
   STATUS,
+  TRANSCRIPT_CONTAINER,
   describeArticleSource,
   markTranscriptFailedFor,
   saveTranscriptFor,
+  transcriptIdFor,
   uploadSourceAudio,
 } from './store.js';
 import { recordAiUsageBatch, totalCostUsd, USAGE_SOURCES } from '../ai/usage.js';
-import { AuthoredError, storedFailure } from '../http/error-response.js';
+import { AuthoredError, errorCode, storedFailure } from '../http/error-response.js';
 
 /** Where articles live. The same container `GET /api/cms/content/item` reads. */
 export const ARTICLE_CONTAINER = 'content';
@@ -102,6 +107,7 @@ export function resolvePipelineDeps(deps = {}, { writeScript = generateArticleSc
     persistTranscript: deps.persistTranscript || saveTranscriptFor,
     persistFailure: deps.persistFailure || markTranscriptFailedFor,
     recordUsage: deps.recordUsage || null,
+    addIntro: deps.addIntro || addIntroMusic,
   };
 }
 
@@ -136,7 +142,7 @@ export function resolvePipelineDeps(deps = {}, { writeScript = generateArticleSc
  * podcast has one voice and no fallback (ADR 0029 §2b), so there is nothing
  * to read with instead.
  */
-async function renderAudio({ script, source, store, storage, env, ai, synthesize, readVoices, uploadAudio, signal = null }) {
+async function renderAudio({ script, source, store, storage, env, ai, synthesize, readVoices, uploadAudio, addIntro, now, signal = null }) {
   if (signal?.aborted) throw signal.reason || new Error('aborted');
   let voices;
   try {
@@ -171,6 +177,7 @@ async function renderAudio({ script, source, store, storage, env, ai, synthesize
     return { error: storedFailure(err, 'The audio could not be synthesised.') };
   }
   const plan = renderedPlan(rendered);
+  rendered = await addIntro('podcast', rendered, { store, storage });
 
   let uploaded;
   try {
@@ -179,6 +186,7 @@ async function renderAudio({ script, source, store, storage, env, ai, synthesize
       source,
       audio: rendered.audio,
       contentType: rendered.contentType,
+      stamp: versionStamp(now),
     });
   } catch (err) {
     return {
@@ -197,6 +205,7 @@ async function renderAudio({ script, source, store, storage, env, ai, synthesize
     speechProvider: rendered.provider || null,
     speechModel: rendered.model || null,
     ...plan,
+    ...(rendered.introMusic ? { introMusic: rendered.introMusic } : {}),
     durationSeconds: rendered.estimatedSeconds ?? null,
     promptTokens: rendered.promptTokens ?? 0,
     completionTokens: rendered.completionTokens ?? 0,
@@ -235,6 +244,25 @@ export async function recordScriptFailure({ store, source, error, now, persistFa
   throw error;
 }
 
+/** The audio the stored transcript names now, or null; a failed read only means the old file stays. */
+async function audioPathBefore(store, source) {
+  try {
+    const id = transcriptIdFor(source);
+    return (await store.readDoc(TRANSCRIPT_CONTAINER, id, id))?.audioPath || null;
+  } catch {
+    return null;
+  }
+}
+
+/** Delete the recording this one replaced. Best effort: the transcript no longer names it. */
+async function removeAudio(storage, path) {
+  try {
+    await storage.deleteBlob?.(PODCAST_AUDIO_CONTAINER, path);
+  } catch (error) {
+    console.warn(`podcast: a replaced recording was not deleted (${errorCode(error)})`);
+  }
+}
+
 /**
  * Everything after the script, for every kind of source: voice it, upload
  * it, save the draft, record the spend. Shared by the article pipeline here
@@ -267,7 +295,7 @@ export async function finishTranscript({
   signal = null,
 }) {
   if (signal?.aborted) throw signal.reason || new Error('aborted');
-  const { synthesize, readVoices, uploadAudio, persistTranscript, recordUsage } = deps;
+  const { synthesize, readVoices, uploadAudio, persistTranscript, recordUsage, addIntro } = deps;
 
   const audio = await renderAudio({
     script,
@@ -279,10 +307,14 @@ export async function finishTranscript({
     synthesize,
     readVoices,
     uploadAudio,
+    addIntro,
+    now,
     signal,
   });
 
+  const before = await audioPathBefore(store, source);
   const saved = await persistTranscript(store, { source, script, audio, now });
+  if (audio.path && before && before !== audio.path) await removeAudio(storage, before);
 
   // Recorded after the transcript is saved, never before: a usage row for
   // work that was then lost would overstate spend, and the write is

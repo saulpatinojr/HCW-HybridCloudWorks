@@ -253,6 +253,8 @@ const INTERNAL_FIELDS = [
   // The draft writer's record (content/draft-writer/model.js): the owner's
   // private answers, the notes they picked and an unaccepted suggestion.
   'draftWriter',
+  // The article's audio as the admin sees it (ADR 0056); readers get `listenAudio`.
+  'articleAudio',
 ];
 
 /**
@@ -591,6 +593,8 @@ export const PUBLIC_CONTENT_DETAIL_FIELDS = Object.freeze([
     'codeLanguage',
     'terraformCode',
     'commandExample',
+    // the audio player at the top of an article (ADR 0056)
+    'listenAudio',
     // imagery — BlogDetailTemplate hero and its responsive variants
     'heroImageUrl',
     'aiImageUrls',

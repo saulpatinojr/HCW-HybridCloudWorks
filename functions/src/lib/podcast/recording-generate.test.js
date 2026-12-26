@@ -299,7 +299,7 @@ describe('a full run from the Plaud library', () => {
       feature: 'podcastScript',
     });
 
-    expect(storage.uploadBlob.mock.calls[0].slice(0, 2)).toEqual(['podcast', 'plaud/rec-1.mp3']);
+    expect(storage.uploadBlob.mock.calls[0].slice(0, 2)).toEqual(['podcast', 'plaud/rec-1-20260908120000.mp3']);
     expect(storage.uploadBlob.mock.calls[0][4].metadata).toEqual({
       sourceKind: 'plaud',
       sourceId: 'rec-1',
@@ -315,7 +315,7 @@ describe('a full run from the Plaud library', () => {
       sourceTitle: 'Landing zone review',
       sourceProvider: null,
       status: STATUS.draft,
-      audioUrl: '/api/public/media/podcast/plaud/rec-1.mp3',
+      audioUrl: '/api/public/media/podcast/plaud/rec-1-20260908120000.mp3',
       audioError: null,
       source: { kind: 'plaud', recordingId: 'rec-1', title: 'Landing zone review' },
       attributionLeaks: [],

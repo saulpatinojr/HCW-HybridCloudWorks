@@ -164,9 +164,14 @@ export function transcriptIdFor(source) {
   return `${source.kind}_${source.key}`;
 }
 
-/** Blob path for one transcript's audio. Validated by blob-paths `isValidBlobPath`. */
-export function audioPathFor(source) {
-  return `${source.kind}/${source.key}.mp3`;
+/**
+ * Blob path for one transcript's audio. Validated by blob-paths `isValidBlobPath`.
+ * The stamp (publish.js `versionStamp`) gives each render an address of its
+ * own: media is cached for a year, so audio made again under the old address
+ * could play the old recording. Without one it is the path used until 2026-12-26.
+ */
+export function audioPathFor(source, stamp = null) {
+  return `${source.kind}/${source.key}${stamp ? `-${stamp}` : ''}.mp3`;
 }
 
 /** `article_` + the key. The article-shaped door onto `transcriptIdFor`. */
@@ -200,8 +205,8 @@ export function resolveArticleProvider(article) {
  * `uploadEpisodeAudio` gives: the storage account denies anonymous reads, and
  * a stored absolute URL breaks on any topology change.
  */
-export async function uploadSourceAudio({ storage, source, audio, contentType }) {
-  const path = audioPathFor(source);
+export async function uploadSourceAudio({ storage, source, audio, contentType, stamp = null }) {
+  const path = audioPathFor(source, stamp);
 
   await storage.uploadBlob(PODCAST_AUDIO_CONTAINER, path, audio, contentType, {
     metadata: {
@@ -261,6 +266,8 @@ export function toTranscriptDocFor({ source, script, audio, now }) {
     // (speech-licence.js). Null when no provider reported a plan.
     speechTier: audio?.speechTier ?? null,
     speechFreePlan: typeof audio?.speechFreePlan === 'boolean' ? audio.speechFreePlan : null,
+    // 'added' or 'failed' when the intro music was switched on (intro-music/add-intro.js).
+    introMusic: audio?.introMusic ?? null,
     durationSeconds: audio?.durationSeconds ?? null,
     // Set when the script generated but the audio did not — no speech key,
     // a rejected one, or a blob container Terraform has not created yet. The

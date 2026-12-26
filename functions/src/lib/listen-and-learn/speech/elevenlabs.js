@@ -127,11 +127,10 @@ import {
   VOICE_PICKER_PAGE,
   assertCreditsCover,
   creditsNeeded as creditsNeededFor,
-  dialogueRefusal,
   invalidateSubscription,
   isQuotaExceeded,
 } from './elevenlabs-account.js';
-import { errorCode as failureCode } from '../../http/error-response.js';
+import { requestAudio } from './elevenlabs-request.js';
 import { isElevenLabsVoiceId } from './elevenlabs-voice-plan.js';
 import { DEFAULT_SPEAKERS } from '../script.js';
 
@@ -152,7 +151,7 @@ export const ELEVENLABS_MODEL_SETTING = 'LISTEN_AND_LEARN_ELEVENLABS_MODEL';
  * route serves the same bytes-per-second whichever provider read the episode.
  */
 export const ELEVENLABS_OUTPUT_FORMAT = 'mp3_44100_64';
-const OUTPUT_BITS_PER_SECOND = 64_000;
+export const OUTPUT_BITS_PER_SECOND = 64_000;
 const CONTENT_TYPE = 'audio/mpeg';
 
 /** None: the owner chooses (see "Voices" in the header). */
@@ -171,9 +170,6 @@ export const VOICES_NOT_CHOSEN = 'voices_not_chosen';
 
 /** `code` for a voice that is not an ElevenLabs voice id. Nothing is sent. */
 export const INVALID_VOICE = 'invalid_voice';
-
-/** Attempts per request. Which statuses are retried is `dialogueRefusal`'s call. */
-const MAX_ATTEMPTS = 3;
 
 // Cutting a dialogue into requests lives in elevenlabs-chunks.js; exported
 // again here so callers keep importing from elevenlabs.js.
@@ -235,67 +231,17 @@ export function buildInputs(turns, voices) {
   });
 }
 
-/**
- * One Text to Dialogue request, retried on 429, 5xx and no answer.
- *
- * @param {object[]} inputs - the turns, each with its voice id
- * @param {object} options - key, model, fetchImpl, sleep, signal
- * @returns {Promise<object>}
- */
-async function synthesizeOne(inputs, { key, model, fetchImpl, sleep, signal }) {
-  let lastError = null;
-
-  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
-    if (signal?.aborted) throw signal.reason || new Error('aborted');
-    const sent = await postDialogue(inputs, { key, model, fetchImpl, signal });
-    if (sent.response?.ok) return readDialogueAudio(sent.response);
-    const failure = sent.failure ?? (await dialogueFailure(sent.response));
-    lastError = failure.error;
-    if (!failure.retryable || attempt === MAX_ATTEMPTS) throw lastError;
-    await sleep(attempt * 500);
-  }
-
-  throw lastError;
-}
-
-/** One Text to Dialogue request: `{ response }`, or a retryable `{ failure }` when ElevenLabs could not be reached. */
-async function postDialogue(inputs, { key, model, fetchImpl, signal }) {
-  try {
-    const response = await fetchImpl(`${DIALOGUE_URL}?output_format=${ELEVENLABS_OUTPUT_FORMAT}`, {
-      method: 'POST',
-      headers: {
-        'xi-api-key': key,
-        'Content-Type': 'application/json',
-        Accept: CONTENT_TYPE,
-      },
-      body: JSON.stringify({ model_id: model, inputs }),
-      signal,
-    });
-    return { response };
-  } catch (err) {
-    const error = new ElevenLabsSpeechError(`Failed to reach ElevenLabs (${failureCode(err?.cause ?? err)}).`);
-    return { failure: { error, retryable: true } };
-  }
-}
-
-/** The audio of a 2xx answer, and the characters ElevenLabs says it billed. */
-async function readDialogueAudio(response) {
-  const audio = Buffer.from(await response.arrayBuffer());
-  // `Number(null)` is 0, which would read as "billed nothing"; only a
-  // header that is actually present and numeric counts as the API's word.
-  const header = response.headers?.get?.('character-cost');
-  const billed = header === null || header === undefined || header === '' ? NaN : Number(header);
-  return { audio, billedCharacters: Number.isFinite(billed) ? billed : null };
-}
-
-/**
- * The refusal of an answer that is not a 2xx. Out of credit and a paid-only
- * voice are named and never retried; 429 and 5xx are retried; anything else
- * is reported as the API said it.
- */
-async function dialogueFailure(response) {
-  return dialogueRefusal(response.status, await response.text().catch(() => ''));
-}
+/** One Text to Dialogue request (elevenlabs-request.js retries it). */
+const synthesizeOne = (inputs, { key, model, fetchImpl, sleep, signal }) =>
+  requestAudio({
+    url: `${DIALOGUE_URL}?output_format=${ELEVENLABS_OUTPUT_FORMAT}`,
+    body: { model_id: model, inputs },
+    key,
+    accept: CONTENT_TYPE,
+    fetchImpl,
+    sleep,
+    signal,
+  });
 
 /**
  * Synthesise a whole dialogue, returning one MP3.

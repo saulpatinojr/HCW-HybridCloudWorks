@@ -84,6 +84,7 @@ describe('every task says what it needs', () => {
     expect(media).toEqual([
       'listenAndLearnSpeech',
       'podcastVoice',
+      'articleVoice',
       'coverArt',
       'manualImages',
       'recordingTranscript',
@@ -95,7 +96,7 @@ describe('every task says what it needs', () => {
       expect(AI_TASKS[id].needs, id).toEqual([AI_TASKS[id].modality]);
       expect(AI_TASKS[id].public, id).toBe(false);
     }
-    for (const id of ['listenAndLearnSpeech', 'podcastVoice', 'coverArt', 'manualImages']) {
+    for (const id of ['listenAndLearnSpeech', 'podcastVoice', 'articleVoice', 'coverArt', 'manualImages']) {
       expect(defaultModeFor(AI_TASKS[id]), id).toBe('recommended');
     }
     // Plaud is not a router provider, so there is nothing to recommend (ADR 0055).
@@ -162,6 +163,7 @@ describe('recommendations are claims with a date, naming a priced model', () => 
       provider: 'elevenlabs',
       model: 'eleven_v3',
     });
+    expect(AI_TASKS.articleVoice.recommended).toMatchObject({ provider: 'elevenlabs', model: 'eleven_v4' });
     expect(AI_TASKS.podcastVoice.recommended).toMatchObject({ provider: 'elevenlabs', model: 'eleven_v3' });
     expect(AI_TASKS.coverArt.recommended).toMatchObject({ provider: 'replicate', model: 'google/imagen-4-fast' });
     expect(AI_TASKS.manualImages.recommended).toMatchObject({ provider: 'replicate', model: 'google/imagen-4-fast' });

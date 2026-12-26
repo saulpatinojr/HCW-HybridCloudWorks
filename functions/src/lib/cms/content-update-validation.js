@@ -162,6 +162,11 @@ export const FORBIDDEN_CONTENT_UPDATE_KEYS = new Set([
   // the Drafts page's writer route and its job. The job trusts the note ids in
   // it, because the route checked who asked for them.
   "draftWriter",
+  // The article's audio (ADR 0056, article-audio/model.js): its job and its
+  // routes write both. A save that could set `listenAudio` could point the
+  // public player at any address.
+  "articleAudio",
+  "listenAudio",
   // The recording an AI draft was written from (content/draft-from-recording.js)
   // is written once, at the create. An agent key never sees it (#2096,
   // page-links/origin-pages.js `hiddenFields`), so a save must not let a key

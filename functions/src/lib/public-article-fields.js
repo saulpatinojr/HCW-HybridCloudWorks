@@ -66,6 +66,8 @@ export const ARTICLE_FIELDS = Object.freeze([
   'altCoverImageVariants',
   'aiImageUrls',
   'aiImageVariants',
+  // the audio player (ADR 0056)
+  'listenAudio',
   // outbound links
   'url',
   'sourceUrl',

@@ -190,7 +190,7 @@ const KEY_VAULT_METADATA = Object.freeze({
     issuer: "NVIDIA API Catalog",
     consumer: "AI router, content features only",
   },
-  "ELEVENLABS-API-KEY": { issuer: "ElevenLabs", consumer: "Podcast narration" },
+  "ELEVENLABS-API-KEY": { issuer: "ElevenLabs", consumer: "Podcast, Listen & Learn and article voices; intro music; YouTube videos to text" },
   "AZURE-SPEECH-KEY": {
     issuer: "Azure AI Speech",
     consumer: "Listen & Learn spare narrator, not set up on purpose",

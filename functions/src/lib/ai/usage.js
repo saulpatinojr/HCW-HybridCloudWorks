@@ -43,6 +43,11 @@ export const USAGE_SOURCES = Object.freeze({
   // An uploaded recording Plaud turned into text (ADR 0055): minutes, no
   // price, and not counted in the interviews' monthly minutes.
   podcastRecordingTranscript: 'podcast:recording-transcript',
+  // A live article read aloud (ADR 0056): the product of `ai:articleVoice`
+  // rows, and what the month's allowance for articles counts.
+  articleAudio: 'article:audio',
+  // An intro composed for the podcast or Learning (ADR 0056), in credits.
+  introMusic: 'intro-music',
   // The AI Engine's Test button (#180): a one-word prompt capped at 16
   // tokens. The slug predates this table (proxy.js wrote it inline), and
   // stored rows carry it, so it is registered as it was written.

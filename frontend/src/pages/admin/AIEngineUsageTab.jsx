@@ -85,6 +85,8 @@ export const SOURCE_LABELS = {
   'podcast:script': 'Podcast transcript — script',
   'podcast:audio': 'Podcast transcript — audio',
   'podcast:sample': 'Podcast voice — live check',
+  'article:audio': 'Articles read aloud',
+  'intro-music': 'Intro music',
   'podcast:recording-transcript': 'Recording Hub, upload to text',
   admin_test: 'AI Engine — Test',
   'ai-engine:probe': 'AI Engine — weekly check',

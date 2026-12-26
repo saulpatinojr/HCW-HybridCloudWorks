@@ -19,7 +19,7 @@
  *   info       for the record: a budget past 50 %, a renewal inside its
  *              lead days, a stale snapshot, a credit read that failed
  */
-import { lowCreditLevel } from './claude-credit.js';
+import { CREDIT_TITLE, lowCreditLevel } from './claude-credit.js';
 import { CURRENCY, isStale } from './model.js';
 
 export const SEVERITIES = Object.freeze(['critical', 'warning', 'info']);
@@ -158,7 +158,7 @@ function prepaidSignals(card) {
       `${card.id}:credit:${low.percent}:${credit.typedAt.replace(/\D/g, '')}`,
       low.severity,
       'ai',
-      `Claude credit is at about ${pct(credit.percentLeft)} (estimate)`,
+      `${CREDIT_TITLE} is at about ${pct(credit.percentLeft)} (estimate)`,
       `About ${usd(credit.estimatedLeftUsd)} left of the ${usd(credit.balanceUsd)} you recorded for ${credit.balanceDate}.${unpriced} Check the balance or add credit at ${credit.billingUrl}, then record the new balance.`
     ),
   ];

@@ -322,6 +322,7 @@ export function toEpisodeDoc({
     speechProvider: audio?.speechProvider || null,
     speechModel: audio?.speechModel || null,
     ...speechPlanOf(audio),
+    ...(audio?.introMusic ? { introMusic: audio.introMusic } : {}),
     durationSeconds: audio?.durationSeconds ?? null,
     // Set when the script generated but synthesis did not — no key yet, or a
     // rejected one. The admin page shows it so "no player" is explained
