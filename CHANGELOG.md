@@ -272,7 +272,7 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
-- **Plaud listens and ElevenLabs speaks (#@@, [ADR 0055](docs/decisions/0055-claude-first-and-ai-costs.md)).**
+- **Plaud listens and ElevenLabs speaks ([#2390](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2390), [ADR 0055](docs/decisions/0055-claude-first-and-ai-costs.md)).**
   ElevenLabs now reads every Learning (Listen & Learn) episode as well as the podcast. A run checks that the plan has
   enough credits before it spends any, and audio made on the free plan can no longer be published there. Learning uses the
   podcast's voices until its own are picked. Plaud turns interview recordings into text: the recording stays private and is
