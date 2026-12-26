@@ -84,6 +84,25 @@ describe('pre-render coverage', () => {
     ).toEqual([]);
   });
 
+  it('builds every page the deploy checks by name', () => {
+    // The website deploy looks at a few built pages by name before it uploads
+    // (its "Verify the upload payload" step). On 2026-12-26 the Contact page
+    // stopped being built and that step still named it, so the deploy after
+    // the merge failed; no pull request check runs that workflow. This holds
+    // the two together.
+    const workflow = readFileSync(
+      join(process.cwd(), '..', '.github', 'workflows', 'deploy-azure-frontend.yml'),
+      'utf8'
+    );
+    const named = [...workflow.matchAll(/for page in ([^;\n]+); do/g)].flatMap((m) =>
+      m[1].trim().split(/\s+/)
+    );
+    expect(named.length).toBeGreaterThan(2);
+    expect(named.filter((page) => !prerendered.has(`/${page}`))).toEqual([]);
+    const single = [...workflow.matchAll(/dist\/([a-z/-]+)\/index\.html/g)].map((m) => m[1]);
+    expect(single.filter((page) => !prerendered.has(`/${page}`))).toEqual([]);
+  });
+
   it('pre-renders nothing private', () => {
     for (const { prefix, why } of NEVER_PRERENDER) {
       const leaked = [...prerendered].filter((path) => path.startsWith(prefix));

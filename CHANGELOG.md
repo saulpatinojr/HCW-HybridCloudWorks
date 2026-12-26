@@ -19,6 +19,16 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **The website deploy no longer looks for the Contact page, which is no longer built ([#2397](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2397) follow-up).**
+  Before it uploads the site, the deploy checks a few built pages by name (the "Verify the upload payload" step of
+  `.github/workflows/deploy-azure-frontend.yml`). One of them was `contact`. #2397 made Contact a section of the
+  About page, so that page is no longer built, and the first deploy after the merge stopped at this check with
+  "dist/contact/index.html has canonical links, expected exactly 1"
+  ([run 51911456599](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/runs/51911456599)). Nothing was
+  uploaded, so the live site stayed as it was before #2397. No pull request check runs the deploy workflow, which is
+  why this was not seen before the merge. The step now checks `speaking` and `certifications` in its place, and a
+  test (`frontend/src/lib/routes-are-complete.test.js`) fails when the deploy names a page the build does not make.
+
 - **The About page and the speaking widget no longer ask for two files the site does not have.**
   Every visit to the [About page](https://hybridcloudworks.com/about) asked for `/data/certifications.json`, and every
   page with the speaking widget asked for `/data/speakerevents.json`. Both are build-time copies (a file written while
