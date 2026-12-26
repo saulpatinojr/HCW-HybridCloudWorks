@@ -7,35 +7,28 @@
  * generate.js treats as "publish the transcript, skip the audio" rather than as
  * a failed episode.
  *
- * Which providers, and in what order, depends on the PRODUCT asking (owner rule
- * 2026-09-09, ADR 0029 §2b). Until then one global order served every caller,
- * with ElevenLabs first because its key was present — so the paid podcast voice
- * read every Listen & Learn episode, and the `LISTEN_AND_LEARN_TTS_PROVIDER`
- * pin, read for every caller, would have pinned the podcast too. Every entry
- * point now takes `product` and refuses to guess without one:
+ * Which provider depends on the PRODUCT asking (ADR 0055, which replaces the
+ * rule of ADR 0029 §2b). Every entry point takes `product` and refuses to
+ * guess without one:
  *
- *   product          providers, in order    pin setting                     why
- *   ───────────────  ─────────────────────  ──────────────────────────────  ───────────────────────────────────
- *   listenAndLearn   gemini, azure          LISTEN_AND_LEARN_TTS_PROVIDER   Gemini TTS is the study-podcast
- *                                                                            voice, generated on demand and
- *                                                                            stored as MP3, on the key the text
- *                                                                            side already holds. Azure AI Speech
- *                                                                            is the GA fallback for the day the
- *                                                                            preview Gemini TTS models retire.
- *   podcast          elevenlabs             PODCAST_TTS_PROVIDER            ElevenLabs is ONLY the podcast
- *                                                                            voice — article and Plaud
- *                                                                            transcripts to Podbean. Never for
- *                                                                            Listen & Learn.
+ *   product          providers    pin setting
+ *   ───────────────  ───────────  ──────────────────────────────
+ *   listenAndLearn   elevenlabs   LISTEN_AND_LEARN_TTS_PROVIDER
+ *   podcast          elevenlabs   PODCAST_TTS_PROVIDER
  *
- * A pin is an instruction, not a preference: it must name one of ITS product's
- * providers, and a pinned provider that is not configured FAILS rather than
- * falling through, because falling through would silently produce episodes in
- * a voice nobody chose. A pin naming a provider from the other product fails
- * with the rule above in the message. Nothing falls through between products
- * either: the podcast product with no ElevenLabs key is "not configured" — a
- * saved draft with `audioError` naming `ELEVENLABS_API_KEY` — not a Gemini
- * reading. The out-of-credit fallthrough #447 added (ElevenLabs → Gemini) is
- * gone with it: its only use was the cross-product one this rule forbids.
+ * ElevenLabs turns text into audio for both. Until ADR 0055 Listen & Learn
+ * was read by Gemini, with Azure AI Speech behind it. Their two adapters stay
+ * in this directory, unused for new audio, until a later change removes them,
+ * so this one can be undone.
+ *
+ * RETIRED NAMES. The live app setting LISTEN_AND_LEARN_TTS_PROVIDER still
+ * says "gemini", and a stored book may say `voice.provider: 'gemini'` (or
+ * 'azure'). For Listen & Learn those names are read as "not set": they are
+ * old choices, not mistakes, and a run must not fail on them. Everything
+ * else about a pin is unchanged: a pin is an instruction, so it must name one
+ * of ITS product's providers, and a pinned provider that is not configured
+ * FAILS rather than falling through. The podcast never had a retired
+ * provider, so a pin of its own that says "gemini" is still refused.
  *
  * THE MODEL IS THE TASK'S (ADR 0034 slice 5, #860). `synthesizeDialogue` and
  * `estimateSpeechCostUsd` take `model`, and the caller reads it from the
@@ -43,10 +36,10 @@
  * Learn job for `listenAndLearnSpeech`, the podcast pipeline for
  * `podcastVoice` (SPEECH_TASKS) — in place of the per-run, per-book and
  * stored fields the settings pages used to carry. A model is handed to the
- * provider whose id-space it belongs to and to no other: a `gemini-*-tts*`
- * id overlays the Gemini setting, an `eleven_*` id overlays the ElevenLabs
- * setting, and a Gemini id reaching the podcast is ignored exactly as before
- * (elevenlabs.js header: it would be sent as `model_id` and fail every run).
+ * provider whose id-space it belongs to and to no other: an `eleven_*` id
+ * overlays the ElevenLabs setting, and a Gemini id (an older stored choice)
+ * is ignored (elevenlabs.js header: it would be sent as `model_id` and fail
+ * every run).
  * With no model — a caller with no resolver, a unit test — each provider
  * reads its own setting and module default, as it always has.
  *
@@ -56,6 +49,7 @@
  * must not leak into the document shape.
  */
 import { getCostEstimate, isPriced } from '../../ai/router.js';
+import { currentChoice, pinnedChoice, readSetting } from './read-setting.js';
 import { AuthoredError, authoredMessage } from '../../http/error-response.js';
 import { USAGE_SOURCES, featureSource } from '../../ai/usage.js';
 import {
@@ -73,6 +67,7 @@ import {
 } from './gemini.js';
 import { synthesizeWithAzure, AZURE_DEFAULT_VOICES, SPEECH_LIMITS } from './azure.js';
 
+export { RETIRED_SPEECH_PROVIDERS, readSetting } from './read-setting.js';
 export { encodePcmToMp3, MP3_BITRATE_KBPS } from './mp3.js';
 
 /** Every provider returns this, so the caller never branches on which ran. */
@@ -152,18 +147,6 @@ export class SpeechNotConfiguredError extends SpeechError {
   }
 }
 
-/**
- * A Key Vault reference that failed to resolve arrives as the literal
- * `@Microsoft.KeyVault(...)` string. That is not a key — the same rule the AI
- * router applies in `readKey`, repeated here because this directory does not
- * import it.
- */
-export function readSetting(env, name) {
-  const value = String(env?.[name] || '').trim();
-  if (!value || value.startsWith('@Microsoft.KeyVault(')) return '';
-  return value;
-}
-
 const PROVIDERS = [
   {
     name: 'elevenlabs',
@@ -195,7 +178,7 @@ const providerByName = (name) => PROVIDERS.find((p) => p.name === name);
  * header, as code. Frozen: the rule is the owner's, not a caller's to extend.
  */
 export const SPEECH_PRODUCTS = Object.freeze({
-  listenAndLearn: Object.freeze(['gemini', 'azure']),
+  listenAndLearn: Object.freeze(['elevenlabs']),
   podcast: Object.freeze(['elevenlabs']),
 });
 
@@ -210,9 +193,9 @@ const PRODUCT_LABELS = Object.freeze({
   podcast: 'podcast',
 });
 
-/** The rule a cross-product pin is refused with, so the message teaches it. */
+/** The rule a pin naming another provider is refused with, so the message teaches it. */
 const PRODUCT_RULE =
-  'ElevenLabs is only the podcast voice; Listen & Learn audio is Gemini TTS, with Azure AI Speech as the fallback (ADR 0029 §2b)';
+  'ElevenLabs is the voice of both the podcast and Listen & Learn (ADR 0055)';
 
 /**
  * The product a caller named, or a plain-sentence error. Own-key lookup, so
@@ -241,7 +224,7 @@ function configuredProviders(env, product) {
 }
 
 /**
- * "No Listen & Learn speech provider is configured — set GEMINI_API_KEY, or …":
+ * "No Listen & Learn speech provider is configured — set ELEVENLABS_API_KEY":
  * the sentence `synthesizeDialogue` degrades with, naming each of the
  * product's providers' REAL requirement (Azure is not configured by its key
  * alone). Exported so the pipelines' tests can assert the sentence their
@@ -258,7 +241,8 @@ export function speechNotConfiguredMessage(product) {
  *
  * The product's pin setting names one outright — an instruction rather than a
  * preference, so a pin that is not configured FAILS rather than falling
- * through, and a pin naming the other product's provider fails with the rule.
+ * through, and a pin naming a provider this product does not use fails with
+ * the rule. A retired name is read as not set (header).
  *
  * @param {object} [env]
  * @param {{product: keyof typeof SPEECH_PRODUCTS}} options
@@ -272,9 +256,7 @@ export function resolveSpeechProvider(env = process.env, { product, provider = n
   // A book's own choice (ADR 0033 §4) outranks the pin: it is the more
   // specific instruction, and it is held to the same rule — one of the
   // product's providers, configured, or a sentence rather than a fallthrough.
-  const chosen = String(provider || '')
-    .trim()
-    .toLowerCase();
+  const chosen = currentChoice(provider, name);
   if (chosen) {
     const match = configured.find((p) => p.name === chosen);
     if (match) return match;
@@ -288,7 +270,7 @@ export function resolveSpeechProvider(env = process.env, { product, provider = n
     );
   }
 
-  const pinned = readSetting(env, pinSetting).toLowerCase();
+  const pinned = currentChoice(readSetting(env, pinSetting), name);
   if (pinned) {
     const match = configured.find((p) => p.name === pinned);
     if (match) return match;
@@ -334,7 +316,7 @@ export function describeSpeechProviders(env = process.env, { product } = {}) {
   return {
     product: name,
     order: [...allowed],
-    pin: { setting: pinSetting, value: readSetting(env, pinSetting).toLowerCase() || null },
+    pin: { setting: pinSetting, ...pinnedChoice(readSetting(env, pinSetting), name) },
     wouldRun,
     pinError,
     providers: PROVIDERS.map((p) => ({

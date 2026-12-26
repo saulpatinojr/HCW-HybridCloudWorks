@@ -22,7 +22,6 @@ vi.mock('../lib/cosmos-client.js', () => ({
 }));
 vi.mock('../lib/blob-storage.js', () => ({
   deleteBlob: vi.fn(),
-  downloadBlobStream: vi.fn(),
   readBlobForDelivery: vi.fn(),
   readBlobRangeForDelivery: vi.fn(),
   uploadBlob: vi.fn(),
@@ -88,7 +87,7 @@ describe('the workers', () => {
     expect(fetchAudioToContainer.mock.calls[0][0]).toMatchObject({ interviewId: 'int-1', sourceUrl: 'https://x.example/a.mp3', log: context, signal, uploadId: 'job-7' });
     await expect(runTranscribe({ interviewId: 'int-1', transcriptVersion: '2' }, { context, signal, job: { id: 'job-9' } })).resolves.toEqual({ windows: 1 });
     expect(transcribeInterview.mock.calls[0][0]).toMatchObject({ interviewId: 'int-1', transcriptVersion: 2, log: context, signal, jobId: 'job-9' });
-    expect(Object.keys(transcribeInterview.mock.calls[0][0].storage).sort()).toEqual(['deleteBlob', 'downloadBlobStream', 'readBlobForDelivery', 'uploadBlob']);
+    expect(Object.keys(transcribeInterview.mock.calls[0][0].storage).sort()).toEqual(['uploadBlob']);
     await expect(runDraft({ interviewId: 'int-1', transcriptVersion: 1 }, { context, signal })).resolves.toEqual({ items: 1 });
     expect(draftInterview.mock.calls[0][0]).toMatchObject({ interviewId: 'int-1', transcriptVersion: 1, log: context, signal });
   });
@@ -130,6 +129,10 @@ describe('the routes, end to end through the registration', () => {
     );
     cosmos.upsertDoc.mockImplementation(async (container, doc) => doc);
     cosmos.patchDoc.mockImplementation(async () => ({}));
+    vi.stubEnv('PLAUD_EMBEDDED_CLIENT_ID', 'client');
+    vi.stubEnv('PLAUD_EMBEDDED_API_KEY', 'key');
+    vi.stubEnv('PREVIEW_SIGNING_SECRET', 'signing-secret');
+    vi.stubEnv('PUBLIC_API_ORIGIN', 'https://api.example.test');
     const route = httpRegistrations.find(([, options]) => options.route === 'cms/interviews/{id}/transcribe')[1];
     const set = vi.fn();
     const response = await route.handler(

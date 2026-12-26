@@ -15,7 +15,7 @@
  * else, as the stream variant: https only, the name resolved and refused if
  * private, loopback, link-local or Azure's platform address, the
  * connection pinned, at most 5 redirects each re-checked, a 10-minute
- * deadline over the whole exchange, the 500 MiB cap counted on the stream,
+ * deadline over the whole exchange, the 100 MB cap counted on the stream,
  * a declared Content-Length over the cap refused before a byte is read,
  * and the response type one of the three audio types (every spelling
  * browsers and file hosts use for them) or `application/octet-stream` with
@@ -313,7 +313,7 @@ function fetchFailure(error) {
   const sentences = {
     URL_REFUSED: 'That URL is not one this site will fetch (a private or unreachable address, or not https).',
     HOST_NOT_ALLOWED: 'The URL, or a redirect from it, led to a host that is not on the list INTERVIEW_AUDIO_URL_HOSTS allows.',
-    BODY_TOO_LARGE: 'The file is larger than 500 MiB.',
+    BODY_TOO_LARGE: 'The file is larger than 100 MB. Use one exported as M4A or MP3 at a lower quality.',
     FETCH_TIMEOUT: 'The download did not finish within 10 minutes.',
     UNSUPPORTED_TYPE: 'The URL did not answer with an mp3, m4a or wav file.',
     FETCH_STATUS: 'The URL did not answer with the file (not a 2xx status).',

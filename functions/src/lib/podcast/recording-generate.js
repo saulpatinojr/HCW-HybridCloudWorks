@@ -37,7 +37,6 @@
  * `feature: 'podcastScript'` at a literal call site so `ai-call-sites.test.js`
  * can see it and the portal toggle gates it.
  */
-import { callMcpTool } from '../ai/mcp.js';
 import { codeShaped } from '../http/error-response.js';
 import {
   generateRecordingScript,
@@ -49,6 +48,7 @@ import {
   recordScriptFailure,
   resolvePipelineDeps,
 } from './generate.js';
+import { PLAUD_MCP_SERVER_ID, plaudToolCaller, readPlaudSummary, summaryText } from './plaud-note.js';
 import { SOURCE_KINDS, describeRecordingSource, recordingKey } from './store.js';
 
 /** The platform job that runs this. Shared with the handler that enqueues it. */
@@ -57,8 +57,7 @@ export const RECORDING_JOB_TYPE = 'generate-podcast-transcript-from-recording';
 /** Where stored recordings live — what `GET/POST cms/recordings` read and write. */
 export const RECORDINGS_CONTAINER = 'recordings';
 
-/** The MCP server document the Connect tab writes the token pair onto. */
-export const PLAUD_MCP_SERVER_ID = 'plaud';
+export { PLAUD_MCP_SERVER_ID };
 
 /** Cosmos ids are bounded at 255 bytes; a recording id longer than this is not one. */
 export const MAX_RECORDING_ID_CHARS = 200;
@@ -157,6 +156,8 @@ function explainToolFailure(outcome, tool, recordingId) {
 /**
  * Read one library recording through the MCP into `{ recording, segments }`.
  *
+ * `get_note` (Plaud's own summary) is read by `readRecordingSource` below.
+ *
  * `get_file` is called first because it carries the title and times the
  * transcript lacks, and because a credential failure shows up on the first
  * call — before anything else is attempted. `get_transcript` is the
@@ -191,7 +192,7 @@ export async function readPlaudRecording({ callTool, recordingId }) {
 }
 
 /**
- * Read one stored recording into `{ recording, segments }`.
+ * Read one stored recording into `{ recording, segments, summary }`.
  *
  * An upload Plaud Embedded transcribed carries `segments` already in the
  * normalised shape; a manual paste carries `transcript` as text, which the
@@ -211,7 +212,25 @@ export async function readStoredRecording({ store, storedRecordingId }) {
   const raw = Array.isArray(doc.segments)
     ? { recording, segments: doc.segments }
     : { transcript: typeof doc.transcript === 'string' ? doc.transcript : '' };
-  return normalizePlaudTranscript(raw, recording);
+  return { ...normalizePlaudTranscript(raw, recording), summary: summaryText(doc.summary) };
+}
+
+/**
+ * Everything a writer needs from one recording, whichever door it came
+ * through: `{ recording, segments, summary }`. The summary is Plaud's own
+ * (plaud-note.js) and null when there is none. It is asked for last, so a
+ * refused credential or an empty recording is found first.
+ *
+ * @param {{ recordingId?: string, storedRecordingId?: string }} value - parseRecordingPayload's
+ * @param {{ store: object, callTool: Function }} io
+ */
+export async function readRecordingSource({ recordingId, storedRecordingId }, { store, callTool }) {
+  if (!recordingId) return readStoredRecording({ store, storedRecordingId });
+  const read = await readPlaudRecording({ callTool, recordingId });
+  return {
+    ...read,
+    summary: read.segments.length ? await readPlaudSummary({ callTool, recordingId }) : null,
+  };
 }
 
 /**
@@ -245,16 +264,12 @@ export async function generateTranscriptFromRecording({
 
   const resolved = resolvePipelineDeps(deps, { writeScript: generateRecordingScript });
   const { writeScript, persistFailure } = resolved;
-  const callTool =
-    deps.callTool ||
-    ((args) => callMcpTool({ store, serverId: PLAUD_MCP_SERVER_ID, env, ...args }));
+  const callTool = deps.callTool || plaudToolCaller(store, env);
 
   // Read before anything is spent. Both readers throw a TranscriptError
   // naming the remedy, and neither has called the model.
   const fromLibrary = Boolean(parsed.value.recordingId);
-  const { recording, segments } = fromLibrary
-    ? await readPlaudRecording({ callTool, recordingId: parsed.value.recordingId })
-    : await readStoredRecording({ store, storedRecordingId: parsed.value.storedRecordingId });
+  const { recording, segments, summary } = await readRecordingSource(parsed.value, { store, callTool });
 
   const source = describeRecordingSource({
     kind: fromLibrary ? SOURCE_KINDS.plaud : SOURCE_KINDS.recording,
@@ -275,6 +290,7 @@ export async function generateTranscriptFromRecording({
     script = await writeScript({
       recording: { ...recording, id: source.id },
       segments,
+      summary,
       generate,
       usageOut: scriptUsage,
     });

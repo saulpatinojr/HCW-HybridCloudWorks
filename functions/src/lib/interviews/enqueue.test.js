@@ -15,7 +15,14 @@ const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
 const request = (id, body = {}) => ({ method: 'POST', params: { id }, json: async () => body, headers: { get: () => null } });
 const parse = (res) => ({ status: res.status, body: JSON.parse(res.body) });
 
-function makeDeps({ doc, jobs = {} } = {}) {
+const ready = {
+  PLAUD_EMBEDDED_CLIENT_ID: 'client',
+  PLAUD_EMBEDDED_API_KEY: 'key',
+  PREVIEW_SIGNING_SECRET: 'signing-secret',
+  PUBLIC_API_ORIGIN: 'https://api.example.test',
+};
+
+function makeDeps({ doc, jobs = {}, env = ready } = {}) {
   const docs = { 'int-1': doc ?? { id: 'int-1', type: 'interview', interview: { stage: 'uploading' }, provenance: { audio: { path: 'audio/int-1.mp3' } } }, ...jobs };
   const store = {
     readDoc: vi.fn(async (container, id) => docs[id] ?? null),
@@ -24,7 +31,7 @@ function makeDeps({ doc, jobs = {} } = {}) {
   };
   const storage = { uploadBlob: vi.fn(async () => 'url'), readBlobRangeForDelivery: vi.fn(async () => null) };
   const io = { enqueue: vi.fn() };
-  const handlers = createInterviewJobHandlers({ guard, store, storage, uuid: () => 'job-new', now: () => new Date('2026-11-05T10:00:00Z') });
+  const handlers = createInterviewJobHandlers({ guard, store, storage, uuid: () => 'job-new', now: () => new Date('2026-11-05T10:00:00Z'), env });
   return { store, storage, io, handlers };
 }
 
@@ -115,8 +122,8 @@ describe('POST cms/interviews/{id}/transcribe', () => {
     });
   });
 
-  it('reads the recording’s length once from its headers, stores it, and refuses one over 9.5 hours with TOO_LONG before queuing', async () => {
-    // A wav header: 16 kHz mono 16-bit (32,000 bytes a second) and a data chunk of 9.5 hours plus one second.
+  it('reads the recording’s length once from its headers, stores it, and refuses one over six hours with TOO_LONG before queuing', async () => {
+    // A wav header: 16 kHz mono 16-bit (32,000 bytes a second) and a data chunk of six hours plus one second.
     const wav = (seconds) => {
       const head = Buffer.alloc(44);
       head.write('RIFF', 0, 'latin1');
@@ -129,14 +136,14 @@ describe('POST cms/interviews/{id}/transcribe', () => {
       return head;
     };
     const tooLong = makeDeps({ doc: { id: 'int-1', type: 'interview', provenance: { audio: { container: 'interviews-audio', path: 'audio/int-1.wav', contentType: 'audio/wav', bytes: 1 } } } });
-    tooLong.storage.readBlobRangeForDelivery = vi.fn(async () => ({ body: wav(9.5 * 3600 + 1) }));
+    tooLong.storage.readBlobRangeForDelivery = vi.fn(async () => ({ body: wav(6 * 3600 + 1) }));
     const refused = parse(await tooLong.handlers.transcribe(request('int-1'), context, tooLong.io));
-    expect(refused).toMatchObject({ status: 422, body: { code: 'TOO_LONG', error: expect.stringMatching(/570 minutes long; Gemini takes at most 9.5 hours/) } });
+    expect(refused).toMatchObject({ status: 422, body: { code: 'TOO_LONG', error: expect.stringMatching(/360 minutes long; the most one transcription can take is 6 hours/) } });
     expect(tooLong.io.enqueue).not.toHaveBeenCalled();
-    expect(tooLong.store.patchDoc).toHaveBeenCalledWith('content', 'int-1', { provenance: { audio: expect.objectContaining({ durationSec: 9.5 * 3600 + 1 }) } });
-    // Exactly 9.5 hours is taken.
+    expect(tooLong.store.patchDoc).toHaveBeenCalledWith('content', 'int-1', { provenance: { audio: expect.objectContaining({ durationSec: 6 * 3600 + 1 }) } });
+    // Exactly six hours is taken.
     const exact = makeDeps({ doc: { id: 'int-1', type: 'interview', provenance: { audio: { container: 'interviews-audio', path: 'audio/int-1.wav', contentType: 'audio/wav', bytes: 1 } } } });
-    exact.storage.readBlobRangeForDelivery = vi.fn(async () => ({ body: wav(9.5 * 3600) }));
+    exact.storage.readBlobRangeForDelivery = vi.fn(async () => ({ body: wav(6 * 3600) }));
     expect(parse(await exact.handlers.transcribe(request('int-1'), context, exact.io)).status).toBe(202);
     // A stored length is not read again; a stored length over the cap is refused without a read.
     const stored = makeDeps({ doc: { id: 'int-1', type: 'interview', provenance: { audio: { path: 'audio/int-1.mp3', contentType: 'audio/mpeg', bytes: 1, durationSec: 40_000 } } } });
@@ -160,6 +167,44 @@ describe('POST cms/interviews/{id}/transcribe', () => {
     });
     expect(parse(await busy.handlers.transcribe(request('int-1'), context, busy.io))).toEqual({ status: 409, body: { ok: false, error: 'Transcript version 1 is already being made.' } });
     expect(busy.io.enqueue).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST cms/interviews/{id}/transcribe, with Plaud', () => {
+  const audio = { path: 'audio/int-1/u-1.mp3', contentType: 'audio/mpeg', bytes: 1, durationSec: 60 };
+  const withPlaud = (plaud, over = {}) =>
+    makeDeps({
+      doc: { id: 'int-1', type: 'interview', provenance: { audio: { ...audio, ...over } }, transcription: { version: 1, jobId: 'job-old', status: 'failed', plaud } },
+      jobs: { 'job-old': { id: 'job-old', status: 'failed' } },
+    });
+  const queued = (deps) => deps.store.patchDoc.mock.calls.at(-1)[2].transcription;
+
+  it('says so at once, and queues nothing, when Plaud or the link’s settings are missing', async () => {
+    const noKeys = makeDeps({ env: { ...ready, PLAUD_EMBEDDED_API_KEY: '' } });
+    const res = parse(await noKeys.handlers.transcribe(request('int-1'), context, noKeys.io));
+    expect(res).toMatchObject({ status: 409, body: { code: 'PLAUD_NOT_CONFIGURED', error: expect.stringMatching(/pick a stored recording/) } });
+    const noSecret = makeDeps({ env: { ...ready, PREVIEW_SIGNING_SECRET: '' } });
+    expect(parse(await noSecret.handlers.transcribe(request('int-1'), context, noSecret.io)).body.code).toBe('AUDIO_LINK_NOT_CONFIGURED');
+    expect(noKeys.io.enqueue).not.toHaveBeenCalled();
+    expect(noSecret.io.enqueue).not.toHaveBeenCalled();
+  });
+
+  it('refuses a file over 100 MB with a sentence', async () => {
+    const big = withPlaud(undefined, { bytes: 201 * 1024 * 1024 });
+    expect(parse(await big.handlers.transcribe(request('int-1'), context, big.io))).toMatchObject({ status: 422, body: { code: 'TOO_LARGE', error: expect.stringMatching(/201 MB; the most .* 100 MB\. Export it as M4A or MP3 at a lower quality/) } });
+    expect(big.io.enqueue).not.toHaveBeenCalled();
+  });
+
+  it('hands work Plaud has not finished to the new job, and only that recording’s, and only while Plaud keeps it', async () => {
+    const plaud = { taskId: 'task-1', linkId: 'link', audioPath: audio.path, submittedAt: '2026-11-05T09:00:00Z' };
+    const goesOn = withPlaud(plaud);
+    await goesOn.handlers.transcribe(request('int-1'), context, goesOn.io);
+    expect(queued(goesOn)).toEqual({ version: 2, jobId: 'job-new', status: 'queued', plaud });
+    for (const other of [{ ...plaud, audioPath: 'audio/int-1/old.mp3' }, { ...plaud, submittedAt: '2026-10-29T09:00:00Z' }, { ...plaud, taskId: undefined }]) {
+      const fresh = withPlaud(other);
+      await fresh.handlers.transcribe(request('int-1'), context, fresh.io);
+      expect(queued(fresh)).toEqual({ version: 2, jobId: 'job-new', status: 'queued' });
+    }
   });
 });
 
@@ -270,7 +315,7 @@ describe('POST cms/interviews/{id}/transcript', () => {
 describe('POST cms/interviews/{id}/transcribe without a range reader', () => {
   it('queues without probing the length when the storage seam cannot read a range', async () => {
     const { handlers, io, store } = makeDeps();
-    const bare = createInterviewJobHandlers({ guard, store, storage: { uploadBlob: vi.fn() }, uuid: () => 'job-new', now: () => new Date('2026-11-05T10:00:00Z') });
+    const bare = createInterviewJobHandlers({ guard, store, storage: { uploadBlob: vi.fn() }, uuid: () => 'job-new', now: () => new Date('2026-11-05T10:00:00Z'), env: ready });
     expect(parse(await bare.transcribe(request('int-1'), context, io)).status).toBe(202);
     expect(store.patchDoc.mock.calls.every(([, , patch]) => !patch.provenance)).toBe(true);
     expect(handlers).toBeDefined();

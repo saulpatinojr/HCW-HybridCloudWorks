@@ -2,13 +2,12 @@
  * duration.js — how long a recording is, read from its headers (ADR 0040
  * D3, #1565; design review round two).
  *
- * Gemini takes at most 9.5 hours of audio in one prompt, and every window
- * request attaches the whole file, so a longer recording would fail on the
- * first request after a 500 MiB upload. The length is read BEFORE the
+ * Plaud tells speakers apart in at most six hours of audio (ADR 0055), and
+ * a longer recording would come back without them. The length is read BEFORE the
  * transcription is queued, from the bytes that carry it, and stored on the
  * document as `provenance.audio.durationSec`; the enqueue route refuses a
- * recording over the cap with TOO_LONG, and the job uses the real
- * length for its cost estimate instead of a bitrate guess.
+ * recording over the cap with TOO_LONG, and the job counts the real
+ * length against the month's minutes instead of a bitrate guess.
  *
  * Three formats, each read from a small slice of the file, never the whole
  * file (a range read of the first and last 256 KiB):
@@ -29,7 +28,7 @@
 import { MAX_AUDIO_SECONDS } from './storage.js';
 import { mp3Duration } from './mp3-duration.js';
 
-/** Gemini's cap on audio in one prompt, 9.5 hours (aistudio.google.com/docs/audio, read 2026-11-05): storage.js's, shared with the upload. */
+/** The six-hour cap: storage.js's, shared with the upload. */
 export { MAX_AUDIO_SECONDS };
 
 /** Bytes read from each end of the file for the headers. */
@@ -120,5 +119,5 @@ export async function probeAudioDuration(storage, { container, path, contentType
   return audioDurationSeconds({ contentType, bytes: total, head: head.body, tail });
 }
 
-/** True when a known length is over Gemini's cap. */
+/** True when a known length is over the cap. */
 export const tooLong = (seconds) => Number.isFinite(seconds) && seconds > MAX_AUDIO_SECONDS;

@@ -9,19 +9,21 @@
  * same floor as `publish-content`; withdrawing to draft stays editor.
  */
 import { isPlainObject } from '../cms/content-update-validation.js';
-import { authoredMessage } from '../http/error-response.js';
-import { SET_CONTAINER, STATUS, setId, setEpisodeStatus } from './publish.js';
+import { authoredMessage, errorFacts } from '../http/error-response.js';
+import { EPISODE_CONTAINER, SET_CONTAINER, STATUS, publishRefusal, setId, setEpisodeStatus } from './publish.js';
 import { LISTEN_AND_LEARN_JOB_TYPE, parseSourceEpisodePayload } from './source-episode.js';
 import { firstError } from './validate.js';
 import {
   AZURE_VOICES,
   GEMINI_VOICES,
-  LISTEN_AND_LEARN_DEFAULT_MODEL,
   SPEAKING_RATE,
   VOICE_PROVIDERS,
 } from './speech-settings.js';
+import { resolveLearningVoices } from './learning-voices.js';
 import { MAX_SCRIPT_BYTES } from './script.js';
-import { SPEECH_TASKS, describeSpeechProviders, estimateGeminiCostUsd } from './speech/index.js';
+import { SPEECH_TASKS, describeSpeechProviders, estimateSpeechCostUsd } from './speech/index.js';
+import { ELEVENLABS_DEFAULT_MODEL } from './speech/elevenlabs.js';
+import { creditsNeeded } from './speech/elevenlabs-credits.js';
 import { PRODUCT, json, parseBody } from './handlers-shared.js';
 
 /** UTF-8 bytes of `text`, else the non-negative `bytes` given, else null. */
@@ -61,6 +63,29 @@ function parseReviewBody(body) {
   return error ? { error } : { value: { platform, examCode, areaSlug, status } };
 }
 
+/** What the longest episode costs, in dollars and in ElevenLabs credits; null for both when nothing would read it. */
+function episodeCeiling(env, model) {
+  const estimate = estimateSpeechCostUsd({ product: PRODUCT, ceilingBytes: MAX_SCRIPT_BYTES, model, env });
+  return {
+    perEpisodeUsd: estimate?.estimatedCostUsd ?? null,
+    perEpisodeCredits: estimate ? creditsNeeded(estimate.bytes) : null,
+  };
+}
+
+/**
+ * The voices a book with none of its own is read in, and whose choice they
+ * are; `error` when the settings could not be read, so the page still opens.
+ */
+async function learningVoiceReport(store, context) {
+  try {
+    const { source, voices } = await resolveLearningVoices(store.readDoc);
+    return { source, voices, error: null };
+  } catch (error) {
+    context.warn?.('listenAndLearnSpeechOptions: voices unread:', errorFacts(error));
+    return { source: null, voices: {}, error: 'The chosen voices could not be read.' };
+  }
+}
+
 /**
  * The `listenAndLearnSpeech` task's effective model for the Settings tab
  * (ADR 0034 slice 5, #860): the provider and model the resolver answers,
@@ -69,7 +94,7 @@ function parseReviewBody(body) {
  * switched off, and null with no router wired. The page links to AI Engine
  * → Tasks to change it; nothing here is editable.
  */
-async function taskModelReport(ai) {
+async function taskModelReport({ ai, env }) {
   if (typeof ai?.modelForTask !== 'function') return null;
   try {
     const chosen = await ai.modelForTask({ task: 'listenAndLearnSpeech' });
@@ -78,12 +103,21 @@ async function taskModelReport(ai) {
       provider: chosen.provider,
       model: chosen.model,
       why: chosen.why,
-      perEpisodeUsd:
-        chosen.provider === 'gemini' ? estimateGeminiCostUsd(chosen.model, MAX_SCRIPT_BYTES) : null,
+      ...episodeCeiling(env, chosen.model),
     };
   } catch (err) {
     // The router's refusal (not configured, switched off) is authored; a
-    // fault is not shown (#945).
+    // fault is not shown (#945). With a key and nothing chosen, the voice
+    // still reads with its own default model (speech/index.js).
+    if (err?.code === 'AI_NOT_CONFIGURED' && describeSpeechProviders(env, { product: PRODUCT }).wouldRun) {
+      return {
+        task: SPEECH_TASKS.listenAndLearn,
+        provider: 'elevenlabs',
+        model: ELEVENLABS_DEFAULT_MODEL,
+        why: 'the default model of the voice',
+        ...episodeCeiling(env, ELEVENLABS_DEFAULT_MODEL),
+      };
+    }
     return {
       task: SPEECH_TASKS.listenAndLearn,
       provider: null,
@@ -98,21 +132,25 @@ async function taskModelReport(ai) {
  * and the book voice dialog offer: the task's effective model (`model`,
  * read-only here; chosen under AI Engine → Tasks), the voices per provider,
  * the providers with their configuration state and the one that would
- * run, the pin, and the speaking-rate bounds. Read from the server so the
+ * run, the pin, the voices chosen for Learning, and the speaking-rate
+ * bounds. `voices` still lists the older Gemini and Azure names, which the
+ * live page draws; the ElevenLabs voices are listed by
+ * `GET cms/podcast/elevenlabs/voices`. Read from the server so the
  * page cannot describe a fallback the code does not have.
  */
-export const speechOptions = ({ env, ai, guarded }) =>
+export const speechOptions = ({ store, env, ai, guarded }) =>
   guarded(
     'editor',
     'listenAndLearnSpeechOptions',
     'Failed to read the speech options',
-    async () => {
+    async ({ context }) => {
       return json(200, {
         success: true,
-        model: await taskModelReport(ai),
-        defaultModel: LISTEN_AND_LEARN_DEFAULT_MODEL,
+        model: await taskModelReport({ ai, env }),
+        defaultModel: ELEVENLABS_DEFAULT_MODEL,
         voices: { gemini: GEMINI_VOICES, azure: AZURE_VOICES },
         voiceProviders: VOICE_PROVIDERS,
+        learningVoices: await learningVoiceReport(store, context),
         speakingRate: SPEAKING_RATE,
         speech: describeSpeechProviders(env, { product: PRODUCT }),
       });
@@ -206,7 +244,9 @@ export const generateSourceEpisode = ({ queueJob, guarded }) =>
  *
  * Publishing is publisher-gated; withdrawing to draft is editor-gated
  * (ADR 0033 §4). The role is read from the body before the guard runs,
- * and an unreadable body is refused by the editor floor first.
+ * and an unreadable body is refused by the editor floor first. Publishing a
+ * chapter whose audio was made on the ElevenLabs free plan answers 409 and
+ * writes nothing (ADR 0055, podcast/speech-licence.js).
  */
 export const reviewEpisode =
   ({ store, stamp, actorOf, guarded }) =>
@@ -223,6 +263,15 @@ export const reviewEpisode =
         if (!read.ok) return json(read.status, { error: read.error });
         const { platform, examCode, areaSlug, status } = read.parsed;
 
+        const id = setId(platform, examCode);
+        const chapter =
+          status === STATUS.published ? await store.readDoc(EPISODE_CONTAINER, areaSlug, id) : null;
+        const licence = publishRefusal(chapter);
+        if (licence) {
+          context.log?.('reviewListenAndLearn: refused (free_plan_licence)');
+          return json(409, { error: licence, code: 'free_plan_licence' });
+        }
+
         const updated = await setEpisodeStatus(store, {
           provider: platform,
           examCode,
@@ -230,6 +279,7 @@ export const reviewEpisode =
           status,
           actorId: actorOf(auth),
           now: stamp(),
+          ifMatch: chapter?._etag || null,
         });
 
         context.log?.(

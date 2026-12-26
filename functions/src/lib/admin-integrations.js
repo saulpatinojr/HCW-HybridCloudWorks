@@ -257,6 +257,8 @@ export function createAdminIntegrationHandlers({
   // Omitted, those two routes answer 503.
   effectiveSelection = null,
   ai = null,
+  // Test seam: how a Plaud summary is asked for (recordings.js).
+  callPlaudTool = null,
   clock = () => Date.now(),
 }) {
   const aiConfigChanged = () => {
@@ -277,6 +279,7 @@ export function createAdminIntegrationHandlers({
     availableMediaProviders,
     effectiveSelection,
     ai,
+    callPlaudTool,
   };
 
   return {

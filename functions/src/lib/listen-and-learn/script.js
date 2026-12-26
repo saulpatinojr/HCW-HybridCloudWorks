@@ -416,7 +416,7 @@ export async function generateEpisodeScript({
  * caller has to record rather than a state to recover from.
  */
 async function generateSourceGroundedScript({ cert, area, speakers, usageOut, grounding }) {
-  const { sources, ai, generatedAt = new Date().toISOString() } = grounding;
+  const { sources, transcripts = [], ai, generatedAt = new Date().toISOString() } = grounding;
   if (!Array.isArray(sources) || sources.length === 0) {
     throw new ScriptError('grounding.sources must list at least one source');
   }
@@ -427,6 +427,8 @@ async function generateSourceGroundedScript({ cert, area, speakers, usageOut, gr
   const parsed = await ai.generateGroundedJsonResponse({
     prompt: buildSourceGroundedPrompt({ cert, title: area.name, speakers, sources, generatedAt }),
     sources,
+    // The words of each video in `sources`, same url (youtube-transcript.js).
+    transcripts,
     purpose: 'analysis',
     feature: 'sourceGrounding',
     usageOut,

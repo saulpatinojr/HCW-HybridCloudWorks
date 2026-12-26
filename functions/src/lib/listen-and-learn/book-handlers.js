@@ -8,7 +8,7 @@
  * chapter; the public reads already drop those rows (public-reads.js
  * `isSoftDeleted`) and the admin reads drop them here.
  */
-import { EPISODE_CONTAINER, SET_CONTAINER, setId } from './publish.js';
+import { EPISODE_CONTAINER, SET_CONTAINER, STATUS, publishRefusal, setId } from './publish.js';
 import {
   chapterArchiveUpdates,
   parseBookCreate,
@@ -151,11 +151,18 @@ export const createBook = ({ store, stamp, actorOf, guarded }) =>
     }
   );
 
-/** Archive or restore every live chapter of a book, one write each. */
+/**
+ * Archive or restore every live chapter of a book, one write each. A chapter
+ * whose live take was made on the ElevenLabs free plan comes back as a draft,
+ * not to the site (publish.js publishRefusal, ADR 0055).
+ */
 async function archiveChapters(store, ref, chapters, archive, at) {
   for (const chapter of chapters) {
     const fields = chapterArchiveUpdates(chapter, archive, { at, withBook: true });
     if (!fields) continue;
+    if (fields.status === STATUS.published && publishRefusal({ ...chapter, ...fields })) {
+      fields.status = STATUS.draft;
+    }
     await store.patchDoc(
       EPISODE_CONTAINER,
       chapter.id,

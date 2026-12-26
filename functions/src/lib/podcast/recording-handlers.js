@@ -113,21 +113,24 @@ async function readBodyObject(request) {
 }
 
 /**
- * The transcript id the job will write: `{ transcriptId }`, or `{ response }`
- * when Plaud is not connected or the stored recording does not exist.
+ * Why a recording cannot be used: `{ status, error }` when Plaud is not
+ * connected or the stored recording does not exist, else null. Also asked by
+ * the Learning section's route (listen-and-learn/recording-class-handlers.js).
  */
-async function transcriptIdFor({ store }, payload) {
+export async function recordingRefusal({ store }, payload) {
   if (payload.recordingId) {
     const server = await store.readDoc(MCP_CONTAINER, PLAUD_MCP_SERVER_ID, PLAUD_MCP_SERVER_ID);
-    const refusal = refusalForPlaud(server);
-    if (refusal) return { response: json(409, { error: refusal }) };
-    return { transcriptId: `plaud_${payload.recordingId}` };
+    const error = refusalForPlaud(server);
+    return error ? { status: 409, error } : null;
   }
   const id = payload.storedRecordingId;
   const recording = await store.readDoc(RECORDINGS_CONTAINER, id, id);
-  if (!recording) return { response: json(404, { error: `Recording ${id} was not found` }) };
-  return { transcriptId: `recording_${id}` };
+  return recording ? null : { status: 404, error: `Recording ${id} was not found` };
 }
+
+/** The transcript id the job will write. */
+const transcriptIdFor = (payload) =>
+  payload.recordingId ? `plaud_${payload.recordingId}` : `recording_${payload.storedRecordingId}`;
 
 /** Check the request and queue the scripting job. */
 async function queueFromRecording(h, request, context, { auth, enqueue }) {
@@ -137,8 +140,8 @@ async function queueFromRecording(h, request, context, { auth, enqueue }) {
   if (parsed.error) return json(400, { error: parsed.error });
   const payload = parsed.value;
 
-  const target = await transcriptIdFor(h, payload);
-  if (target.response) return target.response;
+  const refused = await recordingRefusal(h, payload);
+  if (refused) return json(refused.status, { error: refused.error });
 
   const queued = await enqueueJob(h, {
     type: RECORDING_JOB_TYPE,
@@ -159,7 +162,7 @@ async function queueFromRecording(h, request, context, { auth, enqueue }) {
     type: RECORDING_JOB_TYPE,
     status: 'queued',
     poll: `getJob?jobId=${queued.jobId}`,
-    transcriptId: target.transcriptId,
+    transcriptId: transcriptIdFor(payload),
   });
 }
 

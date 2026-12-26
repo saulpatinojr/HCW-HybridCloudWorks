@@ -12,12 +12,15 @@
  * library.js, where they are tested without a store.
  */
 import { JOBS_CONTAINER, newJobDoc } from '../jobs.js';
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 // The one body-shape test the other admin writers use: an object, not null,
 // not an array. A JSON array passes `typeof === 'object'` and then fails on
 // a field message that names the wrong problem.
 import { isPlainObject } from '../cms/content-update-validation.js';
+import { isSoftDeleted } from './episode-write.js';
 import { EPISODE_CONTAINER, SET_CONTAINER, setId, speakableTextOf } from './publish.js';
-import { voiceSettingsOf } from './speech-settings.js';
+import { speechArgsFor, voiceSettingsOf } from './speech-settings.js';
+import { creditsNeeded } from './speech/elevenlabs-credits.js';
 import { estimateSpeechCostUsd } from './speech/index.js';
 import { errorFacts } from '../http/error-response.js';
 
@@ -45,7 +48,7 @@ export const MAX_CHAPTER_ROWS = 5000;
 /** Study-guide order, which is the order episodes are meant to be heard in. */
 const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0);
 
-export const isSoftDeleted = (doc) => Boolean(doc?.softDeletedAt || doc?.softDeleteExpiresAt);
+export { isSoftDeleted };
 
 const CHAPTER_ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,120}$/;
 const VERSION_ID_PATTERN = /^[a-z0-9]{1,20}$/i;
@@ -114,6 +117,15 @@ export async function readRequest(
 export const noSetMessage = (ref) => `No Listen & Learn set for ${ref.platform}/${ref.examCode}`;
 export const noChapterMessage = (ref, chapterId) => `No chapter ${chapterId} in ${ref.id}`;
 
+/** What a route answers when the chapter changed between its read and its write. */
+export const CHAPTER_CHANGED = 'This chapter changed while you were editing it. Reload the page and try again.';
+
+/** The write options for a document read earlier: its partition, and its version when the read carried one. */
+export const guardedWrite = (partitionKey, doc) => ({
+  partitionKey,
+  ...(doc?._etag ? { ifMatch: doc._etag } : {}),
+});
+
 /** What a route answers when the job it would queue is over its type's payload bound. */
 export const TOO_LARGE_TO_QUEUE =
   'That request is too large to queue as one job. Shorten it, or split it into smaller parts, and try again.';
@@ -141,6 +153,10 @@ export const guardedWith =
       if (error?.code === 'JOB_PAYLOAD_TOO_LARGE') {
         context.warn?.(`${label} refused: JOB_PAYLOAD_TOO_LARGE`);
         return json(413, { error: TOO_LARGE_TO_QUEUE });
+      }
+      if (isPreconditionFailed(error)) {
+        context.warn?.(`${label} refused: the document changed`);
+        return json(409, { error: CHAPTER_CHANGED });
       }
       context.error(`${label} failed:`, errorFacts(error));
       return json(500, { error: message });
@@ -227,13 +243,12 @@ export async function queueJob(
  * shows as "transcript only".
  */
 export async function estimateFor({ env, ai = null }, set, { bytes }) {
-  const voice = voiceSettingsOf(set);
   const model = await taskModelOrNull(ai);
   const estimate = estimateSpeechCostUsd({
     product: PRODUCT,
     ceilingBytes: bytes,
     model,
-    provider: voice.provider === 'auto' ? null : voice.provider,
+    provider: speechArgsFor(voiceSettingsOf(set)).provider,
     env,
   });
   return estimate
@@ -242,8 +257,10 @@ export async function estimateFor({ env, ai = null }, set, { bytes }) {
         model: estimate.model,
         bytes: estimate.bytes,
         estimatedCostUsd: estimate.estimatedCostUsd,
+        // One credit a character; bytes are never fewer than characters.
+        credits: creditsNeeded(estimate.bytes),
       }
-    : { provider: null, model, bytes, estimatedCostUsd: null };
+    : { provider: null, model, bytes, estimatedCostUsd: null, credits: null };
 }
 
 /**

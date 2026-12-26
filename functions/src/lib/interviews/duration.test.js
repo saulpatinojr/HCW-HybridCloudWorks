@@ -3,7 +3,7 @@
  * wav from the byte rate and data size, mp3 from the first frame (constant
  * bitrate) or the Xing frame count (variable), m4a from the mvhd atom at
  * either end of the file; unknown is null, and only a known length over
- * 9.5 hours is "too long".
+ * six hours is "too long".
  */
 import { describe, it, expect, vi } from 'vitest';
 import { MAX_AUDIO_SECONDS, PROBE_BYTES, audioDurationSeconds, probeAudioDuration, tooLong } from './duration.js';
@@ -113,8 +113,8 @@ describe('audioDurationSeconds', () => {
     expect(audioDurationSeconds({ contentType: 'audio/mp4', bytes: 10, head: Buffer.from('mvhd', 'latin1') })).toBeNull();
   });
 
-  it('tooLong holds the 9.5-hour line exactly and ignores an unknown length', () => {
-    expect(MAX_AUDIO_SECONDS).toBe(34_200);
+  it('tooLong holds the six-hour line exactly and ignores an unknown length', () => {
+    expect(MAX_AUDIO_SECONDS).toBe(21_600);
     expect(tooLong(MAX_AUDIO_SECONDS)).toBe(false);
     expect(tooLong(MAX_AUDIO_SECONDS + 0.001)).toBe(true);
     expect(tooLong(null)).toBe(false);

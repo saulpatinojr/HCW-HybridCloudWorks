@@ -11,6 +11,7 @@ import { json, LIST_WINDOW, validBody } from '../http/admin-handler.js';
 import { recordMutationAudit } from '../audit.js';
 import { errorFacts } from '../http/error-response.js';
 import { hasTranscript, isReadableRecordingId, recordingSummary } from './recording-picks.js';
+import { plaudToolCaller, readPlaudSummary } from '../podcast/plaud-note.js';
 import { validateRecordingCreate, validateRecordingPatch } from './recording-rules.js';
 
 /** A stamp as epoch ms for sorting, 0 when missing or unreadable. Also used by the usage list. */
@@ -41,6 +42,38 @@ async function listRecordings(ctx, request, context) {
   }
 }
 
+/**
+ * The Plaud summary to keep with a new copy of a library recording (ADR
+ * 0055): asked for only when the request names the Plaud recording and
+ * brings no summary of its own. `{}` when there is none, which is fine.
+ */
+async function plaudSummaryFor(ctx, doc) {
+  if (doc.source !== 'plaud_mcp' || !doc.plaudId || doc.summary) return {};
+  const callTool = ctx.callPlaudTool || plaudToolCaller(ctx.store);
+  const summary = await readPlaudSummary({ callTool, recordingId: doc.plaudId });
+  return summary ? { summary } : {};
+}
+
+const lengthOf = (value) => (typeof value === 'string' ? value.length : 0);
+
+/**
+ * What the audit row keeps of a recording. The row outlives the recording and
+ * is read by more people, so it holds facts and lengths and nobody's words:
+ * no title, transcript, summary, speaker, topic or address.
+ */
+const auditFacts = (doc) => ({
+  id: doc.id,
+  source: doc.source ?? null,
+  status: doc.status ?? null,
+  recordedAt: doc.recordedAt ?? null,
+  createdAt: doc.createdAt ?? null,
+  duration: doc.duration ?? null,
+  durationMs: doc.durationMs ?? null,
+  transcriptChars: lengthOf(doc.transcript),
+  summaryChars: lengthOf(doc.summary),
+  segments: Array.isArray(doc.segments) ? doc.segments.length : 0,
+});
+
 /** POST /api/cms/recordings — both page paths require title + transcript. */
 async function createRecording(ctx, request, context) {
   const auth = await ctx.guard.requireRole(request, 'editor');
@@ -52,6 +85,7 @@ async function createRecording(ctx, request, context) {
     if (checked.error) return json(400, { error: checked.error });
     const doc = {
       ...checked.doc,
+      ...(await plaudSummaryFor(ctx, checked.doc)),
       id: ctx.uuid(),
       status: 'new',
       createdAt: ctx.now().toISOString(),
@@ -62,7 +96,7 @@ async function createRecording(ctx, request, context) {
       actor: auth.user,
       resource: `recordings:${doc.id}`,
       before: null,
-      after: doc,
+      after: auditFacts(doc),
       now: ctx.now,
       uuid: ctx.uuid,
       context,
@@ -155,8 +189,9 @@ async function patchRecording(ctx, request, context) {
       action: 'recording_updated',
       actor: auth.user,
       resource: `recordings:${prepared.id}`,
-      before: prepared.existing,
-      after: updated,
+      before: auditFacts(prepared.existing),
+      after: auditFacts(updated),
+      details: { changedFields: Object.keys(prepared.updates) },
       now: ctx.now,
       uuid: ctx.uuid,
       context,

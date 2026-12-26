@@ -32,6 +32,7 @@ import {
   toEpisodeDoc,
   uploadEpisodeAudio,
 } from './publish.js';
+import { guardedWrites } from './guarded-store.test-helper.js';
 
 const NOW = '2026-08-24T12:00:00.000Z';
 
@@ -71,6 +72,7 @@ function makeStore() {
   return {
     docs,
     readDoc: vi.fn(async (container, id) => docs[container]?.[id] ?? null),
+    ...guardedWrites(docs),
     upsertDoc: vi.fn(async (container, doc) => {
       docs[container][doc.id] = doc;
       return doc;
@@ -310,8 +312,7 @@ describe('a missing speech key degrades, a broken one fails', () => {
   it('still saves the transcript when no key is configured, and says why', async () => {
     const store = makeStore();
     const storage = makeStorage();
-    // The sentence the real switch degrades with for this product — naming
-    // Gemini and Azure, never ElevenLabs (speech/index.js).
+    // The sentence the real switch degrades with for this product (speech/index.js).
     const deps = happyDeps({
       synthesize: vi.fn(async () => {
         throw new SpeechNotConfiguredError(speechNotConfiguredMessage('listenAndLearn'));
@@ -328,8 +329,7 @@ describe('a missing speech key degrades, a broken one fails', () => {
     expect(episode.status).toBe(STATUS.draft);
     expect(episode.transcript).toEqual([{ speaker: 'Maya', text: 'Hello' }]);
     expect(episode.audioUrl).toBeNull();
-    expect(episode.audioError).toMatch(/GEMINI_API_KEY/);
-    expect(episode.audioError).not.toMatch(/ELEVENLABS/);
+    expect(episode.audioError).toMatch(/ELEVENLABS_API_KEY/);
     // Nothing was uploaded, so no empty blob is left behind.
     expect(storage.uploadBlob).not.toHaveBeenCalled();
   });
@@ -385,6 +385,44 @@ describe('partial failure', () => {
       areaName: 'Area 1',
     });
     expect(store.docs[EPISODE_CONTAINER]['area-2'].status).toBe(STATUS.draft);
+  });
+
+  const paid = (over) => happyDeps({
+    writeScript: vi.fn(async ({ usageOut }) => { usageOut.push({ provider: 'anthropic', model: 'm' }); return script(); }),
+    recordUsage: vi.fn(async (rows) => rows.map((row) => ({ ...row, estimatedCostUsd: 0.01 }))),
+    ...over,
+  });
+
+  it('counts an area that was paid for and then could not be saved', async () => {
+    const deps = paid({ persistEpisode: vi.fn(async () => { throw new Error('down'); }) });
+    const report = await generateEpisodes({ ...baseRun(), store: makeStore(), storage: makeStorage(), deps });
+    expect(report).toMatchObject({ generated: 0, failed: 2, costUsd: 0.04 });
+  });
+
+  it('an area deleted while it was being made stays deleted, and the others go on', async () => {
+    const store = makeStore();
+    const row = { id: 'area-1', setId: 'azure_az-104', status: 'draft', softDeletedAt: '2026-08-24T12:01:00.000Z' };
+    const deps = paid({ synthesize: vi.fn(async () => { store.docs[EPISODE_CONTAINER]['area-1'] = row; return happyDeps().synthesize(); }) });
+    const report = await generateEpisodes({ ...baseRun(), store, storage: makeStorage(), deps });
+    expect(report).toMatchObject({ generated: 1, failed: 1, stoppedReason: null });
+    expect(report.results[0].error).toBe('The episode was deleted while it was being made, so nothing was saved.');
+    expect(store.docs[EPISODE_CONTAINER]['area-1']).toBe(row);
+  });
+
+  it.each([['while an area is made', 1], ['between two areas', 0]])('stops when the book is deleted %s, and writes nothing into it', async (_when, during) => {
+    const store = makeStore();
+    const remove = () => { store.docs[SET_CONTAINER]['azure_az-104'] = { id: 'azure_az-104', softDeletedAt: '2026-08-24T12:01:00.000Z' }; };
+    const deps = paid({
+      fetchGuide: vi.fn(async () => guide([area(1), area(2), area(3)])),
+      synthesize: vi.fn(async () => { if (during) remove(); return happyDeps().synthesize(); }),
+      persistEpisode: during ? undefined : vi.fn(async (_store, { area: one }) => { remove(); return { id: one.slug, videos: [] }; }),
+    });
+    const report = await generateEpisodes({ ...baseRun(), store, storage: makeStorage(), deps });
+    expect(deps.writeScript).toHaveBeenCalledTimes(1);
+    expect(report.stoppedReason).toBe('The book was deleted while it was being made, so nothing was saved.');
+    expect(report.results.at(-1)).toMatchObject({ status: 'skipped', error: 'Not started: the book was deleted.' });
+    expect(store.docs[EPISODE_CONTAINER]).toEqual({});
+    expect(store.docs[SET_CONTAINER]['azure_az-104'].softDeletedAt).toBeTruthy();
   });
 
   it('ships episodes without links when video search fails entirely', async () => {
@@ -655,5 +693,147 @@ describe('persistence details', () => {
     expect(set.certTitle).toBe('T');
     expect(set.kind).toBe('course');
     expect(set.areaSlugs).toEqual(['area-1', 'area-2']);
+  });
+});
+
+describe('ElevenLabs credits and voices (ADR 0055)', () => {
+  const MAYA = 'MayaVoice00000000001';
+  const ELENA = 'ElenaVoice0000000002';
+  const KEYED = { ELEVENLABS_API_KEY: 'e', LISTEN_AND_LEARN_TTS_PROVIDER: 'gemini' };
+  const account = (left, over = {}) => ({
+    tier: 'creator',
+    freePlan: false,
+    creditsUsed: 100_000 - left,
+    creditLimit: 100_000,
+    creditsLeft: left,
+    overageCredits: 0,
+    resetAt: '2026-09-01T00:00:00.000Z',
+    ...over,
+  });
+  const rendered = (subscription) => ({
+    audio: Buffer.from([1, 2, 3]),
+    contentType: 'audio/mpeg',
+    bytes: 3,
+    provider: 'elevenlabs',
+    model: 'eleven_v3',
+    estimatedSeconds: 42,
+    completionTokens: 5,
+    subscription,
+  });
+  /** A store with the podcast voices chosen and nothing chosen for Learning. */
+  const voicedStore = () => {
+    const store = makeStore();
+    store.docs.admin_config = { podcast_voices: { id: 'podcast_voices', Maya: MAYA, Elena: ELENA } };
+    return store;
+  };
+  const runWith = (store, deps) =>
+    generateEpisodes({ ...baseRun({ env: KEYED }), store, storage: makeStorage(), deps: happyDeps(deps) });
+
+  it('reads with the podcast voices when Learning has none, and stores the plan the take was made on', async () => {
+    const store = voicedStore();
+    const synthesize = vi.fn(async () => rendered(account(90_000)));
+    const report = await runWith(store, { synthesize, readAccount: vi.fn(async () => account(90_000)) });
+
+    expect(report).toMatchObject({ generated: 2, failed: 0, skipped: 0, stoppedReason: null });
+    expect(synthesize.mock.calls[0][0]).toMatchObject({
+      product: 'listenAndLearn',
+      voices: { Maya: MAYA, Elena: ELENA },
+      provider: null,
+    });
+    const doc = store.docs[EPISODE_CONTAINER]['area-1'];
+    expect(doc).toMatchObject({ speechProvider: 'elevenlabs', speechTier: 'creator', speechFreePlan: false });
+    expect(doc.versions[0]).toMatchObject({ speechTier: 'creator', speechFreePlan: false });
+  });
+
+  it('refuses before anything is spent when no voice is chosen', async () => {
+    const deps = { writeScript: vi.fn(), findVideos: vi.fn(), readAccount: vi.fn() };
+    await expect(runWith(makeStore(), deps)).rejects.toMatchObject({ code: 'voices_not_chosen' });
+    expect(deps.writeScript).not.toHaveBeenCalled();
+    expect(deps.findVideos).not.toHaveBeenCalled();
+    expect(deps.readAccount).not.toHaveBeenCalled();
+  });
+
+  it('refuses a run the credits do not cover, says what would fit, and writes no script', async () => {
+    const deps = { writeScript: vi.fn(), readAccount: vi.fn(async () => account(12_000)) };
+    await expect(runWith(voicedStore(), deps)).rejects.toMatchObject({
+      code: 'quota_exceeded',
+      message: expect.stringMatching(
+        /12,000 credits left and these 2 episodes may need 18,000\. The credits cover 1 of them at most, so choose one area/
+      ),
+    });
+    expect(deps.writeScript).not.toHaveBeenCalled();
+  });
+
+  it('fails closed when the account cannot be read', async () => {
+    const unread = Object.assign(new Error('unread'), { code: 'subscription_unavailable' });
+    const deps = { writeScript: vi.fn(), readAccount: vi.fn(async () => Promise.reject(unread)) };
+    await expect(runWith(voicedStore(), deps)).rejects.toBe(unread);
+    expect(deps.writeScript).not.toHaveBeenCalled();
+  });
+
+  it('stops cleanly when the credits run out between episodes: the finished one stays, the rest are skipped', async () => {
+    const store = voicedStore();
+    const readAccount = vi
+      .fn()
+      .mockResolvedValueOnce(account(90_000)) // the whole run
+      .mockResolvedValue(account(2_000)); // before the second episode
+    const deps = {
+      fetchGuide: vi.fn(async () => guide([area(1), area(2), area(3)])),
+      writeScript: vi.fn(async () => script()),
+      synthesize: vi.fn(async () => rendered(account(90_000))),
+      readAccount,
+    };
+    const report = await runWith(store, deps);
+
+    expect(report).toMatchObject({ generated: 1, failed: 0, skipped: 2 });
+    expect(report.stoppedReason).toMatch(/2,000 credits left and this episode may need 9,000/);
+    expect(report.results.map((e) => e.status)).toEqual(['draft', 'skipped', 'skipped']);
+    expect(report.results[2].error).toMatch(/Not started/);
+    expect(deps.writeScript).toHaveBeenCalledTimes(1);
+    expect(readAccount).toHaveBeenCalledTimes(2);
+    expect(store.docs[EPISODE_CONTAINER]['area-1'].audioUrl).toBeTruthy();
+    expect(store.docs[EPISODE_CONTAINER]['area-2']).toBeUndefined();
+  });
+
+  it('keeps the script when the voice itself says the credits ran out, and stops', async () => {
+    const store = voicedStore();
+    const ranOut = Object.assign(new SpeechError('ElevenLabs is out of credits.'), { code: 'quota_exceeded' });
+    const deps = {
+      writeScript: vi.fn(async () => script()),
+      synthesize: vi.fn(async () => Promise.reject(ranOut)),
+      readAccount: vi.fn(async () => account(90_000)),
+    };
+    const report = await runWith(store, deps);
+    expect(report).toMatchObject({ generated: 1, withoutAudio: 1, skipped: 1, stoppedReason: 'ElevenLabs is out of credits.' });
+    expect(store.docs[EPISODE_CONTAINER]['area-1']).toMatchObject({
+      status: STATUS.draft,
+      audioUrl: null,
+      transcript: [{ speaker: 'Maya', text: 'Hello' }],
+      audioError: 'ElevenLabs is out of credits.',
+    });
+  });
+
+  it('leaves a live chapter as it is when the credits run out under its new take', async () => {
+    const store = voicedStore();
+    const live = {
+      id: 'area-1',
+      setId: setId('azure', 'AZ-104'),
+      status: STATUS.published,
+      audioPath: 'azure/az-104/area-1.mp3',
+      audioUrl: '/live.mp3',
+      transcript: [{ speaker: 'Maya', text: 'The live words' }],
+    };
+    store.docs[EPISODE_CONTAINER]['area-1'] = live;
+    const ranOut = Object.assign(new SpeechError('ElevenLabs is out of credits.'), { code: 'quota_exceeded' });
+    const report = await runWith(store, {
+      synthesize: vi.fn(async () => Promise.reject(ranOut)),
+      readAccount: vi.fn(async () => account(90_000)),
+    });
+    expect(report).toMatchObject({ failed: 1, skipped: 1, stoppedReason: 'ElevenLabs is out of credits.' });
+    expect(store.docs[EPISODE_CONTAINER]['area-1']).toMatchObject({
+      status: STATUS.published,
+      audioUrl: '/live.mp3',
+      transcript: live.transcript,
+    });
   });
 });

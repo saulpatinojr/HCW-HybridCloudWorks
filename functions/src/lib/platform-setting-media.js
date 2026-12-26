@@ -15,6 +15,7 @@ import {
 export {
   PODCAST_PROVIDERS,
   normalizePodcastFeeds,
+  normalizeLearningVoices,
   normalizePodcastVoices,
 } from './platform-setting-podcast.js';
 

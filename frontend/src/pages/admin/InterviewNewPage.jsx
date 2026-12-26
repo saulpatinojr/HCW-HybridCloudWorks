@@ -20,7 +20,7 @@
  *      the draft until the questions and answers are ready.
  *
  * A file is checked as soon as it is chosen: its type, its size, and its
- * length, which the browser reads from the file. A recording longer than 9.5
+ * length, which the browser reads from the file. A recording longer than 6
  * hours is refused there, before anything is created.
  *
  * If step 2 or 3 fails, the interview already exists: the page says so,

@@ -18,6 +18,7 @@ import {
 } from './recording-upload.js';
 import { API_KEY_SETTING, CLIENT_ID_SETTING, PlaudEmbeddedNotConfiguredError } from './plaud-embedded.js';
 import { RECORDINGS_CONTAINER } from './recording-generate.js';
+import { featureSource } from '../ai/usage.js';
 import { isValidBlobPath } from '../blob-paths.js';
 
 const NOW = '2026-09-08T12:00:00.000Z';
@@ -191,6 +192,32 @@ describe('transcribeUpload', () => {
     });
   });
 
+  describe('the usage row', () => {
+    const rowsOf = (store) => store.upsertDoc.mock.calls.filter(([container]) => container === 'ai_usage').map(([, row]) => row);
+    const run = (store, wait, create = async () => ({ transcriptionId: 't1' })) =>
+      transcribeUpload({ uploadPath, title: 'Stand-up', store, env, deps: { createTranscription: create, waitForTranscription: wait } });
+
+    it('holds the length and no price, under its own source, which the interviews’ monthly minutes do not count', async () => {
+      const store = makeStore();
+      await run(store, async () => ({ data: { duration: 90, results: [{ start: 0, end: 90, text: 'Hello' }] } }));
+      expect(rowsOf(store)).toEqual([
+        expect.objectContaining({ provider: 'plaud', model: 'plaud-embedded', source: 'podcast:recording-transcript', unpriced: true, estimatedCostUsd: 0, audioSeconds: 90 }),
+      ]);
+      expect(JSON.stringify(rowsOf(store))).not.toMatch(/Stand-up|uploads\//);
+      expect('podcast:recording-transcript').not.toBe(featureSource('recordingTranscript'));
+    });
+
+    it('is written without a length when Plaud took the file and gave no transcript, and not at all when it took nothing', async () => {
+      const failed = makeStore();
+      await expect(run(failed, async () => Promise.reject(new Error('ended')))).rejects.toThrow('ended');
+      expect(rowsOf(failed)).toHaveLength(1);
+      expect(rowsOf(failed)[0]).not.toHaveProperty('audioSeconds');
+      const refused = makeStore();
+      await expect(run(refused, null, async () => Promise.reject(new Error('refused')))).rejects.toThrow('refused');
+      expect(rowsOf(refused)).toHaveLength(0);
+    });
+  });
+
   describe('the upload blob is deleted once Plaud is done with it', () => {
     const success = () =>
       vi.fn(async () => ({ transcriptionId: 't1', status: 'SUCCESS', data: { results: [] } }));
@@ -204,7 +231,7 @@ describe('transcribeUpload', () => {
 
     it('on SUCCESS, after the wait and before the document is stored', async () => {
       const order = [];
-      const store = { upsertDoc: vi.fn(async () => order.push('store')) };
+      const store = { upsertDoc: vi.fn(async (container) => order.push(container)) };
       const storage = { deleteBlob: vi.fn(async () => order.push('delete')) };
       const report = await transcribeUpload({
         uploadPath,
@@ -215,7 +242,7 @@ describe('transcribeUpload', () => {
         deps: { createTranscription: create(), waitForTranscription: success(), uuid: () => 'u' },
       });
       expect(storage.deleteBlob).toHaveBeenCalledWith('podcast', uploadPath);
-      expect(order).toEqual(['delete', 'store']);
+      expect(order).toEqual(['ai_usage', 'delete', RECORDINGS_CONTAINER]);
       expect(report.uploadDeleted).toBe(true);
     });
 
@@ -285,7 +312,7 @@ describe('transcribeUpload', () => {
         deps: { createTranscription: create(), waitForTranscription: success(), uuid: () => 'u' },
       });
       expect(report.uploadDeleted).toBe(false);
-      expect(store.upsertDoc).toHaveBeenCalledTimes(1);
+      expect(store.upsertDoc).toHaveBeenCalledWith(RECORDINGS_CONTAINER, expect.anything());
       expect(log.warn).toHaveBeenCalledTimes(1);
       const line = log.warn.mock.calls[0][0];
       expect(line).toMatch(/upload blob not deleted \(503\)/);
@@ -339,6 +366,6 @@ describe('transcribeUpload', () => {
         },
       })
     ).rejects.toThrow(/t9 ended with status FAILURE/);
-    expect(store.upsertDoc).not.toHaveBeenCalled();
+    expect(store.upsertDoc).not.toHaveBeenCalledWith(RECORDINGS_CONTAINER, expect.anything());
   });
 });

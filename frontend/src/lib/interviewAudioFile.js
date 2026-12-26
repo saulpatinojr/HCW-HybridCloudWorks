@@ -6,9 +6,9 @@
  */
 
 /** The server's MAX_AUDIO_BYTES. */
-export const MAX_AUDIO_BYTES = 500 * 1024 * 1024;
-/** The server's MAX_AUDIO_SECONDS: Gemini's 9.5 hours per prompt. */
-export const MAX_AUDIO_SECONDS = 34_200;
+export const MAX_AUDIO_BYTES = 100 * 1024 * 1024;
+/** The server's MAX_AUDIO_SECONDS: the longest Plaud tells speakers apart in. */
+export const MAX_AUDIO_SECONDS = 21_600;
 
 /**
  * The three canonical types and their extensions, and the alias spellings
@@ -99,7 +99,7 @@ export function audioFileProblem(file) {
 function sizeProblem(bytes) {
   const size = Number(bytes);
   if (!Number.isInteger(size) || size < 1) return 'The recording is empty.';
-  if (size > MAX_AUDIO_BYTES) return 'Recordings must be 500 MB or smaller.';
+  if (size > MAX_AUDIO_BYTES) return 'Recordings must be 100 MB or smaller. Export it as M4A or MP3 at a lower quality and try again.';
   return '';
 }
 
@@ -114,7 +114,7 @@ export function durationProblem(seconds) {
     return 'The length of this recording could not be read. Save it again as MP3, M4A or WAV and choose it again.';
   }
   if (seconds > MAX_AUDIO_SECONDS) {
-    return `This recording is ${formatDuration(seconds)} long; the most one transcription can take is 9 hours 30 minutes. Split it and add each part as its own interview.`;
+    return `This recording is ${formatDuration(seconds)} long; the most one transcription can take is 6 hours. Split it and add each part as its own interview.`;
   }
   return '';
 }

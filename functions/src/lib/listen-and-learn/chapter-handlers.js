@@ -18,7 +18,9 @@ import {
   versionsOf,
 } from './publish.js';
 import { parseChapterCreate, parseChapterPatch, parseReorder, toChapterView } from './library.js';
+import { errorFacts } from '../http/error-response.js';
 import {
+  guardedWrite,
   isSoftDeleted,
   json,
   noChapterMessage,
@@ -140,9 +142,12 @@ export const patchChapter = ({ store, stamp, actorOf, loadChapter, guarded }) =>
       if (!planned.ok) return json(planned.status, { error: planned.error });
       const { updates } = planned;
 
-      const updated = await store.patchDoc(EPISODE_CONTAINER, chapterId, updates, {
-        partitionKey: ref.id,
-      });
+      const updated = await store.patchDoc(
+        EPISODE_CONTAINER,
+        chapterId,
+        updates,
+        guardedWrite(ref.id, chapter)
+      );
       const set = await store.readDoc(SET_CONTAINER, ref.id, ref.id);
       context.log?.(
         `patchListenAndLearnChapter: ${Object.keys(updates).join(',')}`
@@ -230,12 +235,26 @@ export const deleteChapter = ({ store, stamp, actorOf, loadChapter, guarded }) =
     }
   );
 
+/** Delete the file of a take no chapter lists any more. The take is gone either way, so a failure is only logged. */
+async function deleteTakeFile(storage, take, context) {
+  if (!take.audioPath || typeof storage.deleteBlob !== 'function') return;
+  try {
+    await storage.deleteBlob(AUDIO_CONTAINER, take.audioPath);
+  } catch (error) {
+    context.warn?.('deleteListenAndLearnVersion: the audio file was left behind', errorFacts(error));
+  }
+}
+
 /**
  * DELETE /api/cms/listen-and-learn/{platform}/{examCode}/chapters/{chapterId}/versions/{versionId}
  *
  * Removes one take: its blob and its entry. Never the active one — the
  * players would point at nothing — and never the implicit `legacy`
  * version's blob while it is the only take, for the same reason.
+ *
+ * The entry goes first, and only if the chapter has not changed since it was
+ * read: a take that was made active, or one a run added, in the meantime is
+ * never lost. A file that cannot be deleted afterwards is only a leftover.
  */
 export const deleteVersion = ({ store, storage, stamp, actorOf, loadChapter, guarded }) =>
   guarded(
@@ -258,9 +277,6 @@ export const deleteVersion = ({ store, storage, stamp, actorOf, loadChapter, gua
         });
       }
 
-      if (target.audioPath && typeof storage.deleteBlob === 'function') {
-        await storage.deleteBlob(AUDIO_CONTAINER, target.audioPath);
-      }
       const at = stamp();
       const by = actorOf(auth);
       const remaining = versions.filter((v) => v.id !== versionId);
@@ -268,8 +284,9 @@ export const deleteVersion = ({ store, storage, stamp, actorOf, loadChapter, gua
         EPISODE_CONTAINER,
         chapterId,
         { versions: remaining, updatedAt: at, updatedBy: by },
-        { partitionKey: ref.id }
+        guardedWrite(ref.id, chapter)
       );
+      await deleteTakeFile(storage, target, context);
       context.log?.(
         `deleteListenAndLearnVersion: ${remaining.length} version(s) left`
       );
