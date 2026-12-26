@@ -1,5 +1,5 @@
 /**
- * One speaking engagement on the About page (ADR 0033, Spotlight slice):
+ * One speaking engagement on the Speaking page (ADR 0033, Spotlight slice):
  * title and links, the image with its fallback, the description that folds
  * for last year's talks, and the location and date line. Reads a
  * `sessionView` (sessionizeEvents.js).

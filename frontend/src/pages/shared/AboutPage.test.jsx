@@ -64,6 +64,9 @@ describe('AboutPage', () => {
     Element.prototype.scrollIntoView = scrolled;
     render(site('/about#contact'));
     await waitFor(() => expect(scrolled).toHaveBeenCalled());
+    // Focus goes there too, so a keyboard or screen-reader user is at the
+    // section and not left on the link they pressed.
+    expect(document.getElementById('contact')).toHaveFocus();
     delete Element.prototype.scrollIntoView;
   });
 

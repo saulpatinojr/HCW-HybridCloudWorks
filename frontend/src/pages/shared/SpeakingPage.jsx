@@ -11,7 +11,7 @@
  * arrived with a seed does not read the list again (`usePublicData` skips the
  * fetch for a seeded key), so it shows the talks as of the last deploy. A
  * visitor who reaches the page by a link inside the site reads the newer of
- * that file and the live copy, as the About page's widget does.
+ * that file and the live copy, as the session cards below the lists do.
  *
  * A build with no data file (a local build, a pull request's build) has no
  * seed, and the page is built in its "Loading talks…" state: it never says
@@ -214,7 +214,8 @@ export default function SpeakingPage() {
             Sessions
           </h2>
           <p className="text-slate-700 dark:text-slate-300 max-w-2xl">
-            The same talks as cards, with each event&apos;s place and sessions.
+            Cards for last year, this year and what is coming, with each event&apos;s place and
+            sessions.
           </p>
           <CustomSessionizeWidget />
         </section>

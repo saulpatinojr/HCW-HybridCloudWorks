@@ -1,7 +1,7 @@
 /**
  * The pure rules behind the speaking widget (ADR 0033, Spotlight slice):
  * how a stored row is read, how Sessionize's list and the published snapshot
- * merge, how events sort and group into the About page's sections, and how a
+ * merge, how events sort and group into the Speaking page's card sections, and how a
  * location reads. No fetch and no React, so sessionizeEvents.test.js pins
  * each without a DOM. Dates, the upcoming rule and the id-then-name match are
  * lib/speakingEvents, shared with the admin hub.
@@ -248,7 +248,7 @@ export function compareEventDates(a, b) {
  * drops its event (functions/src/lib/snapshots-speaker-event.js); a stored row
  * matched by Sessionize id, then by name — the same two steps the admin hub
  * takes — overrides the fields it has set; an unmatched row shown on the
- * About page is a manual entry. Sorted by `compareEventDates`.
+ * Speaking page is a manual entry. Sorted by `compareEventDates`.
  */
 export function combineEvents(sessionizeEvents, snapshotItems) {
   const rows = (snapshotItems || []).filter((item) => item && typeof item === 'object');
@@ -293,7 +293,7 @@ export function speakingYear(now = new Date()) {
 }
 
 /**
- * The About page's sections: coming soon (today or later, the same rule as
+ * The Speaking page's card sections: coming soon (today or later, the same rule as
  * the admin's Upcoming tab), this year's past talks and last year's, each
  * soonest first. Undated rows are in none. "This year" is `speakingYear`, so
  * in January it is still the year that just ended.

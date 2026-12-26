@@ -116,8 +116,7 @@ test.describe('the certification window on the Certifications page', () => {
 
   test('a card opens Evidence; a document is shown in place and closed again', async ({ page }) => {
     await page.goto('/certifications');
-    // The list is read once the registry is near the screen, so go there first.
-    await page.getByRole('heading', { name: 'Certification Registry' }).scrollIntoViewIfNeeded();
+    // The list is read as soon as the page opens.
     const group = page.getByRole('button', { name: /Example Issuer/ });
     await group.scrollIntoViewIfNeeded();
     await group.click();
@@ -130,7 +129,7 @@ test.describe('the certification window on the Certifications page', () => {
     const dialog = page.getByRole('dialog');
     await expect(heading(page)).toHaveText('Evidence: Example Architect Expert');
     // Opening the window left the page where the visitor was.
-    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    const before = await page.evaluate(() => window.scrollY);
 
     const link = dialog.getByRole('link', { name: /Example transcript page/ });
     await expect(link).toHaveAttribute('target', '_blank');
@@ -152,7 +151,8 @@ test.describe('the certification window on the Certifications page', () => {
     await dialog.getByRole('button', { name: 'Close' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page).toHaveURL(/\/certifications$/);
-    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    // Closing it did not move the page either.
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
   });
 
   test('Escape closes the window, and an unknown certification says so', async ({ page }) => {

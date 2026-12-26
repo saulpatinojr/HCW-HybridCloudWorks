@@ -471,8 +471,8 @@ export default function CertEditor({ cert, allCerts, onClose, onSaved }) {
               {isNew ? 'Add Certification' : 'Edit Certification'}
             </DialogTitle>
             <DialogDescription>
-              Dates are calendar days. Only certifications with Show on About page ticked are
-              published, at the next Update Cert Catalog.
+              Dates are calendar days. Only certifications with Show on Certifications page ticked
+              are published, at the next Update Cert Catalog.
             </DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-3">
@@ -580,7 +580,7 @@ export default function CertEditor({ cert, allCerts, onClose, onSaved }) {
             <LinkListField
               idPrefix="evidence"
               title="Evidence"
-              hint="Transcript, badge page, exam result: a link (From URL), or a document kept in the Doc Vault (From Docs). Tick Public on the ones a visitor may see on the About page; the rest stay private. Each is kept once, here; an Ambassador evidence row filed from this certification shows them."
+              hint="Transcript, badge page, exam result: a link (From URL), or a document kept in the Doc Vault (From Docs). Tick Public on the ones a visitor may see on the Certifications page; the rest stay private. Each is kept once, here; an Ambassador evidence row filed from this certification shows them."
               rows={form.evidence}
               onChange={(rows) => set('evidence', rows)}
               errors={errors}

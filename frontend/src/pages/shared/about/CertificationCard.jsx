@@ -1,5 +1,5 @@
 /**
- * One certification on the About page's registry (#842). Moved out of
+ * One certification on the Certifications page's registry (#842). Moved out of
  * AboutPage.jsx on 2026-10-04 unchanged. The badge opens the badge's own
  * window; the Document and Award icons open the certification's window on
  * Evidence and on Prerequisites, and each is there only when the

@@ -11,6 +11,8 @@
  * by `/about?certification=<id>`; such a link is sent on to the same window
  * on `/certifications`. And `/contact` is sent here (App.jsx and
  * staticwebapp.config.json).
+ *
+ * NO `<main>` HERE: the site's layout already wraps every page in one.
  */
 import React, { useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
@@ -28,13 +30,25 @@ const DESCRIPTION = `Who ${OWNER_NAME} is, what this site covers, and how to get
 /**
  * Bring the Contact section into view when the address asks for it
  * (`/about#contact`). A link inside the site changes the address without
- * loading a page, so the browser does not scroll to the section by itself.
+ * loading a page, so the browser does not go to the section by itself, and
+ * the site's own "new page" step (components/shared/ScrollToTop.jsx) leaves
+ * an address with a `#` alone. So this does that step's three jobs for the
+ * section: scroll to it, move focus to it, and say where the visitor is now.
  */
 function useScrollToContact() {
   const { hash, key } = useLocation();
   useEffect(() => {
-    if (hash !== `#${CONTACT_SECTION_ID}`) return;
-    document.getElementById(CONTACT_SECTION_ID)?.scrollIntoView?.({ block: 'start' });
+    if (hash !== `#${CONTACT_SECTION_ID}`) return undefined;
+    const section = document.getElementById(CONTACT_SECTION_ID);
+    if (!section) return undefined;
+    section.focus?.({ preventScroll: true });
+    section.scrollIntoView?.({ block: 'start' });
+    // A frame later, as ScrollToTop does: the page's title is set after this.
+    const frame = requestAnimationFrame(() => {
+      const announcer = document.getElementById('route-announcer');
+      if (announcer) announcer.textContent = `Contact, ${document.title}`;
+    });
+    return () => cancelAnimationFrame(frame);
   }, [hash, key]);
 }
 
@@ -59,7 +73,7 @@ export default function AboutPage() {
         <link rel="canonical" href={`${SITE}/about`} />
       </Helmet>
 
-      <main className="relative grow w-full max-w-400 mx-auto px-4 md:px-8 py-10 space-y-24 bg-background text-foreground">
+      <div className="relative grow w-full max-w-400 mx-auto px-4 md:px-8 py-10 space-y-24 bg-background text-foreground">
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
           <div className="absolute -top-32 right-0 h-80 w-80 rounded-full bg-[radial-gradient(circle_at_center,rgba(172,183,174,0.14),transparent_70%)] blur-2xl"></div>
           <div className="absolute bottom-0 left-10 h-65 w-65 rounded-full bg-[radial-gradient(circle_at_center,rgba(194,180,144,0.12),transparent_70%)] blur-2xl"></div>
@@ -68,7 +82,7 @@ export default function AboutPage() {
         <AboutHero />
 
         <ContactSection />
-      </main>
+      </div>
     </>
   );
 }

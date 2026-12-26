@@ -97,7 +97,7 @@ const listed = (row, library) =>
 
 /**
  * "Public": the owner's tick that a visitor may see this evidence on the
- * About page. Off unless ticked. A row that cannot be shown there says why
+ * Certifications page. Off unless ticked. A row that cannot be shown there says why
  * and cannot be ticked; one already ticked can always be unticked.
  */
 export function PublicTick({ id, checked, onChange, blocked = '', name }) {
@@ -106,7 +106,7 @@ export function PublicTick({ id, checked, onChange, blocked = '', name }) {
     <label
       htmlFor={id}
       className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground"
-      title={blocked || 'Show this on the public About page'}
+      title={blocked || 'Show this on the public Certifications page'}
     >
       <input
         id={id}
@@ -118,7 +118,7 @@ export function PublicTick({ id, checked, onChange, blocked = '', name }) {
         aria-describedby={blocked ? `${id}-why` : undefined}
       />
       Public
-      <span className="sr-only">: show {name} on the public About page</span>
+      <span className="sr-only">: show {name} on the public Certifications page</span>
       {blocked && (
         <span id={`${id}-why`} className="sr-only">
           {blocked}

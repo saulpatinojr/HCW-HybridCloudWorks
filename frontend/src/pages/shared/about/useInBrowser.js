@@ -1,7 +1,7 @@
 /**
  * Whether the page is running in a browser and past its first draw.
  *
- * The About page is pre-built as HTML with no certification window in it, and
+ * The Certifications page is pre-built as HTML with no certification window in it, and
  * React first attaches itself to that HTML ("hydration"). Whatever the first
  * draw adds that the HTML lacks is a hydration error: React logs it and draws
  * the page again. `useSyncExternalStore` answers `false` for the pre-built

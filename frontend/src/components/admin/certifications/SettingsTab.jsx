@@ -1,7 +1,7 @@
 /**
  * Settings — what is set once rather than worked through: the badge image
  * rules, the verification source each cert gives the re-verify timer, and the
- * certifications hidden from the About page (with Show on each).
+ * certifications hidden from the Certifications page (with Show on each).
  */
 import React, { useMemo } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -76,7 +76,7 @@ export default function SettingsTab({ certs, nowMs, actions }) {
               nowMs={nowMs}
               busyIds={certs.busyIds}
               actions={actions}
-              empty="Every certification is shown on the About page."
+              empty="Every certification is shown on the Certifications page."
             />
           </section>
         </>

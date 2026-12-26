@@ -317,6 +317,9 @@ This project has not cut a tagged release; entries are grouped under
     labels allow and, below a screen width of 1536 pixels, the search button shows its icon and the ⌘K hint
     without the word "Search...". The bar fits a 1366-pixel screen as before. The footer and the site search list
     the new page too.
+  - **Words that follow the move.** The admin portal's certification and speaking screens now say "Certifications
+    page" and "Speaking page" where they said "About page" (the "Show on Certifications page" box, for one). A link
+    to `/about#contact` moves keyboard focus to the Contact section and announces it, as a change of page does.
   Nothing about the server changes, and the lists shown are the same.
 
 - **About page: a certification shows the Document and Award icons only when it has something behind them, and the badge has a window of its own.**

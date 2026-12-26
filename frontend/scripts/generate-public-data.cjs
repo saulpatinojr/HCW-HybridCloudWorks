@@ -2,7 +2,7 @@
 /**
  * Build-time cache of the public snapshot endpoints.
  *
- * The /about page and the speaker widget need certifications and speaker
+ * The /certifications page and the speaker widget need certifications and speaker
  * events. Both already have a runtime path — `fetchPublicSnapshotItems` calls
  * `GET /api/public/snapshots/{id}` — and both prefer a static file when one
  * exists, because a static file costs a CDN hit instead of a function

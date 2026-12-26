@@ -1,5 +1,5 @@
 /**
- * How the About page orders certifications (#842).
+ * How the Certifications page orders certifications (#842).
  *
  * Pure: the issuer Microsoft's rows are filed under, the featured-first
  * order of the whole list, and the order inside each issuer's group. All of

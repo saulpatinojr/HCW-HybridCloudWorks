@@ -186,7 +186,7 @@ describe('Catalog', () => {
     await screen.findByText('Solutions Architect');
     const card = within(cardFor('Solutions Architect'));
     await act(async () => {
-      fireEvent.click(card.getByTitle('Hide from About page'));
+      fireEvent.click(card.getByTitle('Hide from Certifications page'));
     });
     expect(sendJSON).toHaveBeenCalledWith('cms/certifications/saa', 'PATCH', { display: false });
     expect(await card.findByText('Hidden')).toBeInTheDocument();
@@ -425,7 +425,9 @@ describe('each tab fails on its own', () => {
     getJSON.mockRejectedValue(new Error('list refused'));
     vi.spyOn(console, 'error').mockImplementation(() => {});
     render(<CertificationsPage />);
-    expect(await panel().findByText('Certifications on the About page')).toBeInTheDocument();
+    expect(
+      await panel().findByText('Certifications on the Certifications page')
+    ).toBeInTheDocument();
     expect(panel().getByText('1')).toBeInTheDocument();
     expect((await panel().findByRole('alert')).textContent).toContain('list refused');
   });
@@ -446,7 +448,9 @@ describe('each tab fails on its own', () => {
     await act(async () => {
       fireEvent.click(retries[1]);
     });
-    expect(await panel().findByText('Certifications on the About page')).toBeInTheDocument();
+    expect(
+      await panel().findByText('Certifications on the Certifications page')
+    ).toBeInTheDocument();
     unmount();
 
     searchParams = 'tab=catalog';

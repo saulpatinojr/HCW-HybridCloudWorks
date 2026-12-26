@@ -103,7 +103,10 @@ export default function ContactSection() {
     <section
       id={CONTACT_SECTION_ID}
       aria-labelledby="contact-heading"
-      className="relative scroll-mt-24"
+      // Focusable from code only, so a link to `/about#contact` can put a
+      // keyboard or screen-reader user here (AboutPage.jsx).
+      tabIndex={-1}
+      className="relative scroll-mt-24 outline-none"
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-16 items-start">
         {/* Left Column */}

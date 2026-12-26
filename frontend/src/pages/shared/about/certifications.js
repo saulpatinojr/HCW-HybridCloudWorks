@@ -1,5 +1,5 @@
 /**
- * The certification rows the About page renders, normalised from whatever
+ * The certification rows the Certifications page renders, normalised from whatever
  * shape the snapshot carries. The published snapshot and the build-time
  * JSON spell the same field three ways (`issueDate`, `issue_date`,
  * `IssueDate`), store a date as a Firestore Timestamp, an ISO day, a full
