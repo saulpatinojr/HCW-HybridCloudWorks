@@ -4,8 +4,8 @@
  * bounded POST, which failures are retried or failed over, and the budget a
  * call runs inside. router.js re-exports the public names.
  */
-import { AuthoredError, errorCode } from '../http/error-response.js';
-import { MIN_ATTEMPT_MS, providerShareMs } from './time-budget.js';
+import { AuthoredError, codeShaped, errorCode } from '../http/error-response.js';
+import { MIN_ATTEMPT_MS, leaderReserveMs, providerShareMs } from './time-budget.js';
 import { KEY_ENV } from './router-base.js';
 import { isRetryableError, readKey } from './router-base.js';
 
@@ -187,6 +187,10 @@ export async function postJson(fetchImpl, url, { headers, body, timeoutMs = CHAT
       const detail = data?.error?.message || data?.message || text.slice(0, 300);
       const err = new Error(`${response.status} ${detail}`);
       err.status = response.status;
+      // The provider's own name for the kind of error ("billing_error"), kept
+      // only when it is shaped like a code, so a caller need not read prose.
+      const kind = codeShaped(data?.error?.type);
+      if (kind) err.providerErrorType = kind;
       throw err;
     }
     return data;
@@ -226,6 +230,9 @@ export async function postJson(fetchImpl, url, { headers, body, timeoutMs = CHAT
  */
 export function isProviderUnusable(error, provider = null, { refusalFailsOver = false } = {}) {
   const status = Number(error?.status);
+  // Claude answered, but with nothing usable (claude-messages.js): refused,
+  // cut off or not in the shape asked for. Another provider may well manage.
+  if (error?.answerUnusable === true) return true;
   if (refusalFailsOver && status >= 400 && error?.code !== 'AI_PART_REFUSED') return true;
   // NVIDIA only: its models differ in context length and accepted
   // parameters, so its 400 is not evidence the request is bad everywhere
@@ -233,12 +240,11 @@ export function isProviderUnusable(error, provider = null, { refusalFailsOver = 
   if (provider === 'nvidia' && [400, 422].includes(status) && error?.code !== 'AI_PART_REFUSED') {
     return true;
   }
-  // 401/403 rejected key, 404 unknown model or endpoint.
-  if ([401, 403, 404].includes(status)) return true;
+  // 401/403 rejected key, 402 out of credit, 404 unknown model or endpoint.
+  if ([401, 402, 403, 404].includes(status)) return true;
   // Anything retryable that survived its retries: the provider is not coming
   // back within this call.
-  if (isRetryableError(error)) return true;
-  return /model|not found|unsupported|deprecated|quota|billing|credit/i.test(
+  return isRetryableError(error) || /model|not found|unsupported|deprecated|quota|billing|credit|usage limit/i.test(
     String(error?.message || '')
   );
 }
@@ -297,26 +303,32 @@ export class AiBudgetExhaustedError extends AuthoredError {
 /**
  * When this provider's share of the budget ends, or the AI_BUDGET_EXHAUSTED
  * error when too little is left to start it at all.
+ *
+ * `leaderShare` (tasks.js) counts only while Claude is first: it is Claude's
+ * writing speed the share was worked out for. `ownLimitMs` is a background
+ * task's limit for this provider, its retries included.
  */
-export function shareEndFor(now, budget, { chain, index, attempts }) {
+export function shareEndFor(now, budget, { chain, index, attempts, leaderShare = null, ownLimitMs = null }) {
   const startedAt = now();
+  const claudeLeads = leaderShare && index === 0 && chain[0].provider === 'anthropic';
   const shareMs = providerShareMs({
     remainingMs: budget.deadline - startedAt,
-    reserveMs: budget.reserveMs,
+    reserveMs: claudeLeads ? leaderReserveMs(budget.totalMs, leaderShare) : budget.reserveMs,
     hasNext: index < chain.length - 1,
   });
   if (shareMs === 0) throw budgetExhausted(budget, attempts, chain.slice(index));
-  return startedAt + shareMs;
+  return startedAt + Math.min(shareMs, ownLimitMs ?? shareMs);
 }
 
 /**
  * Retry a retryable failure with backoff. `sleep` and `now` are the router's
  * clock, passed in so a test can run the backoff without waiting it out.
  *
- * Two exceptions, both about not waiting for nothing: a pacing refusal
- * (AI_PACED) is never retried — the window is still full two seconds later
- * — and NVIDIA's timeout is not either, because two more 120 s attempts
- * would hold an owner's job for six minutes before failing over.
+ * Three exceptions, all about not waiting for nothing: a pacing refusal
+ * (AI_PACED) is never retried — the window is still full two seconds later;
+ * a timeout of NVIDIA's or Claude's is not (NO_RETRY_AFTER_TIMEOUT); and an
+ * answer Claude refused, cut off or got the shape of wrong is not, because the
+ * same question to the same model earns the same end and is billed again.
  *
  * Inside a budget, `shareEnd` is when this provider's share runs out. A
  * retry is made only if the share still holds MIN_ATTEMPT_MS after the
@@ -342,10 +354,17 @@ export async function withRetry(
   throw lastError;
 }
 
-/** Whether a failure is worth another attempt at all (the two exceptions above, then the retryable kinds). */
+/**
+ * Providers whose timeout is not tried again: the next provider gets the time
+ * instead. NVIDIA's limit is two minutes. A Claude model that thinks first can
+ * use its whole limit, and doing that three times would spend a job's time.
+ */
+const NO_RETRY_AFTER_TIMEOUT = Object.freeze(['nvidia', 'anthropic']);
+
+/** Whether a failure is worth another attempt at all (the exceptions above, then the retryable kinds). */
 function worthRetrying(error, { attempt, maxAttempts, provider }) {
-  if (error?.code === 'AI_PACED') return false;
-  if (provider === 'nvidia' && Number(error?.status) === 408) return false;
+  if (error?.code === 'AI_PACED' || error?.answerUnusable === true) return false;
+  if (NO_RETRY_AFTER_TIMEOUT.includes(provider) && Number(error?.status) === 408) return false;
   return attempt < maxAttempts && isRetryableError(error);
 }
 

@@ -70,13 +70,13 @@ describe('every task says what it needs', () => {
     }
   });
 
-  it('grounding is a need only the grounded tasks have, and only Gemini can meet', () => {
+  it('grounding is a need only the grounded tasks have, and only Claude can meet', () => {
     const grounded = TASK_NAMES.filter((id) => AI_TASKS[id].needs.includes('grounding'));
     // The Deep review's source check (ADR 0051) reads pages the same way.
     expect(grounded).toEqual(['deepReviewSources', 'sourceGrounding']);
-    for (const id of grounded) expect(AI_TASKS[id].recommended.provider, id).toBe('gemini');
+    for (const id of grounded) expect(AI_TASKS[id].recommended.provider, id).toBe('anthropic');
     expect(Object.keys(RECOMMENDED_BY_MODALITY).filter((p) => RECOMMENDED_BY_MODALITY[p].grounding)).toEqual([
-      'gemini',
+      'anthropic',
     ]);
   });
 
@@ -100,7 +100,8 @@ describe('every task says what it needs', () => {
       expect(defaultModeFor(AI_TASKS[id]), id).toBe('recommended');
     }
     for (const id of PLANNED_TASKS) expect(defaultModeFor(AI_TASKS[id]), id).toBe('global');
-    expect(defaultModeFor(AI_TASKS.forgeDrafting)).toBe('global');
+    // A task with an order of its own starts on it.
+    expect(defaultModeFor(AI_TASKS.forgeDrafting)).toBe('custom');
     expect(defaultModeFor(undefined)).toBe('global');
   });
 
@@ -123,7 +124,8 @@ describe('every task says what it needs', () => {
     expect(PROVIDER_CAPABILITIES.replicate).toEqual(['image']);
     for (const provider of PROVIDERS) {
       expect(providerCarries(provider, ['image']), provider).toBe(false);
-      expect(providerCarries(provider, ['text']), provider).toBe(true);
+      // Gemini has only audio left (owner decision 2026-12-26).
+      expect(providerCarries(provider, ['text']), provider).toBe(provider !== 'gemini');
     }
     expect(providerCarries('gemini', ['tts'])).toBe(true);
     expect(providerCarries('bedrock', ['text'])).toBe(false);
@@ -157,7 +159,7 @@ describe('recommendations are claims with a date, naming a priced model', () => 
     expect(AI_TASKS.manualImages.recommended).toMatchObject({ provider: 'replicate', model: 'google/imagen-4-fast' });
   });
 
-  it('the interview transcription is Gemini-only, recommends a model priced for audio, and drafts on the global order (ADR 0040)', () => {
+  it('the interview transcription is Gemini-only, recommends a model priced for audio, and drafting starts with Claude (ADR 0040)', () => {
     const transcript = AI_TASKS.recordingTranscript;
     expect(transcript.planned).toBeUndefined();
     expect(transcript.only).toEqual(['gemini']);
@@ -169,7 +171,7 @@ describe('recommendations are claims with a date, naming a priced model', () => 
     const drafting = AI_TASKS.interviewDrafting;
     expect(drafting).toMatchObject({ modality: 'json', needs: ['text', 'json'], public: false });
     expect(drafting.only).toBeUndefined();
-    expect(defaultModeFor(drafting)).toBe('global');
+    expect(drafting.defaultChain.map(({ provider }) => provider)).toEqual(['anthropic', 'foundry']);
   });
 
   it('no public task recommends a trial-tier provider', () => {

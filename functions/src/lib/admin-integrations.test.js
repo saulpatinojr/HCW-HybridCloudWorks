@@ -1296,36 +1296,36 @@ describe('AI routing by task: the selection document (ADR 0033 §4 → ADR 0034 
     expect(body.migrated).toBe(true);
     expect(body.selection.version).toBe(2);
     expect(body.selection.global.priority.map((s) => s.provider)).toEqual([
-      'gemini',
-      'openai',
       'anthropic',
-      'nvidia',
       'foundry',
+      'openai',
+      'nvidia',
     ]);
-    // The route leads; Foundry's default placement ('first') follows it.
+    // The route's model is kept, and the task's backup follows it.
     expect(body.selection.tasks.forgeDrafting).toEqual({
       mode: 'custom',
       chain: [
         { provider: 'anthropic', model: 'claude-opus-4-6' },
-        { provider: 'foundry', model: null },
+        { provider: 'foundry', model: 'gpt-5-mini' },
       ],
       thenGlobal: true,
     });
     // The v1 `routes` view left with the Routing tab (slice 4, #859).
     expect(body).not.toHaveProperty('routes');
     expect(body).not.toHaveProperty('maxFallbacks');
-    expect(body.updatedAt).toBe('2026-10-01T00:00:00Z');
+    expect(body.updatedAt).toBe('2026-10-01T00:00:00.001Z');
     expect(body.catalogue.forgeDrafting.label).toBe('Forge drafting');
-    expect(body.providers).toEqual(['gemini', 'openai', 'anthropic', 'nvidia', 'foundry']);
+    expect(body.providers).toEqual(['anthropic', 'foundry', 'openai', 'nvidia', 'gemini']);
     expect(store.readDoc).toHaveBeenCalledWith('admin_settings', 'ai-routing', 'ai-routing');
     expect(store.upsertDoc).not.toHaveBeenCalled();
   });
 
-  it('GET answers a stored v2 document as it is, not migrated', async () => {
+  it('GET answers a stored v2 document that has had the change to Claude as it is, not migrated', async () => {
     const store = docsStore({
       routing: {
         id: 'ai-routing',
         version: 2,
+        claudeFirst: '2026-12-26',
         global: { priority: [{ provider: 'foundry', model: null }] },
         tasks: { inspector: { mode: 'recommended' } },
         updatedAt: '2026-10-05T00:00:00Z',
@@ -1357,7 +1357,7 @@ describe('AI routing by task: the selection document (ADR 0033 §4 → ADR 0034 
   it('PUT with a v2 document validates, normalises and writes it, naming the actor', async () => {
     onAiConfigChanged.mockClear();
     const store = docsStore({
-      routing: { id: 'ai-routing', version: 2, global: { priority: [] }, tasks: {}, updatedAt: 'r1' },
+      routing: { id: 'ai-routing', version: 2, claudeFirst: '2026-12-26', global: { priority: [] }, tasks: {}, updatedAt: 'r1' },
     });
     const res = await handlers(store).putAiRouting(
       makeRequest({
@@ -1395,7 +1395,7 @@ describe('AI routing by task: the selection document (ADR 0033 §4 → ADR 0034 
 
   it('PUT with a v2 document whose updatedAt is not the one read is a 409, and nothing is written', async () => {
     const store = docsStore({
-      routing: { id: 'ai-routing', version: 2, global: { priority: [{ provider: 'gemini' }] }, updatedAt: 'r2' },
+      routing: { id: 'ai-routing', version: 2, claudeFirst: '2026-12-26', global: { priority: [{ provider: 'gemini' }] }, updatedAt: 'r2' },
     });
     const res = await handlers(store).putAiRouting(
       makeRequest({
@@ -1406,6 +1406,87 @@ describe('AI routing by task: the selection document (ADR 0033 §4 → ADR 0034 
     expect(res.status).toBe(409);
     expect(JSON.parse(res.body).updatedAt).toBe('r2');
     expect(store.upsertDoc).not.toHaveBeenCalled();
+  });
+
+  describe('the change to Claude (ai/claude-first.js), from the page to the store', () => {
+    const foundryFirst = () => ({
+      id: 'ai-routing',
+      version: 2,
+      global: { priority: [{ provider: 'foundry', model: null }, { provider: 'gemini', model: null }, { provider: 'anthropic', model: 'claude-sonnet-4-6' }] },
+      tasks: {
+        forgeDrafting: { mode: 'custom', chain: [{ provider: 'foundry', model: null }], thenGlobal: true },
+        critique: { mode: 'global', exclude: ['nvidia'] },
+      },
+      updatedAt: '2026-12-20T10:00:00.000Z',
+      _etag: '"e1"',
+    });
+    /** A store that keeps what is written, as Cosmos does. */
+    const living = (first) => {
+      const docs = { 'ai-routing': first };
+      return makeStore({
+        queryDocs: vi.fn(async () => []),
+        readDoc: vi.fn(async (_c, id) => docs[id] || null),
+        replaceDocIfMatch: vi.fn(async (_c, next) => {
+          docs[next.id] = { ...next, _etag: '"e2"' };
+          return docs[next.id];
+        }),
+      });
+    };
+    const get = async (store) => JSON.parse((await handlers(store).getAiRouting(makeRequest(), context)).body);
+    const put = (store, body) => handlers(store).putAiRouting(makeRequest({ body }), context);
+    /** The page keeps only the fields it knows. */
+    const asThePageSends = ({ selection, updatedAt }) => ({ version: 2, global: selection.global, tasks: selection.tasks, updatedAt });
+
+    it('the page shows it at once, a tab opened before is refused, and an owner edit then stays', async () => {
+      const store = living(foundryFirst());
+      const shown = await get(store);
+      expect(shown.selection.global.priority.map((s) => s.provider)).toEqual(['anthropic', 'foundry']);
+      expect(shown.selection.tasks.critique).toMatchObject({ exclude: ['nvidia'] });
+      // Reading writes nothing.
+      expect(store.replaceDocIfMatch).not.toHaveBeenCalled();
+
+      // A tab that loaded the page before the deploy holds the old order.
+      const stale = await put(store, { version: 2, global: foundryFirst().global, tasks: foundryFirst().tasks, updatedAt: foundryFirst().updatedAt });
+      expect(stale.status).toBe(409);
+
+      // The owner puts Foundry first for drafting, on a page that does not know the mark.
+      const edited = asThePageSends(shown);
+      edited.tasks = {
+        ...edited.tasks,
+        forgeDrafting: { mode: 'custom', chain: [{ provider: 'foundry', model: 'gpt-5-mini' }], thenGlobal: false },
+      };
+      // And sets the inspector to follow the Priority list, which the page sends as no entry.
+      delete edited.tasks.inspector;
+      expect((await put(store, edited)).status).toBe(200);
+      const [, written] = store.replaceDocIfMatch.mock.calls[0];
+      expect(written).toMatchObject({ claudeFirst: '2026-12-26', _etag: '"e1"' });
+
+      const after = await get(store);
+      expect(after.selection.tasks.forgeDrafting.chain).toEqual([{ provider: 'foundry', model: 'gpt-5-mini' }]);
+      expect(after.selection.tasks.inspector).toEqual({ mode: 'global' });
+      expect(after.updatedAt).toBe(written.updatedAt);
+    });
+
+    it('a stale tab is told to reload, even when its choices would be refused today', async () => {
+      const store = living(foundryFirst());
+      // Only OpenAI is keyed, so this chain would leave the task with no model (a 400).
+      const tasks = { forgeDrafting: { mode: 'custom', chain: [{ provider: 'nvidia' }], thenGlobal: false } };
+      const save = (updatedAt) =>
+        handlers(store, { availableProviders: () => ['openai'] }).putAiRouting(
+          makeRequest({ body: { version: 2, global: foundryFirst().global, tasks, updatedAt } }),
+          context
+        );
+      expect((await save(foundryFirst().updatedAt)).status).toBe(409);
+      expect((await save((await get(store)).updatedAt)).status).toBe(400);
+    });
+
+    it('a document written by someone else in between is a 409, not an overwrite', async () => {
+      const store = living(foundryFirst());
+      const shown = await get(store);
+      store.replaceDocIfMatch.mockRejectedValue(Object.assign(new Error('x'), { code: 412 }));
+      expect((await put(store, asThePageSends(shown))).status).toBe(409);
+      expect(store.upsertDoc).not.toHaveBeenCalled();
+    });
   });
 
   it('PUT judges a chain over the catalogue the router reads: a keyed chain whose only model is retired would have no model', async () => {
@@ -1439,7 +1520,7 @@ describe('AI routing by task: the selection document (ADR 0033 §4 → ADR 0034 
               thenGlobal: false,
             },
           },
-          updatedAt: null,
+          updatedAt: '2026-12-26T00:00:00.000Z',
         },
       }),
       context
@@ -1465,7 +1546,7 @@ describe('AI routing by task: the selection document (ADR 0033 §4 → ADR 0034 
             // Nvidia is locked off the public route; the list does not follow.
             pricingExplain: { mode: 'custom', chain: [{ provider: 'nvidia' }], thenGlobal: false },
           },
-          updatedAt: null,
+          updatedAt: '2026-12-26T00:00:00.000Z',
         },
       }),
       context

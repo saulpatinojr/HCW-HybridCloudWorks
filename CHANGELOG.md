@@ -272,6 +272,22 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Claude leads the text work, and the Cost page's data covers every AI service ([#2388](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2388), [ADR 0055](docs/decisions/0055-claude-first-and-ai-costs.md)).**
+  Claude now writes, checks and researches first, with Microsoft Foundry as the backup. The Second Brain, the Draft
+  writer and the Document reader stay on Microsoft Foundry only, and Foundry can never serve a public page. The Deep
+  review and the references search use Claude's own web search on official sites, and a page counts as read only when it
+  really arrived. An answer that was cut off or refused is never used. The saved AI choices are changed once to the new
+  order; exclusions, off switches and later edits are kept. When the Claude account has no credit, or web search is
+  switched off there, the message says so and links the page to fix it.
+  For the Cost page, the server now sends one card for each of twelve AI services, an estimate of the Claude credit left
+  from a balance the owner types (with alerts at 20% and 5%), and the plan and price of each subscription. It adds the
+  first row for six AI subscriptions once, with no price. Saving the Cost settings keeps any setting the page did not send.
+  The pages that show all this follow in a separate pull request. Until the audio change lands, a Learning episode made
+  from a YouTube link is refused with a clear sentence. ElevenLabs' price in the cost table is corrected from $0.10 to
+  $0.08 per 1,000 characters. Google Gemini does no text work any more; its code and key are removed later.
+  Claude gets more time for long drafts, AI jobs end inside their own time limits, a Deep review's cost is capped (about
+  $2.60 at most by estimate), and Claude calls that time out are counted.
+
 - **Tests: the check that every box has a spoken name is harder to pass by accident ([#2389](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2389)).** `frontend/src/inputs-have-names.test.js` reads the website's code and fails on a box (a text box, a multi-line box or a pull-down) that a screen reader, the software that reads a page aloud, would have no name for. It was loose in a few ways, found in review of [#2386](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2386), so a box with no name could have passed. Now: a label names a box only when both are in the same component of the file, or the label is beside the place the box's own small component is drawn (the test follows the box's `id` there, also when the component is picked from a list); a label has to say something (an empty `<label>`, or the shared admin field with no `label`, names nothing); a wrapper that takes an `id` is read from its own body, in the code as the parser sees it (its syntax tree) and not by a text pattern, so a later function in the file, an `id` of the same name inside it and `data-id` no longer count; the shared admin field names the box inside it, not one beside it or one inside a `<div>` that takes the field's id in the box's place; and a label wrapped around two boxes, or around a button and a box, names only the first, which is the HTML rule. Some correct forms the older check refused are now accepted: a `>` inside a prop, a wrapper written as an arrow function or one that passes its id to another wrapper, the shared field drawn with `wrap`, and a box that takes its id from the shared field through a function. No box on the site was found without a name: the stricter rule first flagged 16 boxes in 8 files, all of them boxes whose label is where their component is drawn, and the rule was taught that form; no file was changed or exempted. Test only: no screen, route or request field changed.
 
 - **The Doc Vault's banner says what the Public tick does.**

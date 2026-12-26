@@ -1,7 +1,7 @@
 /**
  * deep-review-jobs.js — the Deep review as a platform job (ADR 0051).
  *
- * A review is two model passes and a dozen researched calls, two to four
+ * A review is two model passes and up to a dozen researched calls, several
  * minutes, so the Drafts editor and the Review Queue enqueue `deep-review`
  * through the generic `enqueueJob` route and poll it (frontend lib/jobs.js),
  * and the worker runs here under the non-HTTP timeout. The work is
@@ -15,19 +15,31 @@ import { registerJobType } from '../lib/jobs.js';
 import { DEEP_REVIEW_JOB_TYPE } from '../lib/content/deep-review/model.js';
 import { runDeepReviewJob } from '../lib/content/deep-review/job.js';
 
+/**
+ * The job's limit, and the part of it the review itself may use: the last 30
+ * seconds are for storing the result or the reason it failed.
+ *
+ * How the review fits: the claim list and the editorial read run side by side
+ * and end within 5.5 minutes (tasks.js, deepReview `backgroundMs`). What is
+ * left, at least 9 minutes, goes to the source check, and each of its runs is
+ * told how much of that remains. When it is used up the review stops with a
+ * sentence that says so, instead of being killed by the job's own limit.
+ */
+const JOB_LIMIT_MS = 15 * 60 * 1000;
+export const REVIEW_LIMIT_MS = JOB_LIMIT_MS - 30_000;
+
 registerJobType(DEEP_REVIEW_JOB_TYPE, {
   role: 'editor',
   description:
     'Deep review of one draft: list its claims, check each against official documentation, review its code, voice and format, and store one verdict on the draft.',
   maxPayloadBytes: 512,
-  // Two passes plus up to eight batches of two researched calls (each up to
-  // 180 s, three at a time, one retry each) fit inside this.
-  timeoutMs: 15 * 60 * 1000,
+  timeoutMs: JOB_LIMIT_MS,
   worker: (payload, { context, job, signal }) =>
     runDeepReviewJob(payload, {
       store: { readDoc, patchDoc },
       ai: { generateJsonResponse, generateResearchedJsonResponse },
       job,
+      timeLimitMs: REVIEW_LIMIT_MS,
       signal,
       log: context,
     }),

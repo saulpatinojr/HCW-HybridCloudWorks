@@ -59,14 +59,14 @@ describe('rule 1 — a key is authoritative, configuration is advisory', () => {
 
 describe('rule 2 — unreadable configuration is not empty configuration', () => {
   it('null docs fall back to the default order over the available keys', () => {
-    const { order, disabled } = resolveProviderOrder(null, ['anthropic', 'gemini']);
-    expect(order).toEqual(['gemini', 'anthropic']);
+    const { order, disabled } = resolveProviderOrder(null, ['openai', 'anthropic']);
+    expect(order).toEqual(['anthropic', 'openai']);
     expect(disabled).toEqual([]);
   });
 
   it('an EMPTY container is different: no document means no opinion, so all stay on', () => {
-    const { order } = resolveProviderOrder([], ['anthropic', 'gemini']);
-    expect(order).toEqual(['gemini', 'anthropic']);
+    const { order } = resolveProviderOrder([], ['openai', 'anthropic']);
+    expect(order).toEqual(['anthropic', 'openai']);
   });
 
   it('a read failure with no cache reports null rather than "all off"', async () => {
@@ -147,9 +147,9 @@ describe('ordering', () => {
   });
 
   it('breaks an order tie by the default order, so the choice is not instance-dependent', () => {
-    const docs = [doc('anthropic', { order: 1 }), doc('gemini', { order: 1 })];
-    const { order } = resolveProviderOrder(docs, ['anthropic', 'gemini']);
-    expect(order).toEqual(['gemini', 'anthropic']);
+    const docs = [doc('openai', { order: 1 }), doc('anthropic', { order: 1 })];
+    const { order } = resolveProviderOrder(docs, ['openai', 'anthropic']);
+    expect(order).toEqual(['anthropic', 'openai']);
   });
 
   it('ignores documents for providers this platform does not implement', () => {

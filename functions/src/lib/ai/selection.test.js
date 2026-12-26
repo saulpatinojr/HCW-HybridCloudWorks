@@ -142,12 +142,12 @@ describe('validateSelection — names what a save must not store (§6)', () => {
     [{ ...ok, tasks: { telegram: { mode: 'global', chain: [] } } }, 'tasks.telegram.chain is only for mode custom'],
     [{ ...ok, tasks: { telegram: { mode: 'custom' } } }, 'tasks.telegram.chain is required for mode custom'],
     [
-      { ...ok, tasks: { telegram: { mode: 'custom', chain: Array(6).fill({ provider: 'gemini' }) } } },
+      { ...ok, tasks: { telegram: { mode: 'custom', chain: Array(6).fill({ provider: 'openai' }) } } },
       `tasks.telegram.chain: at most ${MAX_CHAIN_LENGTH} entries`,
     ],
     [
-      { ...ok, tasks: { telegram: { mode: 'custom', chain: [{ provider: 'gemini' }, { provider: 'gemini' }] } } },
-      'tasks.telegram.chain[1]: gemini is listed twice',
+      { ...ok, tasks: { telegram: { mode: 'custom', chain: [{ provider: 'openai' }, { provider: 'openai' }] } } },
+      'tasks.telegram.chain[1]: openai is listed twice',
     ],
     [{ ...ok, tasks: { telegram: { mode: 'global', thenGlobal: 'yes' } } }, 'tasks.telegram.thenGlobal must be a boolean'],
     [{ ...ok, tasks: { telegram: { mode: 'global', exclude: 'nvidia' } } }, 'tasks.telegram.exclude must be an array of providers'],
@@ -175,5 +175,15 @@ describe('validateSelection — names what a save must not store (§6)', () => {
     expect(validateSelection(doc)).toEqual([]);
     // With the provider keyed it is fine.
     expect(validateSelection(doc, { availability: { keyed: ['gemini', 'anthropic'], enabled: ['anthropic'] } })).toEqual([]);
+  });
+
+  it('an order the task ships with never refuses a save, even while its only provider is off', () => {
+    // Nobody chose it in this save: refusing would lock the whole page while
+    // Claude is switched off. An order of the owner's own is still refused (above).
+    const doc = {
+      ...ok,
+      tasks: { sourceGrounding: { mode: 'custom', chain: [{ provider: 'anthropic', model: 'claude-opus-5-6' }], thenGlobal: false } },
+    };
+    expect(validateSelection(doc, { availability: { keyed: ['openai'], enabled: ['openai'] } })).toEqual([]);
   });
 });

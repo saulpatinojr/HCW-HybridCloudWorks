@@ -117,11 +117,11 @@ const STATUS_BY_CODE = Object.freeze({
   AI_BUDGET_EXHAUSTED: 504,
 });
 
-/** Same ceiling as generateArticleDraft: the client aborts at 90 s. Less
+/** Same ceiling and same reason as generateArticleDraft (draft-from-url.js): the client aborts at 90 s. Less
  * AFTER_MODEL_MARGIN_MS (the content write), it is also the
  * AI router's budget, so a slow first provider fails over inside it
  * (router.js header, SYNCHRONOUS CALLS HAVE A TIME BUDGET). */
-export const RECORDING_DRAFT_HTTP_BUDGET_MS = 75000;
+export const RECORDING_DRAFT_HTTP_BUDGET_MS = 85_000;
 
 /**
  * A refusal of the recording drafter. Every sentence is written in this

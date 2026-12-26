@@ -8,6 +8,12 @@ import { DEFAULT_PROVIDER_ORDER, KNOWN_PROVIDERS, providerCarries } from './prov
 import { AI_TASKS, TASK_NAMES } from './tasks.js';
 
 export const SELECTION_VERSION = 2;
+/**
+ * The mark a document carries once the change to Claude has been applied to it
+ * (claude-first.js). Its own field and not a new version, because the page
+ * that is live reads and sends version 2.
+ */
+export const CLAUDE_FIRST_MARK = '2026-12-26';
 export const SELECTION_MODES = Object.freeze(['recommended', 'global', 'custom']);
 /**
  * A custom chain's length cap: one step per provider the router implements.
@@ -111,8 +117,12 @@ export function normalizeSelection(doc) {
     tasks,
     updatedAt: typeof base.updatedAt === 'string' ? base.updatedAt : null,
     updatedBy: typeof base.updatedBy === 'string' ? base.updatedBy : null,
+    ...(isClaudeFirst(base) ? { claudeFirst: CLAUDE_FIRST_MARK } : {}),
   };
 }
+
+/** True when the change to Claude has already been applied to the document. */
+export const isClaudeFirst = (doc) => isPlainObject(doc) && doc.claudeFirst === CLAUDE_FIRST_MARK;
 
 /** True when the document carries this module's version. */
 export const isSelectionV2 = (doc) => isPlainObject(doc) && doc.version === SELECTION_VERSION;

@@ -318,6 +318,18 @@ describe('POST /api/public/cloud-tools/explain — kinds', () => {
     expect(store.upsertDoc).not.toHaveBeenCalled();
   });
 
+  it('answers 503 when no answer came inside the time a visitor waits', async () => {
+    for (const late of [{ code: 'AI_BUDGET_EXHAUSTED', status: 504 }, { status: 408 }]) {
+      const ai = fakeAi();
+      ai.generateTextResponse.mockImplementation(async () => {
+        throw Object.assign(new Error('too slow'), late);
+      });
+      const res = await handler({ store: memStore(), ai }).explain(request(pricingBody()), context);
+      expect(res.status).toBe(503);
+      expect(parse(res)).toEqual(refused(EXPLAIN_CODES.unavailable));
+    }
+  });
+
   it('spends one shared per-client budget across kinds: 5 an hour together, then 429 for either', async () => {
     const store = memStore();
     const ai = fakeAi();

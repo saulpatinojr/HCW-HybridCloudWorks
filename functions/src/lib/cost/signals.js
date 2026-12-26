@@ -10,13 +10,16 @@
  * never disagree about where a budget stands.
  *
  *   critical   act now: a budget at or past 90 %, credits nearly out, the AI
- *              budget spent, the image budget spent
+ *              budget spent, the image budget spent, the Claude credit at
+ *              5 % left or less (an estimate)
  *   warning    act this week: a budget past 75 %, a forecast past 100 %, a
  *              renewal due today or tomorrow or overdue, credits under 20 %,
- *              the image or AI budget past 80 %, Azure cost unreadable
+ *              the image or AI budget past 80 %, Azure cost unreadable, the
+ *              Claude credit at 20 % left or less
  *   info       for the record: a budget past 50 %, a renewal inside its
  *              lead days, a stale snapshot, a credit read that failed
  */
+import { lowCreditLevel } from './claude-credit.js';
 import { CURRENCY, isStale } from './model.js';
 
 export const SEVERITIES = Object.freeze(['critical', 'warning', 'info']);
@@ -139,6 +142,28 @@ function creditSignals(card) {
   return [];
 }
 
+/**
+ * The prepaid Claude credit running low, by the site's own estimate. Nothing
+ * until a balance was typed and its spend read. The id carries the moment the
+ * balance was typed, so each level is told once per typed balance and a new
+ * balance starts again.
+ */
+function prepaidSignals(card) {
+  const { credit } = card;
+  const low = lowCreditLevel(credit);
+  if (!low) return [];
+  const unpriced = credit.unpricedCallsSince > 0 ? ` ${plural(credit.unpricedCallsSince, 'call')} had no known price, so less may be left.` : '';
+  return [
+    aiSignal(
+      `${card.id}:credit:${low.percent}:${credit.typedAt.replace(/\D/g, '')}`,
+      low.severity,
+      'ai',
+      `Claude credit is at about ${pct(credit.percentLeft)} (estimate)`,
+      `About ${usd(credit.estimatedLeftUsd)} left of the ${usd(credit.balanceUsd)} you recorded for ${credit.balanceDate}.${unpriced} Check the balance or add credit at ${credit.billingUrl}, then record the new balance.`
+    ),
+  ];
+}
+
 /** An image-budget card's signal: spent (100 %) or past 80 %. */
 function imageBudgetSignals(card) {
   if (card.percentUsed >= 100) {
@@ -153,6 +178,7 @@ function imageBudgetSignals(card) {
 function providerSignals(card) {
   const out = [];
   if (card.kind === 'credits' && card.configured) out.push(...creditSignals(card));
+  if (card.kind === 'prepaid') out.push(...prepaidSignals(card));
   if (card.kind === 'budget' && Number.isFinite(card.percentUsed)) out.push(...imageBudgetSignals(card));
   return out;
 }

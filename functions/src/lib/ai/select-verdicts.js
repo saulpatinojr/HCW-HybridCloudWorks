@@ -15,8 +15,8 @@ import { enrichmentFor } from './model-enrichment.js';
 
 /** Providers on a trial tier: free, rate-limited, under trial terms (router.js header, #701). */
 export const TRIAL_TIER_PROVIDERS = Object.freeze(['nvidia']);
-/** The providers that can ground a generation on pages and YouTube (#433). */
-export const GROUNDING_PROVIDERS = Object.freeze(['gemini']);
+/** The providers that can search the web and read pages for a generation (claude-research.js). */
+export const GROUNDING_PROVIDERS = Object.freeze(['anthropic']);
 
 /** How a chain entry was chosen; the usage row carries it. */
 export const SELECTION_SOURCES = Object.freeze(['explicit', 'recommended', 'custom', 'global']);
@@ -73,7 +73,7 @@ function catalogEntry(catalog, provider, model) {
     return {
       listed: true,
       status: stored.status || 'unknown',
-      capabilities: Array.isArray(stored.capabilities) ? stored.capabilities : [],
+      capabilities: storedCapabilities(stored, model),
       unpriced: stored.unpriced === true,
       stale: providerEntry.stale === true,
     };
@@ -85,6 +85,19 @@ function catalogEntry(catalog, provider, model) {
     unpriced: null,
     stale: providerEntry?.stale === true,
   };
+}
+
+/**
+ * A listed model's capabilities. The stored list is a copy of the code's
+ * table from the day of the last weekly refresh, so a copy made before Claude
+ * did the web reading lacks `grounding`; it is added here, or the source
+ * checks would stop until the next refresh.
+ */
+function storedCapabilities(stored, model) {
+  const listed = Array.isArray(stored.capabilities) ? stored.capabilities : [];
+  const grounds = listed.length > 0 && !listed.includes('grounding') &&
+    enrichmentFor(model).capabilities.includes('grounding');
+  return grounds ? [...listed, 'grounding'] : listed;
 }
 
 /** A turned-away candidate: where it came from (`selection`), the code a caller can key on, the sentence a page shows. */
@@ -109,10 +122,16 @@ function providerRejection(step, { def, availability, exclude }) {
   return { ...reject(step, failed.code, failed.why(facts)), ...failed.extra?.(facts), providerLevel: true };
 }
 
-/** The task's MEDIA needs the provider cannot carry at all (PROVIDER_CAPABILITIES, tasks.js MEDIA_MODALITIES). */
+/**
+ * The task's needs the provider cannot carry at all (PROVIDER_CAPABILITIES):
+ * a media need, or everything a chat task asks for when the provider carries
+ * no text (Gemini, which has only audio left).
+ */
 function missingFromProvider(provider, def) {
   const carried = PROVIDER_CAPABILITIES[provider] || [];
-  return def.needs.filter((need) => MEDIA_MODALITIES.includes(need) && !carried.includes(need));
+  return def.needs.filter(
+    (need) => !carried.includes(need) && (MEDIA_MODALITIES.includes(need) || !carried.includes('text'))
+  );
 }
 
 /**
@@ -146,18 +165,26 @@ const PROVIDER_CHECKS = Object.freeze([
     why: () => 'not eligible: trial tier on a public route',
   },
   {
+    // The owner keeps Foundry, which serves the private tools, off the pages
+    // visitors use (ADR 0055). No saved choice lifts it. A call that names no
+    // task is judged as public for the trial tier's sake, but is no page.
+    code: 'policy',
+    fails: ({ provider, def }) => provider === 'foundry' && def.public && def !== UNDECLARED_TASK,
+    why: () => 'not eligible: Microsoft Foundry does not serve public pages',
+  },
+  {
     code: 'policy',
     fails: ({ provider, def }) =>
       def.needs.includes('grounding') && !GROUNDING_PROVIDERS.includes(provider),
-    why: () => 'not eligible: grounding is Gemini-only',
+    why: () => 'not eligible: only Claude searches the web and reads pages',
   },
   {
     // The media half of rule 5's provider check (header): a provider that
     // cannot carry a media need at all — a chat provider walked from the
     // Priority list for a speech task, any provider for a planned task — is
-    // turned away before a model is looked at. The chat needs (text, json,
-    // vision, grounding) stay judged per model and by the locks above, as
-    // they were. Carries `missing` like the model-level rejection, so the
+    // turned away before a model is looked at, and so is a provider with no
+    // text at all for a chat task. The other chat needs (json, vision,
+    // grounding) stay judged per model and by the locks above, as they were. Carries `missing` like the model-level rejection, so the
     // router's sentence names the capability.
     code: 'capability',
     fails: ({ provider, def }) => missingFromProvider(provider, def).length > 0,

@@ -134,7 +134,7 @@ describe('enrichment', () => {
       expect(enrichModel('replicate', id), id).toMatchObject({ capabilities: ['image'], modality: 'image' });
     }
     expect(enrichModel('replicate', 'google/imagen-4-fast').pricing).toEqual({ perUnitUsd: 0.02, unit: 'image' });
-    expect(enrichModel('elevenlabs', 'eleven_v3').pricing).toEqual({ inputPer1M: 0, outputPer1M: 100, unit: '1M characters' });
+    expect(enrichModel('elevenlabs', 'eleven_v3').pricing).toEqual({ inputPer1M: 0, outputPer1M: 80, unit: '1M characters' });
   });
 
   it('audio-in, transcription and embedding ids carry no capability yet', () => {

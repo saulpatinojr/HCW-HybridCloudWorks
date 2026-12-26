@@ -81,9 +81,10 @@ describe('the resolver (select.js)', () => {
     });
     const speech = selectChain({ task: 'listenAndLearnSpeech', selection: doc, catalog: null, availability: everyone });
     expect(speech.rejected[0]).toMatchObject({ provider: 'elevenlabs', code: 'policy' });
+    // From whichever place of the list Gemini has: the chat providers ahead of it carry no speech.
     expect(speech.chain[0]).toMatchObject({ provider: 'gemini', selection: 'global', modalityModel: 'gemini-3.8-flash-tts' });
     const cover = selectChain({ task: 'coverArt', selection: doc, catalog: null, availability: everyone });
-    expect(cover.rejected[0]).toMatchObject({ provider: 'gemini', code: 'capability', missing: ['image'] });
+    expect(cover.rejected.find((r) => r.provider === 'gemini')).toMatchObject({ provider: 'gemini', code: 'capability', missing: ['image'] });
     expect(cover.chain).toEqual([]);
   });
 
@@ -157,7 +158,7 @@ describe('the selection document (selection.js)', () => {
   it('refuses a media provider in the Priority list and names where it belongs', () => {
     const errors = validateSelection({ ...ok, global: { priority: [{ provider: 'elevenlabs' }] } });
     expect(errors).toEqual([
-      expect.stringMatching(/^global\.priority\[0\]\.provider must be one of gemini, openai, anthropic, nvidia, foundry \(the Priority list is the chat list/),
+      expect.stringMatching(/^global\.priority\[0\]\.provider must be one of anthropic, foundry, openai, nvidia, gemini \(the Priority list is the chat list/),
     ]);
     expect(normalizeSelection({ ...ok, global: { priority: [{ provider: 'elevenlabs' }, { provider: 'gemini' }] } }).global.priority).toEqual([
       { provider: 'gemini', model: null },
@@ -328,7 +329,7 @@ describe('the media providers in the catalogue (model-catalog.js)', () => {
       status: 'unknown',
       capabilities: ['tts'],
       modality: 'tts',
-      pricing: { inputPer1M: 0, outputPer1M: 100, unit: '1M characters' },
+      pricing: { inputPer1M: 0, outputPer1M: 80, unit: '1M characters' },
       unpriced: false,
     });
     expect(catalog.providers.replicate.models['google/imagen-4-fast']).toMatchObject({
@@ -431,7 +432,7 @@ describe('the router’s one door for the media call sites (router.js modelForTa
     await expect(router({ GEMINI_API_KEY: 'g' }).modelForTask({ task: 'podcastVoice' })).rejects.toMatchObject({
       message: expect.stringMatching(/Seed ELEVENLABS_API_KEY/),
     });
-    await expect(router(keys).modelForTask({ task: 'embeddings' })).rejects.toMatchObject({
+    await expect(router({ ...keys, ANTHROPIC_API_KEY: 'a' }).modelForTask({ task: 'embeddings' })).rejects.toMatchObject({
       code: 'AI_NOT_CONFIGURED',
       message: expect.stringMatching(/^No eligible model carries 'embedding' for 'embeddings'/),
     });

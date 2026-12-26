@@ -2,8 +2,8 @@
  * router.js — one door to the text models, for every AI handler (T-322 §4.4).
  *
  * Ported from Site-Main `lib/ai-model-router.js` (088f458). A key makes a
- * provider POSSIBLE: seed `GEMINI_API_KEY`, `OPENAI_API_KEY` or
- * `ANTHROPIC_API_KEY` and that provider becomes available; seed none and every
+ * provider POSSIBLE: seed `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` and that
+ * provider becomes available; seed none, with no Foundry endpoint, and every
  * AI handler fails with `AI_NOT_CONFIGURED` — a plain sentence, not a stack
  * trace.
  *
@@ -15,7 +15,8 @@
  * anything here. In short: configuration can disable and reorder, never enable;
  * an unreadable configuration changes nothing.
  *
- * Default order is Gemini, OpenAI, Anthropic, and the order now FAILS OVER: a
+ * Claude is first and Microsoft Foundry second (2026-12-26), and the order
+ * FAILS OVER: a
  * provider that cannot serve a call (rejected key, unknown model, dead endpoint)
  * hands on to the next one rather than failing the call. A bad request does not
  * fail over, because it would fail identically everywhere. `callWithFailover`
@@ -34,54 +35,21 @@
  * sanitising with a repair round trip, retry on 408/429/5xx, per-call usage
  * capture with cost estimates, the Anthropic prompt-cache marker.
  *
- * ONE DOOR, TWO GEMINI ENDPOINTS (#433, 2026-09-09). Everything above goes
- * through each provider's chat endpoint — for Gemini, `models/{m}:generateContent`
- * — and fails over along the chain. `generateGroundedJsonResponse` is the one
- * exception: it grounds a generation on owner-supplied web pages and YouTube
- * videos, and Google accepts a YouTube URL ONLY through its Interactions API
- * (`/v1beta/interactions`), which is also where the `url_context` tool lives.
- * That endpoint is not new to this repository — `listen-and-learn/speech/gemini.js`
- * has rendered dialogue through it since 2026-08-24 — so it is the same door the
- * speech side uses, not a second client. What goes through it: a grounded call,
- * and nothing else. What does not: every existing call site, the JSON repair
- * round trip, `callProvider`. And a grounded call does not fail over, because
- * only Gemini can read either source and the next provider down would answer,
- * successfully, from the prompt alone. The provider chain is still resolved
- * exactly as for every other call — portal order, disabled providers, the
- * `CONTENTFORGE_AI_PROVIDER` pin — and Gemini has to be in it; if it is not,
- * the call says why and stops.
+ * ONE DOOR, TWO WAYS TO ASK CLAUDE. A plain question goes through
+ * router-callers.js and fails over along the chain. A call that must search
+ * the web or read pages (`generateGroundedJsonResponse`,
+ * `generateResearchedJsonResponse`) goes through claude-research.js, which
+ * gives Claude its web search and page reading tools. That call does not fail
+ * over: the next provider cannot open a page and would answer, successfully,
+ * from memory. The chain is still resolved exactly as for every other call
+ * (portal order, switched-off providers, the `CONTENTFORGE_AI_PROVIDER` pin)
+ * and Claude has to be in it; if it is not, the call says why and stops.
+ * Until 2026-12-26 this was Gemini, through Google's Interactions API.
  *
- * Interactions contract, verified against https://ai.google.dev/api/interactions-api,
- * https://ai.google.dev/gemini-api/docs/url-context and
- * https://ai.google.dev/gemini-api/docs/video-understanding on 2026-09-09:
- *
- *   POST https://generativelanguage.googleapis.com/v1beta/interactions
- *   x-goog-api-key: <key>
- *   { model,
- *     input: [ {type:'text', text}, {type:'video', uri:'https://www.youtube.com/watch?v=…'} ],
- *     tools: [ {type:'url_context'} ],
- *     system_instruction: '<plain string>',
- *     response_format: { type:'text', mime_type:'application/json', schema? } }
- *
- *   response: { status: 'completed'|'failed'|'incomplete'|'in_progress'|
- *                       'requires_action'|'cancelled'|'budget_exceeded'|'queued',
- *               steps: [ {type:'model_output', content:[{type:'text', text}]},
- *                        {type:'url_context_result', result:[{status, url}]} ],
- *               usage: { total_input_tokens, total_output_tokens,
- *                        total_thought_tokens, total_tool_use_tokens, … },
- *               errors: [{code, message}] }
- *
- *   `generation_config` has NO `temperature` (its fields are max_output_tokens,
- *   seed, stop_sequences, thinking_level, tool_choice and the media configs),
- *   so the 0.2 the chat endpoints use cannot be set here and is not. YouTube:
- *   public videos only, at most 10 per request on 2.5+ models. url_context: at
- *   most 20 URLs per request; YouTube and paywalled pages are not readable
- *   through it, and each retrieval reports `success|error|paywall|unsafe`.
- *   `total_tool_use_tokens` is "tokens present in tool-use prompt(s)", i.e. the
- *   fetched pages, so it is counted as INPUT; thought tokens as output, as on
- *   the chat endpoint. Whether `total_output_tokens` already includes thoughts
- *   is not stated on the reference page — if it does, the output count here
- *   over-reads by that amount.
+ * A CLAUDE ANSWER THAT DID NOT FINISH IS A FAILURE. A refusal, a cut-off and a
+ * wrong shape all arrive as a 200; claude-messages.js turns each into an error
+ * that moves on to the next provider. The tokens were still billed, so a call
+ * that fails after such an answer writes its usage row all the same.
  *
  * NVIDIA API CATALOG (#701, 2026-09-25). A fourth provider, `nvidia`, on the
  * OpenAI-compatible chat endpoint at https://integrate.api.nvidia.com/v1 with
@@ -121,11 +89,13 @@
  *   - Half of the budget is the failover reserve. A provider with another
  *     behind it stops early enough to leave the reserve, unless that would
  *     leave it less than MIN_ATTEMPT_MS. Then it may use all that is left,
- *     and so may the last provider.
+ *     and so may the last provider. When Claude leads a task that writes a
+ *     long text (tasks.js `leaderShare`) the reserve is a quarter: half of
+ *     the time cannot hold a real draft.
  *   - Each attempt's timeout is the provider's own (120 s for NVIDIA, 60 s
- *     for the rest), cut to what is left of its share. It travels as the
- *     same per-call `timeoutMs` that the portal's Test passes, not as a
- *     second mechanism.
+ *     for the rest), cut to what is left of its share. Claude leading a long
+ *     text has its whole share instead. It travels as the same per-call
+ *     `timeoutMs` that the portal's Test passes, not as a second mechanism.
  *   - A retry is made only if its share still holds MIN_ATTEMPT_MS after the
  *     backoff. No attempt is started once less than that is left.
  *   - When less than MIN_ATTEMPT_MS is left and providers are still untried,
@@ -134,10 +104,11 @@
  *   - Pacing, the retry and failover rules, usage capture and key verdicts
  *     are unchanged.
  *
- * No budget means no change. The background paths pass none: forge jobs,
- * the schedulers, the change feed and every queue worker. They keep the full
- * timeouts and three attempts. The grounded call and `callProvider` take no
- * budget. The synchronous routes that pass one, and the client timeouts they
+ * The background paths pass no budget: forge jobs, the schedulers, the change
+ * feed and every queue worker. They keep the full timeouts and three
+ * attempts, and a task may set how long its first provider and the whole call
+ * may take (tasks.js, HOW LONG A CALL MAY TAKE), so the call ends inside its
+ * job. The grounded call and `callProvider` take no budget. The synchronous routes that pass one, and the client timeouts they
  * must fit under, are pinned in sync-budgets.test.js. On the trial tier's
  * measured latency, NVIDIA will seldom finish inside a synchronous share.
  * What the budget guarantees is that it can no longer stop the provider
@@ -168,7 +139,7 @@
  *     instead, for a developer's own account.
  *   - PLACED PER FEATURE, like NVIDIA: 'first' for the content features the
  *     owner triggers, 'off' for the anonymous public explain route and for
- *     the Gemini-only grounded call (features-catalogue.js).
+ *     the grounded call, which only Claude serves (features-catalogue.js).
  *   - Its spend has its own Cost Management budget on the `ai` resource
  *     group (USD 75, alerts at 50/90/100 %), beside the subscription one.
  *
@@ -182,7 +153,7 @@
  * document, the model catalogue and what holds a key to `selectChain`
  * (select.js), which answers the ordered candidates and why each other one
  * was turned away. The locks the placement defaults carried — the trial
- * tier never on the public explain route, grounding Gemini-only — are the
+ * tier never on the public explain route, grounding Claude-only — are the
  * resolver's policy locks, and no document lifts them. What stays here is
  * the router's own: the feature switch, the key check, the
  * `CONTENTFORGE_AI_PROVIDER` pin, failover, retries, budgets and usage.
@@ -222,7 +193,8 @@ import {
   taskFor,
 } from './tasks.js';
 import { recommendedModelFor } from './provider-recommendations.js';
-import { MIN_ATTEMPT_MS, startBudget } from './time-budget.js';
+import { MIN_ATTEMPT_MS, startBackgroundLimit, startBudget } from './time-budget.js';
+import { attemptLimitMs, timesFor } from './task-times.js';
 import { createKeyVerdictReporter, recordKeyVerdict } from '../key-verdict.js';
 import {
   KEYLESS_PROVIDERS,
@@ -259,17 +231,15 @@ import {
   CALLERS,
   modelFor,
   openAiCompatibleTable,
-  providerTimeoutMs,
 } from './router-callers.js';
 import { recordCallUsage, generateGroundedJson, generateResearchedJson } from './router-grounded.js';
 
-// Source grounding (#433): the pure half — source checks, prompt, request
-// body, response readers — is grounding.js; the call is on the router below.
+// Source grounding (#433): the source checks and the prompt are grounding.js;
+// the call is claude-research.js, reached through the router below.
 // The public names are re-exported so callers and tests are unchanged.
 export {
   GROUNDING_LIMITS,
   buildGroundedPrompt,
-  buildGroundedRequest,
   isYouTubeVideoUrl,
   validateGroundingSources,
 } from './grounding.js';
@@ -532,15 +502,11 @@ async function effectiveSelection(ctx) {
  * WHY THIS EXISTS. The portal calls its list an "order of preference" and the
  * page says the next provider down is used if the first cannot serve. Until
  * this, that was only true of key presence and the enabled switch — an actual
- * FAILURE from the first provider failed the whole call. That gap became
- * dangerous the moment the default order changed to Gemini first (2026-08-23):
- * the Gemini model ids were ported from upstream's Vertex table, and if one of
- * them is not a valid public Generative Language API model, every AI feature
- * that worked through Anthropic the day before would return 404 and stop.
+ * FAILURE from the first provider failed the whole call.
  *
  * A provider that fails is logged at warn with the reason, because silently
- * spending Anthropic money to paper over a broken Gemini configuration is its
- * own kind of failure. `usageOut` records the provider that actually served.
+ * spending the next one's money to cover a broken configuration is its own
+ * kind of failure. `usageOut` records the provider that actually served.
  *
  * With a `budget` (header: SYNCHRONOUS CALLS HAVE A TIME BUDGET), each
  * provider gets a share of what is left, and every attempt's `timeoutMs` is
@@ -552,13 +518,31 @@ async function callWithFailover(
   ctx,
   { chain, explicitModel, budget = null, feature = null, usageOut = null, ...args }
 ) {
-  const attempts = [];
-  // Collected here, recorded once the call has an answer, then handed to
-  // the caller's array with the row ids attached (recordCallUsage).
+  // Collected here, recorded once the call has ended, then handed to the
+  // caller's array with the row ids attached (recordCallUsage).
   const collected = [];
+  const keepUsage = async () => {
+    const recorded = await recordCallUsage(ctx, collected, feature);
+    if (Array.isArray(usageOut)) usageOut.push(...recorded);
+  };
+  try {
+    const result = await tryChain(ctx, { chain, explicitModel, budget, feature, collected, args });
+    await keepUsage();
+    return result;
+  } catch (error) {
+    // Nothing usable came back, but an answer that was refused or cut off is
+    // billed, so what it cost is still written down.
+    if (collected.length) await keepUsage();
+    throw error;
+  }
+}
 
+/** The providers of a chain in turn, until one answers. */
+async function tryChain(ctx, { chain, explicitModel, budget, feature, collected, args }) {
+  const attempts = [];
+  const waiting = Boolean(budget) && !budget.background;
   for (const [index, { provider, model: configuredModel, selection }] of chain.entries()) {
-    const shareEnd = budget ? shareEndFor(ctx.now, budget, { chain, index, attempts }) : null;
+    const shareEnd = budget ? shareEndFor(ctx.now, budget, { chain, index, attempts, ...timesFor(feature, provider, budget) }) : null;
     // An explicit model from the call site wins; then the resolver's choice
     // (the chain's or the document's); then the purpose table.
     const model = explicitModel || configuredModel;
@@ -566,18 +550,14 @@ async function callWithFailover(
       const result = await withRetry(
         ctx.clock,
         () =>
-          callWith(ctx, provider, attemptArgs(ctx, provider, { args, collected, model, shareEnd, feature })),
+          callWith(ctx, provider, attemptArgs(ctx, provider, { args, collected, model, shareEnd, feature, waiting })),
         { provider, shareEnd }
       );
       await ctx.reportKeyVerdict(provider, { ok: true });
-      // How the candidate was chosen (ADR 0034 §3), on the row the Usage
-      // tab reads: `explicit` for a call-site model, else the chain's.
-      const source = explicitModel ? 'explicit' : selection;
-      if (source) for (const entry of collected) entry.selection ??= source;
-      const recorded = await recordCallUsage(ctx, collected, feature);
-      if (Array.isArray(usageOut)) usageOut.push(...recorded);
+      markSelection(collected, explicitModel, selection);
       return result;
     } catch (error) {
+      markSelection(collected, explicitModel, selection);
       attempts.push({ provider, error });
       await failOverOrThrow(ctx, provider, error, { chain, feature });
     }
@@ -588,18 +568,33 @@ async function callWithFailover(
 }
 
 /**
- * One attempt's arguments. Under a budget, the provider's own timeout is
- * cut to what is left of its share; withRetry starts no attempt once less
- * than MIN_ATTEMPT_MS is left. With no budget, a background task that writes
- * long answers may name a longer limit of its own (tasks.js attemptTimeoutMs).
+ * How the candidate was chosen (ADR 0034 §3), on the row the Usage tab reads:
+ * `explicit` for a call-site model, else the chain's.
  */
-function attemptArgs(ctx, provider, { args, collected, model, shareEnd, feature }) {
-  const ownLimit = AI_TASKS[feature]?.attemptTimeoutMs;
-  const timeout =
-    shareEnd === null
-      ? { ...(ownLimit && { timeoutMs: ownLimit }) }
-      : { timeoutMs: Math.min(providerTimeoutMs(ctx, provider), shareEnd - ctx.now()) };
-  return { ...args, usageOut: collected, model, ...timeout };
+function markSelection(collected, explicitModel, selection) {
+  const source = explicitModel ? 'explicit' : selection;
+  if (source) for (const entry of collected) entry.selection ??= source;
+}
+
+/**
+ * One attempt's arguments. The timeout is the attempt's limit, cut to what is
+ * left of the provider's share; withRetry starts no attempt once less than
+ * MIN_ATTEMPT_MS is left. A budget means somebody is waiting, so Claude is
+ * then asked to think little (`effort: 'low'`); a background task says how
+ * hard it should work.
+ */
+function attemptArgs(ctx, provider, { args, collected, model, shareEnd, feature, waiting }) {
+  const limit = attemptLimitMs(ctx, provider, { feature, waiting });
+  const timeout = { timeoutMs: shareEnd === null ? limit : Math.min(limit, shareEnd - ctx.now()) };
+  const claude = AI_TASKS[feature]?.claude;
+  const effort = waiting ? 'low' : claude?.effort;
+  return {
+    ...args,
+    usageOut: collected,
+    model,
+    ...timeout,
+    ...(provider === 'anthropic' ? { effort, maxTokens: claude?.maxTokens } : {}),
+  };
 }
 
 /**
@@ -698,10 +693,14 @@ function callWith(ctx, provider, args) {
 
 /**
  * A call's budget, started now: before the configuration read, which is
- * part of the call's time. No `budgetMs` is no budget (header).
+ * part of the call's time. No `budgetMs` is no budget (header), only the
+ * task's own limit in the background when it has one.
  */
-const budgetFor = (ctx, budgetMs) =>
-  budgetMs === null || budgetMs === undefined ? null : startBudget(budgetMs, ctx.now());
+function budgetFor(ctx, budgetMs, feature) {
+  if (budgetMs !== null && budgetMs !== undefined) return startBudget(budgetMs, ctx.now());
+  const limitMs = AI_TASKS[feature]?.backgroundMs;
+  return limitMs ? startBackgroundLimit(limitMs, ctx.now()) : null;
+}
 
 /** Resolve the chain and call it: the shared body of both generate calls. */
 async function generate(ctx, { feature, parts, model, budget, engineOverride = null, ...args }) {
@@ -742,7 +741,7 @@ async function generateText(
     engineOverride,
     parts,
     model,
-    budget: budgetFor(ctx, budgetMs),
+    budget: budgetFor(ctx, budgetMs, feature),
     prompt,
     purpose,
     expectJson: false,
@@ -768,7 +767,7 @@ async function generateJson(
     engineOverride = null,
   } = {}
 ) {
-  const budget = budgetFor(ctx, budgetMs);
+  const budget = budgetFor(ctx, budgetMs, feature);
   const text = await generate(ctx, {
     feature,
     engineOverride,
@@ -847,6 +846,10 @@ async function callNamedProvider(
     systemPrompt,
     usageOut,
     maxTokens,
+    // One plain question with the caller's own cap: Claude should not think
+    // long about it, and what fitted in the cap is what was asked for.
+    effort: 'low',
+    allowCutOff: true,
     timeoutMs,
     signal,
   });

@@ -646,7 +646,7 @@ describe('estimateSpeechCostUsd', () => {
     // A ceiling is still priced with no dialogue: that is the enqueue path.
     expect(
       estimateSpeechCostUsd({ ...POD, ceilingBytes: 9000, env: ELEVEN }).estimatedCostUsd
-    ).toBe(0.9);
+    ).toBe(0.72);
   });
 
   it('counts exactly the turns synthesis would speak, through one shared filter', async () => {
@@ -703,13 +703,13 @@ describe('estimateSpeechCostUsd', () => {
   });
 
   it('prices the podcast by characters at the cost-table rate, before any request', () => {
-    // 'Hello' + 'Hi' = 7 characters at USD 0.10 per 1,000.
+    // 'Hello' + 'Hi' = 7 characters at USD 0.08 per 1,000.
     expect(estimateSpeechCostUsd({ ...POD, dialogue: DIALOGUE, env: ALL })).toEqual({
       provider: 'elevenlabs',
       model: 'eleven_v3',
       bytes: 7,
       characters: 7,
-      estimatedCostUsd: 0.0007,
+      estimatedCostUsd: 0.00056,
     });
   });
 
@@ -720,7 +720,7 @@ describe('estimateSpeechCostUsd', () => {
       provider: 'elevenlabs',
       bytes: 9000,
       characters: null,
-      estimatedCostUsd: 0.9,
+      estimatedCostUsd: 0.72,
     });
   });
 

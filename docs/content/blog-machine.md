@@ -79,7 +79,7 @@ and feeds never select it.
   against the writing guide, and stores one verdict on the draft with every
   finding located. A verdict of "Changes required", a failed review and a
   review still running stop the publish gate; fix the draft and run it again.
-  Two to four minutes, about fifty cents of Gemini usage. Code:
+  Two to four minutes, about $1 to $1.50 of Claude usage by estimate. Code:
   `functions/src/lib/content/deep-review/`,
   `frontend/src/components/admin/deep-review/DeepReviewPanel.jsx`.
 - **There is no import from the repository any more.** A pre-publish draft

@@ -88,7 +88,7 @@ export const PLACEMENTS = Object.freeze(['first', 'order', 'off']);
  *     Unauthenticated traffic against a 40 RPM trial account, under trial
  *     terms, is exactly the use the issue ruled out.
  *   altText — sends images; the default NVIDIA models are chosen for text.
- *   sourceGrounding — Gemini-only by construction (router.js header).
+ *   sourceGrounding, deepReviewSources — Claude only (router.js header).
  *
  * A feature missing from this table is 'off' too, so a new feature arrives
  * without the trial tier until someone decides otherwise — the opposite of
@@ -113,7 +113,7 @@ export const PLACEMENTS = Object.freeze(['first', 'order', 'off']);
  * One provider's table: every content feature at `content`, altText as
  * given (it sends images, so it depends on the provider's models), and the
  * three locks 'off' for every per-feature provider: the anonymous public
- * explain route and the Gemini-only grounded call.
+ * explain route and the grounded call only Claude serves.
  */
 const placements = ({ content, altText, brain = 'off' }) =>
   Object.freeze({
@@ -142,7 +142,7 @@ const placements = ({ content, altText, brain = 'off' }) =>
     forgeAssist: content,
     altText,
     // The Deep review (ADR 0051): the claim and editorial pass is owner-triggered
-    // content work like the forge's; the source check is Gemini-only by
+    // content work like the forge's; the source check is Claude-only by
     // construction, locked off for every per-feature provider like sourceGrounding.
     deepReview: content,
     deepReviewSources: 'off',
@@ -164,11 +164,11 @@ export const PROVIDER_PLACEMENT_DEFAULTS = Object.freeze({
   // The backup since 2026-09-29 (the comment above); its text models are not
   // chosen for images.
   nvidia: placements({ content: 'order', altText: 'off' }),
-  // Microsoft Foundry (#849). Owner decision 2026-10-04: first for the
-  // content features, not for the public route. It is a paid provider under
-  // its own budget, so 'first' is the point of it; altText is included
-  // because gpt-5-mini reads images.
-  foundry: placements({ content: 'first', altText: 'first', brain: 'first' }),
+  // Microsoft Foundry (#849): never the public route (owner, 2026-10-04). It
+  // was first for the content features until 2026-12-26, when Claude took
+  // that place and Foundry became the backup, which each task's own order says
+  // (tasks.js defaultChain). Still first for the private tools: only it serves them.
+  foundry: placements({ content: 'order', altText: 'order', brain: 'first' }),
 });
 
 /**

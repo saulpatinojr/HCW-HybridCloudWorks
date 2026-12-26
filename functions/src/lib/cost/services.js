@@ -36,6 +36,7 @@
  */
 import { AuthoredError } from '../http/error-response.js';
 import { SECRET_CATALOG } from '../secret-catalog.js';
+import { AI_SERVICES, hasRowForSuggestion } from './ai-services.js';
 import { CYCLES, daysUntil, money, monthlyEquivalent } from './model.js';
 import {
   CostServiceValidationError,
@@ -246,7 +247,7 @@ export function summarizeServices(items, { upcomingDays = UPCOMING_DAYS } = {}) 
  */
 /**
  * Subscriptions the estate pays for that hold no key in the catalogue, so the
- * catalogue alone would never suggest them (2026-11-22): the Claude
+ * catalogue alone would never suggest them (2026-11-22): Perplexity, the Claude
  * subscription the `@claude` workflow runs on, GitHub Copilot, whose code
  * review reads every pull request, Hostinger, which rents out the lab
  * host, and Cloudflare, the zone's host (#1905; its keys are in the Site
@@ -255,8 +256,10 @@ export function summarizeServices(items, { upcomingDays = UPCOMING_DAYS } = {}) 
  */
 export const SUGGESTED_SUBSCRIPTIONS = Object.freeze(
   [
-    { name: 'Claude subscription', vendor: 'Claude', category: 'ai', link: '' },
-    { name: 'GitHub Copilot', vendor: 'GitHub Copilot', category: 'developer', link: '' },
+    // The AI subscriptions, from the one list that also adds their first row.
+    ...AI_SERVICES.filter((service) => service.firstEntry && !service.setting).map(
+      ({ firstEntry: { name, vendor, category, link } }) => ({ name, vendor, category, link })
+    ),
     { name: 'Hostinger (lab host)', vendor: 'Hostinger', category: 'infrastructure', link: '' },
     // Cloudflare's keys are all in the Site platform section, which is not
     // suggested by itself, so the vendor whose card links here (#1905) is
@@ -297,5 +300,6 @@ export function suggestionsFor(items) {
   const known = new Set(
     items.flatMap((item) => [String(item.vendor || '').toLowerCase(), String(item.name || '').toLowerCase()])
   );
-  return SUGGESTED_VENDORS.filter((s) => !known.has(s.vendor.toLowerCase()));
+  // The second check knows "Plaud" and "Plaud Embedded" are one service.
+  return SUGGESTED_VENDORS.filter((s) => !known.has(s.vendor.toLowerCase()) && !hasRowForSuggestion(items, s));
 }

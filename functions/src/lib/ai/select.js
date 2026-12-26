@@ -31,9 +31,9 @@
  *   - a trial-tier provider (TRIAL_TIER_PROVIDERS) never serves a task with
  *     `public: true`, nor a call that names no task — an undeclared call is
  *     not one anybody chose to send to a trial tier;
- *   - a task whose `needs` include `grounding` is served by Gemini only
- *     (router.js header: the Interactions API is the one door to pages and
- *     YouTube).
+ *   - Microsoft Foundry never serves a task with `public: true` (ADR 0055);
+ *   - a task whose `needs` include `grounding` is served by Claude only
+ *     (claude-research.js: its web search and page reading tools).
  * `ai-config.test.js` tested the placement locks in both directions; the
  * tests here do the same for these.
  *

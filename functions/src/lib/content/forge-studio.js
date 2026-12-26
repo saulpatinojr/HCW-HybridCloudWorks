@@ -53,6 +53,7 @@ export {
   FORGE_ASSIST_AI_BUDGET_MS,
   ASSIST_ACTIONS,
   ASSIST_ACTION_NAMES,
+  assistTextLimit,
   buildAssistPrompt,
 } from './forge-studio/assist.js';
 export {

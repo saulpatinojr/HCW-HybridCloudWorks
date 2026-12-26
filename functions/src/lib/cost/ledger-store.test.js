@@ -20,6 +20,7 @@ describe('normalizeSettings', () => {
       telegram: false,
       monthlyDigest: false,
       refreshHours: 12,
+      claudeBalance: null,
     });
     expect(normalizeSettings({ aiMonthlyBudgetUsd: '' }).aiMonthlyBudgetUsd).toBeNull();
   });

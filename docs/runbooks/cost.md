@@ -24,7 +24,7 @@ the **Platform** group, under Integrations). It has five tabs:
 | --- | --- | --- |
 | Overview | The month at a glance: Azure against its budgets, AI spend, subscriptions per month, the alerts count, the last months, and when each source was last read | All of the below |
 | Cloud Spend (labelled Azure until the owner's decision of 2026-11-30, [#1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951#issuecomment-7270803637); its address still ends `?tab=azure`) | One card per subscription or resource group with a budget: spent so far, Azure's estimate for the whole month, the daily line and the most expensive services | Azure Cost Management and the three Azure budgets ([`infra/budget.tf`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/infra/budget.tf), [`infra/foundry.tf`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/infra/foundry.tf)) |
-| AI | The site's own estimate of what each AI provider and each task cost, ElevenLabs credits left, the monthly image budget, and the Microsoft Foundry budget | The AI usage ledger (every model call writes a row), the ElevenLabs account, the image budget settings |
+| AI | The site's own estimate of what each AI provider and each task cost, an estimate of the Claude credit left, ElevenLabs credits left, the monthly image budget, the Microsoft Foundry budget, and the plan and price of each AI subscription | The AI usage ledger (every model call writes a row), the ElevenLabs account, the image budget settings |
 | Services | The subscriptions the site pays for outside Azure: price, cycle, renewal date, whether it renews on its own | A sheet you keep on this tab |
 | Alerts | Everything that needs a look, worst first, with the rule behind each one, and the settings | Worked out from the three tabs above |
 
@@ -138,6 +138,31 @@ card number), a link to the vendor's billing page and a short note.
 Every renewal date also appears on the admin
 [Calendar](https://hybridcloudworks.com/admin/calendar) as a **Renewal** item.
 
+## The AI services, and the Claude credit
+
+The AI tab has one card for each AI service: Claude, ElevenLabs, Microsoft
+Foundry and Perplexity first, then the rest. A card shows what the site can
+work out itself and what you typed on the Services tab. A price you have not
+typed reads "not filled in", never as free.
+
+**First rows.** The hourly check adds one row each for ElevenLabs, Perplexity,
+the Claude subscription, GitHub Copilot, Plaud and Firecrawl, once, with no
+price. If you delete one, it stays deleted.
+
+**Claude credit.** Anthropic gives the site no way to read your balance.
+
+1. Open [Claude billing](https://platform.claude.com/spending/billing) and read
+   the balance.
+2. Type the amount and the day on the Cost page's AI tab, and save.
+3. The card shows about how much is left: your balance, less what this site's
+   own Claude calls have cost since.
+
+Type the new balance after you add credit. The estimate cannot see use of the
+same Claude account outside this site.
+
+Usage and subscriptions are shown side by side and never added together,
+because a plan's credits pay for calls that are also in the usage estimate.
+
 ## Alerts: what raises one, and where it goes
 
 The rules follow the Azure budgets' own thresholds, so the page and Azure's
@@ -145,8 +170,8 @@ emails always agree about where a budget stands.
 
 | Severity | Raised when |
 | --- | --- |
-| Critical | A budget is at 90 % or more of its amount; the AI budget is spent; ElevenLabs has under 5 % of its credits left; the image budget is spent |
-| Warning | A budget passes 75 %; Azure forecasts a budget will be passed; a renewal is due today or tomorrow, or its date has passed and it does not renew on its own; ElevenLabs has under 20 % left; the AI or image budget passes 80 %; Azure's costs could not be read |
+| Critical | A budget is at 90 % or more of its amount; the AI budget is spent; ElevenLabs has under 5 % of its credits left; the Claude credit is estimated at 5 % or less; the image budget is spent |
+| Warning | A budget passes 75 %; Azure forecasts a budget will be passed; a renewal is due today or tomorrow, or its date has passed and it does not renew on its own; ElevenLabs has under 20 % left; the Claude credit is estimated at 20 % or less; the AI or image budget passes 80 %; Azure's costs could not be read |
 | Info | A budget passes 50 %; a renewal is inside the warning window (7 days by default); the figures are more than 36 hours old; a credit balance could not be read |
 
 Where each alert shows up:
@@ -198,7 +223,8 @@ The Services tab is read live, so a change there shows at once.
 
 ## What is stored, and who can see it
 
-- `admin_config/cost_ledger`: the subscriptions ledger and the page's settings.
+- `admin_config/cost_ledger`: the subscriptions ledger, the page's settings,
+  the Claude balance you typed, and which first rows were added.
 - `admin_config/cost_snapshot`: the last Azure and AI reading, the closing
   figures of up to twelve past months, and which alerts Telegram has been told.
 

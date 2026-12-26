@@ -1557,7 +1557,7 @@ const ALLOWED = [
   { site: 'lib/ai/mcp.js › syncToolListOutcome › mcpAuthError(message)', class: 'b', why: 'the transport\'s authored sentence handed on as mcpAuthError\'s fallback' },
   { site: 'lib/ai/mcp.js › validatedMcpUrl › error: authoredMessage(error, \'The MCP server URL or key binding was refused.\')', class: 'b', why: 'McpPolicyError URL/key-binding sentence (admin MCP routes)' },
   { site: 'lib/ai/model-catalog.js › listEveryProvider › error: authoredMessage(error, `The model list could not be read (${errorCode(error)}).`)', class: 'b', why: 'CatalogListError sentence or the code; refresh answer and the card lastError' },
-  { site: 'lib/ai/router.js › callWithFailover › error: error', class: 'c', why: 'keeps each attempt\'s error for failover; budgetExhausted records only codes' },
+  { site: 'lib/ai/router.js › tryChain › error: error', class: 'c', why: 'keeps each attempt\'s error for failover; budgetExhausted records only codes' },
   { site: 'lib/ambassador/validate.js › validateWith › error: authoredMessage(error, \'A field was refused.\')', class: 'b', why: 'FieldError sentences written in this validator (admin ambassador hub)' },
   { site: 'lib/cloudflare/handlers.js › answerError › fail(authoredMessage(error, \'The request is not valid.\'))', class: 'b', why: 'Refusal and InputError sentences written in lib/cloudflare/ (input.js, zone-routes.js, dns-routes.js, rules-routes.js) about the caller\'s own request or what is protected (the admin Networking page, #1905)' },
   { site: 'lib/cloudflare/handlers.js › begin › error: error', class: 'c', why: 'hands the error to answerError in the same file, which answers only through the door (authoredMessage) or errorResponse' },
