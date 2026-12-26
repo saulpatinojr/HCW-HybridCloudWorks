@@ -157,11 +157,55 @@ const FIELDS = [
   ['featured', ['featured', 'Featured'], (v) => v === true],
 ];
 
+// ── What a certification links to ──────────────────────────────
+
+const text = (value) => (typeof value === 'string' ? value.trim() : '');
+
+/** The ids of the certifications that come before this one: text, each once, never its own. */
+export function normalizePrerequisites(value, ownId) {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.map(text).filter((id) => id && id !== ownId))];
+}
+
+/** The kinds of document the page can show in place; the server sends no other. */
+export const VIEWABLE_KINDS = Object.freeze(['pdf', 'png', 'jpg', 'gif', 'webp', 'txt']);
+
+const WEB_ADDRESS = /^https?:\/\//i;
+const SAFE_ID = /^[A-Za-z0-9_-]{1,128}$/;
+
+/** One evidence item as the page draws it, or null for anything it cannot show safely. */
+function evidenceItem(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  if (raw.type === 'link') {
+    const url = text(raw.url);
+    // Only a web address: a `javascript:` link from bad data must never be drawn.
+    return WEB_ADDRESS.test(url) ? { type: 'link', label: text(raw.label) || url, url } : null;
+  }
+  if (raw.type !== 'document' || !VIEWABLE_KINDS.includes(raw.kind)) return null;
+  const documentId = text(raw.documentId);
+  const attachmentId = text(raw.attachmentId);
+  if (!SAFE_ID.test(documentId) || !SAFE_ID.test(attachmentId)) return null;
+  return {
+    type: 'document',
+    name: text(raw.name) || 'Document',
+    kind: raw.kind,
+    documentId,
+    attachmentId,
+  };
+}
+
+/** The evidence the owner made public for this certification; none on an older published list. */
+export function normalizeEvidence(value) {
+  return Array.isArray(value) ? value.map(evidenceItem).filter(Boolean) : [];
+}
+
 export function normalizeCertification(raw) {
   const normalized = { id: raw.id };
   for (const [field, sources, normalise] of FIELDS) {
     normalized[field] = normalise(firstDefined(raw, sources));
   }
   normalized.image_url = resolveImageUrl(raw);
+  normalized.prerequisites = normalizePrerequisites(raw.prerequisites, raw.id);
+  normalized.evidence = normalizeEvidence(raw.evidence);
   return normalized;
 }
