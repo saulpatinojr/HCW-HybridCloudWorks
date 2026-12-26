@@ -537,7 +537,7 @@ and Tab labels are in the
   (`functions/src/lib/page-links/live-labels.js`, one read for each sending
   Page, only the fields in that Page's `labelFields`, nothing written, and
   never for a Page hidden from the caller), and shows the kept name when the
-  record is gone or cannot be read. Do not add another `source`-style field
+  record is gone, has no name, or cannot be read in time. Do not add another `source`-style field
   to say "this came from Page X".
 - **A Page's name, icon and route come from the nav registry, never
   retyped.** Code that names or links another Page reads `navItemById(id)`

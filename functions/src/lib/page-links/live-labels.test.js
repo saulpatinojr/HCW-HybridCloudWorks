@@ -9,6 +9,7 @@ import { AGENT_USER, KEY_RECORD_ID } from "../agent-content/keys.js";
 import { ORIGIN_PAGES, ORIGIN_PAGE_IDS } from "./origin-pages.js";
 import { answerWithoutHiddenOrigins } from "./origin-ref.js";
 import {
+  LABEL_READ_MS,
   MAX_LABELLED_RECORDS,
   answerWithLiveOriginLabels,
   labelQueryFor,
@@ -84,6 +85,24 @@ describe("withLiveOriginLabels", () => {
     ];
     // Nothing moved, so the same value comes back.
     expect(await withLiveOriginLabels(store, answer)).toBe(answer);
+  });
+
+  it("keeps the name it has when the record has no name of its own, and when the read is slow", async () => {
+    const nameless = storeOf({ recordings: [{ id: "rec-1", title: "" }] });
+    const answer = { originRef: ref("recording-hub", "rec-1", "Kept title") };
+    expect(await withLiveOriginLabels(nameless, answer)).toBe(answer);
+
+    vi.useFakeTimers();
+    try {
+      const slow = storeOf({});
+      slow.queryDocs = vi.fn(() => new Promise(() => {}));
+      const waiting = withLiveOriginLabels(slow, answer);
+      await vi.advanceTimersByTimeAsync(LABEL_READ_MS);
+      expect(await waiting).toBe(answer);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("leaves alone an answer with no reference, a Page not on the list, and a store that cannot query", async () => {

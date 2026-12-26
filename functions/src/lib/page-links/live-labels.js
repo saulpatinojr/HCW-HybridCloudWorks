@@ -16,8 +16,9 @@
  * fields the name is worked out from are read (`labelFields` in
  * origin-pages.js): never a recording's transcript or anything else of the
  * record. Nothing is written: the stored `label` stays as it was, and is
- * what an answer shows when the record is gone, deleted, past the cap, or
- * the read fails.
+ * what an answer shows when the record is gone, deleted, has no name, is
+ * past the cap, or the read fails or takes longer than LABEL_READ_MS. A
+ * name on a chip is never worth holding an answer for.
  *
  * WHO SEES IT. Run after the hidden references are taken out
  * (answer-clean-up.js), so a record on a Page that is hidden from the caller
@@ -27,6 +28,18 @@ import { ORIGIN_PAGES, trimmedLabel } from "./origin-pages.js";
 
 /** Records read for one Page in one answer; a reference past this keeps the name it has. */
 export const MAX_LABELLED_RECORDS = 500;
+
+/** How long one Page's names are waited for. A slower read is left behind and the kept names are shown. */
+export const LABEL_READ_MS = 1500;
+
+/** `work`, or a rejection once `ms` have passed. The timer is cleared either way. */
+function within(ms, work) {
+  let timer;
+  const late = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error("label read timed out")), ms);
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
 
 const isObject = (value) => value !== null && typeof value === "object";
 
@@ -72,7 +85,9 @@ async function labelsOfPage(store, page, ids) {
     if (!ids.has(doc?.id)) continue;
     // The Page's own check, with no part: a deleted record is refused there.
     const label = trimmedLabel(ORIGIN_PAGES[page].check(doc, null).label);
-    if (label) names.set(doc.id, label);
+    // A record with no name is labelled with its id there. The name the
+    // piece kept reads better than an id, so it stays.
+    if (label && label !== doc.id) names.set(doc.id, label);
   }
   return names;
 }
@@ -89,9 +104,9 @@ async function currentLabels(store, refs) {
   await Promise.all(
     [...refs].map(async ([page, ids]) => {
       try {
-        labels.set(page, await labelsOfPage(store, page, ids));
+        labels.set(page, await within(LABEL_READ_MS, labelsOfPage(store, page, ids)));
       } catch {
-        // The kept name is shown instead; an answer is never failed for a label.
+        // The kept name is shown instead; an answer is never failed or held for a label.
       }
     }),
   );
