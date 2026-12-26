@@ -40,6 +40,7 @@ vi.mock('@/lib/functionsBase', () => ({
 // with the router it links through.
 vi.mock('./TalkPipeline', () => ({ default: () => null }));
 
+const { danglingDescriptions, unnamedLines } = await import('@/test-utils/hints');
 const { default: EventForm } = await import('./EventForm');
 const { default: useEventEditor } = await import('./useEventEditor');
 
@@ -276,5 +277,32 @@ describe('the two Pick buttons on the form', () => {
     expect(location.parentElement).toContainElement(
       screen.getByText('Location override', { selector: 'label' })
     );
+  });
+});
+
+describe('the hints of the talk form are read with their boxes', () => {
+  it('has each box, and each list of rows, named the hint drawn for it', () => {
+    const form = openForm();
+    // A box in a row with a Pick button, a plain box and a pull-down.
+    expect(screen.getByLabelText('CFP deadline')).toHaveAccessibleDescription(
+      'When the call for papers closes; the Calendar reads it.'
+    );
+    const status = screen.getByLabelText('Status');
+    expect(status).toHaveAttribute('aria-describedby', 'speaking-event-status-hint');
+    expect(status).toHaveAccessibleDescription(
+      document.getElementById('speaking-event-status-hint').textContent
+    );
+    // The Evidence rows are one named group, described by the line under its name.
+    expect(screen.getByRole('group', { name: 'Evidence' })).toHaveAccessibleDescription(
+      'Links that prove the engagement — the Ambassador page imports them.'
+    );
+    expect(screen.getByRole('group', { name: 'Sessions' })).toHaveAccessibleDescription(
+      /^Each talk given at this event/
+    );
+    // A box with no hint names nothing; a Pick button is not described by a box's hint.
+    expect(screen.getByLabelText('Location override')).not.toHaveAttribute('aria-describedby');
+    expect(slidesField()).not.toHaveAttribute('aria-describedby');
+    expect(unnamedLines(form)).toEqual([]);
+    expect(danglingDescriptions(form)).toEqual([]);
   });
 });
