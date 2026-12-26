@@ -272,7 +272,7 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
-- **Claude leads the text work, and the Cost page's data covers every AI service (#@@, [ADR 0055](docs/decisions/0055-claude-first-and-ai-costs.md)).**
+- **Claude leads the text work, and the Cost page's data covers every AI service ([#2388](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2388), [ADR 0055](docs/decisions/0055-claude-first-and-ai-costs.md)).**
   Claude now writes, checks and researches first, with Microsoft Foundry as the backup. The Second Brain, the Draft
   writer and the Document reader stay on Microsoft Foundry only, and Foundry can never serve a public page. The Deep
   review and the references search use Claude's own web search on official sites, and a page counts as read only when it
