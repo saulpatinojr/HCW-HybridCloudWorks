@@ -258,6 +258,20 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Admin forms: one shared field draws the label, the box and the hint (#PRNUM).**
+  Six admin forms each had their own small helper that drew a label, a box and a hint line, and each box had to
+  name its own hint (`aria-describedby`, the attribute by which a control names the lines a screen reader reads
+  with it). They now draw through one shared field, `AdminField`
+  (`frontend/src/components/admin/shared/AdminField.jsx`), which owns the ids of the hint and error lines and
+  gives the box its description, so a new form cannot draw a hint and forget to tie it to its box. The forms are
+  the Forge Studio brief and queue forms, the Session Catalog entry form, the Drafts editor, the talk form on
+  Speaking, and the Events form with its trip item form. Nothing a sighted or screen-reader user gets has
+  changed: each form's rendered HTML was compared before and after, and the only difference is the spelling of
+  the generated hint ids on the Events forms. The role gate (`RoleGate`) and the shared field join lists of ids
+  with one helper, `joinIds` (`frontend/src/lib/ariaIds.js`). The Ambassador, interview and Doc Vault forms keep
+  their own helpers, because each draws lines the shared field does not (a "Still needed" line, a hint and a
+  problem together, a button beside the label). Browser-only: no route or request field changed.
+
 - **Ambassador: an evidence row filed from another Page now reads its record live, instead of keeping a copy** (owner
   decision 2026-12-25). An evidence row filed from a certification, a talk or a published piece has always stored a
   link to that record, but it also kept its own copy of the record's title, date, link, technology and description,

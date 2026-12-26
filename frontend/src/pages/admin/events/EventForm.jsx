@@ -14,6 +14,7 @@ import { Plus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import AdminField from '@/components/admin/shared/AdminField';
 import {
   APPROVAL_LABELS,
   APPROVAL_STATUSES,
@@ -39,22 +40,24 @@ export const selectClass =
 
 /**
  * A label wrapped around its box: the words above, an optional hint below.
- * A field with a hint is given `hintId` (from `useId`), and its box names the
- * same id as its description (`aria-describedby`), so a screen reader reads
- * the hint with the box. The box is named by its own `aria-label`, so the
- * hint is read once, as the description, and not as part of the name.
+ * It is the shared admin field (`AdminField`) in this form's look. The field
+ * gives the box the hint as its description (`aria-describedby`), so a screen
+ * reader reads the hint with the box. The box is named by its own
+ * `aria-label`, so the hint is read once, as the description, and not as
+ * part of the name. A box with something beside it (the colour pull-down and
+ * its swatch) is given as a function, which is handed the description.
  */
-export function Field({ label, hint, hintId, children, className = '' }) {
+export function Field({ label, hint, children, className = '' }) {
   return (
-    <label className={`block space-y-1 text-sm ${className}`}>
-      <span className="font-medium text-foreground">{label}</span>
+    <AdminField
+      wrap
+      label={label}
+      hint={hint}
+      className={`block space-y-1 text-sm ${className}`}
+      labelClassName="font-medium text-foreground"
+    >
       {children}
-      {hint && (
-        <span id={hintId} className="block text-xs text-muted-foreground">
-          {hint}
-        </span>
-      )}
-    </label>
+    </AdminField>
   );
 }
 
@@ -77,12 +80,10 @@ function Section({ title, describedBy, children }) {
 
 function TextBox({ form, set, name, label, hint, type = 'text', multiline = false }) {
   const Box = multiline ? Textarea : Input;
-  const hintId = useId();
   return (
-    <Field label={label} hint={hint} hintId={hintId}>
+    <Field label={label} hint={hint}>
       <Box
         aria-label={label}
-        aria-describedby={hint ? hintId : undefined}
         type={multiline ? undefined : type}
         rows={multiline ? 4 : undefined}
         value={form[name]}
@@ -227,35 +228,32 @@ function MapPosition({ form, set }) {
 
 /** The event's colour: its entries on the Calendar take it, beside the event's name. */
 function ColorChoice({ form, set }) {
-  const hintId = useId();
   return (
-    <Field
-      label="Colour on the Calendar"
-      hint="The event and its reminders show in this colour."
-      hintId={hintId}
-    >
-      <span className="flex items-center gap-2">
-        <select
-          aria-label="Colour on the Calendar"
-          aria-describedby={hintId}
-          className={selectClass}
-          value={form.color}
-          onChange={(e) => set({ color: e.target.value })}
-        >
-          <option value="">No colour</option>
-          {EVENT_COLORS.map((color) => (
-            <option key={color} value={color}>
-              {COLOR_LABELS[color]}
-            </option>
-          ))}
-        </select>
-        {form.color && (
-          <span
-            className={`h-4 w-4 shrink-0 rounded-full ${COLOR_SWATCH[form.color]}`}
-            aria-hidden="true"
-          />
-        )}
-      </span>
+    <Field label="Colour on the Calendar" hint="The event and its reminders show in this colour.">
+      {({ describedBy }) => (
+        <span className="flex items-center gap-2">
+          <select
+            aria-label="Colour on the Calendar"
+            aria-describedby={describedBy}
+            className={selectClass}
+            value={form.color}
+            onChange={(e) => set({ color: e.target.value })}
+          >
+            <option value="">No colour</option>
+            {EVENT_COLORS.map((color) => (
+              <option key={color} value={color}>
+                {COLOR_LABELS[color]}
+              </option>
+            ))}
+          </select>
+          {form.color && (
+            <span
+              className={`h-4 w-4 shrink-0 rounded-full ${COLOR_SWATCH[form.color]}`}
+              aria-hidden="true"
+            />
+          )}
+        </span>
+      )}
     </Field>
   );
 }
@@ -307,7 +305,6 @@ function KeyDates({ form, set }) {
 function CostLine({ form, set, line }) {
   const cost = form.costs[line];
   const change = (patch) => set({ costs: { ...form.costs, [line]: { ...cost, ...patch } } });
-  const actualHintId = useId();
   return (
     <div className="grid gap-2 sm:grid-cols-[8rem_1fr_1fr_1.5fr] sm:items-end">
       <span className="text-sm font-medium">{COST_LINE_LABELS[line]}</span>
@@ -319,10 +316,9 @@ function CostLine({ form, set, line }) {
           onChange={(e) => change({ estimate: e.target.value })}
         />
       </Field>
-      <Field label={`${COST_LINE_LABELS[line]}: actual`} hint="Once booked" hintId={actualHintId}>
+      <Field label={`${COST_LINE_LABELS[line]}: actual`} hint="Once booked">
         <Input
           aria-label={`${COST_LINE_LABELS[line]}: actual`}
-          aria-describedby={actualHintId}
           inputMode="decimal"
           value={cost.actual}
           onChange={(e) => change({ actual: e.target.value })}
@@ -341,19 +337,12 @@ function CostLine({ form, set, line }) {
 }
 
 function Costs({ form, set }) {
-  const currencyHintId = useId();
   const windowsId = useId();
   return (
     <Section title="Costs">
-      <Field
-        label="Currency"
-        hint="Three letters, such as USD or EUR."
-        hintId={currencyHintId}
-        className="max-w-40"
-      >
+      <Field label="Currency" hint="Three letters, such as USD or EUR." className="max-w-40">
         <Input
           aria-label="Currency"
-          aria-describedby={currencyHintId}
           value={form.currency}
           maxLength={3}
           onChange={(e) => set({ currency: e.target.value.toUpperCase() })}

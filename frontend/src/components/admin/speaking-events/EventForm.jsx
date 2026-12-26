@@ -23,6 +23,7 @@ import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Check, Loader2, Plus, Trash2, X } from 'lucide-react';
+import AdminField from '@/components/admin/shared/AdminField';
 import InfoCard from '@/components/admin/shared/InfoCard';
 import PickImageButton from '@/components/admin/shared/PickImageButton';
 import PickRecordButton, { PickRow } from '@/components/admin/shared/PickRecordButton';
@@ -42,23 +43,24 @@ import TalkEventBox from './TalkEventBox';
 const INPUT = 'w-full text-sm border border-border rounded-md px-3 py-1.5 bg-background';
 
 /**
- * A label, the box and the hint under it. The hint's id is `<id>-hint`, and
- * the box names it (`aria-describedby`), so a screen reader reads the hint
- * with the box.
+ * The shared admin field (`AdminField`), in this form's look. It draws the
+ * label, the box and the hint under it, and gives the box the hint as its
+ * description (`aria-describedby`), so a screen reader reads the hint with
+ * the box. A box inside a row with a button (`TextField`) is given as a
+ * function, which is handed the description.
  */
 function Field({ id, label, hint, className = 'space-y-1', children }) {
   return (
-    <div className={className}>
-      <label htmlFor={id} className="text-xs font-medium text-muted-foreground">
-        {label}
-      </label>
+    <AdminField
+      id={id}
+      label={label}
+      hint={hint}
+      className={className}
+      plainLabel
+      labelClassName="text-xs font-medium text-muted-foreground"
+    >
       {children}
-      {hint && (
-        <p id={`${id}-hint`} className="text-xs text-muted-foreground">
-          {hint}
-        </p>
-      )}
-    </div>
+    </AdminField>
   );
 }
 
@@ -66,18 +68,20 @@ function Field({ id, label, hint, className = 'space-y-1', children }) {
 function TextField({ id, label, type = 'text', placeholder, value, onChange, hint, min, action }) {
   return (
     <Field id={id} label={label} hint={hint}>
-      <PickRow action={action}>
-        <input
-          type={type}
-          className={INPUT}
-          placeholder={placeholder}
-          id={id}
-          value={value}
-          min={min}
-          aria-describedby={hint ? `${id}-hint` : undefined}
-          onChange={(e) => onChange(e.target.value)}
-        />
-      </PickRow>
+      {({ describedBy }) => (
+        <PickRow action={action}>
+          <input
+            type={type}
+            className={INPUT}
+            placeholder={placeholder}
+            id={id}
+            value={value}
+            min={min}
+            aria-describedby={describedBy}
+            onChange={(e) => onChange(e.target.value)}
+          />
+        </PickRow>
+      )}
     </Field>
   );
 }
@@ -146,7 +150,6 @@ function StatusField({ form, set }) {
         id="speaking-event-status"
         className={INPUT}
         value={form.status}
-        aria-describedby={info.help ? 'speaking-event-status-hint' : undefined}
         onChange={(e) => set('status')(e.target.value)}
       >
         {SPEAKING_STATUSES.map((status) => (

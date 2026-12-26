@@ -1,4 +1,5 @@
 import React, { useId } from 'react';
+import { joinIds } from '@/lib/ariaIds';
 import { cn } from '@/lib/utils';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import { roleLabel, roleLevel, satisfiesRole } from '@/config/adminNav';
@@ -93,19 +94,13 @@ function gateControls(children, reasonId) {
     }
     return React.cloneElement(child, {
       'aria-disabled': 'true',
-      'aria-describedby': describedByWith(reasonId, child.props['aria-describedby']),
+      // Why it is off first, then whatever lines the control already named,
+      // so its own hint is still read.
+      'aria-describedby': joinIds(reasonId, child.props['aria-describedby']),
       onClick: blocked,
       className: cn(child.props.className, 'cursor-not-allowed opacity-50'),
     });
   });
-}
-
-/**
- * The control's description below the role: why it is off first, then
- * whatever lines the control already named, so its own hint is still read.
- */
-function describedByWith(reasonId, own) {
-  return [reasonId, own].filter(Boolean).join(' ');
 }
 
 /** The sentence shown when a call site gives none. */
