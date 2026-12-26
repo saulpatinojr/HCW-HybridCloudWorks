@@ -72,13 +72,14 @@ function FrameworkFields({
           Official Framework Source URLs
         </Label>
         <Textarea
+          aria-describedby="stage-two-framework-urls-hint"
           id="stage-two-framework-urls"
           value={frameworkSourceUrls}
           onChange={(e) => setFrameworkSourceUrls(e.target.value)}
           placeholder="https://learn.microsoft.com/...&#10;https://docs.aws.amazon.com/..."
           className="min-h-25 text-xs font-mono"
         />
-        <p className="last:mb-0 text-xs text-muted-foreground">
+        <p id="stage-two-framework-urls-hint" className="last:mb-0 text-xs text-muted-foreground">
           Firecrawl/AI ingestion metadata source list. One URL per line.
         </p>
       </div>
@@ -203,13 +204,17 @@ export default function StageTwoCard({
                 Optional Tailoring Prompt
               </Label>
               <Textarea
+                aria-describedby="stage-two-tailoring-prompt-hint"
                 id="stage-two-tailoring-prompt"
                 value={draftInstructionPrompt}
                 onChange={(e) => setDraftInstructionPrompt(e.target.value)}
                 placeholder="Adjust how the AI should generate the draft."
                 className="min-h-30 text-xs"
               />
-              <p className="last:mb-0 text-xs text-muted-foreground">
+              <p
+                id="stage-two-tailoring-prompt-hint"
+                className="last:mb-0 text-xs text-muted-foreground"
+              >
                 Prefilled with the current Stage 2 draft-generation prompt. Edit it to steer the
                 generated title, summary, content, and image prompts.
               </p>
@@ -220,13 +225,14 @@ export default function StageTwoCard({
                 Supporting Documents Upload (PDF or TXT, combined total up to 5)
               </Label>
               <Input
+                aria-describedby="stage-two-documents-hint"
                 id="stage-two-documents"
                 type="file"
                 accept=".pdf,.txt,text/plain,application/pdf"
                 multiple
                 onChange={handleSupportingDocumentUpload}
               />
-              <p className="last:mb-0 text-xs text-muted-foreground">
+              <p id="stage-two-documents-hint" className="last:mb-0 text-xs text-muted-foreground">
                 Local files stay in memory for this builder session and are sent with the URL on
                 submit. Use this as the backup path for private or non-hosted files.
               </p>
@@ -249,6 +255,7 @@ export default function StageTwoCard({
               </Label>
               <div className="flex flex-col lg:flex-row gap-2">
                 <Input
+                  aria-describedby="stage-two-kb-url-hint"
                   id="stage-two-kb-url"
                   value={kbDocumentUrl}
                   onChange={(e) => setKbDocumentUrl(e.target.value)}
@@ -266,7 +273,7 @@ export default function StageTwoCard({
                   Add Document URL
                 </Button>
               </div>
-              <p className="last:mb-0 text-xs text-muted-foreground">
+              <p id="stage-two-kb-url-hint" className="last:mb-0 text-xs text-muted-foreground">
                 Public PDF/TXT URLs are fetched server-side at submit time. Use this for hosted
                 documents larger than the local upload limit.
               </p>

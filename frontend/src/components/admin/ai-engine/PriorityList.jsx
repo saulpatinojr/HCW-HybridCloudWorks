@@ -51,6 +51,7 @@ function PriorityRow({ step, index, count, row, name, models, busy, onMove, onMo
           </label>
           <select
             id={selectId}
+            aria-describedby={`${selectId}-hint`}
             className={SELECT_CLASS}
             value={step.model || PROVIDER_DEFAULT}
             disabled={busy}
@@ -66,6 +67,7 @@ function PriorityRow({ step, index, count, row, name, models, busy, onMove, onMo
           </select>
         </div>
         <p
+          id={`${selectId}-hint`}
           className="mt-0.5 text-xs text-muted-foreground"
           data-testid={`priority-will-use-${step.provider}`}
         >

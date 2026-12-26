@@ -72,6 +72,7 @@ function PromptForm({ promptFields, selectedPrompt, busy, actions }) {
           Prompt name <span className="text-destructive">*</span>
         </label>
         <Input
+          aria-describedby={selectedPrompt ? 'prompt-name-hint' : undefined}
           id="prompt-name"
           value={promptFields.name}
           onChange={(e) => actions.setPromptField('name', e.target.value)}
@@ -80,7 +81,7 @@ function PromptForm({ promptFields, selectedPrompt, busy, actions }) {
           disabled={Boolean(selectedPrompt)}
         />
         {selectedPrompt && (
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p id="prompt-name-hint" className="mt-1 text-xs text-muted-foreground">
             Names are the prompt&apos;s id; to rename, create a new prompt and delete this one.
           </p>
         )}

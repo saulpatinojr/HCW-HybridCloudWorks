@@ -36,7 +36,7 @@
  * be computed. Its message names what would fix it, so it is rendered as-is
  * rather than reworded here.
  */
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { toneClasses } from '@/lib/status';
 import { Link2, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -145,6 +145,8 @@ export function describeSetSlugResult(result = {}) {
 
 /** The slug control for one live article; the write republishes it, so the button is gated at the publisher role the route asks for. */
 export default function SetSlugPanel({ item, onApplied }) {
+  // The slug box names the line that says what setting a slug does.
+  const aboutId = useId();
   const suggested = suggestedSlugFor(item);
   const current = currentSlugOf(item);
   const sourceHref = sourceLinkHref(item.sourceUrl);
@@ -223,6 +225,7 @@ export default function SetSlugPanel({ item, onApplied }) {
           Slug for {item.Title || item.title || item.id}
         </label>
         <input
+          aria-describedby={aboutId}
           id={`slug-${item.id}`}
           type="text"
           value={value}
@@ -257,7 +260,7 @@ export default function SetSlugPanel({ item, onApplied }) {
         </p>
       )}
 
-      <p className="text-xs text-muted-foreground">
+      <p id={aboutId} className="text-xs text-muted-foreground">
         Writes the slug and moves the article&apos;s URLs in one step. A slug another article holds
         is refused, and the value is normalised the way the publish pipeline would.
       </p>

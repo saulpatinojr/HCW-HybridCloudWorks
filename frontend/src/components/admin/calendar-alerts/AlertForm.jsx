@@ -147,8 +147,14 @@ export default function AlertForm({ alert = null, today, onSubmit, onCancel }) {
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={id('time')}>Time (optional, UTC)</Label>
-          <Input id={id('time')} type="time" value={fields.dueTime} onChange={set('dueTime')} />
-          <p className="text-xs text-muted-foreground last:mb-0">
+          <Input
+            aria-describedby={id('time-hint')}
+            id={id('time')}
+            type="time"
+            value={fields.dueTime}
+            onChange={set('dueTime')}
+          />
+          <p id={id('time-hint')} className="text-xs text-muted-foreground last:mb-0">
             Leave empty for an all-day alert.
           </p>
         </div>

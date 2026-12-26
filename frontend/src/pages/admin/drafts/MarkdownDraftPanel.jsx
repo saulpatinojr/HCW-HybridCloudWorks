@@ -109,6 +109,7 @@ export default function MarkdownDraftPanel({ uploads }) {
           <div className="space-y-2">
             <Label htmlFor={fileId}>Markdown files from my vault (.md, one or many)</Label>
             <input
+              aria-describedby={`${fileId}-hint`}
               key={pickerKey}
               id={fileId}
               type="file"
@@ -118,7 +119,7 @@ export default function MarkdownDraftPanel({ uploads }) {
               onChange={(event) => setFiles(Array.from(event.target.files || []))}
               className="block w-full text-sm file:mr-3 file:rounded-md file:border file:bg-background file:px-3 file:py-1.5 file:text-sm"
             />
-            <p className="last:mb-0 text-xs text-muted-foreground">
+            <p id={`${fileId}-hint`} className="last:mb-0 text-xs text-muted-foreground">
               Saved as coming from your vault. Files go in one at a time, each at most{' '}
               {MAX_MARKDOWN_FILE_BYTES / 1024} KB. A file whose article is already here is left
               alone, and a file with a problem does not stop the others.
@@ -139,6 +140,7 @@ export default function MarkdownDraftPanel({ uploads }) {
           <div className="space-y-2">
             <Label htmlFor={pasteId}>Or paste one draft (front matter first)</Label>
             <Textarea
+              aria-describedby={`${pasteId}-hint`}
               id={pasteId}
               value={pasted}
               onChange={(event) => setPasted(event.target.value)}
@@ -148,7 +150,9 @@ export default function MarkdownDraftPanel({ uploads }) {
               className="font-mono text-xs"
               placeholder={'---\ntitle: My article\ntags: [azure]\n---\n\nThe article…'}
             />
-            <p className="last:mb-0 text-xs text-muted-foreground">Saved as pasted text.</p>
+            <p id={`${pasteId}-hint`} className="last:mb-0 text-xs text-muted-foreground">
+              Saved as pasted text.
+            </p>
             <Button
               size="sm"
               variant="outline"

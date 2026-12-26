@@ -153,10 +153,13 @@ function ScopeSwitches({ idPrefix, rows, disabledIds, onToggle }) {
             <Label htmlFor={`${idPrefix}-${row.id}`} className="font-medium">
               {row.label}
             </Label>
-            <p className="mb-0 text-xs text-muted-foreground">{row.description}</p>
+            <p id={`${idPrefix}-${row.id}-hint`} className="mb-0 text-xs text-muted-foreground">
+              {row.description}
+            </p>
           </div>
           <RoleGate minRole="super_admin" reason={WRITE_REASON}>
             <Switch
+              aria-describedby={`${idPrefix}-${row.id}-hint`}
               id={`${idPrefix}-${row.id}`}
               checked={row.on}
               disabled={disabledIds?.has(row.id)}

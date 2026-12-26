@@ -23,7 +23,7 @@
  * the server hid (a secret) is not offered for editing: the secret is not
  * known here, so that phase is changed in the Cloudflare dashboard.
  */
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useId, useState } from 'react';
 import { Eye, Loader2, Pencil } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import CardHeading from '@/components/admin/shared/CardHeading';
@@ -91,9 +91,11 @@ function confirmation(phase, currentCount, rules) {
 
 /** The editor: the text, the problem, and the buttons. */
 function RulesEditor({ phase, draft, setDraft, problem, busy, onReplace }) {
+  // The rules box names the paragraph above it as its description.
+  const aboutId = useId();
   return (
     <>
-      <p className="text-sm text-muted-foreground">
+      <p id={aboutId} className="text-sm text-muted-foreground">
         This replaces the whole list of rules in this phase with what is below. Each rule needs an{' '}
         <code>expression</code> (which requests it matches) and an <code>action</code>. Keep a
         rule’s <code>id</code> to change it in place; a rule left out is removed from the phase. An
@@ -102,6 +104,7 @@ function RulesEditor({ phase, draft, setDraft, problem, busy, onReplace }) {
       </p>
       <Textarea
         aria-label={`Rules for ${phase}`}
+        aria-describedby={aboutId}
         className="font-mono text-xs min-h-[16rem]"
         value={draft}
         disabled={busy}
