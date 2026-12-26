@@ -14,9 +14,9 @@ import { Loader2, Save, Send, Trash2, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardSize } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import BlogArticleBody from '@/components/templates/BlogArticleBody';
+import AdminField from '@/components/admin/shared/AdminField';
 import TaxonomyPicker from '@/components/admin/shared/TaxonomyPicker';
 import OriginChip from '@/components/admin/shared/OriginChip';
 import ArticleTopicSelect from '@/components/admin/shared/ArticleTopicSelect';
@@ -69,21 +69,23 @@ function StageNote({ draft }) {
 }
 
 /**
- * A label, the box and the hint under it. The hint's id is `<id>-hint`, and
- * the box names it (`aria-describedby`), so a screen reader reads the hint
- * with the box.
+ * The shared admin field (`AdminField`), in this form's look. It draws the
+ * label, the box and the hint under it, and gives the box the hint as its
+ * description (`aria-describedby`), so a screen reader reads the hint with
+ * the box. A box with something beside it (the Track box and its list of
+ * suggestions) is given as a function, which is handed the description.
  */
 function Field({ id, label, hint, children }) {
   return (
-    <div className="space-y-1">
-      <Label htmlFor={id}>{label}</Label>
+    <AdminField
+      id={id}
+      label={label}
+      hint={hint}
+      className="space-y-1"
+      hintClassName="last:mb-0 text-xs text-muted-foreground"
+    >
       {children}
-      {hint && (
-        <p id={`${id}-hint`} className="last:mb-0 text-xs text-muted-foreground">
-          {hint}
-        </p>
-      )}
-    </div>
+    </AdminField>
   );
 }
 
@@ -240,13 +242,7 @@ export default function DraftEditor({
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <Field id="draft-title" label="Title" hint="A claim or a number, not a topic.">
-              <Input
-                id="draft-title"
-                aria-describedby="draft-title-hint"
-                {...input('title')}
-                maxLength={300}
-                required
-              />
+              <Input id="draft-title" {...input('title')} maxLength={300} required />
             </Field>
           </div>
           <div className="sm:col-span-2">
@@ -258,26 +254,25 @@ export default function DraftEditor({
             <Input id="draft-date" {...input('date')} type="date" />
           </Field>
           <Field id="draft-track" label="Track" hint="how-to or build-log">
-            <Input
-              id="draft-track"
-              aria-describedby="draft-track-hint"
-              {...input('track')}
-              list="draft-track-options"
-              maxLength={40}
-            />
-            <datalist id="draft-track-options">
-              {TRACK_SUGGESTIONS.map((track) => (
-                <option key={track} value={track} />
-              ))}
-            </datalist>
+            {({ describedBy }) => (
+              <>
+                <Input
+                  id="draft-track"
+                  aria-describedby={describedBy}
+                  {...input('track')}
+                  list="draft-track-options"
+                  maxLength={40}
+                />
+                <datalist id="draft-track-options">
+                  {TRACK_SUGGESTIONS.map((track) => (
+                    <option key={track} value={track} />
+                  ))}
+                </datalist>
+              </>
+            )}
           </Field>
           <Field id="draft-part" label="Part" hint="n of N">
-            <Input
-              id="draft-part"
-              aria-describedby="draft-part-hint"
-              {...input('part')}
-              maxLength={20}
-            />
+            <Input id="draft-part" {...input('part')} maxLength={20} />
           </Field>
           <Field id="draft-reading" label="Reading (minutes)">
             <Input
@@ -291,7 +286,7 @@ export default function DraftEditor({
           </Field>
           <div className="sm:col-span-2">
             <Field id="draft-tags" label="Tags" hint="Comma-separated: azure, terraform, docker">
-              <Input id="draft-tags" aria-describedby="draft-tags-hint" {...input('tags')} />
+              <Input id="draft-tags" {...input('tags')} />
             </Field>
           </div>
           {/* `min-w-0`: on a phone a long chip would otherwise make this form,

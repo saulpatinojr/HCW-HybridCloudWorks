@@ -20,10 +20,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
+import AdminField from '@/components/admin/shared/AdminField';
 import TaxonomyPicker from '@/components/admin/shared/TaxonomyPicker';
 import { READING_LEVELS, TARGET_CHANNELS, TONES } from './brief';
 import {
@@ -41,21 +41,21 @@ const SELECT_CLASS =
   'mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-60';
 
 /**
- * A label, the box and the hint under it. The hint's id is `<id>-hint`, and
- * the box names it (`aria-describedby`), so a screen reader reads the hint
- * with the box.
+ * The shared admin field (`AdminField`), in this form's look. It draws the
+ * label, the box and the hint under it, and gives the box the hint as its
+ * description (`aria-describedby`), so a screen reader reads the hint with
+ * the box.
  */
 function Field({ id, label, hint, children }) {
   return (
-    <div>
-      <Label htmlFor={id}>{label}</Label>
+    <AdminField
+      id={id}
+      label={label}
+      hint={hint}
+      hintClassName="mt-1 text-xs text-muted-foreground"
+    >
       {children}
-      {hint && (
-        <p id={`${id}-hint`} className="mt-1 text-xs text-muted-foreground">
-          {hint}
-        </p>
-      )}
-    </div>
+    </AdminField>
   );
 }
 
@@ -99,7 +99,6 @@ export function QueueFields({ form, setField, many }) {
         <Field id="queue-objective" label="Objective" hint={leave}>
           <Textarea
             id="queue-objective"
-            aria-describedby={leave ? 'queue-objective-hint' : undefined}
             rows={3}
             value={form.objective}
             onChange={(event) => setField('objective', event.target.value)}
@@ -109,7 +108,6 @@ export function QueueFields({ form, setField, many }) {
         <Field id="queue-audience" label="Audience" hint={leave}>
           <Textarea
             id="queue-audience"
-            aria-describedby={leave ? 'queue-audience-hint' : undefined}
             rows={3}
             value={form.audience}
             onChange={(event) => setField('audience', event.target.value)}
@@ -120,7 +118,6 @@ export function QueueFields({ form, setField, many }) {
       <Field id="queue-key-message" label="Key message" hint={leave}>
         <Textarea
           id="queue-key-message"
-          aria-describedby={leave ? 'queue-key-message-hint' : undefined}
           rows={2}
           value={form.keyMessage}
           onChange={(event) => setField('keyMessage', event.target.value)}
@@ -147,7 +144,6 @@ export function QueueFields({ form, setField, many }) {
         <Field id="queue-length" label="Target length (words)" hint={leave}>
           <Input
             id="queue-length"
-            aria-describedby={leave ? 'queue-length-hint' : undefined}
             type="number"
             min={100}
             max={20000}
@@ -166,7 +162,6 @@ export function QueueFields({ form, setField, many }) {
         >
           <Textarea
             id="queue-required"
-            aria-describedby="queue-required-hint"
             rows={3}
             value={form.requiredTopics}
             onChange={(event) => setField('requiredTopics', event.target.value)}
@@ -179,7 +174,6 @@ export function QueueFields({ form, setField, many }) {
         >
           <Textarea
             id="queue-prohibited"
-            aria-describedby="queue-prohibited-hint"
             rows={3}
             value={form.prohibitedTopics}
             onChange={(event) => setField('prohibitedTopics', event.target.value)}
@@ -188,7 +182,6 @@ export function QueueFields({ form, setField, many }) {
         <Field id="queue-cta" label="Calls to action" hint={leave || 'One per line.'}>
           <Textarea
             id="queue-cta"
-            aria-describedby="queue-cta-hint"
             rows={2}
             value={form.callsToAction}
             onChange={(event) => setField('callsToAction', event.target.value)}
@@ -201,7 +194,6 @@ export function QueueFields({ form, setField, many }) {
         >
           <Textarea
             id="queue-sources"
-            aria-describedby="queue-sources-hint"
             rows={2}
             value={form.sources}
             onChange={(event) => setField('sources', event.target.value)}
@@ -220,7 +212,6 @@ export function QueueFields({ form, setField, many }) {
         <Field id="queue-campaign" label="Related campaign" hint={leave}>
           <Input
             id="queue-campaign"
-            aria-describedby={leave ? 'queue-campaign-hint' : undefined}
             value={form.campaign}
             onChange={(event) => setField('campaign', event.target.value)}
             placeholder="Optional"
@@ -233,7 +224,6 @@ export function QueueFields({ form, setField, many }) {
         >
           <Input
             id="queue-seo"
-            aria-describedby="queue-seo-hint"
             value={form.seoKeywords}
             onChange={(event) => setField('seoKeywords', event.target.value)}
           />

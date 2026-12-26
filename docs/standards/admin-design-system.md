@@ -997,7 +997,7 @@ second time.
 | A Dashboard section's hint | The question mark beside the section's heading |
 | A card's sentence, on the Pages that have had the spacing pass (which Pages those are is tracked on [#1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951)) | The question mark beside the card's heading. [`CardHeading`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/shared/CardHeading.jsx) draws the heading, the question mark and the card's one action |
 | What each Blade and Page is for, all at once | **Explore**, a button in the Dashboard's header that opens a card |
-| A form field's hint | A one-line hint stays under the field, because someone filling in a form needs it while typing. A longer explanation goes in the question mark beside the field's label |
+| A form field's hint | A one-line hint stays under the field, because someone filling in a form needs it while typing. A longer explanation goes in the question mark beside the field's label. A new form draws the label, the box and the hint with the shared field, `AdminField` (`frontend/src/components/admin/shared/AdminField.jsx`), which gives the box the hint as its description (`aria-describedby`), so a screen reader reads the hint with the box |
 
 When you add a section, give it a heading and, if it needs explaining, an
 info card. Do not add a line of grey text under the heading.

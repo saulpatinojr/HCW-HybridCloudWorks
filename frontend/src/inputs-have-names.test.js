@@ -16,7 +16,9 @@
  * - an `id` that a `htmlFor` in the same file points at, written the same way
  *   (`id="x"` with `htmlFor="x"`, or `id={titleId}` with `htmlFor={titleId}`);
  * - an `id` shared with a wrapper declared in the same file that renders
- *   `htmlFor={id}` (the `<Field id="x" label="…">` pattern).
+ *   `htmlFor={id}` (the `<Field id="x" label="…">` pattern), or that passes
+ *   its `id` on to the shared admin field (`<AdminField id={id} …>`, which
+ *   renders the label), or shared with an `<AdminField id="x">` itself.
  *
  * A `type="hidden"` box is never shown or read, so it needs no name; nor does
  * a plain button-like `<input>` (`type="submit"`, `"button"`, `"reset"` or
@@ -125,6 +127,12 @@ function unnamedInputs(text) {
     }
     let next = ancestors;
     if (node.type === 'JSXElement') {
+      // The shared admin field renders `<Label htmlFor={id}>` from its own
+      // `id`, so an id written on it is a label target like a `htmlFor`.
+      if (elementName(node) === 'AdminField') {
+        const own = written(attribute(node, 'id')?.value);
+        if (own) labelTargets.add(own);
+      }
       if (CONTROLS.has(elementName(node))) inputs.push({ node, ancestors });
       next = [...ancestors, node];
     }
@@ -136,9 +144,14 @@ function unnamedInputs(text) {
     }
   })(ast, []);
 
-  // A wrapper declared here that ties its own `id` prop to a label.
+  // A wrapper declared here that ties its own `id` prop to a label: it renders
+  // the label itself, or passes the id to the shared admin field, which does.
+  // The shared field (components/admin/shared/AdminField.jsx) is one by name.
   const labelsItsId = (name) =>
-    new RegExp(`function ${name}\\s*\\(\\s*\\{[^}]*\\bid\\b[\\s\\S]*?htmlFor=\\{id\\}`).test(text);
+    name === 'AdminField' ||
+    new RegExp(
+      `function ${name}\\s*\\(\\s*\\{[^}]*\\bid\\b[\\s\\S]*?(htmlFor=\\{id\\}|<AdminField\\b[^>]*?\\bid=\\{id\\})`
+    ).test(text);
 
   // A button-like input named by its own attribute (see NAME_SOURCE_BY_TYPE).
   const namedByOwnAttribute = (node, type) => {
@@ -222,6 +235,24 @@ describe('the boxes a visitor types into or picks from', () => {
     }
     const A = () => <Field id="t" label="Title"><Input id="t" /></Field>;`;
     expect(unnamedInputs(wrapper)).toEqual([]);
+    // The shared admin field renders the label, so its id names the box, used
+    // directly or through a wrapper declared in the file that passes its id on.
+    expect(
+      unnamedInputs(
+        'const A = () => <AdminField id="t" label="Title"><Input id="t" /></AdminField>;'
+      )
+    ).toEqual([]);
+    const passesOn = `function Row({ id, label, children }) {
+      return <AdminField id={id} label={label}>{children}</AdminField>;
+    }
+    const A = () => <Row id="t" label="Title"><Input id="t" /></Row>;`;
+    expect(unnamedInputs(passesOn)).toEqual([]);
+    // A wrapper that passes no id on does not name the box.
+    const dropsId = `function Row({ id, label, children }) {
+      return <AdminField label={label}>{children}</AdminField>;
+    }
+    const A = () => <Row id="t" label="Title"><Input id="t" /></Row>;`;
+    expect(unnamedInputs(dropsId)).toEqual([4]);
 
     expect(unnamedInputs('const A = () => <Input placeholder="Keyword…" />;')).toEqual([1]);
     // The other boxes are read too, with the same rules.
