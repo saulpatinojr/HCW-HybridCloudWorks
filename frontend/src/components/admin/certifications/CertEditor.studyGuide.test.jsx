@@ -21,6 +21,7 @@ import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
+import { expectDescriptionsResolve } from '@/components/admin/shared/describedByChecks';
 import CertEditor, { buildPayload, initialForm, studyGuideChange } from './CertEditor';
 import {
   CERTIFICATION_FIELDS,
@@ -77,6 +78,29 @@ const patched = () => {
   expect([route, method]).toEqual(['cms/certifications/cert-1', 'PATCH']);
   return body;
 };
+
+describe('the Provider Learn page box', () => {
+  const learnBox = () => document.getElementById('cert-learn-url');
+  const HINT = 'Used to link this cert to the official learning path on the provider site.';
+
+  it('reads the line under it with the box', () => {
+    const { container } = openEditor(STORED);
+    expect(learnBox()).toHaveAccessibleDescription(HINT);
+    expectDescriptionsResolve(container);
+  });
+
+  it('reads its problem first and the line under it after, when the link is refused', async () => {
+    const { container } = openEditor(STORED);
+    fireEvent.change(learnBox(), { target: { value: 'not a link' } });
+    await pressSave();
+    expect(sendJSON).not.toHaveBeenCalled();
+    expect(learnBox()).toHaveAttribute('aria-invalid', 'true');
+    const problem = document.getElementById('cert-learn-url-error').textContent;
+    expect(problem).not.toBe('');
+    expect(learnBox()).toHaveAccessibleDescription(`${problem} ${HINT}`);
+    expectDescriptionsResolve(container);
+  });
+});
 
 describe('the Study guide link box', () => {
   it('has a visible label tied to it, and a one-line hint that is read with it', () => {

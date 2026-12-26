@@ -10,6 +10,7 @@ import React, { useState } from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, within, act } from '@testing-library/react';
 
+import { expectEveryHintNamed } from '@/components/admin/shared/describedByChecks';
 import GuidedResponses from './GuidedResponses';
 
 const questions = [
@@ -67,7 +68,8 @@ afterEach(() => {
 describe('GuidedResponses', () => {
   it('renders the sections in order with a control per kind and counts the answered', () => {
     render(<Harness />);
-    const legends = screen.getAllByRole('group').map((g) => g.querySelector('legend').textContent);
+    // The sections are the fieldsets; a question with several controls is a group too.
+    const legends = [...document.querySelectorAll('fieldset > legend')].map((l) => l.textContent);
     expect(legends).toEqual(['Profile', 'Questions', 'Tools', 'Network', 'Expertise']);
     expect(screen.getByText('0 of 9 answered', { exact: false })).toBeInTheDocument();
     expect(screen.getByLabelText('First name')).toHaveAttribute('type', 'text');
@@ -207,6 +209,72 @@ describe('GuidedResponses', () => {
     });
     expect(screen.getByRole('button', { name: 'Copy answer: First name' })).toHaveTextContent(
       'Copy failed'
+    );
+  });
+});
+
+describe('a question with several controls reads its hint with the group', () => {
+  const hinted = [
+    { id: 'member', section: 'S', prompt: 'A member?', kind: 'yesno', hint: 'Yes or no.' },
+    {
+      id: 'grid',
+      section: 'S',
+      prompt: 'How often?',
+      kind: 'scale',
+      rows: ['Made-up tool'],
+      options: ['Daily', 'Never'],
+      hint: 'One per row.',
+    },
+    {
+      id: 'links',
+      section: 'S',
+      prompt: 'Networks',
+      kind: 'links',
+      options: ['Made-up network'],
+      hint: 'Public profiles only.',
+    },
+    {
+      id: 'acts',
+      section: 'S',
+      prompt: 'Activities',
+      kind: 'activities',
+      maxItems: 2,
+      hint: 'The strongest first.',
+    },
+    { id: 'plain', section: 'S', prompt: 'No hint here', kind: 'yesno' },
+  ];
+  const draw = () =>
+    render(
+      <GuidedResponses
+        questions={hinted}
+        responses={[]}
+        evidence={evidence}
+        title="Example Program 2026"
+        onChange={() => {}}
+      />
+    );
+
+  it('names the hint on each group, and the activities group its own line after it', () => {
+    const { container } = draw();
+    expect(screen.getByRole('radiogroup', { name: 'A member?' })).toHaveAccessibleDescription(
+      'Yes or no.'
+    );
+    expect(screen.getByRole('group', { name: 'How often?' })).toHaveAccessibleDescription(
+      'One per row.'
+    );
+    expect(screen.getByRole('group', { name: 'Networks' })).toHaveAccessibleDescription(
+      'Public profiles only.'
+    );
+    expect(screen.getByRole('group', { name: 'Activities' })).toHaveAccessibleDescription(
+      /^The strongest first\. Tag up to 2 activities from the past 12 months/
+    );
+    expectEveryHintNamed(container, { atLeast: 5 });
+  });
+
+  it('names nothing on a group whose question has no hint', () => {
+    draw();
+    expect(screen.getByRole('radiogroup', { name: 'No hint here' })).not.toHaveAttribute(
+      'aria-describedby'
     );
   });
 });
