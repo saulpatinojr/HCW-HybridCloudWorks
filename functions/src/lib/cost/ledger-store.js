@@ -11,10 +11,17 @@
  * since an empty read) reads again and re-applies, up to WRITE_ATTEMPTS
  * times. A change is a pure function of the state it is given for that
  * reason.
+ *
+ * TWO FIELDS SIT BESIDE `settings`, NOT IN IT. `claudeBalance` (shown to the
+ * page as `settings.claudeBalance`) and `firstEntries` (first-entries.js). An
+ * older version of this file refuses a stored `settings` with a key it does
+ * not know, so keeping them outside means going back a version still reads
+ * the ledger.
  */
 import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
 import { AuthoredError } from '../http/error-response.js';
 import { isLostWriteRace } from '../cosmos-precondition.js';
+import { balanceFromPage, storedBalance } from './claude-credit.js';
 
 export const CONTAINER = 'admin_config';
 export const LEDGER_DOC_ID = 'cost_ledger';
@@ -28,6 +35,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   telegram: true,
   monthlyDigest: true,
   refreshHours: 6,
+  // { amountUsd, date, countedFrom, typedAt }: what the Claude account showed (claude-credit.js).
+  claudeBalance: null,
 });
 export const SETTINGS_FIELDS = Object.freeze(Object.keys(DEFAULT_SETTINGS));
 export const MAX_RENEWAL_LEAD_DAYS = 60;
@@ -124,13 +133,36 @@ export function normalizeSettings(input, { strict = false } = {}) {
     telegram: read('telegram'),
     monthlyDigest: read('monthlyDigest'),
     refreshHours: hours,
+    claudeBalance: storedBalance(input.claudeBalance),
   };
 }
 
-/** The stored document as `{ items, settings }`, whatever shape it is in. */
+/**
+ * The settings after a save from the page. A key the page did not send keeps
+ * what is stored, so a page from before a setting existed cannot wipe it; an
+ * explicit null clears it (or puts back the default). Pure, so changeLedger
+ * may run it again after a lost race.
+ */
+export function mergeSettings(current, body, at) {
+  const { claudeBalance, ...rest } = body;
+  const merged = normalizeSettings({ ...current, ...rest }, { strict: true });
+  return {
+    ...merged,
+    claudeBalance:
+      claudeBalance === undefined
+        ? current.claudeBalance
+        : balanceFromPage(claudeBalance, { at, current: current.claudeBalance, fail }),
+  };
+}
+
+/** The stored document as `{ items, settings, firstEntries? }`, whatever shape it is in. */
 export function readState(doc) {
   const items = Array.isArray(doc?.items) ? doc.items.filter((row) => row && typeof row === 'object') : [];
-  return { items, settings: normalizeSettings(doc?.settings) };
+  return {
+    items,
+    settings: { ...normalizeSettings(doc?.settings), claudeBalance: storedBalance(doc?.claudeBalance) },
+    ...(Array.isArray(doc?.firstEntries) ? { firstEntries: doc.firstEntries } : {}),
+  };
 }
 
 export async function readLedger(store) {
@@ -170,12 +202,15 @@ export async function changeLedger(store, change, { now = () => new Date() } = {
     const outcome = change(current);
     if (!outcome.write) return { state: current, result: outcome.result, written: false };
 
+    const { claudeBalance, ...settings } = outcome.state.settings;
     const doc = {
       id: LEDGER_DOC_ID,
       configScope: ADMIN_CONFIG_PARTITION,
       docType: LEDGER_DOC_TYPE,
       items: outcome.state.items,
-      settings: outcome.state.settings,
+      settings,
+      ...(claudeBalance ? { claudeBalance } : {}),
+      ...(outcome.state.firstEntries ? { firstEntries: outcome.state.firstEntries } : {}),
       updatedAt: now().toISOString(),
     };
     try {

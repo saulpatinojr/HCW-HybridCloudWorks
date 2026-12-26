@@ -8,6 +8,8 @@ import {
   FOUNDRY_NOTE,
   FREE_NOTE,
   LEDGER_NOTE,
+  PREPAID_NOTE,
+  SUBSCRIPTION_NOTE,
   aggregateUsage,
   imageBudgetFrom,
   monthBounds,
@@ -130,13 +132,20 @@ describe('readAiCosts', () => {
     expect(ai.previousMonth).toEqual({ costUsd: 2.1, calls: 1 });
     expect(ai.budgetUsd).toBe(20);
     const byId = Object.fromEntries(ai.providers.map((card) => [card.id, card]));
-    expect(Object.keys(byId)).toEqual(['foundry', 'elevenlabs', 'replicate', 'gemini', 'anthropic', 'openai', 'nvidia']);
+    expect(Object.keys(byId)).toEqual([
+      'anthropic', 'elevenlabs', 'foundry', 'perplexity', 'claude-subscription', 'github-copilot',
+      'plaud', 'replicate', 'firecrawl', 'openai', 'nvidia', 'gemini',
+    ]);
     expect(byId.foundry).toMatchObject({ kind: 'azure-budget', scopeId: 'foundry', configured: true, note: FOUNDRY_NOTE });
     expect(byId.elevenlabs).toMatchObject({ kind: 'credits', left: 9, percentLeft: 90, error: null });
     expect(byId.replicate).toMatchObject({ kind: 'budget', budget: 10, images: 2, unitCostUsd: 0.02, monthToDate: 0.04, percentUsed: 0.4 });
     expect(byId.gemini).toMatchObject({ kind: 'ledger', configured: true, monthToDate: 0.5, calls: 2, note: LEDGER_NOTE });
     expect(byId.openai).toMatchObject({ configured: false, monthToDate: 0, calls: 0 });
     expect(byId.nvidia).toMatchObject({ kind: 'free', note: FREE_NOTE });
+    expect(byId.anthropic).toMatchObject({ kind: 'prepaid', monthToDate: 0.1, calls: 2, note: PREPAID_NOTE });
+    // A subscription is not part of the usage estimate: null, never 0.
+    expect(byId.perplexity).toMatchObject({ kind: 'subscription', configured: true, monthToDate: null, calls: null, note: SUBSCRIPTION_NOTE });
+    expect(byId.firecrawl).toMatchObject({ kind: 'subscription', configured: false });
     expect(sources.map((s) => [s.id, s.ok])).toEqual([
       ['ai-ledger', true],
       ['elevenlabs', true],
