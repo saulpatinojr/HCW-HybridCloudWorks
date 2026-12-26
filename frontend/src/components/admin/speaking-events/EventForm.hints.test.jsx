@@ -14,6 +14,7 @@ vi.mock('./TalkPipeline', () => ({ default: () => null }));
 const { default: EventForm } = await import('./EventForm');
 const { default: useEventEditor } = await import('./useEventEditor');
 const { speakingStatusInfo } = await import('./eventModel');
+const { expectEveryHintNamed } = await import('@/components/admin/shared/describedByChecks');
 
 const STORED = { refresh: vi.fn(async () => {}) };
 
@@ -63,11 +64,7 @@ describe('the talk form and its hints', () => {
 
   it('leaves no hint that nothing names, and names none on a box without a hint', () => {
     const { container } = openForm();
-    const hints = [...container.querySelectorAll('[id$="-hint"]')];
-    expect(hints.length).toBeGreaterThan(3);
-    for (const hint of hints) {
-      expect(container.querySelector(`[aria-describedby~="${hint.id}"]`)).not.toBeNull();
-    }
+    expectEveryHintNamed(container, { atLeast: 4 });
     expect(screen.getByLabelText('Description')).not.toHaveAttribute('aria-describedby');
   });
 });

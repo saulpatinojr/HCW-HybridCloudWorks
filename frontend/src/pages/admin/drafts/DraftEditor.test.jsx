@@ -11,6 +11,7 @@ vi.mock('@/lib/api', () => ({ getJSON: vi.fn(async () => ({ value: null })) }));
 
 const { default: DraftEditor } = await import('./DraftEditor');
 const { EMPTY_FORM } = await import('./draftForm');
+const { expectEveryHintNamed } = await import('@/components/admin/shared/describedByChecks');
 
 const noop = () => {};
 const draw = () =>
@@ -42,6 +43,11 @@ describe('the Drafts editor and its hints', () => {
     expect(screen.getByLabelText('Tags')).toHaveAccessibleDescription(
       'Comma-separated: azure, terraform, docker'
     );
+  });
+
+  it('leaves no hint that no box names', () => {
+    const { container } = draw();
+    expectEveryHintNamed(container, { atLeast: 4 });
   });
 
   it('names no line on a box that has no hint', () => {

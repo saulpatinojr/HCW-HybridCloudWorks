@@ -7,6 +7,7 @@ import React from 'react';
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 
+import { expectEveryHintNamed } from '@/components/admin/shared/describedByChecks';
 import EventForm from './EventForm';
 import TripItems from './TripItems';
 import { emptyForm } from './eventsModel';
@@ -51,6 +52,15 @@ describe('the Events form and its hints', () => {
     expect(new Set(actual.map((box) => box.getAttribute('aria-describedby'))).size).toBe(
       actual.length
     );
+  });
+
+  it('leaves no hint under a box that the box does not name', () => {
+    const { container } = draw();
+    // A field's hint is the small grey line inside its label.
+    expectEveryHintNamed(container, {
+      selector: 'label > span.block.text-muted-foreground',
+      atLeast: 8,
+    });
   });
 
   it('names no line on a box that has no hint', () => {

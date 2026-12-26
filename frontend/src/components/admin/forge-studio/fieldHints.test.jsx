@@ -14,16 +14,9 @@ const { QueueFields } = await import('./QueueTab');
 const { EMPTY_BRIEF } = await import('./brief');
 const { EMPTY_QUEUE_FORM } = await import('./queueModel');
 
-const noop = () => {};
+const { expectEveryHintNamed } = await import('@/components/admin/shared/describedByChecks');
 
-/** Every line whose id ends in "-hint" is named by a control on the page. */
-function expectEveryHintNamed(container, atLeast) {
-  const hints = [...container.querySelectorAll('[id$="-hint"]')];
-  expect(hints.length).toBeGreaterThanOrEqual(atLeast);
-  for (const hint of hints) {
-    expect(container.querySelector(`[aria-describedby~="${hint.id}"]`)).not.toBeNull();
-  }
-}
+const noop = () => {};
 
 describe('the brief form and its hints', () => {
   const draw = () =>
@@ -52,7 +45,10 @@ describe('the brief form and its hints', () => {
 
   it('leaves no hint that no box names, and names none where there is no hint', () => {
     const { container } = draw();
-    expectEveryHintNamed(container, 6);
+    expectEveryHintNamed(container, {
+      selector: 'p.mt-1.text-xs.text-muted-foreground',
+      atLeast: 6,
+    });
     expect(screen.getByLabelText('Key message')).not.toHaveAttribute('aria-describedby');
   });
 });
@@ -68,7 +64,10 @@ describe('the queue fields and their hints', () => {
     );
     // With one entry these boxes have no hint, so they name no line.
     expect(screen.getByLabelText('Objective')).not.toHaveAttribute('aria-describedby');
-    expectEveryHintNamed(container, 5);
+    expectEveryHintNamed(container, {
+      selector: 'p.mt-1.text-xs.text-muted-foreground',
+      atLeast: 5,
+    });
   });
 
   it('describes every box by the "blank leaves it" line when several are chosen', () => {
@@ -78,6 +77,9 @@ describe('the queue fields and their hints', () => {
         'Blank leaves each entry as it is.'
       );
     }
-    expectEveryHintNamed(container, 10);
+    expectEveryHintNamed(container, {
+      selector: 'p.mt-1.text-xs.text-muted-foreground',
+      atLeast: 10,
+    });
   });
 });

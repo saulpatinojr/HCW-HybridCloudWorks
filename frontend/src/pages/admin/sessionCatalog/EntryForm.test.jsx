@@ -6,6 +6,7 @@ import React from 'react';
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
+import { expectEveryHintNamed } from '@/components/admin/shared/describedByChecks';
 import EntryForm from './EntryForm';
 import { emptyForm } from './catalogModel';
 
@@ -40,12 +41,7 @@ describe('the Session Catalog form and its hints', () => {
 
   it('leaves no hint on the form that no box names', () => {
     const { container } = draw();
-    const hints = [...container.querySelectorAll('[id$="-hint"]')];
-    expect(hints.length).toBeGreaterThan(5);
-    for (const hint of hints) {
-      expect(
-        container.querySelector(`[aria-describedby~="${CSS.escape(hint.id)}"]`)
-      ).not.toBeNull();
-    }
+    // Every small grey line under a box, whether or not it was given an id.
+    expectEveryHintNamed(container, { selector: 'p.text-muted-foreground', atLeast: 6 });
   });
 });
