@@ -19,6 +19,14 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **A screen reader now reads a one-off hint with its box on the admin screens ([#2379](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2379)).**
+  Follows [#2376](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2376), which fixed the shared field
+  helpers. In 39 places across 30 admin screens, one box had a hint line of its own, written in place, that the box
+  did not name, so a screen reader (software that reads the page aloud) never read it: for example the Time box of a
+  calendar alert, the slug box, the upload boxes, the switches on the AI Engine tabs and the boxes of the Submit URLs
+  stages. Each hint now has an id and its box names it, only while the hint is drawn. Lines about a button or a
+  whole section, status lines that change by themselves, and hints that hold a link were left as they are. Nothing a
+  sighted user sees changes. Website only; no server deploy is needed.
 - **A screen reader now reads the hint under a box across the admin forms' shared fields ([#2376](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2376)).**
   Follows [#2370](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2370), which fixed the Ambassador Page. A
   screen reader (software that reads the page aloud) reads a box together with the lines the box names as its
