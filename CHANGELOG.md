@@ -19,6 +19,25 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **Workflows: a pull-request job fails when the repository App is not configured (follow-up to
+  [#2371](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2371)).** Seven jobs open a pull request with the
+  repository's GitHub App (`cloudflare-ranges.yml`, `lab-supply-chain.yml`, `publish-content-manifest.yml`,
+  `publish-lab-image.yml`, `update-avm-versions.yml`, `update-learn-catalogue.yml` and `update-version-floors.yml`). Each
+  first asks "Is the App configured?", which needs the secret `MANIFEST_APP_PRIVATE_KEY` and the variable
+  `MANIFEST_APP_ID`. When either was empty the step printed a warning and the run ended green with no pull request
+  opened, so a deleted or renamed key would have stopped all seven without one red run. The step now fails the run. Its
+  error says what the run found, that no pull request was opened, which of the two is empty (never a value), the three
+  settings pages where they are set, and `docs/standards/required-inputs.md`. The step still runs only when there is a
+  pull request to open, so a run with nothing to do cannot fail here. No credential was added, changed or removed.
+  `scripts/missing-secret-steps.test.mjs` runs each step's own bash with made-up values and with each one empty.
+- **Plan check: a run HCP Terraform says can be confirmed is read as waiting.** The plan check
+  (`tfc-plan-check.yml`) ends red with "Not checked: no plan is waiting for a confirmation" when the newest run's state
+  is not on a fixed list in `scripts/lib/tfc-run-select.mjs`. HashiCorp's
+  [run states](https://developer.hashicorp.com/terraform/cloud-docs/api-docs/run#run-states) include states outside
+  that list where a run can still wait for a confirmation (`post_plan_completed`, `tf_policy_checked`,
+  `planned_and_saved`), so such a run would have been reported as not waiting. The checker now also believes the run's
+  own `actions.is-confirmable` attribute when it is `true`. The list is kept, and the attribute can only add a yes.
+
 - **Ambassador: an evidence row's "From the record" list shows a document's name today (follow-up to
   [#2365](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2365)).** An evidence row filed from another
   Page's record lists the Doc Vault documents that record keeps. The name beside each was the one the record kept
