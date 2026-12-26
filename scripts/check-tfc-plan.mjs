@@ -59,7 +59,7 @@ import './lib/require-new-node.mjs';
 import { EXPECTED, checkPlan, declarationLines } from './assert-expected-plan.mjs';
 import { describeRunWindow, normaliseRunId, runLines, selectRunForCommit } from './lib/tfc-run-select.mjs';
 // The parts below now live in their own files; they are exported from here too, so callers keep their imports.
-export { AWAITING_DECISION, FINISHED, normaliseRunId, indexIncluded, ingressCommitFor, selectRunForCommit, describeRunWindow, runLines } from './lib/tfc-run-select.mjs';
+export { AWAITING_DECISION, FINISHED, isAwaitingDecision, normaliseRunId, indexIncluded, ingressCommitFor, selectRunForCommit, describeRunWindow, runLines } from './lib/tfc-run-select.mjs';
 
 export const API = 'https://app.terraform.io/api/v2';
 const ORGANIZATION = 'hcw';

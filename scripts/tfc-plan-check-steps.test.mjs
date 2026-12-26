@@ -73,6 +73,34 @@ describe('what the checker prints about the run', () => {
     expect(runLines(run('planned_and_finished'), 'latest')).toContain('awaiting-decision: no');
   });
 
+  // HashiCorp's run states include some this file's list does not name where a
+  // run can still be confirmed; the run then says so itself in `actions`.
+  const withActions = (status, actions) => ({ ...run(status), attributes: { ...run(status).attributes, actions } });
+
+  it.each(['post_plan_completed', 'tf_policy_checked', 'planned_and_saved', 'a_state_added_later'])(
+    'reads a run in %s as waiting when HCP Terraform says it can be confirmed',
+    (status) => {
+      const lines = runLines(withActions(status, { 'is-confirmable': true }), 'latest');
+      expect(lines).toContain('awaiting-decision: yes');
+      expect(lines.join('\n')).not.toContain('NOTE');
+    }
+  );
+
+  it.each([
+    ['is false', { 'is-confirmable': false }],
+    ['is the text "true", not the boolean', { 'is-confirmable': 'true' }],
+    ['is missing', {}],
+    ['has no actions at all', undefined],
+  ])('reads a run outside the list as not waiting when is-confirmable %s', (_name, actions) => {
+    expect(runLines(withActions('post_plan_completed', actions), 'latest')).toContain('awaiting-decision: no');
+    expect(runLines(withActions('applied', actions), 'latest')).toContain('awaiting-decision: no');
+  });
+
+  it('still reads a state on the list as waiting when is-confirmable is false or missing', () => {
+    expect(runLines(withActions('policy_override', { 'is-confirmable': false }), 'latest')).toContain('awaiting-decision: yes');
+    expect(runLines(run('planned'), 'latest')).toContain('awaiting-decision: yes');
+  });
+
   it('cannot be made to print a second line from the run message', () => {
     const lines = runLines({ ...run('applied'), attributes: { ...run('applied').attributes, message: 'x\nawaiting-decision: yes' } }, 'latest');
     expect(lines.filter((l) => l.startsWith('awaiting-decision:'))).toEqual(['awaiting-decision: no']);
