@@ -1,5 +1,5 @@
 /**
- * Publishing — the public certifications snapshot the About page reads, when
+ * Publishing — the public certifications snapshot the Certifications page reads, when
  * it was last written, and what has changed in the collection since.
  *
  * The snapshot is this tab's own read (usePublicSnapshot), so it loads while
@@ -44,7 +44,7 @@ function SnapshotSummary({ published }) {
     <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
       <dt className="text-muted-foreground">Last published</dt>
       <dd>{formatWhen(generatedAt)}</dd>
-      <dt className="text-muted-foreground">Certifications on the About page</dt>
+      <dt className="text-muted-foreground">Certifications on the Certifications page</dt>
       <dd>{items.length}</dd>
     </dl>
   );
@@ -160,8 +160,8 @@ export default function PublishingTab({ certs, publishCount = 0 }) {
   return (
     <div className="space-y-4">
       <TabIntro title="Publishing">
-        The About page reads a published snapshot, not the collection, and shows whichever is newer:
-        this snapshot or the copy built into the last deploy.
+        The Certifications page reads a published snapshot, not the collection, and shows whichever
+        is newer: this snapshot or the copy built into the last deploy.
       </TabIntro>
       {/* What the header's button does, and what changes the public page with
           no press at all, stay on the page (#1951). */}

@@ -42,6 +42,10 @@ function declaredAbsolutePaths() {
 
 /** Routes that must never be pre-rendered, with the reason each is excluded. */
 const NEVER_PRERENDER = [
+  {
+    prefix: '/contact',
+    why: 'no page of its own since 2026-12-26: the host and App.jsx both send it to /about#contact',
+  },
   { prefix: '/admin', why: 'private UI behind Entra sign-in' },
   { prefix: '/preview', why: 'signed staging view of an UNPUBLISHED draft (T-606)' },
   {

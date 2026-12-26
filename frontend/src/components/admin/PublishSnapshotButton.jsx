@@ -9,7 +9,7 @@ import { publishSummary } from './publishSnapshotSummary';
 /**
  * Triggers the publishSnapshot Azure Function, which snapshots both the
  * certifications and speakerevents content containers into _snapshots/
- * documents. The About page and speaking-events widget render the newer of
+ * documents. The Certifications page and the Speaking page render the newer of
  * those documents and the JSON baked into the last deploy, so visitors see
  * new content without a full site redeploy (ADR 0033, Spotlight slice).
  *

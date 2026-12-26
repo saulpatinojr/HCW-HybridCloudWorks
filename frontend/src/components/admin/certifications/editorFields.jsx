@@ -262,7 +262,7 @@ export function BadgeImageField({ imageUrl, uploading, onFile, onClear }) {
 
 /**
  * Every other certification, in display order. ONE GLOBAL LADDER, not one per
- * issuer (ADR 0033, Spotlight slice): the About page and the Featured tab
+ * issuer (ADR 0033, Spotlight slice): the Certifications page and the Featured tab
  * both sort by `display_order` across every issuer, so a ladder scoped to the
  * issuer suggested numbers that collided with other issuers' certs the moment
  * the list was sorted. `issuer` is accepted and ignored so older callers
@@ -304,7 +304,7 @@ function SiblingLadder({ siblings, order }) {
   return (
     <div className="mt-2 p-2 rounded-md bg-muted border border-border">
       <p className="text-xs uppercase tracking-wide text-muted-foreground mb-1">
-        Nearby on the About page ladder
+        Nearby on the Certifications page ladder
       </p>
       <ul className="space-y-0.5 text-xs">
         {rows.map((s) => {
@@ -391,7 +391,7 @@ export function VisibilityFlags({ form, set }) {
         onChange={(v) => set('display', v)}
         describedBy="cert-editor-display-hint"
       >
-        Show on About page
+        Show on Certifications page
       </Flag>
       <p id="cert-editor-display-hint" className="text-xs text-muted-foreground -mt-1">
         New certifications default to visible; hide only when you want them excluded from About.

@@ -1,6 +1,6 @@
 /**
- * The certification registry's data (#842): loaded once the section scrolls
- * near the viewport, normalised, grouped by issuer in each issuer's order,
+ * The certification registry's data (#842): loaded as soon as the
+ * Certifications page opens (`eager`), normalised, grouped by issuer in each issuer's order,
  * with the expanded flag of each group. Moved out of AboutPage.jsx on
  * 2026-10-04 unchanged; the rules it applies are in certificationSorting.js.
  */
@@ -37,9 +37,9 @@ async function loadCertifications() {
 }
 
 /**
- * `sectionRef` goes on the registry section: nothing is fetched until it is
- * within 200px of the viewport, or until `eager` is true (the address names
- * one certification, whose window needs the list at once).
+ * `sectionRef` goes on the registry section. With `eager` true, as the
+ * Certifications page passes it, the list is read at once; without it,
+ * nothing is fetched until the section is within 200px of the viewport.
  */
 export function useCertifications({ eager = false } = {}) {
   const [certifications, setCertifications] = useState([]);

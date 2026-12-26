@@ -1,7 +1,7 @@
 /**
  * Which build-time copies of the published lists this build really has.
  *
- * WHY THIS EXISTS. The About page and the speaking widget can read a list
+ * WHY THIS EXISTS. The Certifications page and the speaking widget can read a list
  * from a file the deploy writes before the build (`npm run build:data`
  * writes `public/data/certifications.json` and `speakerevents.json`), and
  * from the live server; they show the newer of the two (ADR 0033 §1). The

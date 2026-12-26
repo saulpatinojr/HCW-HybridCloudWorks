@@ -4,36 +4,32 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('react-helmet-async', () => ({
-  Helmet: ({ children }) => <>{children}</>,
-}));
-
 // The one place the site leaves the page; stood in for here so no real navigation happens.
 vi.mock('@/lib/hardNavigate', () => ({ hardAssign: vi.fn(), hardReplace: vi.fn() }));
 const { hardAssign } = await import('@/lib/hardNavigate');
 
 const {
-  default: ContactPage,
+  default: ContactSection,
   mailLinkFor,
   CONTACT_ADDRESS,
   LONGEST_MAIL_LINK,
-} = await import('./ContactPage');
+} = await import('./ContactSection');
 
 function topicAt(address) {
   render(
     <MemoryRouter initialEntries={[address]}>
-      <ContactPage />
+      <ContactSection />
     </MemoryRouter>
   );
   return screen.getByLabelText('Inquiry Topic');
 }
 
-describe('ContactPage topic', () => {
+describe('ContactSection topic', () => {
   it('starts on Speaking Engagement when the link asks for the speaking topic', () => {
-    expect(topicAt('/contact?topic=speaking')).toHaveValue('Speaking Engagement');
+    expect(topicAt('/about?topic=speaking#contact')).toHaveValue('Speaking Engagement');
   });
 
-  it.each(['/contact', '/contact?topic=other', '/contact?topic=constructor'])(
+  it.each(['/about', '/about?topic=other', '/about?topic=constructor'])(
     'keeps the list as it was at %s: the same four topics, starting on the first',
     (address) => {
       const topic = topicAt(address);
@@ -49,7 +45,7 @@ describe('ContactPage topic', () => {
   );
 });
 
-describe('ContactPage sending', () => {
+describe('ContactSection sending', () => {
   it('builds a mail link with the topic as the subject and the message, then the name, as the text', () => {
     const link = mailLinkFor({
       name: 'Alex Rivera',
@@ -72,8 +68,8 @@ describe('ContactPage sending', () => {
   function renderForm() {
     hardAssign.mockClear();
     render(
-      <MemoryRouter initialEntries={['/contact?topic=speaking']}>
-        <ContactPage />
+      <MemoryRouter initialEntries={['/about?topic=speaking#contact']}>
+        <ContactSection />
       </MemoryRouter>
     );
     return {

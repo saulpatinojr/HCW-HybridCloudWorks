@@ -159,7 +159,7 @@ export function CertActionButtons({ cert, issuer, busy, actions }) {
         className="h-7 px-2"
         onClick={() => onToggleDisplay(cert)}
         disabled={busy}
-        title={cert.display ? 'Hide from About page' : 'Show on About page'}
+        title={cert.display ? 'Hide from Certifications page' : 'Show on Certifications page'}
       >
         {cert.display ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
       </Button>

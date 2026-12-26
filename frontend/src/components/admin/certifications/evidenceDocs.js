@@ -119,7 +119,7 @@ export const publishRoleRefused = (error, form) =>
 
 export const PUBLISH_ROLE_NEEDED =
   'Showing a Doc Vault document on the public site needs the publisher role: ticking Public on a ' +
-  'document, or showing a certification on the About page while one of its documents is ticked. ' +
+  'document, or showing a certification on the Certifications page while one of its documents is ticked. ' +
   'Untick the documents, then save; a link can be ticked by an editor.';
 
 const tickCount = (rows) =>

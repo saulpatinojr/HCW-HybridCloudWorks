@@ -46,7 +46,7 @@ const ROUTES = [
   '/',
   '/about',
   '/speaking',
-  '/contact',
+  '/certifications',
   ...PROVIDERS.map((p) => `/${p}`),
   '/aws/blog',
   '/aws/architecture-designs',
