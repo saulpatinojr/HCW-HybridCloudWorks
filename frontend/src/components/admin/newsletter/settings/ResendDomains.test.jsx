@@ -124,6 +124,16 @@ describe('ResendDomains', () => {
       'false'
     );
     expect(screen.getByText(/tracking subdomain CNAME \(links\)/)).toBeInTheDocument();
+    // Each control names the advice drawn under it, so a screen reader reads it.
+    expect(screen.getByRole('switch', { name: 'Open tracking' })).toHaveAccessibleDescription(
+      /tracking subdomain CNAME \(links\)/
+    );
+    expect(screen.getByRole('switch', { name: 'Click tracking' })).not.toHaveAttribute(
+      'aria-describedby'
+    );
+    expect(screen.getByRole('button', { name: 'Add domain' })).toHaveAccessibleDescription(
+      'Publisher only. Resend returns the DNS records to add once the domain is created.'
+    );
   });
 
   it('copies a record value to the clipboard', async () => {

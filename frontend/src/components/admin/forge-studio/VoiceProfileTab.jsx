@@ -346,7 +346,7 @@ function PromptsCard({ form, setField }) {
   );
 }
 
-function QualityAutomationCard({ form, setField }) {
+export function QualityAutomationCard({ form, setField }) {
   return (
     <Card>
       <CardHeading title="Quality & automation">
@@ -356,7 +356,7 @@ function QualityAutomationCard({ form, setField }) {
       <CardContent className="flex flex-wrap items-end gap-6">
         {/* The timer forges, and spends, without anyone pressing a button, so
             what Auto-Forge and the daily limit do stays in view (#1951). */}
-        <p className="mb-0 w-full text-sm text-muted-foreground">
+        <p id="auto-forge-hint" className="mb-0 w-full text-sm text-muted-foreground">
           Auto-Forge is honoured by the scheduled forge timer; a daily limit of 0 pauses it without
           switching it off.
         </p>
@@ -377,6 +377,7 @@ function QualityAutomationCard({ form, setField }) {
             checked={form.autoForgeEnabled}
             onCheckedChange={(checked) => setField('autoForgeEnabled', checked)}
             aria-label="Auto-Forge enabled"
+            aria-describedby="auto-forge-hint"
           />
           Auto-Forge
         </div>
@@ -390,6 +391,7 @@ function QualityAutomationCard({ form, setField }) {
             value={form.autoForgeDailyLimit}
             onChange={(event) => setField('autoForgeDailyLimit', event.target.value)}
             className="w-24"
+            aria-describedby="auto-forge-hint"
           />
         </div>
       </CardContent>

@@ -98,6 +98,7 @@ export default function DiagramSourcePanel({
             variant="outline"
             disabled={parsing}
             onClick={() => fileInput.current?.click()}
+            aria-describedby={!diagramXml && !error ? 'diagram-source-hint' : undefined}
           >
             {parsing ? (
               <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
@@ -121,7 +122,7 @@ export default function DiagramSourcePanel({
         )}
 
         {!diagramXml && !error && (
-          <p className="last:mb-0 text-xs text-muted-foreground">
+          <p id="diagram-source-hint" className="last:mb-0 text-xs text-muted-foreground">
             Upload the diagram&apos;s source file to pin hotspots to shapes instead of typing
             coordinates. Existing hotspots keep working either way.
           </p>

@@ -16,6 +16,7 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { expectDescriptionsResolve } from '@/components/admin/shared/describedByChecks';
 
 import StageOneCard from './StageOneCard';
 import StageTwoCard from './StageTwoCard';
@@ -156,6 +157,24 @@ describe('StageThreeCard', () => {
   it('renders', () => {
     render(<StageThreeCard {...props} />);
     expect(screen.getByText(/Stage 3/)).toBeInTheDocument();
+  });
+
+  it('reads the lines under the prompt pull-downs and the Generate button out with them', () => {
+    const { container, rerender } = render(<StageThreeCard {...props} />);
+    const library = screen.getByRole('group', { name: 'Prompt Library' });
+    expect(library).toHaveAccessibleDescription(
+      'Select a saved Prompt Set and Prompt Name for this page.'
+    );
+    expect(library).toContainElement(screen.getByLabelText('Prompt name'));
+    expect(screen.getByRole('button', { name: 'Generate' })).toHaveAccessibleDescription(
+      /Generated images are saved to the/
+    );
+    expectDescriptionsResolve(container);
+    rerender(<StageThreeCard {...props} promptLibraryError="Made-up refusal" />);
+    expect(screen.getByRole('group', { name: 'Prompt Library' })).toHaveAccessibleDescription(
+      'Select a saved Prompt Set and Prompt Name for this page. Made-up refusal'
+    );
+    expectDescriptionsResolve(container);
   });
 
   it('offers a file picker for every slot', () => {

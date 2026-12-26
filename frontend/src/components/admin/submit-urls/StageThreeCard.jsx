@@ -263,8 +263,21 @@ function PromptLibraryPicker({
 }) {
   return (
     <div>
-      <Label className="text-xs">Prompt Library</Label>
-      <div className="grid grid-cols-1 gap-2 mt-1">
+      <Label id="stage-three-prompt-library-label" className="text-xs">
+        Prompt Library
+      </Label>
+      {/* The two pull-downs are one group that names the lines under it, so a
+          screen reader reads them with the group. */}
+      <div
+        role="group"
+        aria-labelledby="stage-three-prompt-library-label"
+        aria-describedby={
+          promptLibraryError
+            ? 'stage-three-prompt-library-hint stage-three-prompt-library-error'
+            : 'stage-three-prompt-library-hint'
+        }
+        className="grid grid-cols-1 gap-2 mt-1"
+      >
         <select
           aria-label="Prompt set"
           value={selectedPromptSet}
@@ -294,13 +307,15 @@ function PromptLibraryPicker({
           ))}
         </select>
       </div>
-      <p className="mb-0 mt-1 text-xs text-muted-foreground">
+      <p id="stage-three-prompt-library-hint" className="mb-0 mt-1 text-xs text-muted-foreground">
         {promptLibraryLoading
           ? 'Loading prompt library...'
           : promptLibraryStatus || 'Select a saved Prompt Set and Prompt Name for this page.'}
       </p>
       {promptLibraryError && (
-        <p className="mb-0 mt-1 text-xs text-destructive">{promptLibraryError}</p>
+        <p id="stage-three-prompt-library-error" className="mb-0 mt-1 text-xs text-destructive">
+          {promptLibraryError}
+        </p>
       )}
     </div>
   );
@@ -327,6 +342,7 @@ function GenerateControls({
         onClick={handleGenerateImages}
         disabled={!canGenerateImages || generatingImages || selectedAiTargets.length === 0}
         className="gap-1"
+        aria-describedby="stage-three-generate-hint"
       >
         {generatingImages ? (
           <Loader2 className="h-4 w-4 animate-spin" />
@@ -337,7 +353,7 @@ function GenerateControls({
       </Button>
       {/* What pressing Generate does stays beside the button; until #1951
           it was the second sentence under the card's heading. */}
-      <p className="last:mb-0 text-xs text-muted-foreground">
+      <p id="stage-three-generate-hint" className="last:mb-0 text-xs text-muted-foreground">
         {`Generated images are saved to the ${GALLERY.label} automatically.`}
       </p>
       {(generationStatus || generationError) && (
