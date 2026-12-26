@@ -21,7 +21,7 @@
  * batch that dies mid-way leaves the finished ones finished and the rest
  * still listed on the next refresh.
  */
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useId, useMemo, useState } from 'react';
 import { Images, Loader2, RefreshCw } from 'lucide-react';
 import CollapsiblePanel, { PanelLoading } from '@/components/admin/CollapsiblePanel';
 import { Badge } from '@/components/ui/badge';
@@ -192,6 +192,7 @@ function ResultsTable({ results }) {
 
 /** The backfill's panel: listing the candidates is an editor read, and the run republishes, so only the run is gated at publisher. */
 export default function RehostImagesPanel() {
+  const aboutId = useId();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -329,7 +330,7 @@ export default function RehostImagesPanel() {
 
           {/* What the button does stays beside it: it is not an explanation
               to put behind the question mark (#1951). */}
-          <p className="text-xs text-muted-foreground">
+          <p id={aboutId} className="text-xs text-muted-foreground">
             Re-hosting copies each image to this site and rewrites the article; nothing else about
             it changes.
           </p>
@@ -344,6 +345,7 @@ export default function RehostImagesPanel() {
                 size="sm"
                 onClick={runSelected}
                 disabled={running || selectedIds.length === 0}
+                aria-describedby={aboutId}
               >
                 {running && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                 Re-host selected ({selectedIds.length})

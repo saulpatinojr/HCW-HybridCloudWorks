@@ -5,7 +5,7 @@
  * unpublishing and deleting the recording are publisher actions; the
  * buttons say so to an editor instead of failing (components/admin/RoleGate).
  */
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import RoleGate from '@/components/admin/RoleGate';
@@ -24,17 +24,29 @@ const RECORDING_KEPT =
  * transcription reads the recording and deleting it mid-read loses the run.
  */
 function DeleteRecordingButton({ busy, working, onClick }) {
+  const waitId = useId();
+  // The line is outside the gate: the gate treats everything inside it as a
+  // control to switch off, and this is a sentence. The button names it while
+  // it is drawn, so a screen reader reads why the button is held.
   return (
-    <RoleGate minRole="publisher">
-      <Button size="sm" variant="destructive" disabled={Boolean(busy) || working} onClick={onClick}>
-        Delete recording
-      </Button>
+    <>
+      <RoleGate minRole="publisher">
+        <Button
+          size="sm"
+          variant="destructive"
+          disabled={Boolean(busy) || working}
+          onClick={onClick}
+          aria-describedby={working ? waitId : undefined}
+        >
+          Delete recording
+        </Button>
+      </RoleGate>
       {working && (
-        <p className="mb-0 text-xs text-muted-foreground">
+        <p id={waitId} className="mb-0 text-xs text-muted-foreground">
           The recording can be deleted once the step working on it has finished.
         </p>
       )}
-    </RoleGate>
+    </>
   );
 }
 
