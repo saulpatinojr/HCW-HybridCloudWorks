@@ -28,6 +28,23 @@ This project has not cut a tagged release; entries are grouped under
   boards' text cards, and the link lists on Certifications and Ambassador. Each hint now has an id and its box, or
   its list, names it, only while the hint is drawn. Nothing a sighted user sees changes. Website only; no server
   deploy is needed.
+- **Agentic worker: a heartbeat no longer crosses the result on its way to the site.** The worker (the program on
+  the owner's computer that takes queued AI jobs from the site and runs them on a local model) sends a heartbeat (a
+  short "still working" call that keeps its hold on a job) on a timer, and stopped the timer only after the site had
+  answered the result. So a heartbeat could be sent while the result was still on its way. The site finishes the
+  job before it answers the result, and answers a heartbeat for a finished job `409`; the worker read that as "the
+  job was taken away", wrote `lease-lost` in its log and, if that try of the result had failed with a `5xx`, did
+  not send the result again, so the site's follow-up writes (the draft) were never repeated. Now a heartbeat and a
+  try of the result are never on their way together (each waits for the other's answer), the first try is not sent
+  when a heartbeat that was on its way says the job is gone, and once a try has been sent a `409` heartbeat stops
+  the heartbeat but not the tries, and is logged as `heartbeat-stopped`, not `lease-lost`
+  (`agentic-worker/lib/job.js`). This was also why the worker's test "claims,
+  heartbeats while the model works, sends the answer once, then goes back to claiming" failed now and then in CI
+  ([one such run](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/runs/51855268023/job/160317452617)):
+  it failed 9 times in 40 with the processors kept busy before the change. The test now checks the order the calls
+  reached the site, keeps the worker running for five heartbeat times after the result, and three new tests cover
+  the crossing, the result sent again after a `5xx`, and a job lost just as the model answers. The
+  [job contract](docs/architecture/agentic-ai-job-contract.md) (section 6, step 5) says the same.
 - **Ambassador: an evidence row's "From the record" list shows a document's name today (follow-up to
   [#2365](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2365)).** An evidence row filed from another
   Page's record lists the Doc Vault documents that record keeps. The name beside each was the one the record kept
