@@ -6,7 +6,7 @@
 
 ## Context
 
-Two providers did most of the text work: Google Gemini searched the web and checked sources, and Microsoft Foundry (the Azure service that hosts AI models) wrote. The owner asked to move the site from Gemini to Claude, to stop using Google for AI altogether, and to see what every AI tool costs.
+Two providers did most of the text work: Google Gemini searched the web and checked sources, and Microsoft Foundry (the Azure service that hosts AI models) wrote. The owner asked to move the site from Gemini to Claude and to see what every AI tool costs.
 
 Two facts shaped how. The AI choices saved on the AI Engine page win over the defaults in the code, so new defaults alone would have changed nothing. And Anthropic, the company behind Claude, offers no way for a site to read how much prepaid credit is left.
 
@@ -28,7 +28,7 @@ Two facts shaped how. The AI choices saved on the AI Engine page win over the de
 7. **The Claude credit is an estimate from a balance the owner types.** The site takes off its own estimated Claude spend since then. A balance dated today counts from the moment it is saved; an earlier day counts from 00:00 UTC, which can only make the estimate lower. Calls with no known price are counted and shown. Alerts come at 20% and 5% left.
 8. **Usage and subscriptions are shown side by side and never added,** because a plan's credits pay for calls that are also in the usage estimate.
 9. **The first ledger row of six AI subscriptions is added once,** with no price, by the hourly cost check and not by a page view. A mark in the same document keeps a deleted row deleted.
-10. **Gemini's code and key stay until a later pull request,** so this can be undone.
+10. **Gemini stays, and is never a default** (owner's decision later the same day; the plan had been to remove it). It writes or reads pictures only for a task the owner names it for, or once the owner adds it to the Priority list. No default list and no automatic change of the saved settings may include it (`CHOSEN_ONLY_PROVIDERS`). Web research, reading aloud and transcripts do not use it.
 
 ### Audio: Plaud listens, ElevenLabs speaks
 

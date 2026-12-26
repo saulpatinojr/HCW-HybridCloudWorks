@@ -134,10 +134,9 @@ export const SECRET_CATALOG = Object.freeze([
     secret: "GEMINI-API-KEY",
     section: "gen-ai",
     label: "Google Gemini",
-    // The Listen & Learn voice: Gemini TTS reads every study episode (ADR 0029
-    // §2b). Its place in the writing order is the AI Engine page's, not this
-    // text's — see the note above NVIDIA's entry.
-    help: "API key. One of the models the site writes with, tried in the order set on the AI Engine page, and the voice that reads every Listen & Learn episode.",
+    // Kept, and never a default (ADR 0055): see CHOSEN_ONLY_PROVIDERS in
+    // ai/provider-order.js.
+    help: "API key. Used only where you choose it on the AI Engine page. Nothing uses it by itself.",
     probe: "gemini",
   },
   {

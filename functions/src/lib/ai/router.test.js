@@ -157,7 +157,7 @@ describe('request shaping', () => {
     expect(fetch.mock.calls[0][1].headers.Authorization).toBe('Bearer o');
   });
 
-  it('gemini: never asked for text by a task, and still answers the Test button until it is removed', async () => {
+  it('gemini: never asked by itself, even with the only key, and still answers the Test button', async () => {
     const fetch = vi.fn(async () => geminiReply('hi'));
     const r = createAiRouter({ env: { GEMINI_API_KEY: 'g' }, fetch, sleep: noSleep, log: quiet });
     await expect(r.generateJsonResponse({ prompt: 'p' })).rejects.toMatchObject({ code: 'AI_NOT_CONFIGURED' });
@@ -176,6 +176,60 @@ describe('request shaping', () => {
     );
     expect(init.headers['x-goog-api-key']).toBe('g');
     expect(JSON.parse(init.body).systemInstruction.parts[0].text).toBe('S');
+  });
+
+  describe('gemini, chosen first, with OpenAI behind it', () => {
+    const selection = {
+      version: 2,
+      claudeFirst: '2026-12-26',
+      global: { priority: [{ provider: 'gemini', model: null }, { provider: 'openai', model: null }] },
+      tasks: {},
+    };
+    const store = { queryDocs: async () => [], readDoc: async (_container, id) => (id === 'ai-routing' ? selection : null) };
+    const ask = async (reply) => {
+      const verdicts = [];
+      const fetch = vi.fn(async (url) => (String(url).includes('googleapis') ? reply() : openaiReply('{"from":"openai"}')));
+      const r = createAiRouter({
+        env: { GEMINI_API_KEY: 'g', OPENAI_API_KEY: 'o' },
+        fetch,
+        sleep: noSleep,
+        log: quiet,
+        store,
+        onKeyVerdict: (...args) => verdicts.push(args),
+      });
+      const usageOut = [];
+      return { answer: await r.generateJsonResponse({ prompt: 'p', usageOut }), usageOut, verdicts };
+    };
+    const finished = (candidate, extra = {}) => () => ok({ candidates: [candidate], ...extra, usageMetadata: { promptTokenCount: 4 } });
+    const content = { parts: [{ text: '{"from":"gemini"}' }] };
+
+    it('uses a finished answer', async () => {
+      expect((await ask(finished({ content, finishReason: 'STOP' }))).answer).toEqual({ from: 'gemini' });
+    });
+
+    it.each([
+      ['blocked before it began', () => ok({ promptFeedback: { blockReason: 'SAFETY' }, usageMetadata: { promptTokenCount: 4 } })],
+      ['stopped for safety', finished({ content, finishReason: 'SAFETY' })],
+      ['cut off', finished({ content, finishReason: 'MAX_TOKENS' })],
+      ['empty', finished({ content: { parts: [{ text: 'thinking', thought: true }] }, finishReason: 'STOP' })],
+    ])('asks the next provider when the answer was %s, and still counts what it cost', async (_name, reply) => {
+      const { answer, usageOut } = await ask(reply);
+      expect(answer).toEqual({ from: 'openai' });
+      expect(usageOut.map((row) => row.provider)).toEqual(['gemini', 'openai']);
+    });
+
+    it('asks the next provider and reports the key when Google refuses it with a 400', async () => {
+      const refused = () => ({
+        ok: false,
+        status: 400,
+        headers: { get: () => null },
+        json: async () => ({ error: { message: 'API key not valid. Please pass a valid API key.' } }),
+        text: async () => '{"error":{"message":"API key not valid. Please pass a valid API key."}}',
+      });
+      const { answer, verdicts } = await ask(refused);
+      expect(answer).toEqual({ from: 'openai' });
+      expect(JSON.stringify(verdicts)).toMatch(/GEMINI/);
+    });
   });
 
   it("multimodal parts map to each provider's image shape", async () => {

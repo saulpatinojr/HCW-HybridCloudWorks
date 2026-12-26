@@ -127,7 +127,7 @@ export const DEFAULT_PROVIDERS = [
   {
     id: 'gemini',
     name: 'Gemini (Google AI)',
-    description: 'Being retired: no new work. Claude, ElevenLabs and Plaud do what it did',
+    description: 'An extra model: used only where you choose it',
     icon: '🔵',
     enabled: true,
     defaultModel: 'gemini-3.5-flash-lite',
@@ -137,7 +137,7 @@ export const DEFAULT_PROVIDERS = [
     order: 5,
     schemaVersion: PROVIDER_SCHEMA_VERSION,
     notes:
-      'Public Generative Language API, not Vertex. Nothing the site does uses it any more. Its key and code stay for a while so the change can be undone, and a later update removes them.',
+      'Public Generative Language API, not Vertex. Never used by itself: add it to the Priority list, or to one task under Tasks → Custom. It cannot search the web here, and audio is ElevenLabs and Plaud.',
   },
 ];
 

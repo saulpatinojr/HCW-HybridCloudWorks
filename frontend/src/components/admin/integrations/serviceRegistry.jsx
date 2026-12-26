@@ -890,15 +890,15 @@ export const SERVICES = Object.freeze([
     icon: Sparkles,
     name: 'Google Gemini',
     description:
-      'Being retired: no new work goes to it. Claude writes and checks, ElevenLabs reads aloud and Plaud transcribes.',
+      'An extra model for writing. Nothing uses it by itself: it works only where you choose it on the AI Engine page.',
     url: 'https://aistudio.google.com/app/apikey',
     test: testAiProvider('gemini', 'Gemini'),
     secrets: ['GEMINI-API-KEY'],
-    // Its key stays until a later change removes it, so the move can be undone.
-    capabilities: ['Nothing today: its old speech code is kept, unused, until it is removed'],
-    usedIn: ['AI Engine (its Test button only)'],
-    dataDirection: 'None, apart from the one-word question its Test asks.',
-    cost: 'Billed per token to the Google account when it is called, which today is only its Test.',
+    capabilities: ['Write and answer in text', 'Read pictures'],
+    usedIn: ['AI Engine (the tasks you choose it for)'],
+    dataDirection:
+      'Outbound: the text or picture of a task you choose it for. Its Test and the weekly check send one word.',
+    cost: 'Billed per token to the Google account: the tasks you choose it for, and a one-word check each week.',
     securityNote: LLM_SECURITY_NOTE,
   },
   {

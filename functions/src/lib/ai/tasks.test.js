@@ -125,10 +125,11 @@ describe('every task says what it needs', () => {
     expect(PROVIDER_CAPABILITIES.replicate).toEqual(['image']);
     for (const provider of PROVIDERS) {
       expect(providerCarries(provider, ['image']), provider).toBe(false);
-      // Gemini has only audio left (owner decision 2026-12-26).
-      expect(providerCarries(provider, ['text']), provider).toBe(provider !== 'gemini');
+      expect(providerCarries(provider, ['text']), provider).toBe(true);
     }
     expect(providerCarries('gemini', ['tts'])).toBe(true);
+    // Web research is Claude's alone.
+    expect(providerCarries('gemini', ['grounding'])).toBe(false);
     expect(providerCarries('bedrock', ['text'])).toBe(false);
   });
 });

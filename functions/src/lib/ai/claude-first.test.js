@@ -140,6 +140,15 @@ describe('it runs once', () => {
     expect(read(saved({ updatedAt: 'not a date' })).updatedAt).toBe('2026-12-26T00:00:00.000Z');
   });
 
+  it('keeps Gemini once the owner has added it after the change', () => {
+    const chosen = {
+      ...migrateSelection({}),
+      global: { priority: [{ provider: 'anthropic', model: null }, { provider: 'gemini', model: null }] },
+    };
+    expect(applyClaudeFirst(chosen)).toBe(chosen);
+    expect(migrateSelection({ routing: chosen }).global.priority.map((step) => step.provider)).toEqual(['anthropic', 'gemini']);
+  });
+
   it('a save carries the mark although the page does not know it, and is then left alone', () => {
     const shown = read(saved());
     // What the live page sends: the fields it knows, and no entry for a task set to Global.

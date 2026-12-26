@@ -175,7 +175,7 @@ const KEYS_TAB_ROTATION =
 const KEY_VAULT_METADATA = Object.freeze({
   "GEMINI-API-KEY": {
     issuer: "Google AI Studio",
-    consumer: "AI router; Listen & Learn narration",
+    consumer: "AI router, only where the owner chooses it",
     renewal: "automation",
     rotate:
       "Automated: scripts/roll-cloud-credentials.mjs --target gemini. Manual: mint in Google AI Studio or GCP API Keys, paste on Integrations → Keys, then revoke the old one.",

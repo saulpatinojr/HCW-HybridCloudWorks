@@ -374,7 +374,7 @@ describe('list', () => {
 
 describe('get', () => {
   it('answers the document, its etag, the consent wording and the transcript it points at', async () => {
-    const store = makeStore([interviewDoc()]);
+    const store = makeStore([interviewDoc({ consent: { confirmed: true, date: '2026-11-01', wording: 'v1' } })]);
     const blobs = makeBlobs(['transcripts/i1/v2.json']);
     const res = await handlersWith(store, blobs).get(makeRequest({ params: { id: 'i1' } }), context);
     expect(res.status).toBe(200);

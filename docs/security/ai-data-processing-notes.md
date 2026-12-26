@@ -86,7 +86,7 @@ Foundry only. See the
 ## 3. Google Gemini (Generative Language API)
 
 - **Models (defaults):** `gemini-3.5-flash-lite` for drafting and general calls, `gemini-3.6-flash` for analysis and multimodal work; for speech, the TTS models in `ADAPTER_MODELS` (for example `gemini-3.8-flash-tts`).
-- **Workloads:** None by default since 2026-12-26 (ADR 0055): text work moved to Claude, reading aloud to ElevenLabs (section 7) and interview transcripts to Plaud (section 6). The key and the code stay until a later change removes them.
+- **Workloads:** None by default since 2026-12-26 (ADR 0055): text work moved to Claude, reading aloud to ElevenLabs (section 7) and interview transcripts to Plaud (section 6). It is kept as a choice: a task the owner chooses it for sends it that task's text or pictures. A one-word check of the key runs each week.
 - **Data in transit:** Transmitted over TLS 1.3 to `https://generativelanguage.googleapis.com/v1beta/models`.
 - **Training policy:** When accessed using paid API keys tied to Google Cloud billing (`GEMINI-API-KEY`), **customer data is NOT used to train Google models**.
 - **Retention:** Audio synthesis jobs and generated MP3 audio chunks are processed in memory and streamed directly to client storage; ephemeral caching expires within hours.
@@ -119,7 +119,7 @@ Foundry only. See the
 ## 6. Plaud (transcription)
 
 - **Workloads:** Turns a recording into text with the speakers told apart: an interview's recording, and a recording uploaded on the Recording Hub. Plaud's own library is read separately, through the owner's connection, and only brings recordings and summaries to this site.
-- **Data payload:** The recording itself, so **a guest's or a speaker's voice and everything they said**. This is the one case where a person's voice goes to an outside service. The guest's agreement covers publication and the private keeping of the recording; whether its wording should also name the transcription service is the owner's to decide.
+- **Data payload:** The recording itself, so **a guest's or a speaker's voice and everything they said**. This is the one case where a person's voice goes to an outside service. The guest's agreement covers publication and the private keeping of the recording. Since 2026-12-26 its wording also says that an outside service turns the recording into text; interviews made before keep the earlier wording.
 - **How an interview's recording gets there:** It stays in a private container. Plaud is given a signed link to that one file, which stops working when the transcription ends and after 6 hours at the latest. Anyone who got hold of a live link could download that one recording until then. The link is never logged or shown.
 - **How a Recording Hub upload gets there:** Through a public address nobody could guess. The file is deleted as soon as Plaud is done with it, and after seven days at the latest.
 - **Data in transit:** TLS, to `https://platform-us.plaud.ai/developer/api` unless `PLAUD_EMBEDDED_BASE_URL` names another of Plaud's servers.

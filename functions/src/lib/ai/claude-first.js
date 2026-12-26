@@ -8,8 +8,8 @@
  * alone would have changed nothing on the live site.
  *
  * WHAT IT DOES, once per document:
- *   - Gemini leaves the Priority list and every chain. Its two audio tasks keep
- *     it, because their needs are audio (selection-normalize.js drops the rest).
+ *   - Gemini leaves the Priority list and every chain. It was there as the old
+ *     default; the owner can add it again, and a marked document keeps it.
  *   - The Priority list starts with Claude, then Foundry; the others keep
  *     their order behind them.
  *   - Every task whose own order starts with Claude (tasks.js `defaultChain`)
@@ -36,7 +36,7 @@
  * compares `updatedAt`, so the changed document has to carry another one.
  */
 import { AI_TASKS, TASK_NAMES, defaultEntryFor } from './tasks.js';
-import { providerCarries } from './provider-order.js';
+import { CHOSEN_ONLY_PROVIDERS, providerCarries } from './provider-order.js';
 import { CLAUDE_FIRST_MARK, isClaudeFirst, normalizeSelection } from './selection-normalize.js';
 
 /** The Claude models this site shipped as defaults before the change, and what replaces each. */
@@ -61,15 +61,16 @@ const upToDate = ({ provider, model }) => ({
 
 /** The list with the two leaders first; everyone else keeps their place behind them. */
 function priorityWithClaudeFirst(priority) {
-  const steps = priority.filter(({ provider }) => provider !== 'gemini').map(upToDate);
+  const steps = priority.filter(({ provider }) => !CHOSEN_ONLY_PROVIDERS.includes(provider)).map(upToDate);
   const leaders = ['anthropic', 'foundry'].map(
     (id) => steps.find(({ provider }) => provider === id) || { provider: id, model: null }
   );
   return [...leaders, ...steps.filter(({ provider }) => !leaders.some((l) => l.provider === provider))];
 }
 
-/** May this provider be named in the task's chain at all: what it can do, and the task's own lock. */
+/** May this step stay in the task's chain: not an old default, what it can do, and the task's own lock. */
 const mayServe = (def) => ({ provider }) =>
+  !CHOSEN_ONLY_PROVIDERS.includes(provider) &&
   providerCarries(provider, def.needs) && (!def.only || def.only.includes(provider));
 
 const withExclude = (entry, saved) => (saved?.exclude?.length ? { ...entry, exclude: saved.exclude } : entry);

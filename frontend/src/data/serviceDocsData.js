@@ -286,34 +286,29 @@ export const SERVICE_DOCS = {
     id: 'gemini',
     name: 'Gemini (Google AI)',
     type: 'ai_provider',
-    tagline: 'Being retired: no new work goes to it.',
+    tagline: 'An extra model for writing, used only where you choose it.',
     requirements: [
       {
-        label: 'Nothing new',
-        detail: 'The stored key stays until a later update removes it. Do not renew it',
-        required: false,
+        label: 'Gemini API key',
+        detail: 'Kept on Integrations → Keys. A key comes from Google AI Studio',
+        required: true,
       },
     ],
     hcwUses: [
       {
-        feature: 'AI Engine Test',
-        usage: 'The Test button is the only thing that still calls it.',
-        files: ['functions/src/lib/ai/proxy.js'],
+        feature: 'Tasks you choose it for',
+        usage: 'Writes text and reads pictures. No task uses it until you name it.',
+        files: ['functions/src/lib/ai/provider-order.js'],
         status: HCW_STATUS.AVAILABLE,
       },
     ],
     sections: {
       install: {
-        title: 'What replaced it',
+        title: 'Set up',
         steps: [
           {
-            heading: 'Text',
-            body: 'Claude writes, checks and researches, with Microsoft Foundry as the backup.',
-            codes: [],
-          },
-          {
-            heading: 'Audio',
-            body: 'ElevenLabs reads episodes aloud. Plaud transcribes interviews.',
+            heading: 'Check the key',
+            body: 'Open AI Engine → AI Services and press Test on the Gemini card. The card must also be switched on.',
             codes: [],
           },
         ],
@@ -322,8 +317,18 @@ export const SERVICE_DOCS = {
         title: 'Use',
         steps: [
           {
-            heading: 'Old episodes',
-            body: 'Audio it already made stays as it is and can still be played and published.',
+            heading: 'For one task',
+            body: 'Open AI Engine → Tasks, choose the task, set it to Custom and add Gemini to its list. Put it first to use it, or last to keep it as a backup.',
+            codes: [],
+          },
+          {
+            heading: 'For every task that follows the list',
+            body: 'Open AI Engine → AI Services and add Gemini to the Priority list.',
+            codes: [],
+          },
+          {
+            heading: 'What it cannot do here',
+            body: 'Web research is Claude’s, reading aloud is ElevenLabs’ and transcripts are Plaud’s. The private tools stay on Microsoft Foundry.',
             codes: [],
           },
         ],
@@ -332,8 +337,8 @@ export const SERVICE_DOCS = {
         title: 'Disconnect',
         steps: [
           {
-            heading: 'Wait for the update that removes it',
-            body: 'The key and the unused code stay for now so the change can be undone. Revoke the key in Google AI Studio after that update.',
+            heading: 'Switch it off',
+            body: 'Turn off the Gemini card on AI Engine → AI Services. A task you chose it for then uses the next model in its list. The weekly one-word check of the key goes on.',
             codes: [],
           },
         ],

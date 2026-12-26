@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { moveQa, qaForSave, qaProblems, statusActions } from './interviewQa';
 import { describe, expect, it } from 'vitest';
 import {
-  CONSENT_WORDING_V1,
+  CONSENT_WORDING_V2,
   audioProblemFor,
   createBody,
   defaultConsentDate,
@@ -38,12 +38,14 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const consentFile = path.resolve(here, '../../../../../functions/src/lib/interviews/consent.js');
 
 describe('the consent sentence', () => {
-  it('is word for word the server’s CONSENT_WORDING_V1', () => {
+  it('is word for word the server’s CONSENT_WORDING_V2', () => {
     const source = fs.readFileSync(consentFile, 'utf8');
-    const block = source.slice(source.indexOf('export const CONSENT_WORDING_V1'));
+    const block = source.slice(source.indexOf('export const CONSENT_WORDING_V2'));
     const literal = block.slice(0, block.indexOf(';'));
     const server = [...literal.matchAll(/'([^']*)'/g)].map((m) => m[1]).join('');
-    expect(server).toBe(CONSENT_WORDING_V1);
+    expect(server).toBe(CONSENT_WORDING_V2);
+    // The form sends the version of the sentence it shows.
+    expect(source).toContain("CONSENT_WORDING_VERSION = 'v2'");
   });
 });
 
@@ -255,7 +257,7 @@ describe('the new-interview form', () => {
       guest: { name: 'Ada Example', role: 'Cloud architect' },
       bio: '',
       tags: ['azure', 'landing-zones'],
-      consent: { confirmed: true, date: '2026-11-01' },
+      consent: { confirmed: true, date: '2026-11-01', wording: 'v2' },
     });
     expect(createBody({ ...filled, guestRole: ' ' }).guest).toEqual({ name: 'Ada Example' });
   });

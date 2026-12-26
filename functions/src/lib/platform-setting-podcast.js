@@ -138,12 +138,16 @@ export function normalizePodcastVoices(body) {
  * `{ Maya, Elena, Narrator? }` → the document every Listen & Learn run reads
  * (listen-and-learn/learning-voices.js, ADR 0055). The hosts follow the
  * podcast's rules. The narrator, who reads a chapter alone, is optional and
- * may share a host's voice; empty means the first host reads.
+ * may share a host's voice; empty means the first host reads. All three empty
+ * means nothing is chosen, so Learning follows the podcast voices again.
  */
 export function normalizeLearningVoices(body) {
   if (!isPlainObject(body)) fail('Body must be a JSON object');
   assertOnlyKeys(body, [...PODCAST_HOSTS, NARRATOR_SPEAKER], 'body');
   const narrator = String(body[NARRATOR_SPEAKER] ?? '').trim();
+  if (!narrator && PODCAST_HOSTS.every((host) => body[host] === '')) {
+    return Object.fromEntries(PODCAST_HOSTS.map((host) => [host, '']));
+  }
   return {
     ...hostVoices(body),
     ...(narrator ? { [NARRATOR_SPEAKER]: voiceIdOf(NARRATOR_SPEAKER, narrator) } : {}),

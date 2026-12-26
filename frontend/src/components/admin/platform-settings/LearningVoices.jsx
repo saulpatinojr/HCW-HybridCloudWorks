@@ -74,6 +74,7 @@ function LearningForm({ setting, podcastVoices, voices, player }) {
   const elena = value.Elena ?? '';
   const narrator = value[NARRATOR] ?? '';
   const same = maya !== '' && maya === elena;
+  const stored = learningVoicesSaved(setting);
   const ready = maya !== '' && elena !== '' && !same;
   const update = (speaker, voiceId) => setting.setValue({ ...value, [speaker]: voiceId });
   const submit = (event) => {
@@ -84,11 +85,8 @@ function LearningForm({ setting, podcastVoices, voices, player }) {
 
   return (
     <form className="space-y-3" onSubmit={submit}>
-      {setting.meta.exists ? (
-        <StoredState meta={setting.meta} />
-      ) : (
-        <NothingChosen podcastVoices={podcastVoices} />
-      )}
+      {setting.meta.exists ? <StoredState meta={setting.meta} /> : null}
+      {stored ? null : <NothingChosen podcastVoices={podcastVoices} />}
       <div className="grid gap-4 sm:grid-cols-2">
         {PODCAST_HOSTS.map((host) => (
           <VoiceSelect
@@ -130,6 +128,18 @@ function LearningForm({ setting, podcastVoices, voices, player }) {
             }
           >
             Copy podcast voices
+          </Button>
+        ) : null}
+        {stored && hasBothHosts(podcastVoices) ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={setting.saving}
+            title="Clears the Learning voices, so Learning is read in the podcast voices"
+            onClick={() => setting.save({ Maya: '', Elena: '' })}
+          >
+            Use the podcast voices
           </Button>
         ) : null}
       </SaveRow>

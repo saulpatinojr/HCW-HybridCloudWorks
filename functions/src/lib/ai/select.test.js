@@ -11,16 +11,17 @@ import {
   UNDECLARED_TASK,
   selectChain,
 } from './select.js';
+import { defaultSelection } from './migrate-selection.js';
 import { AI_TASKS, PUBLIC_TASKS, TASK_NAMES } from './tasks.js';
-import { DEFAULT_PROVIDER_ORDER, KNOWN_PROVIDERS } from './provider-order.js';
+import { AUTOMATIC_PROVIDER_ORDER, DEFAULT_PROVIDER_ORDER, KNOWN_PROVIDERS } from './provider-order.js';
 import { RECOMMENDED_BY_MODALITY, recommendedModelFor } from './provider-recommendations.js';
 import { seedModelsFor } from './model-catalog.js';
 import { enrichmentFor } from './model-enrichment.js';
 
 const ALL = [...DEFAULT_PROVIDER_ORDER];
 const everything = { keyed: ALL, enabled: ALL };
-/** The providers that still carry text, in the default order: every one but Gemini. */
-const TEXT = ALL.filter((provider) => provider !== 'gemini');
+/** The providers a call may meet with nothing saved: every one but Gemini, which is used only when named. */
+const TEXT = [...AUTOMATIC_PROVIDER_ORDER];
 
 /** A catalogue where every router default is `live`, with per-model overrides. */
 function catalogue(overrides = {}, providerOverrides = {}) {
@@ -106,16 +107,34 @@ describe('the default: no document', () => {
     expect(steps(chain).slice(0, 2)).toEqual(['anthropic:claude-sonnet-5-6', 'foundry:gpt-5-mini']);
   });
 
-  it('Gemini is turned away for every task that needs text, whatever names it', () => {
-    for (const task of TASK_NAMES.filter((id) => AI_TASKS[id].needs.includes('text'))) {
-      const selection = doc(['gemini'], { [task]: { mode: 'custom', chain: [{ provider: 'gemini', model: 'gemini-3.6-flash' }], thenGlobal: true } });
-      const { chain } = selectChain({ task, selection, catalog: catalogue(), availability: everything });
+  it('Gemini is never used by itself: no task reaches it until the owner names it', () => {
+    for (const task of [null, ...TASK_NAMES]) {
+      for (const selection of [null, defaultSelection(), doc([])]) {
+        const { chain } = selectChain({ task, selection, catalog: catalogue(), availability: everything });
+        expect(providersOf(chain), String(task)).not.toContain('gemini');
+      }
+    }
+  });
+
+  it('Gemini writes where the owner names it, in one task or in the Priority list', () => {
+    const chosen = { mode: 'custom', chain: [{ provider: 'gemini', model: 'gemini-3.6-flash' }], thenGlobal: true };
+    const one = selectChain({ task: 'forgeDrafting', selection: doc(['anthropic'], { forgeDrafting: chosen }), catalog: catalogue(), availability: everything });
+    expect(steps(one.chain)).toEqual(['gemini:gemini-3.6-flash', 'anthropic:-']);
+    const listed = selectChain({ task: 'telegram', selection: doc(['anthropic', 'gemini'], { telegram: { mode: 'global' } }), catalog: catalogue(), availability: everything });
+    expect(providersOf(listed.chain)).toEqual(['anthropic', 'gemini']);
+  });
+
+  it('no choice brings Gemini to web research or the private tools', () => {
+    const chosen = { mode: 'custom', chain: [{ provider: 'gemini', model: 'gemini-3.6-flash' }], thenGlobal: true };
+    const closed = ['sourceGrounding', 'deepReviewSources', 'brainAssistant', 'draftWriter', 'documentScan'];
+    for (const task of closed) {
+      const { chain } = selectChain({ task, selection: doc(['gemini'], { [task]: chosen }), catalog: catalogue(), availability: everything });
       expect(providersOf(chain), task).not.toContain('gemini');
     }
   });
 
-  it('DEFAULT_PRIORITY is the default order and a document with an empty list reads as it, flagged', () => {
-    expect(DEFAULT_PRIORITY.map((s) => s.provider)).toEqual(DEFAULT_PROVIDER_ORDER);
+  it('DEFAULT_PRIORITY is the automatic order and a document with an empty list reads as it, flagged', () => {
+    expect(DEFAULT_PRIORITY.map((s) => s.provider)).toEqual(AUTOMATIC_PROVIDER_ORDER);
     const { chain, flags } = selectChain({
       task: 'telegram',
       selection: doc([]),

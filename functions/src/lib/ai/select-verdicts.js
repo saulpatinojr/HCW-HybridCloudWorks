@@ -3,7 +3,7 @@
  * whether its provider can serve the task, and which model it would use,
  * explicit or recommended. select.js walks the chain with these verdicts.
  */
-import { DEFAULT_PROVIDER_ORDER, KNOWN_PROVIDERS, PROVIDER_CAPABILITIES } from './provider-order.js';
+import { AUTOMATIC_PROVIDER_ORDER, KNOWN_PROVIDERS, PROVIDER_CAPABILITIES } from './provider-order.js';
 import {
   MEDIA_MODALITIES,
   defaultEntryFor,
@@ -35,9 +35,9 @@ export const UNDECLARED_TASK = Object.freeze({
   recommended: null,
 });
 
-/** The Priority list a document with none reads as: the default order, provider defaults. */
+/** The Priority list a document with none reads as: the automatic order, provider defaults. */
 export const DEFAULT_PRIORITY = Object.freeze(
-  DEFAULT_PROVIDER_ORDER.map((provider) => Object.freeze({ provider, model: null }))
+  AUTOMATIC_PROVIDER_ORDER.map((provider) => Object.freeze({ provider, model: null }))
 );
 
 const isPlainObject = (value) =>
@@ -125,7 +125,7 @@ function providerRejection(step, { def, availability, exclude }) {
 /**
  * The task's needs the provider cannot carry at all (PROVIDER_CAPABILITIES):
  * a media need, or everything a chat task asks for when the provider carries
- * no text (Gemini, which has only audio left).
+ * no text.
  */
 function missingFromProvider(provider, def) {
   const carried = PROVIDER_CAPABILITIES[provider] || [];

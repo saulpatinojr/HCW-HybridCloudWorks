@@ -181,8 +181,8 @@ describe('the service registry', () => {
     expect(byId('elevenlabs').securityNote).toMatch(/Speech to Text \(Access\)/);
     expect(byId('elevenlabs').usedIn).toContain('Listen & Learn');
     expect(byId('plaud').usedIn).toContain('Interviews');
-    expect(byId('gemini').description).toMatch(/Being retired: no new work/);
-    expect(byId('gemini').usedIn).toEqual(['AI Engine (its Test button only)']);
+    expect(byId('gemini').description).toMatch(/Nothing uses it by itself/);
+    expect(byId('gemini').usedIn).toEqual(['AI Engine (the tasks you choose it for)']);
     expect(byId('anthropic').description).toMatch(/first choice/);
     expect(byId('foundry').description).toMatch(/backup when Claude cannot/);
   });

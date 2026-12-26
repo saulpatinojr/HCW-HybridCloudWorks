@@ -46,6 +46,8 @@ This project has not cut a tagged release; entries are grouped under
   page audit (`frontend/scripts/audit-published-pages.mjs`) no longer passes over a 404 on these two files, because one
   would now be a real fault.
 
+- **The Learning voices can be cleared again.** Once voices were chosen for Learning under Platform Settings → Audio,
+  nothing could undo it, because the server refused an empty choice. A **Use the podcast voices** button now does.
 - **About page: opening a certification's address no longer logs an error in the browser console.**
   A certification's window on the About page has its own address (`/about?certification=...`, from
   [#2378](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2378)). The About page is pre-built as HTML with no
@@ -363,6 +365,13 @@ This project has not cut a tagged release; entries are grouped under
   when it has one, otherwise its badge. The rules are in `frontend/src/pages/shared/about/certificationViews.js`.
   Website only.
 
+- **Google Gemini stays as a choice, and is never a default ([ADR 0055](docs/decisions/0055-claude-first-and-ai-costs.md)).**
+  The plan was to remove it; the owner chose to keep it. It can write and read pictures for a task that names it under
+  AI Engine → Tasks, or for every task that follows the Priority list once it is added there. Nothing uses it by itself
+  apart from the weekly one-word check of its key, and it does no web research and no audio. When its key is refused, or
+  it blocks or cuts off an answer, the next model in the list is asked.
+- **The guest agreement on the interview form says that an outside service turns the recording into text.** Interviews
+  made before keep the wording their guest agreed to.
 - **The admin pages show the new AI tools and what they cost ([ADR 0055](docs/decisions/0055-claude-first-and-ai-costs.md)).**
   Cost → AI has a card for each AI service, an estimate of the Claude credit left worked out from a balance you type, and
   the plan and price of each subscription. AI Engine lists ElevenLabs and Plaud with a Test button. The voices for

@@ -159,8 +159,8 @@ export const DIRECTORY = Object.freeze([
   {
     id: 'gemini',
     category: 'ai',
-    summary: "Google's language and speech models.",
-    powers: 'Being retired: nothing new. Claude, ElevenLabs and Plaud do the work it did.',
+    summary: "Google's language models.",
+    powers: 'Only the tasks you choose it for on the AI Engine page. Nothing uses it by itself.',
     docsUrl: 'https://ai.google.dev/gemini-api/docs',
   },
   {
