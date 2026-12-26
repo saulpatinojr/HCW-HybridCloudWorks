@@ -17,8 +17,9 @@
  *          so the frontend can name and link it from the same registry the sidebar reads
  *   id     the record on that Page (an Ambassador program id)
  *   part   an optional piece of that record (a program's requirement id), or null
- *   label  the record's name when the piece was sent, so a list can show it
- *          without reading the other Page's container
+ *   label  the record's name when the piece was sent. An answer shows the
+ *          record's name as it is today instead (live-labels.js), and this
+ *          kept copy only when the record is gone or cannot be read
  *
  * It is written once, when the draft is created, and never by a later save:
  * cms/content-update-validation.js refuses it in updateContentItem, and the
@@ -36,6 +37,7 @@ import { isAgentUser } from "../agent-content/keys.js";
 import { agentSwitchesOn } from "../agent-content/agent-switches.js";
 import { refusalFor, switchIsOn } from "./origin-switch.js";
 import { stripHiddenOrigins, withoutHiddenOrigins } from "./answer-clean-up.js";
+import { answerWithLiveOriginLabels } from "./live-labels.js";
 
 /** Record ids on the Pages below: uuids with a prefix, or fixed seed ids. */
 const REF_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
@@ -122,10 +124,20 @@ export async function hiddenOriginPages(store, user) {
 
 /**
  * A route answer (`{ status, headers, body }` with a JSON body) with the
- * caller's hidden references removed. Any other answer is returned as it is.
+ * caller's hidden references removed, and the ones left naming their record
+ * as it is called today. Any other answer is returned as it is.
  */
 export async function answerWithoutHiddenOrigins(store, user, response) {
-  return stripHiddenOrigins(response, await hiddenOriginPages(store, user));
+  return answerForCaller(store, response, await hiddenOriginPages(store, user));
+}
+
+/**
+ * The same for a route that read the hidden Pages already. The hidden
+ * references go first, so a record on a Page hidden from the caller is
+ * never read for the caller.
+ */
+export function answerForCaller(store, response, hidden) {
+  return answerWithLiveOriginLabels(store, stripHiddenOrigins(response, hidden));
 }
 
 /**

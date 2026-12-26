@@ -54,6 +54,11 @@ function namedRecordCheck({ missing, noParts, nameFields }) {
  *                none (functions/src/lib/cms/taxonomy.js DEFAULT_IDEA_ORIGINS)
  *   check(doc, part)  the record's label, or a sentence saying why the reference
  *                is refused. `doc` is null when no record has the id.
+ *   labelFields  the fields `check` works the label out from, besides `id` and
+ *                `softDeletedAt`. An answer reads only these when it shows the
+ *                record's current name (live-labels.js), so keep the list and
+ *                `check` in step: a field `check` reads that is not listed
+ *                reads as missing there.
  *   hiddenFields (optional) other fields of a content document that name a
  *                record on this Page. A caller from whom the Page is hidden
  *                gets an answer without them, as it gets one without the
@@ -64,6 +69,7 @@ export const ORIGIN_PAGES = Object.freeze({
     container: "ambassador",
     agentSection: "admin.spotlight",
     ideaOrigin: "ambassador-requirement",
+    labelFields: Object.freeze(["docType", "name"]),
     check(doc, part) {
       if (!doc || doc.docType !== "program" || doc.softDeletedAt) {
         return { refusal: "No Ambassador program has that id." };
@@ -86,6 +92,7 @@ export const ORIGIN_PAGES = Object.freeze({
     container: "speakerevents",
     agentSection: "admin.spotlight",
     ideaOrigin: "speaker-engagement",
+    labelFields: Object.freeze(["eventName", "name", "title"]),
     check: namedRecordCheck({
       missing: "No stored talk has that id.",
       noParts: "A talk has no parts to name.",
@@ -98,6 +105,7 @@ export const ORIGIN_PAGES = Object.freeze({
     container: "certifications",
     agentSection: "admin.spotlight",
     ideaOrigin: "certification-objective",
+    labelFields: Object.freeze(["name"]),
     check: namedRecordCheck({
       missing: "No certification has that id.",
       noParts: "A certification has no parts to name.",
@@ -121,6 +129,7 @@ export const ORIGIN_PAGES = Object.freeze({
     container: "recordings",
     agentSection: null,
     ideaOrigin: "recording",
+    labelFields: Object.freeze(["title"]),
     // An AI draft from a recording also names it in an older field (#2096,
     // owner decision 2026-12-04). Hidden from a key the same way as the
     // reference.

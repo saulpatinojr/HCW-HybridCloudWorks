@@ -470,7 +470,7 @@ export function createAdminSnapshotHandlers({
 
       try {
         const body = (await request.json().catch(() => null)) || {};
-        return answerWithoutHiddenOrigins(
+        return await answerWithoutHiddenOrigins(
           store,
           auth.user,
           json(200, await buildQueueSnapshot(ctx, body)),
@@ -516,7 +516,7 @@ export function createAdminSnapshotHandlers({
 
         // The agent key never sees where a piece came from for a Page its key may
         // not read (page-links/origin-ref.js, review of #1890).
-        return answerWithoutHiddenOrigins(
+        return await answerWithoutHiddenOrigins(
           store,
           auth.user,
           json(200, {
@@ -564,7 +564,7 @@ export function createAdminSnapshotHandlers({
           ? projectStats(statsDoc)
           : await scanAndSeedStats(ctx, context);
 
-        return answerWithoutHiddenOrigins(
+        return await answerWithoutHiddenOrigins(
           store,
           auth.user,
           json(200, {
