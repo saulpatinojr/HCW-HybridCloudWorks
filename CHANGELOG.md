@@ -258,7 +258,7 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
-- **Admin forms: one shared field draws the label, the box and the hint (#PRNUM).**
+- **Admin forms: one shared field draws the label, the box and the hint ([#2386](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2386)).**
   Six admin forms each had their own small helper that drew a label, a box and a hint line, and each box had to
   name its own hint (`aria-describedby`, the attribute by which a control names the lines a screen reader,
   software that reads the page aloud, reads with it). They now draw through one shared field, `AdminField`
