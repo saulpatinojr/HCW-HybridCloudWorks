@@ -79,14 +79,15 @@ export function fieldDescribedBy(id, { hint, error } = {}) {
 }
 
 /** The control, told which line describes it. */
-function described(children, { id, describedBy, invalid }) {
+function described(children, { id, describedBy, invalid, needsId }) {
   if (typeof children === 'function') return children({ id, describedBy, invalid });
   // A fragment takes no attributes, so it is drawn as given, like two elements.
   if (!React.isValidElement(children) || children.type === React.Fragment) return children;
-  if (!describedBy && !invalid && children.props.id) return children;
+  const givesId = needsId && !children.props.id;
+  if (!describedBy && !invalid && !givesId) return children;
   return React.cloneElement(children, {
     // A box written with no id takes the field's, so the label still points at it.
-    id: children.props.id ?? id,
+    ...(givesId ? { id } : {}),
     ...(describedBy
       ? { 'aria-describedby': joinIds(children.props['aria-describedby'], describedBy) }
       : {}),
@@ -113,6 +114,8 @@ export default function AdminField({
     id,
     describedBy: fieldDescribedBy(id, { hint, error }),
     invalid: error ? true : undefined,
+    // A wrapping label points at nothing, so its box needs no id.
+    needsId: !wrap,
   });
   // Inside a wrapping label a line is a span: a paragraph may not sit there.
   const Line = wrap ? 'span' : 'p';
