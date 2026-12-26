@@ -16,7 +16,9 @@ nothing. Every page and every request behind it needs the **publisher** role.
 
 The Doc Vault is a private shelf in the admin for what you want to keep: files
 (agreements, certificates, invoices, pictures, slides) and your own writing (a
-cover-letter template, an application you wrote out in full, notes). Nothing in it is ever shown on the public site, and each
+cover-letter template, an application you wrote out in full, notes). Nothing in it is shown on the public site unless you
+tick it yourself as public evidence on a certification (see
+[Show a document on the public site](#show-a-document-on-the-public-site)), and each
 document remembers its last ten versions so a change can be undone.
 
 ## What goes here, and what does not
@@ -447,8 +449,8 @@ open a certification and find the **Evidence** box.
 3. Press **Save**. Opening this list needs the publisher role; without it,
    **From URL** still works.
 
-These documents are private: the public certifications list never shows
-them. An Ambassador evidence item filed from the certification points at the
+These documents are private unless you tick **Public** on one (next section):
+the public certifications list shows only ticked items. An Ambassador evidence item filed from the certification points at the
 certification, so it shows the same links and documents under "From the
 record" without a second copy. Change them on the certification.
 
@@ -459,6 +461,40 @@ The website and the server go live separately: the website when its change
 merges, the server when the owner runs its deploy. Until the server part is
 deployed, the box says "Attached files are not available yet", and everything
 else on the page works as before.
+
+### Show a document on the public site
+
+Since 2026-12-26 ([ADR 0054](../decisions/0054-public-certification-evidence.md))
+a stored file can be shown to visitors as evidence of a certification. It is
+the only way anything here reaches the public site, and it happens only when
+you tick it.
+
+Before you tick: a visitor who can see a document can also save it, and the
+file's name is shown with it. Tick only what is fine to be public, and check
+that it shows no candidate number, address or score you want kept private.
+
+1. Open [Admin → Certifications](https://hybridcloudworks.com/admin/certifications)
+   and open the certification.
+2. In the **Evidence** box, tick **Public** on the row of each link or
+   document a visitor may see. A row that cannot be ticked says why when you
+   point at it: a Word, Excel or PowerPoint file, an HEIC picture or a text
+   document cannot be shown by a browser, so save it as a PDF, add that to
+   the vault and tick the PDF instead.
+3. Press **Save**. Ticking a document needs the publisher role; an editor
+   can tick a link only. Showing a hidden certification on the About page
+   while one of its documents is ticked needs the publisher role too.
+4. Open the **Publishing** tab and press **Publish snapshot**. The public
+   list changes only when you publish.
+5. Check it: on the [About page](https://hybridcloudworks.com/about), find
+   the certification's card and press its document icon. You should see the
+   Evidence window with the items you ticked, and a document should open
+   inside the window.
+
+To take a document back, untick **Public** and press **Save**. The file stops
+being served at once, before any publish. Until the next **Publish snapshot**
+the Evidence window may still list its name; opening it then says the
+document is not available. Moving the document to Trash here, or hiding the
+certification from the About page, closes it the same way.
 
 ### Reading a document to fill a form
 
@@ -701,6 +737,10 @@ Your vault's idea notes and drafts have their own routes, described in
 
 ## How "never public" is enforced
 
+There is one exception, described in the section above and at the end of this
+one: a stored file the owner ticked **Public** on a certification. Everything
+else stays private.
+
 Not by a setting that someone could change by accident, but by four things that
 each have a test (`functions/src/lib/doc-vault/no-leak.test.js`):
 
@@ -730,6 +770,18 @@ text document so the list shows today's name
 only for a signed-in person with the publisher role or above, writes nothing,
 and like the vault's own list it writes no audit row, because it returns no
 text. It is named in the test's allowed list with this reason.
+
+One public route reads from it, and only what the owner ticked. `GET
+public/certifications/{certId}/evidence/{documentId}/{attachmentId}`
+(`functions/src/lib/certifications/public-evidence.js`) serves one stored
+file to a visitor when, in the records as they are at that moment, the
+certification is displayed, that exact file is on it with the **Public** tick,
+its document is not in Trash and the file is a PDF, a picture or plain text.
+Anything else gets the same "not found" answer, so the route does not say
+what the vault holds. It reads a file and its name, never a document's text,
+and it is named in the test's allowed list with
+[ADR 0054](../decisions/0054-public-certification-evidence.md) as the reason.
+A visitor's view writes no audit row.
 
 What the vault never writes down: the text, the title, the tags and the link of
 a document are never put in a log line, an audit row or an error message. An

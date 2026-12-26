@@ -19,6 +19,20 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **The test that looks for a step going on without its credential no longer depends on one output name ([#2384](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2384), follow-up to [#2374](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2374)).**
+  A workflow step (one command block of an automated job) that asks "is my secret set?" should fail the run when the
+  answer is no. The last test in `scripts/missing-secret-steps.test.mjs` looks across every workflow for that, and until now it
+  saw only steps that write the output name `armed=false`; a step asking the same question under another name was
+  invisible to it. It now finds every step whose `env:` takes a value from `secrets.` and whose script tests one of
+  its own secret or variable names for being empty, then runs that step's own bash with the names empty, once for
+  each kind of event (pull request, push, schedule, manual run). A step must fail the run with an `::error` line that
+  names what is empty, or be on the test's list with a reason and the events on which it may pass. The run can
+  start no program by name but `cat` and `tee`. The rule finds 17 steps today. Fourteen fail as they should (the thirteen from #2371 and #2374, and
+  `lab-host-arc-run.yml`'s "Refuse while ARC_RUN_CLIENT_ID is unset"). Three are listed: the two Copilot setup steps
+  as before, and `addon-image-scout.yml`'s "A Docker credential for Scout is set", which is skipped with a warning on a pull
+  request only and fails on the weekly and manual runs, as its header and
+  [the Docker Scout runbook](docs/runbooks/docker-scout.md) say. No workflow changed, and no credential was added,
+  changed or removed.
 - **More hints across the admin portal are read by a screen reader ([#2381](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2381)).**
   A screen reader (software that reads the page aloud) reads a control together with the lines the control names as
   its description. This finishes the sweep that [#2376](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2376),
@@ -257,6 +271,20 @@ This project has not cut a tagged release; entries are grouped under
   counting is server code and takes effect at the next server deploy; until then only the aging-out list changes.
 
 ### Changed
+
+- **Admin forms: one shared field draws the label, the box and the hint ([#2386](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2386)).**
+  Six admin forms each had their own small helper that drew a label, a box and a hint line, and each box had to
+  name its own hint (`aria-describedby`, the attribute by which a control names the lines a screen reader,
+  software that reads the page aloud, reads with it). They now draw through one shared field, `AdminField`
+  (`frontend/src/components/admin/shared/AdminField.jsx`), which owns the ids of the hint and error lines and
+  gives the box its description, so a new form cannot draw a hint and forget to tie it to its box. The forms are
+  the Forge Studio brief and queue forms, the Session Catalog entry form, the Drafts editor, the talk form on
+  Speaking, and the Events form with its trip item form. Nothing a sighted or screen-reader user gets has
+  changed: each form's rendered HTML was compared before and after, and the only difference is the spelling of
+  the generated hint ids on the Events forms. The role gate (`RoleGate`) and the shared field join lists of ids
+  with one helper, `joinIds` (`frontend/src/lib/ariaIds.js`). The Ambassador, interview and Doc Vault forms keep
+  their own helpers, because each draws lines the shared field does not (a "Still needed" line, a hint and a
+  problem together, a button beside the label). Browser-only: no route or request field changed.
 
 - **Ambassador: an evidence row filed from another Page now reads its record live, instead of keeping a copy** (owner
   decision 2026-12-25). An evidence row filed from a certification, a talk or a published piece has always stored a
@@ -537,6 +565,27 @@ This project has not cut a tagged release; entries are grouped under
 - **parse5 8.1.1 in the server code, through an npm override** ([Dependabot alert 195](https://github.com/saulpatinojr/HCW-HybridCloudWorks/security/dependabot/195), [GHSA-wp8c-jm64-5g84](https://github.com/advisories/GHSA-wp8c-jm64-5g84), high: a denial of service from badly paired characters in parsed HTML). `parse5` is the HTML parser that `cheerio` uses in `functions/` (page scraping, draft-from-URL, feeds and HTML cleaning). The fix is only in parse5 8.1.1, and the newest `cheerio` (1.2.0) still asks for parse5 7.x, so `functions/package.json` now forces 8.1.1 with an `overrides` entry, beside the three already there. The two parse5 helper packages cheerio also uses stay on 7.x; they accept any parse5 7 or later API and are not affected. All 12,197 functions tests pass, and `npm audit --omit=dev` reports nothing. Remove the override once a cheerio release asks for parse5 8 by itself. Takes effect on the live server at the next run of `deploy-functions.yml`.
 
 ### Added
+
+- **Certifications: prerequisites, and Evidence and Prerequisites windows on the public About page
+  ([ADR 0054](docs/decisions/0054-public-certification-evidence.md)).** In the admin, a certification's editor has
+  a **Prerequisites** section beside Evidence: search the certifications by name, code or issuer and add the ones
+  that come before this one. Each is a link to that certification, kept as its id only, so nothing is copied; a
+  certification cannot list itself, cannot list another twice, and a row whose certification was deleted says so.
+  The link goes one way. Each Evidence row, a link or a Doc Vault document, has a **Public** tick that is off unless
+  the owner ticks it, so everything saved before this stays private. Ticking a Doc Vault document needs the
+  publisher role; a Word, Excel, PowerPoint or HEIC file and a text document cannot be ticked, because a browser
+  cannot show them. On the public About page each certification card has a Document icon and an Award icon. They
+  open the certification's window, which now has an address of its own (`/about?certification=<id>`), on
+  **Evidence** (the ticked items; a document opens inside the window, with no download control, and a link opens in
+  a new tab) or **Prerequisites** (each a link that shows that certification in the same window, tab and site). Only
+  prerequisites that are themselves shown on the page are listed. A ticked file is served by one new public route
+  that checks the stored records on every request, so unticking it, hiding the certification or moving the document
+  to Trash closes it at once. A visitor who can see a document can also save it, so the tick is the control. The
+  website works against the server that is live today: until the server is deployed and **Publish snapshot** is
+  pressed, both windows show their empty messages; saving a prerequisite is refused with a sentence saying why; and
+  a Public tick, which the older server would drop without a word, is reported as not kept when the save answers.
+  Displaying a hidden certification whose documents are ticked needs the publisher role too, and a save that
+  leaves a ticked document in place is written only if the certification did not change while it was being saved.
 
 - **A test asks Node.js what `import.meta.main` means ([#2373](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2373)).** About 60 scripts decide "was I
   started directly?" with `import.meta.main`, a flag built into Node.js, and the Node.js documentation still marks

@@ -196,6 +196,13 @@ describe('lock 1: nothing outside the Doc Vault names its container or its code'
     // a title and nothing else of a document, writes nothing, and serves the
     // admin's evidence routes only; no public route imports it.
     'functions/src/lib/ambassador/record-file-names.js',
+    // The one way a vault file reaches a visitor (owner decision 2026-12-26,
+    // ADR 0054: "only items I tick"). It serves a stored file only when the
+    // owner ticked it "Public" on a certification that is displayed, checks
+    // that against the stored records on every request, answers the same 404
+    // for everything else, and reads a file's bytes and name and nothing of a
+    // document's text. Its own tests are certifications/public-evidence.test.js.
+    'functions/src/lib/certifications/public-evidence.js',
     // The route inventory, the API contract and the function inventory name
     // routes, not the container.
     'functions/function-inventory.json',

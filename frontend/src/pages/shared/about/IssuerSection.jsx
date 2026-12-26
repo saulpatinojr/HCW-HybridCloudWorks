@@ -6,7 +6,7 @@ import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import CertificationCard from './CertificationCard';
 
-export default function IssuerSection({ issuer, certs, isExpanded, onToggle, onImageClick }) {
+export default function IssuerSection({ issuer, certs, isExpanded, onToggle, onOpen }) {
   return (
     <div>
       <button
@@ -45,7 +45,7 @@ export default function IssuerSection({ issuer, certs, isExpanded, onToggle, onI
           >
             <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4 py-4">
               {certs.map((cert) => (
-                <CertificationCard key={cert.id} cert={cert} onImageClick={onImageClick} />
+                <CertificationCard key={cert.id} cert={cert} onOpen={onOpen} />
               ))}
             </div>
           </motion.div>
