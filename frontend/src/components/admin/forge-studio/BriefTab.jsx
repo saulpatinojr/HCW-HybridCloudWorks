@@ -17,12 +17,21 @@ import { READING_LEVELS, START_MODES, TARGET_CHANNELS, TONES, briefHasSubstance 
 const SELECT_CLASS =
   'mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-60';
 
+/**
+ * A label, the box and the hint under it. The hint's id is `<id>-hint`, and
+ * the box names it (`aria-describedby`), so a screen reader reads the hint
+ * with the box.
+ */
 function Field({ id, label, hint, children }) {
   return (
     <div>
       <Label htmlFor={id}>{label}</Label>
       {children}
-      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
+      {hint && (
+        <p id={`${id}-hint`} className="mt-1 text-xs text-muted-foreground">
+          {hint}
+        </p>
+      )}
     </div>
   );
 }
@@ -115,6 +124,7 @@ export default function BriefTab({ session, formats = [], onBack, onNext }) {
           >
             <Input
               id="brief-title"
+              aria-describedby="brief-title-hint"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               placeholder="Hub-and-spoke on Azure without the surprises"
@@ -190,6 +200,7 @@ export default function BriefTab({ session, formats = [], onBack, onNext }) {
             <Field id="brief-required" label="Must cover" hint="One per line or comma-separated.">
               <Textarea
                 id="brief-required"
+                aria-describedby="brief-required-hint"
                 rows={3}
                 value={brief.requiredTopics}
                 onChange={(event) => setBrief('requiredTopics', event.target.value)}
@@ -202,6 +213,7 @@ export default function BriefTab({ session, formats = [], onBack, onNext }) {
             >
               <Textarea
                 id="brief-prohibited"
+                aria-describedby="brief-prohibited-hint"
                 rows={3}
                 value={brief.prohibitedTopics}
                 onChange={(event) => setBrief('prohibitedTopics', event.target.value)}
@@ -210,6 +222,7 @@ export default function BriefTab({ session, formats = [], onBack, onNext }) {
             <Field id="brief-cta" label="Calls to action" hint="One per line.">
               <Textarea
                 id="brief-cta"
+                aria-describedby="brief-cta-hint"
                 rows={2}
                 value={brief.callsToAction}
                 onChange={(event) => setBrief('callsToAction', event.target.value)}
@@ -222,6 +235,7 @@ export default function BriefTab({ session, formats = [], onBack, onNext }) {
             >
               <Textarea
                 id="brief-sources"
+                aria-describedby="brief-sources-hint"
                 rows={2}
                 value={brief.sources}
                 onChange={(event) => setBrief('sources', event.target.value)}
@@ -252,6 +266,7 @@ export default function BriefTab({ session, formats = [], onBack, onNext }) {
             >
               <Input
                 id="brief-seo"
+                aria-describedby="brief-seo-hint"
                 value={brief.seoKeywords}
                 onChange={(event) => setBrief('seoKeywords', event.target.value)}
               />

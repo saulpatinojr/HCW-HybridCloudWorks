@@ -14,12 +14,24 @@ import { FORMATS, LEVELS, SHORT_750_MAX, STATUSES, TRACKS, slugFromTitle } from 
 const selectClass =
   'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
 
+/** The id of a row's hint line, for the box's `aria-describedby`; nothing when there is no hint. */
+const hintIdOf = (id, hint) => (hint ? `${id}-hint` : undefined);
+
+/**
+ * A label, the box and the hint under it. The box names the hint as its
+ * description (`aria-describedby={hintIdOf(id, hint)}`), so a screen reader
+ * reads the hint with the box.
+ */
 function Row({ label, hint, children, id }) {
   return (
     <div className="space-y-1">
       <Label htmlFor={id}>{label}</Label>
       {children}
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {hint && (
+        <p id={hintIdOf(id, hint)} className="text-xs text-muted-foreground">
+          {hint}
+        </p>
+      )}
     </div>
   );
 }
@@ -34,6 +46,7 @@ function TextRow({ name, label, form, set, multiline = false, hint, rows = 3, ma
         value={form[name]}
         rows={multiline ? rows : undefined}
         maxLength={maxLength}
+        aria-describedby={hintIdOf(id, hint)}
         onChange={(e) => set({ [name]: e.target.value })}
       />
     </Row>
@@ -152,6 +165,7 @@ export default function EntryForm({ mode, form, onChange, onSubmit, onCancel, bu
           id={idBox}
           value={form.catalogId}
           disabled={mode !== 'new'}
+          aria-describedby={`${idBox}-hint`}
           onChange={(e) => set({ catalogId: e.target.value })}
           required
           maxLength={80}

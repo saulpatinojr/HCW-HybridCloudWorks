@@ -40,12 +40,21 @@ import { shortUrl } from './urlIntake';
 const SELECT_CLASS =
   'mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-60';
 
+/**
+ * A label, the box and the hint under it. The hint's id is `<id>-hint`, and
+ * the box names it (`aria-describedby`), so a screen reader reads the hint
+ * with the box.
+ */
 function Field({ id, label, hint, children }) {
   return (
     <div>
       <Label htmlFor={id}>{label}</Label>
       {children}
-      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
+      {hint && (
+        <p id={`${id}-hint`} className="mt-1 text-xs text-muted-foreground">
+          {hint}
+        </p>
+      )}
     </div>
   );
 }
@@ -77,7 +86,7 @@ const CHANNEL_OPTIONS = TARGET_CHANNELS.map((channel) => ({
 }));
 
 /** The one-entry or shared-fields form; `many` changes the blank-field meaning. */
-function QueueFields({ form, setField, many }) {
+export function QueueFields({ form, setField, many }) {
   const leave = many ? 'Blank leaves each entry as it is.' : undefined;
   return (
     <div className="space-y-4">
@@ -90,6 +99,7 @@ function QueueFields({ form, setField, many }) {
         <Field id="queue-objective" label="Objective" hint={leave}>
           <Textarea
             id="queue-objective"
+            aria-describedby={leave ? 'queue-objective-hint' : undefined}
             rows={3}
             value={form.objective}
             onChange={(event) => setField('objective', event.target.value)}
@@ -99,6 +109,7 @@ function QueueFields({ form, setField, many }) {
         <Field id="queue-audience" label="Audience" hint={leave}>
           <Textarea
             id="queue-audience"
+            aria-describedby={leave ? 'queue-audience-hint' : undefined}
             rows={3}
             value={form.audience}
             onChange={(event) => setField('audience', event.target.value)}
@@ -109,6 +120,7 @@ function QueueFields({ form, setField, many }) {
       <Field id="queue-key-message" label="Key message" hint={leave}>
         <Textarea
           id="queue-key-message"
+          aria-describedby={leave ? 'queue-key-message-hint' : undefined}
           rows={2}
           value={form.keyMessage}
           onChange={(event) => setField('keyMessage', event.target.value)}
@@ -135,6 +147,7 @@ function QueueFields({ form, setField, many }) {
         <Field id="queue-length" label="Target length (words)" hint={leave}>
           <Input
             id="queue-length"
+            aria-describedby={leave ? 'queue-length-hint' : undefined}
             type="number"
             min={100}
             max={20000}
@@ -153,6 +166,7 @@ function QueueFields({ form, setField, many }) {
         >
           <Textarea
             id="queue-required"
+            aria-describedby="queue-required-hint"
             rows={3}
             value={form.requiredTopics}
             onChange={(event) => setField('requiredTopics', event.target.value)}
@@ -165,6 +179,7 @@ function QueueFields({ form, setField, many }) {
         >
           <Textarea
             id="queue-prohibited"
+            aria-describedby="queue-prohibited-hint"
             rows={3}
             value={form.prohibitedTopics}
             onChange={(event) => setField('prohibitedTopics', event.target.value)}
@@ -173,6 +188,7 @@ function QueueFields({ form, setField, many }) {
         <Field id="queue-cta" label="Calls to action" hint={leave || 'One per line.'}>
           <Textarea
             id="queue-cta"
+            aria-describedby="queue-cta-hint"
             rows={2}
             value={form.callsToAction}
             onChange={(event) => setField('callsToAction', event.target.value)}
@@ -185,6 +201,7 @@ function QueueFields({ form, setField, many }) {
         >
           <Textarea
             id="queue-sources"
+            aria-describedby="queue-sources-hint"
             rows={2}
             value={form.sources}
             onChange={(event) => setField('sources', event.target.value)}
@@ -203,6 +220,7 @@ function QueueFields({ form, setField, many }) {
         <Field id="queue-campaign" label="Related campaign" hint={leave}>
           <Input
             id="queue-campaign"
+            aria-describedby={leave ? 'queue-campaign-hint' : undefined}
             value={form.campaign}
             onChange={(event) => setField('campaign', event.target.value)}
             placeholder="Optional"
@@ -215,6 +233,7 @@ function QueueFields({ form, setField, many }) {
         >
           <Input
             id="queue-seo"
+            aria-describedby="queue-seo-hint"
             value={form.seoKeywords}
             onChange={(event) => setField('seoKeywords', event.target.value)}
           />

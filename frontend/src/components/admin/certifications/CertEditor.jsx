@@ -428,9 +428,15 @@ function LinkListField({
   const update = (index, key, value) =>
     onChange(rows.map((row, i) => (i === index ? { ...row, [key]: value } : row)));
   return (
-    <fieldset className="col-span-2 space-y-2 rounded-md border border-border p-3">
+    <fieldset
+      className="col-span-2 space-y-2 rounded-md border border-border p-3"
+      aria-describedby={hint ? `cert-${idPrefix}-hint` : undefined}
+    >
       <legend className="px-1 text-xs font-medium">{title}</legend>
-      <p className="text-xs text-muted-foreground">{hint}</p>
+      {/* The group names this line as its description, so it is read with the list. */}
+      <p id={`cert-${idPrefix}-hint`} className="text-xs text-muted-foreground">
+        {hint}
+      </p>
       {rows.length === 0 && !hasExtra && <p className="text-xs text-muted-foreground">None yet.</p>}
       {rows.map((row, index) => {
         const error = errors[`${idPrefix}.${index}`];
