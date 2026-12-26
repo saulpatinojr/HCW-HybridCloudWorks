@@ -31,7 +31,7 @@ export default function Footer() {
           </span>
         </div>
 
-        {/* Center: grouped links centered (About · Speaking · Contact · Privacy · Terms · Admin) */}
+        {/* Center: grouped links centered (About · Speaking · Certifications · Contact · Privacy · Terms · Admin) */}
         <div className="min-w-0 flex items-center justify-center">
           <nav
             aria-label="Footer"
@@ -50,7 +50,13 @@ export default function Footer() {
               Speaking
             </Link>
             <Link
-              to="/contact"
+              to="/certifications"
+              className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-300 font-mono uppercase tracking-wide transition-colors"
+            >
+              Certifications
+            </Link>
+            <Link
+              to="/about#contact"
               className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-300 font-mono uppercase tracking-wide transition-colors"
             >
               Contact

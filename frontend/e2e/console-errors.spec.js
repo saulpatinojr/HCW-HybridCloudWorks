@@ -17,7 +17,7 @@ const ROUTES = [
   '/',
   '/about',
   '/speaking',
-  '/contact',
+  '/certifications',
   '/tools',
   '/aws',
   '/aws/blog',

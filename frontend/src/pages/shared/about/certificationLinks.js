@@ -1,15 +1,22 @@
 /**
- * The address of one certification on the About page, and of one of its
- * public evidence documents.
+ * The address of one certification on the Certifications page, and of one of
+ * its public evidence documents.
  *
- * A certification's window has its own address, `/about?certification=<id>`,
- * so it can be linked, shared and reached with the Back button; `&show=`
- * names the view (`evidence` or `prerequisites`; none is the badge). It is a
- * query on `/about` and not a path of its own for two reasons: the page under
- * the window keeps its scroll position (a new path scrolls to the top), and
- * a visitor who opens the address directly is served the About page itself.
+ * A certification's window has its own address,
+ * `/certifications?certification=<id>`, so it can be linked, shared and
+ * reached with the Back button; `&show=` names the view (`evidence` or
+ * `prerequisites`; none is the badge). It is a query on `/certifications`
+ * and not a path of its own for two reasons: the page under the window keeps
+ * its scroll position (a new path scrolls to the top), and a visitor who
+ * opens the address directly is served the Certifications page itself.
+ *
+ * Until 2026-12-26 the list was on the About page and the address was
+ * `/about?certification=<id>`; AboutPage.jsx sends such a link on to here.
  */
 import { getFunctionsBase } from '@/lib/functionsBase';
+
+/** The page the certification list is on. */
+export const CERTIFICATIONS_PATH = '/certifications';
 
 export const CERT_PARAM = 'certification';
 export const VIEW_PARAM = 'show';
@@ -20,7 +27,7 @@ export const VIEWS = Object.freeze(['badge', 'evidence', 'prerequisites']);
 export function certificationHref(id, view = 'badge') {
   const query = new URLSearchParams({ [CERT_PARAM]: String(id) });
   if (view !== 'badge' && VIEWS.includes(view)) query.set(VIEW_PARAM, view);
-  return `/about?${query}`;
+  return `${CERTIFICATIONS_PATH}?${query}`;
 }
 
 /** What the address asks for: `{ id, view }`, or null when it names no certification. */

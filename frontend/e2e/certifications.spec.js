@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 /**
- * The certification window on the public About page, in a real browser, on
+ * The certification window on the public Certifications page, in a real browser, on
  * the desktop and the phone project alike: opened by its address, a
  * prerequisite followed inside the same window and tab, and a public
  * evidence document shown in place and closed again.
@@ -83,13 +83,13 @@ async function answerTheApi(page) {
 
 const heading = (page) => page.getByRole('dialog').getByRole('heading', { level: 2 });
 
-test.describe('the certification window on the About page', () => {
+test.describe('the certification window on the Certifications page', () => {
   test.beforeEach(async ({ page }) => {
     await answerTheApi(page);
   });
 
   test('a prerequisite opens in the same window, tab and site', async ({ page, context }) => {
-    await page.goto('/about?certification=expert&show=prerequisites');
+    await page.goto('/certifications?certification=expert&show=prerequisites');
     const dialog = page.getByRole('dialog');
     await expect(heading(page)).toHaveText('Prerequisites: Example Architect Expert');
 
@@ -102,7 +102,7 @@ test.describe('the certification window on the About page', () => {
 
     await dialog.getByRole('link', { name: /Example Administrator Associate/ }).click();
     await expect(heading(page)).toHaveText('Example Administrator Associate');
-    await expect(page).toHaveURL(/\/about\?certification=associate$/);
+    await expect(page).toHaveURL(/\/certifications\?certification=associate$/);
     expect(context.pages()).toHaveLength(1);
 
     // It has neither evidence nor a prerequisite, so its window is its badge
@@ -115,7 +115,7 @@ test.describe('the certification window on the About page', () => {
   });
 
   test('a card opens Evidence; a document is shown in place and closed again', async ({ page }) => {
-    await page.goto('/about');
+    await page.goto('/certifications');
     // The list is read once the registry is near the screen, so go there first.
     await page.getByRole('heading', { name: 'Certification Registry' }).scrollIntoViewIfNeeded();
     const group = page.getByRole('button', { name: /Example Issuer/ });
@@ -151,12 +151,12 @@ test.describe('the certification window on the About page', () => {
 
     await dialog.getByRole('button', { name: 'Close' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(page).toHaveURL(/\/about$/);
+    await expect(page).toHaveURL(/\/certifications$/);
     expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   });
 
   test('Escape closes the window, and an unknown certification says so', async ({ page }) => {
-    await page.goto('/about?certification=nobody');
+    await page.goto('/certifications?certification=nobody');
     await expect(heading(page)).toHaveText('Certification not found');
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);

@@ -1,10 +1,17 @@
-import React, { useState } from 'react';
-import { Helmet } from 'react-helmet-async';
+/**
+ * The About page's Contact section: the ways to get in touch and the message
+ * form. Until 2026-12-26 this was a page of its own at `/contact`; it moved
+ * here unchanged when the menu became About, Speaking and Certifications.
+ * `/contact` now sends a visitor to `/about#contact` (App.jsx for a link
+ * inside the site, staticwebapp.config.json for one typed or followed from
+ * outside).
+ */
+import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { hardAssign } from '@/lib/hardNavigate';
 
 /**
- * The topic a link can ask the form to start on: `/contact?topic=speaking`
+ * The topic a link can ask the form to start on: `/about?topic=speaking#contact`
  * (the Speaking page's "Invite me to speak" button) starts it on "Speaking
  * Engagement". Any other value, or none, leaves the list as it was.
  */
@@ -52,12 +59,22 @@ async function copyText(text) {
   }
 }
 
-export default function ContactPage() {
+/** The `id` the section is linked by: `/about#contact`. */
+export const CONTACT_SECTION_ID = 'contact';
+
+export default function ContactSection() {
   const [searchParams] = useSearchParams();
   const linkedTopic = searchParams.get('topic') === 'speaking' ? SPEAKING_TOPIC : undefined;
   // 'long' once a message was too long for a mail link, then 'copied' or
   // 'not-copied' after the Copy button.
   const [longMessage, setLongMessage] = useState('');
+  // The About page is built ahead of time with no topic chosen, and a
+  // `defaultValue` is not applied again when the browser picks that page up.
+  // So the topic a link asks for is set here, once, after the first draw.
+  const topicRef = useRef(null);
+  useEffect(() => {
+    if (linkedTopic && topicRef.current) topicRef.current.value = linkedTopic;
+  }, [linkedTopic]);
 
   // The button is not a submit button on purpose. This page is built ahead
   // of time, and until its script has loaded a submit button would send the
@@ -83,16 +100,11 @@ export default function ContactPage() {
   }
 
   return (
-    <main className="relative max-w-[1600px] mx-auto px-4 md:px-8 py-16 md:py-24 bg-background text-foreground">
-      <Helmet>
-        <title>Contact &amp; Collaboration | Hybrid Cloud Works</title>
-      </Helmet>
-
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -top-32 left-1/2 h-[320px] w-[320px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle_at_center,_rgba(172,183,174,0.14),_transparent_70%)] blur-2xl"></div>
-        <div className="absolute bottom-0 right-10 h-[260px] w-[260px] rounded-full bg-[radial-gradient(circle_at_center,_rgba(194,180,144,0.12),_transparent_70%)] blur-2xl"></div>
-      </div>
-
+    <section
+      id={CONTACT_SECTION_ID}
+      aria-labelledby="contact-heading"
+      className="relative scroll-mt-24"
+    >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-16 items-start">
         {/* Left Column */}
         <div className="lg:col-span-5 space-y-12">
@@ -103,12 +115,15 @@ export default function ContactPage() {
                 Contact Signals
               </span>
             </div>
-            <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold leading-[1.1] tracking-tight text-slate-900 dark:text-white font-display">
+            <h2
+              id="contact-heading"
+              className="text-3xl sm:text-5xl md:text-6xl font-bold leading-[1.1] tracking-tight text-slate-900 dark:text-white font-display"
+            >
               Let&apos;s{' '}
               <span className="text-accent-foreground dark:text-[color:var(--popover-foreground)]">
                 Connect
               </span>
-            </h1>
+            </h2>
             <p className="text-base sm:text-lg text-slate-700 dark:text-[color:var(--subtitle-gray)] leading-relaxed max-w-md">
               Open to speaking engagements, collaborative projects, or general technical questions.
               Let&apos;s discuss how we can build resilient systems together.
@@ -247,6 +262,7 @@ export default function ContactPage() {
                   className="w-full bg-white/80 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-600/30 focus:border-slate-500 dark:focus:border-slate-400 focus:ring-4 focus:ring-slate-400/20 dark:focus:ring-slate-500/10 rounded-xl px-5 py-4 text-slate-900 dark:text-white outline-none transition-all appearance-none cursor-pointer"
                   id="contact-topic"
                   name="topic"
+                  ref={topicRef}
                   defaultValue={linkedTopic}
                 >
                   <option>{SPEAKING_TOPIC}</option>
@@ -318,6 +334,6 @@ export default function ContactPage() {
           </div>
         </div>
       </div>
-    </main>
+    </section>
   );
 }

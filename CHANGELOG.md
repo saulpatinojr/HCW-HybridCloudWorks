@@ -297,6 +297,28 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **The top menu is now About, Speaking and Certifications, each a page of its own.**
+  Until now the menu's second group was About and Contact, and the About page carried the profile, a speaking
+  block and the whole certification list in one long page. Owner's request of 2026-12-26.
+  - **About** ([`/about`](https://hybridcloudworks.com/about)) keeps the profile and gains a Contact section at the
+    bottom: the contact details and the message form that were the Contact page, unchanged in how they work
+    (`frontend/src/pages/shared/about/ContactSection.jsx`). The old address `/contact` sends a visitor to
+    `/about#contact`, by a rule on the host (`frontend/staticwebapp.config.json`) for an address typed or followed
+    from outside, and in the site itself for a link inside it.
+  - **Speaking** ([`/speaking`](https://hybridcloudworks.com/speaking)) keeps its intro and the two lists that are
+    built into the page ahead of time ("Coming up", "Past talks"), and below them now shows the session cards that
+    were on About. The cards load only once a visitor scrolls near them, so the lists are on screen first. The
+    "Invite me to speak" button opens the Contact section with the speaking topic chosen.
+  - **Certifications** ([`/certifications`](https://hybridcloudworks.com/certifications)) is a new page with the
+    certification list as it was on About. The list is asked for as soon as the page opens; on About it waited
+    until the visitor scrolled to it. A certification's window is now at `/certifications?certification=<id>`, and
+    an older link of the form `/about?certification=<id>` is sent on to it.
+  - **The menu bar.** With a third entry the bar is wider, so its second group's columns are as narrow as their
+    labels allow and, below a screen width of 1536 pixels, the search button shows its icon and the ⌘K hint
+    without the word "Search...". The bar fits a 1366-pixel screen as before. The footer and the site search list
+    the new page too.
+  Nothing about the server changes, and the lists shown are the same.
+
 - **About page: a certification shows the Document and Award icons only when it has something behind them, and the badge has a window of its own.**
   Owner decision 2026-12-26, after seeing the feature of [#2378](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2378)
   live. Every certification card showed a Document icon (Evidence) and an Award icon (Prerequisites), and both opened a

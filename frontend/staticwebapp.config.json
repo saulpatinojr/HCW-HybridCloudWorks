@@ -9,6 +9,11 @@
   },
   "routes": [
     {
+      "route": "/contact",
+      "redirect": "/about#contact",
+      "statusCode": 301
+    },
+    {
       "route": "/aws/education/soa-c02",
       "redirect": "/aws/education/soa-c03",
       "statusCode": 301

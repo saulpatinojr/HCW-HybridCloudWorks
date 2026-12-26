@@ -1,6 +1,6 @@
 /**
- * /speaking: the talks given, what is coming up, and how to invite the
- * speaker. Until this page the talks were only in a widget on /about that
+ * /speaking: the talks given, what is coming up, the session cards, and how
+ * to invite the speaker. Until this page the talks were only in a widget on /about that
  * loads in the browser, so a search engine or a conference organiser reading
  * the page's source saw none of them.
  *
@@ -31,6 +31,7 @@ import { usePublicData } from '@/hooks/usePublicData';
 import { usePrerenderedData } from '@/hooks/prerenderData';
 import { useToday } from '@/lib/certStatus';
 import { loadSpeakingSnapshot } from '@/components/widgets/sessionizeFeed';
+import CustomSessionizeWidget from '@/components/widgets/CustomSessionizeWidget';
 import {
   SPEAKING_BUILT_ON_KEY,
   SPEAKING_SNAPSHOT_KEY,
@@ -45,7 +46,9 @@ import { OWNER_NAME, OWNER_ROLE } from './about/aboutProfile';
 const SITE = 'https://hybridcloudworks.com';
 const TITLE = `Speaking | ${OWNER_NAME} | Hybrid Cloud Works`;
 const DESCRIPTION = `Talks given by ${OWNER_NAME}, upcoming sessions, and how to invite him to speak.`;
-const INVITE_PATH = '/contact?topic=speaking';
+// The Contact section of the About page, with the form started on the
+// speaking topic (about/ContactSection.jsx).
+const INVITE_PATH = '/about?topic=speaking#contact';
 
 const OUTSIDE_LINK = 'text-primary underline underline-offset-2 hover:opacity-80';
 
@@ -199,6 +202,22 @@ export default function SpeakingPage() {
             talks={past}
           />
         )}
+
+        {/* The session cards that were on the About page until 2026-12-26.
+            They load in the browser, and only once the visitor has scrolled
+            near them, so the lists above are on screen first. */}
+        <section aria-labelledby="speaking-sessions" className="space-y-6">
+          <h2
+            id="speaking-sessions"
+            className="text-2xl font-bold text-slate-900 dark:text-white font-display"
+          >
+            Sessions
+          </h2>
+          <p className="text-slate-700 dark:text-slate-300 max-w-2xl">
+            The same talks as cards, with each event&apos;s place and sessions.
+          </p>
+          <CustomSessionizeWidget />
+        </section>
       </div>
     </>
   );
