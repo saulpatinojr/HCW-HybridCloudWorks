@@ -309,6 +309,15 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Pipeline: a piece's "sent from" chip names the record as it is called today.** Owner decision 2026-12-26, the
+  last item of the hand-off audit. A piece another Page sent keeps the record's name as it was when the piece was
+  sent, so renaming a program, talk, certification or recording left the old name on every chip. Each answer now
+  reads the current name from the record (`functions/src/lib/page-links/live-labels.js`): one read for each
+  sending Page however many pieces name it, only the fields the name comes from, nothing written. The kept name
+  is shown when the record is gone, deleted or cannot be read. The hidden references are taken out first, so a
+  record on a Page hidden from an agent key is never read for it. Server only; it takes effect at the next server
+  deploy, and the website needs no change.
+
 - **The Certifications page arrives with its list already in it.**
   The [Certifications page](https://hybridcloudworks.com/certifications) used to arrive empty, show a waiting mark,
   ask the server for the list and only then draw it. Owner's decision of 2026-12-26: build the list into the page,

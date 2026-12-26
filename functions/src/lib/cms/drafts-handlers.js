@@ -74,6 +74,7 @@ import {
 import {
   OriginRefForbiddenError,
   defaultIdeaOriginFor,
+  answerForCaller,
   hiddenOriginPages,
   stripHiddenOrigins,
   resolveOriginRef,
@@ -436,7 +437,8 @@ const route = (deps, what, work) => async (request, context) => {
   try {
     hidden = await hiddenOriginPages(deps.store, auth.user);
     const response = await work(deps, { request, context, user: auth.user });
-    return stripHiddenOrigins(response, hidden);
+    // A success also names each sending record as it is called today.
+    return await answerForCaller(deps.store, response, hidden);
   } catch (error) {
     return stripHiddenOrigins(answerFor(error, context, what), hidden);
   }
