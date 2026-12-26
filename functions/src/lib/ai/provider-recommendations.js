@@ -19,12 +19,14 @@ const ASOF = '2026-10-05';
 
 const rec = (model, reason) => Object.freeze({ model, reason, asOf: ASOF });
 
+/** Claude's rows, from its pricing page on the day the site moved to it. */
+const claude = (model, reason) => Object.freeze({ model, reason, asOf: '2026-12-26' });
+
 export const RECOMMENDED_BY_MODALITY = Object.freeze({
   gemini: Object.freeze({
     text: rec('gemini-3.5-flash-lite', 'The cheapest fast Gemini: $0.30 in / $2.50 out per 1M tokens, 0.5 s on the card\'s Test.'),
     json: rec('gemini-3.6-flash', 'Structured output that holds on long inputs; $1.50 / $7.50.'),
     vision: rec('gemini-3.6-flash', 'Reads images; the same model the inspector used for alt text before 2026-10-04.'),
-    grounding: rec('gemini-3.6-flash', 'The only model the Interactions API grounds on pages and YouTube (router.js header).'),
     // Speech to text (ADR 0040, #1565): the interview transcription's
     // model; a custom step naming Gemini and no model resolves here.
     stt: Object.freeze({
@@ -36,7 +38,7 @@ export const RECOMMENDED_BY_MODALITY = Object.freeze({
     tts: Object.freeze({ model: 'gemini-3.8-flash-tts', asOf: '2026-10-27', reason: 'Google recommends Flash TTS for long-form multi-speaker fidelity. Introductory text/audio rates are $0.50 / $9 per 1M through 2026-12-31, then $1 / $18. Flash-Lite TTS is the lower-cost custom option ($0.50 / $6, then $1 / $12).' }),
   }),
   elevenlabs: Object.freeze({
-    tts: rec('eleven_v3', 'The one model the Text to Dialogue endpoint serves; USD 0.10 per 1,000 characters.'),
+    tts: rec('eleven_v3', 'The one model the Text to Dialogue endpoint serves; USD 0.08 per 1,000 characters.'),
   }),
   replicate: Object.freeze({
     image: rec('google/imagen-4-fast', 'USD 0.02 per output image on replicate.com (read 2026-10-05), about three seconds an image.'),
@@ -47,9 +49,10 @@ export const RECOMMENDED_BY_MODALITY = Object.freeze({
     vision: rec('gpt-5-mini', 'Supports image inputs for this task.'),
   }),
   anthropic: Object.freeze({
-    text: rec('claude-haiku-4-5', 'The fast tier: $1.00 / $5.00 per 1M tokens, 1.9 s on the card\'s Test.'),
-    json: rec('claude-sonnet-4-6', 'The card\'s default and the quality tier for structured work; $3.00 / $15.00.'),
-    vision: rec('claude-sonnet-4-6', 'Reads images at the same rate.'),
+    text: claude('claude-haiku-5-5', 'The fast, cheap Claude: $0.10 in / $0.50 out per 1M tokens ($0.50 / $2.50 when the prompt passes 100,000 tokens).'),
+    json: claude('claude-sonnet-5-6', 'The writing and checking model: $2.00 in / $10.00 out per 1M tokens.'),
+    vision: claude('claude-sonnet-5-6', 'Reads images at the same rate.'),
+    grounding: claude('claude-sonnet-5-6', 'Searches the web and reads pages itself; $10 per 1,000 searches on top of the tokens.'),
   }),
   nvidia: Object.freeze({
     text: rec('z-ai/glm-5.3', 'The one trial-tier model that answered inside 45 s on 2026-10-04 (2.6 s); free.'),

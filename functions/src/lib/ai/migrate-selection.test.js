@@ -1,12 +1,13 @@
 /**
  * The migration (ADR 0034 §6, #858): today's three documents become the v2
- * selection document, and nothing an administrator chose is lost.
+ * selection document, and nothing an administrator chose is lost. The last
+ * step of every migration is the change to Claude; its own rules are in
+ * claude-first.test.js, so the expectations here are read with it applied.
  */
 import { describe, it, expect } from 'vitest';
 import { defaultSelection, migrateSelection, taskEntryFor } from './migrate-selection.js';
 import { resolveProviderOrder } from './ai-config.js';
 import { PROVIDER_PLACEMENT_DEFAULTS } from './features-catalogue.js';
-import { DEFAULT_PROVIDER_ORDER } from './provider-order.js';
 import { AI_TASKS, TASK_NAMES, isMediaTask } from './tasks.js';
 
 const CONTENT = [
@@ -22,32 +23,37 @@ const CONTENT = [
   'forgeAssist',
 ];
 
+const SONNET = { provider: 'anthropic', model: 'claude-sonnet-5-6' };
+const HAIKU = { provider: 'anthropic', model: 'claude-haiku-5-5' };
+const MINI = { provider: 'foundry', model: 'gpt-5-mini' };
+
 describe('provider order → the Priority list', () => {
-  it('lists every implemented provider in card order, each card\'s pin as its model', () => {
+  it('lists Claude and Foundry first, then the rest in card order, each card\'s pin as its model', () => {
     const { global } = migrateSelection({
       providers: [
         { id: 'anthropic', order: 2, defaultModel: ' claude-sonnet-4-6 ' },
         { id: 'Foundry', order: 1, defaultModel: null },
         { id: 'gemini', order: 3, defaultModel: '' },
+        { id: 'nvidia', order: 4, defaultModel: '' },
         { id: 'vertex', order: 0, enabled: true },
       ],
     });
     expect(global.priority).toEqual([
+      // The old shipped default moves to its successor; any other pin stays.
+      { provider: 'anthropic', model: 'claude-sonnet-5-6' },
       { provider: 'foundry', model: null },
-      { provider: 'anthropic', model: 'claude-sonnet-4-6' },
-      { provider: 'gemini', model: null },
+      { provider: 'nvidia', model: null },
       // Card-less providers follow, in the default order.
       { provider: 'openai', model: null },
-      { provider: 'nvidia', model: null },
     ]);
   });
 
   it('keeps a disabled provider in the list: the card\'s switch still decides, and the resolver reads it', () => {
-    const { global } = migrateSelection({ providers: [{ id: 'gemini', order: 1, enabled: false }] });
-    expect(global.priority[0]).toEqual({ provider: 'gemini', model: null });
+    const { global } = migrateSelection({ providers: [{ id: 'anthropic', order: 1, enabled: false }] });
+    expect(global.priority[0]).toEqual({ provider: 'anthropic', model: null });
   });
 
-  it('orders exactly as resolveProviderOrder does for the providers that hold a key', () => {
+  it('orders the providers behind the two leaders as resolveProviderOrder does', () => {
     const providers = [
       { id: 'nvidia', order: 1 },
       { id: 'foundry', order: 2 },
@@ -56,7 +62,7 @@ describe('provider order → the Priority list', () => {
       { id: 'anthropic', order: 5 },
     ];
     const { global } = migrateSelection({ providers });
-    for (const keyed of [DEFAULT_PROVIDER_ORDER, ['gemini', 'anthropic'], ['foundry', 'nvidia', 'openai']]) {
+    for (const keyed of [['openai', 'nvidia'], ['nvidia', 'openai'], ['nvidia']]) {
       const listed = global.priority.map((s) => s.provider).filter((p) => keyed.includes(p));
       expect(listed, keyed.join()).toEqual(resolveProviderOrder(providers, keyed).order);
     }
@@ -64,33 +70,29 @@ describe('provider order → the Priority list', () => {
 });
 
 describe('placements and routes → tasks', () => {
-  it('with no documents at all, the code defaults travel: Foundry first for content, the locks as exclude', () => {
+  it('with no documents at all: each task\'s own order, and the locks as exclude', () => {
     const { tasks } = migrateSelection({});
     for (const task of CONTENT) {
+      const own = AI_TASKS[task].defaultChain;
+      expect(tasks[task], task).toEqual({ mode: 'custom', chain: [...own], thenGlobal: true });
+    }
+    expect(tasks.forgeDrafting.chain).toEqual([SONNET, MINI]);
+    expect(tasks.telegram.chain).toEqual([HAIKU, MINI]);
+    expect(tasks.altText).toMatchObject({ mode: 'custom', thenGlobal: true, exclude: ['nvidia'] });
+    for (const task of ['pricingExplain', 'landingZoneExplain']) {
       expect(tasks[task], task).toEqual({
         mode: 'custom',
-        chain: [{ provider: 'foundry', model: null }],
-        thenGlobal: true,
+        chain: [HAIKU, { provider: 'openai', model: 'gpt-5-nano' }],
+        thenGlobal: false,
+        exclude: ['foundry', 'nvidia'],
       });
     }
-    expect(tasks.altText).toEqual({
-      mode: 'custom',
-      chain: [{ provider: 'foundry', model: null }],
-      thenGlobal: true,
-      exclude: ['nvidia'],
-    });
-    for (const task of ['sourceGrounding', 'pricingExplain', 'landingZoneExplain']) {
-      expect(tasks[task], task).toEqual({ mode: 'global', exclude: ['nvidia', 'foundry'] });
+    expect(tasks.sourceGrounding).toMatchObject({ mode: 'custom', chain: [SONNET], thenGlobal: false });
+    // The media tasks had no placement and no route: no entry. The private ones name Foundry alone.
+    for (const task of TASK_NAMES.filter((id) => isMediaTask(AI_TASKS[id]))) expect(tasks[task], task).toBeUndefined();
+    for (const task of ['brainAssistant', 'draftWriter', 'documentScan']) {
+      expect((tasks[task]?.chain || []).every(({ provider }) => provider === 'foundry'), task).toBe(true);
     }
-    // The media tasks never had a placement or a route (slice 5): no entry.
-    // Nor does a task that carries an order of its own (tasks.js
-    // `defaultChain`): an entry here would put Foundry ahead of that order.
-    expect(Object.keys(tasks).sort()).toEqual(
-      TASK_NAMES.filter(
-        (task) => !isMediaTask(AI_TASKS[task]) && !Array.isArray(AI_TASKS[task].defaultChain)
-      ).sort()
-    );
-    expect(tasks.documentNotes).toBeUndefined();
     expect(defaultSelection()).toEqual(migrateSelection({}));
     expect(defaultSelection()).toBe(defaultSelection());
   });
@@ -103,36 +105,14 @@ describe('placements and routes → tasks', () => {
       },
     };
     const { tasks } = migrateSelection({ features });
-    expect(tasks.forgeDrafting).toEqual({
-      mode: 'custom',
-      chain: [{ provider: 'nvidia', model: null }],
-      thenGlobal: true,
-    });
-    expect(tasks.inspector).toEqual({
-      mode: 'custom',
-      chain: [{ provider: 'foundry', model: null }],
-      thenGlobal: true,
-    });
-    expect(tasks.critique).toEqual({ mode: 'global', exclude: ['nvidia', 'foundry'] });
+    // Behind the two leaders, because Claude comes first now.
+    expect(tasks.forgeDrafting.chain).toEqual([SONNET, MINI, { provider: 'nvidia', model: null }]);
+    expect(tasks.inspector.chain).toEqual([SONNET, MINI]);
+    expect(tasks.inspector.exclude).toBeUndefined();
+    // Off stays off: an excluded provider is not used, whatever the chain names.
+    expect(tasks.critique.exclude).toEqual(['foundry', 'nvidia']);
     // The lock holds: a stored 'first' on the public route is still 'off'.
-    expect(tasks.pricingExplain).toEqual({ mode: 'global', exclude: ['nvidia', 'foundry'] });
-  });
-
-  it('two providers placed first are prepended in the card order', () => {
-    const features = { placement: { nvidia: { forgeDrafting: 'first' } } };
-    const byCards = migrateSelection({
-      providers: [{ id: 'nvidia', order: 1 }, { id: 'foundry', order: 2 }],
-      features,
-    });
-    expect(byCards.tasks.forgeDrafting.chain.map((s) => s.provider)).toEqual(['nvidia', 'foundry']);
-    const byDefault = migrateSelection({ features });
-    // No cards: the default order, where nvidia precedes foundry.
-    expect(byDefault.tasks.forgeDrafting.chain.map((s) => s.provider)).toEqual(['nvidia', 'foundry']);
-    const reversed = migrateSelection({
-      providers: [{ id: 'foundry', order: 1 }, { id: 'nvidia', order: 2 }],
-      features,
-    });
-    expect(reversed.tasks.forgeDrafting.chain.map((s) => s.provider)).toEqual(['foundry', 'nvidia']);
+    expect(tasks.pricingExplain.exclude).toEqual(['foundry', 'nvidia']);
   });
 
   it('a v1 route becomes a custom chain, primary then fallbacks with their models, then the list', () => {
@@ -154,28 +134,23 @@ describe('placements and routes → tasks', () => {
     expect(tasks.telegram).toEqual({
       mode: 'custom',
       chain: [
+        // The model the owner picked stays; Gemini goes; the backup comes in.
         { provider: 'anthropic', model: 'claude-opus-4-6' },
-        { provider: 'gemini', model: null },
+        MINI,
       ],
       thenGlobal: true,
     });
     expect(tasks.junk).toBeUndefined();
-    expect(updatedAt).toBe('2026-10-03T00:00:00Z');
+    // One millisecond later, so a page that still holds the old order is refused.
+    expect(updatedAt).toBe('2026-10-03T00:00:00.001Z');
     expect(updatedBy).toBe('migration');
   });
 
-  it("a route leads and a 'first' provider the route does not name follows it: the route ran after placement", () => {
+  it('a route on Foundry becomes the backup, with the model the owner picked for it', () => {
     const { tasks } = migrateSelection({
-      routing: { routes: { forgeDrafting: { provider: 'anthropic', fallbacks: [{ provider: 'gemini' }] } } },
-    });
-    expect(tasks.forgeDrafting.chain.map((s) => s.provider)).toEqual(['anthropic', 'gemini', 'foundry']);
-    const named = migrateSelection({
       routing: { routes: { forgeDrafting: { provider: 'foundry', model: 'gpt-5-nano', fallbacks: [{ provider: 'gemini' }] } } },
     });
-    expect(named.tasks.forgeDrafting.chain).toEqual([
-      { provider: 'foundry', model: 'gpt-5-nano' },
-      { provider: 'gemini', model: null },
-    ]);
+    expect(tasks.forgeDrafting.chain).toEqual([SONNET, { provider: 'foundry', model: 'gpt-5-nano' }]);
   });
 
   it('a chain step with no model takes the card\'s pin, as configuredModelFor gave it at call time', () => {
@@ -184,9 +159,9 @@ describe('placements and routes → tasks', () => {
       routing: { routes: { telegram: { provider: 'gemini', fallbacks: [{ provider: 'openai', model: 'gpt-4o' }] } } },
     });
     expect(tasks.telegram.chain).toEqual([
-      { provider: 'gemini', model: 'gemini-2.5-pro' },
+      HAIKU,
+      MINI,
       { provider: 'openai', model: 'gpt-4o' },
-      { provider: 'foundry', model: 'gpt-5-nano' },
     ]);
   });
 
@@ -198,9 +173,10 @@ describe('placements and routes → tasks', () => {
 });
 
 describe('versioning', () => {
-  it('returns a version 2 document unchanged, so running it twice is running it once', () => {
+  it('returns a changed version 2 document unchanged, so running it twice is running it once', () => {
     const v2 = {
       version: 2,
+      claudeFirst: '2026-12-26',
       global: { priority: [{ provider: 'gemini', model: null }] },
       tasks: { telegram: { mode: 'recommended' } },
       updatedAt: 'x',

@@ -57,11 +57,12 @@ export function deepReviewJobRefusal(doc, contentId, { jobId, now }) {
  * @param {object} deps.ai - generateJsonResponse and generateResearchedJsonResponse
  * @param {{ id?: string }} [deps.job]
  * @param {() => Date} [deps.now]
+ * @param {number} [deps.timeLimitMs] - the review's part of the job's limit
  * @param {AbortSignal} [deps.signal]
  * @param {{ log?: Function }} [deps.log]
  * @returns {Promise<object>} the job's small result
  */
-export async function runDeepReviewJob(payload, { store, ai, job = {}, now = () => new Date(), signal, log } = {}) {
+export async function runDeepReviewJob(payload, { store, ai, job = {}, now = () => new Date(), timeLimitMs, signal, log } = {}) {
   const parsed = parseDeepReviewPayload(payload);
   if (parsed.error) throw new JobFailedError(parsed.error);
   const { contentId } = parsed.value;
@@ -77,7 +78,7 @@ export async function runDeepReviewJob(payload, { store, ai, job = {}, now = () 
   });
 
   try {
-    const review = await runDeepReview({ doc, ai, now, signal });
+    const review = await runDeepReview({ doc, ai, now, timeLimitMs, signal });
     await store.patchDoc('content', contentId, { deepReview: { ...review, jobId, startedAt } });
     // Counts only in the log: no claim text or draft title (#1635).
     log?.log?.(

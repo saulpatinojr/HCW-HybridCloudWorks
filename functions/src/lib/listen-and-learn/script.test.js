@@ -190,14 +190,14 @@ describe('generateEpisodeScript with grounding', () => {
     ).rejects.toThrow(/generateGroundedJsonResponse is required/);
   });
 
-  it('with Gemini unavailable and a video source, fails with the sentence and does not fail over', async () => {
-    // The real router, with OpenAI and Anthropic keys but no Gemini key: a
-    // chat call would succeed on OpenAI. A grounded call must not.
+  it('with Claude unavailable, fails with the sentence and does not fail over', async () => {
+    // The real router, with an OpenAI key but no Claude key: a chat call would
+    // succeed on OpenAI. A grounded call must not.
     const fetch = vi.fn(async () => {
       throw new Error('no provider should be fetched');
     });
     const router = createAiRouter({
-      env: { OPENAI_API_KEY: 'o', ANTHROPIC_API_KEY: 'a' },
+      env: { OPENAI_API_KEY: 'o' },
       fetch,
       sleep: async () => {},
       log: { warn: () => {}, info: () => {} },
@@ -208,11 +208,11 @@ describe('generateEpisodeScript with grounding', () => {
       cert,
       area,
       generate,
-      grounding: { sources, ai: router, generatedAt: NOW },
+      grounding: { sources: sources.filter(({ kind }) => kind === 'page'), ai: router, generatedAt: NOW },
     });
 
     await expect(attempt).rejects.toBeInstanceOf(AiNotConfiguredError);
-    await expect(attempt).rejects.toThrow(/Source grounding needs Gemini/);
+    await expect(attempt).rejects.toThrow(/Reading web pages needs Claude/);
     expect(fetch).not.toHaveBeenCalled();
     expect(generate).not.toHaveBeenCalled();
   });

@@ -21,7 +21,7 @@
  *
  * THEY BYPASS THE PREFERENCE ORDER TOO. `callProvider` takes an explicit
  * provider and does not fall through to the next one, because "test Anthropic"
- * that quietly succeeds against Gemini answers the wrong question.
+ * that quietly succeeds against OpenAI answers the wrong question.
  *
  * THE TEST HAS A SECOND CALLER (#701, 2026-09-29). `testProviderConnection`
  * below is the Test with no HTTP and no auth, and the weekly

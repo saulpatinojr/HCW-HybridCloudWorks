@@ -384,7 +384,7 @@ describe('end to end: a slow first provider no longer outlives the request (2026
     keyTopics: [],
   });
 
-  /** A fetch where NVIDIA never answers until aborted and Gemini answers at once. */
+  /** A fetch where NVIDIA never answers until aborted and Claude answers at once. */
   function fetchWithStuckNvidia(hosts) {
     return vi.fn((url, init) => {
       const host = new URL(url).host;
@@ -400,7 +400,7 @@ describe('end to end: a slow first provider no longer outlives the request (2026
         ok: true,
         status: 200,
         text: async () =>
-          JSON.stringify({ candidates: [{ content: { parts: [{ text: draftJson }] } }] }),
+          JSON.stringify({ content: [{ type: 'text', text: draftJson }] }),
       });
     });
   }
@@ -414,20 +414,28 @@ describe('end to end: a slow first provider no longer outlives the request (2026
       }),
     });
 
-  it('NVIDIA never answers; the draft still comes back from Gemini, well inside the handler budget', async () => {
+  it('NVIDIA never answers; the draft still comes back from Claude, well inside the handler budget', async () => {
     // Before the budget, NVIDIA was allowed 120 s, the handler answered 504
-    // at 75 s, and Gemini was never asked. NVIDIA is placed first for
+    // at 75 s, and the next provider was never asked. NVIDIA is placed first for
     // drafting here, as an administrator still can; since 2026-09-29 its
     // default is the backup (the next test).
     vi.useFakeTimers();
     const hosts = [];
     const ai = createAiRouter({
-      env: { NVIDIA_API_KEY: 'nvapi-test', GEMINI_API_KEY: 'g' },
+      env: { NVIDIA_API_KEY: 'nvapi-test', ANTHROPIC_API_KEY: 'a' },
       fetch: fetchWithStuckNvidia(hosts),
       log: { warn: vi.fn() },
       store: {
         queryDocs: async () => [],
-        readDoc: async () => ({ placement: { nvidia: { forgeDrafting: 'first' } } }),
+        readDoc: async (_c, id) =>
+          id === 'ai-routing'
+            ? {
+                version: 2,
+                claudeFirst: '2026-12-26',
+                global: { priority: [{ provider: 'anthropic' }] },
+                tasks: { forgeDrafting: { mode: 'custom', chain: [{ provider: 'nvidia' }], thenGlobal: true } },
+              }
+            : null,
       },
     });
     const handler = draftHandler(ai);
@@ -442,21 +450,21 @@ describe('end to end: a slow first provider no longer outlives the request (2026
     expect(res.status).toBe(200);
     expect(JSON.parse(res.body).draft).toMatchObject({
       title: 'From the next provider',
-      aiProvider: 'gemini',
+      aiProvider: 'anthropic',
     });
-    expect(hosts).toEqual(['integrate.api.nvidia.com', 'generativelanguage.googleapis.com']);
-    // NVIDIA's share is half of (75 s less the 5 s margin), so the answer
-    // comes at 35 s: under the client's 90 s and the edge's ~100 s.
+    expect(hosts).toEqual(['integrate.api.nvidia.com', 'api.anthropic.com']);
+    // NVIDIA's share is half of (85 s less the 5 s margin), so the answer
+    // comes at 40 s: under the client's 90 s and the edge's ~100 s.
     expect(at - startedAt).toBe((DRAFT_HTTP_BUDGET_MS - AFTER_MODEL_MARGIN_MS) / 2);
   });
 
-  it('by default NVIDIA is the backup: Gemini answers at once and NVIDIA is never asked', async () => {
+  it('by default NVIDIA is the backup: Claude answers at once and NVIDIA is never asked', async () => {
     // Owner decision 2026-09-29. With no stored placement the draft does not
     // wait out NVIDIA's share at all.
     vi.useFakeTimers();
     const hosts = [];
     const ai = createAiRouter({
-      env: { NVIDIA_API_KEY: 'nvapi-test', GEMINI_API_KEY: 'g' },
+      env: { NVIDIA_API_KEY: 'nvapi-test', ANTHROPIC_API_KEY: 'a' },
       fetch: fetchWithStuckNvidia(hosts),
       log: { warn: vi.fn() },
     });
@@ -469,8 +477,8 @@ describe('end to end: a slow first provider no longer outlives the request (2026
     const { res, at } = await pending;
 
     expect(res.status).toBe(200);
-    expect(JSON.parse(res.body).draft).toMatchObject({ aiProvider: 'gemini' });
-    expect(hosts).toEqual(['generativelanguage.googleapis.com']);
+    expect(JSON.parse(res.body).draft).toMatchObject({ aiProvider: 'anthropic' });
+    expect(hosts).toEqual(['api.anthropic.com']);
     expect(at - startedAt).toBe(0);
   });
 });

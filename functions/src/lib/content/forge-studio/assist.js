@@ -4,7 +4,8 @@
  * (PR #841 split of forge-studio.js).
  */
 import { ARTICLE_CLOSE, ARTICLE_OPEN, fenceArticleText } from '../../ai/prompt-fence.js';
-import { AFTER_MODEL_MARGIN_MS } from '../../ai/time-budget.js';
+import { AI_TASKS } from '../../ai/tasks.js';
+import { AFTER_MODEL_MARGIN_MS, claudeWritesChars, leaderShareMs } from '../../ai/time-budget.js';
 import { failureFields } from '../../http/error-response.js';
 import { text } from './brief.js';
 import { json } from './config.js';
@@ -18,10 +19,29 @@ export const MAX_ASSIST_TEXT_CHARS = 60000;
  * `cms/forge/assist` (frontend lib/api.js) sits above both — the edge ends a
  * request at about 100 s. sync-budgets.test.js pins all three (router.js
  * header, SYNCHRONOUS CALLS HAVE A TIME BUDGET). A rewrite of a whole draft
- * is the longest action, hence a budget near the ceiling.
+ * is the longest action, hence a budget at the ceiling: the client waits 95 s.
  */
-export const FORGE_ASSIST_HTTP_BUDGET_MS = 85_000;
+export const FORGE_ASSIST_HTTP_BUDGET_MS = 90_000;
 export const FORGE_ASSIST_AI_BUDGET_MS = FORGE_ASSIST_HTTP_BUDGET_MS - AFTER_MODEL_MARGIN_MS;
+
+/**
+ * How long the answer is beside the text it was given, for the actions that
+ * write the text out again. `expand` answers with at least as much. The other
+ * actions answer with a list or a few lines, whatever the draft's length.
+ */
+const ANSWER_LENGTH = Object.freeze({ expand: 1, rewrite: 1, tone: 1, condense: 2 / 3 });
+
+/**
+ * The longest text an action can work on before its answer would not be
+ * finished in Claude's share of the time, or null when it has no such limit.
+ * It holds whichever provider leads: none of the others is known to be faster.
+ */
+export function assistTextLimit(action) {
+  const ratio = ANSWER_LENGTH[action];
+  if (!ratio) return null;
+  const writes = claudeWritesChars(leaderShareMs(FORGE_ASSIST_AI_BUDGET_MS, AI_TASKS.forgeAssist.leaderShare));
+  return Math.floor(writes / ratio / 100) * 100;
+}
 
 /** A step that cannot go on, carrying the response to send instead. */
 export const refuse = (status, body) => ({ error: json(status, body) });
@@ -143,6 +163,14 @@ export function parseAssistRequest(body) {
     return refuse(400, {
       ok: false,
       error: `text is over ${MAX_ASSIST_TEXT_CHARS} characters; select a section instead`,
+    });
+  }
+  // Refused here, before anything is paid for: the answer could not arrive in time.
+  const limit = assistTextLimit(action);
+  if (limit && draft.length > limit) {
+    return refuse(400, {
+      ok: false,
+      error: `"${ASSIST_ACTIONS[action].label}" cannot finish this much text while you wait: it has ${draft.length} characters and the most is about ${limit}. Select a shorter part.`,
     });
   }
   return { action, draft };

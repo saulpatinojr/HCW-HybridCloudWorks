@@ -53,6 +53,15 @@ export { countNoun, formatAiReadiness, formatDigest, formatOpsStatus } from './f
 // reached from change-feed handlers where a hung socket holds the lease.
 const TELEGRAM_TIMEOUT_MS = 15_000;
 
+/**
+ * How long a free-form reply may take the model, the backup provider included
+ * (telegram-http.js passes it on). The reply is sent before the webhook is
+ * answered, and Telegram repeats an update whose answer is slow, which would
+ * ask the model twice. Telegram's page does not say how long it waits. 40 s
+ * and the 15 s a send may take keep the whole under a minute.
+ */
+export const TELEGRAM_AI_BUDGET_MS = 40_000;
+
 /** Commands the admin page can switch off. `/help` and `/start` never are. */
 export const TOGGLEABLE_COMMANDS = Object.freeze([
   'status',

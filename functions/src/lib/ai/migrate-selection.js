@@ -32,9 +32,9 @@
  * The placement read is `placementFor`, the EFFECTIVE value — the stored
  * one where configuration may set it, the code default otherwise, the lock
  * always — because that is what the router applied. So the defaults travel
- * too: with no documents at all the result is Foundry first for every
- * content task, and the trial tier and Foundry off the public explain
- * routes and the grounded call, exactly as features-catalogue.js has them.
+ * too: with no documents at all the trial tier and Foundry are off the
+ * public explain routes and the grounded call, exactly as
+ * features-catalogue.js has them, and Claude leads (below).
  * `defaultSelection()` is that document; the router uses it when the loader
  * has none.
  *
@@ -55,12 +55,18 @@
  * choice its author never saw on the page. A v2 entry for the task, of any
  * mode, is left alone. The placements never touch a media task: a chat
  * provider's `first` or `off` means nothing to a voice.
+ *
+ * THE CHANGE TO CLAUDE (2026-12-26). Every document that does not yet carry
+ * its mark, version 1, version 2 or none at all, is changed once so that
+ * Claude leads (claude-first.js has the rule and the reasons). It comes after
+ * the version 1 step, so an `exclude` made from an old placement is kept.
  */
 import { DEFAULT_PROVIDER_ORDER } from './provider-order.js';
 import { PER_FEATURE_PROVIDERS, placementFor } from './features-catalogue.js';
 import { normalizeRouting } from './routing-table.js';
 import { AI_TASKS, TASK_NAMES, isMediaTask } from './tasks.js';
 import { SELECTION_VERSION, isSelectionV2, normalizeSelection } from './selection.js';
+import { KEEPS_A_SAVED_ORDER, applyClaudeFirst } from './claude-first.js';
 
 /** The version this module migrates from. */
 export const MIGRATED_FROM_VERSION = 1;
@@ -149,7 +155,8 @@ export function taskEntryFor({ task, route, features, providers }) {
 
 /**
  * The v2 document for today's three documents (header). A `routing` that
- * already carries SELECTION_VERSION is returned unchanged.
+ * already carries SELECTION_VERSION and the mark of the change to Claude is
+ * returned unchanged.
  *
  * @param {object} docs
  * @param {Array<object>|null} docs.providers  The `ai_providers` cards.
@@ -162,24 +169,24 @@ export function migrateSelection({
   routing = null,
   media = null,
 } = {}) {
-  if (isSelectionV2(routing)) return applyMediaMigration(routing, media);
+  if (isSelectionV2(routing)) {
+    return applyMediaMigration(applyClaudeFirst(routing), media);
+  }
   const cards = cardsOf(providers);
   const order = orderedProviders(cards);
   const { routes } = normalizeRouting(routing);
   const tasks = {};
   for (const task of TASK_NAMES) {
     // The placements and the v1 routes were written for chat providers; a
-    // media task never had either (header).
-    if (isMediaTask(AI_TASKS[task])) continue;
-    // A task with an order of its own (tasks.js `defaultChain`) is newer than
-    // the placements and never had a v1 route: an entry made here would put
-    // Foundry first for it, ahead of the order the task carries.
-    if (Array.isArray(AI_TASKS[task].defaultChain)) continue;
+    // media task never had either (header). Nor had document notes: its order
+    // (Claude, then Foundry) is newer than both, and an entry made from a
+    // placement would read as an order the owner saved.
+    if (isMediaTask(AI_TASKS[task]) || KEEPS_A_SAVED_ORDER.includes(task)) continue;
     const entry = taskEntryFor({ task, route: routes[task] || null, features, providers });
     if (entry) tasks[task] = entry;
   }
   return applyMediaMigration(
-    normalizeSelection({
+    applyClaudeFirst({
       version: SELECTION_VERSION,
       global: { priority: order.map((provider) => ({ provider, model: pinOf(cards, provider) })) },
       tasks,
@@ -198,6 +205,9 @@ const storedModelOf = (media, task) => {
   return model || null;
 };
 
+/** A Gemini voice model saved before the task moved to another provider means nothing there. */
+const isLeftFromGemini = (model, { provider }) => provider !== 'gemini' && model.startsWith('gemini-');
+
 /**
  * The media rule (header) over a normalised v2 document: for each task in
  * MEDIA_MIGRATION_TASKS with no entry, a stored model that differs from the
@@ -215,7 +225,7 @@ export function applyMediaMigration(selection, media) {
     if (isPlainObject(selection?.tasks?.[task])) continue;
     const model = storedModelOf(media, task);
     const recommended = AI_TASKS[task]?.recommended;
-    if (!model || !recommended || model === recommended.model) continue;
+    if (!model || !recommended || model === recommended.model || isLeftFromGemini(model, recommended)) continue;
     added[task] = {
       mode: 'custom',
       chain: [{ provider: recommended.provider, model }],

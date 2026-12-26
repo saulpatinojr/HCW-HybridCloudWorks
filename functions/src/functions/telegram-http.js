@@ -25,7 +25,7 @@ import { output } from '@azure/functions';
 import { httpRoute } from '../lib/auth/http-route.js';
 import { readDoc, upsertDoc, patchDoc, queryDocs } from '../lib/cosmos-client.js';
 import { JOBS_CONTAINER, JOBS_QUEUE, newJobDoc } from '../lib/jobs.js';
-import { createTelegramBot, createSender, secretMatches } from '../lib/telegram/bot.js';
+import { TELEGRAM_AI_BUDGET_MS, createTelegramBot, createSender, secretMatches } from '../lib/telegram/bot.js';
 import { errorFacts } from '../lib/http/error-response.js';
 
 const queueOutput = output.storageQueue({
@@ -80,7 +80,7 @@ httpRoute('telegramWebhook', {
         const { generateTextResponse } = await import('../lib/ai/router.js');
         // The bot keeps answering its commands when this is switched off in
         // the portal; only the free-form model replies stop.
-        return generateTextResponse({ ...args, feature: 'telegram' });
+        return generateTextResponse({ ...args, feature: 'telegram', budgetMs: TELEGRAM_AI_BUDGET_MS });
       },
       send: createSender({ log: context }),
       log: context,

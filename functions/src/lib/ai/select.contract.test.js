@@ -8,19 +8,18 @@
  * computed by the very functions the router called until this slice, which
  * stay importable for that reason.
  *
- * Two documented differences, neither a change to any call that is made:
+ * The change to Claude (claude-first.js, owner decision 2026-12-26) is applied
+ * to every document once, so since then the chain is the old one changed by
+ * that rule and by nothing else: Claude, then the task's backup, then the
+ * providers the old chain had, in the old order and with the old models,
+ * without Gemini. `changed` below writes the rule down a second time, on
+ * purpose, from the old router's answer.
  *
- *   - `sourceGrounding`: the old chain listed OpenAI and Claude after Gemini
- *     (placement only removed the per-feature providers), but the grounded
- *     path never called them — it found Gemini in the chain or failed
- *     (router.js generateGroundedJson). The resolver's chain is Gemini
- *     alone, because grounding is a policy lock now (select.js), and the
- *     others appear in `rejected` saying so. Same call, honest chain.
- *   - a call that names no task: it was never given NVIDIA or Foundry
- *     (placement answered 'off' for no feature); the resolver keeps the
- *     trial tier off it (a policy lock) and lets Foundry, a paid provider
- *     the owner put second, serve it. ai-call-sites.test.js keeps every
- *     production call site naming a task, so no production call is one.
+ * One documented difference: a call that names no task was never given
+ * NVIDIA or Foundry (placement answered 'off' for no feature); the resolver
+ * keeps the trial tier off it (a policy lock) and lets Foundry, a paid
+ * provider, serve it. ai-call-sites.test.js keeps every production call site
+ * naming a task, so no production call is one.
  */
 import { describe, it, expect } from 'vitest';
 import {
@@ -72,22 +71,36 @@ function liveCatalogue() {
   return { providers };
 }
 
-/**
- * The chain the router produced before this slice, for one task — for the
- * grounded task, the one entry of it the grounded path ever called (header).
- */
+/** The chain the router produced before this slice, for one task. */
 function before({ providers, features, routing }, keyed, task) {
   const resolved = resolveProviderOrder(providers, keyed);
   const placed = applyFeaturePlacement(resolved.order, features, task);
   const route = routeFor(normalizeRouting(routing), task);
-  const chain = applyFeatureRoute(placed.order, route).chain.map(({ provider, model }) => ({
+  return applyFeatureRoute(placed.order, route).chain.map(({ provider, model }) => ({
     provider,
     model: model || configuredModelFor(providers, provider),
   }));
-  // Every grounded task (sourceGrounding, and the Deep review's source check,
-  // ADR 0051) is Gemini or nothing, for the reason in the header.
-  return AI_TASKS[task]?.needs.includes('grounding') ? chain.filter((s) => s.provider === 'gemini') : chain;
 }
+
+/** The old chain with the change to Claude applied (header). */
+function changed(docs, keyed, task) {
+  const old = before(docs, keyed, task);
+  const { order: enabled } = resolveProviderOrder(docs.providers, keyed);
+  const { defaultChain, only, public: isPublic } = AI_TASKS[task];
+  // Only a step a v1 route or a placement named had a model for this task.
+  const chosen = migrateSelection(docs).tasks[task].chain;
+  const lead = defaultChain
+    .filter(({ provider }) => enabled.includes(provider))
+    .map(({ provider, model }) => ({
+      provider,
+      model: chosen.find((step) => step.provider === provider)?.model || model,
+    }));
+  const behind = only || isPublic
+    ? []
+    : old.filter(({ provider }) => provider !== 'gemini' && !lead.some((step) => step.provider === provider));
+  return [...lead, ...behind].map(({ provider, model }) => ({ provider, model: SUCCESSOR[model] || model }));
+}
+const SUCCESSOR = { 'claude-sonnet-4-6': 'claude-sonnet-5-6', 'claude-haiku-4-5': 'claude-haiku-5-5' };
 
 /** The chain the resolver produces on the migrated document, for one task. */
 function after(docs, keyed, task, catalog = liveCatalogue()) {
@@ -127,31 +140,29 @@ const DOCS = {
   },
 };
 
-describe('the resolver returns the chain the router produced before, for every task', () => {
+describe('the resolver returns the old chain with Claude put first, for every task', () => {
   for (const [docsLabel, docs] of Object.entries(DOCS)) {
     for (const [keysLabel, keyed] of Object.entries(KEY_SETS)) {
       it(`${docsLabel}; ${keysLabel}`, () => {
         for (const task of CHAT_TASKS) {
-          expect(after(docs, keyed, task), task).toEqual(before(docs, keyed, task));
+          expect(after(docs, keyed, task), task).toEqual(changed(docs, keyed, task));
         }
       });
     }
   }
 
-  it('the chains are the ones the owner saw: Foundry first for content, Gemini for the public route', () => {
+  it('written out: Claude first, Foundry second, and a closed list where visitors are served', () => {
     const docs = DOCS['no routes, no pins (the owner\'s order of 2026-10-04)'];
     const chain = (task) => after(docs, DEFAULT_PROVIDER_ORDER, task).map((s) => s.provider);
-    expect(chain('forgeDrafting')).toEqual(['foundry', 'nvidia', 'gemini', 'openai', 'anthropic']);
-    expect(chain('altText')).toEqual(['foundry', 'gemini', 'openai', 'anthropic']);
-    expect(chain('pricingExplain')).toEqual(['gemini', 'openai', 'anthropic']);
-    expect(chain('landingZoneExplain')).toEqual(['gemini', 'openai', 'anthropic']);
-    expect(chain('sourceGrounding')).toEqual(['gemini']);
-    // With the two routes: the route leads, Foundry's placement follows it.
-    const routed = DOCS['two routes, no pins'];
-    expect(after(routed, DEFAULT_PROVIDER_ORDER, 'forgeDrafting')).toEqual([
+    expect(chain('forgeDrafting')).toEqual(['anthropic', 'foundry', 'nvidia', 'openai']);
+    expect(chain('altText')).toEqual(['anthropic', 'foundry', 'openai']);
+    expect(chain('pricingExplain')).toEqual(['anthropic', 'openai']);
+    expect(chain('landingZoneExplain')).toEqual(['anthropic', 'openai']);
+    expect(chain('sourceGrounding')).toEqual(['anthropic']);
+    // A model the owner had picked in a v1 route stays; Gemini in it goes.
+    expect(after(DOCS['two routes, no pins'], DEFAULT_PROVIDER_ORDER, 'forgeDrafting')).toEqual([
       { provider: 'anthropic', model: 'claude-opus-4-6' },
-      { provider: 'gemini', model: null },
-      { provider: 'foundry', model: null },
+      { provider: 'foundry', model: 'gpt-5-mini' },
       { provider: 'nvidia', model: null },
       { provider: 'openai', model: null },
     ]);
@@ -165,34 +176,12 @@ describe('the resolver returns the chain the router produced before, for every t
     }
     for (const task of CHAT_TASKS) {
       expect(after(docs, DEFAULT_PROVIDER_ORDER, task, unknown), task).toEqual(
-        before(docs, DEFAULT_PROVIDER_ORDER, task)
+        changed(docs, DEFAULT_PROVIDER_ORDER, task)
       );
       expect(after(docs, DEFAULT_PROVIDER_ORDER, task, null), task).toEqual(
-        before(docs, DEFAULT_PROVIDER_ORDER, task)
+        changed(docs, DEFAULT_PROVIDER_ORDER, task)
       );
     }
-  });
-
-  it('documented difference: the grounded task\'s chain is Gemini alone, the rest turned away by the lock', () => {
-    const docs = DOCS['no routes, no pins (the owner\'s order of 2026-10-04)'];
-    const old = applyFeatureRoute(
-      applyFeaturePlacement(resolveProviderOrder(docs.providers, DEFAULT_PROVIDER_ORDER).order, docs.features, 'sourceGrounding').order,
-      null
-    ).chain.map((s) => s.provider);
-    expect(old).toEqual(['gemini', 'openai', 'anthropic']);
-    const { chain, rejected } = selectChain({
-      task: 'sourceGrounding',
-      selection: migrateSelection(docs),
-      catalog: liveCatalogue(),
-      availability: { keyed: DEFAULT_PROVIDER_ORDER, enabled: DEFAULT_PROVIDER_ORDER },
-    });
-    expect(chain.map((s) => s.provider)).toEqual(['gemini']);
-    expect(rejected.map((r) => [r.provider, r.code])).toEqual([
-      ['nvidia', 'excluded'],
-      ['foundry', 'excluded'],
-      ['openai', 'policy'],
-      ['anthropic', 'policy'],
-    ]);
   });
 
   it('documented difference: a call that names no task may use Foundry, never the trial tier', () => {
@@ -203,10 +192,9 @@ describe('the resolver returns the chain the router produced before, for every t
       'anthropic',
     ]);
     expect(after(docs, DEFAULT_PROVIDER_ORDER, null).map((s) => s.provider)).toEqual([
-      'foundry',
-      'gemini',
-      'openai',
       'anthropic',
+      'foundry',
+      'openai',
     ]);
   });
 });

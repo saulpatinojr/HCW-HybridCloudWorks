@@ -2,7 +2,7 @@
 
 **What this is:** the data-processing and privacy notes for each third-party AI model provider the Hybrid Cloud Works platform calls (ADR 0013, ADR 0034).
 
-**Models.** The model lines below are the code's defaults, from `DEFAULT_MODEL_TABLE`, `ADAPTER_MODELS` and `MEDIA_DEFAULT_MODELS` in `functions/src/lib/ai/model-tables.js` (read 2026-12-21). The owner can pick other models per provider on the AI Engine page, and a `CONTENTFORGE_*_MODEL` app setting overrides a default, so the live choice can differ. The vendors' training, retention and certification statements are summaries of their published terms and were not re-checked against those terms on that date.
+**Models.** The model lines below are the code's defaults, from `DEFAULT_MODEL_TABLE`, `ADAPTER_MODELS` and `MEDIA_DEFAULT_MODELS` in `functions/src/lib/ai/model-tables.js` (read 2026-12-26). The owner can pick other models per provider on the AI Engine page, and a `CONTENTFORGE_*_MODEL` app setting overrides a default, so the live choice can differ. The vendors' training, retention and certification statements are summaries of their published terms and were not re-checked against those terms on that date.
 
 **Data Minimization Principle:** All prompts sent to external AI providers consist solely of public educational material, open documentation, and author-provided article drafts, with the exceptions set out in the paragraphs below. **No subscriber personal data, customer passwords, or internal directory credentials are transmitted to any AI provider.** Pre-flight client scrubbers remove accidental API keys, GUIDs, and email addresses prior to network transmission.
 
@@ -34,8 +34,8 @@ answers to four questions, and at most five Second Brain notes they ticked
 (5,000 characters of each) to the configured Foundry provider only. No other
 provider is tried. The answers and note picks are kept on the private draft,
 never in a job record or a log, and are removed when the draft goes to
-review. Finding references sends Google the draft's title and tags, and
-nothing else. Notes also need `BRAIN_AI_ENABLED`.
+review. Finding references sends Anthropic (Claude, section 1) the draft's title
+and tags, and nothing else. Notes also need `BRAIN_AI_ENABLED`.
 
 **Doc Vault notes exception (owner decision 2026-12-24):** The Doc Vault has
 a second task that reads a stored document, and it does **not** stay on
@@ -63,8 +63,8 @@ Foundry only. See the
 
 ## 1. Anthropic (Claude)
 
-- **Models (defaults):** `claude-sonnet-4-6` for drafting, analysis and multimodal work; `claude-haiku-4-5` for short general calls.
-- **Workloads:** ContentForge drafting assistant, article categorization, and SEO summary generation. Since 2026-12-24 also the Doc Vault's **Write notes with AI** button, for which Claude is the first provider (`claude-haiku-4-5` by default) and the material is the owner's private stored file (the Doc Vault notes exception above).
+- **Models (defaults):** `claude-sonnet-5-6` for drafting, analysis and multimodal work; `claude-haiku-5-5` for short general calls.
+- **Workloads:** Since 2026-12-26 ([ADR 0055](../decisions/0055-claude-first-and-ai-costs.md)) the first provider for all text work except the Second Brain, the Draft writer and the Document reader: drafting, checks, captions, scripts, interview drafts, the public "Explain" buttons, and the Deep review, which sends the whole unpublished draft. Claude also searches the web and opens pages for the Deep review, reference search and source checks. Since 2026-12-24 also the Doc Vault's **Write notes with AI** button, for which Claude is the first provider (`claude-haiku-5-5` by default) and the material is the owner's private stored file (the Doc Vault notes exception above).
 - **Data in transit:** Transmitted over TLS 1.3 to `https://api.anthropic.com/v1/messages`.
 - **Training policy:** Anthropic Commercial Terms of Service explicitly guarantee that **customer prompts, completions, and code submitted via the API are NOT used to train Anthropic models**.
 - **Retention:** Commercial API data is retained ephemerally on Anthropic's secure servers for a maximum of 30 days solely to identify abuse and ensure trust and safety, after which it is purged.
@@ -75,7 +75,7 @@ Foundry only. See the
 ## 2. OpenAI
 
 - **Models (defaults):** `gpt-5-mini` for drafting, analysis and multimodal work; `gpt-5-nano` for short general calls. No provider carries embeddings today (the `embeddings` task in `functions/src/lib/ai/tasks.js` is listed with no route).
-- **Workloads:** Tag taxonomy suggestions and content quality scoring.
+- **Workloads:** The backup for the public "Explain" buttons, and a further backup for other text work where the owner's priority list names it.
 - **Data in transit:** Transmitted over TLS 1.3 to `https://api.openai.com/v1/chat/completions`.
 - **Training policy:** OpenAI Business terms guarantee that **data submitted through the API is NOT used to train or improve OpenAI models**.
 - **Retention:** API inputs and outputs are retained for up to 30 days for abuse and misuse monitoring, with zero data retention available for authorized healthcare/enterprise tiers.
@@ -86,7 +86,7 @@ Foundry only. See the
 ## 3. Google Gemini (Generative Language API)
 
 - **Models (defaults):** `gemini-3.5-flash-lite` for drafting and general calls, `gemini-3.6-flash` for analysis and multimodal work; for speech, the TTS models in `ADAPTER_MODELS` (for example `gemini-3.8-flash-tts`).
-- **Workloads:** Public "Explain with AI" interactive widget on the website, Listen & Learn audio narration synthesis.
+- **Workloads:** Listen & Learn audio and interview transcripts. No text work since 2026-12-26 (ADR 0055); the owner has decided to stop using it altogether, in a later change.
 - **Data in transit:** Transmitted over TLS 1.3 to `https://generativelanguage.googleapis.com/v1beta/models`.
 - **Training policy:** When accessed using paid API keys tied to Google Cloud billing (`GEMINI-API-KEY`), **customer data is NOT used to train Google models**.
 - **Retention:** Audio synthesis jobs and generated MP3 audio chunks are processed in memory and streamed directly to client storage; ephemeral caching expires within hours.

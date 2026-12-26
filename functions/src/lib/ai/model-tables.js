@@ -15,10 +15,10 @@
 // Provider × purpose → [env var, default model].
 export const DEFAULT_MODEL_TABLE = Object.freeze({
   anthropic: {
-    draft: ['CONTENTFORGE_ANTHROPIC_DRAFT_MODEL', 'claude-sonnet-4-6'],
-    analysis: ['CONTENTFORGE_ANTHROPIC_ANALYSIS_MODEL', 'claude-sonnet-4-6'],
-    multimodal: ['CONTENTFORGE_ANTHROPIC_MULTIMODAL_MODEL', 'claude-sonnet-4-6'],
-    general: ['CONTENTFORGE_ANTHROPIC_MODEL', 'claude-haiku-4-5'],
+    draft: ['CONTENTFORGE_ANTHROPIC_DRAFT_MODEL', 'claude-sonnet-5-6'],
+    analysis: ['CONTENTFORGE_ANTHROPIC_ANALYSIS_MODEL', 'claude-sonnet-5-6'],
+    multimodal: ['CONTENTFORGE_ANTHROPIC_MULTIMODAL_MODEL', 'claude-sonnet-5-6'],
+    general: ['CONTENTFORGE_ANTHROPIC_MODEL', 'claude-haiku-5-5'],
   },
   openai: {
     draft: ['CONTENTFORGE_OPENAI_DRAFT_MODEL', 'gpt-5-mini'],
@@ -80,7 +80,14 @@ export const DEFAULT_MODEL_TABLE = Object.freeze({
  */
 export const COST_TABLE = Object.freeze({
   anthropic: {
-    // Standard API rates, verified 2026-10-27: platform.claude.com/docs/en/about-claude/pricing
+    // Standard API rates: platform.claude.com/docs/en/about-claude/pricing.
+    // The 5.6 models and Haiku 5.5 were read there on 2026-12-26, the rest on
+    // 2026-10-27. Haiku 5.5 costs five times as much once the prompt passes
+    // 100,000 tokens: see PROMPT_SIZE_RATES below. Rows of older models stay,
+    // because stored usage and a model the owner saved are priced from them.
+    'claude-opus-5-6': [4.0, 20.0],
+    'claude-sonnet-5-6': [2.0, 10.0],
+    'claude-haiku-5-5': [0.1, 0.5],
     'claude-opus-5-5': [4.0, 20.0],
     'claude-sonnet-5-5': [2.0, 10.0],
     'claude-opus-4-6': [5.0, 25.0],
@@ -161,14 +168,15 @@ export const COST_TABLE = Object.freeze({
   },
   // ElevenLabs speech (Listen & Learn), priced PER CHARACTER: the "output"
   // unit of a row is the billed character count, promptTokens is always 0,
-  // and USD 0.10 per 1,000 characters is USD 100 per 1M. Read from the API
-  // pricing page for the Starter and Creator plans on 2026-09-08. Expressed
+  // and USD 0.08 per 1,000 characters is USD 80 per 1M (it was USD 100 until
+  // 2026-12-26; rows stored before then keep the cost they were written with,
+  // because nothing re-prices a stored row). Expressed
   // in the table's per-1M shape so getCostEstimate and the admin usage page
   // price these rows without learning a new unit — see the header of
   // listen-and-learn/speech/elevenlabs.js.
   elevenlabs: {
-    eleven_v3: [0, 100.0],
-    default: [0, 100.0],
+    eleven_v3: [0, 80.0],
+    default: [0, 80.0],
   },
   // NVIDIA API Catalog trial tier (#701): free, so every row is zero — the
   // Usage tab then shows these calls, and what they did not cost, instead of
@@ -259,6 +267,36 @@ export function isPriced(provider, model) {
     rate.every((value) => Number.isFinite(value) && value >= 0);
 }
 
+/**
+ * Rates that depend on how long the prompt is. Above `above` tokens the whole
+ * request, answer included, is billed at `rates`; at or below it, the
+ * COST_TABLE row applies. The prompt counts everything sent, cached or not.
+ */
+export const PROMPT_SIZE_RATES = Object.freeze({
+  anthropic: Object.freeze({
+    'claude-haiku-5-5': Object.freeze({ above: 100_000, rates: Object.freeze([0.5, 2.5]) }),
+  }),
+});
+
+/**
+ * Claude's prompt cache, as a share of the input rate: a write costs a quarter
+ * more than plain input, a read a tenth of it. The 5.5 and 5.6 models list a lower
+ * read price of their own (USD 0.10 and 0.20 per 1M).
+ */
+export const CLAUDE_CACHE_RATES = Object.freeze({
+  write: 1.25,
+  read: 0.1,
+  readUsdPer1M: Object.freeze({
+    'claude-sonnet-5-6': 0.1,
+    'claude-sonnet-5-5': 0.1,
+    'claude-opus-5-6': 0.2,
+    'claude-opus-5-5': 0.2,
+  }),
+});
+
+/** USD per web search made by Claude ($10 per 1,000). Reading a page has no fee of its own. */
+export const CLAUDE_WEB_SEARCH_USD = 0.01;
+
 /** Published introductory rates. Date bounds prevent a promotion becoming a permanent price. */
 export const MODEL_PRICE_PROMOTIONS = Object.freeze({
   gemini: Object.freeze({
@@ -314,8 +352,15 @@ export function audioInputRateFor(provider, model, at = Date.now()) {
   return row.usdPer1M;
 }
 
-/** Current token rates, shared by catalogue display and usage recording. Never re-prices stored rows. */
-export function modelRatesFor(provider, model, at = Date.now()) {
+/**
+ * Current token rates, shared by catalogue display and usage recording. Never
+ * re-prices stored rows. `promptTokens` picks the dearer rate of a model whose
+ * price depends on the prompt's length; without it the standard rate answers,
+ * which is what the catalogue shows.
+ */
+export function modelRatesFor(provider, model, at = Date.now(), promptTokens = 0) {
+  const tier = PROMPT_SIZE_RATES[provider]?.[model];
+  if (tier && Number(promptTokens) > tier.above) return tier.rates;
   const promotion = MODEL_PRICE_PROMOTIONS[provider]?.[model];
   if (promotion && Number(new Date(at)) < Date.parse(promotion.until)) return promotion.rates;
   const rates = COST_TABLE[provider];

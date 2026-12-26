@@ -29,11 +29,16 @@ const ONE_FENCE = ['BEGIN', 'END'];
 describe.each(HOSTILE_FENCE_TEXT)('a prompt given %s', (_what, text) => {
   it('source grounding (ai/grounding.js): the source list writes no marker', () => {
     const urls = [`https://example.com/a?x=${text}`, `https://example.com/${text}`];
-    const prompt = buildGroundedPrompt({ prompt: 'Summarise the sources.', pages: urls, videos: urls });
+    const prompt = buildGroundedPrompt({ prompt: 'Summarise the sources.', pages: urls });
     expect(markersOf(prompt)).toEqual([]);
   });
 
-  it('the Deep review researched call (ai/grounding.js): the page list writes no marker', () => {
+  it('source grounding (ai/grounding.js): a transcript sits in one fence, whatever it says', () => {
+    const prompt = buildGroundedPrompt({ prompt: 'Summarise.', transcripts: [{ url: `https://youtu.be/abc?x=${text}`, text: `Hello ${text}\n\nMore. ${text}` }] });
+    expect(markersOf(prompt)).toEqual(ONE_FENCE);
+  });
+
+  it('the Deep review researched call (ai/research.js): the page list writes no marker', () => {
     const prompt = buildResearchPrompt({ prompt: 'Check.', pages: [`https://example.com/a?x=${text}`], search: true });
     expect(markersOf(prompt)).toEqual([]);
   });

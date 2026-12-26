@@ -281,15 +281,18 @@ export function createUrlDrafter({
 
 /** How long the HTTP handler lets one draft take. The client aborts at 90 s
  * (frontend lib/api.js pins generateArticleDraft to 90000), so answering at
- * 75 s returns a real error the UI can show instead of a dead socket; the
- * unattended path with no such ceiling is the forge-from-url job.
+ * 85 s returns a real error the UI can show instead of a dead socket; the
+ * unattended path with no such ceiling is the forge-from-url job. It was 75 s
+ * until Claude led the drafting: 85 s is the most the client's 90 s allows
+ * (sync-budgets.test.js keeps 5 s between them), and it gives Claude 60 s, time
+ * for about 2,200 words, and the backup 20 s.
  *
  * The same budget, less AFTER_MODEL_MARGIN_MS, is handed down to the AI
  * router, so a slow first provider fails over inside it (router.js header,
  * SYNCHRONOUS CALLS HAVE A TIME BUDGET). The race in `withBudget` stays as
  * the backstop for a scrape that hangs. sync-budgets.test.js pins both
  * numbers against the client's. */
-export const DRAFT_HTTP_BUDGET_MS = 75000;
+export const DRAFT_HTTP_BUDGET_MS = 85_000;
 
 const json = (status, body) => ({
   status,

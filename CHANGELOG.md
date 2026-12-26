@@ -272,6 +272,21 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **Claude leads the text work, and the Cost page's data covers every AI service ([#2388](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2388), [ADR 0055](docs/decisions/0055-claude-first-and-ai-costs.md)).**
+  Claude now writes, checks and researches first, with Microsoft Foundry as the backup. The Second Brain, the Draft
+  writer and the Document reader stay on Microsoft Foundry only, and Foundry can never serve a public page. The Deep
+  review and the references search use Claude's own web search on official sites, and a page counts as read only when it
+  really arrived. An answer that was cut off or refused is never used. The saved AI choices are changed once to the new
+  order; exclusions, off switches and later edits are kept. When the Claude account has no credit, or web search is
+  switched off there, the message says so and links the page to fix it.
+  For the Cost page, the server now sends one card for each of twelve AI services, an estimate of the Claude credit left
+  from a balance the owner types (with alerts at 20% and 5%), and the plan and price of each subscription. It adds the
+  first row for six AI subscriptions once, with no price. Saving the Cost settings keeps any setting the page did not send.
+  The pages that show all this follow in a separate pull request. Until the audio change lands, a Learning episode made
+  from a YouTube link is refused with a clear sentence. ElevenLabs' price in the cost table is corrected from $0.10 to
+  $0.08 per 1,000 characters. Google Gemini does no text work any more; its code and key are removed later.
+  Claude gets more time for long drafts, AI jobs end inside their own time limits, a Deep review's cost is capped (about
+  $2.60 at most by estimate), and Claude calls that time out are counted.
 - **The Doc Vault's banner says what the Public tick does.**
   The line at the top of the Doc Vault (the private document store in the admin portal) said "Never shown on the public
   site". Since [#2378](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2378) a stored file that the owner ticks

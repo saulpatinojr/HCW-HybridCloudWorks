@@ -482,11 +482,11 @@ describe('usage and cost', () => {
     expect(viaHeader.estimatedTokens).toBe(false);
   });
 
-  it('is priced by the cost table at USD 0.10 per 1,000 characters', () => {
+  it('is priced by the cost table at USD 0.08 per 1,000 characters', () => {
     // The row the usage writer prices with; a 9,000-character episode is 90 cents.
-    expect(COST_TABLE.elevenlabs[ELEVENLABS_DEFAULT_MODEL]).toEqual([0, 100.0]);
-    expect(getCostEstimate('elevenlabs', ELEVENLABS_DEFAULT_MODEL, 0, 9000)).toBeCloseTo(0.9, 6);
-    expect(getCostEstimate('elevenlabs', ELEVENLABS_DEFAULT_MODEL, 0, 1000)).toBeCloseTo(0.1, 6);
+    expect(COST_TABLE.elevenlabs[ELEVENLABS_DEFAULT_MODEL]).toEqual([0, 80]);
+    expect(getCostEstimate('elevenlabs', ELEVENLABS_DEFAULT_MODEL, 0, 9000)).toBeCloseTo(0.72, 6);
+    expect(getCostEstimate('elevenlabs', ELEVENLABS_DEFAULT_MODEL, 0, 1000)).toBeCloseTo(0.08, 6);
   });
 
   it('derives the duration from the byte count, because the stream is constant-bitrate', async () => {

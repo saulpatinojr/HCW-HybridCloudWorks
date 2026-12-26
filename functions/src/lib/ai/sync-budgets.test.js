@@ -28,6 +28,8 @@ import { BRAIN_HTTP_BUDGET_MS, BRAIN_AI_BUDGET_MS } from '../brain/assistant.js'
 import { SCAN_AI_BUDGET_MS, SCAN_HTTP_BUDGET_MS } from '../doc-vault/scan.js';
 import { NOTES_AI_BUDGET_MS, NOTES_HTTP_BUDGET_MS } from '../doc-vault/notes.js';
 import { ESTIMATE_AI_BUDGET_MS } from '../community-days/estimate.js';
+import { EXPLAIN_AI_BUDGET_MS } from '../cloud-tools/explain/prompt.js';
+import { TELEGRAM_AI_BUDGET_MS } from '../telegram/bot.js';
 
 const API_JS = fileURLToPath(new URL('../../../../frontend/src/lib/api.js', import.meta.url));
 const REGISTRATIONS = fileURLToPath(new URL('../../functions/', import.meta.url));
@@ -38,6 +40,9 @@ const REGISTRATIONS = fileURLToPath(new URL('../../functions/', import.meta.url)
  * allows.
  */
 const EDGE_TIMEOUT_MS = 100_000;
+
+/** How long Telegram is taken to wait for a webhook's answer. Its documentation gives no figure. */
+const TELEGRAM_WAIT_MS = 60_000;
 
 /** The least time left between a budget and the client's timeout for the network and a cold start. */
 const MIN_HEADROOM_MS = 5_000;
@@ -138,13 +143,25 @@ const BUDGETED = [
     handlerMs: FORGE_ASSIST_HTTP_BUDGET_MS,
     aiMs: FORGE_ASSIST_AI_BUDGET_MS,
   },
+  {
+    // The public page's own fetch sets no limit (lib/publicApiCloudTools.js), so the edge is the client.
+    route: 'public/cloud-tools/explain',
+    clientMs: EDGE_TIMEOUT_MS,
+    handlerMs: EXPLAIN_AI_BUDGET_MS,
+    aiMs: EXPLAIN_AI_BUDGET_MS,
+  },
+  {
+    // Telegram, which repeats an update it had no answer to. The handler also sends the reply (15 s at most).
+    route: 'telegram/webhook',
+    clientMs: TELEGRAM_WAIT_MS,
+    handlerMs: TELEGRAM_AI_BUDGET_MS + 15_000,
+    aiMs: TELEGRAM_AI_BUDGET_MS,
+  },
 ];
 
 /**
  * Every HTTP registration that can reach a model, with the budget it runs
- * under or the reason it has none. The reasons are about NVIDIA. That is
- * the provider whose 120 s attempts made drafts outlive the browser, and
- * none of these three routes can reach it first.
+ * under or the reason it has none.
  */
 const HTTP_ROUTES_THAT_REACH_A_MODEL = Object.freeze({
   'brain-http.js': 'budget: 85 s total, at most 80 s for the private Foundry assistant; 95 s browser timeout.',
@@ -159,9 +176,9 @@ const HTTP_ROUTES_THAT_REACH_A_MODEL = Object.freeze({
   'ai-proxy-http.js':
     'none: the portal Test and Playground call one named provider through callProvider, with no failover; the Test caps itself (proxy.js)',
   'cloud-tools-http.js':
-    'none yet: NVIDIA is locked off for the anonymous explain route (ai-config.js); a budget for its paid providers is a separate decision',
+    'budget: EXPLAIN_AI_BUDGET_MS',
   'telegram-http.js':
-    'none yet: NVIDIA is last for the Telegram assistant, reached only after all three paid providers fail; a budget for the webhook is a separate decision',
+    'budget: TELEGRAM_AI_BUDGET_MS',
 });
 
 /** Does this registration file reach one of the router's model calls? */
@@ -201,7 +218,8 @@ describe('synchronous AI routes answer before the browser and the edge give up',
   );
 
   it.each(BUDGETED)('$route: the AI budget leaves room for a failover at all', (entry) => {
-    // The reserve is half the budget, so a second provider needs 2 x MIN_ATTEMPT_MS.
+    // The reserve is half the budget, or a quarter and never less than MIN_ATTEMPT_MS when Claude
+    // leads a long text, so a second provider needs 2 x MIN_ATTEMPT_MS either way.
     expect(entry.aiMs, entry.route).toBeLessThanOrEqual(entry.handlerMs);
     expect(entry.aiMs, entry.route).toBeGreaterThanOrEqual(2 * MIN_ATTEMPT_MS);
   });

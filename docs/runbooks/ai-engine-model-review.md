@@ -23,12 +23,11 @@ each model is the newest available or wins every benchmark.
 
 | Workload | Existing recommendation | Reason and constraints |
 | --- | --- | --- |
-| Inspector, critique, grading, calibration, private assistant | Foundry GPT-5 mini | Structured responses and longer inputs; private assistant stays on Foundry. |
-| Drafts, studio assistance, study scripts, podcast scripts | Foundry GPT-5 mini | Longer content generation under the existing subscription budget. |
-| Captions and Telegram replies | Foundry GPT-5 nano | Short responses; lower published table rate than mini. |
-| Alt text | Foundry GPT-5 mini | Image input; compare quality on representative images before changing. |
-| Public explanations | Gemini Flash-Lite | Existing cached public path; NVIDIA trial tier is excluded. |
-| Source grounding | Gemini Flash | Existing web-page and YouTube adapter. |
+| Deep review, source check, web research | Claude Sonnet 5.6 only | It searches the web and opens the pages itself. No backup can do that ([ADR 0055](../decisions/0055-claude-first-and-ai-costs.md)). |
+| Inspector, critique, grading, calibration, Forge drafts and studio help, study, podcast and interview writing | Claude Sonnet 5.6, then Foundry GPT-5 mini | Reads or writes a whole piece. |
+| Captions, alt text, Telegram replies, talk estimates, document notes | Claude Haiku 5.5, then Foundry GPT-5 mini | Short answers at the lowest Claude price. |
+| Second Brain, Draft writer, Document reader | Foundry GPT-5 mini only | Private material; no saved setting can move it. |
+| Public explanations | Claude Haiku 5.5, then OpenAI GPT-5 nano | Cached and limited per visitor; Foundry and the NVIDIA trial tier are kept off public pages. |
 | Listen & Learn speech | Gemini 3.8 Flash TTS | Current long-form multi-speaker model; Flash-Lite is the cheaper Custom option. |
 | Podcast voice | ElevenLabs v3 | Product is restricted to the existing ElevenLabs dialogue adapter. |
 | Cover and manual images | Replicate Imagen 4 Fast | Existing image adapter and per-image pricing. |

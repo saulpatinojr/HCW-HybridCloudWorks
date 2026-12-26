@@ -12,7 +12,9 @@
  *   validated whole (selection.js validateSelection, §6's "would have no
  *   model" rule judged over the catalogue the router reads), normalised and
  *   written; an `updatedAt` that is not the one the page read is a 409 and
- *   nothing is written (§6). The stored document is version 2 from the
+ *   nothing is written (§6). Every save is marked as changed to Claude
+ *   (ai/claude-first.js), whatever the page sent, so that change never runs
+ *   on it again. The stored document is version 2 from the
  *   first save, after which the "Where AI is used" placements and the card
  *   pins no longer reach the router: they were migrated into this document
  *   at that moment, and the document is what the router reads.
@@ -41,6 +43,8 @@ import {
   normalizeSelection,
   validateSelection,
 } from '../ai/selection.js';
+import { savedSelection } from '../ai/claude-first.js';
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { readModelCatalog } from '../ai/model-catalog-doc.js';
 import { actorName } from '../auth/actor-name.js';
 import { json, validBody } from '../http/admin-handler.js';
@@ -131,22 +135,45 @@ function availabilityFor(ctx, cards) {
  * The next document for a PUT body, or `{ status, body }` to answer with:
  * validated whole (§6) over the catalogue the router reads, so a save never
  * accepts a chain a call would turn away, and its `updatedAt` must be the
- * one the page read.
+ * one the page read. The date is compared before the choices are judged: a
+ * page left open over a change would otherwise be told its old choices are
+ * wrong (a model that has since gone, say) when the answer is to reload. Only
+ * a body that is not such a document at all is refused before that.
  */
 function nextSelection(ctx, body, current) {
+  const malformed = validateSelection(body);
+  if (malformed.length) return { status: 400, body: { error: malformed[0], errors: malformed } };
+  if ((body.updatedAt ?? null) !== (current.selection.updatedAt ?? null)) {
+    return changedElsewhere(current.selection.updatedAt);
+  }
   const eligibility = { availability: availabilityFor(ctx, current.cards), catalog: current.catalog };
   const errors = validateSelection(body, eligibility);
   if (errors.length) return { status: 400, body: { error: errors[0], errors } };
-  if ((body.updatedAt ?? null) !== (current.selection.updatedAt ?? null)) {
-    return {
-      status: 409,
-      body: {
-        error: 'The selection document changed since it was read; reload and apply the change again.',
-        updatedAt: current.selection.updatedAt,
-      },
-    };
+  return { selection: savedSelection(normalizeSelection(body), current.selection) };
+}
+
+/** The 409 for a page that did not have the latest document. */
+const changedElsewhere = (updatedAt) => ({
+  status: 409,
+  body: {
+    error: 'The selection document changed since it was read; reload and apply the change again.',
+    updatedAt,
+  },
+});
+
+/** Write the document over the one that was read; false when someone else wrote it in between. */
+async function writeSelection({ store }, stored, document) {
+  if (!stored?._etag || typeof store.replaceDocIfMatch !== 'function') {
+    await store.upsertDoc(SETTINGS_CONTAINER, document);
+    return true;
   }
-  return { selection: normalizeSelection(body) };
+  try {
+    await store.replaceDocIfMatch(SETTINGS_CONTAINER, document);
+    return true;
+  } catch (error) {
+    if (isPreconditionFailed(error)) return false;
+    throw error;
+  }
 }
 
 /**
@@ -175,14 +202,15 @@ async function putAiRouting(ctx, request, context) {
     // system fields of the stored document are kept.
     const base = { ...(current.stored || {}) };
     delete base.routes;
-    await ctx.store.upsertDoc(SETTINGS_CONTAINER, {
+    const written = await writeSelection(ctx, current.stored, {
       ...base,
       id: ROUTING_DOC_ID,
       version: SELECTION_VERSION,
       ...selection,
     });
-    ctx.aiConfigChanged();
-    return json(200, answer(selection));
+    if (written) ctx.aiConfigChanged();
+    const result = written ? { status: 200, body: answer(selection) } : changedElsewhere(null);
+    return json(result.status, result.body);
   } catch (error) {
     context.error('putAiRouting failed:', errorFacts(error));
     return json(500, { error: 'Failed to save AI routing' });

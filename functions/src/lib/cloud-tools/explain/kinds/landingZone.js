@@ -22,6 +22,7 @@
  */
 
 import { AuthoredError, authoredMessage } from '../../../http/error-response.js';
+import { EXPLAIN_AI_BUDGET_MS } from '../prompt.js';
 
 /** The AI_FEATURES key (lib/ai/ai-config.js) this kind runs under. */
 export const LANDING_ZONE_EXPLAIN_FEATURE = 'landingZoneExplain';
@@ -355,6 +356,7 @@ export const LANDING_ZONE_KIND = Object.freeze({
       systemPrompt: LANDING_ZONE_SYSTEM_PROMPT,
       purpose: 'general',
       usageOut,
+      budgetMs: EXPLAIN_AI_BUDGET_MS,
       // The literal, not LANDING_ZONE_EXPLAIN_FEATURE: ai-call-sites.test.js
       // reads the feature off the call by source scan. The kind's test pins
       // the two agree.
