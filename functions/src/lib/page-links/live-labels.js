@@ -44,12 +44,9 @@ function within(ms, work) {
 const isObject = (value) => value !== null && typeof value === "object";
 
 /** A value that is a reference to a record on a Page in the list. */
-const isRef = (value) =>
-  isObject(value) &&
-  typeof value.page === "string" &&
-  Object.hasOwn(ORIGIN_PAGES, value.page) &&
-  typeof value.id === "string" &&
-  value.id !== "";
+const isListedPage = (page) => typeof page === "string" && Object.hasOwn(ORIGIN_PAGES, page);
+const isRecordId = (id) => typeof id === "string" && id !== "";
+const isRef = (value) => isObject(value) && isListedPage(value.page) && isRecordId(value.id);
 
 /** Every reference in `value`, however deep it sits, added to `found` as page → ids. */
 function collectRefs(value, found) {
