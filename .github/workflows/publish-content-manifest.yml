@@ -2,7 +2,9 @@ name: Publish Content Manifest
 
 # Produces frontend/data/content-manifest.json — the published articles that
 # scripts/prerender.mjs turns into static HTML, and the list of talks the
-# public Speaking page is built with (scripts/lib/content-manifest-speaking.mjs).
+# public Speaking page is built with (scripts/lib/content-manifest-speaking.mjs),
+# and the certification list the public Certifications page is built with
+# (scripts/lib/content-manifest-certifications.mjs).
 #
 # WHY A SEPARATE WORKFLOW. The frontend build cannot fetch this itself. It runs
 # on a GitHub runner, the public API is behind Cloudflare, and Cloudflare answers

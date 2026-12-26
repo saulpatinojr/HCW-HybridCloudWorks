@@ -80,7 +80,9 @@ export default function CertificationsPage() {
       <CertificationModal
         link={link}
         certs={certifications}
-        loading={registry.loading}
+        // `reading`, not `loading`: on a page built with its list the list
+        // is on screen at once, but the window needs the full one.
+        loading={registry.loading || registry.reading}
         onClose={closeModal}
       />
     </>

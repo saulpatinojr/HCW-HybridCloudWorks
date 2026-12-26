@@ -19,8 +19,6 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
-- **The Learning voices can be cleared again.** Once voices were chosen for Learning under Platform Settings → Audio,
-  nothing could undo it, because the server refused an empty choice. A **Use the podcast voices** button now does.
 - **The website deploy no longer looks for the Contact page, which is no longer built ([#2397](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2397) follow-up).**
   Before it uploads the site, the deploy checks a few built pages by name (the "Verify the upload payload" step of
   `.github/workflows/deploy-azure-frontend.yml`). One of them was `contact`. #2397 made Contact a section of the
@@ -48,6 +46,8 @@ This project has not cut a tagged release; entries are grouped under
   page audit (`frontend/scripts/audit-published-pages.mjs`) no longer passes over a 404 on these two files, because one
   would now be a real fault.
 
+- **The Learning voices can be cleared again.** Once voices were chosen for Learning under Platform Settings → Audio,
+  nothing could undo it, because the server refused an empty choice. A **Use the podcast voices** button now does.
 - **About page: opening a certification's address no longer logs an error in the browser console.**
   A certification's window on the About page has its own address (`/about?certification=...`, from
   [#2378](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2378)). The About page is pre-built as HTML with no
@@ -309,13 +309,25 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
-- **Google Gemini stays as a choice, and is never a default ([ADR 0055](docs/decisions/0055-claude-first-and-ai-costs.md)).**
-  The plan was to remove it; the owner chose to keep it. It can write and read pictures for a task that names it under
-  AI Engine → Tasks, or for every task that follows the Priority list once it is added there. Nothing uses it by itself
-  apart from the weekly one-word check of its key, and it does no web research and no audio. When its key is refused, or
-  it blocks or cuts off an answer, the next model in the list is asked.
-- **The guest agreement on the interview form says that an outside service turns the recording into text.** Interviews
-  made before keep the wording their guest agreed to.
+- **The Certifications page arrives with its list already in it.**
+  The [Certifications page](https://hybridcloudworks.com/certifications) used to arrive empty, show a waiting mark,
+  ask the server for the list and only then draw it. Owner's decision of 2026-12-26: build the list into the page,
+  the way the talks are built into the Speaking page. The deploy cannot read the list from the public server itself
+  (the edge in front of it turns a GitHub runner away,
+  [#175](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/175)), so the daily content job, which can
+  reach the app, now also reads the published certification list and writes it into the content manifest (the file
+  of published content the site is built from; `scripts/lib/content-manifest-certifications.mjs`). The build hands
+  it to the page, which draws the issuer groups at once with no waiting mark, then reads the live list and puts it
+  in place, so a "Publish snapshot" still shows before the next deploy.
+  - **What the copy holds.** The manifest is a public file kept in this repository's history for good, so it
+    carries only what the list on the page shows: certifications ticked for display, and of each only the fields
+    the list reads (name, issuer, dates, state, code, the verify link, the order number, the featured mark and the
+    badge picture's address). Tags are not written, because no public page shows them. A certification's
+    evidence and prerequisites are never written there. They are shown in the certification's window, and the page
+    reads them from the live list.
+  - **When it starts.** The list is in the page from the first run of the content job after this change (it runs
+    daily, and can be run by hand), followed by the website deploy that job's pull request triggers. Until then the
+    page works as before.
 - **The top menu is now About, Speaking and Certifications, each a page of its own.**
   Until now the menu's second group was About and Contact, and the About page carried the profile, a speaking
   block and the whole certification list in one long page. Owner's request of 2026-12-26.
@@ -353,6 +365,13 @@ This project has not cut a tagged release; entries are grouped under
   when it has one, otherwise its badge. The rules are in `frontend/src/pages/shared/about/certificationViews.js`.
   Website only.
 
+- **Google Gemini stays as a choice, and is never a default ([ADR 0055](docs/decisions/0055-claude-first-and-ai-costs.md)).**
+  The plan was to remove it; the owner chose to keep it. It can write and read pictures for a task that names it under
+  AI Engine → Tasks, or for every task that follows the Priority list once it is added there. Nothing uses it by itself
+  apart from the weekly one-word check of its key, and it does no web research and no audio. When its key is refused, or
+  it blocks or cuts off an answer, the next model in the list is asked.
+- **The guest agreement on the interview form says that an outside service turns the recording into text.** Interviews
+  made before keep the wording their guest agreed to.
 - **The admin pages show the new AI tools and what they cost ([ADR 0055](docs/decisions/0055-claude-first-and-ai-costs.md)).**
   Cost → AI has a card for each AI service, an estimate of the Claude credit left worked out from a balance you type, and
   the plan and price of each subscription. AI Engine lists ElevenLabs and Plaud with a Test button. The voices for
