@@ -453,8 +453,8 @@ describe('end to end: a slow first provider no longer outlives the request (2026
       aiProvider: 'anthropic',
     });
     expect(hosts).toEqual(['integrate.api.nvidia.com', 'api.anthropic.com']);
-    // NVIDIA's share is half of (75 s less the 5 s margin), so the answer
-    // comes at 35 s: under the client's 90 s and the edge's ~100 s.
+    // NVIDIA's share is half of (85 s less the 5 s margin), so the answer
+    // comes at 40 s: under the client's 90 s and the edge's ~100 s.
     expect(at - startedAt).toBe((DRAFT_HTTP_BUDGET_MS - AFTER_MODEL_MARGIN_MS) / 2);
   });
 

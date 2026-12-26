@@ -20,8 +20,10 @@
  * setting on the same form does not restart the count.
  *
  * WHAT IT CANNOT SEE. Use of the account outside this site, credit added
- * since, and calls whose model has no known price. Those calls are counted
- * and shown (`unpricedCallsSince`).
+ * since, and the price of two kinds of call: one whose model has no known
+ * price, and one we stopped waiting for (`timedOut` in the usage row), which
+ * Claude bills without telling us how much. Those calls are counted and shown
+ * (`unpricedCallsSince`), so the real balance is lower by what they cost.
  */
 import { USAGE_CONTAINER } from '../ai/usage.js';
 import { dateOnly, money, parseDateOnly, percent } from './model.js';

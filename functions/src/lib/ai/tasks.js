@@ -86,7 +86,17 @@
  * waiting for (one with a time budget) is always `low`, whatever the task says
  * (router.js attemptArgs). `maxTokens` is the room for thinking and answer
  * together; an answer that does not fit is thrown away, never cut short.
- * `attemptTimeoutMs` is how long one attempt of a background task may take.
+ *
+ * HOW LONG A CALL MAY TAKE. For a background task, nobody waiting:
+ *   - `attemptTimeoutMs`  the time the task's first provider gets, its retries
+ *     included. A backup keeps its ordinary limit (60 s an attempt, NVIDIA 120).
+ *   - `backgroundMs`      the whole call: every provider, every retry and the
+ *     repair of malformed JSON. It is what keeps a call inside its job's own
+ *     limit, whatever order the owner saves (task-times.test.js).
+ * For a call somebody waits for (it has a budget):
+ *   - `leaderShare`       the part Claude gets when it leads. Half is the rule;
+ *     a task that writes a long text takes three quarters, because half of the
+ *     time is not enough for a real draft and the attempt would be wasted.
  */
 
 /** The kinds of answer a task asks for, the audio and image ones included (ADR 0034 §2). */
@@ -168,10 +178,16 @@ const SONNET_ONLY = Object.freeze({
 });
 
 /** A short answer: little thinking, a small ceiling (header: HOW HARD CLAUDE WORKS). */
-const SHORT_ANSWER = Object.freeze({ claude: Object.freeze({ effort: 'low', maxTokens: 4096 }) });
+const SHORT_ANSWER = Object.freeze({
+  claude: Object.freeze({ effort: 'low', maxTokens: 4096 }),
+  backgroundMs: 150_000,
+});
 
-/** One attempt of a background task that writes or judges a whole piece. */
-const LONG_ATTEMPT = Object.freeze({ attemptTimeoutMs: 180_000 });
+/** A background task that writes or judges a whole piece: three minutes for Claude, then the backup. */
+const LONG_ATTEMPT = Object.freeze({ attemptTimeoutMs: 180_000, backgroundMs: 400_000 });
+
+/** A long text somebody may be waiting for (header: HOW LONG A CALL MAY TAKE). */
+const LONG_ANSWER = Object.freeze({ leaderShare: 0.75 });
 
 const task = (fields) => Object.freeze(fields);
 
@@ -276,8 +292,10 @@ export const AI_TASKS = Object.freeze({
     // (ADR 0051).
     ...SONNET_ONLY,
     // The claim list is long, and there is no backup to finish it.
-    claude: Object.freeze({ effort: 'medium', maxTokens: 24_000 }),
+    claude: Object.freeze({ effort: 'medium', maxTokens: 16_000 }),
     attemptTimeoutMs: 280_000,
+    // The source check needs the rest of the job's 15 minutes (deep-review/index.js).
+    backgroundMs: 330_000,
     recommended: claudeSonnet('The same model that checks the sources, so one review reads the draft once with one provider; a review lists 40 to 60 claims.'),
   }),
   deepReviewSources: task({
@@ -301,6 +319,7 @@ export const AI_TASKS = Object.freeze({
     public: false,
     ...SONNET_THEN_FOUNDRY,
     ...LONG_ATTEMPT,
+    ...LONG_ANSWER,
     recommended: claudeSonnet('The longest writing on the site, and the text readers see.'),
   }),
   forgeGrading: task({
@@ -397,6 +416,8 @@ export const AI_TASKS = Object.freeze({
     public: false,
     ...SONNET_THEN_FOUNDRY,
     ...LONG_ATTEMPT,
+    // The same ten-minute job still has to make the audio and store it.
+    backgroundMs: 360_000,
     recommended: claudeSonnet('A long two-voice script from an article.'),
   }),
   pricingExplain: task({
@@ -423,6 +444,7 @@ export const AI_TASKS = Object.freeze({
     needs: ['text'],
     public: false,
     ...SONNET_THEN_FOUNDRY,
+    ...LONG_ANSWER,
     recommended: claudeSonnet('Rewrites and expands whole drafts while the owner waits.'),
   }),
   landingZoneExplain: task({
@@ -472,7 +494,7 @@ export const AI_TASKS = Object.freeze({
       provider: 'elevenlabs',
       model: 'eleven_v3',
       reason:
-        'The one model the Text to Dialogue endpoint serves, USD 0.10 per 1,000 characters on the Starter and Creator plans (read 2026-09-08); the default since the podcast voice landed (#436).',
+        'The one model the Text to Dialogue endpoint serves, USD 0.08 per 1,000 characters (elevenlabs.io/pricing/api, read 2026-12-26); the default since the podcast voice landed (#436).',
       asOf: ASOF,
     }),
   }),
@@ -542,6 +564,7 @@ export const AI_TASKS = Object.freeze({
     // Its caller gives one pass three minutes (interviews/draft-pass.js), so
     // the backup must still have time when Claude has used its own.
     attemptTimeoutMs: 100_000,
+    backgroundMs: 170_000,
     recommended: claudeSonnet('Reads a whole transcript and returns a structured Q&A list; the honesty guard checks the answer against the transcript.'),
   }),
   pageOcr: task({

@@ -297,3 +297,43 @@ describe('source grounding', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('what a caller may limit', () => {
+  it('passes on the size of a page and of the answer, and how hard to think', async () => {
+    const { router, body } = routerWith([reply([asked('1', A), arrived('1', A), text('{"ok":true}')])]);
+    await research(router, { pages: [A], pageTokens: 4500, maxTokens: 6000, effort: 'low' });
+    expect(body().tools[0].max_content_tokens).toBe(4500);
+    expect(body()).toMatchObject({ max_tokens: 6000, output_config: { effort: 'low' } });
+  });
+
+  it('names an answer that is not JSON by a code of its own', async () => {
+    const { router } = routerWith([reply([text('Sorry, no list.')])]);
+    await expect(research(router, { search: true })).rejects.toMatchObject({ code: 'AI_ANSWER_NOT_JSON' });
+  });
+
+  it('ends inside the time the caller has left, and records the request it gave up', async () => {
+    vi.useFakeTimers();
+    try {
+      const store = { upsertDoc: vi.fn(async (_c, row) => row), queryDocs: vi.fn(async () => []), readDoc: vi.fn(async () => null) };
+      const fetchImpl = vi.fn(
+        (_url, init) =>
+          new Promise((_resolve, reject) => {
+            init.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })));
+          })
+      );
+      const router = createAiRouter({ env: keys, fetch: fetchImpl, sleep: vi.fn(async () => {}), log: quiet, store });
+      const startedAt = Date.now();
+      const ended = research(router, { search: true, timeLimitMs: 40_000 }).then(
+        () => null,
+        (error) => ({ error, after: Date.now() - startedAt })
+      );
+      await vi.advanceTimersByTimeAsync(300_000);
+      expect(await ended).toMatchObject({ after: 40_000, error: { status: 408 } });
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
+      const rows = store.upsertDoc.mock.calls.map(([, row]) => row);
+      expect(rows).toEqual([expect.objectContaining({ provider: 'anthropic', timedOut: true, unpriced: true, estimatedCostUsd: 0 })]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

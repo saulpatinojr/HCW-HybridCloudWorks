@@ -82,7 +82,7 @@ async function callAnthropic(
     effort,
     maxTokens,
   });
-  const data = await postToClaude(ctx, body, { timeoutMs, signal });
+  const data = await postToClaude(ctx, body, { timeoutMs, signal, onTimedOut: (entry) => usageOut?.push(entry) });
   recordClaudeUsage(usageOut, selectedModel, claudeUsage(selectedModel, data?.usage));
   logUsage(ctx, 'anthropic', data?.usage || {}, selectedModel, purpose);
   assertClaudeFinished(data, { allowCutOff });

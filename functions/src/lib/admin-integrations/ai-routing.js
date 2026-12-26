@@ -135,15 +135,20 @@ function availabilityFor(ctx, cards) {
  * The next document for a PUT body, or `{ status, body }` to answer with:
  * validated whole (§6) over the catalogue the router reads, so a save never
  * accepts a chain a call would turn away, and its `updatedAt` must be the
- * one the page read.
+ * one the page read. The date is compared before the choices are judged: a
+ * page left open over a change would otherwise be told its old choices are
+ * wrong (a model that has since gone, say) when the answer is to reload. Only
+ * a body that is not such a document at all is refused before that.
  */
 function nextSelection(ctx, body, current) {
-  const eligibility = { availability: availabilityFor(ctx, current.cards), catalog: current.catalog };
-  const errors = validateSelection(body, eligibility);
-  if (errors.length) return { status: 400, body: { error: errors[0], errors } };
+  const malformed = validateSelection(body);
+  if (malformed.length) return { status: 400, body: { error: malformed[0], errors: malformed } };
   if ((body.updatedAt ?? null) !== (current.selection.updatedAt ?? null)) {
     return changedElsewhere(current.selection.updatedAt);
   }
+  const eligibility = { availability: availabilityFor(ctx, current.cards), catalog: current.catalog };
+  const errors = validateSelection(body, eligibility);
+  if (errors.length) return { status: 400, body: { error: errors[0], errors } };
   return { selection: savedSelection(normalizeSelection(body), current.selection) };
 }
 

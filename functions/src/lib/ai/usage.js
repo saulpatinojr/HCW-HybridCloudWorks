@@ -88,14 +88,15 @@ export function featureSource(feature) {
 }
 
 /**
- * The fields a row carries only when they say something. The two flags are
+ * The fields a row carries only when they say something. The flags are
  * only ever true, never false: an absent flag reads as "reported", which is
  * what every historical row is.
  */
-function optionalFields({ estimatedTokens, unpriced, selection, product, webSearches }) {
+function optionalFields({ estimatedTokens, unpriced, timedOut, selection, product, webSearches }) {
   return {
     ...(estimatedTokens ? { estimatedTokens: true } : {}),
     ...(unpriced ? { unpriced: true } : {}),
+    ...(timedOut ? { timedOut: true } : {}),
     ...(typeof selection === 'string' && selection ? { selection } : {}),
     ...(typeof product === 'string' && product ? { product } : {}),
     ...(Number.isInteger(webSearches) && webSearches > 0 ? { webSearches } : {}),
@@ -126,6 +127,8 @@ function optionalFields({ estimatedTokens, unpriced, selection, product, webSear
  * @param {boolean} [record.unpriced] true when the cost table has no rate
  *   for the model; the row then costs 0 and says so, instead of a default
  *   rate posing as a figure
+ * @param {boolean} [record.timedOut] true for a Claude request we stopped
+ *   waiting for: it is billed, nobody can say how much, so it is unpriced too
  * @param {string} [record.selection] how the resolver chose the candidate
  *   that served (ADR 0034 §3): `explicit`, `recommended`, `custom` or
  *   `global`; absent on rows from before the resolver and on callers that
@@ -151,6 +154,7 @@ export async function recordAiUsage(
     estimatedTokens,
     recordedRowId,
     unpriced,
+    timedOut,
     selection,
     product,
     webSearches,
@@ -181,7 +185,7 @@ export async function recordAiUsage(
           ? costUsd
           : ai.getCostEstimate(provider, model, inTokens, outTokens),
       source: source || USAGE_SOURCES.admin,
-      ...optionalFields({ estimatedTokens, unpriced: isUnpriced, selection, product, webSearches }),
+      ...optionalFields({ estimatedTokens, unpriced: isUnpriced, timedOut, selection, product, webSearches }),
       timestamp: now().toISOString(),
     };
 

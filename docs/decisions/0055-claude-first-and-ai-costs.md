@@ -32,10 +32,32 @@ Two facts shaped how. The AI choices saved on the AI Engine page win over the de
 
 ## Consequences and accepted risks
 
-- A Deep review costs more: about $1 to $1.50 by estimate, up from about $0.50.
+- A Deep review costs more: about $1 to $1.50 by estimate, up from about $0.50. Its limits (how many searches, how many pages, how much of each page) hold a review of 60 claims to about $2.10. The sum is written out in `sources.js`. It reads fewer and shorter pages than it could, so a few more claims may come back as not confirmed.
+- When the site stops waiting for Claude, Claude still bills the call and nothing says how much. Such a call is counted with the calls that have no known price, so the real credit is a little lower than the estimate.
 - While Claude is down or out of credit, the Deep review, the source check and web research stop. They say so and link the page to fix it.
 - The credit estimate cannot see use of the Claude account outside this site, or credit added later. The owner types the new balance after adding credit.
 - No request was sent to the real Claude API while this was built; the request shapes follow Anthropic's documentation and were tested against a stand-in.
+
+## Going back to the old server
+
+If the new server code misbehaves, the server can be put back to the version before this decision. The website can stay as it is, because it works with both.
+
+What is lost:
+
+- **The typed Claude balance.** The old server does not know the field. It drops it the next time anything on the Cost page's ledger or settings is saved. The ledger rows themselves stay.
+- **The marks that say which first ledger rows were already added.** They go in the same save. After coming forward again, a first row you had deleted is added once more. Rows you kept are recognised and not doubled.
+- **AI choices saved on the AI Engine page since the change.** They stay stored, but they may name Claude Sonnet 5.6 or Claude Haiku 5.5. The old server sends those models a setting they do not accept (`temperature`), so a task that names one can fail instead of moving on to its backup. If nothing was saved on that page since the change, there is nothing to correct: the change was only made in memory, and the old server reads the old choices.
+
+What to do, in this order:
+
+1. Write down the Claude balance and its date from the [Cost page](https://hybridcloudworks.com/admin/cost).
+2. Ask a session to open a pull request that reverts this change (undoes it) in the `functions/` folder, and to merge it.
+3. When the checks on `main` are green, start [Deploy functions](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml) with **Run workflow** on `main`, then approve it. Do not re-run an older deploy: it is refused or brings back other old code. A green run means the old server is live.
+4. Open the [AI Engine page](https://hybridcloudworks.com/admin/ai-engine), tab **Tasks**. For each task that names Claude Sonnet 5.6 or Claude Haiku 5.5, choose the model it had before, or put Microsoft Foundry first. Set the tasks that read the web (Deep review, Deep review source check, Source grounding) to **Recommended**: on the old server only Google Gemini can do them.
+5. On the **AI Services** tab, which holds the order of the providers, do the same for the Claude card, and save.
+6. Press **Test** on the first provider in the list. An answer means text work runs again.
+
+After coming forward again, type the Claude balance once more and look through the ledger for first rows you do not want. Then open the **Tasks** tab: the choices you made in steps 4 and 5 stay as they are if the AI choices had been saved once on the new server, so set those tasks and the order back to Claude first by hand.
 
 ## Alternatives considered
 

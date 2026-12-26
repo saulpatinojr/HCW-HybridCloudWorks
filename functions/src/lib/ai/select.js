@@ -31,6 +31,7 @@
  *   - a trial-tier provider (TRIAL_TIER_PROVIDERS) never serves a task with
  *     `public: true`, nor a call that names no task — an undeclared call is
  *     not one anybody chose to send to a trial tier;
+ *   - Microsoft Foundry never serves a task with `public: true` (ADR 0055);
  *   - a task whose `needs` include `grounding` is served by Claude only
  *     (claude-research.js: its web search and page reading tools).
  * `ai-config.test.js` tested the placement locks in both directions; the

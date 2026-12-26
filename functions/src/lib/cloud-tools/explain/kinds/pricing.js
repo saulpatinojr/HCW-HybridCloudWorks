@@ -7,7 +7,7 @@
  * documents are unchanged byte for byte.
  */
 
-import { EXPLAIN_FEATURE, EXPLAIN_SYSTEM_PROMPT } from '../prompt.js';
+import { EXPLAIN_AI_BUDGET_MS, EXPLAIN_FEATURE, EXPLAIN_SYSTEM_PROMPT } from '../prompt.js';
 import { canonicalExplainRequest, validateExplainRequest } from '../validate.js';
 
 export const PRICING_KIND_ID = 'pricing';
@@ -42,6 +42,7 @@ export const PRICING_KIND = Object.freeze({
       systemPrompt: EXPLAIN_SYSTEM_PROMPT,
       purpose: 'general',
       usageOut,
+      budgetMs: EXPLAIN_AI_BUDGET_MS,
       // The literal, not EXPLAIN_FEATURE: ai-call-sites.test.js reads the
       // feature off the call by source scan, and a constant here would read
       // as an ungated call. explain.test.js pins the two agree.

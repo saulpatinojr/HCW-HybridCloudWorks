@@ -23,6 +23,13 @@ export class DeepReviewPassError extends AuthoredError {
     super(message, { code: 'DEEP_REVIEW_PASS_FAILED' });
   }
 }
+
+/** A pass that ran out of time says so. Anything else is returned as it came. */
+export const plainIfTimedOut = (error) =>
+  Number(error?.status) === 408
+    ? new DeepReviewPassError('Claude took too long to answer, so the Deep review stopped. Nothing was marked as checked. Run it again in a few minutes.')
+    : error;
+
 export const CLAIM_KINDS = Object.freeze(['fact', 'number', 'command', 'code', 'opinion']);
 
 export const CLAIMS_SYSTEM_PROMPT = `You are the fact-check desk for a technical blog about cloud architecture. You list claims; you do not judge them.

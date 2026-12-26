@@ -127,8 +127,41 @@ function systemBlocks(systemPrompt, expectJson) {
   ];
 }
 
-/** Send one request. An empty account is named as that, with the page that fixes it. */
-export async function postToClaude(ctx, body, { timeoutMs, signal } = {}) {
+/** The words of a request: its instructions and text parts, not pictures. */
+const wordsIn = (value) => {
+  if (typeof value === 'string') return value.length;
+  if (Array.isArray(value)) return value.reduce((sum, part) => sum + wordsIn(part), 0);
+  return value && typeof value === 'object' ? wordsIn(value.text ?? value.content ?? '') : 0;
+};
+
+/**
+ * The usage entry of a request we stopped waiting for, or null when the
+ * failure was another one. Claude goes on and bills it, and nothing says how
+ * much, so the entry has no price: a count to add to the known spend, and never
+ * a figure. The prompt is estimated at four characters a token.
+ */
+export function timedOutUsage(body, error, signal) {
+  if (Number(error?.status) !== 408 && !signal?.aborted) return null;
+  return {
+    provider: 'anthropic',
+    model: body.model,
+    promptTokens: Math.ceil((wordsIn(body.system) + wordsIn(body.messages)) / 4),
+    completionTokens: 0,
+    costUsd: 0,
+    estimatedTokens: true,
+    unpriced: true,
+    timedOut: true,
+  };
+}
+
+/**
+ * Send one request. `onTimedOut` is told of one that was sent and given up
+ * (timedOutUsage). An empty account is named as that, with the page that
+ * fixes it.
+ */
+export async function postToClaude(ctx, body, { timeoutMs, signal, onTimedOut } = {}) {
+  // Already stopped: postJson sends nothing, so there is nothing to note.
+  const neverSent = signal?.aborted === true;
   try {
     return await postJson(ctx.fetchImpl, CLAUDE_MESSAGES_URL, {
       headers: {
@@ -141,6 +174,8 @@ export async function postToClaude(ctx, body, { timeoutMs, signal } = {}) {
       signal,
     });
   } catch (error) {
+    const gaveUp = neverSent ? null : timedOutUsage(body, error, signal);
+    if (gaveUp) onTimedOut?.(gaveUp);
     throw outOfCredit(error) ? outOfCreditError(error) : error;
   }
 }

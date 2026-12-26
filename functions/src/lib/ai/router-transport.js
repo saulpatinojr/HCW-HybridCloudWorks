@@ -5,7 +5,7 @@
  * call runs inside. router.js re-exports the public names.
  */
 import { AuthoredError, codeShaped, errorCode } from '../http/error-response.js';
-import { MIN_ATTEMPT_MS, providerShareMs } from './time-budget.js';
+import { MIN_ATTEMPT_MS, leaderReserveMs, providerShareMs } from './time-budget.js';
 import { KEY_ENV } from './router-base.js';
 import { isRetryableError, readKey } from './router-base.js';
 
@@ -303,16 +303,21 @@ export class AiBudgetExhaustedError extends AuthoredError {
 /**
  * When this provider's share of the budget ends, or the AI_BUDGET_EXHAUSTED
  * error when too little is left to start it at all.
+ *
+ * `leaderShare` (tasks.js) counts only while Claude is first: it is Claude's
+ * writing speed the share was worked out for. `ownLimitMs` is a background
+ * task's limit for this provider, its retries included.
  */
-export function shareEndFor(now, budget, { chain, index, attempts }) {
+export function shareEndFor(now, budget, { chain, index, attempts, leaderShare = null, ownLimitMs = null }) {
   const startedAt = now();
+  const claudeLeads = leaderShare && index === 0 && chain[0].provider === 'anthropic';
   const shareMs = providerShareMs({
     remainingMs: budget.deadline - startedAt,
-    reserveMs: budget.reserveMs,
+    reserveMs: claudeLeads ? leaderReserveMs(budget.totalMs, leaderShare) : budget.reserveMs,
     hasNext: index < chain.length - 1,
   });
   if (shareMs === 0) throw budgetExhausted(budget, attempts, chain.slice(index));
-  return startedAt + shareMs;
+  return startedAt + Math.min(shareMs, ownLimitMs ?? shareMs);
 }
 
 /**

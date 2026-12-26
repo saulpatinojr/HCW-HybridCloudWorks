@@ -220,7 +220,7 @@ async function generate({ ai, store }, state) {
     kind: 'explain',
     ...state.kind.cacheFields(state.value),
     text,
-    model: usageOut[0]?.model ?? null,
+    model: usageOut.at(-1)?.model ?? null,
     generatedAt: state.nowIso,
     ttl: EXPLAIN_CACHE_TTL_SECONDS,
   };

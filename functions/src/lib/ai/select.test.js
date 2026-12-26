@@ -342,6 +342,30 @@ describe('the policy locks, in both directions (ADR 0034 §6)', () => {
     }
   });
 
+  it('a public task cannot be given Foundry, by the list, a custom chain or a recommendation (ADR 0055)', () => {
+    const entries = [
+      undefined,
+      { mode: 'custom', chain: [{ provider: 'foundry', model: 'gpt-5-mini' }], thenGlobal: false },
+      { mode: 'recommended' },
+    ];
+    for (const id of PUBLIC_TASKS) {
+      for (const entry of entries) {
+        const task = { id, ...AI_TASKS[id], recommended: { provider: 'foundry', model: 'gpt-5-mini', reason: 'x' } };
+        const { chain, rejected } = selectChain({
+          task,
+          selection: doc(['foundry', 'openai'], entry ? { [id]: entry } : {}),
+          catalog: catalogue(),
+          availability: everything,
+        });
+        expect(providersOf(chain), JSON.stringify([id, entry])).not.toContain('foundry');
+        expect(providersOf(chain), JSON.stringify([id, entry])).toContain('openai');
+        expect(rejected, JSON.stringify([id, entry])).toContainEqual(
+          expect.objectContaining({ provider: 'foundry', code: 'policy', why: 'not eligible: Microsoft Foundry does not serve public pages' })
+        );
+      }
+    }
+  });
+
   it('nor by a call that names no task, or an unknown one', () => {
     for (const task of [null, undefined, 'notATask']) {
       const { chain, rejected } = selectChain({

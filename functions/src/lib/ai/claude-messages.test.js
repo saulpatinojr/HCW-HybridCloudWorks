@@ -203,3 +203,57 @@ describe('what a call cost', () => {
     expect(getCostEstimate('anthropic', 'claude-haiku-4-5', 1_000_000, 1_000_000)).toBeCloseTo(6, 6);
   });
 });
+
+describe('a request we stop waiting for', () => {
+  const store = () => ({ upsertDoc: vi.fn(async (_c, row) => row), queryDocs: vi.fn(async () => []), readDoc: vi.fn(async () => null) });
+  const hangs = (init) =>
+    new Promise((_resolve, reject) => {
+      init.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })), { once: true });
+    });
+
+  it('leaves a row that is counted and not priced, and the backup is still named as the one that served', async () => {
+    vi.useFakeTimers();
+    const kept = store();
+    const { router } = routerWith(hangs, { store: kept });
+    const usageOut = [];
+    const pending = router.generateTextResponse({ prompt: 'x'.repeat(400), feature: 'telegram', usageOut });
+    await vi.advanceTimersByTimeAsync(60_000);
+    await pending;
+    const rows = kept.upsertDoc.mock.calls.map(([, row]) => row);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({
+      provider: 'anthropic',
+      model: 'claude-haiku-5-5',
+      promptTokens: 100,
+      completionTokens: 0,
+      estimatedCostUsd: 0,
+      estimatedTokens: true,
+      unpriced: true,
+      timedOut: true,
+    });
+    expect(rows[1]).toMatchObject({ provider: 'foundry' });
+    expect(rows[1]).not.toHaveProperty('timedOut');
+    expect(usageOut.at(-1).provider).toBe('foundry');
+  });
+
+  it('a job that is stopped leaves one too, and a call that was never sent leaves none', async () => {
+    const kept = store();
+    const { router, fetchImpl } = routerWith(hangs, { store: kept });
+    const stop = new AbortController();
+    const pending = router.generateTextResponse({ prompt: 'x', feature: 'telegram', signal: stop.signal });
+    await vi.waitFor(() => expect(fetchImpl).toHaveBeenCalledTimes(1));
+    stop.abort();
+    await expect(pending).rejects.toBeTruthy();
+    expect(kept.upsertDoc.mock.calls.map(([, row]) => row.timedOut)).toEqual([true]);
+
+    await expect(router.generateTextResponse({ prompt: 'x', feature: 'telegram', signal: stop.signal })).rejects.toBeTruthy();
+    expect(kept.upsertDoc).toHaveBeenCalledTimes(1);
+  });
+
+  it('a failure Claude answered with leaves none', async () => {
+    const kept = store();
+    const { router } = routerWith(() => fail(401, { message: 'x' }), { store: kept });
+    await router.generateTextResponse({ prompt: 'x', feature: 'telegram' });
+    expect(kept.upsertDoc.mock.calls.map(([, row]) => row.provider)).toEqual(['foundry']);
+  });
+});

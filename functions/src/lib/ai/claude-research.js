@@ -107,11 +107,11 @@ const webToolsOffError = (cause) =>
   );
 
 /** One request of a run, retried when the failure is a passing one. */
-async function send(ctx, body, { deadline, signal }) {
+async function send(ctx, body, { usage, deadline, signal }) {
   try {
     return await withRetry(
       ctx.clock,
-      () => postToClaude(ctx, body, { timeoutMs: Math.min(RESEARCH_TIMEOUT_MS, Math.max(1, deadline - ctx.now())), signal }),
+      () => postToClaude(ctx, body, { timeoutMs: Math.min(RESEARCH_TIMEOUT_MS, Math.max(1, deadline - ctx.now())), signal, onTimedOut: (entry) => usage.timedOut.push(entry) }),
       { provider: 'anthropic', shareEnd: deadline }
     );
   } catch (error) {
@@ -131,13 +131,13 @@ function addUsage(total, one) {
  * `usage` is filled in as the run goes, so a run that fails half way still
  * says what it spent.
  */
-async function runToTheEnd(ctx, request, { usage, signal }) {
-  const deadline = ctx.now() + RESEARCH_TOTAL_MS;
+async function runToTheEnd(ctx, request, { usage, timeLimitMs, signal }) {
+  const deadline = ctx.now() + Math.min(timeLimitMs, RESEARCH_TOTAL_MS);
   const messages = [...request.messages];
   const blocks = [];
   let container = null;
   for (let turn = 0; turn <= MAX_CONTINUATIONS; turn += 1) {
-    const data = await send(ctx, { ...request, messages, ...(container ? { container } : {}) }, { deadline, signal });
+    const data = await send(ctx, { ...request, messages, ...(container ? { container } : {}) }, { usage, deadline, signal });
     addUsage(usage, claudeUsage(request.model, data?.usage));
     const content = Array.isArray(data?.content) ? data.content : [];
     blocks.push(...content);
@@ -225,14 +225,31 @@ export function finalText(blocks) {
  * @param {boolean} [args.search]
  * @param {number} [args.searches]
  * @param {string[]} [args.allowedDomains] - bare host names; subdomains are included
- * @param {number} [args.pageTokens]
+ * @param {number} [args.pageTokens] - the most of one page that is read
+ * @param {number|null} [args.maxTokens] - the most one answer may be, thinking included
+ * @param {'low'|'medium'} [args.effort]
+ * @param {number} [args.timeLimitMs] - what the caller has left; the run never takes longer than RESEARCH_TOTAL_MS
  * @param {object} args.usage - filled in as the run goes (`emptyUsage()`)
  * @param {AbortSignal} [args.signal]
  * @returns {Promise<{ text: string, read: string[], unread: string[], cited: string[] }>}
  */
 export async function claudeResearch(
   ctx,
-  { model, prompt, systemPrompt, pages = [], search = false, searches = DEFAULT_SEARCHES, allowedDomains = [], pageTokens = PAGE_TOKENS, usage, signal }
+  {
+    model,
+    prompt,
+    systemPrompt,
+    pages = [],
+    search = false,
+    searches = DEFAULT_SEARCHES,
+    allowedDomains = [],
+    pageTokens = PAGE_TOKENS,
+    maxTokens = null,
+    effort = 'medium',
+    timeLimitMs = RESEARCH_TOTAL_MS,
+    usage,
+    signal,
+  }
 ) {
   const tools = pages.length || search ? researchTools({ model, pages, search, searches, allowedDomains, pageTokens }) : [];
   const request = claudeBody({
@@ -240,13 +257,15 @@ export async function claudeResearch(
     messages: [{ role: 'user', content: prompt }],
     systemPrompt,
     expectJson: true,
-    effort: 'medium',
+    effort,
+    maxTokens,
     tools,
   });
-  const { data, blocks } = await runToTheEnd(ctx, request, { usage, signal });
+  const { data, blocks } = await runToTheEnd(ctx, request, { usage, timeLimitMs, signal });
   assertClaudeFinished(data);
   const text = assertClaudeText(finalText(blocks));
   return { text, ...pagesRead(blocks, pages), cited: pagesCited(blocks, text) };
 }
 
-export const emptyUsage = () => ({ promptTokens: 0, completionTokens: 0, webSearches: 0, costUsd: 0 });
+/** `timedOut` holds an entry for each request that was given up (claude-messages.js timedOutUsage). */
+export const emptyUsage = () => ({ promptTokens: 0, completionTokens: 0, webSearches: 0, costUsd: 0, timedOut: [] });

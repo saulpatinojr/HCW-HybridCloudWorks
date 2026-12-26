@@ -89,11 +89,13 @@
  *   - Half of the budget is the failover reserve. A provider with another
  *     behind it stops early enough to leave the reserve, unless that would
  *     leave it less than MIN_ATTEMPT_MS. Then it may use all that is left,
- *     and so may the last provider.
+ *     and so may the last provider. When Claude leads a task that writes a
+ *     long text (tasks.js `leaderShare`) the reserve is a quarter: half of
+ *     the time cannot hold a real draft.
  *   - Each attempt's timeout is the provider's own (120 s for NVIDIA, 60 s
- *     for the rest), cut to what is left of its share. It travels as the
- *     same per-call `timeoutMs` that the portal's Test passes, not as a
- *     second mechanism.
+ *     for the rest), cut to what is left of its share. Claude leading a long
+ *     text has its whole share instead. It travels as the same per-call
+ *     `timeoutMs` that the portal's Test passes, not as a second mechanism.
  *   - A retry is made only if its share still holds MIN_ATTEMPT_MS after the
  *     backoff. No attempt is started once less than that is left.
  *   - When less than MIN_ATTEMPT_MS is left and providers are still untried,
@@ -102,10 +104,11 @@
  *   - Pacing, the retry and failover rules, usage capture and key verdicts
  *     are unchanged.
  *
- * No budget means no change. The background paths pass none: forge jobs,
- * the schedulers, the change feed and every queue worker. They keep the full
- * timeouts and three attempts. The grounded call and `callProvider` take no
- * budget. The synchronous routes that pass one, and the client timeouts they
+ * The background paths pass no budget: forge jobs, the schedulers, the change
+ * feed and every queue worker. They keep the full timeouts and three
+ * attempts, and a task may set how long its first provider and the whole call
+ * may take (tasks.js, HOW LONG A CALL MAY TAKE), so the call ends inside its
+ * job. The grounded call and `callProvider` take no budget. The synchronous routes that pass one, and the client timeouts they
  * must fit under, are pinned in sync-budgets.test.js. On the trial tier's
  * measured latency, NVIDIA will seldom finish inside a synchronous share.
  * What the budget guarantees is that it can no longer stop the provider
@@ -190,7 +193,8 @@ import {
   taskFor,
 } from './tasks.js';
 import { recommendedModelFor } from './provider-recommendations.js';
-import { MIN_ATTEMPT_MS, startBudget } from './time-budget.js';
+import { MIN_ATTEMPT_MS, startBackgroundLimit, startBudget } from './time-budget.js';
+import { attemptLimitMs, timesFor } from './task-times.js';
 import { createKeyVerdictReporter, recordKeyVerdict } from '../key-verdict.js';
 import {
   KEYLESS_PROVIDERS,
@@ -227,7 +231,6 @@ import {
   CALLERS,
   modelFor,
   openAiCompatibleTable,
-  providerTimeoutMs,
 } from './router-callers.js';
 import { recordCallUsage, generateGroundedJson, generateResearchedJson } from './router-grounded.js';
 
@@ -537,8 +540,9 @@ async function callWithFailover(
 /** The providers of a chain in turn, until one answers. */
 async function tryChain(ctx, { chain, explicitModel, budget, feature, collected, args }) {
   const attempts = [];
+  const waiting = Boolean(budget) && !budget.background;
   for (const [index, { provider, model: configuredModel, selection }] of chain.entries()) {
-    const shareEnd = budget ? shareEndFor(ctx.now, budget, { chain, index, attempts }) : null;
+    const shareEnd = budget ? shareEndFor(ctx.now, budget, { chain, index, attempts, ...timesFor(feature, provider, budget) }) : null;
     // An explicit model from the call site wins; then the resolver's choice
     // (the chain's or the document's); then the purpose table.
     const model = explicitModel || configuredModel;
@@ -546,7 +550,7 @@ async function tryChain(ctx, { chain, explicitModel, budget, feature, collected,
       const result = await withRetry(
         ctx.clock,
         () =>
-          callWith(ctx, provider, attemptArgs(ctx, provider, { args, collected, model, shareEnd, feature })),
+          callWith(ctx, provider, attemptArgs(ctx, provider, { args, collected, model, shareEnd, feature, waiting })),
         { provider, shareEnd }
       );
       await ctx.reportKeyVerdict(provider, { ok: true });
@@ -573,22 +577,17 @@ function markSelection(collected, explicitModel, selection) {
 }
 
 /**
- * One attempt's arguments. Under a budget, the provider's own timeout is
- * cut to what is left of its share; withRetry starts no attempt once less
- * than MIN_ATTEMPT_MS is left. With no budget, a background task that writes
- * long answers may name a longer limit of its own (tasks.js attemptTimeoutMs).
- * A budget means somebody is waiting, so Claude is then asked to think little
- * (`effort: 'low'`); a background task says how hard it should work.
+ * One attempt's arguments. The timeout is the attempt's limit, cut to what is
+ * left of the provider's share; withRetry starts no attempt once less than
+ * MIN_ATTEMPT_MS is left. A budget means somebody is waiting, so Claude is
+ * then asked to think little (`effort: 'low'`); a background task says how
+ * hard it should work.
  */
-function attemptArgs(ctx, provider, { args, collected, model, shareEnd, feature }) {
-  // NVIDIA keeps its own limit: a trial tier that has not begun in that time will not.
-  const ownLimit = ctx.openAiCompatible[provider]?.timeoutMs ?? AI_TASKS[feature]?.attemptTimeoutMs;
-  const timeout =
-    shareEnd === null
-      ? { ...(ownLimit && { timeoutMs: ownLimit }) }
-      : { timeoutMs: Math.min(providerTimeoutMs(ctx, provider), shareEnd - ctx.now()) };
+function attemptArgs(ctx, provider, { args, collected, model, shareEnd, feature, waiting }) {
+  const limit = attemptLimitMs(ctx, provider, { feature, waiting });
+  const timeout = { timeoutMs: shareEnd === null ? limit : Math.min(limit, shareEnd - ctx.now()) };
   const claude = AI_TASKS[feature]?.claude;
-  const effort = shareEnd === null ? claude?.effort : 'low';
+  const effort = waiting ? 'low' : claude?.effort;
   return {
     ...args,
     usageOut: collected,
@@ -694,10 +693,14 @@ function callWith(ctx, provider, args) {
 
 /**
  * A call's budget, started now: before the configuration read, which is
- * part of the call's time. No `budgetMs` is no budget (header).
+ * part of the call's time. No `budgetMs` is no budget (header), only the
+ * task's own limit in the background when it has one.
  */
-const budgetFor = (ctx, budgetMs) =>
-  budgetMs === null || budgetMs === undefined ? null : startBudget(budgetMs, ctx.now());
+function budgetFor(ctx, budgetMs, feature) {
+  if (budgetMs !== null && budgetMs !== undefined) return startBudget(budgetMs, ctx.now());
+  const limitMs = AI_TASKS[feature]?.backgroundMs;
+  return limitMs ? startBackgroundLimit(limitMs, ctx.now()) : null;
+}
 
 /** Resolve the chain and call it: the shared body of both generate calls. */
 async function generate(ctx, { feature, parts, model, budget, engineOverride = null, ...args }) {
@@ -738,7 +741,7 @@ async function generateText(
     engineOverride,
     parts,
     model,
-    budget: budgetFor(ctx, budgetMs),
+    budget: budgetFor(ctx, budgetMs, feature),
     prompt,
     purpose,
     expectJson: false,
@@ -764,7 +767,7 @@ async function generateJson(
     engineOverride = null,
   } = {}
 ) {
-  const budget = budgetFor(ctx, budgetMs);
+  const budget = budgetFor(ctx, budgetMs, feature);
   const text = await generate(ctx, {
     feature,
     engineOverride,

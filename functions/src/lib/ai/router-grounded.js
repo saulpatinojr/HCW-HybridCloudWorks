@@ -126,6 +126,10 @@ export async function generateGroundedJson(
  * @param {string[]} [params.allowedDomains]  The only websites searched and opened, as bare
  *   host names (their subdomains count too). Left out, a search may look anywhere, and
  *   pages are opened only on the websites of `pages`.
+ * @param {number} [params.pageTokens]        The most of one page that is read, in tokens (15,000).
+ * @param {number} [params.maxTokens]         The most the answer may be, thinking included.
+ * @param {'low'|'medium'} [params.effort]    How hard Claude thinks; `medium` when not said.
+ * @param {number} [params.timeLimitMs]       What the caller's job has left. Five minutes at most.
  * @param {string} [params.systemPrompt]
  * @param {string} [params.purpose]
  * @param {string|null} [params.model]
@@ -142,6 +146,10 @@ export async function generateResearchedJson(
     search = false,
     searches,
     allowedDomains,
+    pageTokens,
+    maxTokens,
+    effort,
+    timeLimitMs,
     systemPrompt = '',
     purpose = 'analysis',
     model = null,
@@ -157,6 +165,10 @@ export async function generateResearchedJson(
     search,
     searches,
     allowedDomains,
+    pageTokens,
+    maxTokens,
+    effort,
+    timeLimitMs,
     systemPrompt,
     purpose,
     model,
@@ -165,12 +177,28 @@ export async function generateResearchedJson(
     signal,
   });
   return {
-    json: parseJsonWithFallbacks(answer.text),
+    json: jsonOf(answer.text),
     read: answer.read,
     unread: answer.unread,
     cited: answer.cited,
     model: answer.model,
   };
+}
+
+/**
+ * The answer as JSON. Text that is none has a code of its own, so a caller can
+ * tell it from an outage and ask once more. The parser's own error is left out:
+ * it can quote the answer.
+ */
+function jsonOf(text) {
+  try {
+    return parseJsonWithFallbacks(text);
+  } catch {
+    throw new AuthoredError('Claude did not answer in the shape it was asked for, so the answer was not used.', {
+      code: 'AI_ANSWER_NOT_JSON',
+      status: 502,
+    });
+  }
 }
 
 /** What both calls share: Claude's place in the chain, the run, its usage row and the key verdict. */
@@ -197,18 +225,19 @@ async function researched(ctx, { purpose, model, usageOut, feature, ...run }) {
   }
 }
 
-/** One usage row for the run, searches included, and also when it failed after spending. */
+/** One usage row for the run, searches included, also when it failed after spending; and one for each request that was given up. */
 async function keepResearchUsage(ctx, { selectedModel, usage, selection, feature, purpose, usageOut }) {
-  if (!usage.promptTokens && !usage.completionTokens) return;
-  const entries = [];
-  recordClaudeUsage(entries, selectedModel, { ...usage, costUsd: parseFloat(usage.costUsd.toFixed(8)) });
+  const entries = [...usage.timedOut];
+  const spent = usage.promptTokens || usage.completionTokens;
+  if (spent) recordClaudeUsage(entries, selectedModel, { ...usage, costUsd: parseFloat(usage.costUsd.toFixed(8)) });
+  if (!entries.length) return;
   const recorded = await recordCallUsage(
     ctx,
     entries.map((entry) => ({ ...entry, selection })),
     feature
   );
   if (Array.isArray(usageOut)) usageOut.push(...recorded);
-  logUsage(ctx, 'anthropic', usage, selectedModel, purpose);
+  if (spent) logUsage(ctx, 'anthropic', usage, selectedModel, purpose);
 }
 
 /**

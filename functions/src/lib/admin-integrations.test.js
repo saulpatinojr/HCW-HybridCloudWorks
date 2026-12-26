@@ -1467,6 +1467,19 @@ describe('AI routing by task: the selection document (ADR 0033 §4 → ADR 0034 
       expect(after.updatedAt).toBe(written.updatedAt);
     });
 
+    it('a stale tab is told to reload, even when its choices would be refused today', async () => {
+      const store = living(foundryFirst());
+      // Only OpenAI is keyed, so this chain would leave the task with no model (a 400).
+      const tasks = { forgeDrafting: { mode: 'custom', chain: [{ provider: 'nvidia' }], thenGlobal: false } };
+      const save = (updatedAt) =>
+        handlers(store, { availableProviders: () => ['openai'] }).putAiRouting(
+          makeRequest({ body: { version: 2, global: foundryFirst().global, tasks, updatedAt } }),
+          context
+        );
+      expect((await save(foundryFirst().updatedAt)).status).toBe(409);
+      expect((await save((await get(store)).updatedAt)).status).toBe(400);
+    });
+
     it('a document written by someone else in between is a 409, not an overwrite', async () => {
       const store = living(foundryFirst());
       const shown = await get(store);
@@ -1507,7 +1520,7 @@ describe('AI routing by task: the selection document (ADR 0033 §4 → ADR 0034 
               thenGlobal: false,
             },
           },
-          updatedAt: null,
+          updatedAt: '2026-12-26T00:00:00.000Z',
         },
       }),
       context
@@ -1533,7 +1546,7 @@ describe('AI routing by task: the selection document (ADR 0033 §4 → ADR 0034 
             // Nvidia is locked off the public route; the list does not follow.
             pricingExplain: { mode: 'custom', chain: [{ provider: 'nvidia' }], thenGlobal: false },
           },
-          updatedAt: null,
+          updatedAt: '2026-12-26T00:00:00.000Z',
         },
       }),
       context

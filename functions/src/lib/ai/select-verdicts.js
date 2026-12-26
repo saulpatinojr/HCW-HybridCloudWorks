@@ -165,6 +165,14 @@ const PROVIDER_CHECKS = Object.freeze([
     why: () => 'not eligible: trial tier on a public route',
   },
   {
+    // The owner keeps Foundry, which serves the private tools, off the pages
+    // visitors use (ADR 0055). No saved choice lifts it. A call that names no
+    // task is judged as public for the trial tier's sake, but is no page.
+    code: 'policy',
+    fails: ({ provider, def }) => provider === 'foundry' && def.public && def !== UNDECLARED_TASK,
+    why: () => 'not eligible: Microsoft Foundry does not serve public pages',
+  },
+  {
     code: 'policy',
     fails: ({ provider, def }) =>
       def.needs.includes('grounding') && !GROUNDING_PROVIDERS.includes(provider),

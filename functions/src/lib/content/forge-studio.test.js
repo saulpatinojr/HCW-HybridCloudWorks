@@ -12,6 +12,7 @@ import {
   normalizeSuggestions,
   normalizeBrief,
   briefToMarkdown,
+  assistTextLimit,
   buildAssistPrompt,
   appendActivity,
   ASSIST_ACTION_NAMES,
@@ -523,6 +524,24 @@ describe('workspace handlers', () => {
         details: { assist: 'rewrite', chars: 10 },
       },
     ]);
+  });
+
+  it('assist refuses a text whose answer could not be written in time, before a model is asked', async () => {
+    const deps = { ai: ai() };
+    const h = handlers(makeStore({ 'content/c1': DOC }), deps);
+    // Claude's 63.75 s of the 85 s, less 5 s to start, at 60 tokens a second and 4 characters a token.
+    expect(assistTextLimit('rewrite')).toBe(14_100);
+    expect(assistTextLimit('condense')).toBe(21_100);
+    expect(assistTextLimit('title')).toBeNull();
+    const ask = (action, length) => h.assist(request({ contentId: 'c1', action, text: 'x'.repeat(length) }));
+    for (const action of ['rewrite', 'tone', 'expand', 'condense']) {
+      const res = await ask(action, assistTextLimit(action) + 1);
+      expect(res.status, action).toBe(400);
+      expect(JSON.parse(res.body).error, action).toMatch(/Select a shorter part/);
+    }
+    expect(deps.ai.generateTextResponse).not.toHaveBeenCalled();
+    expect((await ask('rewrite', assistTextLimit('rewrite'))).status).toBe(200);
+    expect((await ask('title', 50_000)).status).toBe(200);
   });
 
   it('assist answers a JSON action with the parsed object, and refuses unknown actions and empty text', async () => {
