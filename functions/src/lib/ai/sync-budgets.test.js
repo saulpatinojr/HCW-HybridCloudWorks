@@ -27,6 +27,7 @@ import { AFTER_MODEL_MARGIN_MS, MIN_ATTEMPT_MS } from './time-budget.js';
 import { BRAIN_HTTP_BUDGET_MS, BRAIN_AI_BUDGET_MS } from '../brain/assistant.js';
 import { SCAN_AI_BUDGET_MS, SCAN_HTTP_BUDGET_MS } from '../doc-vault/scan.js';
 import { NOTES_AI_BUDGET_MS, NOTES_HTTP_BUDGET_MS } from '../doc-vault/notes.js';
+import { SUGGEST_AI_BUDGET_MS, SUGGEST_HTTP_BUDGET_MS } from '../cms/drafts-suggest.js';
 import { ESTIMATE_AI_BUDGET_MS } from '../community-days/estimate.js';
 import { EXPLAIN_AI_BUDGET_MS } from '../cloud-tools/explain/prompt.js';
 import { TELEGRAM_AI_BUDGET_MS } from '../telegram/bot.js';
@@ -137,6 +138,13 @@ const BUDGETED = [
     aiMs: ESTIMATE_AI_BUDGET_MS,
   },
   {
+    // The AI button beside Title and Subtitle on Drafts.
+    route: 'cms/drafts/suggest',
+    clientMs: CLIENT.byRoute['cms/drafts/suggest'],
+    handlerMs: SUGGEST_HTTP_BUDGET_MS,
+    aiMs: SUGGEST_AI_BUDGET_MS,
+  },
+  {
     // Forge Studio's AI actions over the draft text (ADR 0033).
     route: 'cms/forge/assist',
     clientMs: CLIENT.byRoute['cms/forge/assist'],
@@ -171,6 +179,7 @@ const HTTP_ROUTES_THAT_REACH_A_MODEL = Object.freeze({
   'newsletter-admin-http.js': 'budget: NEWSLETTER_AI_BUDGET_MS',
   'social-caption-http.js': 'budget: CAPTION_AI_BUDGET_MS',
   'community-days-http.js': 'budget: ESTIMATE_AI_BUDGET_MS (the estimate route; the other four reach no model)',
+  'drafts-http.js': 'budget: SUGGEST_HTTP_BUDGET_MS (cms/drafts/suggest; the other routes reach no model)',
   'forge-config-http.js':
     'budget: FORGE_ASSIST_HTTP_BUDGET_MS (cms/forge/assist; the two config RPCs reach no model)',
   'ai-proxy-http.js':

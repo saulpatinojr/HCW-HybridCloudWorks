@@ -4,6 +4,8 @@
  * body, and a live preview through the renderer the published article uses
  * (BlogArticleBody, as BlogDetailTemplate does), so a content block is drawn
  * here as readers will see it. "Add a block" puts one in at the cursor.
+ * The AI button beside Title and Subtitle offers new ones to pick from, and a
+ * caret on the body and on the preview shows that one alone.
  *
  * An article that is In Review or further on is shown read-only: it is saved
  * from the review board now, and Back to Drafts is how it comes back here.
@@ -22,6 +24,10 @@ import OriginChip from '@/components/admin/shared/OriginChip';
 import ArticleTopicSelect from '@/components/admin/shared/ArticleTopicSelect';
 import { toneClasses } from '@/lib/status';
 import AddBlockButton from './AddBlockButton';
+import { SuggestButton, SuggestionList } from './LineSuggestions';
+import ViewCaret from './ViewCaret';
+import { useBodyView } from './useBodyView';
+import { useLineSuggestions } from './useLineSuggestions';
 import PreviewGuard from '@/components/admin/shared/PreviewGuard';
 import { StageBadge } from './DraftList';
 import { TRACK_SUGGESTIONS, reviewPath } from './draftForm';
@@ -75,13 +81,14 @@ function StageNote({ draft }) {
  * the box. A box with something beside it (the Track box and its list of
  * suggestions) is given as a function, which is handed the description.
  */
-function Field({ id, label, hint, children }) {
+function Field({ id, label, beside, hint, className = '', children }) {
   return (
     <AdminField
       id={id}
       label={label}
+      beside={beside}
       hint={hint}
-      className="space-y-1"
+      className={`space-y-1 ${className}`}
       hintClassName="last:mb-0 text-xs text-muted-foreground"
     >
       {children}
@@ -186,6 +193,9 @@ export default function DraftEditor({
   const readOnly = !actions.edit;
   const previewBody = useDeferredValue(form.body);
   const bodyRef = useRef(null);
+  const [view, setView] = useBodyView();
+  const titles = useLineSuggestions({ field: 'title', form });
+  const subtitles = useLineSuggestions({ field: 'subtitle', form });
   // Where the cursor was when the owner left the body, and in which draft, so
   // a block goes there and a place in one draft is never used in another.
   const cursor = useRef(null);
@@ -241,14 +251,39 @@ export default function DraftEditor({
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <Field id="draft-title" label="Title" hint="A claim or a number, not a topic.">
+            <Field
+              id="draft-title"
+              label="Title"
+              beside={!readOnly && <SuggestButton field="title" suggestions={titles} />}
+              hint="A claim or a number, not a topic."
+            >
               <Input id="draft-title" {...input('title')} maxLength={300} required />
             </Field>
+            {!readOnly && (
+              <SuggestionList
+                field="title"
+                value={form.title}
+                suggestions={titles}
+                onPick={(line) => onChange('title', line)}
+              />
+            )}
           </div>
           <div className="sm:col-span-2">
-            <Field id="draft-subtitle" label="Subtitle">
+            <Field
+              id="draft-subtitle"
+              label="Subtitle"
+              beside={!readOnly && <SuggestButton field="subtitle" suggestions={subtitles} />}
+            >
               <Input id="draft-subtitle" {...input('subtitle')} maxLength={500} />
             </Field>
+            {!readOnly && (
+              <SuggestionList
+                field="subtitle"
+                value={form.subtitle}
+                suggestions={subtitles}
+                onPick={(line) => onChange('subtitle', line)}
+              />
+            )}
           </div>
           <Field id="draft-date" label="Date">
             <Input id="draft-date" {...input('date')} type="date" />
@@ -318,16 +353,29 @@ export default function DraftEditor({
           />
         </div>
 
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 [&>*]:min-w-0">
-          <Field id="draft-body" label="Body (markdown)">
-            {!readOnly && (
-              <AddBlockButton
-                body={form.body}
-                textareaRef={bodyRef}
-                cursorIn={() => (cursor.current?.id === draft.id ? cursor.current.at : null)}
-                onChange={(body) => onChange('body', body)}
-              />
-            )}
+        {/* The other column is hidden, not taken away, so the body keeps its
+            cursor and undo, and each keeps its place. */}
+        <div
+          className={`grid grid-cols-1 gap-4 [&>*]:min-w-0 ${view === 'both' ? 'xl:grid-cols-2' : ''}`}
+        >
+          <Field
+            id="draft-body"
+            label="Body (markdown)"
+            className={view === 'preview' ? 'hidden' : ''}
+            beside={
+              <>
+                {!readOnly && (
+                  <AddBlockButton
+                    body={form.body}
+                    textareaRef={bodyRef}
+                    cursorIn={() => (cursor.current?.id === draft.id ? cursor.current.at : null)}
+                    onChange={(body) => onChange('body', body)}
+                  />
+                )}
+                <ViewCaret column="body" view={view} onView={setView} />
+              </>
+            }
+          >
             <Textarea
               id="draft-body"
               ref={bodyRef}
@@ -340,8 +388,11 @@ export default function DraftEditor({
               className="min-h-96 font-mono text-sm"
             />
           </Field>
-          <section aria-label="Preview" className="space-y-1">
-            <p className="last:mb-0 text-sm font-medium">Preview</p>
+          <section aria-label="Preview" className={`space-y-1 ${view === 'body' ? 'hidden' : ''}`}>
+            <div className="flex items-center gap-2">
+              <p className="mb-0 text-sm font-medium">Preview</p>
+              <ViewCaret column="preview" view={view} onView={setView} />
+            </div>
             <div className="min-h-96 overflow-auto rounded-md border bg-background p-4">
               {form.title && (
                 <h1 className="mb-2 text-2xl font-bold [overflow-wrap:anywhere]">{form.title}</h1>

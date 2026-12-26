@@ -26,6 +26,9 @@ export function useOpenDraft(onLoaded) {
   const [baseline, setBaseline] = useState(EMPTY_FORM);
   const [opening, setOpening] = useState(false);
   const [openError, setOpenError] = useState(null);
+  // Changes when another draft takes the editor over, and not on a save, even
+  // the first one, which gives a new draft its id. It is the editor's key.
+  const [sitting, setSitting] = useState(0);
 
   // Counts what was asked for, so a slow answer never replaces what the owner opened after it.
   const latest = useRef(0);
@@ -57,6 +60,7 @@ export function useOpenDraft(onLoaded) {
           setOpenError(DRAFT_UNREADABLE);
           return;
         }
+        setSitting((count) => count + 1);
         show(draft);
         onLoaded(draft);
       } catch (err) {
@@ -75,6 +79,7 @@ export function useOpenDraft(onLoaded) {
     (draft, nextForm = EMPTY_FORM) => {
       latest.current += 1;
       setOpening(false);
+      setSitting((count) => count + 1);
       show(draft, nextForm);
     },
     [show]
@@ -98,6 +103,7 @@ export function useOpenDraft(onLoaded) {
 
   return {
     current,
+    sitting,
     form,
     opening,
     openError,
