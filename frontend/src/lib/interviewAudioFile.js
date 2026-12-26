@@ -99,7 +99,8 @@ export function audioFileProblem(file) {
 function sizeProblem(bytes) {
   const size = Number(bytes);
   if (!Number.isInteger(size) || size < 1) return 'The recording is empty.';
-  if (size > MAX_AUDIO_BYTES) return 'Recordings must be 100 MB or smaller. Export it as M4A or MP3 at a lower quality and try again.';
+  if (size > MAX_AUDIO_BYTES)
+    return 'Recordings must be 100 MB or smaller. Export it as M4A or MP3 at a lower quality and try again.';
   return '';
 }
 
