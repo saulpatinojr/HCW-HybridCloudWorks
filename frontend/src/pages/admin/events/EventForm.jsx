@@ -14,6 +14,7 @@ import { Plus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import AdminField from '@/components/admin/shared/AdminField';
 import {
   APPROVAL_LABELS,
   APPROVAL_STATUSES,
@@ -37,14 +38,24 @@ import { sessionName, talkName } from './useLinkChoices';
 export const selectClass =
   'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
 
-/** A label wrapped around its box: the words above, an optional hint below. */
+/**
+ * A label wrapped around its box: the words above, an optional hint below.
+ * Each box here carries its own `aria-label`, which is what a screen reader
+ * says for it, so the wrapping label does not read the hint out. The shared
+ * field ties the hint to the box as its description instead. The box is one
+ * element, or a function when it sits inside something else (`AdminField`).
+ */
 export function Field({ label, hint, children, className = '' }) {
   return (
-    <label className={`block space-y-1 text-sm ${className}`}>
-      <span className="font-medium text-foreground">{label}</span>
+    <AdminField
+      wrap
+      label={label}
+      hint={hint}
+      className={`block space-y-1 text-sm ${className}`}
+      labelClassName="font-medium text-foreground"
+    >
       {children}
-      {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
-    </label>
+    </AdminField>
   );
 }
 
@@ -209,27 +220,30 @@ function MapPosition({ form, set }) {
 function ColorChoice({ form, set }) {
   return (
     <Field label="Colour on the Calendar" hint="The event and its reminders show in this colour.">
-      <span className="flex items-center gap-2">
-        <select
-          aria-label="Colour on the Calendar"
-          className={selectClass}
-          value={form.color}
-          onChange={(e) => set({ color: e.target.value })}
-        >
-          <option value="">No colour</option>
-          {EVENT_COLORS.map((color) => (
-            <option key={color} value={color}>
-              {COLOR_LABELS[color]}
-            </option>
-          ))}
-        </select>
-        {form.color && (
-          <span
-            className={`h-4 w-4 shrink-0 rounded-full ${COLOR_SWATCH[form.color]}`}
-            aria-hidden="true"
-          />
-        )}
-      </span>
+      {({ describedBy }) => (
+        <span className="flex items-center gap-2">
+          <select
+            aria-label="Colour on the Calendar"
+            aria-describedby={describedBy}
+            className={selectClass}
+            value={form.color}
+            onChange={(e) => set({ color: e.target.value })}
+          >
+            <option value="">No colour</option>
+            {EVENT_COLORS.map((color) => (
+              <option key={color} value={color}>
+                {COLOR_LABELS[color]}
+              </option>
+            ))}
+          </select>
+          {form.color && (
+            <span
+              className={`h-4 w-4 shrink-0 rounded-full ${COLOR_SWATCH[form.color]}`}
+              aria-hidden="true"
+            />
+          )}
+        </span>
+      )}
     </Field>
   );
 }

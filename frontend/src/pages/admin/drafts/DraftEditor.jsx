@@ -14,9 +14,9 @@ import { Loader2, Save, Send, Trash2, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardSize } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import BlogArticleBody from '@/components/templates/BlogArticleBody';
+import AdminField from '@/components/admin/shared/AdminField';
 import TaxonomyPicker from '@/components/admin/shared/TaxonomyPicker';
 import OriginChip from '@/components/admin/shared/OriginChip';
 import ArticleTopicSelect from '@/components/admin/shared/ArticleTopicSelect';
@@ -68,13 +68,22 @@ function StageNote({ draft }) {
   return null;
 }
 
+/**
+ * The shared field, which ties the hint to the box, in this form's spacing.
+ * A field with more than one thing in it (the Track box and its list of
+ * suggestions) gives a function, and writes the description on the box.
+ */
 function Field({ id, label, hint, children }) {
   return (
-    <div className="space-y-1">
-      <Label htmlFor={id}>{label}</Label>
+    <AdminField
+      id={id}
+      label={label}
+      hint={hint}
+      className="space-y-1"
+      hintClassName="last:mb-0 text-xs text-muted-foreground"
+    >
       {children}
-      {hint && <p className="last:mb-0 text-xs text-muted-foreground">{hint}</p>}
-    </div>
+    </AdminField>
   );
 }
 
@@ -243,12 +252,22 @@ export default function DraftEditor({
             <Input id="draft-date" {...input('date')} type="date" />
           </Field>
           <Field id="draft-track" label="Track" hint="how-to or build-log">
-            <Input id="draft-track" {...input('track')} list="draft-track-options" maxLength={40} />
-            <datalist id="draft-track-options">
-              {TRACK_SUGGESTIONS.map((track) => (
-                <option key={track} value={track} />
-              ))}
-            </datalist>
+            {({ describedBy }) => (
+              <>
+                <Input
+                  id="draft-track"
+                  {...input('track')}
+                  list="draft-track-options"
+                  maxLength={40}
+                  aria-describedby={describedBy}
+                />
+                <datalist id="draft-track-options">
+                  {TRACK_SUGGESTIONS.map((track) => (
+                    <option key={track} value={track} />
+                  ))}
+                </datalist>
+              </>
+            )}
           </Field>
           <Field id="draft-part" label="Part" hint="n of N">
             <Input id="draft-part" {...input('part')} maxLength={20} />

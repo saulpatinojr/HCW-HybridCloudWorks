@@ -20,10 +20,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
+import AdminField from '@/components/admin/shared/AdminField';
 import TaxonomyPicker from '@/components/admin/shared/TaxonomyPicker';
 import { READING_LEVELS, TARGET_CHANNELS, TONES } from './brief';
 import {
@@ -40,13 +40,17 @@ import { shortUrl } from './urlIntake';
 const SELECT_CLASS =
   'mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-60';
 
+/** The shared field, which ties the hint to the box, in this tab's spacing. */
 function Field({ id, label, hint, children }) {
   return (
-    <div>
-      <Label htmlFor={id}>{label}</Label>
+    <AdminField
+      id={id}
+      label={label}
+      hint={hint}
+      hintClassName="mt-1 text-xs text-muted-foreground"
+    >
       {children}
-      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
-    </div>
+    </AdminField>
   );
 }
 
@@ -77,7 +81,7 @@ const CHANNEL_OPTIONS = TARGET_CHANNELS.map((channel) => ({
 }));
 
 /** The one-entry or shared-fields form; `many` changes the blank-field meaning. */
-function QueueFields({ form, setField, many }) {
+export function QueueFields({ form, setField, many }) {
   const leave = many ? 'Blank leaves each entry as it is.' : undefined;
   return (
     <div className="space-y-4">

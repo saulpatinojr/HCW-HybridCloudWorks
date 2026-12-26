@@ -9,21 +9,25 @@ import { ArrowRight, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import AdminField from '@/components/admin/shared/AdminField';
 import TaxonomyPicker from '@/components/admin/shared/TaxonomyPicker';
 import { READING_LEVELS, START_MODES, TARGET_CHANNELS, TONES, briefHasSubstance } from './brief';
 
 const SELECT_CLASS =
   'mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-60';
 
+/** The shared field, which ties the hint to the box, in this tab's spacing. */
 function Field({ id, label, hint, children }) {
   return (
-    <div>
-      <Label htmlFor={id}>{label}</Label>
+    <AdminField
+      id={id}
+      label={label}
+      hint={hint}
+      hintClassName="mt-1 text-xs text-muted-foreground"
+    >
       {children}
-      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
-    </div>
+    </AdminField>
   );
 }
 

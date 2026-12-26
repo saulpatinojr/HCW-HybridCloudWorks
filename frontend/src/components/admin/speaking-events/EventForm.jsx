@@ -36,20 +36,28 @@ import {
   speakingStatusInfo,
 } from './eventModel';
 import { SESSION_STATUS_OPTIONS } from './sessionStatus';
+import AdminField from '@/components/admin/shared/AdminField';
 import TalkPipeline from './TalkPipeline';
 import TalkEventBox from './TalkEventBox';
 
 const INPUT = 'w-full text-sm border border-border rounded-md px-3 py-1.5 bg-background';
 
+/**
+ * The shared field, which ties the hint to the box, in this form's look. The
+ * box is one element, or a function when the box sits inside a row with a
+ * button (see `AdminField`).
+ */
 function Field({ id, label, hint, className = 'space-y-1', children }) {
   return (
-    <div className={className}>
-      <label htmlFor={id} className="text-xs font-medium text-muted-foreground">
-        {label}
-      </label>
+    <AdminField
+      id={id}
+      label={label}
+      hint={hint}
+      className={className}
+      labelClassName="text-xs text-muted-foreground"
+    >
       {children}
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-    </div>
+    </AdminField>
   );
 }
 
@@ -57,17 +65,20 @@ function Field({ id, label, hint, className = 'space-y-1', children }) {
 function TextField({ id, label, type = 'text', placeholder, value, onChange, hint, min, action }) {
   return (
     <Field id={id} label={label} hint={hint}>
-      <PickRow action={action}>
-        <input
-          type={type}
-          className={INPUT}
-          placeholder={placeholder}
-          id={id}
-          value={value}
-          min={min}
-          onChange={(e) => onChange(e.target.value)}
-        />
-      </PickRow>
+      {({ describedBy }) => (
+        <PickRow action={action}>
+          <input
+            type={type}
+            className={INPUT}
+            placeholder={placeholder}
+            id={id}
+            value={value}
+            min={min}
+            aria-describedby={describedBy}
+            onChange={(e) => onChange(e.target.value)}
+          />
+        </PickRow>
+      )}
     </Field>
   );
 }
@@ -339,10 +350,19 @@ function ListEditor({ idPrefix, title, hint, rows, empty, fields, onChange }) {
   const update = (index, key, value) =>
     onChange(rows.map((row, i) => (i === index ? { ...row, [key]: value } : row)));
   const remove = (index) => onChange(rows.filter((_, i) => i !== index));
+  // The group names its hint, so it is read when a screen reader enters the group.
+  const hintId = `${idPrefix}-hint`;
   return (
-    <fieldset className="md:col-span-2 space-y-2 rounded-md border border-border p-3">
+    <fieldset
+      className="md:col-span-2 space-y-2 rounded-md border border-border p-3"
+      aria-describedby={hint ? hintId : undefined}
+    >
       <legend className="px-1 text-xs font-medium text-muted-foreground">{title}</legend>
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {hint && (
+        <p id={hintId} className="text-xs text-muted-foreground">
+          {hint}
+        </p>
+      )}
       {rows.length === 0 && <p className="text-xs text-muted-foreground">None yet.</p>}
       {rows.map((row, index) => (
         <div key={index} className="grid gap-2 md:grid-cols-[1fr_1fr_auto] items-end">

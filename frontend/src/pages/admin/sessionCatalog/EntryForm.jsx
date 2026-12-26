@@ -7,20 +7,19 @@
 import React, { useId } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import AdminField from '@/components/admin/shared/AdminField';
 import { FORMATS, LEVELS, SHORT_750_MAX, STATUSES, TRACKS, slugFromTitle } from './catalogModel';
 
 const selectClass =
   'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
 
+/** The shared field, which ties the hint to the box, in this form's spacing. */
 function Row({ label, hint, children, id }) {
   return (
-    <div className="space-y-1">
-      <Label htmlFor={id}>{label}</Label>
+    <AdminField id={id} label={label} hint={hint} className="space-y-1">
       {children}
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-    </div>
+    </AdminField>
   );
 }
 

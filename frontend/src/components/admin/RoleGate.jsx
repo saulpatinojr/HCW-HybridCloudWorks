@@ -1,5 +1,6 @@
 import React, { useId } from 'react';
 import { cn } from '@/lib/utils';
+import { joinIds } from '@/lib/ariaIds';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import { roleLabel, roleLevel, satisfiesRole } from '@/config/adminNav';
 
@@ -100,12 +101,6 @@ function gateControls(children, reasonId) {
       className: cn(child.props.className, 'cursor-not-allowed opacity-50'),
     });
   });
-}
-
-/** Two lists of ids as one, with no id twice and nothing for an empty list. */
-function joinIds(...lists) {
-  const ids = lists.flatMap((list) => String(list || '').split(/\s+/)).filter(Boolean);
-  return [...new Set(ids)].join(' ') || undefined;
 }
 
 /** The sentence shown when a call site gives none. */
