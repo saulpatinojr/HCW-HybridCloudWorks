@@ -16,6 +16,7 @@ import CertificationRegistry from './about/CertificationRegistry';
 import CertificationModal from './about/CertificationModal';
 import { certificationHref, readCertificationLink } from './about/certificationLinks';
 import { useCertifications } from './about/useCertifications';
+import { useInBrowser } from './about/useInBrowser';
 
 export default function AboutPage() {
   // The certification window is opened by the address (`?certification=<id>`,
@@ -24,7 +25,11 @@ export default function AboutPage() {
   // registry scrolls into view, as before.
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const link = readCertificationLink(searchParams);
+  // Read only once the page is past its first draw (useInBrowser.js): the
+  // pre-built HTML has no window in it, and a window in the first draw is a
+  // hydration error.
+  const inBrowser = useInBrowser();
+  const link = inBrowser ? readCertificationLink(searchParams) : null;
   const { sectionRef, certifications, ...registry } = useCertifications({ eager: Boolean(link) });
   const openWindow = useCallback(
     (cert, view) => navigate(certificationHref(cert.id, view)),

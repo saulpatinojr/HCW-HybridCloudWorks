@@ -19,6 +19,14 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **About page: opening a certification's address no longer logs an error in the browser console.**
+  A certification's window on the About page has its own address (`/about?certification=...`, from
+  [#2378](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2378)). The About page is pre-built as HTML with no
+  window in it, and the page drew the window in its very first draw, so the two differed. React (the library that draws
+  the site) logged that as a hydration error (hydration is React attaching itself to pre-built HTML) and drew the page
+  again; a visitor saw a working page, found in the live check on 2026-12-26. The window is now drawn one step after
+  the first draw (`frontend/src/pages/shared/about/useInBrowser.js`), so the first draw matches the HTML. Website only.
+
 - **The test that looks for a step going on without its credential no longer depends on one output name ([#2384](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2384), follow-up to [#2374](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2374)).**
   A workflow step (one command block of an automated job) that asks "is my secret set?" should fail the run when the
   answer is no. The last test in `scripts/missing-secret-steps.test.mjs` looks across every workflow for that, and until now it
