@@ -34,6 +34,7 @@ const ANSWER_LENGTH = Object.freeze({ expand: 1, rewrite: 1, tone: 1, condense: 
 /**
  * The longest text an action can work on before its answer would not be
  * finished in Claude's share of the time, or null when it has no such limit.
+ * It holds whichever provider leads: none of the others is known to be faster.
  */
 export function assistTextLimit(action) {
   const ratio = ANSWER_LENGTH[action];

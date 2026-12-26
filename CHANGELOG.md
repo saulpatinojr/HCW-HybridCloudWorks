@@ -286,7 +286,7 @@ This project has not cut a tagged release; entries are grouped under
   from a YouTube link is refused with a clear sentence. ElevenLabs' price in the cost table is corrected from $0.10 to
   $0.08 per 1,000 characters. Google Gemini does no text work any more; its code and key are removed later.
   Claude gets more time for long drafts, AI jobs end inside their own time limits, a Deep review's cost is capped (about
-  $2 at most by estimate), and Claude calls that time out are counted.
+  $2.60 at most by estimate), and Claude calls that time out are counted.
 - **The Doc Vault's banner says what the Public tick does.**
   The line at the top of the Doc Vault (the private document store in the admin portal) said "Never shown on the public
   site". Since [#2378](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2378) a stored file that the owner ticks

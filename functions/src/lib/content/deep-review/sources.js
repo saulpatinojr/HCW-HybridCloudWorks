@@ -25,15 +25,15 @@
  * and called the rest "checked" is the failure this feature exists to prevent.
  *
  * WHAT A REVIEW CAN COST. The caps below hold a review of 60 claims to about
- * $2.10 at list price (Sonnet 5.6: $2 in, $10 out per 1M tokens; a search
+ * $2.60 at list price (Sonnet 5.6: $2 in, $10 out per 1M tokens; a search
  * $0.01), when every run uses all it is allowed:
  *
  *   claim list + editorial   2 x (8,000 in, 16,000 out)                  $0.35
  *   6 finds    each 7 searches $0.07, their results about 14,000 in and a
- *              2,000 prompt $0.03, 4,000 out $0.04                       $0.85
+ *              2,000 prompt $0.03, 6,000 out $0.06                       $0.97
  *   6 reads    each 10 openings x 4,500 and a 2,000 prompt $0.09,
- *              6,000 out $0.06                                           $0.92
- *                                                                  total $2.12
+ *              12,000 out $0.12                                          $1.28
+ *                                                                  total $2.60
  *
  * Two parts are estimates: the size of a search's results (2,000 tokens each),
  * and that Claude opens the pages together, as it is asked to. Pages opened one
@@ -50,8 +50,12 @@ export const MAX_PAGES = 8;
 export const MAX_SEARCHES_PER_BATCH = 7;
 /** Of one page, in tokens: about 18,000 characters. */
 export const PAGE_TOKENS = 4_500;
-export const FIND_TOKENS = 4_000;
-export const READ_TOKENS = 6_000;
+/**
+ * Room for Claude's thinking and its answer together. Generous on purpose: only
+ * what is used is paid for, and an answer that is cut off fails the review.
+ */
+export const FIND_TOKENS = 6_000;
+export const READ_TOKENS = 12_000;
 const CANDIDATES_PER_CLAIM = 2;
 
 /**
@@ -212,7 +216,7 @@ const findAnswered = (json) => Array.isArray(json?.candidates);
 const readAnswered = (claims) => (json) =>
   Array.isArray(json?.results) && json.results.some((r) => claims.some((c) => c.id === r?.id));
 
-async function checkBatch({ ai, claims, draftLinks, timeLeft, signal, usageOut }) {
+async function checkBatch({ ai, claims, draftLinks, timeLeft, stopped, signal, usageOut }) {
   const find = await askTwice(
     (timeLimitMs) =>
       usable(ai.generateResearchedJsonResponse({
@@ -229,7 +233,7 @@ async function checkBatch({ ai, claims, draftLinks, timeLeft, signal, usageOut }
         signal,
         usageOut,
       }), findAnswered),
-    { timeLeft, signal }
+    { timeLeft, signal, stopped }
   );
   const pages = pagesForBatch(find.json, find.cited, draftLinks);
   if (!pages.length) {
@@ -253,7 +257,7 @@ async function checkBatch({ ai, claims, draftLinks, timeLeft, signal, usageOut }
         signal,
         usageOut,
       }), readAnswered(claims)),
-    { timeLeft, signal }
+    { timeLeft, signal, stopped }
   );
   const read = new Set(check.read);
   const results = new Map(
@@ -288,13 +292,14 @@ export async function checkClaims({ ai, claims, body, timeLeft = () => Infinity,
   let next = 0;
   let failed = false;
   const worker = async () => {
-    // One failed batch fails the review, so no other one is started and paid for.
+    // One failed batch fails the review, so nothing more is started and paid for: no other
+    // batch here, and no further run of a batch under way (ask-twice.js).
     while (!failed && next < batches.length) {
       const i = next;
       next += 1;
       if (signal?.aborted) throw signal.reason || new Error('aborted');
       try {
-        outcomes[i] = await checkBatch({ ai, claims: batches[i], draftLinks, timeLeft, signal, usageOut });
+        outcomes[i] = await checkBatch({ ai, claims: batches[i], draftLinks, timeLeft, stopped: () => failed, signal, usageOut });
       } catch (error) {
         failed = true;
         throw error;

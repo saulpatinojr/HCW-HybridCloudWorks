@@ -27,16 +27,27 @@ const outOfTime = () =>
 /**
  * One paid run, asked once more when that may help. `run` is given the time
  * that is left, so the last one ends with the review and not after it.
+ * `stopped` says that another batch has failed: the review is over, so nothing
+ * more is started and paid for.
  */
-export async function askTwice(run, { timeLeft, signal }) {
-  for (let attempt = 1; ; attempt += 1) {
+export async function askTwice(run, { timeLeft, signal, stopped = () => false }) {
+  const mayStart = () => {
+    if (stopped()) throw new DeepReviewPassError('The Deep review had already stopped.');
     if (timeLeft() < MIN_RUN_MS) throw outOfTime();
-    try {
-      return await run(timeLeft());
-    } catch (error) {
-      if (signal?.aborted) throw error;
-      if (timeLeft() < MIN_RUN_MS) throw outOfTime();
-      if (attempt > 1 || !worthAskingAgain(error)) throw plainIfTimedOut(error);
-    }
+  };
+  mayStart();
+  try {
+    return await run(timeLeft());
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    if (timeLeft() < MIN_RUN_MS) throw outOfTime();
+    if (!worthAskingAgain(error)) throw plainIfTimedOut(error);
+  }
+  mayStart();
+  try {
+    return await run(timeLeft());
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw timeLeft() < MIN_RUN_MS ? outOfTime() : plainIfTimedOut(error);
   }
 }

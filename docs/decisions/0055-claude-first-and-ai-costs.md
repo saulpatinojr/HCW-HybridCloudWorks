@@ -32,7 +32,7 @@ Two facts shaped how. The AI choices saved on the AI Engine page win over the de
 
 ## Consequences and accepted risks
 
-- A Deep review costs more: about $1 to $1.50 by estimate, up from about $0.50. Its limits (how many searches, how many pages, how much of each page) hold a review of 60 claims to about $2.10. The sum is written out in `sources.js`. It reads fewer and shorter pages than it could, so a few more claims may come back as not confirmed.
+- A Deep review costs more: about $1 to $1.50 by estimate, up from about $0.50. Its limits (how many searches, how many pages, how much of each page) hold a review of 60 claims to about $2.60. The sum is written out in `sources.js`. It reads fewer and shorter pages than it could, so a few more claims may come back as not confirmed.
 - When the site stops waiting for Claude, Claude still bills the call and nothing says how much. Such a call is counted with the calls that have no known price, so the real credit is a little lower than the estimate.
 - While Claude is down or out of credit, the Deep review, the source check and web research stop. They say so and link the page to fix it.
 - The credit estimate cannot see use of the Claude account outside this site, or credit added later. The owner types the new balance after adding credit.
@@ -40,7 +40,7 @@ Two facts shaped how. The AI choices saved on the AI Engine page win over the de
 
 ## Going back to the old server
 
-If the new server code misbehaves, the server can be put back to the version before this decision. The website can stay as it is, because it works with both.
+If the new server code misbehaves, the server can be put back to the version before this decision. The running website works with both, so it needs no change of its own.
 
 What is lost:
 
@@ -51,7 +51,7 @@ What is lost:
 What to do, in this order:
 
 1. Write down the Claude balance and its date from the [Cost page](https://hybridcloudworks.com/admin/cost).
-2. Ask a session to open a pull request that reverts this change (undoes it) in the `functions/` folder, and to merge it.
+2. Ask a session to open a pull request that reverts this change (undoes it) in the `functions/` folder and in `frontend/src/lib/aiEngine/seed.js`, and to merge it. Both go together: a test holds that website file equal to the server's list, and the checks fail without it.
 3. When the checks on `main` are green, start [Deploy functions](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml) with **Run workflow** on `main`, then approve it. Do not re-run an older deploy: it is refused or brings back other old code. A green run means the old server is live.
 4. Open the [AI Engine page](https://hybridcloudworks.com/admin/ai-engine), tab **Tasks**. For each task that names Claude Sonnet 5.6 or Claude Haiku 5.5, choose the model it had before, or put Microsoft Foundry first. Set the tasks that read the web (Deep review, Deep review source check, Source grounding) to **Recommended**: on the old server only Google Gemini can do them.
 5. On the **AI Services** tab, which holds the order of the providers, do the same for the Claude card, and save.

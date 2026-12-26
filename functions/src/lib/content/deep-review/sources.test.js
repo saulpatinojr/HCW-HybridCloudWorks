@@ -162,7 +162,24 @@ describe('checking the claims', () => {
     expect(ai.generateResearchedJsonResponse).toHaveBeenCalledTimes(3);
   });
 
-  it('a review of 60 claims stays near two dollars when every run uses all it may (header: WHAT A REVIEW CAN COST)', async () => {
+  it('starts no page reading in the other batches once one has failed', async () => {
+    let calls = 0;
+    const finish = [];
+    const ai = research(async ({ search }) => {
+      calls += 1;
+      if (!search) throw new Error('a page reading was started');
+      if (calls === 1) throw Object.assign(new Error('no credit'), { code: 'AI_OUT_OF_CREDIT' });
+      await new Promise((resolve) => finish.push(resolve));
+      return { json: { candidates: [{ id: 'c1', urls: [`${LEARN}a`] }] }, read: [], unread: [], cited: [] };
+    });
+    const claims = Array.from({ length: 30 }, (_, i) => claim(`c${i}`));
+    await expect(checkClaims({ ai, claims, body: '' })).rejects.toThrow('no credit');
+    finish.forEach((resolve) => resolve());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(ai.generateResearchedJsonResponse).toHaveBeenCalledTimes(3);
+  });
+
+  it('a review of 60 claims stays under three dollars when every run uses all it may (header: WHAT A REVIEW CAN COST)', async () => {
     const calls = [];
     const ai = research(async (args) => {
       calls.push(args);
@@ -178,8 +195,8 @@ describe('checking the claims', () => {
     );
     const total = runs.reduce((sum, one) => sum + one, passes);
     expect(calls).toHaveLength(12);
-    expect(total).toBeGreaterThan(1.9);
-    expect(total).toBeLessThan(2.2);
+    expect(total).toBeGreaterThan(2.4);
+    expect(total).toBeLessThan(2.8);
   });
 
   it('splits the claims into batches of ten', () => {

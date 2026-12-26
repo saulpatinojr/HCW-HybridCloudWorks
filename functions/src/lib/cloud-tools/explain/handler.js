@@ -97,9 +97,9 @@ const toResponse = ({ status, body, headers }) => ({
   body: JSON.stringify(body),
 });
 
-/** The router's two "not a fault" refusals: no provider, or the feature switched off. */
-const isUnavailable = (error) =>
-  error?.code === 'AI_NOT_CONFIGURED' || error?.code === 'AI_FEATURE_DISABLED';
+/** No provider, the feature switched off, or no answer inside the time a visitor waits: "unavailable", not a fault. */
+const UNAVAILABLE_CODES = Object.freeze(['AI_NOT_CONFIGURED', 'AI_FEATURE_DISABLED', 'AI_BUDGET_EXHAUSTED']);
+const isUnavailable = (error) => UNAVAILABLE_CODES.includes(error?.code) || error?.status === 408;
 
 /**
  * What the page is given: the text, when it was written, and whether it came
