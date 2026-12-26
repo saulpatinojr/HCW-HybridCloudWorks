@@ -24,11 +24,18 @@
  *
  * The website's build scripts (frontend/scripts) import this same file, as
  * '../../scripts/lib/require-new-node.mjs', so there is one copy of the code.
- * Two scripts cannot import it and have the check written into the file
- * itself: lab-images.mjs, which the lab_images role keeps inside the role with
- * everything else it needs, and check-guide-drift.mjs, which the add-on
- * repositories fetch with only its two neighbours. The entrypoint-form tests
- * hold every script to one of the two forms.
+ *
+ * A script in any other folder does not import it. Such a file may be copied
+ * or deployed without scripts/ (the server code, an agent, a role's helper),
+ * and there the import would fail. It has the check written into the file
+ * itself instead; copy the block from scripts/addons/check-guide-drift.mjs.
+ * Two scripts do that today: lab-images.mjs, which the lab_images role keeps
+ * inside the role with everything else it needs, and check-guide-drift.mjs,
+ * which the add-on repositories fetch with only its two neighbours.
+ *
+ * lib/entrypoint-form.mjs is the rule that decides which form a file takes,
+ * and how to let a new folder import. check-entrypoint-form.mjs holds every
+ * script git tracks to it, in any folder, on every pull request.
  */
 
 import { writeSync } from 'node:fs';

@@ -73,6 +73,27 @@ This project has not cut a tagged release; entries are grouped under
   puts on each run to say whether it can be confirmed (`actions.is-confirmable`), and counts the run as waiting when
   that field is `true`. The list is kept, and the field can only add a yes.
 
+- **Scripts: the old-Node.js check is held in every folder, on every pull request (follow-up to
+  [#2364](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2364)).** A script that asks "was I started
+  directly?" with `import.meta.main` must also stop on a Node.js too old to have that flag, or it runs nothing and
+  ends with exit 0. Two tests held that, but only in `scripts/`, `frontend/scripts/` and `lab-host/`, and only when a
+  pull request changed a file their path filters match. A script added to another package (the server code, an
+  agent, a docs tool) would not have been checked. No such script existed, so this closes a gap and fixes no live
+  fault. The rule is now one file, `scripts/lib/entrypoint-form.mjs`, used by both tests, and
+  `scripts/check-entrypoint-form.mjs` runs it over every JavaScript and TypeScript file git tracks (tests and
+  installed packages left out) as a step of the scripts row in `ci.yml` that runs on every pull request, whatever it
+  touches. Which form a file takes is decided by where it is: a script in `scripts/` or `frontend/scripts/` imports
+  `scripts/lib/require-new-node.mjs`; a file anywhere else has the check written into it, because it may be copied
+  or deployed without `scripts/`. The failure message names the file, says which form it needs, gives the exact
+  import line or the block to copy, and says how to let a new folder import. The rule also reads more than it did: a
+  guard on a line that opens with a comment, the flag reached as `import.meta['main']`, split over lines or through
+  `import.meta` kept under another name, and an import line inside a block comment (which no longer counts). Still
+  not seen, because the rule reads text and does not parse it: a block comment that opens after code on its line
+  and runs over the next lines (an import line or a written-out block inside it still counts), a string that runs
+  over several lines (an import line inside it counts, and a line inside it that starts like a comment is taken
+  out), and a written-out block placed where it never runs. None of these is in the repository. A file that uses
+  `import.meta` in a way the rule cannot read is reported with its own message, which says how to tell the rule
+  when the flag is not involved. No server code changed, so no server deploy is needed.
 - **Ambassador: an evidence row's "From the record" list shows a document's name today (follow-up to
   [#2365](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2365)).** An evidence row filed from another
   Page's record lists the Doc Vault documents that record keeps. The name beside each was the one the record kept

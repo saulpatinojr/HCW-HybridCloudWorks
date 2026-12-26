@@ -373,7 +373,7 @@ jobs:
       # the filter of each row is decided here, and the "Build the verify
       # matrix" step at the end puts only the rows whose files changed into
       # the matrix, so no runner starts for the others. The scripts row is
-      # the exception: it is always in the matrix, because four of its steps
+      # the exception: it is always in the matrix, because some of its steps
       # run on every pull request whatever changed (the verify job says
       # which), and its answer here only decides whether its lint and tests
       # run. The comments above each step are the reasons for the paths in
@@ -456,7 +456,7 @@ jobs:
         id: frontend
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
-          FILTER: '^(frontend/|\.azure/api-surface\.json|scripts/build-content-manifest\.mjs$|scripts/lib/content-manifest-(items|fetch|designs|sections|speaking)\.mjs$|scripts/lib/require-new-node\.mjs$|lab-image/(versions\.env|Dockerfile|smoke\.sh)$|vps-agent/lib/(docker-runner|tar-payload)\.js$|\.github/workflows/(deploy-azure-frontend|publish-lab-image)\.yml$|functions/src/lib/((ai|cms|labs|interviews)/|(labs|html(-tree|-select|-found)?|agentic/engine|content/(deep-review|draft-writer)/model|brain/model|rss/feeds|addons/registry|admin-crud/certification-rules|admin-identity/speaker-event-dates|admin-secrets|blob-paths|gallery/(legacy-storage|storage-ref)|cosmos-call-shape|cosmos-client|cosmos-precondition|job-context|key-verdict|lab-agent|public-reads|public-article-fields|secret-catalog|secret-vault|secrets-health|expected-unresolved|decision-center/(links|items)|health/(status-model|probe-catalogue|pulse-checks)|integrations/(linkie-allowlist|rest-proxy|connection-probe|upstream-error|tailscale-probe)|security-findings/aikido-api|admin-integrations/future-events-settings|community-days/(api|events|html-text|note-fields)|cloud-tools/(history|pricing/(baseline|regions))|http/(error-response|fetch-with-timeout|guarded-fetch|read-setting)|timers/agent-health|triggers/fetch-image|ambassador/(readiness|readiness-period|model|import-readers|csv|upkeep|validate|fields|rule-helpers|scoring-rule|program-technologies)|doc-vault/(attachment-file|file-kinds|limits|zip-entries)|vault-ref|reminders/(settings|calendar|fields)|page-links/origin-pages|record-sources/sources|agent-content/agent-keys|cloudflare/(protected|prerequisites|dns-routes)|admin-crud/cert-(values|vendors|evidence-files)|health/(pulse-agent-checks|pulse-registry-checks|pulse-words)|http/(admin-handler|fetch-hops|guarded-fetch-stream|url-guard)|integrations/probe-answer|lab-agent-heartbeat|public-read-(audio|content|images|interviews|rules)|secret-state|secret-value-rules|timers/agent-health-plan|server-deploy/attention)\.js$)|lab-host/(coder/launcher/launcher-config\.js|coder/templates/hcw-lab/main\.tf|ansible/roles/coder/templates/10-coder\.caddy\.j2)$)'
+          FILTER: '^(frontend/|\.azure/api-surface\.json|scripts/build-content-manifest\.mjs$|scripts/lib/content-manifest-(items|fetch|designs|sections|speaking)\.mjs$|scripts/lib/(require-new-node|entrypoint-form)\.mjs$|lab-image/(versions\.env|Dockerfile|smoke\.sh)$|vps-agent/lib/(docker-runner|tar-payload)\.js$|\.github/workflows/(deploy-azure-frontend|publish-lab-image)\.yml$|functions/src/lib/((ai|cms|labs|interviews)/|(labs|html(-tree|-select|-found)?|agentic/engine|content/(deep-review|draft-writer)/model|brain/model|rss/feeds|addons/registry|admin-crud/certification-rules|admin-identity/speaker-event-dates|admin-secrets|blob-paths|gallery/(legacy-storage|storage-ref)|cosmos-call-shape|cosmos-client|cosmos-precondition|job-context|key-verdict|lab-agent|public-reads|public-article-fields|secret-catalog|secret-vault|secrets-health|expected-unresolved|decision-center/(links|items)|health/(status-model|probe-catalogue|pulse-checks)|integrations/(linkie-allowlist|rest-proxy|connection-probe|upstream-error|tailscale-probe)|security-findings/aikido-api|admin-integrations/future-events-settings|community-days/(api|events|html-text|note-fields)|cloud-tools/(history|pricing/(baseline|regions))|http/(error-response|fetch-with-timeout|guarded-fetch|read-setting)|timers/agent-health|triggers/fetch-image|ambassador/(readiness|readiness-period|model|import-readers|csv|upkeep|validate|fields|rule-helpers|scoring-rule|program-technologies)|doc-vault/(attachment-file|file-kinds|limits|zip-entries)|vault-ref|reminders/(settings|calendar|fields)|page-links/origin-pages|record-sources/sources|agent-content/agent-keys|cloudflare/(protected|prerequisites|dns-routes)|admin-crud/cert-(values|vendors|evidence-files)|health/(pulse-agent-checks|pulse-registry-checks|pulse-words)|http/(admin-handler|fetch-hops|guarded-fetch-stream|url-guard)|integrations/probe-answer|lab-agent-heartbeat|public-read-(audio|content|images|interviews|rules)|secret-state|secret-value-rules|timers/agent-health-plan|server-deploy/attention)\.js$)|lab-host/(coder/launcher/launcher-config\.js|coder/templates/hcw-lab/main\.tf|ansible/roles/coder/templates/10-coder\.caddy\.j2)$)'
           # The row's install and run lines are in this file, so an edit to it runs the row.
           WORKFLOW_SELF_TRIGGER: 'true'
         run: |
@@ -907,7 +907,7 @@ jobs:
             - name: scripts (operations)
               id: scripts
               dir: scripts
-              # Always in the matrix: four of its steps run on every pull request
+              # Always in the matrix: some of its steps run on every pull request
               # (the verify job says which); its answer only decides lint and test.
               always: true
               lint: npm run lint
@@ -1009,6 +1009,19 @@ jobs:
       - name: No draft article sits in docs
         if: matrix.name == 'scripts (operations)'
         run: node check-docs-drafts.mjs
+
+      # Outside the filter too: a script that asks "was I started directly?"
+      # with import.meta.main runs nothing and ends with exit 0 on a Node.js
+      # too old to have that flag, unless it also takes the check that stops
+      # such a Node.js. A pull request that adds one to another package (the
+      # server code, an agent, a docs tool) may touch nothing this row's
+      # filter matches, so the rule is held here over every tracked script.
+      # Needs Node and nothing from npm ci; the why is in
+      # scripts/check-entrypoint-form.mjs, and entrypoint-form.test.mjs keeps
+      # this step here.
+      - name: Every script that guards its own start stops on an old Node.js
+        if: matrix.name == 'scripts (operations)'
+        run: node check-entrypoint-form.mjs
 
       # `npm ci` is the point of this job for packages with no tests: it fails
       # when the lockfile is out of sync with package.json, which is exactly
