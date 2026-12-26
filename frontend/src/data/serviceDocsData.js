@@ -338,7 +338,7 @@ export const SERVICE_DOCS = {
         steps: [
           {
             heading: 'Switch it off',
-            body: 'Turn off the Gemini card on AI Engine → AI Services. Nothing depends on it.',
+            body: 'Turn off the Gemini card on AI Engine → AI Services. A task you chose it for then uses the next model in its list. The weekly one-word check of the key goes on.',
             codes: [],
           },
         ],

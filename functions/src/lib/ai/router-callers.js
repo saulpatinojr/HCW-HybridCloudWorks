@@ -30,6 +30,7 @@ import {
   claudeUsage,
   postToClaude,
 } from './claude-messages.js';
+import { asKeyRefusal, geminiAnswer } from './gemini-answer.js';
 
 export function recordUsage(usageOut, provider, model, promptTokens, completionTokens) {
   if (!Array.isArray(usageOut)) return;
@@ -218,7 +219,7 @@ export const providerTimeoutMs = (ctx, provider) =>
 
 async function callGemini(
   ctx,
-  { prompt, parts, model, purpose, expectJson, systemPrompt, usageOut, timeoutMs, signal }
+  { prompt, parts, model, purpose, expectJson, systemPrompt, usageOut, allowCutOff, timeoutMs, signal }
 ) {
   const apiKey = readKey(ctx.env, KEY_ENV.gemini);
   const selectedModel = model || modelFor(ctx, 'gemini', purpose);
@@ -236,6 +237,8 @@ async function callGemini(
     // Undefined keeps postJson's CHAT_TIMEOUT_MS.
     timeoutMs,
     signal,
+  }).catch((error) => {
+    throw asKeyRefusal(error);
   });
   const usage = data?.usageMetadata || {};
   // Reasoning tokens bill at the output rate — count them as output.
@@ -243,10 +246,7 @@ async function callGemini(
     (Number(usage.candidatesTokenCount) || 0) + (Number(usage.thoughtsTokenCount) || 0);
   recordUsage(usageOut, 'gemini', selectedModel, usage.promptTokenCount, outTokens);
   logUsage(ctx, 'gemini', usage, selectedModel, purpose);
-  return (data?.candidates?.[0]?.content?.parts || [])
-    .filter((p) => typeof p?.text === 'string' && !p.thought)
-    .map((p) => p.text)
-    .join('');
+  return geminiAnswer(data, { allowCutOff });
 }
 
 export const CALLERS = {

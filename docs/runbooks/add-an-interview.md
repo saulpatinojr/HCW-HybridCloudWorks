@@ -50,8 +50,9 @@ You need, for the guest:
   about them (the bio);
 - **their agreement to be published.** The form has one sentence and a
   checkbox: "The guest has agreed that this interview may be published on
-  hybridcloudworks.com, and knows the recording is kept privately for the
-  site’s records." Tick it only when that is true, and give the date they
+  hybridcloudworks.com, and knows that an outside service turns the
+  recording into text and that the recording is kept privately for the
+  site’s records." Tell the guest all of that. Tick it only when that is true, and give the date they
   agreed. The site refuses to publish an interview without it, and records
   who ticked it (you, from your sign-in) and when;
 - **one of three inputs:** the recording as a file (`.mp3`, `.m4a` or

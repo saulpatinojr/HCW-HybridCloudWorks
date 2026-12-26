@@ -897,8 +897,8 @@ export const SERVICES = Object.freeze([
     capabilities: ['Write and answer in text', 'Read pictures'],
     usedIn: ['AI Engine (the tasks you choose it for)'],
     dataDirection:
-      'Outbound: the text or picture of a task you choose it for. Its Test sends one word.',
-    cost: 'Billed per token to the Google account, and only for the tasks you choose it for.',
+      'Outbound: the text or picture of a task you choose it for. Its Test and the weekly check send one word.',
+    cost: 'Billed per token to the Google account: the tasks you choose it for, and a one-word check each week.',
     securityNote: LLM_SECURITY_NOTE,
   },
   {

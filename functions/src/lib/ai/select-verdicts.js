@@ -125,7 +125,7 @@ function providerRejection(step, { def, availability, exclude }) {
 /**
  * The task's needs the provider cannot carry at all (PROVIDER_CAPABILITIES):
  * a media need, or everything a chat task asks for when the provider carries
- * no text (Gemini, which has only audio left).
+ * no text.
  */
 function missingFromProvider(provider, def) {
   const carried = PROVIDER_CAPABILITIES[provider] || [];

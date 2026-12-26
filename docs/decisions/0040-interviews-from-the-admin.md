@@ -517,6 +517,10 @@ consent is missing, unconfirmed or dated in the future with
 `CONSENT_REQUIRED` (422). The audit row for the create carries the consent
 date and the admin's oid, nothing else.
 
+*Amended 2026-12-26:* the form now shows `CONSENT_WORDING_V2`, which adds that an
+outside service turns the recording into text, and the record stores `wording:
+'v2'`. Records with `v1` stay valid.
+
 **D10. The private container, retention and deletion.**
 
    - Terraform (`infra/storage.tf`): `azurerm_storage_container.interviews_audio`,

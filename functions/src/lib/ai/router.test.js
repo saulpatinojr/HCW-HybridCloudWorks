@@ -178,6 +178,60 @@ describe('request shaping', () => {
     expect(JSON.parse(init.body).systemInstruction.parts[0].text).toBe('S');
   });
 
+  describe('gemini, chosen first, with OpenAI behind it', () => {
+    const selection = {
+      version: 2,
+      claudeFirst: '2026-12-26',
+      global: { priority: [{ provider: 'gemini', model: null }, { provider: 'openai', model: null }] },
+      tasks: {},
+    };
+    const store = { queryDocs: async () => [], readDoc: async (_container, id) => (id === 'ai-routing' ? selection : null) };
+    const ask = async (reply) => {
+      const verdicts = [];
+      const fetch = vi.fn(async (url) => (String(url).includes('googleapis') ? reply() : openaiReply('{"from":"openai"}')));
+      const r = createAiRouter({
+        env: { GEMINI_API_KEY: 'g', OPENAI_API_KEY: 'o' },
+        fetch,
+        sleep: noSleep,
+        log: quiet,
+        store,
+        onKeyVerdict: (...args) => verdicts.push(args),
+      });
+      const usageOut = [];
+      return { answer: await r.generateJsonResponse({ prompt: 'p', usageOut }), usageOut, verdicts };
+    };
+    const finished = (candidate, extra = {}) => () => ok({ candidates: [candidate], ...extra, usageMetadata: { promptTokenCount: 4 } });
+    const content = { parts: [{ text: '{"from":"gemini"}' }] };
+
+    it('uses a finished answer', async () => {
+      expect((await ask(finished({ content, finishReason: 'STOP' }))).answer).toEqual({ from: 'gemini' });
+    });
+
+    it.each([
+      ['blocked before it began', () => ok({ promptFeedback: { blockReason: 'SAFETY' }, usageMetadata: { promptTokenCount: 4 } })],
+      ['stopped for safety', finished({ content, finishReason: 'SAFETY' })],
+      ['cut off', finished({ content, finishReason: 'MAX_TOKENS' })],
+      ['empty', finished({ content: { parts: [{ text: 'thinking', thought: true }] }, finishReason: 'STOP' })],
+    ])('asks the next provider when the answer was %s, and still counts what it cost', async (_name, reply) => {
+      const { answer, usageOut } = await ask(reply);
+      expect(answer).toEqual({ from: 'openai' });
+      expect(usageOut.map((row) => row.provider)).toEqual(['gemini', 'openai']);
+    });
+
+    it('asks the next provider and reports the key when Google refuses it with a 400', async () => {
+      const refused = () => ({
+        ok: false,
+        status: 400,
+        headers: { get: () => null },
+        json: async () => ({ error: { message: 'API key not valid. Please pass a valid API key.' } }),
+        text: async () => '{"error":{"message":"API key not valid. Please pass a valid API key."}}',
+      });
+      const { answer, verdicts } = await ask(refused);
+      expect(answer).toEqual({ from: 'openai' });
+      expect(JSON.stringify(verdicts)).toMatch(/GEMINI/);
+    });
+  });
+
   it("multimodal parts map to each provider's image shape", async () => {
     // Until #433 this list carried a `{ junk: true }` entry and asserted it
     // was dropped. Dropping is the defect; see "a dropped part is impossible".

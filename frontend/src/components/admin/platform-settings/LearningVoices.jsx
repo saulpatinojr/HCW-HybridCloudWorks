@@ -130,7 +130,7 @@ function LearningForm({ setting, podcastVoices, voices, player }) {
             Copy podcast voices
           </Button>
         ) : null}
-        {stored ? (
+        {stored && hasBothHosts(podcastVoices) ? (
           <Button
             type="button"
             size="sm"

@@ -301,8 +301,9 @@ This project has not cut a tagged release; entries are grouped under
 
 - **Google Gemini stays as a choice, and is never a default ([ADR 0055](docs/decisions/0055-claude-first-and-ai-costs.md)).**
   The plan was to remove it; the owner chose to keep it. It can write and read pictures for a task that names it under
-  AI Engine → Tasks, or for every task that follows the Priority list once it is added there. Nothing uses it by itself,
-  and it does no web research and no audio. The Gemini cards say so.
+  AI Engine → Tasks, or for every task that follows the Priority list once it is added there. Nothing uses it by itself
+  apart from the weekly one-word check of its key, and it does no web research and no audio. When its key is refused, or
+  it blocks or cuts off an answer, the next model in the list is asked.
 - **The guest agreement on the interview form says that an outside service turns the recording into text.** Interviews
   made before keep the wording their guest agreed to.
 - **The admin pages show the new AI tools and what they cost ([ADR 0055](docs/decisions/0055-claude-first-and-ai-costs.md)).**

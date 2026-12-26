@@ -117,6 +117,17 @@ describe('LearningVoices', () => {
     expect(screen.getByRole('combobox', { name: 'Maya in Learning' })).toHaveValue(TWO);
   });
 
+  it('does not offer the podcast voices when none are saved', async () => {
+    getJSON.mockResolvedValue({
+      value: { Maya: TWO, Elena: THREE },
+      exists: true,
+      stored: 'valid',
+    });
+    render(<Harness podcast={null} />);
+    await screen.findByRole('combobox', { name: 'Maya in Learning' });
+    expect(screen.queryByRole('button', { name: 'Use the podcast voices' })).toBeNull();
+  });
+
   it('will not save one voice for both hosts', async () => {
     render(<Harness podcast={PODCAST} />);
     await screen.findByRole('combobox', { name: 'Maya in Learning' });
