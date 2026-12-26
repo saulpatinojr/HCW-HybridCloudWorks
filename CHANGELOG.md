@@ -272,6 +272,13 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **The Doc Vault's banner says what the Public tick does.**
+  The line at the top of the Doc Vault (the private document store in the admin portal) said "Never shown on the public
+  site". Since [#2378](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2378) a stored file that the owner ticks
+  **Public** on a certification's Evidence row is shown to visitors, so the line now reads "Private. Only signed-in admins
+  see this. Nothing here is shown on the public site unless you tick it Public on a certification." Owner decision
+  2026-12-26. Only the wording changed; the runbook's quote of it is updated too.
+
 - **Admin forms: one shared field draws the label, the box and the hint ([#2386](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2386)).**
   Six admin forms each had their own small helper that drew a label, a box and a hint line, and each box had to
   name its own hint (`aria-describedby`, the attribute by which a control names the lines a screen reader,
