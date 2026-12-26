@@ -44,6 +44,31 @@ async function loadCertifications(built) {
 const allClosed = (certItems) => Object.fromEntries(certItems.map((cert) => [cert.issuer, false]));
 
 /**
+ * A ref for a section, and whether that section has come within 200px of
+ * the screen. It turns true once and stays true.
+ */
+function useNearScreen() {
+  const ref = useRef(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setNear(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '200px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, near];
+}
+
+/**
  * `sectionRef` goes on the registry section. With `eager` true, as the
  * Certifications page passes it, the list is read at once; without it,
  * nothing is fetched until the section is within 200px of the viewport.
@@ -68,47 +93,34 @@ export function useCertifications({ eager = false } = {}) {
   const [expandedSections, setExpandedSections] = useState(
     startsWithList ? allClosed(builtRows) : {}
   );
-  const [inView, setInView] = useState(false);
+  const [sectionRef, inView] = useNearScreen();
   // Set once, by whichever asks first, and never unset: closing the window
   // that asked must not read the list a second time.
   const [wanted, setWanted] = useState(false);
   if (!wanted && (inView || eager)) setWanted(true);
-  const sectionRef = useRef(null);
 
   useEffect(() => {
-    const el = sectionRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setInView(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: '200px' }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    if (!wanted) return;
+    // `gone` is set when the page is left, so a late answer changes nothing.
     let gone = false;
+    const showRows = (certItems) => {
+      setCertifications(certItems);
+      // A group the visitor has opened stays open when the list is replaced.
+      setExpandedSections((open) => ({ ...allClosed(certItems), ...open }));
+    };
+    const showFailure = (e) => {
+      console.error('Error loading certifications:', e);
+      setError('Failed to load certifications');
+      setCertifications([]);
+    };
     const fetchData = async () => {
       // A page that already shows its built list keeps showing it while the
       // newer one is read, and keeps it if that read fails.
       if (!startsWithList) setLoading(true);
       try {
         const certItems = await loadCertifications(built);
-        if (gone) return;
-        setCertifications(certItems);
-        // A group the visitor has opened stays open when the list is replaced.
-        setExpandedSections((open) => ({ ...allClosed(certItems), ...open }));
+        if (!gone) showRows(certItems);
       } catch (e) {
-        if (gone || startsWithList) return;
-        console.error('Error loading certifications:', e);
-        setError('Failed to load certifications');
-        setCertifications([]);
+        if (!gone && !startsWithList) showFailure(e);
       } finally {
         if (!gone) {
           setLoading(false);
@@ -117,7 +129,7 @@ export function useCertifications({ eager = false } = {}) {
       }
     };
 
-    fetchData();
+    if (wanted) fetchData();
     return () => {
       gone = true;
     };

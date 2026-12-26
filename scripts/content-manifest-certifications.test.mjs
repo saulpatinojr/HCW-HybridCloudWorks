@@ -5,7 +5,7 @@
  * happens when the list cannot be read. Every certification is made up.
  */
 import { describe, expect, it } from 'vitest';
-import { buildManifest } from './build-content-manifest.mjs';
+import { buildManifest, withCertifications } from './build-content-manifest.mjs';
 import {
   CERTIFICATIONS_KEY,
   certificationsSeed,
@@ -122,18 +122,18 @@ describe('the Certifications page list on the manifest', () => {
 
   it('is put on the manifest under the key the page reads, and adds no route', () => {
     const entry = certificationsSeed(snapshot);
-    const manifest = buildManifest([], null, [], null, null, entry);
+    const manifest = withCertifications(buildManifest([]), entry);
     expect(manifest.data[CERTIFICATIONS_KEY]).toEqual(entry);
     expect(manifest.routes).toEqual([]);
     // The same words the page's own module names (frontend/src/lib/certificationsPage.js,
     // whose test holds it to them too).
     expect(CERTIFICATIONS_KEY).toBe('certifications:snapshot');
-    expect(buildManifest([]).data).not.toHaveProperty(CERTIFICATIONS_KEY);
+    expect(withCertifications(buildManifest([]), null).data).not.toHaveProperty(CERTIFICATIONS_KEY);
   });
 
   it('keeps the entry a manifest already had when the list could not be read', () => {
     const entry = certificationsSeed(snapshot);
-    const before = JSON.stringify(buildManifest([], null, [], null, null, entry));
+    const before = JSON.stringify(withCertifications(buildManifest([]), entry));
     expect(previousCertificationsEntry(before)).toEqual(entry);
     expect(previousCertificationsEntry(null)).toBeNull();
     expect(previousCertificationsEntry('<html>')).toBeNull();

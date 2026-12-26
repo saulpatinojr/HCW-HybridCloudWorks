@@ -199,17 +199,13 @@ const ARTICLE_SKIPS = [
  *   deployed route predates them and still sends them among `items`
  * @param {object|null} talks the Speaking page's entry, already cut down
  *   (`speakingSeed`, or the entry the manifest had before); null for none
- * @param {object|null} certifications the Certifications page's entry,
- *   already cut down (`certificationsSeed`, or the entry the manifest had
- *   before); null for none
  */
 export function buildManifest(
   items,
   sectionsFromRoute = null,
   interviews = [],
   designs = null,
-  talks = null,
-  certifications = null
+  talks = null
 ) {
   const routes = [];
   const data = {};
@@ -244,11 +240,21 @@ export function buildManifest(
   // is added: `/speaking` is a fixed page, built with or without them.
   if (talks) data[SPEAKING_KEY] = talks;
 
-  // The Certifications page's list (lib/content-manifest-certifications.mjs).
-  // No route is added either: `/certifications` is a fixed page too.
-  if (certifications) data[CERTIFICATIONS_KEY] = certifications;
-
   return { generatedAt: null, routes, data, skipped, sections };
+}
+
+/**
+ * Put the Certifications page's list on a manifest
+ * (lib/content-manifest-certifications.mjs). No route is added:
+ * `/certifications` is a fixed page, built with or without the list.
+ *
+ * @param {object} manifest what `buildManifest` answered
+ * @param {object|null} certifications the page's entry, already cut down
+ *   (`certificationsSeed`, or the entry the manifest had before); null for none
+ */
+export function withCertifications(manifest, certifications) {
+  if (certifications) manifest.data[CERTIFICATIONS_KEY] = certifications;
+  return manifest;
 }
 
 export async function main() {
@@ -288,7 +294,10 @@ export async function main() {
   const certifications =
     (read && read.items.length > 0 ? read : null) ?? previousCertificationsEntry(previous) ?? read;
 
-  const manifest = buildManifest(resources, sections, interviews, designs, talks, certifications);
+  const manifest = withCertifications(
+    buildManifest(resources, sections, interviews, designs, talks),
+    certifications
+  );
   manifest.generatedAt = now.toISOString();
 
   mkdirSync(dirname(OUT_PATH), { recursive: true });
