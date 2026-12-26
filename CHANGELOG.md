@@ -72,6 +72,7 @@ This project has not cut a tagged release; entries are grouped under
   button: pick 3 to 10 seconds of the file, hear them, and use them as the intro for no credits. **Describe it** has
   ElevenLabs describe that part instead, which fills in the description for new music in the same style; it shows what
   it costs first. Only the chosen part leaves the browser. The button appears once the server update is in.
+  The card no longer says that some ElevenLabs plans may not offer **Describe it**: it works on this site's plan.
 
 - **Listen to an article, your own voice first, and intro music: the screens (ADR 0056).** A live article has an
   **Audio** button on Live Pages and in the Editor: it shows the credits a reading costs, makes the audio, plays it back
