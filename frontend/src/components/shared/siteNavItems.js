@@ -1,7 +1,7 @@
 /**
  * What the site's menus hold, and which entry is open for an address.
  * Drawn by SiteNav.jsx (the side bar and the phone's tabs) and Header.jsx
- * (the platforms and a section's own pages).
+ * (a section's own pages).
  */
 import { routes, staticRoutes } from '@/lib/routeFactory';
 import { providersWithLabs } from '@/data/labs/catalogue';

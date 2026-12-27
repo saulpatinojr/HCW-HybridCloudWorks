@@ -12,8 +12,9 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
 import { buttonVariants } from '@/components/ui/button';
 import SessionCard from './SessionCard';
-import { groupSessions, sessionView } from './sessionizeEvents';
+import { groupSessions } from './sessionizeEvents';
 import { loadSessions } from './sessionizeFeed';
+import { sessionView } from './sessionView';
 
 export { loadSpeakingSnapshot } from './sessionizeFeed';
 

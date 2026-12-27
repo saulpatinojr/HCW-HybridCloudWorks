@@ -1,7 +1,7 @@
 /**
  * One speaking engagement on the Speaking page (ADR 0033, Spotlight slice):
  * its picture, name, date and place, what it was about, and its links. Reads a
- * `sessionView` (sessionizeEvents.js).
+ * `sessionView` (sessionView.js).
  */
 import React, { useState } from 'react';
 import CoverArt from '@/components/shared/CoverArt';

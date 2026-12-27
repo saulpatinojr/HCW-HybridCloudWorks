@@ -10,16 +10,14 @@ import {
   compareEventDates,
   formatLocationFromAddress,
   groupSessions,
-  locationLink,
-  locationText,
   normalizeEvent,
   normalizeLocationLabel,
   parseCoords,
-  sessionView,
   SPEAKING_YEAR_GRACE_MONTHS,
   speakingYear,
   mergeStoredRow,
 } from './sessionizeEvents';
+import { locationLink, locationText, sessionView } from './sessionView';
 
 const NOW = new Date(2026, 8, 14, 9); // 14 Sep 2026, 09:00 local
 
