@@ -25,7 +25,7 @@ It never repeats a value you uploaded, and neither do the logs.
 | `GET /api/health` | Flat health answer for the website's status proxy: `id`, `version`, `edition`, `capabilities`, `asOf`, `siteOrigins`, `turnstile`, `azureConnectivity`, `limits`. |
 | `POST /api/uploads` | The upload (below). `201` with the owner token, the summary and the claims table. |
 | `GET /api/uploads/{id}` | The whole result: decision record, evidence notes, per-claim counts, findings, contradictions, review proposals and the not-an-audit note. Needs `X-Owner-Token`. |
-| `GET /api/uploads/{id}/files/{name}` | One of the three report files: `report.md`, `report.json`, `NOT-AN-AUDIT.md`. Needs `X-Owner-Token`. |
+| `GET /api/uploads/{id}/files/{name}` | One of the four report files: `report.md`, `report.json`, `findings.csv`, `NOT-AN-AUDIT.md`. Needs `X-Owner-Token`. |
 | `DELETE /api/uploads/{id}` | Deletes the result now. Needs `X-Owner-Token`. |
 | `GET /api/samples/{name}` | A fictional sample from [`samples/`](https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn/blob/main/samples/README.md): `sample-resource-graph.json`, `decision-starter.json`, `decision-zone-redundancy.json`, `decision-wave-one.json`. |
 
@@ -95,7 +95,8 @@ X-Turnstile-Token: <the human-verification token>      (required unless the lab 
 Decision text: a title up to 200 characters, other text fields up to 4,000 (lists of up to 20 lines of 500), a claim
 statement up to 500, up to 10 parameters per claim, up to 30 resource types, 10 tag selectors, 10 name globs (at most 8
 `*` each) and 100 values in one `in` comparison. A claim's values are strings (up to 256 characters), numbers,
-booleans or null, never lists or objects.
+booleans or null, never lists or objects. One parameter is a list: the `patterns` of the rule `name-pattern`, up to 10
+patterns with at most 8 `*` each.
 
 ### Errors you can expect
 
@@ -114,7 +115,8 @@ booleans or null, never lists or objects.
 
 `report.md` is meant to be opened elsewhere, so the text in it that came from your export or your decision (a resource
 name, a tag value, a title) has the characters Markdown and HTML read written as entities, and a line break inside such
-text becomes a space. `report.json` keeps the original text, quoted.
+text becomes a space. `report.json` keeps the original text, quoted. In `findings.csv`, text that a spreadsheet would run
+as a formula has an apostrophe in front ([the output bundle](output-bundle.md)).
 
 Every result carries the note that it is not an audit: the `notice` of the creating answer, `notAnAudit` in the full
 result, the last line of `report.md`, `lab.notAnAudit` in `report.json`, and the file `NOT-AN-AUDIT.md`.

@@ -122,7 +122,7 @@ A path written like `src/cloud_crawler_lab/edition.py` on these pages is a file 
 
 - [User guide](user-guide.md): for a visitor. What to upload, how to choose a decision, how to read the four
   verdicts, and how to take the report away and delete the result.
-- [Output bundle](output-bundle.md): the three report files a result carries, `NOT-AN-AUDIT.md` among them.
+- [Output bundle](output-bundle.md): the four report files a result carries, `NOT-AN-AUDIT.md` among them.
 - [HTTP API](api.md): the lab's routes, the upload request, the limits and the errors.
 
 **Run it**
