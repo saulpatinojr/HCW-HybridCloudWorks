@@ -66,13 +66,17 @@ have them kept ([Configuration](configuration.md#keep-the-records-across-a-resta
 - **An approved decision that stays broken asks again.** After a person approves a review, the next check that is still
   broken opens a new one. A declined one is asked again only when something new breaks the rule. (In version 0.3.0 both
   ask again.)
-- **A contradiction can stay open for a resource that is gone.** When a resource that broke a rule is deleted, the rule
-  no longer counts it, but the contradiction already in the record stays open: nothing can show that it was put right.
+- **A contradiction can stay open for a resource that is gone.** It closes when the rule is next answered in full without
+  finding the resource. While anything else about that rule is not known, or when the whole resource group was deleted, it
+  stays until the uploaded file runs out and the rule is answered again.
+- **A reader of some resource groups never gets a full answer.** With Reader on a part of a subscription, no rule about that
+  subscription is shown as fully checked, also when the decision is about those resource groups only.
 - **A deleted resource is still listed after it is gone.** The rows of an uploaded file stay under **What it found** until
   the file runs out (seven days unless set otherwise). The rules stop counting them once a newer, complete list lacks
   them.
 - **A rule accepts one-day-old information unless you say otherwise.** A rule that rests on an uploaded file is therefore
-  "Not known" again after a day, until you set **A reading counts for** to a longer time or add a new file.
+  "Not known" again after a day when it was made through a tool call without `maxAgeHours`. The web page starts such a
+  rule at one week.
 - **Long lists are cut.** A reading takes the first 100 open Advisor recommendations in each category, and stops asking for
   what is in the resource groups after 100 seconds. A list that was cut is marked incomplete, and a rule that would need
   the rest says "Not known".

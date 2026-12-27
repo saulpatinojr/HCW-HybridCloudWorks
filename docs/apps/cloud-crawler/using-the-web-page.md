@@ -148,11 +148,11 @@ have more than 1,000 resources, the page says that there are more in Azure than 
 
 Four things to know:
 
-- **Set the rule's time as well.** The page keeps a file for seven days, but a rule says how old its information may be,
-  and starts at **One day**. For a rule that needs a file, set **A reading counts for** to **One week**, or it says
-  **Not known** again the day after you added the file.
+- **A file counts for a week.** A rule you add on the page for something only a file can answer starts at **A reading counts
+  for**: **One week**, as long as the file is kept. After that it says **Not known** until you add a new file.
 - **A file does not renew itself.** Add a new one after you changed settings in Azure. When a later reading shows that a
-  resource was deleted, the rules stop counting it, but it stays in the list on this tab until the file runs out.
+  resource was deleted, the rules stop counting it, but it stays in the list on this tab until the file runs out. When its
+  whole resource group was deleted, the rules count it until then too.
 - **Too large?** The page names the most it takes, normally 5 MB and 5,000 rows. Leave `properties` out of the command,
   or ask for one resource group at a time. Without `properties`, most security rules cannot be answered.
 - **A Terraform state file, or a plan saved as JSON, works too.** (Terraform is a tool that creates cloud resources from
@@ -265,6 +265,7 @@ reason.
 | "Some or all of what it needs was not read." | Press **Read Azure now**. If a list did not come back, the page names it; try again later. |
 | "Azure's list does not say." | Add an inventory file. |
 | "3 could not be checked", with names | Open **Show it** or **Show all** to see why. Usually the file does not have that resource, or lacks the setting. |
+| Every rule about a subscription has something that is not known | The app may read only some of its resource groups. Give its reader the whole subscription ([Deploy to Azure](deploy-to-azure.md)), or accept that **Checked** stays below full. |
 | The decision covers a subscription that was not read | Read that subscription too, or change the decision. |
 
 ## Settings
