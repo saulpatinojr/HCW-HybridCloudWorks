@@ -19,8 +19,8 @@ section is the long-form documentation for the **App**, the repository
     [`validate_documentation_model.py`](https://github.com/saulpatinojr/HCW-NetworkEyes_App/blob/main/scripts/validate_documentation_model.py)
     fails its build on any other document file.
 
-!!! warning "Version 0.9.0, not 1.0"
-    The current release is `v0.9.0` (2026-12-18). Version 1.0.0 is held for two things: the remaining security review
+!!! warning "Version 0.9.2, not 1.0"
+    The current release is [`v0.9.2`](https://github.com/saulpatinojr/HCW-NetworkEyes_App/releases/tag/v0.9.2) (2026-12-27). Version 1.0.0 is held for two things: the remaining security review
     of the bring-your-own AI key mode (the outbound firewall rule, which lives with whoever deploys the images), and
     closing the Critical and High rows of the 1.0 findings register
     ([`REVIEW.md` R-021 and R-022](https://github.com/saulpatinojr/HCW-NetworkEyes_App/blob/main/REVIEW.md#r-021--byo-api-mode-scope-for-10)).
@@ -47,9 +47,12 @@ section is the long-form documentation for the **App**, the repository
 
 ## Who runs it
 
-This repository builds, signs and publishes container images. It does not deploy them anywhere. A deployer (a person
-or a separate project) pulls the images by digest from Docker Hub, verifies their signatures and runs them with their
-own settings. [Deploy and operate](deploy-and-operate.md) says how.
+You do, in your own cloud. The App repository's workflows build, sign and publish container images and deploy nothing.
+
+- **On Azure**, two scripts in the App repository build everything in one resource group and remove it again. You run
+  them from your own computer: [Deploy on Azure](deploy-on-azure.md).
+- **Anywhere else**, pull the images by digest from Docker Hub, verify their signatures and run them with your own
+  settings: [Deploy and operate](deploy-and-operate.md).
 
 ## The images
 
@@ -81,6 +84,7 @@ flowchart LR
 | Page | What it is for |
 | --- | --- |
 | [Architecture](architecture.md) | The tiers, how data flows, the Python package and the engine wheel, the two AI modes |
+| [Deploy on Azure](deploy-on-azure.md) | Building it in one resource group with a script, what it costs, removing it again |
 | [Deploy and operate](deploy-and-operate.md) | Pulling and verifying images, the runtime settings, the image-update check |
 | [Security and data](security-and-data.md) | Credentials, what leaves the appliance, the standalone boundary, the signing identity |
 | [Releases and images](releases-and-images.md) | Tags, the four publishing workflows, cutting a release, the engine wheel's provenance |

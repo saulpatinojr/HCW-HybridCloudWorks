@@ -12,7 +12,8 @@ the vault, the database) is out of the App repository's hands and is named as su
 | Bring-your-own AI keys (Anthropic, OpenAI), `byo-api` only | The application database, encrypted, as `AppSetting` rows `ai.byo.<provider>.apiKey` | Decrypted only on the server, by the web tier for its completions and by the API for chat. The admin page shows the last four characters, nothing more |
 | AWS secret access keys for AWS discovery | The application database, encrypted with the same key | Decrypted by the web tier's server code when it starts an AWS discovery, and passed to the API's internal discovery route |
 | `CREDENTIAL_ENCRYPTION_KEY` | The deployment's vault, handed to the containers as a container secret | The web tier always; the API in `byo-api` |
-| `NETWORK_ASSESSMENT_API_TOKEN`, the Entra client secret, the NextAuth secret, the database password | The deployment's vault | The containers that need them |
+| `NETWORK_ASSESSMENT_API_TOKEN`, the NextAuth secret, the database password | The deployment's vault | The containers that need them |
+| The Entra client secret for Microsoft sign-in | Not needed on Azure from 0.9.2: the app registration trusts the managed identity, and [Deploy on Azure](deploy-on-azure.md) creates no secret. A deployment that does use one keeps it in its vault | The web tier, when one is set |
 
 **How the stored keys are encrypted.** AES-256-GCM with a 96-bit random nonce (a value used once, for one encryption)
 and a full 128-bit integrity tag; a stored value is `nonce:tag:ciphertext`, each part in base64. A value with a short tag
@@ -76,8 +77,8 @@ The diagram editor is self-hosted inside the web image, so diagrams are not post
 !!! warning "The `byo-api` review is half done"
     The application half of the security review (key entry, storage, decryption, removal) was done on 2026-12-18 and
     found no Critical or High issue; its Medium and Low findings were fixed or recorded. The other half, the outbound
-    firewall rule to `api.anthropic.com` and `api.openai.com`, cannot be reviewed in the App repository because the App
-    holds no deployment code. Until it is recorded, `byo-api` is not approved for 1.0
+    firewall rule to `api.anthropic.com` and `api.openai.com`, cannot be reviewed in the App repository: its
+    [Azure deployment](deploy-on-azure.md) uses the `saas` mode and has no outbound firewall. Until it is recorded, `byo-api` is not approved for 1.0
     ([`REVIEW.md` R-011](https://github.com/saulpatinojr/HCW-NetworkEyes_App/blob/main/REVIEW.md#r-011--security-review-of-the-bring-your-own-ai-key-path-and-provider-egress),
     [R-021](https://github.com/saulpatinojr/HCW-NetworkEyes_App/blob/main/REVIEW.md#r-021--byo-api-mode-scope-for-10)).
 
