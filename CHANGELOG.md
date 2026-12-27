@@ -19,6 +19,11 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Docs site: Cloud Crawler's App edition is at 0.4.1.** The pages in
+  [`docs/apps/cloud-crawler/`](docs/apps/cloud-crawler/index.md) name
+  [release 0.4.1](https://github.com/saulpatinojr/HCW-CloudCrawler_App/releases/tag/v0.4.1), and the page about the web
+  page says why a downloaded spreadsheet can show an apostrophe in front of a name.
+
 - **The lab host's Cloud Crawler pin moves to `v0.4.0`** (`lab-host/ansible/group_vars/all.yml`). The tool gets a
   spreadsheet download of its findings, five more rules a decision can use, and engine 0.4.0. The digest is
   `sha256:661fd29491a293822fc10d6abef49ad82b042f1b86eb0d26098330e38351a233`, from
