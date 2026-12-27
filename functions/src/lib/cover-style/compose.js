@@ -100,18 +100,26 @@ export function cutOut(rgb, size) {
   return { rgba, bounds: boundsOf(rgba, size) };
 }
 
-/** The provider's logo in the top right corner, whole and in its own colours, as a layer; none without a provider. */
+/**
+ * The provider's logo in the top right corner, whole and in its own colours, as
+ * a layer; none without a provider. The empty space around the drawing is cut
+ * away first, so that every logo keeps the same distance from the two edges.
+ */
 async function iconLayers(lib, provider) {
-  const { icon } = lookFor(provider);
+  const { icon, iconWidth } = lookFor(provider);
   if (!icon) return [];
-  const { right, top, width, height } = ICON_BOX;
+  const { right, top, width, height, opacity } = ICON_BOX;
+  const veil = Buffer.from([0, 0, 0, Math.round(255 * opacity)]);
   // The SVG logos are drawn small: read at a higher density they stay sharp.
   const options = icon.endsWith('.svg') ? { density: 300 } : {};
   const { data, info } = await lib(readFileSync(new URL(`./assets/icons/${icon}`, import.meta.url)), options)
-    .resize(width, height, { fit: 'inside' })
+    .trim()
+    .resize(iconWidth ?? width, height, { fit: 'inside' })
+    .ensureAlpha()
+    .composite([{ input: veil, raw: { width: 1, height: 1, channels: 4 }, tile: true, blend: 'dest-in' }])
     .png()
     .toBuffer({ resolveWithObject: true });
-  return [{ input: data, left: right - info.width, top: top + Math.round((height - info.height) / 2) }];
+  return [{ input: data, left: right - info.width, top }];
 }
 
 /**

@@ -39,10 +39,11 @@ export const TILT = -7;
 /**
  * The room the object gets, in the right half. It is scaled to fill as much
  * of it as its own shape allows, and is less tall when a meter sits under it.
+ * It ends left of the provider's logo (ICON_BOX), so the two never touch.
  */
 export const ART_ZONES = Object.freeze({
-  meter: Object.freeze({ centerX: 912, centerY: 250, width: 452, height: 330 }),
-  plain: Object.freeze({ centerX: 906, centerY: 310, width: 460, height: 450 }),
+  meter: Object.freeze({ centerX: 832, centerY: 250, width: 440, height: 330 }),
+  plain: Object.freeze({ centerX: 832, centerY: 310, width: 440, height: 450 }),
 });
 
 /** The site's own look: Figtree, and no icon beside the site's logo. */
@@ -61,10 +62,13 @@ const boldAndRegular = (file) =>
  *     covers keep Figtree.
  *   - The other themes have no font of the provider's own.
  * The logo files are the website's (frontend/public/icons/providers/), the
- * ones for a dark background; a test holds the two copies equal.
+ * ones for a dark background; a test holds the two copies equal. Azure's is
+ * the one exception: the website has it as a picture, and the owner asked for
+ * the drawing, so it is Microsoft's own SVG, from docs/public/product-icons/
+ * in its public repository microsoft/agent-academy.
  */
 const PROVIDER_LOOKS = Object.freeze({
-  azure: { fonts: Object.freeze({ ...boldAndRegular('azure'), label: 'azure/semibold' }), icon: 'azure.png' },
+  azure: { fonts: Object.freeze({ ...boldAndRegular('azure'), label: 'azure/semibold' }), icon: 'azure.svg' },
   aws: { fonts: HOUSE_FONTS, icon: 'aws.png' },
   gcp: { fonts: boldAndRegular('gcp'), icon: 'gcp.png' },
   github: { fonts: boldAndRegular('github'), icon: 'GitHub_Invertocat_White_Clearspace.svg' },
@@ -72,15 +76,20 @@ const PROVIDER_LOOKS = Object.freeze({
   finops: { fonts: HOUSE_FONTS, icon: 'finops-mark.svg' },
   terraform: { fonts: HOUSE_FONTS, icon: 'terraform.svg' },
   ansible: { fonts: HOUSE_FONTS, icon: 'ansible-on-dark.svg' },
-  vmware: { fonts: HOUSE_FONTS, icon: 'vmware-on-dark.svg' },
+  // A name in one flat line: at the width of the others it would be 10 pixels high.
+  vmware: { fonts: HOUSE_FONTS, icon: 'vmware-on-dark.svg', iconWidth: 96 },
 });
 
 /** The fonts and icon for a provider slug; the site's own look for none or an unknown one. */
 export const lookFor = (provider) =>
   Object.hasOwn(PROVIDER_LOOKS, provider || '') ? PROVIDER_LOOKS[provider] : { fonts: HOUSE_FONTS, icon: '' };
 
-/** The box in the top right corner the provider's logo is fitted into, against its right edge. */
-export const ICON_BOX = Object.freeze({ right: 1152, top: 26, width: 120, height: 54 });
+/**
+ * The box in the top right corner the provider's logo is fitted into, against
+ * its top and right edges: 72 pixels from both, the margin of the words on the
+ * left. The logo is a little see-through, so it stays behind the object.
+ */
+export const ICON_BOX = Object.freeze({ right: 1128, top: 72, width: 64, height: 58, opacity: 0.9 });
 
 /** The name of the built-in set, and of its one prompt. */
 export const HCW_COVER_SET = 'HCW cover';

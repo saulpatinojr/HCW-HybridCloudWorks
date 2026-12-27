@@ -145,7 +145,7 @@ describe('the layout', () => {
     ]) {
       const { lines, size } = fitTitle([title], FONT);
       for (const line of lines) {
-        expect(textWidth(line, { font: FONT, size, spacing: (-2 * size) / 78 }), title).toBeLessThanOrEqual(562);
+        expect(textWidth(line, { font: FONT, size, spacing: (-2 * size) / 78 }), title).toBeLessThanOrEqual(492);
       }
     }
   });
@@ -209,8 +209,8 @@ describe('the picture', () => {
     // The bar along the top, the tag, the object, and navy where the picture's own background was.
     expect(near(at(600, 3), [0, 168, 255]), at(600, 3).join()).toBe(true);
     expect(near(at(84, 94), [0, 201, 138]), at(84, 94).join()).toBe(true);
-    expect(near(at(912, 200), [0, 191, 143]), at(912, 200).join()).toBe(true);
-    expect(near(at(700, 100), [7, 41, 71]), at(700, 100).join()).toBe(true);
+    expect(near(at(832, 200), [0, 191, 143]), at(832, 200).join()).toBe(true);
+    expect(near(at(620, 100), [7, 41, 71]), at(620, 100).join()).toBe(true);
     // The logo's name and the title are there: some white pixels in each place.
     const white = (left, top, width, height) => {
       let count = 0;
@@ -248,25 +248,38 @@ describe("the provider's font and logo", () => {
     }
   });
 
-  it('puts the logo in the top right corner, and nothing there without a provider', async () => {
+  it('puts the logo as far from the top as from the right edge, and nothing there without a provider', async () => {
     const art = await objectOnNavy();
-    const corner = async (provider) => {
-      const { buffer } = await composeCover({ art, brief: { ...PLAIN, provider } });
-      // stats() describes the picture sharp was given, not the piece cut from it, so the piece is written out first.
-      const piece = await sharp(buffer)
-        .extract({ left: ICON_BOX.right - ICON_BOX.width, top: ICON_BOX.top, width: ICON_BOX.width, height: ICON_BOX.height })
-        .toBuffer();
-      return sharp(piece).stats();
-    };
-    const spread = ({ channels }) => Math.max(...channels.map(({ stdev }) => stdev));
-    expect(spread(await corner(''))).toBeLessThan(8);
-    for (const provider of PROVIDERS) expect(spread(await corner(provider)), provider).toBeGreaterThan(12);
+    const pixels = async (provider) => pixelsOf((await composeCover({ art, brief: { ...PLAIN, provider } })).buffer);
+    const without = await pixels('');
+    for (const provider of PROVIDERS) {
+      const at = await pixels(provider);
+      const [xs, ys] = [[], []];
+      for (let y = 8; y < 200; y += 1) {
+        for (let x = 1000; x < 1200; x += 1) {
+          if (!at(x, y).some((value, index) => Math.abs(value - without(x, y)[index]) > 24)) continue;
+          xs.push(x);
+          ys.push(y);
+        }
+      }
+      // Two pixels of give, for the soft edge of a letter or a curve.
+      expect(Math.abs(Math.min(...ys) - ICON_BOX.top), `${provider}, from the top`).toBeLessThanOrEqual(2);
+      expect(Math.abs(Math.max(...xs) + 1 - ICON_BOX.right), `${provider}, from the right`).toBeLessThanOrEqual(2);
+      expect(Math.min(...xs), `${provider}, its left side`).toBeGreaterThanOrEqual(
+        ICON_BOX.right - (lookFor(provider).iconWidth ?? ICON_BOX.width) - 1
+      );
+      expect(Math.max(...ys), `${provider}, its foot`).toBeLessThanOrEqual(ICON_BOX.top + ICON_BOX.height);
+    }
+    expect(1200 - ICON_BOX.right).toBe(ICON_BOX.top);
   });
 
   it("uses the website's own logo files, unchanged", () => {
     const here = new URL('./assets/', import.meta.url);
     const site = new URL('../../../../frontend/public/icons/', import.meta.url);
-    const pairs = readdirSync(new URL('icons/', here)).map((file) => [`icons/${file}`, `providers/${file}`]);
+    const pairs = readdirSync(new URL('icons/', here))
+      // The website has Azure's logo as a picture only (style.js).
+      .filter((file) => file !== 'azure.svg')
+      .map((file) => [`icons/${file}`, `providers/${file}`]);
     // The site's logo reaches the website with its redesign (#2421); from then on the two are held equal.
     const logo = ['logo-wide-on-dark.svg', 'hcw/logo-wide-on-dark.svg'];
     if (existsSync(new URL(logo[1], site))) pairs.push(logo);

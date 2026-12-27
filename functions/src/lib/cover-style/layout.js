@@ -10,13 +10,13 @@ import { textShapes, textWidth } from './outlines.js';
 
 const LEFT = 72;
 /** The words stay left of this line, where the object's half begins. */
-const TEXT_WIDTH = 560;
+const TEXT_WIDTH = 490;
 
 const TITLE = Object.freeze({ max: 78, min: 44, step: 2, fourLinesFrom: 56, firstBaseline: 212 });
 const LINE_HEIGHT = 86 / 78;
 /** The logo with the site's name, for dark backgrounds, and where it stands. Its artwork is 432.8 by 64. */
 const LOGO = Object.freeze({ file: './assets/logo-wide-on-dark.svg', x: 70, y: 526, width: 300, height: 44.4 });
-const METER = Object.freeze({ x: 690, y: 492, width: 440, height: 22 });
+const METER = Object.freeze({ x: 610, y: 492, width: 440, height: 22 });
 
 const svg = (content, defs = '') =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${COVER_WIDTH}" height="${COVER_HEIGHT}" viewBox="0 0 ${COVER_WIDTH} ${COVER_HEIGHT}">${defs}${content}</svg>`;
@@ -103,7 +103,7 @@ function subtitleLines(text, font) {
     if (words.length < count) break;
     const lines = evenLines(words, count, measure);
     // One line only when it is short; two even lines read better beside the object.
-    if (lines.every((line) => measure(line) <= (count === 1 ? 400 : 540))) return lines;
+    if (lines.every((line) => measure(line) <= (count === 1 ? 400 : TEXT_WIDTH))) return lines;
   }
   return [];
 }
@@ -136,7 +136,7 @@ function titleBlock(titleLines, font) {
 const subtitleBlock = (text, top, font) =>
   subtitleLines(text, font)
     .map((line, index) =>
-      textShapes(line, { font, size: 24, x: LEFT, y: top + 62 + index * 34, fill: COLORS.white, opacity: 0.85 })
+      textShapes(line, { font, size: 24, x: LEFT, y: top + 62 + index * 34, fill: COLORS.white, opacity: 0.9 })
     )
     .join('');
 
@@ -149,7 +149,7 @@ function logoMark() {
 }
 
 /** How far right the stamp may reach. */
-const STAMP_EDGE = 1140;
+const STAMP_EDGE = 1060;
 
 /**
  * The label over the object's lower right corner: the article's real result.

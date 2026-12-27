@@ -15,7 +15,7 @@ A cover is 1200 by 630 pixels.
 | Right | One object that behaves the way the article's idea behaves, leaning a little to the left. A parking meter that has run out, for access that ends by itself |
 | On the object | A stamp with the article's real result, such as an error code. Only when the article has one |
 | Under the object | A small meter with the article's own threshold and limit. Only when the article has both |
-| Top right corner | The logo of the article's provider, such as Azure |
+| Top right corner | The logo of the article's provider, such as Azure: 72 pixels from the top and from the right edge, and a little see-through |
 
 The rules behind it:
 
