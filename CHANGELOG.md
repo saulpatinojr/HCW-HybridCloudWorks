@@ -19,6 +19,7 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+<<<<<<< HEAD
 - **One design system for every page, the public site and the admin portal.**
   Spacing, page width, grid, text sizes, icons, corners, buttons and screen sizes now follow one written set of rules,
   [Site design system](docs/standards/site-design-system.md), drawn from Apple's guidelines first and five others. Every
@@ -26,6 +27,12 @@ This project has not cut a tagged release; entries are grouped under
   1024 and 1400px wide: it shows from 1280px, and the menu button takes over below that. Field edges and the
   keyboard focus ring are now dark or light enough to see in both themes, buttons are at least 44px under a finger, and
   the sizes set on Google's icons work. A test, `frontend/src/design-system.test.js`, fails when a file leaves the rules.
+=======
+- **Docs site: how to build NetworkEyes on Azure, and remove it again.** A new page,
+  [`docs/apps/networkeyes/deploy-on-azure.md`](docs/apps/networkeyes/deploy-on-azure.md), gives the steps, what gets
+  built, a cost estimate, the clean-up and what has not been tried yet. The other NetworkEyes pages now name release
+  0.9.2 and no longer say that the App repository has no deployment, or that sign-in always needs a client secret.
+>>>>>>> origin/main
 
 - **Ambassador: quiet sorting and filtering on the Dashboard, Applications and the Program catalogue.**
   Pressing a column's name on [Applications](https://hybridcloudworks.com/admin/ambassador?tab=applications) or in the

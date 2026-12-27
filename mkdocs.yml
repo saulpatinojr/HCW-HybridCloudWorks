@@ -423,6 +423,7 @@ nav:
           - apps/networkeyes/index.md
           - Lab edition: apps/networkeyes/lab-edition.md
           - Architecture: apps/networkeyes/architecture.md
+          - Deploy on Azure: apps/networkeyes/deploy-on-azure.md
           - Deploy and operate: apps/networkeyes/deploy-and-operate.md
           - Security and data: apps/networkeyes/security-and-data.md
           - Releases and images: apps/networkeyes/releases-and-images.md

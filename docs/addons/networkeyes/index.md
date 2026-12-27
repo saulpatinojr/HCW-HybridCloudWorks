@@ -48,7 +48,7 @@ host's identity endpoint either. It is a demonstration, not for production, and 
 | AI | None | AI analysis from the cloud's own AI service, or from a key an administrator enters |
 | Users | One anonymous visitor per result | Many signed-in users (Microsoft Entra ID), with a sharing portal for deliverables |
 | Results | In memory, shown only to the browser that sent them, deleted after two hours or on request | Stored in PostgreSQL |
-| Status | Not production | Version 0.9.0, released 2026-12-18; 1.0 waits until the Critical and High review findings are closed |
+| Status | Not production | Version 0.9.2, released 2026-12-27; 1.0 waits until the Critical and High review findings are closed |
 
 The **engine** is written and released in the App. Each `engine-v*` release attaches a Python package file (a
 "wheel"), and the add-on installs that exact file, pinned by address and checksum. A scheduled workflow in the

@@ -33,7 +33,7 @@ on this site.
                                                      Azure
 ```
 
-The records and timer lines, and four of the 18 tools, are new in the first release after 0.3.0.
+The records and timer lines, and four of the 18 tools, are new in version 0.4.0.
 
 | Part | What it owns | Rules it keeps |
 | --- | --- | --- |
@@ -97,7 +97,7 @@ The later records (0005 to 0011) are listed with the rest in the [decision log](
 The program works on a ledger in memory, shared by everyone who can call the appliance; it is not separated by tenant,
 user or session. By default it is lost when the program stops.
 
-From the first release after 0.3.0 it can be kept, as one JSON document, in a file or in one blob (a file in Azure
+Since version 0.4.0 it can be kept, as one JSON document, in a file or in one blob (a file in Azure
 Storage). It is read whole at start-up and written whole after every change. The engine only turns the ledger into data
 and back; the appliance does the reading and writing. Records that cannot be read stop the start-up. A failed save is
 shown in `/api/health` and tried again every minute.

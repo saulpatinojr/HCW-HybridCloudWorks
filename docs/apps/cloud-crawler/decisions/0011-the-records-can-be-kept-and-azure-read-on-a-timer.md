@@ -16,7 +16,7 @@ little use, and drift (reality moving away from a decision) is found late when s
 Two rules set the limits. The App holds no secret, so storage could not be opened with a key. And the engine does no
 reading or writing of its own, so keeping records had to be the appliance's work.
 
-This is on the main line of work and not in a published release yet; it comes with the first release after 0.3.0.
+This is part of version 0.4.0, released on 2026-12-27 and used on the development deployment that day.
 
 ## Decision
 

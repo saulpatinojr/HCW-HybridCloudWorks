@@ -71,8 +71,8 @@ Releases are cut by the owner, dry run first.
 
 The release workflow signs in to Docker Hub through its own ruleset on the Docker Hub OIDC connection, one that matches
 release tags only (`refs/tags/v*`). The owner added it on 2026-12-18, and
-[`v0.9.0`](https://github.com/saulpatinojr/HCW-NetworkEyes_App/releases/tag/v0.9.0) was released through it. The
-one-time Docker Hub steps and what to do when a run fails are in
+every release since [`v0.9.0`](https://github.com/saulpatinojr/HCW-NetworkEyes_App/releases/tag/v0.9.0) went through it; the
+current one is [`v0.9.2`](https://github.com/saulpatinojr/HCW-NetworkEyes_App/releases/tag/v0.9.2). The one-time Docker Hub steps and what to do when a run fails are in
 [`TODO.md` T-728](https://github.com/saulpatinojr/HCW-NetworkEyes_App/blob/main/TODO.md).
 
 Version `1.0.0` is reserved for the release made after the Critical and High rows of the 1.0 findings register are

@@ -42,7 +42,7 @@ The program checks its settings before it starts and prints the reason on one li
 
 ## The program does not start because of its records
 
-This is about records kept in a file or in Azure Storage (first release after 0.3.0). The program stops on purpose: if it
+This is about records kept in a file or in Azure Storage (version 0.4.0 or later). The program stops on purpose: if it
 started empty, its first save would replace what is there. The log has `startup_refused` with one of the words below,
 followed by technical lines you can skip.
 

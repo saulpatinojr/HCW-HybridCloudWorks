@@ -23,20 +23,20 @@ check that was run and every check that was not.
   be handed to a proxy. The price is that it trusts only the public certificate authorities it ships with: an Azure MCP
   Server behind a certificate from a company's own authority cannot be connected to yet. Azure Container Apps' own
   addresses use public certificates, so the planned deployment is not affected.
-- **One reading of Azure at a time.** From the first release after 0.3.0, a second reading that starts while one is still
+- **One reading of Azure at a time.** Since version 0.4.0, a second reading that starts while one is still
   going, started by a person or by the timer, answers `overloaded` at once, in every mode. (Version 0.3.0 waited five
   seconds, in the `http` mode only.)
 - **Separate records for each tenant, user or session.** Everyone who can use an appliance shares one set of records, so a
   second tenant must not share it.
 - **The cost-ceiling detector** and the `cost_estimate_attach` tool.
 - **Live collectors** beyond the standard collection sequence.
-- **A chat on the web page.** The page has none. In version 0.3.0 it also has only three ready-made rules; from the first
-  release after it, the page has all fifteen rules, takes inventory files and saves reports
+- **A chat on the web page.** The page has none. In version 0.3.0 it also has only three ready-made rules; since
+  version 0.4.0 the page has all fifteen rules, takes inventory files and saves reports
   ([Using the web page](using-the-web-page.md)).
 
 ## Kept records
 
-*From the first release after 0.3.0. By default the records are still in memory only, and a restart empties them. You can
+*Since version 0.4.0. By default the records are still in memory only, and a restart empties them. You can
 have them kept ([Configuration](configuration.md#keep-the-records-across-a-restart)). When you do:*
 
 - **At most 32 MB.** Records that would be larger are not saved, and the page and `/api/health` say so. Records that are
@@ -84,24 +84,27 @@ have them kept ([Configuration](configuration.md#keep-the-records-across-a-resta
 
 ## Not tested yet
 
-- **Everything that is new after version 0.3.0, on a deployment.** That is the fuller web page, records kept in Azure
-  Storage, the timed reading, and the Terraform settings `keep_records` and `read_every_hours`. They ran on one computer
-  only: with recorded answers instead of Azure, a stand-in for the storage service, and Terraform's own tests with a
-  stand-in for Azure. Records kept in a file did survive a restart of the real container image there.
-- **Parts of the web page on a deployment.** Since 2026-12-26 the page runs on one deployment (version 0.3.0). The owner
-  signed in there with the real Microsoft Entra and said it works
+- **Parts of what version 0.4.0 added.** On 2026-12-27 one deployment was updated with `keep_records` and
+  `read_every_hours` on. It read Azure by itself in about 15 seconds, and what it had read was still in Azure Storage after a restart
+  ([validation record](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/VALIDATION.md)). **Not verified there:** a
+  decision surviving a restart (tried on one computer, with the records in a file), the timer coming round a second time,
+  and how long a large subscription takes.
+- **Parts of the web page on a deployment.** The page ran on one deployment, since removed. The owner
+  signed in to version 0.3.0 there with the real Microsoft Entra and said it works
   ([validation record](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/VALIDATION.md)).
-  **Not verified:** making a decision or answering a review there (both were tried with made-up data on one computer
-  only), and any browser other than Microsoft Edge.
+  **Not verified:** the larger page of version 0.4.0 behind the sign-in, and making a decision or answering a review there
+  (all tried with made-up data on one computer only), and any browser other than Microsoft Edge.
 - **The hosted run has been tried in one deployment.** On 2026-12-26 it read a real subscription with a managed
   identity (an identity Azure gives to a running resource, with no password or key), first from a script inside the
   container and then for the owner, signed in from their own computer: five tools answered, 18 rows, no errors
   ([validation record](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/VALIDATION.md)). **Not verified:**
   what the same run records when the Reader role is removed, and that a person who is not listed is refused a token.
-- **Removing a deployment has only been previewed.** `cleanup.ps1` listed exactly what a live deployment had created
-  and changed nothing; its behaviour is tested against stand-ins. It has not removed a real one. An app registration
-  that takes longer than a minute to appear in the directory's recycle bin would be reported gone and stay there for
-  30 days.
+- **Removing a deployment has been done once.** On 2026-12-27 `cleanup.ps1` removed the development deployment. Its first
+  run stopped near the end, because Microsoft Entra refused one of two deletions made at the same moment; the second run finished
+  and everything was confirmed gone ([validation record](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/VALIDATION.md)).
+  The code now makes those deletions one after the other. **Not verified:** that change against the real Entra. An app
+  registration that takes longer than a minute to appear in the directory's recycle bin would be reported gone and stay
+  there for 30 days.
 - **Microsoft Entra sign-in has run against one real tenant, once.** On 2026-10-26 the README's sandbox runbook
   ("Checking sign-in against a real tenant") was run in the owner's demo tenant. All seven calls answered as written, the
   start-up refusal and the role check worked, and a real version 2.0 token carried the expected `iss`, `aud`, `scp` and
@@ -116,9 +119,11 @@ have them kept ([Configuration](configuration.md#keep-the-records-across-a-resta
   real 3.0.0 server and checks its tool list, but it makes no Azure call.
 - **The recorded results are hand-written.** They were written from the 3.0.0 source with fictional values and have not
   been compared with a live capture.
-- **The lab edition can be behind the newest engine.** The App has published five engine releases (the latest is
-  `v0.3.0`) and two images (`v0.2.1` and `v0.3.0`). On 2026-12-26 the lab edition still installed the `v0.2.0`
-  engine; its [`UPSTREAM.md`](https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn/blob/main/UPSTREAM.md) says what it has now.
+- **The lab edition can be behind the newest engine.** The App has published six engine releases (the latest is
+  `v0.4.0`) and three images (`v0.2.1`, `v0.3.0` and `v0.4.0`). The lab edition's
+  code moves to the `v0.4.0` engine with its pull request
+  [164](https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn/pull/164), but its newest published image, `v0.3.4`, still
+  carries `0.1.1`; its [`UPSTREAM.md`](https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn/blob/main/UPSTREAM.md) says what it has now.
 
 ## Sign-in gaps
 

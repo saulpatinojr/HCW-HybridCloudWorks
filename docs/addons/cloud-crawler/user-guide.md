@@ -95,6 +95,7 @@ your decision as a **draft decision record**. Nothing in the review notes is app
 
 - **Download report (Markdown)** and **Download report (JSON)** save the report. What is in them:
   [`output-bundle.md`](output-bundle.md).
+- **Download findings (spreadsheet, CSV)** saves the list of findings as a file that Excel and similar programs open.
 - **Copy report** puts the Markdown report on the clipboard. Use it if a download does not start, which can happen
   inside an embedded pane; the report is also shown as text you can select.
 - **Delete my result now** asks you to press it a second time, then removes the result at once. If you do nothing, it
