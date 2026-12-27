@@ -37,7 +37,7 @@ flowchart LR
 | AI analysis and chat | Yes, `saas` or `byo-api` | No |
 | Output | Long-form report (HTML and PDF), draw.io diagrams, a shared deliverable portal | Findings in the page and a zip of results |
 | Users and storage | Multi-user, Entra ID sign-in, PostgreSQL | No sign-in, nothing stored: results are in memory, visible only to the browser that sent the upload |
-| Status | `v0.9.0`, not yet 1.0 | Not production |
+| Status | `v0.9.2`, not yet 1.0 | Not production |
 
 ## The lab edition's limits
 

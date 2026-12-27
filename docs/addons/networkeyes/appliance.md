@@ -18,8 +18,10 @@ on the allowlisted scopes (plus the optional reader roles and the custom `Networ
 `docs/roles/network-assessment-bgp-reader.json` in the App, for the live-only rules), a Resource Graph snapshot
 refreshed on a timer (one query set per refresh, never per visitor), cached results and no upload route. The App builds,
 signs and publishes its images to `docker.io/hybridcloudworks/img-ne-appliance-app` (the old `cna` repository is
-retired and never used) and deploys nothing itself: whoever runs the appliance pulls the images by digest. Nothing in
-this repository deploys to Azure.
+retired and never used) and its workflows deploy nothing: whoever runs the appliance pulls the images by digest. Since
+2026-12-26 the App repository also holds a deployment that a person runs from their own computer; it is larger than
+this plan (two Container Apps, a database and a vault), and [Deploy on Azure](../../apps/networkeyes/deploy-on-azure.md)
+describes it. Nothing in this repository deploys to Azure.
 
 Container Apps answer (validated in the program's design, not assumed): the appliance needs an Azure identity, scheduled
 outbound Resource Graph and ARM calls and a public HTTPS endpoint, and nothing else; Container Apps provides identity,

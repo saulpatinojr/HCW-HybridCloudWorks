@@ -19,6 +19,11 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Docs site: how to build NetworkEyes on Azure, and remove it again.** A new page,
+  [`docs/apps/networkeyes/deploy-on-azure.md`](docs/apps/networkeyes/deploy-on-azure.md), gives the steps, what gets
+  built, a cost estimate, the clean-up and what has not been tried yet. The other NetworkEyes pages now name release
+  0.9.2 and no longer say that the App repository has no deployment, or that sign-in always needs a client secret.
+
 - **Ambassador: quiet sorting and filtering on the Dashboard, Applications and the Program catalogue.**
   Pressing a column's name on [Applications](https://hybridcloudworks.com/admin/ambassador?tab=applications) or in the
   catalogue on [Settings](https://hybridcloudworks.com/admin/ambassador?tab=settings) sorts by it: once up, again down, a
