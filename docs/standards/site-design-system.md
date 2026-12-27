@@ -75,8 +75,10 @@ so a part drawn with these takes the look of the page it is on.
   main action in `bg-primary`. The rest are `bg-soft`, or plain links.
 - **Groups are told apart by tone, not by lines and shadows.** The one shadow
   is for what floats: a menu, a dialog, the phone's tabs.
-- **No gradients, glows or blur behind content.** The phone's tabs are the one
-  see-through surface.
+- **No gradients, glows or blur behind content.** The phone's tabs are solid
+  too, so the page never shows through their names.
+- **An official logo sits on white or on the soft gray of the open platform**,
+  never on a filled brand color.
 - Older pages name Tailwind's `slate` greys. Those are redrawn on the neutrals
   above, so they stay in the look. New work uses the names in the table.
 

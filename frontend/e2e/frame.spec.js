@@ -57,7 +57,9 @@ const pastTheEdge = (page) =>
         if (box.width === 0 || box.height === 0) return false;
         const style = getComputedStyle(el);
         if (style.visibility === 'hidden' || style.position === 'fixed') return false;
-        return box.right > window.innerWidth + 1 && !el.closest('[aria-hidden="true"]') && !boxed(el);
+        return (
+          box.right > window.innerWidth + 1 && !el.closest('[aria-hidden="true"]') && !boxed(el)
+        );
       })
       .slice(0, 5)
       .map((el) => {
@@ -116,6 +118,23 @@ test.describe('the frame', () => {
         .getByRole('button', { name: /theme$/ })
         .boundingBox();
       expect(last.y + last.height).toBeLessThanOrEqual(bar.y + bar.height);
+    }
+  });
+
+  test('the phone tabs are solid, and the open platform is never filled with its brand color', async ({
+    page,
+  }) => {
+    // Fails if: the page shows through the tabs' names, or a logo is put on
+    // its own color, where it cannot be seen.
+    const background = (locator) =>
+      locator.evaluate((element) => getComputedStyle(element).backgroundColor);
+    await page.setViewportSize(PHONE);
+    for (const hub of ['azure', 'vmware', 'terraform', 'docker']) {
+      await page.goto(`/${hub}/`);
+      expect(await background(menu(page))).toMatch(/^rgb\(/);
+      const open = page.locator('.site-platforms a[aria-current]');
+      await expect(open).toHaveCount(1);
+      expect(await background(open)).toBe('rgb(240, 241, 244)');
     }
   });
 
