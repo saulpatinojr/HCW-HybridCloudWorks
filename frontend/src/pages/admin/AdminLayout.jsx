@@ -7,17 +7,18 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Outlet, NavLink, useNavigate, useLocation } from 'react-router';
+import { Link, Outlet, NavLink, useNavigate, useLocation } from 'react-router';
 import { ArrowLeft, LogOut, Menu } from 'lucide-react';
 import { signOutUser } from '@/lib/entraAuth';
 import { NAV_GROUPS, navGroupFor, navItemFor, roleLabel, visibleNavFor } from '@/config/adminNav';
 import { pageHasTabs, tabsForPage } from '@/config/adminTabs';
-import AdminRail from '@/components/admin/shell/AdminRail';
+import AdminRail, { bladeCount } from '@/components/admin/shell/AdminRail';
 import TabSidebar, { SidebarTabsContext } from '@/components/admin/shell/TabSidebar';
 import TopBar, { ThemeToggle } from '@/components/admin/shell/TopBar';
 import { initialRailView, railViewReducer } from '@/components/admin/shell/railView';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import { useBrainAccess } from '@/hooks/useBrainAccess';
+import BrandLogo from '@/components/shared/BrandLogo';
 import CommandPalette from '@/components/admin/CommandPalette';
 import useDashboardCounts from '@/hooks/useDashboardCounts';
 import {
@@ -69,9 +70,9 @@ function NavItem({ to, icon: Icon, label, description, end, badgeKey, counts, on
       aria-label={name}
       onClick={onNavigate}
       className={({ isActive }) =>
-        `flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-colors motion-reduce:transition-none ${
+        `flex items-center gap-3 rounded-full px-4 py-3 text-sm font-medium transition-colors motion-reduce:transition-none ${
           isActive
-            ? 'bg-muted text-foreground'
+            ? 'bg-soft text-on-soft'
             : 'text-muted-foreground hover:bg-muted hover:text-foreground'
         }`
       }
@@ -80,7 +81,7 @@ function NavItem({ to, icon: Icon, label, description, end, badgeKey, counts, on
       <span className="flex-1 truncate">{label}</span>
       {count > 0 && (
         <span
-          className="ml-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-2 font-mono text-xs font-semibold text-primary-foreground"
+          className="ml-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-2 text-xs tabular-nums font-semibold text-primary-foreground"
           aria-hidden="true"
         >
           {shown}
@@ -103,7 +104,7 @@ function NavGroups({ groups, counts, onNavigate }) {
         <div key={group.id} className="space-y-0.5">
           {index > 0 && (
             <p
-              className="px-3 pb-1 text-xs font-semibold uppercase tracking-widest text-muted-foreground select-none"
+              className="mb-1 px-4 text-sm font-semibold text-foreground select-none"
               title={group.description}
             >
               {group.label}
@@ -125,7 +126,7 @@ function DrawerFooter({ onSignOut, onNavigate }) {
       <NavLink
         to="/"
         onClick={onNavigate}
-        className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+        className="flex items-center gap-3 rounded-full px-4 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
       >
         <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
         Back to Site
@@ -133,12 +134,49 @@ function DrawerFooter({ onSignOut, onNavigate }) {
       <button
         type="button"
         onClick={onSignOut}
-        className="w-full flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
+        className="w-full flex items-center gap-3 rounded-full px-4 py-2 text-sm font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
       >
         <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
         Sign Out
       </button>
     </div>
+  );
+}
+
+/** How many Blades fit beside Menu in the phone's row of tabs. */
+const PHONE_TABS = 4;
+
+/**
+ * The phone's tabs, over the foot of the screen, under the thumb, as on the
+ * public site: the first Blades of the registry, each opening its first Page,
+ * and `children`, the button that opens the drawer with everything in it.
+ */
+function PhoneTabs({ groups, openGroup, counts, children }) {
+  return (
+    <nav className="admin-tabs md:hidden" aria-label="ContentForge, main places">
+      <ul className="m-0 list-none p-0">
+        {groups.slice(0, PHONE_TABS).map((group) => {
+          const { icon: Icon, label } = group;
+          const count = bladeCount(group, counts);
+          return (
+            <li key={group.id}>
+              <Link
+                to={group.items[0].to}
+                aria-label={count > 0 ? `${label}, ${count} waiting` : label}
+                aria-current={group === openGroup ? 'true' : undefined}
+                className="site-nav-item"
+              >
+                <span className="site-nav-mark">
+                  <Icon aria-hidden="true" />
+                </span>
+                {label}
+              </Link>
+            </li>
+          );
+        })}
+        <li>{children}</li>
+      </ul>
+    </nav>
   );
 }
 
@@ -278,8 +316,9 @@ function AdminShell() {
   // TWO SHELLS, ONE REGISTRY (estate review 2026-10-06, AP-F1). Below `md`
   // the rail is not rendered at all: a 64 px column that cannot be dismissed
   // left a 375 px phone about 263 px for the page, and expanding it to read
-  // the labels left 71 px. The phone gets a slim top bar and an off-canvas
-  // drawer (a Radix dialog, so focus is trapped and Escape closes it) with
+  // the labels left 71 px. The phone gets a slim top bar, the site's row of tabs
+  // over the foot of the screen, and behind its last tab an off-canvas drawer
+  // (a Radix dialog, so focus is trapped and Escape closes it) with
   // every label visible. From `md` up it is the rail and the Tabs sidebar.
   //
   // `#admin-main` is a div, not a `<main>`: App.jsx already wraps every route
@@ -295,49 +334,49 @@ function AdminShell() {
   // bar on admin Pages.
   return (
     <div className="h-dvh overflow-hidden flex flex-col md:flex-row bg-background">
-      {/* ── Phone top bar + drawer (below md) ───────────────────────────── */}
-      <div className="md:hidden flex items-center justify-between gap-2 border-b border-border bg-card px-3 py-2 shrink-0">
-        <div className="min-w-0">
-          <p className="text-sm font-bold tracking-tight leading-5">ContentForge</p>
-        </div>
+      {/* ── Phone top bar, tabs and drawer (below md) ───────────────────── */}
+      <div className="flex shrink-0 items-center gap-3 px-4 py-3 md:hidden">
+        <BrandLogo small className="h-8 w-8" />
+        <p className="mb-0 min-w-0 truncate text-lg font-semibold tracking-tight">ContentForge</p>
         <ThemeToggle className="ml-auto" />
-        <Dialog open={drawerOpen} onOpenChange={setDrawerOpen}>
+      </div>
+      <Dialog open={drawerOpen} onOpenChange={setDrawerOpen}>
+        <PhoneTabs groups={groups} openGroup={visibleBlade} counts={counts}>
           <DialogTrigger asChild>
-            <button
-              type="button"
-              className="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-              aria-label="Open menu"
-            >
-              <Menu className="h-5 w-5" aria-hidden="true" />
+            <button type="button" className="site-nav-item" aria-label="Open menu">
+              <span className="site-nav-mark">
+                <Menu aria-hidden="true" />
+              </span>
+              Menu
             </button>
           </DialogTrigger>
-          <DialogContent
+        </PhoneTabs>
+        <DialogContent
+          aria-label="ContentForge menu"
+          className="left-0 top-0 h-dvh w-72 max-w-[85vw] translate-x-0 translate-y-0 rounded-none border-0 p-0 gap-0 flex flex-col data-[state=open]:slide-in-from-left data-[state=closed]:slide-out-to-left data-[state=open]:zoom-in-100 data-[state=closed]:zoom-out-100 sm:rounded-none"
+        >
+          <div className="min-h-14 shrink-0 px-4 pt-4 pb-3">
+            <DialogTitle className="text-lg font-semibold leading-6 tracking-tight">
+              ContentForge
+            </DialogTitle>
+            <DialogDescription className="text-xs leading-4 text-muted-foreground">
+              Influencer CMS
+            </DialogDescription>
+            {role && (
+              <p className="mb-0 text-xs leading-4 text-muted-foreground">
+                Your role: {roleLabel(role)}
+              </p>
+            )}
+          </div>
+          <nav
+            className="flex-1 min-h-0 overflow-y-auto py-3 px-2 space-y-4"
             aria-label="ContentForge menu"
-            className="left-0 top-0 h-dvh w-72 max-w-[85vw] translate-x-0 translate-y-0 rounded-none border-r p-0 gap-0 flex flex-col data-[state=open]:slide-in-from-left data-[state=closed]:slide-out-to-left data-[state=open]:zoom-in-100 data-[state=closed]:zoom-out-100 sm:rounded-none"
           >
-            <div className="border-b border-border px-4 py-3 min-h-14 shrink-0">
-              <DialogTitle className="text-sm font-bold tracking-tight leading-5">
-                ContentForge
-              </DialogTitle>
-              <DialogDescription className="text-xs leading-4 text-muted-foreground">
-                Influencer CMS
-              </DialogDescription>
-              {role && (
-                <p className="mb-0 text-xs leading-4 text-muted-foreground">
-                  Your role: {roleLabel(role)}
-                </p>
-              )}
-            </div>
-            <nav
-              className="flex-1 min-h-0 overflow-y-auto py-3 px-2 space-y-4"
-              aria-label="ContentForge menu"
-            >
-              <NavGroups groups={groups} counts={counts} onNavigate={closeDrawer} />
-            </nav>
-            <DrawerFooter onSignOut={handleSignOut} onNavigate={closeDrawer} />
-          </DialogContent>
-        </Dialog>
-      </div>
+            <NavGroups groups={groups} counts={counts} onNavigate={closeDrawer} />
+          </nav>
+          <DrawerFooter onSignOut={handleSignOut} onNavigate={closeDrawer} />
+        </DialogContent>
+      </Dialog>
 
       {/* ── Rail and Tabs sidebar (md and up) ───────────────────────────── */}
       <AdminRail
@@ -360,7 +399,7 @@ function AdminShell() {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <TopBar blade={visibleBlade} page={page} onPageChosen={pageChosen} role={role} />
         <div id="admin-main" className="relative min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto max-w-6xl p-4 md:p-6">
+          <div className="mx-auto max-w-6xl p-4 pb-24 md:p-6">
             <CommandPalette />
             <SidebarTabsContext.Provider value={sidebarTabs}>
               <Outlet />

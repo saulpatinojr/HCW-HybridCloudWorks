@@ -117,7 +117,7 @@ function ManualSource({ rows, stored, editor, sessionizeDown, percent }) {
           what "stored only" meant is behind the question mark. */}
       <SectionHeading
         as="h2"
-        className="uppercase tracking-wide text-muted-foreground"
+        className="text-lg"
         title={title}
         aside={` (${rows.manualEntries.length})`}
       >

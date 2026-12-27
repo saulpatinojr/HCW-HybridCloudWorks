@@ -80,7 +80,7 @@ function BookHeader({ book, catalog, onAdd, onEdit, onArchive, onDelete }) {
             {book.provider}
           </Badge>
           {book.kind === 'course' && (
-            <Badge variant="secondary" className="text-xs uppercase">
+            <Badge variant="secondary" className="text-xs">
               {book.examCode}
             </Badge>
           )}

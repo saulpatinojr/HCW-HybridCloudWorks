@@ -53,10 +53,8 @@ export default function DashboardHeader({
   return (
     <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
       <div className="min-w-0 flex-1 basis-64">
-        <p className="mb-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          {today}
-        </p>
-        <h1 className="text-2xl font-bold tracking-tight">
+        <p className="mb-1 text-xs font-medium text-muted-foreground">{today}</p>
+        <h1 className="text-2xl font-semibold tracking-tight">
           {counts.queue > 0 ? (
             <RoleGate minRole="editor" reason="Opening the review queue needs the editor role.">
               <CountLink to="/admin/review-queue?status=needs_review">

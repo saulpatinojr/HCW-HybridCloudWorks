@@ -230,7 +230,7 @@ export function getDecayBadge(item) {
 export function getSourceBadge(item) {
   if (item.source === 'rss') {
     return (
-      <Badge variant="outline" className="text-xs uppercase tracking-wide">
+      <Badge variant="outline" className="text-xs">
         RSS
       </Badge>
     );
@@ -238,7 +238,7 @@ export function getSourceBadge(item) {
 
   if (item.source === 'manual_url') {
     return (
-      <Badge variant="outline" className="text-xs uppercase tracking-wide">
+      <Badge variant="outline" className="text-xs">
         Manual URL
       </Badge>
     );
@@ -246,7 +246,7 @@ export function getSourceBadge(item) {
 
   if (item.source === 'forge-url') {
     return (
-      <Badge variant="outline" className="text-xs uppercase tracking-wide">
+      <Badge variant="outline" className="text-xs">
         Forged URL
       </Badge>
     );
@@ -255,7 +255,7 @@ export function getSourceBadge(item) {
   // Imported from docs/content by the queue's repository panel.
   if (item.source === 'repo') {
     return (
-      <Badge variant="outline" className="text-xs uppercase tracking-wide">
+      <Badge variant="outline" className="text-xs">
         Repository
       </Badge>
     );
@@ -274,7 +274,7 @@ export function getForgeBadge(item) {
   if (typeof overall !== 'number') return null;
   const staged = item?.contentStatus === 'forge_ready';
   return (
-    <Badge variant={staged ? 'default' : 'secondary'} className="text-xs uppercase tracking-wide">
+    <Badge variant={staged ? 'default' : 'secondary'} className="text-xs">
       Forge {Math.round(overall)}
     </Badge>
   );

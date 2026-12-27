@@ -110,6 +110,11 @@ This project has not cut a tagged release; entries are grouped under
   pages, and the filters and Copy buttons on the GitHub pages. Addresses, titles and descriptions for search are
   unchanged ([Site design system](docs/standards/site-design-system.md), "Pages and their parts").
 
+- **The admin portal has the same look as the site.**
+  It takes HCW's colours, the site's side bar with the logo in it, and on a phone a row of tabs over the foot of the
+  screen: the first four groups, then Menu for everything. Labels are no longer in capitals. Nothing any screen reads,
+  saves or sends is changed ([Admin design system](docs/standards/admin-design-system.md)).
+
 - **One design system for every page, the public site and the admin portal.**
   Spacing, page width, grid, text sizes, icons, corners, buttons and screen sizes now follow one written set of rules,
   [Site design system](docs/standards/site-design-system.md), drawn from Apple's guidelines first and five others. Every

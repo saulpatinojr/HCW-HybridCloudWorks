@@ -88,7 +88,7 @@ function Tile({ label, value, tone = '', children }) {
   return (
     <div role="listitem" className="h-full rounded-xl border bg-card p-4">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className={`mt-1 font-mono text-2xl font-bold tabular-nums ${tone}`}>{value}</p>
+      <p className={`mt-1 text-2xl font-semibold tabular-nums ${tone}`}>{value}</p>
       {children}
     </div>
   );

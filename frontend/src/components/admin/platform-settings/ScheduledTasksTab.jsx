@@ -126,7 +126,7 @@ function GroupTable({ group, rows, now }) {
     <div className="hidden overflow-x-auto sm:block">
       <table className="w-full min-w-[42rem] text-left text-sm">
         <caption className="sr-only">Scheduled tasks that run in {group.label}</caption>
-        <thead className="border-b border-border text-xs uppercase text-muted-foreground">
+        <thead className="border-b border-border text-xs text-muted-foreground">
           <tr>
             <th scope="col" className="w-[24%] py-2 pr-4 font-medium">
               Task

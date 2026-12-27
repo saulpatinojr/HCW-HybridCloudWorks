@@ -227,7 +227,7 @@ function PaletteOptionRow({ option, id, selected, onHover, onChoose }) {
         <span className="block truncate font-medium text-foreground">{option.label}</span>
         {option.hint && <span className="block truncate text-xs">{option.hint}</span>}
       </span>
-      <span className="shrink-0 text-xs uppercase tracking-wider">{option.tag}</span>
+      <span className="shrink-0 text-xs">{option.tag}</span>
     </li>
   );
 }

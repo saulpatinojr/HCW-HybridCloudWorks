@@ -48,9 +48,9 @@ describe('StatTile', () => {
     }
   });
 
-  it('draws the figure in monospace with the card padding (#2054)', () => {
+  it('draws the figure with digits of one width and the card padding (#2054)', () => {
     renderTile({ value: 412 });
-    expect(screen.getByText('412')).toHaveClass('font-mono', 'tabular-nums');
+    expect(screen.getByText('412')).toHaveClass('tabular-nums');
     const tile = screen.getByTestId('stat-tile');
     expect(tile).toHaveClass('p-4');
     expect(tile.className).not.toMatch(/p-3\.5/);

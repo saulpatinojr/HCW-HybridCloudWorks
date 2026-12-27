@@ -36,7 +36,7 @@ function renderEditingSurface({
   if (editorMode === 'raw') {
     return (
       <div className="space-y-2">
-        <p className="text-xs text-muted-foreground uppercase tracking-wide">Full raw draft</p>
+        <p className="text-xs text-muted-foreground">Full raw draft</p>
         <Textarea
           value={fields.draft}
           onChange={(e) => setField('draft', e.target.value)}
@@ -117,7 +117,7 @@ export function ContentTab() {
     <div className="space-y-4 max-w-4xl mx-auto">
       {/* Top bar: sections label + word count + view mode toggle */}
       <div className="flex items-center justify-between">
-        <p className="text-xs uppercase tracking-wide text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Sections ({sections.length}) · {wordCount} words
         </p>
         <div className="flex items-center gap-1">
@@ -255,7 +255,7 @@ export function ContentTab() {
           {/* How to bring one back is behind the question mark (#1951). */}
           <SectionHeading
             title="Hidden sections"
-            className="text-xs font-normal uppercase tracking-wide text-muted-foreground"
+            className="text-xs font-normal text-muted-foreground"
           >
             Sections left out of the article without being deleted. Press one to put it back.
           </SectionHeading>
@@ -278,7 +278,7 @@ export function ContentTab() {
       {/* Deleted sections */}
       {deletedSections.length > 0 && (
         <div className="space-y-2">
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">Deleted sections</p>
+          <p className="text-xs text-muted-foreground">Deleted sections</p>
           <div className="flex flex-wrap gap-2">
             {deletedSections.map((section, delIdx) => (
               <Button

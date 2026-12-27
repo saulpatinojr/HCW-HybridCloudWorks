@@ -239,9 +239,7 @@ export default function DashboardPage() {
   if (error && !snapshot) {
     return (
       <div className="space-y-6">
-        <p className="mb-0 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          {today}
-        </p>
+        <p className="mb-0 text-xs font-medium text-muted-foreground">{today}</p>
         <EmptyState
           variant="error"
           title="The dashboard could not be loaded"

@@ -68,7 +68,7 @@ function Reconnect() {
       {RECONNECT.map((step, i) => (
         <Card key={step.title} className="p-4">
           <div className="flex gap-3">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-foreground text-xs font-bold">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-foreground text-xs font-semibold">
               {i + 1}
             </span>
             <div className="min-w-0">

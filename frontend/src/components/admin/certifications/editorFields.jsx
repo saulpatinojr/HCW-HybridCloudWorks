@@ -303,9 +303,7 @@ function SiblingLadder({ siblings, order }) {
   const rows = ladderWindow(siblings, order);
   return (
     <div className="mt-2 p-2 rounded-md bg-muted border border-border">
-      <p className="text-xs uppercase tracking-wide text-muted-foreground mb-1">
-        Nearby on the Certifications page ladder
-      </p>
+      <p className="text-xs text-muted-foreground mb-1">Nearby on the Certifications page ladder</p>
       <ul className="space-y-0.5 text-xs">
         {rows.map((s) => {
           const conflict = s.order === Number(order);

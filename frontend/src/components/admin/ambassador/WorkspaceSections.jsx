@@ -383,7 +383,7 @@ function ClashNotice({ fields, onSettle }) {
 export function SaveRow({ busy, dirty, clashing, onSettle, onDiscard }) {
   const asking = clashing.length > 0;
   return (
-    <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 border-t border-border bg-card py-3">
+    <div className="sticky bottom-24 z-10 md:bottom-0 flex flex-wrap items-center gap-2 border-t border-border bg-card py-3">
       {asking && <ClashNotice fields={clashing} onSettle={onSettle} />}
       <Button type="submit" size="sm" disabled={busy || !dirty || asking}>
         {busy ? (

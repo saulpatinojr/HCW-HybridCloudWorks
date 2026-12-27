@@ -216,9 +216,7 @@ export default function ProbeGrid({ probes, resolve, running, runningAll, onRun,
       </div>
       {groups.map((group) => (
         <div key={group.id} className="space-y-2">
-          <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-            {group.label}
-          </h3>
+          <h3 className="text-sm font-semibold text-foreground">{group.label}</h3>
           <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {group.probes.map((probe) => (
               <li key={probe.id} className="min-w-0">

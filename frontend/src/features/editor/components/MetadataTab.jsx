@@ -28,7 +28,7 @@ function CollapsibleSection({ title, defaultOpen = false, children }) {
           inner corner: 12px less the 1px border. */}
       <button
         type="button"
-        className="w-full flex items-center gap-2 rounded-[11px] px-4 py-3 text-xs font-medium text-left hover:bg-muted/40 transition-colors"
+        className="w-full flex items-center gap-2 rounded-[15px] px-4 py-3 text-xs font-medium text-left hover:bg-muted/40 transition-colors"
         onClick={() => setOpen((v) => !v)}
       >
         {open ? (

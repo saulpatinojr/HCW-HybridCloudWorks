@@ -88,7 +88,7 @@ export function Tile({ label, value, note = null, tone = null, testId }) {
   return (
     <div className="flex h-full min-w-0 flex-col rounded-xl border p-4" data-testid={testId}>
       <span
-        className={`font-mono text-2xl font-bold leading-8 tabular-nums ${tone ? TONE_TEXT[tone] : ''}`}
+        className={`text-2xl font-semibold leading-8 tabular-nums ${tone ? TONE_TEXT[tone] : ''}`}
       >
         {value}
       </span>

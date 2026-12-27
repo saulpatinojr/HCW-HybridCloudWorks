@@ -197,7 +197,7 @@
   --color-rail-muted: var(--admin-rail-muted);
   --color-scrim: var(--admin-scrim);
 
-  /* Status colours: the only colours the admin portal uses, and only where
+  /* Status colours, used only where
    * a colour means a state (docs/standards/admin-design-system.md). Each is
    * a text colour, a soft background and a border. */
   --color-ok: hsl(var(--status-ok));
@@ -584,40 +584,35 @@
 }
 
 /*
- * The admin portal's neutral palette (docs/standards/admin-design-system.md).
+ * The admin portal (docs/standards/admin-design-system.md).
  *
  * The admin shell sets `data-admin` on <html> while it is on screen
  * (pages/admin/AdminLayout.jsx) and takes it off when it leaves, so these
  * values apply to every admin Page and to the dialogs and toasts Radix draws
- * at the end of <body>, and never to the public site. They are the same
- * token names the rest of the stylesheet uses, so no admin component changes
- * to pick them up.
+ * at the end of <body>, and never to the public site.
  *
- * Grey only (the Zinc scale), no brand colour. Each pair below was checked
- * for WCAG AA (4.5:1 for text). One value differs from the brief on purpose:
- * the brief's light "muted" text, #71717A, is 4.8:1 on white but 4.4:1 on the
- * #F4F4F5 fill that hover and selected states use, which fails. So
- * `--muted-foreground`, which is used on those fills, is #52525B (7.7:1 on
- * white, 7.0:1 on #F4F4F5).
+ * The colours are HCW's own, the same as on its public pages, so the portal
+ * and the site are one look. They are written out again here because a
+ * provider's page may have been open before, and because the tests work each
+ * pair's contrast out from this block. What differs is the size: the portal
+ * is dense, so its controls, corners and small text are a step down.
  */
 :root {
-  --admin-rail: #18181b;
-  --admin-rail-foreground: #fafafa;
-  --admin-rail-muted: #d4d4d8; /* idle labels: 12.0:1 on the rail */
+  --admin-rail: var(--rail);
+  --admin-rail-foreground: var(--on-rail);
+  --admin-rail-muted: var(--ink-2); /* idle labels: 6.3:1 on the rail */
 
   /*
    * The scrim: the dimmed layer behind a box the portal draws over the page
    * by hand (the Recording Hub's Route box, the "Delete this certification?"
    * box, a picture enlarged on the blog review board). Black at part
-   * strength in both themes. The rail colour was used for this, and in the
-   * dark theme the rail is almost the page's own colour, so it dimmed
-   * nothing there. The shared Dialog keeps its own backdrop
+   * strength in both themes. The shared Dialog keeps its own backdrop
    * (components/ui/dialog.jsx). Use it as the class `bg-scrim`.
    */
   --admin-scrim: rgb(0 0 0 / 0.6);
 
   /* The shared tab strip (components/ui/tabs.jsx): a quiet group, with the
-     open tab as a card on it. The admin blocks below set their own. */
+     open tab as a card on it, in the portal as on the site. */
   --tabs-list: var(--mid);
   --tabs-list-foreground: var(--ink-2);
   --tabs-active: hsl(var(--card));
@@ -673,90 +668,74 @@
 }
 
 :root[data-admin] {
+  /* The portal's own sizes: a step down from the site's, for its data. */
   --text-button: 0.875rem;
-  /* The portal's own shape and text size, until its pages take the new look. */
-  --r-card: 12px;
-  --r-in: 8px;
-  --r-field: 6px;
-  --r-small: 4px;
-  --r-btn: 6px;
+  --r-card: 16px;
+  --r-in: 12px;
+  --r-field: 8px;
+  --r-small: 6px;
+  --r-btn: 20px;
   --h-control: 2.5rem;
   --h-control-lg: 2.75rem;
   --px-control: 1rem;
   --text-xs: 0.75rem;
   --text-xs--line-height: 1rem;
 
-  --background: 0 0% 98%; /* #FAFAFA, the canvas */
-  --foreground: 240 10% 4%; /* #09090B */
+  --background: 220 33.3% 98.2%; /* #f9fafc, the canvas */
+  --foreground: 231.4 12.3% 11.2%; /* #191a20 */
 
-  --card: 0 0% 100%; /* #FFFFFF */
-  --card-foreground: 240 10% 4%;
+  --card: 0 0% 100%; /* #ffffff */
+  --card-foreground: 231.4 12.3% 11.2%;
   --popover: 0 0% 100%;
-  --popover-foreground: 240 10% 4%;
+  --popover-foreground: 231.4 12.3% 11.2%;
 
-  --primary: 240 6% 10%; /* #18181B, the main button */
+  --primary: 228.4 33.7% 36.1%; /* #3d497b, the main button */
   --primary-foreground: 0 0% 100%;
 
-  --secondary: 240 5% 96%; /* #F4F4F5 */
-  --secondary-foreground: 240 10% 4%;
-  --muted: 240 5% 96%;
-  --muted-foreground: 240 5% 34%; /* #52525B */
-  --accent: 240 5% 96%;
-  --accent-foreground: 240 10% 4%;
+  --secondary: 225 78.3% 91%; /* #d6dffa, what is chosen */
+  --secondary-foreground: 228.3 36.9% 21.8%;
+  --muted: 230 20% 94.1%; /* #edeef3 */
+  --muted-foreground: 225 6.8% 34.5%; /* #52555e */
+  --accent: 230 20% 94.1%;
+  --accent-foreground: 231.4 12.3% 11.2%;
 
-  --border: 240 6% 90%; /* #E4E4E7 */
-  --input: 240 4% 55%; /* 3.5:1 on the card, 3.4:1 on the canvas */
-  --ring: 240 6% 10%;
+  --border: 225 17.4% 91%; /* #e4e6ec */
+  --input: 226.2 5.4% 46.9%; /* #71747e, 4.7:1 on the card */
+  --ring: 228.4 33.7% 36.1%;
 
   /* The delete button and error text are the "bad" status colour, so there
    * is one red. White on it is 6.4:1; as text it is 6.4:1 on the card. */
   --destructive: var(--status-bad);
   --destructive-foreground: 0 0% 100%;
-
-  --tabs-list: hsl(var(--muted));
-  --tabs-list-foreground: hsl(var(--muted-foreground));
-  --tabs-active: hsl(var(--primary));
-  --tabs-active-foreground: hsl(var(--primary-foreground));
-  --tabs-ring: hsl(var(--ring));
-  --tabs-ring-offset: hsl(var(--background));
-
-  --admin-rail: #18181b;
-  --admin-rail-foreground: #fafafa;
-  --admin-rail-muted: #d4d4d8; /* idle labels: 11.7:1 on the rail */
 }
 
 :root.dark[data-admin] {
-  --background: 240 10% 4%; /* #09090B, the canvas */
-  --foreground: 0 0% 98%; /* #FAFAFA */
+  --background: 220 7.7% 7.6%; /* #121315, the canvas */
+  --foreground: 216 29.4% 96.7%; /* #f4f6f9 */
 
-  --card: 240 6% 10%; /* #18181B */
-  --card-foreground: 0 0% 98%;
-  --popover: 240 6% 10%;
-  --popover-foreground: 0 0% 98%;
+  --card: 220 10.3% 11.4%; /* #1a1c20 */
+  --card-foreground: 216 29.4% 96.7%;
+  --popover: 220 10.3% 11.4%;
+  --popover-foreground: 216 29.4% 96.7%;
 
-  --primary: 0 0% 98%;
-  --primary-foreground: 240 10% 4%;
+  --primary: 225.5 69% 83.5%; /* #b8c6f2 */
+  --primary-foreground: 229.1 35.5% 18.2%; /* #1e243f */
 
-  --secondary: 240 4% 16%; /* #27272A */
-  --secondary-foreground: 0 0% 98%;
-  --muted: 240 4% 16%;
-  --muted-foreground: 240 5% 65%; /* #A1A1AA */
-  --accent: 240 4% 16%;
-  --accent-foreground: 0 0% 98%;
+  --secondary: 227.1 28.4% 29%; /* #353e5f */
+  --secondary-foreground: 225 70% 92.2%;
+  --muted: 222.9 9.3% 14.7%; /* #222429 */
+  --muted-foreground: 226.7 7.1% 75.1%; /* #bbbdc4 */
+  --accent: 222.9 9.3% 14.7%;
+  --accent-foreground: 216 29.4% 96.7%;
 
-  --border: 240 4% 16%; /* #27272A */
-  --input: 240 4% 46%; /* 3.6:1 on the card */
-  --ring: 0 0% 98%;
+  --border: 225 8.2% 19.2%; /* #2d2f35 */
+  --input: 226.2 5.9% 57.1%; /* #8b8e98 */
+  --ring: 225.5 69% 83.5%;
 
-  /* The site-wide dark red (#7F1D1D) is 1.8:1 as text on this card, so the
-   * admin uses the "bad" status colour instead. That one is light, so the
-   * label on a delete button is dark here: 7.2:1. */
+  /* The "bad" status colour is light here, so the label on a delete button
+   * is dark: 7.1:1. */
   --destructive: var(--status-bad);
-  --destructive-foreground: 240 10% 4%;
-
-  --admin-rail: #111113;
-  --admin-rail-foreground: #e4e4e7;
-  --admin-rail-muted: #a1a1aa; /* idle labels: 7.4:1 on the rail */
+  --destructive-foreground: 220 7.7% 7.6%;
 }
 
 /*

@@ -41,7 +41,7 @@ export default function BookCard({ book, onOpen }) {
             </Badge>
             <BrandChip name={book.provider} className="text-xs" />
             {book.examCode && book.kind === 'course' && (
-              <Badge variant="secondary" className="text-xs uppercase">
+              <Badge variant="secondary" className="text-xs">
                 {book.examCode}
               </Badge>
             )}

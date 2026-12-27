@@ -98,7 +98,9 @@ function LivePreview({
         {heroUrl && <MediaImage src={heroUrl} alt="" className="w-full h-48 object-cover" />}
         <div className="p-4 space-y-3">
           <div className="text-xs text-muted-foreground">{previewPath}</div>
-          <h3 className="text-xl font-bold">{draftTitle || title || 'Untitled content draft'}</h3>
+          <h3 className="text-xl font-semibold">
+            {draftTitle || title || 'Untitled content draft'}
+          </h3>
           <p className="text-sm text-muted-foreground">{draftSummary || 'No summary yet.'}</p>
           <TopicBadges topics={draftTopics} limit={6} />
           <div className="prose prose-sm dark:prose-invert max-w-none border-t border-border pt-3 max-h-105 overflow-y-auto">

@@ -73,7 +73,7 @@ export default function SettingsTab() {
             <Card className="p-4">
               <div className="flex gap-3">
                 <span
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-bold"
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-semibold"
                   aria-hidden="true"
                 >
                   {i + 1}

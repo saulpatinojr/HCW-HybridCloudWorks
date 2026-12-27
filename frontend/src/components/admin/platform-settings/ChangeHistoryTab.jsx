@@ -143,7 +143,7 @@ function HistoryTable({ entries }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
-        <thead className="border-b border-border text-xs uppercase text-muted-foreground">
+        <thead className="border-b border-border text-xs text-muted-foreground">
           <ColumnHeads
             labels={['When', 'Who', 'Setting', 'Summary']}
             cellClassName="py-2 pr-4 font-medium"

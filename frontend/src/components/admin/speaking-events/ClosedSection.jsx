@@ -61,12 +61,7 @@ export default function ClosedSection({ count, daysKept, children }) {
   const title = 'Declined and not going';
   return (
     <section className="space-y-2">
-      <InfoHeading
-        as="h2"
-        className="uppercase tracking-wide text-muted-foreground"
-        title={title}
-        aside={` (${count})`}
-      >
+      <InfoHeading as="h2" className="text-lg" title={title} aside={` (${count})`}>
         Events you marked Declined or Not going. {ruleText(daysKept)}
       </InfoHeading>
       <ul className="space-y-3" aria-label={title}>

@@ -45,9 +45,7 @@ export default function RecordPipeline({
       aria-label="In the pipeline"
     >
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          In the pipeline
-        </h4>
+        <h4 className="text-sm font-semibold text-foreground">In the pipeline</h4>
         <div className="flex flex-wrap gap-2">
           <SendToPipelineButton
             originRef={originRef}

@@ -73,7 +73,7 @@ function renderBreakdown(sidebarContent) {
   if (!sidebarContent) return null;
   return (
     <div className="rounded-md border border-border bg-muted/30 px-3 py-2">
-      <p className="text-xs uppercase tracking-wide text-muted-foreground mb-1">Breakdown</p>
+      <p className="text-xs text-muted-foreground mb-1">Breakdown</p>
       <p className="mb-0 text-xs text-muted-foreground line-clamp-2">{sidebarContent}</p>
     </div>
   );

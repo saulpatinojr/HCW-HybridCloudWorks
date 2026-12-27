@@ -85,7 +85,7 @@ export function MatrixTable({ headers, colSpan, emptyText, isEmpty, children }) 
   return (
     <div className="border border-border rounded-lg overflow-hidden">
       <table className="w-full text-sm">
-        <thead className="bg-muted text-xs uppercase">
+        <thead className="bg-muted text-xs">
           <tr>{headers}</tr>
         </thead>
         <tbody>

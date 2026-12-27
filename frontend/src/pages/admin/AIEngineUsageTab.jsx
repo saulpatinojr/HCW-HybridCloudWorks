@@ -229,7 +229,7 @@ export default function AIEngineUsageTab() {
               <Icon className="h-5 w-5 text-muted-foreground shrink-0" aria-hidden="true" />
               <div>
                 <p className="mb-0 text-xs text-muted-foreground">{label}</p>
-                <p className="mb-0 text-lg font-bold">{value}</p>
+                <p className="mb-0 text-lg font-semibold">{value}</p>
                 {note && <p className={`mb-0 mt-1 text-xs ${WARN.text}`}>{note}</p>}
               </div>
             </CardContent>

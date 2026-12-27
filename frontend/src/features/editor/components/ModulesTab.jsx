@@ -56,7 +56,7 @@ export function ModulesTab() {
               : `Modules in ${sectionLabel} — ${sectionModuleCount}`
           }
           about="this list"
-          className="text-xs font-normal uppercase tracking-wide text-muted-foreground"
+          className="text-xs font-normal text-muted-foreground"
         >
           {LIST_HELP}
         </SectionHeading>

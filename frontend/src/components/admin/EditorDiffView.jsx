@@ -50,7 +50,7 @@ function LineGutter({ row }) {
       {row.lineNumber}
       {mark && (
         <>
-          <span aria-hidden="true" className="font-mono font-bold text-foreground">
+          <span aria-hidden="true" className="font-mono font-semibold text-foreground">
             {mark.sign}
           </span>
           <span className="sr-only">{mark.words}</span>
@@ -64,7 +64,7 @@ function LineGutter({ row }) {
 function DiffColumn({ title, rows, field }) {
   return (
     <div>
-      <p className="text-xs uppercase tracking-wide text-muted-foreground mb-2">{title}</p>
+      <p className="text-xs text-muted-foreground mb-2">{title}</p>
       <div className="border rounded-md overflow-hidden">
         {rows.map((row) => (
           <div

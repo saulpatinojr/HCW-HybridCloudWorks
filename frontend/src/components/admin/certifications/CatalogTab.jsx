@@ -14,11 +14,11 @@ import { CertGrid } from './CertCard';
 import { CertListNotice, TabIntro } from './shared';
 import { computeStats, filterCatalog, issuerList } from './certView';
 
-function Stat({ label, className = 'text-2xl font-bold', children }) {
+function Stat({ label, className = 'text-2xl font-semibold', children }) {
   return (
     <Card>
       <CardContent className="pt-4">
-        <p className="mb-0 text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
+        <p className="mb-0 text-xs text-muted-foreground">{label}</p>
         <p className={`mb-0 ${className}`}>{children}</p>
       </CardContent>
     </Card>
@@ -36,13 +36,16 @@ export function StatsStrip({ items, nowMs }) {
       <Stat label="Featured">{stats.featured}</Stat>
       <Stat
         label="Expiring 90d"
-        className={`text-2xl font-bold ${stats.expiringSoon > 0 ? toneClasses('warn').text : ''}`}
+        className={`text-2xl font-semibold ${stats.expiringSoon > 0 ? toneClasses('warn').text : ''}`}
       >
         {stats.expiringSoon}
       </Stat>
       {/* Two lines, not an ellipsis: issuer labels run long ("Microsoft Global
           Channel Partner…") and the card has the height (owner, 2026-10-05). */}
-      <Stat label="Top issuer" className="text-sm font-bold leading-snug line-clamp-2 break-words">
+      <Stat
+        label="Top issuer"
+        className="text-sm font-semibold leading-snug line-clamp-2 break-words"
+      >
         {stats.topIssuer ? `${stats.topIssuer[0]} (${stats.topIssuer[1]})` : '—'}
       </Stat>
     </div>

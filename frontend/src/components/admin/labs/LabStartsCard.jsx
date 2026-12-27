@@ -99,7 +99,7 @@ function CopyForLetter({ sentence }) {
 function Stat({ id, label, value }) {
   return (
     <div className="rounded-md border border-border p-3" data-stat={id}>
-      <p className="mb-0 text-lg font-bold leading-none">{value}</p>
+      <p className="mb-0 text-lg font-semibold leading-none">{value}</p>
       <p className="mb-0 mt-1 text-xs text-muted-foreground">{label}</p>
     </div>
   );

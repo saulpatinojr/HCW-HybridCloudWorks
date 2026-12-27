@@ -323,7 +323,7 @@ function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected })
             },
           ].map(({ n, title, body, note }) => (
             <div key={n} className="flex gap-3">
-              <div className="w-6 h-6 rounded-full bg-muted text-foreground flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
+              <div className="w-6 h-6 rounded-full bg-muted text-foreground flex items-center justify-center text-xs font-semibold shrink-0 mt-0.5">
                 {n}
               </div>
               <div className="flex-1">
