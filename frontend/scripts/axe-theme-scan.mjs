@@ -75,7 +75,6 @@ const ROUTES = [
   '/azure/frameworks-pillars',
   '/finops/tools',
   '/finops/focus',
-  '/finops/architectures',
   '/terraform/code',
   '/terraform/modules',
   '/terraform/tools',
