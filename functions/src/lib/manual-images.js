@@ -31,6 +31,7 @@
  */
 import { generateCoversForContent, resolveCoverPrompt } from './triggers/ai-cover.js';
 import { fetchImage as defaultFetchImage } from './triggers/fetch-image.js';
+import { composeCover as defaultComposeCover } from './cover-style/compose.js';
 import { errorCode, errorFacts } from './http/error-response.js';
 import { generationFailure, json, modelInfo } from './manual-images/shared.js';
 import { generateCuratedArticleImage } from './manual-images/curated.js';
@@ -137,7 +138,7 @@ async function generateReviewHeroImage(ctx, request, context) {
     const refusal = heroRefusal(contentId, replicate.configured, data);
     if (refusal) return refusal;
 
-    const resolved = await resolveCoverPrompt({ store, log: context }, data);
+    const resolved = await resolveCoverPrompt({ store, ai: ctx.ai, log: context }, data);
     const { generatedUrls, update } = await generateCoversForContent(
       ctx.coverDeps,
       contentId,
@@ -147,6 +148,7 @@ async function generateReviewHeroImage(ctx, request, context) {
         prompt: resolved.prompt,
         lineage: resolved.lineage,
         aspectRatio: resolved.aspectRatio,
+        brief: resolved.brief,
       }
     );
     await store.patchDoc('content', contentId, {
@@ -184,6 +186,8 @@ const HANDLERS = Object.freeze({
  * @param {{ readDoc: Function, patchDoc: Function, upsertDoc: Function, queryDocs?: Function }} deps.store
  * @param {{ uploadBlob: Function }} deps.storage
  * @param {{ configured: boolean, generate: Function, model?: string }} deps.replicate
+ * @param {{ generateJsonResponse: Function }|null} [deps.ai] - plans a house style cover (cover-style/brief.js)
+ * @param {Function} [deps.composeCover] - finishes one; injectable for tests
  */
 export function createManualImageHandlers({
   guard,
@@ -191,12 +195,14 @@ export function createManualImageHandlers({
   storage,
   replicate,
   fetchImage = defaultFetchImage,
+  ai = null,
+  composeCover = defaultComposeCover,
   now = () => new Date(),
   uuid,
   log = {},
 }) {
-  const coverDeps = { store, storage, replicate, fetchImage, now, uuid };
-  const ctx = { guard, store, storage, replicate, fetchImage, now, uuid, log, coverDeps };
+  const coverDeps = { store, storage, replicate, fetchImage, composeCover, now, uuid };
+  const ctx = { guard, ai, log, coverDeps, ...coverDeps };
   return Object.fromEntries(
     Object.entries(HANDLERS).map(([name, handler]) => [
       name,

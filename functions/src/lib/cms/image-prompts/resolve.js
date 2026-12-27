@@ -9,19 +9,20 @@ import { normalizePromptConfigKey, pathToPromptPageDocId } from './shared.js';
 import { pagePathsForContent } from './pages.js';
 import { promptTemplateVersionFor } from './sets.js';
 import { applyKeywordMatrix, keywordMatrixLines } from './keywords.js';
+import { readPromptSet, readSetPrompt } from './builtin.js';
 
 /** A set by name, unless it is archived or missing. */
 async function readLiveSet(store, name) {
   const setName = normalizePromptConfigKey(name);
   if (!setName) return null;
-  const set = await store.readDoc('image_prompt_sets', setName, setName).catch(() => null);
+  const set = await readPromptSet(store, setName).catch(() => null);
   return set && !set.archivedAt ? set : null;
 }
 
-async function readSetPrompt(store, setName, name) {
+async function readNamedPrompt(store, setName, name) {
   const promptName = normalizePromptConfigKey(name);
   if (!promptName) return null;
-  return store.readDoc('image_prompt_sets_prompts', promptName, setName).catch(() => null);
+  return readSetPrompt(store, setName, promptName).catch(() => null);
 }
 
 /** The set the document's own lineage names, with its prompt. */
@@ -32,7 +33,7 @@ async function resolveOwnSet(store, data) {
   const promptName = data.imagePromptName || data.promptName || data.imageLineage?.promptName;
   return {
     set,
-    prompt: await readSetPrompt(store, set.id, promptName),
+    prompt: await readNamedPrompt(store, set.id, promptName),
     pagePath: null,
     source: 'content',
   };
@@ -45,7 +46,7 @@ async function resolveAssignedSet(store, data) {
     const assignment = await store.readDoc('image_prompt_pages', docId, docId).catch(() => null);
     const set = await readLiveSet(store, assignment?.setName);
     if (set) {
-      const prompt = await readSetPrompt(store, set.id, assignment?.promptName);
+      const prompt = await readNamedPrompt(store, set.id, assignment?.promptName);
       return { set, prompt, pagePath, source: 'page' };
     }
   }

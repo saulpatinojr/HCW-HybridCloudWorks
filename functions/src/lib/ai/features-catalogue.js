@@ -133,6 +133,9 @@ const placements = ({ content, altText, brain = 'off' }) =>
     interviewDrafting: content,
     voiceCalibration: content,
     socialCaption: content,
+    // The plan for a cover: the object and the few words on it. One short
+    // answer per cover, placed like the caption.
+    coverBrief: content,
     // The Speaking hub's acceptance estimate (#1823): owner-triggered, one
     // event per press, placed like the other owner-triggered text work.
     speakingEstimate: content,

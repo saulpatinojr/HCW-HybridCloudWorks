@@ -29,6 +29,7 @@ import { SCAN_AI_BUDGET_MS, SCAN_HTTP_BUDGET_MS } from '../doc-vault/scan.js';
 import { NOTES_AI_BUDGET_MS, NOTES_HTTP_BUDGET_MS } from '../doc-vault/notes.js';
 import { SUGGEST_AI_BUDGET_MS, SUGGEST_HTTP_BUDGET_MS } from '../cms/drafts-suggest.js';
 import { ESTIMATE_AI_BUDGET_MS } from '../community-days/estimate.js';
+import { COVER_PLAN_BUDGET_MS } from '../cover-style/brief.js';
 import { EXPLAIN_AI_BUDGET_MS } from '../cloud-tools/explain/prompt.js';
 import { TELEGRAM_AI_BUDGET_MS } from '../telegram/bot.js';
 
@@ -165,6 +166,14 @@ const BUDGETED = [
     handlerMs: TELEGRAM_AI_BUDGET_MS + 15_000,
     aiMs: TELEGRAM_AI_BUDGET_MS,
   },
+  // A cover made while the page waits: the plan (at most its budget), then the picture, which usually takes a few
+  // seconds and is given 30 s here. The picture has no limit of its own on the server.
+  ...['generateReviewHeroImage', 'generatePreviewImages', 'cms/image-prompts/sample'].map((route) => ({
+    route,
+    clientMs: CLIENT.byRoute[route] ?? CLIENT.fallback,
+    handlerMs: COVER_PLAN_BUDGET_MS + 30_000,
+    aiMs: COVER_PLAN_BUDGET_MS,
+  })),
 ];
 
 /**
@@ -188,6 +197,8 @@ const HTTP_ROUTES_THAT_REACH_A_MODEL = Object.freeze({
     'budget: EXPLAIN_AI_BUDGET_MS',
   'telegram-http.js':
     'budget: TELEGRAM_AI_BUDGET_MS',
+  'manual-images-http.js':
+    'budget: COVER_PLAN_BUDGET_MS for the cover plan; without an answer in time the cover is made from the title alone. The queueing and curated routes reach no text model.',
 });
 
 /** Does this registration file reach one of the router's model calls? */
