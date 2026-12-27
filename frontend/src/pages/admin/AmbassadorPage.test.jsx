@@ -1251,3 +1251,112 @@ describe('saved qualification dates', () => {
     await waitFor(() => expect(getJSON).toHaveBeenCalledWith(route));
   });
 });
+
+describe('A program held from the first day (joining), and its tiers', () => {
+  const year = new Date().getFullYear();
+  const member = {
+    ...PROGRAMS[0],
+    id: 'program-member',
+    name: 'Example Member Program',
+    joining: { model: 'member', since: null },
+    membershipStatus: 'active',
+    membership: { ...HELD, startDate: null, due: null, daysLeft: null },
+    scoring: {
+      unit: 'credits',
+      tiers: [
+        { label: 'First tier', credits: 10 },
+        { label: 'Second tier', credits: 20 },
+      ],
+    },
+    requirements: [],
+  };
+  const points = {
+    id: 'evidence-points',
+    docType: 'evidence',
+    title: 'Example survey',
+    date: `${year}-01-01`,
+    sourceModule: 'manual',
+    programIds: ['program-member'],
+    metrics: { credits: 12 },
+  };
+  const open = async (program = member) => {
+    getJSON.mockImplementation(
+      routes({
+        'cms/ambassador/programs': { items: [program] },
+        'cms/ambassador/evidence': { items: [points] },
+        'cms/ambassador/applications': { items: [] },
+      })
+    );
+    searchParams = 'tab=programs';
+    render(<AmbassadorPage />);
+    const card = await waitFor(() =>
+      screen.getByText('Example Member Program').closest('[data-testid="program-card"]')
+    );
+    await within(card).findByTestId('tier-progress');
+    return within(card);
+  };
+
+  it('is a Member with its tier, takes entries, and offers no application', async () => {
+    const card = await open();
+    expect(card.getByText('Member')).toBeInTheDocument();
+    expect(card.getByTestId('tier-progress')).toHaveTextContent(
+      `${year}: First tier, 12 points · 8 points to Second tier`
+    );
+    expect(card.queryByRole('button', { name: /application/i })).toBeNull();
+    postJSON.mockResolvedValue({
+      success: true,
+      id: 'evidence-new',
+      item: { ...points, id: 'evidence-new' },
+    });
+    fireEvent.click(card.getByRole('button', { name: 'Add entry' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    fireEvent.change(dialog.getByLabelText(/^Title/), { target: { value: 'Interview' } });
+    fireEvent.change(dialog.getByLabelText(/^Date/), { target: { value: '2026-05-01' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(postJSON).toHaveBeenCalled());
+    expect(postJSON.mock.calls[0][1]).toMatchObject({
+      title: 'Interview',
+      sourceModule: 'manual',
+      programIds: ['program-member'],
+    });
+  });
+
+  it('imports its points sheet for this program only, and says what happened', async () => {
+    const card = await open();
+    fireEvent.click(card.getByRole('button', { name: 'Import points' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    const text = 'Date,Activity,Points\n2026-05-01,Survey,1';
+    fireEvent.change(dialog.getByLabelText('Choose the points spreadsheet'), {
+      target: { files: [new File([text], 'points.csv', { type: 'text/csv' })] },
+    });
+    await waitFor(() => expect(dialog.getByLabelText('What will be imported')).toHaveValue(text));
+    postJSON.mockResolvedValue({
+      success: true,
+      created: ['a'],
+      existing: ['b', 'c'],
+      updated: ['b'],
+      skipped: 2,
+      notInFile: 1,
+    });
+    fireEvent.click(dialog.getByRole('button', { name: 'Import points' }));
+    await waitFor(() =>
+      expect(postJSON).toHaveBeenCalledWith('cms/ambassador/evidence/import', {
+        reader: 'program-points',
+        text,
+        programIds: ['program-member'],
+      })
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(toast.mock.calls.at(-1)[0].description).toMatch(
+      /^1 added · 1 with new points · 1 already in · 2 skipped .* · 1 from an earlier sheet/
+    );
+  });
+
+  it('shows the tiers with an older server, and offers no points import it could not do', async () => {
+    const { joining, ...old } = member;
+    expect(joining).toBeDefined();
+    const card = await open(old);
+    expect(card.queryByRole('button', { name: 'Import points' })).toBeNull();
+    expect(card.queryByRole('button', { name: 'Add entry' })).toBeNull();
+  });
+});

@@ -22,13 +22,14 @@
 const EDIT_NOTE = 'Edit to match the current program rules.';
 
 /** One requirement row; the rule object is what the readiness arithmetic reads. */
-const requirement = (id, label, description, { evidenceTypes, minCount, weight }) => ({
+const requirement = (id, label, description, { evidenceTypes, minCount, weight, filedOnly }) => ({
   id,
   label,
   description,
   evidenceTypes,
   minCount,
   weight,
+  ...(filedOnly ? { filedOnly } : {}),
 });
 
 /**
@@ -536,105 +537,6 @@ const CREDIT_NOTE =
   'Credits as published for 2025: Survey 1, Focus Group or Design Exercise 3, Private Preview 3 to 6. Record each as manual evidence with its credits; readiness sums them.';
 
 
-// ── MCT Regional Lead: the role requirements as the nominee answers them ─────
-//
-// Microsoft publishes the role's requirements and expectations ("MCT Regional
-// Lead Team — Role Requirements & Expectations"), not the October form's
-// questions: the form goes only to nominees. So the questions below are the
-// document's own requirements and expectations, each asked as the thing a
-// nominee must show or commit to. Edit them against the form when the
-// invitation arrives; the answers are the applicant's and never seeded.
-
-const RL_NOMINATION = 'Nomination and eligibility';
-const RL_COMMUNITY = 'MCT community support';
-const RL_EXPECTATIONS = 'Role expectations';
-
-const MCT_REGIONAL_LEAD_QUESTIONS = [
-  question(
-    'rl-nominated-by',
-    RL_NOMINATION,
-    'Which current MCT Regional Lead nominated you, and in which country or region?',
-    'text',
-    {
-      maxChars: 300,
-      required: true,
-      hint: 'A nomination by a current Regional Lead during September starts the process; an active Regional Lead may self-nominate.',
-    }
-  ),
-  question(
-    'rl-consecutive-years',
-    RL_NOMINATION,
-    'How many consecutive years have you held MCT status?',
-    'choice',
-    {
-      options: ['2', '3', '4', '5 or more'],
-      required: true,
-      hint: 'Two consecutive years of MCT status are required to be nominated.',
-    }
-  ),
-  question(
-    'rl-certifications',
-    RL_NOMINATION,
-    'Which MCT-eligible Microsoft certifications do you hold? List each one.',
-    'text',
-    {
-      maxChars: 1000,
-      required: true,
-      hint: 'Two or more MCT-eligible certifications are required. The Certifications hub is the record.',
-    }
-  ),
-  question(
-    'rl-lounge-activity',
-    RL_COMMUNITY,
-    'Describe your involvement in the MCT Lounge: discussions started or answered in the Community Café, and how you have helped distribute MCT Program Announcements.',
-    'text',
-    {
-      maxChars: 2000,
-      required: true,
-      hint: 'Dated posts and threads make the strongest answer; the Evidence tab holds the log.',
-    }
-  ),
-  question(
-    'rl-community-support',
-    RL_COMMUNITY,
-    'What MCT community support activities have you led or taken part in — mentoring new trainers, promoting MCT career opportunities, local or virtual MCT events?',
-    'activities',
-    { maxItems: 12, required: true }
-  ),
-  question(
-    'rl-regional-hub',
-    RL_COMMUNITY,
-    'How would you support and curate your Regional Hub: discussions on its forum, new or localised articles on its blog, events on its calendar?',
-    'text',
-    { maxChars: 2000 }
-  ),
-  question(
-    'rl-commitments',
-    RL_EXPECTATIONS,
-    'Confirm you can meet the role expectations for the full one-year term (1 January to 31 December).',
-    'scale',
-    {
-      rows: [
-        'Review the Regional Lead Team channels weekly',
-        'Attend the monthly Regional Lead meetings and periodic discussion sessions',
-        'Monitor the MCT Community Café and answer MCT questions',
-        'Promote the MCT Program Announcements blog',
-        'Promote the Regional Hub among MCTs in your area',
-        'Plan virtual or in-person local events',
-      ],
-      options: ['Yes', 'Partly', 'No'],
-      required: true,
-    }
-  ),
-  question(
-    'rl-why',
-    RL_EXPECTATIONS,
-    'Why do you want to be an MCT Regional Lead, and what would MCTs in your region gain from it?',
-    'text',
-    { maxChars: 2000, required: true }
-  ),
-];
-
 // ── MCT Community Lead: what the 2027 application asks about ───────────────
 //
 // The form's topics in our own words, read on 2026-12-26; its own wording and
@@ -652,6 +554,9 @@ const communityLeadCriterion = (id, prompt) =>
     hint: 'Use examples from the past year. Check the wording on the form before you send it.',
   });
 
+/** The question revision 2 added; the list before it is the same list without it. */
+const COMMUNITY_LEAD_SUMMIT = 'cl-summit';
+
 const MCT_COMMUNITY_LEAD_QUESTIONS = [
   question('cl-name', CL_INFORMATION, 'Full name', 'profile', { required: true }),
   question('cl-email', CL_INFORMATION, 'MCT email address', 'profile', { required: true }),
@@ -665,6 +570,13 @@ const MCT_COMMUNITY_LEAD_QUESTIONS = [
     options: ['Yes', 'No'],
     required: true,
   }),
+  question(
+    COMMUNITY_LEAD_SUMMIT,
+    CL_INFORMATION,
+    'Would you like to attend the in-person summit for the role in March 2027?',
+    'choice',
+    { options: ['Yes', 'No', 'Maybe'], required: true }
+  ),
   communityLeadCriterion('cl-engagement', 'How have you taken part in the MCT community?'),
   question(
     'cl-responsiveness',
@@ -780,6 +692,48 @@ const dockerCaptainRequirements = (labsEvidenceTypes) => [
   }),
 ];
 
+/** The award's counted rows before revision 4 put product feedback beside them. */
+const MVP_REQUIREMENTS_REVISION_3 = [
+  requirement(
+    'talks',
+    'Speaking engagements',
+    `Sessions delivered at conferences, user groups or online events. ${EDIT_NOTE}`,
+    { evidenceTypes: ['speaking'], minCount: 4, weight: 3 }
+  ),
+  requirement(
+    'articles',
+    'Published content',
+    `Articles, tutorials or documentation published publicly. ${EDIT_NOTE}`,
+    { evidenceTypes: ['content', 'newsletter'], minCount: 6, weight: 3 }
+  ),
+  requirement(
+    'depth',
+    'Technical depth',
+    `Certifications or labs that evidence depth in the award category. ${EDIT_NOTE}`,
+    { evidenceTypes: ['certifications', 'labs'], minCount: 1, weight: 1 }
+  ),
+  requirement(
+    'reach',
+    'Audience and reach',
+    `Podcast episodes, recordings or Listen & Learn chapters, and the monthly audience figure the site records (page views and podcast downloads). ${EDIT_NOTE}`,
+    { evidenceTypes: ['listen-and-learn', 'manual'], minCount: 2, weight: 1 }
+  ),
+];
+
+/**
+ * The id of the product feedback row, the same in both programs that have one.
+ * An activity is one entry, filed once.
+ */
+const PRODUCT_FEEDBACK = 'product-feedback';
+
+/** Product feedback on the award: listed and counted, with no weight, so the readiness score is as it was. */
+const PRODUCT_FEEDBACK_NOTED = requirement(
+  PRODUCT_FEEDBACK,
+  'Product feedback',
+  `Surveys, interviews and feedback sessions with product teams, each recorded by hand. It carries no weight, so it does not change the score; give it one on Settings if it should. ${EDIT_NOTE}`,
+  { evidenceTypes: ['manual'], minCount: 1, weight: 0, filedOnly: true }
+);
+
 /**
  * Seed values a later seed replaced, by program id: the seed's `revisions`,
  * ascending, each the `revision` that landed and the `fields` it replaced
@@ -863,6 +817,34 @@ export const SUPERSEDED_SEED_VALUES = Object.freeze({
       }),
       // Revision 3 (#1543) appended the nomination form to the questions.
       revised(3, { applicationQuestions: MVP_QUESTIONS_REVISION_2 }),
+      // Revision 4 added product feedback, with no weight.
+      revised(4, { requirements: MVP_REQUIREMENTS_REVISION_3 }),
+    ]),
+  }),
+  'program-microsoft-mct-community-lead': Object.freeze({
+    revisions: Object.freeze([
+      // Revision 2 added the question about the summit, and when places are given.
+      revised(2, {
+        applicationQuestions: MCT_COMMUNITY_LEAD_QUESTIONS.filter(
+          (q) => q.id !== COMMUNITY_LEAD_SUMMIT
+        ),
+        applicationWindow: { opens: null, closes: '2027-01-15', note: 'Closes 15 January 2027.' },
+        recommendedActivities: [
+          'Gather a dated example for each criterion from the past 365 days',
+          'Submit before 15 January 2027',
+        ],
+      }),
+    ]),
+  }),
+  'program-microsoft-management-community': Object.freeze({
+    revisions: Object.freeze([
+      // Revision 2 put the points sheet first.
+      revised(2, {
+        recommendedActivities: [
+          'Record each survey, focus group and preview as manual evidence with its credits',
+          'Reach 5 credits in one month for the Top Monthly bonus',
+        ],
+      }),
     ]),
   }),
   'program-gitkraken-ambassador': Object.freeze({
@@ -1034,32 +1016,7 @@ export const DEFAULT_PROGRAMS = Object.freeze([
     },
     renewalCadence: 'annual',
     expirationRule: 'Award year runs 1 July to 30 June; renewal reviews the prior year.',
-    requirements: [
-      requirement(
-        'talks',
-        'Speaking engagements',
-        `Sessions delivered at conferences, user groups or online events. ${EDIT_NOTE}`,
-        { evidenceTypes: ['speaking'], minCount: 4, weight: 3 }
-      ),
-      requirement(
-        'articles',
-        'Published content',
-        `Articles, tutorials or documentation published publicly. ${EDIT_NOTE}`,
-        { evidenceTypes: ['content', 'newsletter'], minCount: 6, weight: 3 }
-      ),
-      requirement(
-        'depth',
-        'Technical depth',
-        `Certifications or labs that evidence depth in the award category. ${EDIT_NOTE}`,
-        { evidenceTypes: ['certifications', 'labs'], minCount: 1, weight: 1 }
-      ),
-      requirement(
-        'reach',
-        'Audience and reach',
-        `Podcast episodes, recordings or Listen & Learn chapters, and the monthly audience figure the site records (page views and podcast downloads). ${EDIT_NOTE}`,
-        { evidenceTypes: ['listen-and-learn', 'manual'], minCount: 2, weight: 1 }
-      ),
-    ],
+    requirements: [...MVP_REQUIREMENTS_REVISION_3, PRODUCT_FEEDBACK_NOTED],
     recommendedActivities: [
       'Speak at two or more community events a quarter',
       'Publish one article a month on the award technology',
@@ -1103,7 +1060,7 @@ export const DEFAULT_PROGRAMS = Object.freeze([
       'Renew the qualifying certification before it lapses',
       'Export the classes-delivered report from Metrics That Matter and import it as evidence',
       'Stay active in the MCT Lounge on the Microsoft Tech Community',
-      'Once Active: the MCT Regional Lead role opens as additional requirements',
+      'Once Active: the MCT Community Lead role opens as additional requirements',
     ],
   },
   {
@@ -1486,6 +1443,8 @@ export const DEFAULT_PROGRAMS = Object.freeze([
     applicationWindow: { opens: null, closes: null, note: 'Rolling; badges per calendar year.' },
     renewalCadence: 'annual',
     expirationRule: 'Badges are earned per calendar year; credits start again in January.',
+    // A member from the first day: nothing is approved, the year builds the tier.
+    joining: { model: 'member', since: null },
     scoring: {
       unit: 'credits',
       tiers: MANAGEMENT_TIERS.map(([label, credits]) => ({ label, credits })),
@@ -1503,70 +1462,15 @@ export const DEFAULT_PROGRAMS = Object.freeze([
       )
     ),
     recommendedActivities: [
-      'Record each survey, focus group and preview as manual evidence with its credits',
+      'Import the points sheet from the program’s card, or record each survey, focus group and preview by hand with its credits',
       'Reach 5 credits in one month for the Top Monthly bonus',
     ],
   },
   {
-    id: 'program-microsoft-mct-regional-lead',
-    // Additional to MCT (owner request 2026-10-05): the card, the questions
-    // and Start application appear only while the MCT membership is Active,
-    // and MCT evidence counts here too (readiness.js, model.js programGate).
-    parentProgramId: 'program-microsoft-mct',
-    name: 'MCT Regional Lead',
-    provider: 'Microsoft',
-    category: 'training',
-    description:
-      'MCT Regional Lead: a one-year term role (1 January to 31 December) for around 100 MCTs a year who support their region’s MCT community. Nomination by a current Regional Lead in September, the application form in October, the team announced 1 December. Expectations: the weekly Regional Lead Teams channels, monthly meetings, MCT Lounge activity (Community Café, Program Announcements) and the Regional Hub (discussions, localised articles, local events). Program rules as published 2026.',
-    applicationUrl: 'https://learn.microsoft.com/credentials/certifications/mct-certification',
-    eligibility: [
-      'Two consecutive years of MCT status',
-      'Two or more MCT-eligible Microsoft certifications',
-      'Evidence of MCT community support and active involvement in the MCT Lounge',
-      'Nominated by a current Regional Lead',
-    ],
-    criteria: [
-      'MCT Lounge activity (Community Café, Program Announcements)',
-      'Regional Hub: discussions, localised articles, local events',
-      'Weekly Regional Lead Teams channels and monthly meetings',
-    ],
-    applicationWindow: {
-      opens: '2026-10-01',
-      closes: '2026-10-31',
-      note: 'Nominations in September; application form in October; team announced 1 December.',
-    },
-    renewalCadence: 'annual',
-    expirationRule: 'One-year term, 1 January to 31 December; apply again each year.',
-    requirements: [
-      requirement(
-        'lounge',
-        'MCT Lounge activity',
-        `Posts, answers and Community Café participation in the MCT Lounge, recorded by hand. ${EDIT_NOTE}`,
-        { evidenceTypes: ['manual'], minCount: 4, weight: 3 }
-      ),
-      requirement(
-        'local-events',
-        'Local events',
-        `Regional sessions, workshops or local events delivered. ${EDIT_NOTE}`,
-        { evidenceTypes: ['speaking', 'labs'], minCount: 1, weight: 2 }
-      ),
-      requirement(
-        'certs',
-        'MCT-eligible certifications',
-        `Two or more active MCT-eligible Microsoft certifications. ${EDIT_NOTE}`,
-        { evidenceTypes: ['certifications'], minCount: 2, weight: 2 }
-      ),
-    ],
-    recommendedActivities: [
-      'Ask a current Regional Lead for a nomination in September',
-      'Keep a dated log of MCT Lounge posts and Regional Hub articles',
-      'Hold two consecutive years of MCT status before the window',
-    ],
-    applicationQuestions: MCT_REGIONAL_LEAD_QUESTIONS,
-  },
-  {
     id: 'program-microsoft-mct-community-lead',
-    // Additional to MCT, as the Regional Lead role is: the form is for MCTs.
+    // Additional to MCT: the form is for MCTs, so the card, the questions and
+    // Start application appear only while the MCT membership is Active, and MCT
+    // evidence counts here too (readiness.js, model.js programGate).
     parentProgramId: 'program-microsoft-mct',
     name: 'MCT Community Lead',
     provider: 'Microsoft',
@@ -1587,7 +1491,7 @@ export const DEFAULT_PROGRAMS = Object.freeze([
     applicationWindow: {
       opens: null,
       closes: '2027-01-15',
-      note: 'Closes 15 January 2027.',
+      note: 'Closes 15 January 2027. Places are given as applications arrive, the last ones by 1 February 2027.',
     },
     renewalCadence: 'annual',
     expirationRule: `The form takes renewals; the length of the term is not stated on it. ${EDIT_NOTE}`,
@@ -1637,7 +1541,7 @@ export const DEFAULT_PROGRAMS = Object.freeze([
     ],
     recommendedActivities: [
       'Gather a dated example for each criterion from the past 365 days',
-      'Submit before 15 January 2027',
+      'Send it early: places are given as applications arrive, up to 15 January 2027',
     ],
     applicationQuestions: MCT_COMMUNITY_LEAD_QUESTIONS,
   },
@@ -1944,6 +1848,37 @@ export const DEFAULT_PROGRAMS = Object.freeze([
       'Apply through the Coder Homelab Request Form with the homelab setup and planned Coder use',
       'Join the Coder Discord, so the invitation to the homelab-program channel can reach you',
       'Share feedback on Coder from the homelab with the Coder team',
+    ],
+  },
+  {
+    // Asked for by the owner on 2026-12-27, to keep a record of the product
+    // feedback given. Nothing is applied for and there are no tiers: what
+    // is kept is one entry for each thing taken part in.
+    id: 'program-azure-experience-insiders',
+    name: 'Azure Experience Insiders',
+    provider: 'Microsoft',
+    category: 'customer-connection',
+    description:
+      'Azure Experience Insiders: members give feedback on Azure through surveys and one-to-one interviews. Opportunities to volunteer arrive by email. Record each one you took part in as an entry, with its date and kind.',
+    applicationUrl: null,
+    eligibility: [`On the program’s email list. ${EDIT_NOTE}`],
+    criteria: ['Surveys', 'One-to-one interviews'],
+    applicationWindow: { opens: null, closes: null, note: 'There is no application.' },
+    renewalCadence: 'ongoing',
+    expirationRule: `Not stated by the program. ${EDIT_NOTE}`,
+    joining: { model: 'member', since: null },
+    requirements: [
+      requirement(
+        PRODUCT_FEEDBACK,
+        'Product feedback',
+        `One entry for each survey or interview you took part in, recorded by hand on the day. ${EDIT_NOTE}`,
+        { evidenceTypes: ['manual'], minCount: 1, weight: 1, filedOnly: true }
+      ),
+    ],
+    recommendedActivities: [
+      'Add an entry once a survey is sent or an interview is done, not when the invitation arrives',
+      'Say in the entry what it was about and how long it took; leave out anything the program asked you to keep private',
+      'Keep one entry for each activity',
     ],
   },
 ]);

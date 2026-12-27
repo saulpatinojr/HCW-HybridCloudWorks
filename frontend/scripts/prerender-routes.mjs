@@ -165,15 +165,19 @@ export const FIXED_SITEMAP_ROUTES = Object.freeze(['/privacy-policy', '/terms-of
  * Every address the sitemap lists, in order, and what was left out and why.
  *
  * Starts from the routes that were written to disk, takes out the pages
- * `NOT_IN_SITEMAP` names (`hidden`), then the section pages known to be
- * empty (`dropped`, see `sitemapRoutes`), and adds the fixed rows at the
+ * `NOT_IN_SITEMAP` names (`hidden`), then the second addresses of a page
+ * (`second`: the keys of `mainRoutes`, which maps each to its main address,
+ * see `mainRouteFor` in prerender-html.mjs), then the section pages known to
+ * be empty (`dropped`, see `sitemapRoutes`), and adds the fixed rows at the
  * end. `kept` is what the sitemap prints.
  */
-export function sitemapEntries(publishedRoutes, manifest, staticItems = {}) {
+export function sitemapEntries(publishedRoutes, manifest, staticItems = {}, mainRoutes = {}) {
   const hidden = publishedRoutes.filter(isLeftOutOfSitemap);
-  const offered = publishedRoutes.filter((route) => !isLeftOutOfSitemap(route));
+  const shown = publishedRoutes.filter((route) => !isLeftOutOfSitemap(route));
+  const second = shown.filter((route) => Object.hasOwn(mainRoutes, route));
+  const offered = shown.filter((route) => !Object.hasOwn(mainRoutes, route));
   const { kept, dropped } = sitemapRoutes(offered, manifest, staticItems);
-  return { kept: dedupeRoutes([...kept, ...FIXED_SITEMAP_ROUTES]), dropped, hidden };
+  return { kept: dedupeRoutes([...kept, ...FIXED_SITEMAP_ROUTES]), dropped, hidden, second };
 }
 
 /** Routes whose seed key does not depend on a name in the address. */

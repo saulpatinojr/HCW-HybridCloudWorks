@@ -147,6 +147,12 @@ async function restoreDeleted(ctx, stored, doc) {
   return null;
 }
 
+/** The row brought back, when this caller may undo a delete; otherwise answered as already recorded. */
+async function restoreOrLeave(ctx, gone, doc, auth) {
+  const back = mayUndoDelete(auth) ? await restoreDeleted(ctx, gone, doc) : null;
+  return back || { existing: { id: gone.id } };
+}
+
 /**
  * A deleted row recorded from the same record, under any id: a row imported
  * under the id derived from (sourceModule, sourceId), one imported before
@@ -172,12 +178,13 @@ async function deletedFrom(ctx, { sourceModule, sourceId }) {
  * recorded a second time: the deleted row itself is restored (restoreDeleted)
  * when the caller may undo a delete (mayUndoDelete), and otherwise answered
  * as already recorded with nothing written. Null when no deleted row exists.
+ * `leaveDeleted` (a whole sheet imported again and again) never brings one back:
+ * there, nobody asked for that one row.
  */
-async function bringBack(ctx, doc, auth) {
+async function bringBack(ctx, doc, auth, leaveDeleted) {
   const gone = await deletedFrom(ctx, doc);
   if (!gone) return null;
-  const back = mayUndoDelete(auth) ? await restoreDeleted(ctx, gone, doc) : null;
-  return back || { existing: { id: gone.id } };
+  return restoreOrLeave(ctx, gone, doc, leaveDeleted ? null : auth);
 }
 
 /**
@@ -195,10 +202,7 @@ async function createImported(ctx, doc, auth) {
   } catch (error) {
     if (!isAlreadyExists(error)) throw error;
   }
-  const back = mayUndoDelete(auth)
-    ? await restoreDeleted(ctx, await readAgain(ctx, doc.id), doc)
-    : null;
-  return back || { existing: { id: doc.id } };
+  return restoreOrLeave(ctx, (await readAgain(ctx, doc.id)) || doc, doc, auth);
 }
 
 /**
@@ -224,7 +228,7 @@ export async function recordOne(ctx, { recorded, outcome }, item, auth) {
   if (await recordedAlready(ctx, { recorded, outcome }, item)) return;
   const doc = importedEvidence(ctx, item, auth);
   const { created, restored, existing } =
-    (await bringBack(ctx, doc, auth)) || (await createImported(ctx, doc, auth));
+    (await bringBack(ctx, doc, auth, item.leaveDeleted)) || (await createImported(ctx, doc, auth));
   const stored = created || restored;
   if (!stored) {
     outcome.existing.push(existing.id);

@@ -5,11 +5,9 @@
  * up under the set as its generation history (PR #841 split of
  * manual-images.js).
  */
-import { generatedImageRecordFields } from '../triggers/ai-cover.js';
+import { generatedImageRecordFields, promptFromSet } from '../triggers/ai-cover.js';
 import { USAGE_SOURCES } from '../ai/usage.js';
 import {
-  composeSetPrompt,
-  lineageFor,
   loadKeywordMatrix,
   normalizePromptConfigKey,
   promptTemplateVersionFor,
@@ -67,7 +65,7 @@ function sampleArticleId(setName) {
  * under `promptset-{slug}` and carries the set's lineage.
  */
 export async function generatePromptSetSample(ctx, request, context) {
-  const { guard, store, storage, replicate, fetchImage, now, uuid } = ctx;
+  const { guard, store, storage, replicate, fetchImage, composeCover, ai, now, uuid } = ctx;
   const auth = await guard.requireRole(request, 'editor');
   if (auth.error) return auth.error;
   try {
@@ -86,14 +84,18 @@ export async function generatePromptSetSample(ctx, request, context) {
       cloudProvider: String(body.provider || '').trim(),
     };
     const keyword = await loadKeywordMatrix(store, context);
-    const prompt = composeSetPrompt({ set, prompt: promptDoc, slot, article, keyword });
+    const { prompt, lineage, aspectRatio, brief } = await promptFromSet(
+      { ai, log: context },
+      { set, prompt: promptDoc, slot, data: article, keyword, source: 'sample' }
+    );
     const generated = await replicate.generate(prompt, {
-      aspectRatio: set.aspectRatio || undefined,
+      aspectRatio,
       source: USAGE_SOURCES.imageManual,
     });
     const fetched = await fetchImage(generated);
     if (fetched.refused) throw new Error(`Generated sample refused: ${fetched.reason}`);
-    const { buffer, contentType } = fetched;
+    // A house style hero gets its words drawn on; any other picture is stored as it came.
+    const { buffer, contentType } = brief ? await composeCover({ art: fetched.buffer, brief }) : fetched;
     const stamp = now().toISOString();
     const articleId = sampleArticleId(setName);
     const blobPath = `${articleId}-${slot}-${compact(stamp)}.png`;
@@ -107,7 +109,7 @@ export async function generatePromptSetSample(ctx, request, context) {
       slot,
       imageUrl,
       title: article.title,
-      altText: article.title,
+      altText: brief?.altText || article.title,
       provider: article.cloudProvider,
       contentType: 'sample',
       sourceCollection: 'preview',
@@ -120,13 +122,7 @@ export async function generatePromptSetSample(ctx, request, context) {
         contentType,
         blobPath,
         replicate,
-        lineage: lineageFor({
-          set,
-          prompt: promptDoc,
-          promptText: prompt,
-          slot,
-          source: 'sample',
-        }),
+        lineage,
       }),
     });
     return json(200, {

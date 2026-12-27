@@ -281,6 +281,55 @@ describe('buildImageReadinessReport per template', () => {
   });
 });
 
+describe('buildImageReadinessReport for a cover a person uploaded', () => {
+  const MEDIA = '/api/public/media/covers';
+  const reportFor = (heroImageUrl, extra = {}) =>
+    buildImageReadinessReport({ heroImageUrl, ...extra }, 'blog');
+
+  it.each([
+    ['uploaded', `${MEDIA}/image-gallery/manual/20261227-ab12-cover-1.png`],
+    ['imported', `${MEDIA}/image-gallery/imports/20261227-cover.png`],
+    ['put in the place of another', `${MEDIA}/image-gallery/replaced/20261227-ab12-cover.png`],
+    ['cropped after an upload', `${MEDIA}/image-gallery/edited/20261227-ab12-cover.png`],
+    ['with the site address in front', `https://example.com${MEDIA}/image-gallery/manual/cover-1.png`],
+    ['with a version on the end', `${MEDIA}/image-gallery/manual/cover-1.png?v=2`],
+  ])('asks no prompt record of one that was %s', (_how, url) => {
+    const report = reportFor(url);
+    expect(report.issues).toEqual([]);
+    expect(report.ready).toBe(true);
+  });
+
+  it('still asks it of a cover the site generated, and of its crop', () => {
+    const generated = reportFor(`${MEDIA}/post-1-ai-hero-20261227.png`);
+    expect(generated.issues.join(' ')).toMatch(/prompt summary and details are required/);
+    expect(generated.ready).toBe(false);
+    const crop = reportFor(`${MEDIA}/image-gallery/edited/20261227-ab12-cover.png`, {
+      altCoverImageGeneratedAt: '2026-12-27T10:00:00.000Z',
+    });
+    expect(crop.ready).toBe(false);
+  });
+
+  it('asks it of an outside image, and of a path that only looks like an upload', () => {
+    expect(reportFor('https://example.com/image-gallery/manual/cover.png').ready).toBe(false);
+    expect(reportFor('/api/public/media/content/image-gallery/manual/cover.png').ready).toBe(false);
+    expect(reportFor(`${MEDIA}/post-1/image-gallery/manual/cover.png`).ready).toBe(false);
+  });
+
+  it('goes by the cover in use, even when an earlier one was generated', () => {
+    const report = reportFor(`${MEDIA}/image-gallery/manual/cover-1.png`, {
+      altCoverImageGeneratedAt: '2026-12-27T10:00:00.000Z',
+    });
+    expect(report.ready).toBe(true);
+  });
+
+  it("counts the site's own image path as https, and no other path", () => {
+    const lineage = { summaryPrompt: 'a', detailsPrompt: 'b', imagePromptSet: 's', imagePromptName: 'n' };
+    expect(reportFor(`${MEDIA}/post-1-ai-hero-20261227.png`, lineage).ready).toBe(true);
+    expect(reportFor('/images/cover.png', lineage).issues.join(' ')).toMatch(/https URL/);
+    expect(reportFor('//example.com/cover.png', lineage).issues.join(' ')).toMatch(/https URL/);
+  });
+});
+
 describe('TL;DR shaping and counters', () => {
   it('moves a TL;DR section to the end of the document', () => {
     const md = '## TL;DR\n\nQuick summary.\n\n## Body\n\nThe actual content.';

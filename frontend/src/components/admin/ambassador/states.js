@@ -50,7 +50,11 @@ export const currentState = (status) =>
  */
 export const MEMBERSHIP_STATUS = statusTable({
   none: ['Not a member', 'muted', 'Not held: no application has been Accepted.'],
-  active: ['Active', 'ok', 'Held: the application was Accepted.'],
+  active: [
+    'Active',
+    'ok',
+    'Held: the application was Accepted, or the program has members from day one.',
+  ],
   renewal_due: ['Renewal due', 'warn', 'Held, and the end or renewal date is within 60 days.'],
   expired: ['Expired', 'off', 'The end or renewal date passed with no new application submitted.'],
   denied: ['Denied', 'bad', 'Refused; a new application can start when the window opens again.'],

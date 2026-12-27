@@ -29,6 +29,7 @@ import {
   todayIso,
   upcomingDeadlines,
 } from './ambassadorModel';
+import { applicationsThatCount } from './membershipModel';
 import RecordLink from '@/components/admin/shared/RecordLink';
 import { applicationHref, evidenceRowHref, programHref } from '@/lib/itemLinks';
 import { ReadinessPanel, ReadsStatus, allLanded, whenText } from './Parts';
@@ -200,9 +201,14 @@ export default function DashboardTab({ hub, nav }) {
   }, []);
   const today = todayIso();
 
+  // An application for a program with no application to decide is not one being pursued.
+  const counted = useMemo(
+    () => applicationsThatCount(applications.data, programs.data),
+    [applications.data, programs.data]
+  );
   const pursued = useMemo(
-    () => applications.data.filter((a) => PURSUING_STATUSES.includes(currentState(a.status))),
-    [applications.data]
+    () => counted.filter((a) => PURSUING_STATUSES.includes(currentState(a.status))),
+    [counted]
   );
   const held = useMemo(
     // A membership is held by the program's state, not by where its application stands:
@@ -212,8 +218,8 @@ export default function DashboardTab({ hub, nav }) {
   );
   const byId = useMemo(() => programById(programs.data), [programs.data]);
   const deadlines = useMemo(
-    () => upcomingDeadlines(applications.data, programs.data, { today }),
-    [applications.data, programs.data, today]
+    () => upcomingDeadlines(counted, programs.data, { today }),
+    [counted, programs.data, today]
   );
   const expiring = useMemo(
     () => expiringEvidence(evidence.data, { today }),
@@ -223,15 +229,15 @@ export default function DashboardTab({ hub, nav }) {
   const actions = useMemo(
     () =>
       recommendedActions({
-        applications: applications.data,
+        applications: counted,
         programs: programs.data,
         evidence: evidence.data,
         readinessById,
         today,
       }),
-    [applications.data, programs.data, evidence.data, readinessById, today]
+    [counted, programs.data, evidence.data, readinessById, today]
   );
-  const counts = useMemo(() => statusCounts(applications.data), [applications.data]);
+  const counts = useMemo(() => statusCounts(counted), [counted]);
 
   return (
     <div className="space-y-4">

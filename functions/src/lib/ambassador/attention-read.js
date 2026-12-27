@@ -59,7 +59,7 @@ export async function readAmbassadorAttention(store, today, { log = null } = {})
   const read = await Promise.all([
     rows(
       store,
-      `SELECT TOP ${limit} c.id, c.name, c.enabled, c.membershipStatus, c.upkeep, c.reminders, c.applicationWindow, c.softDeletedAt FROM c WHERE c.docType = 'program' AND ${NOT_DELETED} ORDER BY c._ts DESC`,
+      `SELECT TOP ${limit} c.id, c.name, c.enabled, c.membershipStatus, c.joining, c.upkeep, c.reminders, c.applicationWindow, c.softDeletedAt FROM c WHERE c.docType = 'program' AND ${NOT_DELETED} ORDER BY c._ts DESC`,
       [],
     ),
     rows(

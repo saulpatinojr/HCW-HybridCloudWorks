@@ -119,8 +119,8 @@ have them kept ([Configuration](configuration.md#keep-the-records-across-a-resta
   real 3.0.0 server and checks its tool list, but it makes no Azure call.
 - **The recorded results are hand-written.** They were written from the 3.0.0 source with fictional values and have not
   been compared with a live capture.
-- **The lab edition can be behind the newest engine.** The App has published six engine releases (the latest is
-  `v0.4.0`) and three images (`v0.2.1`, `v0.3.0` and `v0.4.0`). The lab edition's
+- **The lab edition can be behind the newest engine.** The App has published seven engine releases (the latest is
+  `v0.4.1`) and four images (`v0.2.1`, `v0.3.0`, `v0.4.0` and `v0.4.1`). The lab edition's
   release `v0.4.0` of 2026-12-27 carries the `v0.4.0` engine; every image before it carried `0.1.1` or older. Its [`UPSTREAM.md`](https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn/blob/main/UPSTREAM.md) says what it has now.
 
 ## Sign-in gaps

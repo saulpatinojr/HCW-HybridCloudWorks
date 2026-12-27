@@ -10,23 +10,14 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import EmptyState from '@/components/admin/shared/EmptyState';
-import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import {
   AMBASSADOR_STATUS,
   MEMBERSHIP_STATUS,
-  ambassadorStatusInfo,
-  childProgramsOf,
-  isHeld,
-  isProfile,
   latestApplicationFor,
-  membershipOf,
   programById,
   todayIso,
-  upkeepProgress,
-  windowState,
 } from './ambassadorModel';
 import {
   NO_APPLICATION,
@@ -39,164 +30,13 @@ import {
 } from './programList';
 import LabelledSearch from '@/components/admin/shared/LabelledSearch';
 import { Field, INPUT, ReadsStatus, allLanded } from './Parts';
-import {
-  AdditionalPrograms,
-  ApplicationButton,
-  ProgramDetails,
-  UpkeepLine,
-  WINDOW_BADGE,
-} from './ProgramParts';
-import ProgramChecklist from './ProgramChecklist';
-import { DraftForProgramButton } from './ProgramPipeline';
-import { LINK_PARAMS, applicationHref, programHref } from '@/lib/itemLinks';
-import RecordLink from '@/components/admin/shared/RecordLink';
+import { ProgramDetails } from './ProgramParts';
+import { ProgramCard } from './ProgramCard';
+import EvidenceEditor from './EvidenceEditor';
+import PointsImportDialog, { pointsSummary } from './PointsImportDialog';
+import { entryPrefill, takesPointsSheet } from './membershipModel';
+import { LINK_PARAMS } from '@/lib/itemLinks';
 import { useToast } from '@/components/ui/use-toast';
-import OrganisationLogo from '@/components/admin/shared/OrganisationLogo';
-import { organisationAccent } from '@/lib/organisationLogos';
-import { cn } from '@/lib/utils';
-
-function membershipBadge(program) {
-  return MEMBERSHIP_STATUS[membershipOf(program)];
-}
-
-// Upkeep is shown for a held membership with upkeep rules, once the
-// evidence read has landed.
-function showsUpkeep(program, evidenceRows) {
-  return isHeld(program) && Boolean(evidenceRows) && Boolean(program.upkeep);
-}
-
-const days = (n) => `${n} day${n === 1 ? '' : 's'}`;
-
-/** What each program state says about its dates. */
-const MEMBERSHIP_WORDS = {
-  none: () => '',
-  denied: (m) =>
-    m.opens
-      ? `A new application can start on ${m.opens}.`
-      : 'Add the end date in its profile: the day a new application can start.',
-  expired: (m) => `Ended ${m.due}; no new application was submitted.`,
-  renewal_due: (m) =>
-    m.daysLeft < 0
-      ? `Ended ${m.due}; the new application is submitted.`
-      : `Renewal due ${m.due}, in ${days(m.daysLeft)}.`,
-  active: (m) => `Held since ${m.startDate}, until ${m.due}.`,
-};
-
-/** The dates behind a program's state, in one line; '' when it is not a member and nothing is recorded. */
-export function membershipLine(program) {
-  const m = program.membership;
-  if (!m) return '';
-  const held = m.state !== 'none' && m.state !== 'denied';
-  if (held && m.needsDates) return 'Add the start and end dates in its profile.';
-  return (MEMBERSHIP_WORDS[m.state] || MEMBERSHIP_WORDS.none)(m);
-}
-
-/** " · application preparing, 38%", or " · profile repository" once it is Accepted or Denied. */
-function applicationWords(application) {
-  if (!application) return '';
-  const label = ambassadorStatusInfo(application.status).label.toLowerCase();
-  if (isProfile(application)) return ` · ${label} · profile repository`;
-  const percent = application.lifecycle?.completion?.percent;
-  return ` · application ${label}${percent === undefined || percent === null ? '' : `, ${percent}%`}`;
-}
-
-/** What a card's name opens, said on hover and to a screen reader. */
-function cardLinkTitle(application) {
-  if (!application) return 'Open the program’s details';
-  return isProfile(application) ? 'Open the profile' : 'Open the application';
-}
-
-/** One program in the catalogue, with Details and its application. */
-export function ProgramCard({
-  program,
-  programs,
-  byId,
-  today,
-  evidenceRows,
-  application,
-  starting,
-  onDetails,
-  onStart,
-  onOpen,
-}) {
-  const requirementCount = (program.requirements || []).length;
-  const accent = organisationAccent(program.provider, 'org-card');
-  return (
-    <Card
-      className={cn('min-w-0', accent.className)}
-      style={accent.style}
-      data-testid="program-card"
-    >
-      <CardHeader className="pb-2">
-        <CardTitle className="flex flex-wrap items-start justify-between gap-3 text-base">
-          {/* The name opens the program's application (its profile, once it is
-              Accepted or Denied); with no application yet, the program's details. */}
-          <span className="min-w-0 flex-1 basis-40 break-words leading-snug">
-            <RecordLink
-              href={application ? applicationHref(application.id) : programHref(program.id)}
-              title={cardLinkTitle(application)}
-              onOpen={onOpen ? () => onOpen(program, application) : undefined}
-            >
-              {program.name}
-            </RecordLink>
-          </span>
-          <span className="flex flex-wrap gap-2">
-            <StatusBadge size="xs" status={membershipBadge(program)} />
-            <StatusBadge size="xs" status={WINDOW_BADGE[windowState(program, today)]} />
-          </span>
-        </CardTitle>
-        <CardDescription>
-          <OrganisationLogo name={program.provider} size="sm" className="mr-2 align-middle" />
-          {program.provider} · {program.category}
-          {program.parentProgramId &&
-            ` · additional to ${byId.get(program.parentProgramId)?.name || 'another program'}`}
-          {applicationWords(application)}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <p className="line-clamp-3 text-sm">{program.description}</p>
-        <p className="text-xs text-muted-foreground">
-          {requirementCount === 1 ? 'Requirement' : 'Requirements'} to meet: {requirementCount}
-          {program.applicationWindow?.note ? ` · ${program.applicationWindow.note}` : ''}
-        </p>
-        {membershipLine(program) && (
-          <p className="text-xs text-muted-foreground" data-testid="program-membership-line">
-            {membershipLine(program)}
-          </p>
-        )}
-        {showsUpkeep(program, evidenceRows) && (
-          <UpkeepLine
-            progress={upkeepProgress(program, evidenceRows, today)}
-            trackerUrl={program.contributionTrackerUrl}
-          />
-        )}
-        <ProgramChecklist program={program} />
-        <AdditionalPrograms
-          program={program}
-          additional={childProgramsOf(programs, program.id)}
-          byId={byId}
-          asLine
-        />
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={() => onDetails(program.id)}>
-            Details
-          </Button>
-          <ApplicationButton
-            size="sm"
-            program={program}
-            application={application}
-            starting={starting === program.id}
-            onStart={onStart}
-          />
-          {/* A held membership starts its next piece from here, whether or not
-              its program states an activity rule, and without waiting for the
-              evidence list (#1886, review of #1891). */}
-          {isHeld(program) && <DraftForProgramButton program={program} />}
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
 
 /**
  * The open program, kept in step with `?program=<id>` both ways (#1886,
@@ -367,6 +207,8 @@ export default function ProgramsTab({ hub, nav }) {
   const [detailsId, setDetailsId] = useProgramSelection();
   const [starting, setStarting] = useState(null);
   const [filing, setFiling] = useState(null);
+  const [addingTo, setAddingTo] = useState(null); // the program a new entry is for
+  const [pointsFor, setPointsFor] = useState(null); // the program a points sheet is for
   const { toast } = useToast();
   const today = todayIso();
 
@@ -422,6 +264,12 @@ export default function ProgramsTab({ hub, nav }) {
     setFiling(null);
     // Null means refused: the write guard's toast already said why.
     if (result) toast(filingMessage(result, contentId, details.name));
+  };
+
+  const importPoints = async (text) => {
+    const result = await hub.writes.importEvidenceCsv('program-points', text, [pointsFor.id]);
+    if (result) toast({ title: 'Points imported', description: pointsSummary(result) });
+    return Boolean(result);
   };
 
   return (
@@ -486,10 +334,30 @@ export default function ProgramsTab({ hub, nav }) {
                 onDetails={setDetailsId}
                 onStart={start}
                 onOpen={openRecord}
+                onAddEntry={setAddingTo}
+                onImportPoints={takesPointsSheet(program, programs.data) ? setPointsFor : undefined}
               />
             ))}
           </div>
         </>
+      )}
+      {addingTo && (
+        <EvidenceEditor
+          item={null}
+          prefill={entryPrefill(addingTo)}
+          programs={programs.data}
+          onClose={() => setAddingTo(null)}
+          onSave={async (payload) => Boolean(await hub.writes.createEvidence(payload))}
+          saving={Boolean(hub.busyIds?.has('evidence:new'))}
+        />
+      )}
+      {pointsFor && (
+        <PointsImportDialog
+          program={pointsFor}
+          onClose={() => setPointsFor(null)}
+          onImport={importPoints}
+          importing={Boolean(hub.busyIds?.has('import:program-points'))}
+        />
       )}
       <ProgramDetails
         program={details}

@@ -8,6 +8,7 @@
 import { CONTAINER } from './model.js';
 import { DEFAULT_PROGRAMS, SUPERSEDED_SEED_VALUES, currentSeedRevision } from './programs.js';
 import { fillInSeed } from './seed-fill.js';
+import { withoutRetiredSeeds } from './seed-retire.js';
 import { isAlreadyExists } from '../cosmos-precondition.js';
 
 /** One seed as the stored document: enabled, ordered, stamped. */
@@ -40,7 +41,7 @@ function seededDoc(ctx, program, order) {
  * from `rows` but still stored, and the read of its id is what keeps it out.
  */
 export async function ensureSeededPrograms(ctx, rows) {
-  const current = await backfillSeedFields(ctx, rows);
+  const current = await backfillSeedFields(ctx, await withoutRetiredSeeds(ctx, rows));
   const present = new Set(current.map((row) => row.id));
   const missing = DEFAULT_PROGRAMS.filter((program) => !present.has(program.id));
   if (missing.length === 0) return current;
@@ -89,14 +90,13 @@ const canonical = (value) =>
 /**
  * The fields a seed gained after it was stored that a stored seed may take
  * without losing an edit: the official `applicationQuestions` when the
- * document has none, `scoring` when it has none, and `parentProgramId` when
+ * document has none, `scoring` when it was never stored, and `parentProgramId` when
  * the seed became additional to another program. Each is a whole value
  * the owner has never set (missing or empty), so filling it in cannot
  * overwrite anything; the field's own editor takes over from there.
  */
 const BACKFILL_FIELDS = [
   ['applicationQuestions', (stored, seed) => hasQuestions(seed) && !hasQuestions(stored)],
-  ['scoring', (stored, seed) => Boolean(seed.scoring) && !stored.scoring],
   // Absent, not falsy: the owner clearing "Additional to" stores an explicit
   // null, and that is an edit to keep, not a gap to fill (#881 review).
   [
@@ -105,6 +105,8 @@ const BACKFILL_FIELDS = [
   ],
   // Absent, as for parentProgramId: the owner clearing it stores null.
   ['upkeep', (stored, seed) => Boolean(seed.upkeep) && !('upkeep' in stored)],
+  ['scoring', (stored, seed) => Boolean(seed.scoring) && !('scoring' in stored)],
+  ['joining', (stored, seed) => Boolean(seed.joining) && !('joining' in stored)],
 ];
 
 /**

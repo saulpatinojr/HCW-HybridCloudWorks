@@ -38,10 +38,21 @@ export function trailingYear(today) {
 }
 
 /**
+ * The calendar year holding `today`. A program scored in credits starts its
+ * count again each January, so this is its default period: with the twelve
+ * months ending today, last year's credits would still show in a new year.
+ */
+export function calendarYear(today) {
+  const year = (toCalendarDate(today) || new Date().toISOString()).slice(0, 4);
+  return { start: `${year}-01-01`, end: `${year}-12-31` };
+}
+
+/**
  * The period readiness scores for what `?period=` said: the dates it names;
  * `all` for every date, as readiness read before the default existed; and
  * otherwise (nothing sent, or text that names no dates) null, which
- * computeReadiness reads as the twelve months ending today.
+ * computeReadiness reads as its default: the twelve months ending today, or
+ * the calendar year for a program scored in credits.
  */
 export function readinessPeriod(text) {
   return isAllTime(text) ? ALL_TIME : parsePeriod(text);

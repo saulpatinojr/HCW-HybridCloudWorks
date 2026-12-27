@@ -261,9 +261,6 @@ describe('public route contract', () => {
     ['/terraform/code', /Terraform Code/i],
     ['/github/code', /GitHub Code/i],
     ['/finops/architecture-designs', /FinOps Architectures/i],
-    // The non-duplicate sibling, kept, and asserted so removing the duplicate
-    // cannot be mistaken for removing this.
-    ['/finops/architectures', /FinOps Architectures/i],
   ])('renders live public route %s', async (pathname, expectedText) => {
     renderRoute(pathname);
 
@@ -301,6 +298,7 @@ describe('public route contract', () => {
   // One address per page. Each older address below sends the reader on to
   // the page that is kept, and the address bar ends up showing the kept one.
   it.each([
+    ['/finops/architectures', '/finops/architecture-designs', /FinOps Architectures/i],
     ['/docker/rss', '/docker/news', 'Docker News'],
     ['/docker/audio-architecture', '/docker/audio', 'Docker Podcast'],
     ['/docker/coder-corner', '/docker/code', 'Docker Code Patterns'],

@@ -88,6 +88,13 @@ export const CSV_IMPORTS = Object.freeze([
     sourceModule: 'manual',
     hint: 'The classes-delivered export: class id, course, learning method, instructor, start and end date, location. One evidence row per class, once per class id.',
   },
+  {
+    reader: 'program-points',
+    label: 'Points from a program (spreadsheet)',
+    sourceModule: 'manual',
+    // Imported from the program's own card, for that one program (PointsImportDialog.jsx).
+    fromCard: true,
+  },
 ]);
 
 /** How a program's official application question is answered (mirrors the API's QUESTION_KINDS). */
@@ -157,7 +164,8 @@ export function upcomingDeadlines(applications, programs, { today, days = 120 } 
     push(app.expirationDate, 'expiry', `${name}: award expires`, app.id);
   }
   for (const program of programs || []) {
-    if (program.enabled === false) continue;
+    // A program with no application has no window to wait for.
+    if (program.enabled === false || program.joining) continue;
     push(program.applicationWindow?.opens, 'window', `${program.name}: window opens`, program.id);
     push(program.applicationWindow?.closes, 'window', `${program.name}: window closes`, program.id);
   }
@@ -314,6 +322,8 @@ export function evidenceCountsToward(item, requirement, unit = 'items') {
   // Credits: one running total, so a named requirement does not narrow the row.
   if (unit === 'credits') return true;
   const named = namedRequirement(item);
+  // Only what was filed under it, not a row an import made for other work.
+  if (requirement?.filedOnly === true) return named === requirement.id;
   return named ? named === requirement?.id : !isUnfiled(item, unit);
 }
 
@@ -413,6 +423,11 @@ export function readinessPeriodFor(program, application = null, today = todayIso
   }
   if (UPKEEP_PERIODS.includes(program?.upkeep?.period)) {
     const window = upkeepWindow(today, program.upkeep.period);
+    return `${window.start}..${window.end}`;
+  }
+  // Points start again each January, so they are read over the calendar year.
+  if (readinessUnit(program) === 'credits') {
+    const window = upkeepWindow(today, 'year');
     return `${window.start}..${window.end}`;
   }
   return '';

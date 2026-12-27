@@ -127,7 +127,24 @@ describe('sitemapEntries', () => {
       ],
       dropped: [],
       hidden: ['/tools/resources', '/tools/decisions', '/templates/blog'],
+      second: [],
     });
+  });
+
+  it('lists a page with two addresses at its main one only', () => {
+    const result = sitemapEntries(
+      ['/', '/education/labs/a-lab', '/azure/education/labs/a-lab'],
+      null,
+      {},
+      { '/education/labs/a-lab': '/azure/education/labs/a-lab' }
+    );
+    expect(result.kept).toEqual([
+      '/',
+      '/azure/education/labs/a-lab',
+      '/privacy-policy',
+      '/terms-of-service',
+    ]);
+    expect(result.second).toEqual(['/education/labs/a-lab']);
   });
 
   it('still drops a section page the manifest counts as empty', () => {
@@ -150,6 +167,7 @@ describe('sitemapEntries', () => {
     expect(
       kept.filter((route) => /^\/[a-z]+\/(rss|audio-architecture|coder-corner)$/.test(route))
     ).toEqual([]);
+    expect(kept).not.toContain('/finops/architectures');
     expect(kept.filter((route) => route.startsWith('/templates/'))).toEqual([]);
     expect(kept).not.toContain('/tools/resources');
     expect(kept).not.toContain('/tools/decisions');

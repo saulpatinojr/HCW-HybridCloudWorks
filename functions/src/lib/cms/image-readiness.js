@@ -4,6 +4,7 @@
  * of content-quality.js (which re-exports everything here) to keep each file
  * short. Nothing here touches storage, the network or process.env.
  */
+import { parseStorageRef } from '../gallery/storage-ref.js';
 import { getPublishContract } from './publish-contracts.js';
 
 export const MIN_IMAGE_QUALITY_SCORE = 78;
@@ -16,8 +17,9 @@ export function buildImageReadinessReport(data = {}, publishTarget = null) {
     publishTarget || data.publishTarget || data.type || data.contentType
   );
   const fields = imageFieldsOf(data);
-  const issues = imageIssues(contract.imagery, fields);
-  const score = imageScore(contract.imagery, fields, data);
+  const imagery = imageryFor(contract.imagery, fields, data);
+  const issues = imageIssues(imagery, fields);
+  const score = imageScore(imagery, fields, data);
   const { heroImageUrl, secondaryImageUrls, aiImageUrls, promptSet, promptName } = fields;
   return {
     score,
@@ -48,7 +50,35 @@ function imageFieldsOf(data) {
   };
 }
 
-const isNotHttps = (url) => Boolean(url) && !url.startsWith('https://');
+/**
+ * Where the gallery keeps a file a person brought: uploaded, imported from an
+ * address, or put in the place of another file. No prompt was ever written
+ * for one, so there is none to record.
+ */
+const UPLOADED_COVER = /^image-gallery\/(?:manual|imports|replaced)\//;
+/** A crop or resize made in the gallery, of an upload or of a generated image. */
+const EDITED_COVER = /^image-gallery\/edited\//;
+
+/** Whether the hero is a file a person brought, and not one the site's generator made. */
+function isUploadedCover(heroImageUrl, data) {
+  const ref = parseStorageRef(heroImageUrl);
+  if (ref?.container !== 'covers') return false;
+  if (UPLOADED_COVER.test(ref.blobName)) return true;
+  return EDITED_COVER.test(ref.blobName) && !data.altCoverImageGeneratedAt;
+}
+
+/** The type's image rules, without the prompt record when the cover was uploaded. */
+function imageryFor(imagery, fields, data) {
+  if (!imagery.requirePromptLineage || !isUploadedCover(fields.heroImageUrl, data)) return imagery;
+  return { ...imagery, requirePromptLineage: false };
+}
+
+/**
+ * The site stores its own images by path, without a host (`mediaUrlFor` in
+ * blob-paths.js), and serves them over https. Any other address must say https.
+ */
+const isNotHttps = (url) =>
+  Boolean(url) && !url.startsWith('https://') && !url.startsWith('/api/public/media/');
 const lacksPrompts = (fields) => !fields.promptSummary || !fields.promptDetails;
 const lacksPromptName = (fields) => !fields.promptSet || !fields.promptName;
 
