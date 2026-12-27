@@ -228,6 +228,8 @@ The appliance starts closed. This opens it to your own public address and to nob
     Your browser opens once: choose your account. You should see your resource groups, Azure Advisor's recommendations
     and the policies that apply. Use `tools` instead of `read` to list everything else it can be asked.
 
+This needs the sign-in registration this page creates; it does not combine with one you made yourself.
+
 If it later says `Refused (403)`, your internet address changed: put the new one in that line, then plan and apply again.
 To close the appliance, remove the line, then plan and apply.
 

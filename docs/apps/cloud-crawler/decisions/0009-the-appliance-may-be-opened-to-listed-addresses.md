@@ -16,15 +16,18 @@ who may call it and how they sign in.
 
 1. **Open to listed addresses only.** `appliance_allowed_ip_ranges` lists public IPv4 ranges. Azure Container Apps
    refuses every other address before the request reaches the program. The list is empty by default, which keeps the
-   appliance internal. A range wider than /24 is refused, so it cannot be opened to everyone by mistake.
+   appliance internal. A range wider than /24 and a list longer than ten are refused, so it is not opened to
+   everyone by mistake.
 2. **Sign-in stays required** ([decision record 0004](0004-entra-token-validation-on-api-and-mcp.md)). The address list
    is a second lock, not a replacement. Only `GET /api/health` answers without a token; it shows the version, the limits
    and how many records there are, and no Azure data.
 3. **Only named people can get a token.** The sign-in registration requires assignment, and
-   `sign_in_user_object_ids` is who is assigned. An open appliance with nobody listed is refused at plan time.
+   `sign_in_user_object_ids` is who is assigned. An open appliance with nobody listed is refused at plan time, and so
+   is one that uses a registration made by hand, because Terraform cannot see who that one lets in.
 4. **People sign in with a client made for this**, "HCW Cloud Crawler client": a public client (a program on a person's
    own computer, so it has no password or certificate) that hands the browser's answer back to that computer only. It is
-   the only application allowed to ask for access without a consent screen.
+   the only application allowed to ask for access without a consent screen. It does not prove which program is calling:
+   where the directory lets people consent, another program could ask a listed person.
 5. **The Azure MCP container is never opened.** It has no setting for it.
 6. **The way to use it is one command**, `scripts/cloud_crawler.py`. It keeps the sign-in encrypted for the person's own
    account on their computer. The appliance still stores no token.
