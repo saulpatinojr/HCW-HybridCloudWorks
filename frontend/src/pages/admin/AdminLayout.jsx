@@ -153,7 +153,7 @@ const PHONE_TABS = 4;
  */
 function PhoneTabs({ groups, openGroup, counts, children }) {
   return (
-    <nav className="admin-tabs md:hidden" aria-label="ContentForge, main places">
+    <nav className="admin-tabs md:hidden" aria-label="Main places">
       <ul className="m-0 list-none p-0">
         {groups.slice(0, PHONE_TABS).map((group) => {
           const { icon: Icon, label } = group;
@@ -398,7 +398,10 @@ function AdminShell() {
           steps down on phones. */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <TopBar blade={visibleBlade} page={page} onPageChosen={pageChosen} role={role} />
-        <div id="admin-main" className="relative min-h-0 flex-1 overflow-y-auto">
+        <div
+          id="admin-main"
+          className="relative min-h-0 flex-1 scroll-pb-24 overflow-y-auto md:scroll-pb-0"
+        >
           <div className="mx-auto max-w-6xl p-4 pb-24 md:p-6">
             <CommandPalette />
             <SidebarTabsContext.Provider value={sidebarTabs}>

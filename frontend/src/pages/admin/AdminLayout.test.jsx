@@ -713,7 +713,7 @@ describe('the phone drawer', () => {
 
   it('opens each of the first Blades from its tab, and marks the one you are in', () => {
     renderShell();
-    const tabs = within(screen.getByRole('navigation', { name: 'ContentForge, main places' }));
+    const tabs = within(screen.getByRole('navigation', { name: 'Main places' }));
     const links = tabs.getAllByRole('link');
     expect(links.map((link) => link.getAttribute('href'))).toEqual(
       visibleNavFor('super_admin', { brain: false })
@@ -728,7 +728,7 @@ describe('the phone drawer', () => {
 
   it('gives a role only the tabs it can open', () => {
     renderShell('viewer');
-    const tabs = within(screen.getByRole('navigation', { name: 'ContentForge, main places' }));
+    const tabs = within(screen.getByRole('navigation', { name: 'Main places' }));
     expect(tabs.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
       '/admin',
       '/admin/health',

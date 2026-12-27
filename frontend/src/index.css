@@ -816,6 +816,13 @@
     color-scheme: dark;
   }
 
+  /* On a phone the tabs float over the foot of the screen, so what takes focus stops above them. */
+  @media (width < 48rem) {
+    html {
+      scroll-padding-bottom: 6.5rem;
+    }
+  }
+
   /* The admin shell is exactly one screen tall and scrolls its own content
      box, `#admin-main` (AdminLayout.jsx). The always-on window scroll bar
      above then sat empty beside that box's own bar: two bars at the right
