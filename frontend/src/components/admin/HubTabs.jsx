@@ -44,14 +44,14 @@ export function nextTabIndex(key, current, count) {
 // The tray: a grid whose columns are each at least 9rem (11.5rem from the
 // `sm` width up) and share out what is left equally.
 const LIST =
-  'grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-1 rounded-xl border border-border bg-muted/60 p-1 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,11.5rem),1fr))]';
+  'grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-1 rounded-xl bg-muted p-1 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,11.5rem),1fr))]';
 
 // Shared by every tab. The text is centred and may wrap; the outline is the
 // keyboard focus ring, offset so it shows even round the filled tab.
 const TAB_BASE =
-  'flex min-h-9 items-center justify-center rounded-lg px-3 py-2 text-center text-sm leading-tight font-medium transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
-const TAB_SELECTED = 'bg-primary text-primary-foreground shadow-sm';
-const TAB_IDLE = 'text-muted-foreground hover:bg-background hover:text-foreground';
+  'flex min-h-9 items-center justify-center rounded-lg px-3 py-2 text-center text-sm leading-tight transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
+const TAB_SELECTED = 'bg-card font-semibold text-foreground shadow-sm';
+const TAB_IDLE = 'font-medium text-muted-foreground hover:bg-background hover:text-foreground';
 
 /**
  * Whether the admin shell is already listing exactly these tabs in its Tabs

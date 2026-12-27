@@ -70,7 +70,7 @@ function ChangeList({ title, rows, describe }) {
   if (rows.length === 0) return null;
   return (
     <div>
-      <p className="mb-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      <p className="mb-0 text-xs font-semibold text-muted-foreground">
         {title} ({rows.length})
       </p>
       <ul className="mt-1 space-y-0.5 text-sm">

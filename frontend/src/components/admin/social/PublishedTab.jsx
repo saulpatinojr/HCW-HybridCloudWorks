@@ -118,7 +118,7 @@ function LivePageCard({ item }) {
                 {provider}
               </Badge>
             )}
-            <Badge variant="outline" className="text-xs capitalize">
+            <Badge variant="outline" className="text-xs inline-block first-letter:uppercase">
               {item.__source}
             </Badge>
             <span className="text-xs text-muted-foreground">
@@ -270,7 +270,7 @@ export default function PublishedTab({ ready = true }) {
 
         {days.map((day) => (
           <section key={day.key || 'undated'} className="space-y-2" aria-label={day.label}>
-            <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <h4 className="text-sm font-semibold text-foreground">
               {day.label}
               <Badge variant="secondary" className="ml-2 text-xs">
                 {day.posts.length}

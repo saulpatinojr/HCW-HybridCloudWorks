@@ -22,7 +22,7 @@ function Stat({ icon: Icon, value, label }) {
     <Card className="p-4 flex items-center gap-3">
       <Icon className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
       <div>
-        <p className="mb-0 text-lg font-bold leading-none">{value}</p>
+        <p className="mb-0 text-lg font-semibold leading-none">{value}</p>
         <p className="mb-0 mt-1 text-xs text-muted-foreground">{label}</p>
       </div>
     </Card>

@@ -9,6 +9,8 @@
  * screen, under the thumb. Its tone says where you are: HCW's own blue, or
  * the provider's.
  *
+ * The admin portal's side bar and tabs are the same two shapes, in its size.
+ *
  * Imported by index.css into the components layer, so a utility on an element
  * still wins.
  */
@@ -19,7 +21,8 @@
   padding-bottom: calc(7rem + env(safe-area-inset-bottom));
 }
 
-.site-nav {
+.site-nav,
+.admin-tabs {
   position: fixed;
   z-index: 50;
   right: 0.75rem;
@@ -33,11 +36,13 @@
   color: var(--ink-2);
 }
 
-.site-nav ul {
+.site-nav ul,
+.admin-tabs ul {
   display: flex;
 }
 
-.site-nav li {
+.site-nav li,
+.admin-tabs li {
   flex: 1;
 }
 
@@ -337,7 +342,19 @@
 }
 
 /* A page printed or saved as a PDF is the page, not its menus. */
+/* The admin portal's side bar (components/admin/shell/AdminRail.jsx): the same
+   bar, narrower, in the portal's column and not over it. */
+.admin-rail-bar {
+  display: flex;
+  width: 5.5rem;
+  min-height: 0;
+  flex-direction: column;
+  border-radius: var(--r-rail);
+  background: var(--admin-rail);
+}
+
 @media print {
+  .admin-tabs,
   .site-nav,
   .site-bar,
   .site-platforms,

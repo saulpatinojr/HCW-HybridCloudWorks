@@ -117,9 +117,7 @@ export default function ProgramPipeline({ program, evidenceRows, onFileEvidence,
   return (
     <div className="rounded-md border border-border p-3" data-testid="program-pipeline">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          In the pipeline
-        </h4>
+        <h4 className="text-sm font-semibold text-foreground">In the pipeline</h4>
         {program.enabled !== false && <DraftForProgramButton program={program} />}
       </div>
       <p className="mb-2 text-xs text-muted-foreground">

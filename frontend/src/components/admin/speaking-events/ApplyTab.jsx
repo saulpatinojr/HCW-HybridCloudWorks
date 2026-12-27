@@ -460,7 +460,7 @@ function SavedList({ saved, overlaps, apply, editing, setEditing, askClear }) {
           the directory no longer lists them (#1951). */}
       <InfoHeading
         as="h2"
-        className="uppercase tracking-wide text-muted-foreground"
+        className="text-lg"
         title="Saved, no longer listed"
         aside={` (${saved.length})`}
       >

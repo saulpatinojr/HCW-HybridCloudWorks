@@ -457,7 +457,7 @@ export function ReadinessPanel({ readiness, compact = false }) {
   return (
     <div className="space-y-3" aria-label="Readiness">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-3xl font-bold tabular-nums">{readiness.score}%</span>
+        <span className="text-3xl font-semibold tabular-nums">{readiness.score}%</span>
         <StatusBadge
           status={{
             id: readiness.score >= 100 ? 'ready' : 'in-progress',

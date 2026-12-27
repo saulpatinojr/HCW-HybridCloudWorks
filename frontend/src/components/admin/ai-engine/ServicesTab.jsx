@@ -77,7 +77,7 @@ export function describeLastTest(provider, now = Date.now()) {
   return `Tested ${timeAgo(provider.lastTested, now)}${by}`;
 }
 
-const MODEL_BADGE = 'text-xs uppercase tracking-wide px-2 py-0.5 rounded border';
+const MODEL_BADGE = 'text-xs inline-block first-letter:uppercase px-2 py-0.5 rounded border';
 const MODEL_BADGES = {
   retired: { label: 'retired', cls: 'bg-muted text-muted-foreground border-border' },
   unknown: { label: 'unconfirmed', cls: 'bg-warn-soft text-warn border-warn-border' },

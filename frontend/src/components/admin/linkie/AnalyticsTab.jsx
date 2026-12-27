@@ -99,7 +99,7 @@ function StatCards({ stats }) {
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
       {stats.map(({ label, value }) => (
         <Card key={label} className="p-4 text-center">
-          <p className="mb-0 text-2xl font-bold">{value}</p>
+          <p className="mb-0 text-2xl font-semibold">{value}</p>
           <p className="mb-0 text-xs text-muted-foreground mt-1">{label}</p>
         </Card>
       ))}

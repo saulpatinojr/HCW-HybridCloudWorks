@@ -454,7 +454,7 @@ export default function DocTable({
           {layout !== 'tiles' && (
             <div
               aria-hidden="true"
-              className={`hidden border-b bg-muted/40 md:grid px-3 py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground ${ROW_GRID}`}
+              className={`hidden border-b bg-muted/40 md:grid px-3 py-2 text-xs font-medium text-muted-foreground ${ROW_GRID}`}
             >
               {HEADINGS.map((name) => (
                 <span key={name}>{name}</span>

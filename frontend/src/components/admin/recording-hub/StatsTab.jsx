@@ -128,7 +128,7 @@ function DownloadsCard({ data }) {
       <CardContent className="space-y-3">
         <SectionError error={data.errors?.downloads} />
         {typeof total === 'number' && (
-          <p className="text-lg font-bold" aria-label="Total downloads">
+          <p className="text-lg font-semibold" aria-label="Total downloads">
             {total.toLocaleString()}
             <span className="text-xs font-normal text-muted-foreground">
               {' '}
@@ -226,7 +226,7 @@ function AudienceCard({ audience, error }) {
           {tiles.map((tile) => (
             <div key={tile.label}>
               <dt className="text-xs text-muted-foreground">{tile.label}</dt>
-              <dd className="text-lg font-bold">{tile.value}</dd>
+              <dd className="text-lg font-semibold">{tile.value}</dd>
             </div>
           ))}
         </dl>

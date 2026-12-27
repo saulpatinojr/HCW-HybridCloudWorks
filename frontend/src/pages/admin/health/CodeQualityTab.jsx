@@ -132,10 +132,10 @@ function GradeTiles({ metrics }) {
           <p className="text-xs text-muted-foreground">{label}</p>
           <p className="mt-1 flex items-baseline gap-2">
             {grade ? (
-              <span className={`text-2xl font-bold ${GRADE_TONE[grade] ?? ''}`}>{grade}</span>
+              <span className={`text-2xl font-semibold ${GRADE_TONE[grade] ?? ''}`}>{grade}</span>
             ) : null}
             {percent ? (
-              <span className={grade ? 'text-sm text-muted-foreground' : 'text-2xl font-bold'}>
+              <span className={grade ? 'text-sm text-muted-foreground' : 'text-2xl font-semibold'}>
                 {percent}
               </span>
             ) : null}
@@ -171,7 +171,7 @@ function StatCard({ title, total, children }) {
           {title}
         </CardTitle>
         <p
-          className="mb-0 font-mono text-3xl font-semibold leading-none tracking-tight tabular-nums"
+          className="mb-0 text-3xl font-semibold leading-none tracking-tight tabular-nums"
           data-testid="code-quality-total"
         >
           {total ?? 0}

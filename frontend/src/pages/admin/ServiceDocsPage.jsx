@@ -98,7 +98,7 @@ function CodeBlock({ lang = 'bash', label, content }) {
     <div className="rounded-lg overflow-hidden border border-border my-3">
       <div className="flex items-center justify-between px-3 py-2 bg-muted border-b border-border">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-mono text-muted-foreground uppercase tracking-wide">
+          <span className="text-xs font-mono text-muted-foreground inline-block first-letter:uppercase">
             {lang}
           </span>
           {label && <span className="text-xs text-muted-foreground">— {label}</span>}
@@ -335,9 +335,7 @@ function InPageNav() {
 
   return (
     <nav className="hidden xl:flex flex-col gap-1 sticky top-6 w-40 shrink-0">
-      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">
-        On this page
-      </p>
+      <p className="text-xs font-semibold text-muted-foreground mb-1">On this page</p>
       {NAV_ITEMS.map(({ id, label }) => (
         <button
           key={id}
@@ -360,7 +358,7 @@ function ServiceDocsNotFound({ serviceId, onBack }) {
         className={`h-10 w-10 ${toneClasses('warn').text} mx-auto`}
         aria-hidden="true"
       />
-      <h1 className="text-xl font-bold">Documentation not found</h1>
+      <h1 className="text-xl font-semibold">Documentation not found</h1>
       <p className="text-muted-foreground">
         No docs found for service ID: <code className="bg-muted px-1 rounded">{serviceId}</code>
       </p>
@@ -411,7 +409,7 @@ function ServiceDocsContent({ doc, onBack }) {
         </div>
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-2xl font-bold">{doc.name}</h1>
+            <h1 className="text-2xl font-semibold">{doc.name}</h1>
             <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground border border-border">
               {typeLabel}
             </span>

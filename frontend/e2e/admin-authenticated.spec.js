@@ -346,6 +346,12 @@ test.describe('the phone shell on a Pixel 5 (AP-F1)', () => {
       const column = page.locator('#admin-main');
       await expect(column.getByRole('heading', { level: 1 })).toBeVisible();
       await expect(page.getByRole('navigation', { name: 'ContentForge' })).toBeHidden();
+      // The row of tabs is there instead, whole and inside the screen.
+      const tabs = await page.getByRole('navigation', { name: 'Main places' }).boundingBox();
+      const screen = page.viewportSize();
+      expect(tabs.x).toBeGreaterThanOrEqual(0);
+      expect(tabs.x + tabs.width).toBeLessThanOrEqual(screen.width);
+      expect(tabs.y + tabs.height).toBeLessThanOrEqual(screen.height);
 
       const width = await column.evaluate((element) => element.getBoundingClientRect().width);
       expect(width).toBeGreaterThanOrEqual(340);
@@ -699,10 +705,15 @@ test.describe('a short info card whose button is at the foot of the screen', () 
     // on the page is changed, so the card is measured as a visitor has it.
     const { width } = page.viewportSize();
     const found = await button.boundingBox();
-    const short = Math.round(found.y + found.height) + 40;
+    // On a phone the row of tabs covers the foot, so the foot is where it starts.
+    const covered = await page.evaluate(() => {
+      const tabs = document.querySelector('.admin-tabs').getBoundingClientRect();
+      return tabs.height > 0 ? Math.ceil(window.innerHeight - tabs.top) : 0;
+    });
+    const short = Math.round(found.y + found.height) + 40 + covered;
     await page.setViewportSize({ width, height: short });
     const before = await button.boundingBox();
-    expect(short - (before.y + before.height)).toBeLessThanOrEqual(48);
+    expect(short - covered - (before.y + before.height)).toBeLessThanOrEqual(48);
     // Room for a short card over the button, or this is not the case it tests.
     expect(before.y).toBeGreaterThanOrEqual(200);
 

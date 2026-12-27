@@ -28,9 +28,9 @@ export function ThemeToggle({ className = '' }) {
       type="button"
       onClick={theme.toggleTheme}
       aria-label={dark ? 'Use light theme' : 'Use dark theme'}
-      className={`rounded-md p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none ${className}`}
+      className={`rounded-full bg-muted p-2 text-foreground transition-colors hover:bg-soft hover:text-on-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none ${className}`}
     >
-      <Icon className="h-4 w-4" aria-hidden="true" />
+      <Icon className="h-5 w-5" aria-hidden="true" />
     </button>
   );
 }
@@ -96,15 +96,11 @@ export default function TopBar({ blade, page, onPageChosen, role }) {
   return (
     <div
       data-admin-topbar=""
-      className="hidden h-12 shrink-0 items-center justify-between gap-4 border-b border-border bg-card px-6 md:flex"
+      className="hidden h-14 shrink-0 items-center justify-between gap-4 px-6 pt-3 md:flex"
     >
       <Breadcrumb blade={blade} page={page} onPageChosen={onPageChosen} />
       <div className="flex shrink-0 items-center gap-3">
-        {role && (
-          <p className="mb-0 font-mono text-xs text-muted-foreground">
-            Your role: {roleLabel(role)}
-          </p>
-        )}
+        {role && <p className="mb-0 text-sm text-muted-foreground">Your role: {roleLabel(role)}</p>}
         <ThemeToggle />
       </div>
     </div>

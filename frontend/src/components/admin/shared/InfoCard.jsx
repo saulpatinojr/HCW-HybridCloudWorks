@@ -207,6 +207,12 @@ function insideScreen(wanted, width) {
   return Math.max(EDGE, Math.min(wanted, furthestRight));
 }
 
+/** How much of the screen's foot a phone's row of tabs covers (AdminLayout.jsx), in px. */
+function coveredByTabs() {
+  const tabs = document.querySelector('.admin-tabs')?.getBoundingClientRect();
+  return tabs?.height > 0 ? Math.max(0, window.innerHeight - tabs.top) : 0;
+}
+
 /**
  * Where an open card goes, from where its button's wrapper is on screen and
  * how tall the card wants to be (`cardHeight`, in px; ASSUMED_HEIGHT when not
@@ -226,12 +232,13 @@ function insideScreen(wanted, width) {
  * `room`: the most height the card may take on its side, less the gap kept
  * from the screen's edge. Measured from the window's own height, not a CSS
  * viewport unit: the two can differ (a phone's toolbar, an emulator), and the
- * measured one is what is actually on screen.
+ * measured one is what is actually on screen. `viewport.covered` is how much
+ * of the foot is under a phone's row of tabs, which is no room for a card.
  */
 export function cardPlacement(box, viewport, align = 'start', cardHeight = ASSUMED_HEIGHT) {
   const top = Math.max(0, box.bottom + GAP);
   const bottom = Math.max(0, viewport.height - box.top + GAP);
-  const roomBelow = Math.max(0, viewport.height - top - EDGE);
+  const roomBelow = Math.max(0, viewport.height - (viewport.covered ?? 0) - top - EDGE);
   const roomAbove = Math.max(0, box.top - GAP - EDGE);
   const fitsBelow = roomBelow >= cardHeight;
   const fitsAbove = roomAbove >= cardHeight;
@@ -283,7 +290,11 @@ function useOpenCard({ open, close, align, rootRef, cardRef, buttonRef }) {
   const place = () => {
     const box = rootRef.current?.getBoundingClientRect();
     if (!box) return;
-    const viewport = { width: window.innerWidth, height: window.innerHeight };
+    const viewport = {
+      width: window.innerWidth,
+      height: window.innerHeight,
+      covered: coveredByTabs(),
+    };
     // The button has been scrolled off the screen: a card left behind would
     // sit over the top bar, explaining something no longer in view.
     if (isOffScreen(box, viewport)) close();

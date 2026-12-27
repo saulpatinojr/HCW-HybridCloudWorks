@@ -261,7 +261,7 @@ function StaleMarker({ page }) {
   return (
     <span
       data-testid="stale-marker"
-      className="ml-2 inline-block rounded border border-warn-border px-1 text-xs font-medium uppercase tracking-wide text-warn"
+      className="ml-2 inline-block rounded border border-warn-border px-1 text-xs font-medium first-letter:uppercase text-warn"
       title={
         when
           ? `This answer is from an earlier run (${when}); the last run could not ask Google again.`

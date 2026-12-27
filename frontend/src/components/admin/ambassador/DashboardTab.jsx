@@ -44,8 +44,8 @@ function Stat({ label, value, hint }) {
   return (
     <Card>
       <CardContent className="pt-4">
-        <p className="mb-0 text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
-        <p className="mb-0 text-2xl font-bold tabular-nums">{value}</p>
+        <p className="mb-0 text-xs text-muted-foreground">{label}</p>
+        <p className="mb-0 text-2xl font-semibold tabular-nums">{value}</p>
         {hint && <p className="mb-0 text-xs text-muted-foreground">{hint}</p>}
       </CardContent>
     </Card>
@@ -117,10 +117,7 @@ function ReadinessSection({ pursued, byId, readinessById, onLoaded, nav }) {
   return (
     <section className="space-y-3" aria-labelledby="ambassador-readiness-heading">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <h2
-          id="ambassador-readiness-heading"
-          className="text-sm font-semibold uppercase tracking-wide text-muted-foreground"
-        >
+        <h2 id="ambassador-readiness-heading" className="text-lg font-semibold">
           {/* Was "Readiness per pursued program" (#1951: three words at most). */}
           Readiness by program
         </h2>
@@ -357,10 +354,7 @@ export default function DashboardTab({ hub, nav }) {
           </div>
 
           <section aria-labelledby="ambassador-status-heading" className="space-y-2">
-            <h2
-              id="ambassador-status-heading"
-              className="text-sm font-semibold uppercase tracking-wide text-muted-foreground"
-            >
+            <h2 id="ambassador-status-heading" className="text-lg font-semibold">
               Status overview
             </h2>
             <div className="flex flex-wrap gap-2">

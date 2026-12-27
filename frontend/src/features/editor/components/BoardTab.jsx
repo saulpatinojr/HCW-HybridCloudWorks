@@ -140,7 +140,10 @@ function ModuleBoardCard({
           {/* Header row. It wraps: in one line on a phone the alignment
               buttons ran under the pencil and the bin. */}
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="outline" className="capitalize text-xs shrink-0">
+            <Badge
+              variant="outline"
+              className="inline-block first-letter:uppercase text-xs shrink-0"
+            >
               {item.module.type}
             </Badge>
             {item.module.type !== 'spacer' && (
@@ -257,7 +260,7 @@ export function BoardTab() {
         <SectionHeading
           title="Board"
           aside={` — ${sections.length} section${sections.length !== 1 ? 's' : ''}, ${moduleItems.length} module${moduleItems.length !== 1 ? 's' : ''}`}
-          className="text-xs font-normal uppercase tracking-wide text-muted-foreground"
+          className="text-xs font-normal text-muted-foreground"
         >
           Every section and module of the article, in the order a reader meets them. Drag one to
           move it. A module can be moved into another section.

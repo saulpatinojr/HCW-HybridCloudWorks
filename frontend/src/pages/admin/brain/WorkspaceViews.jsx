@@ -37,7 +37,7 @@ export function ItemList({
             onClick={() => onSelect(item.id)}
             className="w-full rounded-xl border bg-card p-4 text-left transition-colors hover:bg-muted/50 focus-visible:outline focus-visible:outline-2"
           >
-            <span className="block text-xs uppercase tracking-widest text-muted-foreground">
+            <span className="block text-xs first-letter:uppercase text-muted-foreground">
               {item.type} {item.status ? `· ${item.status}` : ''}
             </span>
             <span className="mt-1 block break-words font-medium">{nodeHeading(item)}</span>

@@ -295,10 +295,7 @@ function DocumentInfoCard({ blog }) {
 function DebugToolsCard({ blog, onReset }) {
   return (
     <Card className="border-bad-border">
-      <CardHeading
-        title="Debug Tools"
-        titleClassName="text-xs text-bad uppercase tracking-wider font-bold"
-      />
+      <CardHeading title="Debug Tools" titleClassName="text-xs text-bad font-semibold" />
       <CardContent className="space-y-4">
         <div className="flex gap-2">
           <Button variant="destructive" size="sm" onClick={onReset} className="text-xs h-7">

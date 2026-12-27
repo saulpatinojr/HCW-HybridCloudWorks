@@ -543,6 +543,13 @@ describe('cardPlacement', () => {
     expect(cardPlacement(box(134, 120), phone).room).toBe(656);
   });
 
+  it('opens over the button when a phone’s row of tabs covers the room under it', () => {
+    const phoneScreen = { width: 390, height: 844 };
+    expect(cardPlacement(box(560, 584), phoneScreen, 'start', 200).side).toBe('below');
+    const covered = cardPlacement(box(560, 584), { ...phoneScreen, covered: 90 }, 'start', 200);
+    expect(covered.side).toBe('above');
+  });
+
   it('opens over its button, its bottom edge just above it, when there is no room below but room above', () => {
     // The issue's case: a 1280 by 720 window, the button's bottom at 700.
     // Under it there are 720 - 708 - 16 = -4 px, over it 676 - 8 - 16 = 652.

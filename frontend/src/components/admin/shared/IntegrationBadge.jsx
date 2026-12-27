@@ -237,7 +237,7 @@ export default function IntegrationBadge({
       ) : (
         <span
           aria-hidden="true"
-          className={`flex shrink-0 items-center justify-center rounded-full bg-(--brand) font-bold text-(color:--brand-ink) dark:bg-(--brand-dark) dark:text-(color:--brand-ink-dark) ${sizing.medallion}`}
+          className={`flex shrink-0 items-center justify-center rounded-full bg-(--brand) font-semibold text-(color:--brand-ink) dark:bg-(--brand-dark) dark:text-(color:--brand-ink-dark) ${sizing.medallion}`}
         >
           {brand.glyph ? (
             <svg viewBox="0 0 24 24" className="h-[70%] w-[70%]" fill="currentColor">

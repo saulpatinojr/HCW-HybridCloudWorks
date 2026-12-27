@@ -176,7 +176,7 @@ export default function ReviewBoardShell({
               id="review-board-title"
               value={title}
               onChange={(event) => onTitleChange(event.target.value)}
-              className="text-xl font-bold border-none px-0 h-auto focus-visible:ring-0"
+              className="text-xl font-semibold border-none px-0 h-auto focus-visible:ring-0"
               placeholder={titlePlaceholder}
             />
             <label htmlFor="review-board-summary" className="sr-only">

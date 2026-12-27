@@ -133,7 +133,7 @@ export function ModuleForm() {
     <div className="rounded-xl border border-border p-4 space-y-3">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <p className="text-xs uppercase tracking-wide text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {isEditing ? `Editing module ${editingModuleIndex + 1}` : 'New module'}
         </p>
         <Badge variant="outline" className="text-xs">

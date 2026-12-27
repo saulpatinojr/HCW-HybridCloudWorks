@@ -9,7 +9,7 @@ pages in soft layers, midnight blue only where the reader acts, a menu that
 floats beside the page, and nine provider themes that can be told apart by
 their pages and not only by their logos.
 
-The admin portal's colours, menu and wording have their own page,
+The admin portal's sizes, menu and wording have their own page,
 [Admin design system](admin-design-system.md). Spacing, screen sizes and
 accessibility are the same for both, and this page has them.
 
@@ -114,7 +114,8 @@ which do not change. What each theme adds is its own side bar and corners:
 - **The footer** has the nine platforms and the site's own pages, so a hub is
   never more than one press away.
 - The open place has a filled mark and bold words, never colour alone.
-- The admin portal has its own shell.
+- The admin portal has the same side bar and phone tabs in its own size, with
+  its own menu in them.
 
 *From:* Material 3's navigation rail and navigation bar, and Apple's tab bar
 for what stays within reach on a phone.
@@ -238,7 +239,7 @@ The corners belong to the theme, so a class gives the right one on every page.
 | `rounded-full` | Pills, avatars, dots | |
 
 A corner inside another is the smaller of the two, so the curves run side by
-side. In the admin portal these are 12, 8, 6, 4 and 6px.
+side. In the admin portal these are 16, 12, 8, 6 and 20px.
 
 ## Pages and their parts
 
