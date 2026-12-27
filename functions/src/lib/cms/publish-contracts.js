@@ -28,10 +28,10 @@
 const BLOG_BODY_FIELDS = ['postContent', 'blogDraft', 'content', 'Content'];
 
 /**
- * Image expectations per type. Only a blog post, whose hero is forge-generated
- * and needs traceability, genuinely requires a hero plus prompt lineage; the
- * other three templates render no image, render only a diagram, or degrade
- * cleanly without one.
+ * Image expectations per type. Only a blog post genuinely requires a hero, and
+ * a generated one needs its prompt lineage too (image-readiness.js drops that
+ * for an uploaded cover, which has no prompt); the other three templates render
+ * no image, render only a diagram, or degrade cleanly without one.
  */
 const NO_IMAGERY = { requireHero: false, requirePromptLineage: false };
 
