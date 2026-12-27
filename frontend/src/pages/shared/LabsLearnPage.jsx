@@ -180,7 +180,7 @@ export default function LabsLearnPage() {
           {/* The intro keeps its width (page-text, 48rem) at every size. From
               xl the credit takes the column beside it, top-aligned; below xl
               it stacks under the intro at full width. */}
-          <div className="${provider ? '' : 'page-aside items-start'}">
+          <div className={provider ? undefined : 'page-aside items-start'}>
             <div>
               <p className={`${MUTED} page-text`}>
                 Each lab below opens in VS Code in your browser with az, terraform, kubectl, helm
