@@ -147,6 +147,12 @@ async function restoreDeleted(ctx, stored, doc) {
   return null;
 }
 
+/** The row brought back, when this caller may undo a delete; otherwise answered as already recorded. */
+async function restoreOrLeave(ctx, gone, doc, auth) {
+  const back = mayUndoDelete(auth) ? await restoreDeleted(ctx, gone, doc) : null;
+  return back || { existing: { id: gone.id } };
+}
+
 /**
  * A deleted row recorded from the same record, under any id: a row imported
  * under the id derived from (sourceModule, sourceId), one imported before
@@ -178,9 +184,7 @@ async function deletedFrom(ctx, { sourceModule, sourceId }) {
 async function bringBack(ctx, doc, auth, leaveDeleted) {
   const gone = await deletedFrom(ctx, doc);
   if (!gone) return null;
-  const back =
-    mayUndoDelete(auth) && !leaveDeleted ? await restoreDeleted(ctx, gone, doc) : null;
-  return back || { existing: { id: gone.id } };
+  return restoreOrLeave(ctx, gone, doc, leaveDeleted ? null : auth);
 }
 
 /**
@@ -198,10 +202,7 @@ async function createImported(ctx, doc, auth) {
   } catch (error) {
     if (!isAlreadyExists(error)) throw error;
   }
-  const back = mayUndoDelete(auth)
-    ? await restoreDeleted(ctx, await readAgain(ctx, doc.id), doc)
-    : null;
-  return back || { existing: { id: doc.id } };
+  return restoreOrLeave(ctx, (await readAgain(ctx, doc.id)) || doc, doc, auth);
 }
 
 /**

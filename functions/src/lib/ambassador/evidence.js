@@ -11,8 +11,8 @@ import {
   IMPORT_READERS,
 } from './import-readers.js';
 import { CONTAINER } from './model.js';
-import { POINTS_ID_PREFIX, takePoints } from './points-reader.js';
-import { evidenceRelevant, inPeriod, parsePeriod, readinessUnit } from './readiness.js';
+import { importPoints, pointsProgramRefusal } from './points-import.js';
+import { evidenceRelevant, inPeriod, parsePeriod } from './readiness.js';
 import { KINDS, byDateDesc, json, loadCreate, stamped } from './steps.js';
 import { str, stringList } from './fields.js';
 import { recordedFrom } from './hand-made-match.js';
@@ -154,78 +154,6 @@ const count = (n) => n.toLocaleString('en-US');
 
 /** The JSON around a CSV at the limit (escaped line breaks and quotes) still fits; past this the body is refused as not an object. */
 const IMPORT_BODY_MAX = 4 * CSV_IMPORT_MAX_CHARS;
-
-/** The 400 for a points sheet that does not name exactly one stored program scored in credits, or null. */
-async function pointsProgramRefusal(ctx, programIds) {
-  if (programIds.length !== 1) return json(400, { error: 'programIds must name exactly one program' });
-  const program = await ctx.readKind('program', programIds[0]);
-  if (!program) return json(400, { error: 'programIds names a program that does not exist' });
-  if (readinessUnit(program) === 'credits') return null;
-  return json(400, { error: 'That program does not count points. Add its tiers on Settings first.' });
-}
-
-/**
- * How many rows an earlier points sheet made for this program that this one
- * does not have. They are counted for the owner to look at, never deleted: a
- * sheet may cover only part of the year.
- */
-function leftOut(recorded, items, programIds) {
-  const inFile = new Set(items.map((item) => item.sourceId));
-  const within = inYearsOf(items);
-  return [...recorded.bySource.values()].filter(
-    (row) =>
-      String(row.sourceId).startsWith(POINTS_ID_PREFIX) &&
-      (row.programIds || []).includes(programIds[0]) &&
-      within(row) &&
-      !inFile.has(String(row.sourceId))
-  ).length;
-}
-
-/** Whether a row is dated in a year the sheet has: a new year's sheet says nothing of the last one. */
-function inYearsOf(items) {
-  const years = new Set(items.map((item) => item.date.slice(0, 4)));
-  return (row) => years.has(String(row.date).slice(0, 4));
-}
-
-/**
- * How many rows typed by hand still add points to this program and matched no
- * activity of the sheet. One of them may be an activity the sheet words
- * differently, counted twice; only the owner can tell, so they are counted.
- */
-function typedBeside(recorded, items, programId) {
-  const within = inYearsOf(items);
-  return [...recorded.byWork.values()].filter(
-    (row) =>
-      Number(row.metrics?.credits) > 0 &&
-      (!row.programIds?.length || row.programIds.includes(programId)) &&
-      within(row)
-  ).length;
-}
-
-/**
- * Record each activity of a points sheet, and give a row already here the
- * points the sheet says now. A row the owner deleted stays deleted (counted
- * in `leftDeleted`), and one that other writes kept busy is passed over
- * (`busy`), so the rest of the sheet is still imported.
- */
-async function importPoints(ctx, { recorded, outcome }, rows, auth) {
-  const counts = { updated: [], leftDeleted: 0, busy: 0 };
-  for (const row of rows) {
-    await recordOne(ctx, { recorded, outcome }, { ...row, leaveDeleted: true }, auth);
-    const stored = recorded.bySource.get(row.sourceId);
-    const taken = stored ? await takePoints(ctx, stored, row.seed.metrics.credits) : 'deleted';
-    if (taken === 'changed') counts.updated.push(stored.id);
-    if (taken === 'deleted') counts.leftDeleted += 1;
-    if (taken === 'busy') counts.busy += 1;
-  }
-  const items = rows.map(({ seed, sourceId }) => ({ date: seed.date, sourceId }));
-  const { programIds } = rows[0] || { programIds: [] };
-  return {
-    ...counts,
-    notInFile: leftOut(recorded, items, programIds),
-    byHand: typedBeside(recorded, items, programIds[0]),
-  };
-}
 
 /**
  * Import the rows of a pasted file: every seed the reader produces becomes
