@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures/entra.js';
+import { strToU8, zipSync } from 'fflate';
 import { DEFAULT_PROGRAMS } from '../../functions/src/lib/ambassador/programs.js';
 import { CANONICAL_PROVIDERS } from '../src/lib/providers.js';
 import { openTab } from './fixtures/tabs.js';
@@ -274,4 +275,81 @@ test('a file is previewed and chosen from the vault inside the application windo
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true
   );
+});
+
+/** A small .xlsx, as a spreadsheet program writes one: a cover sheet, then the points. */
+function pointsWorkbook() {
+  const main = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+  const text = (ref, value) => `<c r="${ref}" t="inlineStr"><is><t>${value}</t></is></c>`;
+  const sheet = (rows) => `<worksheet ${main}><sheetData>${rows}</sheetData></worksheet>`;
+  const parts = {
+    'xl/workbook.xml': `<workbook ${main} xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Cover" sheetId="1" r:id="rId1"/><sheet name="Activity" sheetId="2" r:id="rId2"/></sheets></workbook>`,
+    'xl/_rels/workbook.xml.rels': `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Target="worksheets/sheet2.xml"/></Relationships>`,
+    'xl/styles.xml': `<styleSheet ${main}><cellXfs><xf numFmtId="0"/><xf numFmtId="14"/></cellXfs></styleSheet>`,
+    'xl/worksheets/sheet1.xml': sheet(`<row>${text('A1', 'My points')}</row>`),
+    'xl/worksheets/sheet2.xml': sheet(
+      `<row>${text('A1', 'Date')}${text('B1', 'Activity')}${text('C1', 'Points')}</row>` +
+        `<row><c r="A2" s="1"><v>46085</v></c>${text('B2', 'Example survey')}<c r="C2"><v>3</v></c></row>`
+    ),
+  };
+  return Buffer.from(
+    zipSync(Object.fromEntries(Object.entries(parts).map(([name, xml]) => [name, strToU8(xml)])))
+  );
+}
+
+test('a program held from day one shows its tier, and its spreadsheet is read in the browser', async ({
+  page,
+  identity,
+}, testInfo) => {
+  const year = new Date().getFullYear();
+  identity.answerApi('cms/calendar-alerts', { alerts: [], today: '2026-10-27' });
+  identity.answerApi('cms/ambassador/programs', {
+    items: [
+      {
+        ...EXAMPLE_PROGRAM,
+        description: 'A made-up program with members from the first day.',
+        joining: { model: 'member', since: null },
+        membershipStatus: 'active',
+        scoring: {
+          unit: 'credits',
+          tiers: [
+            { label: 'First tier', credits: 10 },
+            { label: 'Second tier', credits: 20 },
+          ],
+        },
+      },
+    ],
+  });
+  identity.answerApi('cms/ambassador/applications', { items: [] });
+  identity.answerApi('cms/ambassador/evidence', {
+    items: [
+      {
+        id: 'evidence-example',
+        title: 'Example preview',
+        date: `${year}-01-01`,
+        sourceModule: 'manual',
+        programIds: [EXAMPLE_PROGRAM.id],
+        metrics: { credits: 12 },
+      },
+    ],
+  });
+  await identity.signIn('/admin/ambassador');
+  await openTab(page, 'Programs');
+  const card = page.getByTestId('program-card');
+  await expect(card.getByTestId('tier-progress')).toContainText('8 points to Second tier');
+  await page.screenshot({ path: testInfo.outputPath('member-card.png') });
+  await card.getByRole('button', { name: 'Import points' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Choose the points spreadsheet').setInputFiles({
+    name: 'points.xlsx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    buffer: pointsWorkbook(),
+  });
+  await expect(dialog.getByLabel('What will be imported')).toHaveValue('My points');
+  await dialog.getByLabel('Sheet', { exact: true }).selectOption({ label: 'Activity' });
+  await expect(dialog.getByLabel('What will be imported')).toHaveValue(
+    'Date,Activity,Points\n2026-03-04,Example survey,3'
+  );
+  await expect(dialog.getByRole('button', { name: 'Import points' })).toBeEnabled();
+  await page.screenshot({ path: testInfo.outputPath('points-import.png') });
 });
