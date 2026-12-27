@@ -106,7 +106,7 @@ Another program is already using the port (8080 unless you changed it).
 | `forbidden: actorId does not match` | The `actorId` you sent differs from the token's. | Leave `actorId` out. |
 | `invalid_request: actorId is required` | Sign-in is off and a human-only tool needs `actorId`. | Send `actorId`, or turn sign-in on. |
 | `404 not_found` from `/api/...` | Only `GET /api/health` and the web page's own `GET /api/page` exist under `/api`. | Use the health address. |
-| `401` or `404` instead of the web page | Sign-in is on and `CC_WEB_CLIENT_ID` is not set, or the version is older than the page. | Set it, or deploy a release newer than 0.2.1. |
+| `401` or `404` instead of the web page | Sign-in is on and `CC_WEB_CLIENT_ID` is not set, or the version is older than the page. | Set it, or deploy version 0.3.0 or later. |
 | `AADSTS50011` when signing in to the web page | The page's address is not listed on the app registration. | Apply the current deployment code, which adds it. |
 | `AADSTS50105` when signing in to the web page | Your account is not on the list of people. | Add its object id to `sign_in_user_object_ids`, then plan and apply. |
 

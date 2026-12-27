@@ -4,7 +4,7 @@ How the owner puts Cloud Crawler on Azure Container Apps (Azure's service for ru
 servers), next to its own copy of Microsoft's Azure MCP Server 3.0.0. The design is
 [decision record 0008](decisions/0008-hosted-run-on-container-apps-with-azure-mcp-over-http.md).
 
-> **This has been done once**, for a development environment, on 2026-12-26
+> **This has been done for one development environment**, on 2026-12-26, which was updated to version 0.3.0 the same day
 > ([validation record](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/VALIDATION.md)).
 > Read each result before going on, and stop and ask if one differs.
 >
@@ -219,7 +219,7 @@ The appliance starts closed. This opens it to your own public address and to nob
     ```
 
 2. **Plan and apply**, as in steps 7 and 8 above. The plan should say `3 to add, 1 to change, 0 to destroy`.
-3. **Open the web page** (from the first release after 0.2.1). This prints its address:
+3. **Open the web page** (version 0.3.0 or later). This prints its address:
 
     ```powershell
     terraform output -raw web_page
@@ -245,7 +245,9 @@ To close the appliance, remove the line, then plan and apply.
 ## Change or roll back
 
 - **A new version of the image.** Change the `image_ref` line in `terraform.tfvars` to the new release's line, then
-  run steps 7 and 8. The plan should say `1 to change`. The ledger lives in memory, so it is emptied.
+  run steps 7 and 8. The plan should say `1 to change`, or `2 to change` when
+  you move an opened appliance from before 0.3.0 with the current deployment code: that also adds the web page's address
+  to the sign-in registration. The ledger lives in memory, so it is emptied.
 - **Switch the hosted connection off without removing anything.** That is one setting on the appliance,
   `CC_AZMCP_MODE=off`. The deployment code always sets `http`, so this is a manual change in the portal that the
   next apply would put back; use it to stop collection quickly, not as a lasting state.

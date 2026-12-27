@@ -48,8 +48,11 @@ check that was run and every check that was not.
 
 ## Not tested yet
 
-- **The web page on a deployment.** It was driven in a real browser with made-up data, and signed in against a stand-in
-  for Microsoft Entra, not the real one.
+- **Parts of the web page on a deployment.** Since 2026-12-26 the page runs on one deployment (version 0.3.0). The owner
+  signed in there with the real Microsoft Entra and said it works
+  ([validation record](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/VALIDATION.md)).
+  **Not verified:** making a decision or answering a review there (both were tried with made-up data on one computer
+  only), and any browser other than Microsoft Edge.
 - **The hosted run has been tried in one deployment.** On 2026-12-26 it read a real subscription with a managed
   identity (an identity Azure gives to a running resource, with no password or key), first from a script inside the
   container and then for the owner, signed in from their own computer: five tools answered, 18 rows, no errors
@@ -73,9 +76,9 @@ check that was run and every check that was not.
   real 3.0.0 server and checks its tool list, but it makes no Azure call.
 - **The recorded results are hand-written.** They were written from the 3.0.0 source with fictional values and have not
   been compared with a live capture.
-- **The engine release has run, the image release has not.** `publish-core.yml` has published three engine releases
-  (`v0.1.0`, `v0.1.1` and `v0.2.0`), and the lab edition installs the `v0.2.0` wheel. The image release is the item
-  above.
+- **The lab edition can be behind the newest engine.** The App has published five engine releases (the latest is
+  `v0.3.0`) and two images (`v0.2.1` and `v0.3.0`). On 2026-12-26 the lab edition still installed the `v0.2.0`
+  engine; its [`UPSTREAM.md`](https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn/blob/main/UPSTREAM.md) says what it has now.
 
 ## Sign-in gaps
 

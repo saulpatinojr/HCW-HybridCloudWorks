@@ -18,7 +18,9 @@ never a language model, and a contradiction opens a review proposal for a
 person to decide. This section is the long-form documentation for the
 **App**, the repository
 [saulpatinojr/HCW-CloudCrawler_App](https://github.com/saulpatinojr/HCW-CloudCrawler_App).
-The latest release is `v0.2.0` (2026-12-18).
+The latest release is
+[`v0.3.0`](https://github.com/saulpatinojr/HCW-CloudCrawler_App/releases/tag/v0.3.0)
+(2026-12-26).
 
 !!! tip "Try it without an Azure subscription"
     The [lab edition](lab-edition.md) runs the same engine on the website:
@@ -63,9 +65,10 @@ adopted by the lab edition, never the other way round
 lab edition keeps a running note of what reached it,
 [`UPSTREAM.md`](https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn/blob/main/UPSTREAM.md).
 
-The App has no screens of its own: it is an HTTP API and an MCP server (a
-service AI assistants and other programs call through the Model Context
-Protocol). The App's
+The App is an HTTP API and an MCP server (a service AI assistants and other
+programs call through the Model Context Protocol). Since version 0.3.0 it
+also serves a small web page of its own
+([decision 0010](decisions/0010-the-appliance-serves-its-own-web-page.md)). The App's
 [README](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/README.md)
 is the full reference for releasing, signing in with Microsoft Entra and the
 repository's checks; its
