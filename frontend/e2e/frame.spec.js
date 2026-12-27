@@ -132,6 +132,9 @@ test.describe('the frame', () => {
       const main = await page.locator('#main-content').boundingBox();
       expect(bar.x).toBeGreaterThanOrEqual(0);
       expect(bar.x + bar.width).toBeLessThanOrEqual(main.x);
+      // Its places stand in the middle of it.
+      const first = await menu(page).getByRole('link', { name: 'Designs' }).boundingBox();
+      expect(Math.abs(first.x + first.width / 2 - (bar.x + bar.width / 2))).toBeLessThanOrEqual(1);
       // Everything in it can be reached without scrolling the bar.
       const last = await menu(page)
         .getByRole('button', { name: /theme$/ })
