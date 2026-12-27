@@ -24,7 +24,7 @@ export default function PageSection({ title, lead, actions, children, className 
     >
       <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
         {title && <h2 className="type-section-title text-ink">{title}</h2>}
-        {actions && <div className="flex shrink-0 items-center gap-3">{actions}</div>}
+        {actions && <div className="flex max-w-full min-w-0 items-center gap-3">{actions}</div>}
         {lead && <p className="type-lead m-0 basis-full text-ink-2">{lead}</p>}
       </div>
       {children}

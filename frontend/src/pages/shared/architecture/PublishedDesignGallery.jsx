@@ -3,22 +3,16 @@ import { usePublicData } from '@/hooks/usePublicData';
 import { fetchPublicContentList } from '@/lib/publicApi';
 import { isProviderDoc, mapDynamicBlueprint } from './blueprintModel';
 import DesignGallery from './DesignGallery';
+import { GALLERY_PAGES } from './galleryPages';
 
 /**
  * A provider's design list: what has been published for it, then the designs
- * that come with the site. A published design whose category is not one of the
- * page's takes the page's first.
+ * that come with the site. Its words are in galleryPages.js.
  *
- * @param {object} props
- * @param {string} props.provider
- * @param {string} props.title
- * @param {string} props.lead
- * @param {{ title: string, description: string }} props.meta
- * @param {string[]} props.categories
- * @param {string} props.icon the icon of a published design that names none
- * @param {object[]} props.designs the designs that come with the site
+ * @param {{ provider: keyof typeof GALLERY_PAGES, designs: object[] }} props
  */
-export default function PublishedDesignGallery({ provider, categories, icon, designs, ...page }) {
+export default function PublishedDesignGallery({ provider, designs }) {
+  const { categories, icon, ...page } = GALLERY_PAGES[provider];
   const [first] = categories;
   // Published-only is enforced server-side by the public API.
   const { data: docs } = usePublicData(

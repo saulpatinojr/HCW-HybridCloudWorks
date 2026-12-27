@@ -68,7 +68,7 @@ function placeTag(tag, box, boxes) {
 }
 
 /** Areas beside each other, all as tall as the tallest. Returns where they end. */
-function placeRow(held, x, y, widths, boxes) {
+function placeRow(held, [x, y], widths, boxes) {
   let cursor = x;
   const row = held.map((child, i) => {
     const start = boxes.length;
@@ -82,7 +82,7 @@ function placeRow(held, x, y, widths, boxes) {
 }
 
 /** What an area holds, one under the other. Returns where they end. */
-function placeColumn(held, x, y, widths, gap, boxes) {
+function placeColumn(held, [x, y], widths, gap, boxes) {
   let bottom = y;
   held.forEach((child, i) => {
     if (i) bottom += gap;
@@ -105,9 +105,10 @@ function placeArea(n, x, y, width, boxes) {
   const room = tag || n.id === 'mg:landingzones' ? GAP : 0;
   const top = y + TITLE + (lines.length - 1) * LINE + room;
   const widths = childWidths({ ...n, children: held }, width - left - PAD);
+  const at = [x + left, top];
   const bottom = sideBySide(n)
-    ? placeRow(held, x + left, top, widths, boxes)
-    : placeColumn(held, x + left, top, widths, n.id === 'mg:alz' ? PAD : GAP, boxes);
+    ? placeRow(held, at, widths, boxes)
+    : placeColumn(held, at, widths, n.id === 'mg:alz' ? PAD : GAP, boxes);
   box.h = bottom - y + (held.length ? PAD : GAP);
   return box.h;
 }
