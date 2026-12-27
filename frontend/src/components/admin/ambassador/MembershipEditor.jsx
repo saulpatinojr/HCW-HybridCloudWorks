@@ -81,7 +81,7 @@ export default function MembershipEditor({ joining, tiers, onJoining, onTiers, a
             aria-label={`Remove tier ${index + 1}`}
             onClick={() => onTiers(tiers.filter((_, i) => i !== index))}
           >
-            <Trash2 className="h-3.5 w-3.5" />
+            <Trash2 className="h-4 w-4" />
           </Button>
         </div>
       ))}
@@ -91,7 +91,7 @@ export default function MembershipEditor({ joining, tiers, onJoining, onTiers, a
         variant="outline"
         onClick={() => onTiers([...tiers, { label: '', credits: '' }])}
       >
-        <Plus className="mr-1 h-3.5 w-3.5" /> Add tier
+        <Plus className="mr-1 h-4 w-4" /> Add tier
       </Button>
     </fieldset>
   );
