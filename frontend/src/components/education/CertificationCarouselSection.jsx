@@ -19,6 +19,10 @@ import CertificationBrowser from '@/components/education/CertificationBrowser';
 const PAGE_BUTTON_CLASS =
   'flex h-11 w-11 items-center justify-center rounded-btn bg-mid text-ink transition-colors hover:bg-high disabled:opacity-40';
 
+// With more pages than this, their dots fit a computer's screen and no less; the
+// arrows and the count beside them say the same.
+const DOTS_THAT_FIT = 4;
+
 /**
  * Previous, one dot per page, Next, and "n–m of total". Rendered only when
  * there is more than one page. Exported for the AWS, Azure and FinOps hubs,
@@ -31,8 +35,9 @@ export function CarouselPagination({
   filteredCount,
   onPageChange,
 }) {
+  const dot = totalPages > DOTS_THAT_FIT ? 'hidden lg:flex' : 'flex';
   return (
-    <div className="flex items-center justify-center gap-3 mt-6">
+    <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
       <button
         onClick={() => onPageChange((p) => Math.max(0, p - 1))}
         disabled={carouselPage === 0}
@@ -49,7 +54,7 @@ export function CarouselPagination({
           onClick={() => onPageChange(i)}
           aria-label={`Page ${i + 1} of ${totalPages}`}
           aria-current={i === carouselPage ? 'true' : undefined}
-          className="group flex h-6 min-w-6 items-center justify-center rounded-full pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+          className={`group ${dot} h-6 min-w-6 items-center justify-center rounded-full pointer-coarse:min-h-11 pointer-coarse:min-w-11`}
         >
           <span
             aria-hidden="true"

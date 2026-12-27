@@ -150,6 +150,7 @@
   border-radius: var(--r-card);
   background: hsl(var(--card));
   color: var(--ink);
+  overflow-wrap: break-word;
   text-decoration: none;
 }
 
@@ -183,12 +184,15 @@ a.hub-card:hover h3 {
 
 @media (width >= 48rem) {
   .hub-cards {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.5rem;
   }
+}
 
+/* Beside the side bar, three in a row need this much for a word like "Documentation". */
+@media (width >= 60rem) {
   .hub-cards[data-columns='3'] {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -960,6 +964,6 @@ a.hub-card:hover h3 {
 
 @media (width >= 64rem) {
   .hub-cards[data-columns='4'] {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }

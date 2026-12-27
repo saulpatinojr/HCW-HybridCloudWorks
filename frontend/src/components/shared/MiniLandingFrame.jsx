@@ -199,7 +199,7 @@ function buildPanes({ steps, services, checklist, outcomeLines, deepDiveLabels }
           {checklist.map((item, i) => (
             <li key={i} className="flex items-start gap-2">
               <CheckCircle2 className="mt-1 size-4 shrink-0 text-ok" aria-hidden="true" />
-              <span>{item}</span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">{item}</span>
             </li>
           ))}
         </ul>
