@@ -153,6 +153,8 @@ function requirementsPayload(requirements) {
     evidenceTypes: (r.evidenceTypes || []).filter((t) => EVIDENCE_SOURCES.includes(t)),
     minCount: Math.max(0, Math.floor(Number(r.minCount) || 0)),
     weight: Math.max(0, Number(r.weight) || 0),
+    // Not a box on the form; kept as it was stored.
+    ...(r.filedOnly === true ? { filedOnly: true } : {}),
   }));
   const unlabeled = value.findIndex((r) => !r.label);
   return unlabeled === -1 ? { value } : { error: `Requirement ${unlabeled + 1} needs a label.` };
@@ -172,9 +174,8 @@ function checkedProgramParts(form, program) {
   const requirements = requirementsPayload(form.requirements);
   const checklist = checklistChange(form, program);
   const membership = membershipChange(form, program);
-  const error =
-    tracker.error || upkeep.error || membership.error || requirements.error || checklist.error;
-  if (error) return { error };
+  const failed = [tracker, upkeep, membership, requirements, checklist].find((part) => part.error);
+  if (failed) return { error: failed.error };
   return { tracker, upkeep, requirements: requirements.value, checklist, membership };
 }
 

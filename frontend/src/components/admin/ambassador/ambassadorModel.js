@@ -322,6 +322,8 @@ export function evidenceCountsToward(item, requirement, unit = 'items') {
   // Credits: one running total, so a named requirement does not narrow the row.
   if (unit === 'credits') return true;
   const named = namedRequirement(item);
+  // Only what was filed under it, not a row an import made for other work.
+  if (requirement?.filedOnly === true) return named === requirement.id;
   return named ? named === requirement?.id : !isUnfiled(item, unit);
 }
 

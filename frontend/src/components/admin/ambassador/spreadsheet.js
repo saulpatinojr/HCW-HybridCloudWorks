@@ -8,9 +8,9 @@
  * a date cell as YYYY-MM-DD. Formulas give the value the file saved.
  */
 
-/** The largest file, and the most one part of it may unpack to. */
+/** The largest file, and the most the parts read may unpack to, together. */
 export const WORKBOOK_MAX_BYTES = 10_000_000;
-const PART_MAX_BYTES = 60_000_000;
+const UNPACKED_MAX_BYTES = 60_000_000;
 /** The widest row read; a stray cell far to the right must not make every row that long. */
 const COLUMNS_MAX = 200;
 
@@ -99,13 +99,15 @@ function sheetCsv(sheet, facts) {
 async function openParts(bytes) {
   const { unzipSync, strFromU8 } = await import('fflate');
   let files;
+  let unpacked = 0;
   try {
     files = unzipSync(bytes, {
       filter: ({ name, originalSize }) => {
         const read =
           /^xl\/(workbook|sharedStrings|styles)\.xml$|^xl\/_rels\/|^xl\/worksheets\/[^/]+\.xml$/;
         if (!read.test(name)) return false;
-        if (originalSize > PART_MAX_BYTES)
+        unpacked += originalSize;
+        if (unpacked > UNPACKED_MAX_BYTES)
           throw new WorkbookError('The spreadsheet is too large to read.');
         return true;
       },

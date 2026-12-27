@@ -71,6 +71,8 @@ export function evidenceCountsToward(item, req, unit = 'items') {
   // counts toward all of them whatever requirement it names.
   if (unit === 'credits') return true;
   const named = namedRequirement(item);
+  // Only what was filed here: a row some import made for other work does not meet it.
+  if (req.filedOnly === true) return named === req.id;
   return named ? named === req.id : !isUnfiled(item, unit);
 }
 

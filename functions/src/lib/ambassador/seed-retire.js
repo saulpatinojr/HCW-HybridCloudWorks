@@ -38,6 +38,8 @@ async function markDeleted(ctx, row) {
       { softDeletedAt: stamp, enabled: false, updatedAt: stamp },
       row._etag ? { ifMatch: row._etag } : {}
     );
+    // On the audit list like the Delete button's, and marked as the page's own doing.
+    await ctx.audit('ambassador_program_retired', { user: null }, {}, { programId: row.id, automatic: true });
     // A fixed sentence: telemetry carries no document id.
     ctx.log.info?.('[ambassador] a built-in program that left the catalogue was marked deleted');
     return true;

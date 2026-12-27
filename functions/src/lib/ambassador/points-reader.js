@@ -140,15 +140,17 @@ export function pointsToEvidence(text, { programId, dateOf }) {
 const WRITE_ATTEMPTS = 3;
 
 /**
- * Give an evidence row the points the program's sheet says now. Answers true
- * when the row was changed. Only the points change: the owner's notes and
+ * Give an evidence row the points the program's sheet says now. Answers
+ * 'changed', 'same', 'deleted' (it was deleted meanwhile) or 'busy' (every
+ * try lost to another save; the next import takes the points). Only the points change: the owner's notes and
  * programs stay. Guarded by the row's version, so a save made in between is
  * read again and kept.
  */
 export async function takePoints(ctx, stored, credits) {
   let row = stored;
   for (let attempt = 0; attempt < WRITE_ATTEMPTS; attempt += 1) {
-    if (!row || row.softDeletedAt || row.metrics?.credits === credits) return false;
+    if (!row || row.softDeletedAt) return 'deleted';
+    if (row.metrics?.credits === credits) return 'same';
     try {
       await ctx.store.patchDoc(
         CONTAINER,
@@ -156,11 +158,11 @@ export async function takePoints(ctx, stored, credits) {
         { metrics: { ...row.metrics, credits }, updatedAt: ctx.nowIso() },
         row._etag ? { ifMatch: row._etag } : {}
       );
-      return true;
+      return 'changed';
     } catch (error) {
       if (!isPreconditionFailed(error)) throw error;
     }
     row = await ctx.store.readDoc(CONTAINER, stored.id, stored.id);
   }
-  throw new Error('an evidence row stayed busy');
+  return 'busy';
 }

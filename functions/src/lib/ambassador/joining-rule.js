@@ -6,7 +6,7 @@
  * a member from the first day, and what is built over the year is a tier, or
  * simply a record of what was contributed. Such a program carries
  *
- *   joining: { model: 'member', since: '2027-01-01' | null }
+ *   joining: { model: 'member', since: '2026-03-01' | null }
  *
  * and its state is Active with no application behind it. Null, or no field,
  * means the usual way: by application.
@@ -26,12 +26,12 @@ export const isMemberFromStart = (program) => program?.joining?.model === 'membe
 /** `joining` as a program save sent it, checked: `{ value }` or `{ error }`. */
 export function checkJoining(sent) {
   if (isBlank(sent)) return { value: null };
-  if (!isRecord(sent)) return { error: 'joining must be an object or null' };
-  if (!JOINING_MODELS.includes(sent.model)) {
-    return { error: `joining.model must be one of ${JOINING_MODELS.join(', ')}` };
+  if (!isRecord(sent) || !JOINING_MODELS.includes(sent.model)) {
+    return { error: `joining must be null, or an object whose model is ${JOINING_MODELS.join(' or ')}` };
   }
-  if (isBlank(sent.since)) return { value: { model: sent.model, since: null } };
-  const since = toCalendarDate(sent.since);
-  if (!since) return { error: 'joining.since must be a date (YYYY-MM-DD) or null' };
+  const since = isBlank(sent.since) ? null : toCalendarDate(sent.since);
+  if (since === null && !isBlank(sent.since)) {
+    return { error: 'joining.since must be a date (YYYY-MM-DD) or null' };
+  }
   return { value: { model: sent.model, since } };
 }

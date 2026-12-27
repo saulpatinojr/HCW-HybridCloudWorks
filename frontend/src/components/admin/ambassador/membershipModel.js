@@ -150,7 +150,9 @@ export function membershipChange(form, opened) {
   const before = membershipForm(opened);
   const joining = joiningOf(form.joining || before.joining);
   const value = same(joining, joiningOf(before.joining)) ? {} : { joining };
-  const checked = checkedTiers(form.tiers || []);
+  // Untouched tiers are not checked: a fault in what is stored must not hold a save of something else.
+  if (!form.tiers || same(form.tiers, before.tiers)) return { value };
+  const checked = checkedTiers(form.tiers);
   if (checked.error) return checked;
   if (!same(checked.tiers, before.tiers)) {
     value.scoring = checked.tiers.length ? { unit: 'credits', tiers: checked.tiers } : null;

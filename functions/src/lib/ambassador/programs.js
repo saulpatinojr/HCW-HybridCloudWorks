@@ -22,13 +22,14 @@
 const EDIT_NOTE = 'Edit to match the current program rules.';
 
 /** One requirement row; the rule object is what the readiness arithmetic reads. */
-const requirement = (id, label, description, { evidenceTypes, minCount, weight }) => ({
+const requirement = (id, label, description, { evidenceTypes, minCount, weight, filedOnly }) => ({
   id,
   label,
   description,
   evidenceTypes,
   minCount,
   weight,
+  ...(filedOnly ? { filedOnly } : {}),
 });
 
 /**
@@ -721,7 +722,7 @@ const MVP_REQUIREMENTS_REVISION_3 = [
 
 /**
  * The id of the product feedback row, the same in both programs that have one.
- * An activity is one entry, filed once, that names the programs it belongs to.
+ * An activity is one entry, filed once.
  */
 const PRODUCT_FEEDBACK = 'product-feedback';
 
@@ -730,7 +731,7 @@ const PRODUCT_FEEDBACK_NOTED = requirement(
   PRODUCT_FEEDBACK,
   'Product feedback',
   `Surveys, interviews and feedback sessions with product teams, each recorded by hand. It carries no weight, so it does not change the score; give it one on Settings if it should. ${EDIT_NOTE}`,
-  { evidenceTypes: ['manual'], minCount: 1, weight: 0 }
+  { evidenceTypes: ['manual'], minCount: 1, weight: 0, filedOnly: true }
 );
 
 /**
@@ -831,6 +832,17 @@ export const SUPERSEDED_SEED_VALUES = Object.freeze({
         recommendedActivities: [
           'Gather a dated example for each criterion from the past 365 days',
           'Submit before 15 January 2027',
+        ],
+      }),
+    ]),
+  }),
+  'program-microsoft-management-community': Object.freeze({
+    revisions: Object.freeze([
+      // Revision 2 put the points sheet first.
+      revised(2, {
+        recommendedActivities: [
+          'Record each survey, focus group and preview as manual evidence with its credits',
+          'Reach 5 credits in one month for the Top Monthly bonus',
         ],
       }),
     ]),
@@ -1860,13 +1872,13 @@ export const DEFAULT_PROGRAMS = Object.freeze([
         PRODUCT_FEEDBACK,
         'Product feedback',
         `One entry for each survey or interview you took part in, recorded by hand on the day. ${EDIT_NOTE}`,
-        { evidenceTypes: ['manual'], minCount: 1, weight: 1 }
+        { evidenceTypes: ['manual'], minCount: 1, weight: 1, filedOnly: true }
       ),
     ],
     recommendedActivities: [
       'Add an entry once a survey is sent or an interview is done, not when the invitation arrives',
       'Say in the entry what it was about and how long it took; leave out anything the program asked you to keep private',
-      'Keep one entry for each activity, and name on it the programs it belongs to',
+      'Keep one entry for each activity',
     ],
   },
 ]);

@@ -172,11 +172,14 @@ async function deletedFrom(ctx, { sourceModule, sourceId }) {
  * recorded a second time: the deleted row itself is restored (restoreDeleted)
  * when the caller may undo a delete (mayUndoDelete), and otherwise answered
  * as already recorded with nothing written. Null when no deleted row exists.
+ * `leaveDeleted` (a whole sheet imported again and again) never brings one back:
+ * there, nobody asked for that one row.
  */
-async function bringBack(ctx, doc, auth) {
+async function bringBack(ctx, doc, auth, leaveDeleted) {
   const gone = await deletedFrom(ctx, doc);
   if (!gone) return null;
-  const back = mayUndoDelete(auth) ? await restoreDeleted(ctx, gone, doc) : null;
+  const back =
+    mayUndoDelete(auth) && !leaveDeleted ? await restoreDeleted(ctx, gone, doc) : null;
   return back || { existing: { id: gone.id } };
 }
 
@@ -224,7 +227,7 @@ export async function recordOne(ctx, { recorded, outcome }, item, auth) {
   if (await recordedAlready(ctx, { recorded, outcome }, item)) return;
   const doc = importedEvidence(ctx, item, auth);
   const { created, restored, existing } =
-    (await bringBack(ctx, doc, auth)) || (await createImported(ctx, doc, auth));
+    (await bringBack(ctx, doc, auth, item.leaveDeleted)) || (await createImported(ctx, doc, auth));
   const stored = created || restored;
   if (!stored) {
     outcome.existing.push(existing.id);

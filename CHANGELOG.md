@@ -25,9 +25,10 @@ This project has not cut a tagged release; entries are grouped under
   [Programs](https://hybridcloudworks.com/admin/ambassador?tab=programs) then says "Member", shows this calendar year's
   points, the tier reached and what is left to the next one, and offers **Add entry** in place of an application. A
   program with tiers also gets **Import points**: choose the spreadsheet the program gives its members (`.xlsx` or
-  `.csv`), check what was read, and import it. The same sheet can be imported again after an update: an activity is
-  never added twice, changed points are brought up to date, and rows missing from the newer sheet are counted in the
-  message and left alone. Points are now added up over the calendar year and not the last twelve months. The built-in
+  `.csv`), check what was read, and import it. The same sheet can be imported again after an update: a row
+  of the sheet is never added twice, changed points are brought up to date, and a row you deleted stays deleted. The
+  message counts rows an earlier sheet had and this one does not, and rows typed by hand that the sheet may repeat in
+  other words; both are left alone. Points are now added up over the calendar year and not the last twelve months. The built-in
   catalogue gains one program that keeps entries only, loses one that was not wanted (a stored copy with an application
   stays), and one application form follows its published 2027 version. The website works against the older server; how
   a program is joined, the import and the catalogue changes arrive with the next server deploy.

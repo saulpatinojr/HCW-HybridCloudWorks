@@ -122,6 +122,8 @@ function cleanRequirements(value) {
       evidenceTypes: stringList(item.evidenceTypes).filter((t) => EVIDENCE_SOURCES.includes(t)),
       minCount: wholeNumber(item.minCount),
       weight: Math.max(0, Number(item.weight) || 0),
+      // Counts only rows filed under it by name (readiness.js evidenceCountsToward).
+      ...(item.filedOnly === true ? { filedOnly: true } : {}),
     };
   });
 }

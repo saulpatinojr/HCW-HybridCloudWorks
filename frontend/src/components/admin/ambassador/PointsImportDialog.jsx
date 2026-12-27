@@ -26,12 +26,20 @@ const count = (list) => (Array.isArray(list) ? list.length : 0);
 /** What an import did, for the message after it. */
 export function pointsSummary(result) {
   const parts = [`${count(result.created)} added`, `${count(result.updated)} with new points`];
-  const same = count(result.existing) - count(result.updated);
+  const deleted = result.leftDeleted || 0;
+  const same = count(result.existing) - count(result.updated) - deleted;
   if (same > 0) parts.push(`${same} already in`);
+  if (deleted) parts.push(`${deleted} you deleted, left out`);
+  if (result.busy) parts.push(`${result.busy} being changed elsewhere: import again`);
   if (result.skipped) parts.push(`${result.skipped} skipped (no date, activity or points)`);
   if (result.notInFile) {
     parts.push(
       `${result.notInFile} from an earlier sheet not in this one: check them on the Evidence tab`
+    );
+  }
+  if (result.byHand) {
+    parts.push(
+      `${result.byHand} typed by hand with other wording: delete any that repeats a row of the sheet`
     );
   }
   return parts.join(' · ');

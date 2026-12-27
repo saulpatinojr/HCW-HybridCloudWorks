@@ -795,7 +795,16 @@ describe('programs', () => {
     const management = CREDITS;
     const stored = Object.fromEntries(Object.entries(management).filter(([k]) => k !== 'scoring'));
     const store = memStore({
-      ambassador: [{ ...stored, docType: 'program', enabled: true, seeded: true, order: 1 }],
+      ambassador: [
+        {
+          ...stored,
+          docType: 'program',
+          enabled: true,
+          seeded: true,
+          seedRevision: currentSeedRevision(management.id),
+          order: 1,
+        },
+      ],
     });
     const h = createAmbassadorHandlers({ guard: guardAs('editor'), store, ...fixed });
     const body = parse(await h.listPrograms(makeRequest(), context));
@@ -817,7 +826,15 @@ describe('programs', () => {
     /** A stored seed from before it had scoring, so a read of the list fills scoring in. */
     const asRead = () => {
       const { scoring: _scoring, ...rest } = CREDITS;
-      return { ...rest, docType: 'program', enabled: true, seeded: true, order: 1, _etag: '"etag-read"' };
+      return {
+        ...rest,
+        docType: 'program',
+        enabled: true,
+        seeded: true,
+        seedRevision: currentSeedRevision(CREDITS.id),
+        order: 1,
+        _etag: '"etag-read"',
+      };
     };
     /** A store whose first fill-in write answers 412 after `winner` was stored, as a write that got there first leaves it. */
     const storeWhereAnotherWriteWon = (winner) => {

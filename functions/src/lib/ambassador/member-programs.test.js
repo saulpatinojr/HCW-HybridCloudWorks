@@ -11,7 +11,9 @@ import { checkJoining, isMemberFromStart } from './joining-rule.js';
 import { pointsToEvidence, POINTS_SKIP_REASONS } from './points-reader.js';
 import { csvDate } from './import-readers.js';
 import { programState } from './program-state.js';
-import { computeReadiness } from './readiness.js';
+import { computeReadiness, evidenceCountsToward } from './readiness.js';
+import { DEFAULT_PROGRAMS, currentSeedRevision } from './programs.js';
+import { seedBackfillFor } from './seeding.js';
 import { RETIRED_SEED_IDS } from './seed-retire.js';
 
 const TODAY = '2026-12-27';
@@ -254,6 +256,85 @@ describe('POST evidence/import with a points sheet', () => {
     }
     expect((await send(h, 'Name,Tier\nA,B\n')).status).toBe(400);
     expect(evidenceOf(store)).toEqual([]);
+  });
+});
+
+describe('importing a points sheet over what the owner did', () => {
+  const HEAD = 'Date,Activity,Points\n';
+  const send = async (store, text) =>
+    parse(
+      await handlers(store).importEvidence(
+        request({ reader: 'program-points', text, programIds: [MEMBER.id] }),
+        context
+      )
+    );
+  const titled = (store, title) => [...store.data.values()].find((r) => r.title === title);
+
+  it('leaves a deleted row deleted, with its notes, and says so', async () => {
+    const store = memStore([MEMBER]);
+    await send(store, `${HEAD}2026-05-01,Survey,1\n`);
+    const row = titled(store, 'Survey');
+    store.data.set(row.id, { ...row, notes: 'Mine.', softDeletedAt: '2026-06-01T00:00:00.000Z' });
+    const answer = await send(store, `${HEAD}2026-05-01,Survey,2\n`);
+    expect(answer).toMatchObject({ created: [], restored: [], updated: [], leftDeleted: 1 });
+    expect(titled(store, 'Survey')).toMatchObject({ notes: 'Mine.', metrics: { credits: 1 } });
+    expect(titled(store, 'Survey').softDeletedAt).toBeTruthy();
+  });
+
+  it('counts a row typed in other words in the sheet’s year, and no other', async () => {
+    const hand = (id, date, credits, programIds = [MEMBER.id]) => ({
+      id, docType: 'evidence', title: `Typed ${id}`, date, sourceModule: 'manual', programIds, metrics: { credits },
+    });
+    const store = memStore([
+      MEMBER,
+      hand('a', '2026-05-01', 1),
+      hand('b', '2025-05-01', 1),
+      hand('c', '2026-05-01', null),
+      hand('d', '2026-05-01', 1, ['program-other']),
+    ]);
+    expect((await send(store, `${HEAD}2026-05-01,Survey,1\n`)).byHand).toBe(1);
+  });
+
+  it('says nothing of last year’s rows when the sheet is this year’s', async () => {
+    const store = memStore([MEMBER]);
+    await send(store, `${HEAD}2025-05-01,Survey,1\n`);
+    expect((await send(store, `${HEAD}2026-05-01,Survey,1\n`)).notInFile).toBe(0);
+  });
+
+  it('passes over a row other saves keep busy, and imports the rest', async () => {
+    const store = memStore([MEMBER]);
+    await send(store, `${HEAD}2026-05-01,Survey,1\n`);
+    store.patchDoc.mockRejectedValue(Object.assign(new Error('Precondition failed'), { code: 412 }));
+    const answer = await send(store, `${HEAD}2026-05-01,Survey,2\n2026-06-01,Preview,3\n`);
+    expect(answer).toMatchObject({ busy: 1, updated: [] });
+    expect(answer.created).toHaveLength(1);
+  });
+});
+
+describe('dates and cleared tiers', () => {
+  it('reads the ways a sheet writes a day', () => {
+    const days = {
+      '3/4/26': '2026-03-04', '4-Mar-2026': '2026-03-04', '4 March 26': '2026-03-04',
+      'March 4, 2026': '2026-03-04', 'Sept. 9, 2026': '2026-09-09', '04.03.2026': '2026-03-04',
+      '25/12/2026': '2026-12-25', '3/4/2026 09:30': '2026-03-04', '31-Feb-2026': null, 'May 2026': null,
+    };
+    for (const [text, day] of Object.entries(days)) expect(csvDate(text), text).toBe(day);
+  });
+
+  it('never puts back tiers the owner removed', () => {
+    const seed = DEFAULT_PROGRAMS.find((p) => p.scoring);
+    const stored = { ...seed, seeded: true, seedRevision: currentSeedRevision(seed.id) };
+    expect(seedBackfillFor({ ...stored, scoring: null }, seed)).toBeNull();
+    const { scoring, ...older } = stored;
+    expect(seedBackfillFor(older, seed)).toEqual({ scoring });
+  });
+
+  it('counts only rows filed there for a requirement that asks for it', () => {
+    const requirement = { id: 'feedback', evidenceTypes: ['manual'], filedOnly: true };
+    const imported = { sourceModule: 'manual', sourceId: 'class:1' };
+    expect(evidenceCountsToward(imported, requirement)).toBe(false);
+    expect(evidenceCountsToward({ ...imported, requirementId: 'feedback' }, requirement)).toBe(true);
+    expect(evidenceCountsToward(imported, { ...requirement, filedOnly: undefined })).toBe(true);
   });
 });
 

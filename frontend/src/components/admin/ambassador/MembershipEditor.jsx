@@ -55,7 +55,7 @@ export default function MembershipEditor({ joining, tiers, onJoining, onTiers, a
       <p className="text-xs text-muted-foreground">
         Tiers are for a program that gives points. The points on this year&apos;s evidence are added
         up, and the count starts again each January. While a program has tiers, the minimum count of
-        each requirement below is read as points.
+        each requirement below is read as points, so change a tier and its requirement together.
       </p>
       {tiers.map((tier, index) => (
         <div key={index} className="grid gap-2 md:grid-cols-[2fr_1fr_auto] md:items-end">

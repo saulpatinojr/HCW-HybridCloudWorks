@@ -171,12 +171,60 @@ async function pointsProgramRefusal(ctx, programIds) {
  */
 function leftOut(recorded, items, programIds) {
   const inFile = new Set(items.map((item) => item.sourceId));
+  const within = inYearsOf(items);
   return [...recorded.bySource.values()].filter(
     (row) =>
       String(row.sourceId).startsWith(POINTS_ID_PREFIX) &&
       (row.programIds || []).includes(programIds[0]) &&
+      within(row) &&
       !inFile.has(String(row.sourceId))
   ).length;
+}
+
+/** Whether a row is dated in a year the sheet has: a new year's sheet says nothing of the last one. */
+function inYearsOf(items) {
+  const years = new Set(items.map((item) => item.date.slice(0, 4)));
+  return (row) => years.has(String(row.date).slice(0, 4));
+}
+
+/**
+ * How many rows typed by hand still add points to this program and matched no
+ * activity of the sheet. One of them may be an activity the sheet words
+ * differently, counted twice; only the owner can tell, so they are counted.
+ */
+function typedBeside(recorded, items, programId) {
+  const within = inYearsOf(items);
+  return [...recorded.byWork.values()].filter(
+    (row) =>
+      Number(row.metrics?.credits) > 0 &&
+      (!row.programIds?.length || row.programIds.includes(programId)) &&
+      within(row)
+  ).length;
+}
+
+/**
+ * Record each activity of a points sheet, and give a row already here the
+ * points the sheet says now. A row the owner deleted stays deleted (counted
+ * in `leftDeleted`), and one that other writes kept busy is passed over
+ * (`busy`), so the rest of the sheet is still imported.
+ */
+async function importPoints(ctx, { recorded, outcome }, rows, auth) {
+  const counts = { updated: [], leftDeleted: 0, busy: 0 };
+  for (const row of rows) {
+    await recordOne(ctx, { recorded, outcome }, { ...row, leaveDeleted: true }, auth);
+    const stored = recorded.bySource.get(row.sourceId);
+    const taken = stored ? await takePoints(ctx, stored, row.seed.metrics.credits) : 'deleted';
+    if (taken === 'changed') counts.updated.push(stored.id);
+    if (taken === 'deleted') counts.leftDeleted += 1;
+    if (taken === 'busy') counts.busy += 1;
+  }
+  const items = rows.map(({ seed, sourceId }) => ({ date: seed.date, sourceId }));
+  const { programIds } = rows[0] || { programIds: [] };
+  return {
+    ...counts,
+    notInFile: leftOut(recorded, items, programIds),
+    byHand: typedBeside(recorded, items, programIds[0]),
+  };
 }
 
 /**
@@ -195,20 +243,23 @@ async function importFromCsv(ctx, request, { reader, readerId, text, programIds 
     return json(400, { error: 'text holds no rows under a header line' });
   const recorded = await recordedFrom(ctx, sourceModule);
   const outcome = emptyOutcome();
-  const updated = [];
   const stamp = ctx.nowIso();
-  for (const { sourceId, ...rest } of items) {
-    const seed = { ...rest, tags: [readerId] };
-    await recordOne(ctx, { recorded, outcome }, { seed, programIds, sourceModule, sourceId, stamp }, auth);
-    const row = recorded.bySource.get(sourceId);
-    if (reader.oneProgram && row && (await takePoints(ctx, row, seed.metrics.credits))) {
-      updated.push(row.id);
-    }
+  const rows = items.map(({ sourceId, ...rest }) => ({
+    seed: { ...rest, tags: [readerId] },
+    programIds,
+    sourceModule,
+    sourceId,
+    stamp,
+  }));
+  let points = { updated: [], leftDeleted: 0, busy: 0, notInFile: 0, byHand: 0 };
+  if (reader.oneProgram) {
+    points = await importPoints(ctx, { recorded, outcome }, rows, auth);
+  } else {
+    for (const row of rows) await recordOne(ctx, { recorded, outcome }, row, auth);
   }
-  const notInFile = reader.oneProgram ? leftOut(recorded, items, programIds) : 0;
   await ctx.audit('ambassador_evidence_imported', auth, request, {
     reader: readerId,
-    updated: updated.length,
+    updated: points.updated.length,
     created: outcome.created.length,
     existing: outcome.existing.length,
     linked: outcome.linked.length,
@@ -219,8 +270,7 @@ async function importFromCsv(ctx, request, { reader, readerId, text, programIds 
     success: true,
     ...outcome,
     missing: [],
-    updated,
-    notInFile,
+    ...points,
     skipped,
     skippedReasons: reasons,
   });
