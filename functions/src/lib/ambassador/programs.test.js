@@ -51,15 +51,12 @@ const ROLLING_CHATS = seedWith(
 );
 /** The seed with a quarterly upkeep rule. */
 const QUARTERLY = seedWith('with upkeep', (p) => p.upkeep);
-/** The seed with a frequency grid among its questions (the child's scale aside). */
+/** The seed with a frequency grid among its questions. */
 const GRID = seedWith('with a grid', (p) =>
   !p.parentProgramId && (p.applicationQuestions ?? []).some((q) => q.kind === 'scale')
 );
-/** The seed additional to another that asks for commitments on a scale, and that other. */
-const CHILD = seedWith(
-  'with a parent and a scale question',
-  (p) => p.parentProgramId && p.applicationQuestions.some((q) => q.kind === 'scale')
-);
+/** The seed additional to another, and that other. */
+const CHILD = seedWith('with a parent', (p) => p.parentProgramId);
 const PARENT = seedWith('that is a parent', (p) => p.id === CHILD.parentProgramId);
 const WAITLISTED = seedWith('with a waitlist', (p) => /waitlist/.test(p.applicationWindow?.note ?? ''));
 /** The unofficial recognition: no published page, rules or criteria (#2026). */
@@ -102,8 +99,10 @@ describe('ambassador seed programs (ADR 0033 §4)', () => {
         expect(typeof req.minCount).toBe('number');
         expect(req.minCount).toBeGreaterThan(0);
         expect(typeof req.weight).toBe('number');
-        expect(req.weight).toBeGreaterThan(0);
+        // Weightless is allowed: a row that is counted and listed, and leaves the score alone.
+        expect(req.weight).toBeGreaterThanOrEqual(0);
       }
+      expect(program.requirements.some((req) => req.weight > 0), program.id).toBe(true);
 
       if (program.applicationQuestions) {
         expect(Array.isArray(program.applicationQuestions)).toBe(true);
@@ -130,7 +129,7 @@ describe('ambassador seed programs (ADR 0033 §4)', () => {
     expect(SUPERSEDED_SEED_VALUES[QUARTERLY.id]).toBeDefined();
     expect(currentSeedRevision(QUARTERLY.id)).toBe(3);
     expect(currentSeedRevision(FOUR_TRACKS.id)).toBe(4);
-    expect(currentSeedRevision(NOMINATED.id)).toBe(3);
+    expect(currentSeedRevision(NOMINATED.id)).toBe(4);
     expect(currentSeedRevision(PARENT.id)).toBeNull();
     // Each program's history: ascending revisions from 2, each step a
     // non-empty record of the fields it replaced, every one a seed field.
@@ -452,6 +451,8 @@ describe('the published rules read on 2026-10-20', () => {
       ['articles', 6, 3, ['content', 'newsletter']],
       ['depth', 1, 1, ['certifications', 'labs']],
       ['reach', 2, 1, ['listen-and-learn', 'manual']],
+      // Revision 4: listed and counted, with no weight, so the score is as it was.
+      ['product-feedback', 1, 0, ['manual']],
     ]);
 
     const [[gridRevision, grid]] = stepsOf(GRID.id);
@@ -464,8 +465,13 @@ describe('the published rules read on 2026-10-20', () => {
     });
     expect(grid.description).toMatch(/opens in May 2026 and closes 31 July 2026/);
     expect(grid.recommendedActivities).toContain('Apply before 31 July 2026');
-    // The October 2026 window is open until 2026-10-31; it moves in November.
-    expect(SUPERSEDED_SEED_VALUES[CHILD.id]).toBeUndefined();
+    // The child's one revision added the summit question and nothing else to the list before it.
+    const [[childRevision, child]] = stepsOf(CHILD.id);
+    expect(childRevision).toBe(2);
+    expect(child.applicationQuestions.map((q) => q.id)).toEqual(
+      CHILD.applicationQuestions.map((q) => q.id).filter((id) => id !== 'cl-summit')
+    );
+    expect(digestOf(child.applicationQuestions)).toBe('8797a605ebcc80b8a3f9d7599faf244a98b5471168b8c29ebd2cc94446f908ff');
     const [[, waitlisted]] = stepsOf(WAITLISTED.id);
     expect(waitlisted.applicationWindow.note).toMatch(/^Waitlist open now/);
   });
@@ -533,12 +539,7 @@ describe('the published rules read on 2026-10-20', () => {
     expect(GRID.description).toMatch(/open in May 2027 and close 31 July 2027/);
     expect(GRID.description).not.toMatch(/July 2026/);
     expect(GRID.recommendedActivities).toContain('Apply before 31 July 2027');
-    // Open until 2026-10-31, so left as it is; it rolls to October 2027 in November.
-    expect(CHILD.applicationWindow).toEqual({
-      opens: '2026-10-01',
-      closes: '2026-10-31',
-      note: 'Nominations in September; application form in October; team announced 1 December.',
-    });
+    expect(CHILD.applicationWindow).toMatchObject({ opens: null, closes: '2027-01-15' });
     expect(WAITLISTED.applicationWindow).toEqual({
       opens: null,
       closes: null,
@@ -547,6 +548,17 @@ describe('the published rules read on 2026-10-20', () => {
   });
 
   // The repository is public; a program's tracker is often private to its members.
+  it('has two programs held from the first day: the one with credit tiers, and one that keeps entries only', () => {
+    const members = DEFAULT_PROGRAMS.filter((p) => p.joining);
+    expect(members.map((p) => [p.joining, Boolean(p.scoring)])).toEqual([
+      [{ model: 'member', since: null }, true],
+      [{ model: 'member', since: null }, false],
+    ]);
+    // The second one and the nominated seed name the same kind of entry by the same id.
+    expect(members[1].requirements.map((r) => r.id)).toEqual(['product-feedback']);
+    expect(NOMINATED.requirements.some((r) => r.id === 'product-feedback')).toBe(true);
+  });
+
   it('names no shared-document link in the seed file, and seeds no tracker', () => {
     for (const program of DEFAULT_PROGRAMS) expect(program.contributionTrackerUrl).toBeUndefined();
     const source = readFileSync(new URL('./programs.js', import.meta.url), 'utf8');
@@ -631,13 +643,13 @@ describe('the nomination form (#1543)', () => {
       seedRevision: 2,
     };
     const patch = seedBackfillFor(stored, seed);
-    expect(patch).toEqual({ applicationQuestions: seed.applicationQuestions, seedRevision: 3 });
+    expect(patch).toEqual({ applicationQuestions: seed.applicationQuestions, seedRevision: 4 });
     expect(seedBackfillFor({ ...stored, ...patch }, seed)).toBeNull();
   });
 
   it('keeps a question list that was changed, and only stamps the revision', () => {
     const changed = before.applicationQuestions.map((q, i) => (i === 5 ? { ...q, hint: 'Mine.' } : q));
     const stored = { ...seed, applicationQuestions: changed, seeded: true, seedRevision: 2 };
-    expect(seedBackfillFor(stored, seed)).toEqual({ seedRevision: 3 });
+    expect(seedBackfillFor(stored, seed)).toEqual({ seedRevision: 4 });
   });
 });

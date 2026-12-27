@@ -10,6 +10,7 @@ import { collectAttendEvents } from '../attend-events/collector.js';
 import { collectAlerts } from '../calendar-alerts/collector.js';
 import { collectRenewals } from '../cost/collector.js';
 import { closingDate, effectiveDeadline } from '../ambassador/deadline.js';
+import { isMemberFromStart } from '../ambassador/joining-rule.js';
 import { ambassadorHref } from '../decision-center/links.js';
 import {
   PER_SOURCE_LIMIT,
@@ -376,6 +377,10 @@ function ambassadorItem(row, when, field) {
  */
 export function ambassadorCalendarDates(row, program = null, today = null) {
   const named = program?.name ? { ...row, programName: program.name } : row;
+  // Nothing is submitted or renewed where the membership is held from the first day.
+  if (isMemberFromStart(program)) {
+    return { ...named, submissionDeadline: null, renewalDate: null, expirationDate: null };
+  }
   const deadline = effectiveDeadline(row, program, today);
   if (row.stateModel !== 2) return { ...named, submissionDeadline: deadline };
   return datesByState({ ...named, submissionDeadline: deadline });
@@ -422,7 +427,7 @@ export async function collectAmbassadorDeadlines({ store, from, to, now = () => 
   try {
     programs = await store.queryDocs(
       'ambassador',
-      `SELECT TOP ${PER_SOURCE_LIMIT} c.id, c.name, c.membershipStatus, c.applicationWindow FROM c WHERE c.docType = 'program' AND ${AMBASSADOR_LIVE}`,
+      `SELECT TOP ${PER_SOURCE_LIMIT} c.id, c.name, c.membershipStatus, c.joining, c.applicationWindow FROM c WHERE c.docType = 'program' AND ${AMBASSADOR_LIVE}`,
       []
     );
     const params = dayParams(from, to);

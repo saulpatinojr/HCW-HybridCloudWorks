@@ -46,7 +46,13 @@ import { mkdirSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { canonicalFor, injectIntoTemplate, judgeRender, splitHead } from './prerender-html.mjs';
+import {
+  canonicalFor,
+  injectIntoTemplate,
+  judgeRender,
+  mainRouteFor,
+  splitHead,
+} from './prerender-html.mjs';
 import {
   dedupeRoutes,
   outputPathFor,
@@ -189,10 +195,18 @@ function readManifest(frontend) {
 /**
  * Render every route and write the ones that pass judgeRender. Returns the
  * failures, the routes skipped as the 404 page, the routes written (in
- * order, for the sitemap), and the count and size of what was written.
+ * order, for the sitemap), the main address of each one that is a second
+ * address (route -> main route), and the count and size of what was written.
  */
 async function renderRoutes({ render, targets, manifest, fileSeeds, template, dist }) {
-  const result = { failures: [], skipped: [], publishedRoutes: [], written: 0, bytes: 0 };
+  const result = {
+    failures: [],
+    skipped: [],
+    publishedRoutes: [],
+    mainRoutes: {},
+    written: 0,
+    bytes: 0,
+  };
 
   for (const route of targets) {
     // Computed once and used twice: the same value must reach the server render
@@ -221,7 +235,11 @@ async function renderRoutes({ render, targets, manifest, fileSeeds, template, di
       continue;
     }
 
-    const html = injectIntoTemplate(template, splitHead(rendered.html), route, seed);
+    const parts = splitHead(rendered.html);
+    const main = mainRouteFor(parts.head, route);
+    if (main !== route) result.mainRoutes[route] = main;
+
+    const html = injectIntoTemplate(template, parts, route, seed);
     const outPath = outputPathFor(dist, route);
     mkdirSync(dirname(outPath), { recursive: true });
     writeFileSync(outPath, html);
@@ -247,15 +265,19 @@ async function renderRoutes({ render, targets, manifest, fileSeeds, template, di
  * manifest's API counts and the blueprint lists the pages hold themselves,
  * which is what staticSectionItems reads. Pages marked "do not index" are left
  * out too, and the two legal pages in `public/` are added — see sitemapEntries.
+ * So is a second address of a page: only its main address is listed.
  */
-async function writeSitemap({ frontend, dist, publishedRoutes, manifest }) {
+async function writeSitemap({ frontend, dist, publishedRoutes, mainRoutes, manifest }) {
   const staticItems = await staticSectionItems(join(frontend, 'src', 'pages'));
-  const sitemap = sitemapEntries(publishedRoutes, manifest, staticItems);
+  const sitemap = sitemapEntries(publishedRoutes, manifest, staticItems, mainRoutes);
   for (const route of sitemap.dropped) {
     console.log(`[prerender] sitemap: omitted ${route} — no published items for this section`);
   }
   for (const route of sitemap.hidden) {
     console.log(`[prerender] sitemap: omitted ${route} — marked "do not index" (NOT_IN_SITEMAP)`);
+  }
+  for (const route of sitemap.second) {
+    console.log(`[prerender] sitemap: omitted ${route} — main address is ${mainRoutes[route]}`);
   }
   const urls = sitemap.kept
     .map((route) => ['  <url>', `    <loc>${canonicalFor(route)}</loc>`, '  </url>'].join('\n'))
@@ -274,9 +296,18 @@ async function writeSitemap({ frontend, dist, publishedRoutes, manifest }) {
 
 /**
  * The run-level failures, added to the per-route ones: a core route that
- * rendered the 404 page, or too few documents written.
+ * rendered the 404 page, a page whose main address was not built, or too few
+ * documents written.
  */
-function checkRun({ failures, skipped, written }) {
+function checkRun({ failures, skipped, publishedRoutes, mainRoutes, written }) {
+  // A page that names a main address nobody can open would leave the search
+  // results altogether, and nothing on the page itself would look wrong.
+  for (const [route, main] of Object.entries(mainRoutes)) {
+    if (!publishedRoutes.includes(main) || mainRoutes[main]) {
+      failures.push(`${route}: names ${main} as its main address, which is not a built main page`);
+    }
+  }
+
   // The four routes that must always exist. Everything else is content that
   // can legitimately come and go; these are the site itself, and if one of them
   // starts rendering the 404 page something is broken badly enough that a
@@ -389,7 +420,13 @@ async function main() {
   );
   const result = await renderRoutes({ render, targets, manifest, fileSeeds, template, dist });
 
-  await writeSitemap({ frontend, dist, publishedRoutes: result.publishedRoutes, manifest });
+  await writeSitemap({
+    frontend,
+    dist,
+    publishedRoutes: result.publishedRoutes,
+    mainRoutes: result.mainRoutes,
+    manifest,
+  });
 
   // The SSR bundle is a build artefact, not site content. Left in place it would
   // be uploaded with the site — and `dist-ssr` contains a copy of every page's

@@ -19,6 +19,25 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Ambassador: programs with members from day one, tiers that fill up through the year, and a points import.** Not
+  every program decides on an application. A program can now be marked "Member from day one" on
+  [Settings](https://hybridcloudworks.com/admin/ambassador?tab=settings), and its tiers can be edited there. Its card on
+  [Programs](https://hybridcloudworks.com/admin/ambassador?tab=programs) then says "Member", shows this calendar year's
+  points, the tier reached and what is left to the next one, and offers **Add entry** in place of an application. A
+  program with tiers also gets **Import points**: choose the spreadsheet the program gives its members (`.xlsx` or
+  `.csv`), check what was read, and import it. The same sheet can be imported again after an update: a row
+  of the sheet is never added twice, changed points are brought up to date, and a row you deleted stays deleted. The
+  message counts rows an earlier sheet had and this one does not, and rows typed by hand that the sheet may repeat in
+  other words; both are left alone. Points are now added up over the calendar year and not the last twelve months. The built-in
+  catalogue gains one program that keeps entries only, loses one that was not wanted (a stored copy with an application
+  stays), and one application form follows its published 2027 version. The website works against the older server; how
+  a program is joined, the import and the catalogue changes arrive with the next server deploy.
+
+- **Docs site: Cloud Crawler's App edition is at 0.4.1.** The pages in
+  [`docs/apps/cloud-crawler/`](docs/apps/cloud-crawler/index.md) name
+  [release 0.4.1](https://github.com/saulpatinojr/HCW-CloudCrawler_App/releases/tag/v0.4.1), and the page about the web
+  page says why a downloaded spreadsheet can show an apostrophe in front of a name.
+
 - **The lab host's Cloud Crawler pin moves to `v0.4.0`** (`lab-host/ansible/group_vars/all.yml`). The tool gets a
   spreadsheet download of its findings, five more rules a decision can use, and engine 0.4.0. The digest is
   `sha256:661fd29491a293822fc10d6abef49ad82b042f1b86eb0d26098330e38351a233`, from
@@ -30,6 +49,17 @@ This project has not cut a tagged release; entries are grouped under
   [`docs/apps/networkeyes/deploy-on-azure.md`](docs/apps/networkeyes/deploy-on-azure.md), gives the steps, what gets
   built, a cost estimate, the clean-up and what has not been tried yet. The other NetworkEyes pages now name release
   0.9.2 and no longer say that the App repository has no deployment, or that sign-in always needs a client secret.
+
+- **Covers: article covers are made in the house style, "one everyday object tells the story".**
+  A text model reads the article and picks an object that stands for its idea, an image model draws only that object, and
+  the code draws the title, tag, stamp, meter, the Hybrid Cloud Works logo and the provider's logo over it
+  (`functions/src/lib/cover-style/`). It replaces the toy-brick picture that covers got when no image set was assigned;
+  pages with a set of their own keep it. Numbers and codes that are not in the article are left off. The style is the
+  built-in **HCW cover** set on [Image Prompts](https://hybridcloudworks.com/admin/image-prompts), and the plan is a new
+  task, **Cover plan**, under AI Engine. A cover made this way also carries the two prompt texts the publish check asks
+  for. The three admin pages that wait for a picture now wait up to 60 seconds, because a cover is planned first. It takes
+  effect with the next server deploy. The guide is
+  [`docs/content/cover-style.md`](docs/content/cover-style.md).
 
 - **Ambassador: quiet sorting and filtering on the Dashboard, Applications and the Program catalogue.**
   Pressing a column's name on [Applications](https://hybridcloudworks.com/admin/ambassador?tab=applications) or in the
@@ -68,6 +98,29 @@ This project has not cut a tagged release; entries are grouped under
   the next server deploy until that has run.
 
 ### Fixed
+
+- **A cover you upload no longer stops a post from going live.**
+  The publish check asked every blog post for the prompt its cover was made from. A cover that was uploaded, imported or
+  replaced in the Image Gallery has no prompt, and Drafts has no field for one, so every such post was refused with
+  "Image prompt summary and details are required for traceability". The check now asks for the prompt only when the site's
+  generator made the cover, and still refuses a post without a cover. It also took 20 points off for the site's own image
+  addresses, because they are stored without `https://` in front; those now count as https
+  (`functions/src/lib/cms/image-readiness.js`). This reaches the site with the next server deploy.
+
+- **A page with two addresses now names one main address, and the sitemap lists only that one.** Google's Search Console
+  (its report on how it reads the site) still said on 2026-12-06 that some pages have "Duplicate, Google chose different
+  canonical than user". A canonical is the line in a page that says which address is the main one. The rss, podcast and
+  Coder Corner duplicates were already fixed by [#2227](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2227),
+  after that report. Two kinds were left on the live site:
+  - **The nine labs.** Each opens at `/education/labs/<name>` and under its cloud, such as
+    `/azure/education/labs/<name>` (one lab is under two clouds, so ten extra addresses in all). The page's code names the
+    cloud's address as the main one, but the build replaced that line, so each built file claimed to be the main one and the
+    page then added the other answer in the browser. The build now keeps an address on this site that a page names
+    (`mainRouteFor` in [`prerender-html.mjs`](frontend/scripts/prerender-html.mjs)), and the sitemap leaves the extra
+    addresses out. They still open. The build stops if a page names a main address that is not itself a built page.
+  - **The FinOps designs.** `/finops/architectures` was the same page as `/finops/architecture-designs`. It is now a
+    permanent redirect to it, like the older addresses in #2227.
+  - **Works against the server that is live today:** yes; no server code.
 
 - **The website deploy no longer looks for the Contact page, which is no longer built ([#2397](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2397) follow-up).**
   Before it uploads the site, the deploy checks a few built pages by name (the "Verify the upload payload" step of

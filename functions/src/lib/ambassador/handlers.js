@@ -101,7 +101,8 @@ async function createProgram(ctx, request, auth) {
 /**
  * GET cms/ambassador/readiness/{programId}?period=
  *
- * With no `period` the twelve months ending today are scored; `period=all`
+ * With no `period` the twelve months ending today are scored, or the calendar
+ * year for a program scored in credits; `period=all`
  * reads every date, as this route did before that default; a year (`2026`)
  * or a range (`2026-01-01..2026-06-30`) scores those dates.
  */

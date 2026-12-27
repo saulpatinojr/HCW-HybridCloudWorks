@@ -96,7 +96,6 @@ const STANDALONE_ROUTES = [
   '/certifications',
   '/finops/tools',
   '/finops/focus',
-  '/finops/architectures',
   '/terraform/modules',
   '/terraform/tools',
   '/docker/sandboxes',
