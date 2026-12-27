@@ -673,22 +673,21 @@ addons:
   # Cloud Crawler (#1357). The row is here before the site's catalogue row says
   # `available`: the host runs the container first, and the site flips the row
   # (and its frame-src entry) once the status route answers configured and
-  # reachable. image_digest is the v0.3.4 image INDEX (#2196), read on
-  # 2026-12-16 from Docker Hub's tag record for
-  # docker.io/hybridcloudworks/img-cc-lab-addon:v0.3.4 (the hub.docker.com tags
-  # API), equal to the one the tag run pushed and attested
-  # (https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn/actions/runs/49744801121,
-  # tag on commit 92c18dea). The attestation was read from GitHub's
-  # attestations API: one SLSA provenance record for this digest, naming the
-  # publish-images workflow at refs/tags/v0.3.4 of HCW-CloudCrawler_AddOn and
-  # that run; the role's cosign check verifies the signature on deploy.
-  # v0.3.4 republishes the add-on on python:3.15.3-slim-trixie, whose Debian
-  # packages already carry the glibc fix (libc6 and libc-bin 2.41-12+deb13u6)
-  # for CVE-2026-136270 and CVE-2026-84243 (#2196): the build's apt upgrade
-  # had no libc package left to upgrade, and the run's Trivy scan found no
-  # HIGH or CRITICAL finding in the Debian packages. It also carries the
-  # dependency updates that repository merged since v0.3.3
-  # (its pull requests #123 to #132).
+  # reachable. image_digest is the v0.4.0 image INDEX, read on 2026-12-27 from
+  # Docker Hub's tag record for docker.io/hybridcloudworks/img-cc-lab-addon:v0.4.0
+  # (the hub.docker.com tags API), equal to the one the tag run pushed and
+  # attested (https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn/actions/runs/52077867268,
+  # tag on commit 8cc69229). gh attestation verify accepted it: the signing
+  # certificate names the publish-images workflow at refs/tags/v0.4.0 of
+  # HCW-CloudCrawler_AddOn; the role's cosign check verifies it again on deploy.
+  # v0.4.0 adds the findings as a spreadsheet file and five more decision rules,
+  # and carries engine cloud-crawler-core 0.4.0 (every image from v0.3.0 to
+  # v0.3.4 carried 0.1.1). The env below is unchanged: it reads no new setting.
+  # From 2026-12-16 to 2026-12-27 the row pinned v0.3.4
+  # (digest sha256:cd691659a0bee42b115dcdcb8fafbffd536f97c4ecd41787829c47c3ae9a109d,
+  # run 49744801121), a republish on python:3.15.3-slim-trixie whose Debian
+  # packages carry the glibc fix (libc6 and libc-bin 2.41-12+deb13u6) for
+  # CVE-2026-136270 and CVE-2026-84243 (#2196).
   # From 2026-12-05 to 2026-12-16 the row pinned v0.3.3
   # (digest sha256:a51c88d3d7606dc514aa6f8a853a91295942c54ca0135b4587495271cef244e1),
   # a rebuild with no code change that picked up Debian's openssl fix
@@ -724,8 +723,8 @@ addons:
   - id: cloud-crawler
     enabled: true
     image: docker.io/hybridcloudworks/img-cc-lab-addon
-    image_tag: "v0.3.4"
-    image_digest: "sha256:cd691659a0bee42b115dcdcb8fafbffd536f97c4ecd41787829c47c3ae9a109d"
+    image_tag: "v0.4.0"
+    image_digest: "sha256:661fd29491a293822fc10d6abef49ad82b042f1b86eb0d26098330e38351a233"
     attestation_identity_regexp: '^https://github\.com/saulpatinojr/HCW-CloudCrawler_AddOn/\.github/workflows/publish-images\.yml@refs/tags/'
     port: 18084
     memory: 512m

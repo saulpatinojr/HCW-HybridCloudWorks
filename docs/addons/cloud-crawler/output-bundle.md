@@ -10,7 +10,7 @@
 !!! note "The spreadsheet file is new"
     `findings.csv` and its button came with engine 0.4.0 (AddOn pull request
     [164](https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn/pull/164), December 2026). The tool on the website shows
-    them once an AddOn release newer than `v0.3.4` runs there; until then a result has the other three files.
+    them once the lab host runs AddOn release `v0.4.0` or newer; until then a result has the other three files.
 
 Every result carries four report files. They are held in memory with the result, for two hours at most, and are
 never written to disk on the server. Each is fetched by name with the owner token (the random key the upload answer
