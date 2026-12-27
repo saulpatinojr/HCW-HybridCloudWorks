@@ -19,19 +19,17 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
-<<<<<<< HEAD
 - **The lab host's Cloud Crawler pin moves to `v0.4.0`** (`lab-host/ansible/group_vars/all.yml`). The tool gets a
   spreadsheet download of its findings, five more rules a decision can use, and engine 0.4.0. The digest is
   `sha256:661fd29491a293822fc10d6abef49ad82b042f1b86eb0d26098330e38351a233`, from
   [run 52077867268](https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn/actions/runs/52077867268). The
   tool changes when the owner next runs the lab-host playbook. To go back, put `v0.3.4` and its digest (in the comment
   above the row) back and run the playbook again.
-=======
+
 - **Docs site: how to build NetworkEyes on Azure, and remove it again.** A new page,
   [`docs/apps/networkeyes/deploy-on-azure.md`](docs/apps/networkeyes/deploy-on-azure.md), gives the steps, what gets
   built, a cost estimate, the clean-up and what has not been tried yet. The other NetworkEyes pages now name release
   0.9.2 and no longer say that the App repository has no deployment, or that sign-in always needs a client secret.
->>>>>>> origin/main
 
 - **Ambassador: quiet sorting and filtering on the Dashboard, Applications and the Program catalogue.**
   Pressing a column's name on [Applications](https://hybridcloudworks.com/admin/ambassador?tab=applications) or in the
