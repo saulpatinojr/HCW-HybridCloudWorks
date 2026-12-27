@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 /**
  * Every card has the same corner; its padding depends on where it is drawn.
  *
- *   site   the public site: a 12px corner and 24px padding. This is what a
+ *   site   the public site: the scheme's own corner (24px on HCW pages) and 24px padding. This is what a
  *          card gets when nothing says otherwise.
  *   admin  the admin portal: the same corner and 16px padding, the size its
  *          written rules ask for (docs/standards/admin-design-system.md,
@@ -47,7 +47,7 @@ const Card = React.forwardRef(({ className, ...props }, ref) => {
   return (
     <div
       ref={ref}
-      className={cn(size.card, 'border bg-card text-card-foreground shadow-sm', className)}
+      className={cn(size.card, 'border bg-card text-card-foreground', className)}
       {...props}
     />
   );

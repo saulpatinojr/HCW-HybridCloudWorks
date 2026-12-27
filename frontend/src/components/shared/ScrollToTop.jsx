@@ -26,16 +26,40 @@ import { useLocation } from 'react-router';
  *    which is a generic landmark, so without this the user learns that
  *    something moved but not what they arrived at.
  *
- * A hash link is left alone entirely. `#section` navigation means "go to this
- * part of the page", and stealing focus to the top of `<main>` would undo
- * exactly what the user asked for.
+ * A hash link goes to its part of the page instead. The browser does that by
+ * itself only when it loads the page: for a link inside the app, such as
+ * Designs in the side bar (`/#designs`), the page and the part named arrive
+ * later, so this waits for the part (three seconds at most) and brings it to
+ * the top. Focus is left where the user put it.
  */
+
+/** Brings the part of the page named by `hash` to the top, once it is there. Returns the cleanup. */
+function goToPart(hash) {
+  const id = decodeURIComponent(hash.slice(1));
+  const show = () => {
+    const part = document.getElementById(id);
+    if (!part) return false;
+    part.scrollIntoView?.({ block: 'start' });
+    return true;
+  };
+  if (show()) return undefined;
+
+  const waiting = new MutationObserver(() => {
+    if (show()) waiting.disconnect();
+  });
+  waiting.observe(document.body, { childList: true, subtree: true });
+  const timer = setTimeout(() => waiting.disconnect(), 3000);
+  return () => {
+    waiting.disconnect();
+    clearTimeout(timer);
+  };
+}
+
 const ScrollToTop = () => {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, key } = useLocation();
 
   useEffect(() => {
-    // In-page anchor: the browser's own behaviour is the correct one.
-    if (hash) return;
+    if (hash) return goToPart(hash);
 
     window.scrollTo(0, 0);
     // The admin shell does not scroll the window: its content column is its
@@ -56,7 +80,9 @@ const ScrollToTop = () => {
       if (announcer) announcer.textContent = document.title;
     });
     return () => cancelAnimationFrame(frame);
-  }, [pathname, hash]);
+    // `key` changes on every navigation, so choosing the same part again goes
+    // back to it after the reader has scrolled away.
+  }, [pathname, hash, key]);
 
   return null;
 };

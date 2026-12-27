@@ -6,6 +6,7 @@ import { getFunctionsBase } from '@/lib/functionsBase';
 import { fetchPublicContentPage } from '@/lib/publicApi';
 import { usePublicData } from '@/hooks/usePublicData';
 import { feedCountLabel } from '@/data/providerFeeds';
+import BrandLogo from '@/components/shared/BrandLogo';
 import Eyebrow from '@/components/shared/Eyebrow';
 import NumberedSection from '@/components/shared/NumberedSection';
 import StatBlock from '@/components/shared/StatBlock';
@@ -406,16 +407,8 @@ export default function HomePage() {
             }}
           ></div>
           <div className="relative z-10 w-64 h-64 md:w-80 md:h-80 flex items-center justify-center">
-            <div className="w-full h-full bg-slate-800 rounded-xl flex items-center justify-center">
-              <img
-                src="/icons/hcw-logo.png"
-                alt="Hybrid Cloud Works logo"
-                width="320"
-                height="320"
-                fetchPriority="high"
-                decoding="async"
-                className="w-full h-full object-contain"
-              />
+            <div className="w-full h-full bg-low rounded-xl flex items-center justify-center">
+              <BrandLogo title="Hybrid Cloud Works logo" className="size-3/5" />
             </div>
             <div className="absolute -top-4 -right-4 w-24 h-24 border border-slate-500/30 rounded-lg transform -rotate-12 bg-slate-700/60 backdrop-blur-md flex items-center justify-center animate-[bounce_5s_infinite]">
               <span className="material-symbols-outlined icon-32 text-(--popover-foreground)">
@@ -685,6 +678,7 @@ export default function HomePage() {
         number={2}
         eyebrow="Reference Blueprints"
         title="Architecture Designs by Provider"
+        id="designs"
         className="glass-panel rounded-xl p-6 md:p-8 overflow-hidden"
       >
         <div className="relative">
@@ -763,7 +757,7 @@ export default function HomePage() {
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-full">
           {/* The latest published articles (components/home/LatestArticles.jsx) */}
-          <div className="lg:col-span-8">
+          <div className="lg:col-span-8" id="articles">
             <LatestArticles items={latestItems} loading={latestLoading} error={latestError} />
           </div>
 

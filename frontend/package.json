@@ -17,6 +17,7 @@
     "data:update:credentials": "node scripts/update-applied-skills.mjs",
     "data:update:study-guides": "node scripts/update-study-guides.mjs",
     "art:generate": "node scripts/generate-brand-art.mjs",
+    "logo:generate": "node scripts/generate-logo-pngs.mjs",
     "preview": "vite preview",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix",
