@@ -56,8 +56,8 @@ The hosted settings (`CC_AZMCP_URL`, `CC_AZMCP_AUTH`, `CC_AZMCP_AUDIENCE`, `CC_A
 
 ## Use real Azure data
 
-This mode starts Azure MCP Server 3.0.0 with your own Azure sign-in and only reads. It has not been run against a live
-account in the project's tests ([Known limitations](known-limitations.md)). You need [Node.js](https://nodejs.org/en/download)
+This mode starts Azure MCP Server 3.0.0 with your own Azure sign-in and only reads. The project's automated tests
+never use a live account ([Known limitations](known-limitations.md)). You need [Node.js](https://nodejs.org/en/download)
 26 and the [Azure CLI](https://learn.microsoft.com/en-us/cli/azure/install-azure-cli).
 
 1. **Sign in.** See [Sign in with Azure CLI](https://learn.microsoft.com/en-us/cli/azure/authenticate-azure-cli).
@@ -94,11 +94,10 @@ computer. Cloud Crawler calls it over HTTP and signs in to it with a managed ide
 running resource, with no password or key). The design is
 [decision record 0008](decisions/0008-hosted-run-on-container-apps-with-azure-mcp-over-http.md).
 
-> **This has not been run against real Azure.** It is tested against a fake server and a fake identity on one
-> computer, and the real Azure MCP Server 3.0.0 answers it over HTTP on that computer's own address. No token was
-> ever asked from a real managed identity and no call to Azure was made. The deployment code that sets these values
-> for you exists ([Deploy to Azure](deploy-to-azure.md)), but no image has been published and nothing has been
-> deployed ([Known limitations](known-limitations.md)).
+> **This has run once on real Azure**, in a development deployment on 2026-12-26, with a real managed identity
+> ([validation record](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/VALIDATION.md)).
+> The deployment code sets these values for you ([Deploy to Azure](deploy-to-azure.md)). What is still untested is
+> in [Known limitations](known-limitations.md).
 
 The settings, all of them identifiers or numbers and none of them a secret:
 
