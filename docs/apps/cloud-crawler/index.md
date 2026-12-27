@@ -13,20 +13,15 @@ MCP Server reports) and says whether the claim is `supported`,
 `contradicted` or `unknown`. For an Azure architect that turns decision
 records from documents into checks: fifteen fixed detectors (zone redundancy,
 public access, private endpoints, managed identity, tags, SKUs, regions,
-Advisor findings, retirements, policy assignments, and from the first release
-after 0.3.0 also resource types, names, TLS versions, encrypted connections
+Advisor findings, retirements, policy assignments, and since version
+0.4.0 also resource types, names, TLS versions, encrypted connections
 and encryption keys) decide every verdict, never a language model, and a contradiction opens a review proposal for a
 person to decide. This section is the long-form documentation for the
 **App**, the repository
 [saulpatinojr/HCW-CloudCrawler_App](https://github.com/saulpatinojr/HCW-CloudCrawler_App).
 The latest release is
-[`v0.3.0`](https://github.com/saulpatinojr/HCW-CloudCrawler_App/releases/tag/v0.3.0)
-(2026-12-26).
-
-!!! note "These pages are a step ahead of the release"
-    What is marked "first release after 0.3.0" is built but not published
-    yet: the larger web page, keeping the records across a restart, and
-    reading Azure on a timer.
+[`v0.4.0`](https://github.com/saulpatinojr/HCW-CloudCrawler_App/releases/tag/v0.4.0)
+(2026-12-27).
 
 !!! tip "Try it without an Azure subscription"
     The [lab edition](lab-edition.md) runs the same engine on the website:
@@ -61,7 +56,7 @@ holds the evidence, the decision records and the rule-based checks (the
 | Repository | [HCW-CloudCrawler_App](https://github.com/saulpatinojr/HCW-CloudCrawler_App) | [HCW-CloudCrawler_AddOn](https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn) |
 | What it is | The upstream product, the reference implementation and the proving ground | The edition the website frames at `/tools/cloud-crawler` |
 | How it sees Azure | Through Microsoft's Azure MCP Server 3.0.0 (a separate program that answers questions about Azure), either started on a developer's computer or, hosted, over HTTP under a managed identity (an Azure identity with no password to keep) | Never: evidence is handed to it, and it cannot even build an Azure credential |
-| Where evidence lives | In memory, lost on restart; from the first release after 0.3.0 also in a file or in Azure Storage, if you choose so | In memory, for at most two hours |
+| Where evidence lives | In memory, lost on restart; since version 0.4.0 also in a file or in Azure Storage, if you choose so | In memory, for at most two hours |
 
 The engine (`cloud-crawler-core`) is written and released in the App
 repository. Each release attaches the engine as a wheel (a ready-to-install

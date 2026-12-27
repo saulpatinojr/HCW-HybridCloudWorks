@@ -4,10 +4,10 @@ Cloud Crawler has a web page of its own. You use it to read your Azure, write do
 no longer is. This guide goes through its five tabs: **Overview**, **What it found**, **Decisions**, **Reviews** and
 **Settings**. You do not need to have used it before.
 
-> **For the first release after 0.3.0.** Most of what is below is built, but not published yet. The page in version 0.3.0
-> is smaller, with fewer tabs and three kinds of rule. If your page shows all five tabs, this guide is for it.
+> **For version 0.4.0 or later.** The page in version 0.3.0 is smaller, with fewer tabs and three kinds of rule. If your
+> page shows all five tabs, this guide is for it.
 >
-> Everything here was tried only with made-up Azure data, not on a deployment
+> The steps here were tried with made-up Azure data, not on a deployment
 > ([Known limitations](known-limitations.md)). Nothing on the page can change anything in Azure.
 
 ## Words you will meet

@@ -17,7 +17,7 @@ public issue. This is a one-maintainer project, so no response time is promised.
 
 | Setting | What happens |
 | --- | --- |
-| `CC_AUTH_MODE=off` (the default) | `/api` and `/mcp` answer without any sign-in. The tools meant for a person (`adr_accept`, `review_decide`, and `adr_retire` from the first release after 0.3.0) only require that a non-empty `actorId` is supplied, so a caller can claim to be anyone. |
+| `CC_AUTH_MODE=off` (the default) | `/api` and `/mcp` answer without any sign-in. The tools meant for a person (`adr_accept`, `review_decide`, and `adr_retire` since version 0.4.0) only require that a non-empty `actorId` is supplied, so a caller can claim to be anyone. |
 | `CC_AUTH_MODE=entra` | Every route except `GET /api/health` and the web page's own files needs a Microsoft Entra access token. A missing or invalid token gets `401`. The person's identity comes from the validated token, never from the request body. |
 
 What sign-in with `entra` checks: the token's signature against your tenant's published signing keys (RS256 only), its
@@ -58,8 +58,8 @@ sign-in does not cover yet is on [Known limitations](known-limitations.md).
   log, a file, the ledger, an error message or a response. The connection has worked on real Azure, in one development deployment on
   2026-12-26; that the token is never written anywhere was tested against fakes only
   ([Known limitations](known-limitations.md)).
-- **With the records in Azure Storage it holds a second token,** for storage, asked for and handled the same way (first
-  release after 0.3.0; tested against stand-ins only). It goes to Microsoft's storage address and nowhere else: the
+- **With the records in Azure Storage it holds a second token,** for storage, asked for and handled the same way (since
+  version 0.4.0; it has worked in one development deployment since 2026-12-27). It goes to Microsoft's storage address and nowhere else: the
   program refuses any other address, an account key and an access link (SAS).
 - **Its logs hold no content.** Log lines carry counts, durations, flags and hashed identifiers. A rejected token is
   logged as a status and a fixed reason word.
@@ -74,7 +74,7 @@ sign-in does not cover yet is on [Known limitations](known-limitations.md).
 
 ## The kept records
 
-*From the first release after 0.3.0, and only if you turn it on
+*Since version 0.4.0, and only if you turn it on
 ([Configuration](configuration.md#keep-the-records-across-a-restart)).*
 
 - **What is in them:** decisions and their texts, answers and reasons, results, and what was read or uploaded after
@@ -106,7 +106,7 @@ sign-in does not cover yet is on [Known limitations](known-limitations.md).
   the owner has switched it on. It signs in to Docker Hub with a short-lived proof of which repository and tag is
   asking, so no password or access token is stored anywhere. The image is pushed by its checksum with no tag,
   proved and scanned, signed without any stored key, verified, and only then tagged. A manual run builds, proves and
-  scans and can publish nothing. **It has published twice:** `v0.2.1` and `v0.3.0`, both on 2026-12-26
+  scans and can publish nothing. **It has published three times:** `v0.2.1` and `v0.3.0` on 2026-12-26, and `v0.4.0` on 2026-12-27
   ([repository README](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/README.md#releasing-the-image)).
 - The deployment code gives the program no permission to read or change your Azure. Its one possible role is on its own
   records, with `keep_records`. Only the separate Azure MCP container's
@@ -114,10 +114,10 @@ sign-in does not cover yet is on [Known limitations](known-limitations.md).
   container can never be reached from outside their shared environment. The appliance can be opened to listed addresses,
   with sign-in still required
   ([decision record 0009](decisions/0009-the-appliance-may-be-opened-to-listed-addresses.md)). It creates no password, certificate or stored secret. It was
-  applied to one development environment on 2026-12-26, and updated there to `v0.3.0` the same day ([Deploy to Azure](deploy-to-azure.md)).
+  applied to one development environment on 2026-12-26, which runs `v0.4.0` since 2026-12-27 ([Deploy to Azure](deploy-to-azure.md)).
 - The engine release workflow (`publish-core.yml`) attaches a software bill of materials (SBOM, the list of what is
   inside the engine) to each release, and since `v0.2.0` a signed provenance file too, and it refuses to replace a
-  published file. It has run for five real releases, from `v0.1.0` to `v0.3.0` (2026-12-26, the latest).
+  published file. It has run for six real releases, from `v0.1.0` to `v0.4.0` (2026-12-27, the latest).
 
 ## What has not been tested
 

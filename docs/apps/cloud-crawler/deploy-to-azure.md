@@ -4,7 +4,7 @@ How the owner puts Cloud Crawler on Azure Container Apps (Azure's service for ru
 servers), next to its own copy of Microsoft's Azure MCP Server 3.0.0. The design is
 [decision record 0008](decisions/0008-hosted-run-on-container-apps-with-azure-mcp-over-http.md).
 
-> **This has been done for one development environment**, on 2026-12-26, which was updated to version 0.3.0 the same day
+> **This has been done for one development environment**, on 2026-12-26, which runs version 0.4.0 since 2026-12-27
 > ([validation record](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/VALIDATION.md)).
 > Read each result before going on, and stop and ask if one differs.
 >
@@ -229,7 +229,7 @@ The appliance starts closed. This opens it to your own public address and to nob
     ```
 
     Open it in your browser, choose **Sign in with Microsoft**, then **Read Azure now**. You should see how many
-    recommendations, policies and retirements Azure reported; from the first release after 0.3.0, also what is in your
+    recommendations, policies and retirements Azure reported; since version 0.4.0, also what is in your
     resource groups.
 4. **Or use the command** to read your subscription. You need [uv](https://docs.astral.sh/uv/), a program that runs
    Python scripts:
@@ -248,8 +248,8 @@ To close the appliance, remove the line, then plan and apply.
 
 ## Keep the records, and read on a timer
 
-*From the first release after 0.3.0. Both are off until you turn them on. They were tested with stand-ins for Azure only;
-nobody has used them on a real deployment yet.*
+*Since version 0.4.0. Both are off until you turn them on. One development deployment has used both since
+2026-12-27: it read Azure by itself, and what it had read was still there after a restart.*
 
 - **`keep_records`** keeps decisions, answers, results and readings across restarts and updates, in a storage account of the
   deployment's own.
@@ -265,7 +265,7 @@ nobody has used them on a real deployment yet.*
 
 PowerShell 7, from the same folder:
 
-1. **Check your version.** The `image_ref` line in `terraform.tfvars` must name a release after 0.3.0, and the code in
+1. **Check your version.** The `image_ref` line in `terraform.tfvars` must name version 0.4.0 or later, and the code in
    this folder must be that new too (step 1 of "Steps"). An older image ignores both settings and keeps nothing.
 2. **Save your decisions to files** on the web page, if there are any.
 3. **Add the lines you want** to `terraform.tfvars`:
