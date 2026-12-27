@@ -66,9 +66,9 @@ have them kept ([Configuration](configuration.md#keep-the-records-across-a-resta
 - **An approved decision that stays broken asks again.** After a person approves a review, the next check that is still
   broken opens a new one. A declined one is asked again only when something new breaks the rule. (In version 0.3.0 both
   ask again.)
-- **A contradiction can stay open for a resource that is gone.** It closes when the rule is next answered in full without
-  finding the resource. While anything else about that rule is not known, or when the whole resource group was deleted, it
-  stays until the uploaded file runs out and the rule is answered again.
+- **A contradiction can stay open for a resource that is gone.** It closes when a later complete reading
+  saw its resource group and not the resource. When the whole resource group was deleted, the program cannot tell that
+  from a group it may not see, so the contradiction stays in the record. Taking the decision out of use closes it.
 - **A reader of some resource groups never gets a full answer.** With Reader on a part of a subscription, no rule about that
   subscription is shown as fully checked, also when the decision is about those resource groups only.
 - **A deleted resource is still listed after it is gone.** The rows of an uploaded file stay under **What it found** until
