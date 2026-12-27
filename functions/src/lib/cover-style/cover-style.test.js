@@ -252,9 +252,11 @@ describe("the provider's font and logo", () => {
     const art = await objectOnNavy();
     const corner = async (provider) => {
       const { buffer } = await composeCover({ art, brief: { ...PLAIN, provider } });
-      return sharp(buffer)
+      // stats() describes the picture sharp was given, not the piece cut from it, so the piece is written out first.
+      const piece = await sharp(buffer)
         .extract({ left: ICON_BOX.right - ICON_BOX.width, top: ICON_BOX.top, width: ICON_BOX.width, height: ICON_BOX.height })
-        .stats();
+        .toBuffer();
+      return sharp(piece).stats();
     };
     const spread = ({ channels }) => Math.max(...channels.map(({ stdev }) => stdev));
     expect(spread(await corner(''))).toBeLessThan(8);

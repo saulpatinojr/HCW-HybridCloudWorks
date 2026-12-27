@@ -183,6 +183,14 @@ function briefPrompt({ title, summary, topics, provider, body }, sceneNotes) {
 }
 
 /**
+ * The most a plan may take while a person waits for the picture
+ * (functions/manual-images-http.js): enough for the first model and its
+ * backup. After it the cover is made from the title alone, so the person
+ * still gets one before the browser gives up (ai/sync-budgets.test.js).
+ */
+export const COVER_PLAN_BUDGET_MS = 15_000;
+
+/**
  * The checked brief for one article.
  *
  * @param {{ ai?: { generateJsonResponse: Function, budgetMs?: number }|null, log?: object }} deps - without `ai`, the fallback

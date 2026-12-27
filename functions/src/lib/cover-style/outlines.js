@@ -13,14 +13,27 @@ import { readFileSync } from 'node:fs';
 /** The font units in one em; every shape is stored at this scale. */
 const UNITS = 1000;
 
-const files = new Map();
-/** One font by its name in style.js, `<file>/<weight>`; each file is read once. */
-function face(name) {
-  const [file, weight] = name.split('/');
-  if (!files.has(file)) {
-    files.set(file, JSON.parse(readFileSync(new URL(`./assets/fonts/${file}.json`, import.meta.url), 'utf8')));
+/**
+ * The files in assets/fonts/. Named here one by one so that the check on the CI
+ * filters (scripts/ci-filters.test.mjs) can see which files this module reads.
+ */
+const FONT_FILES = ['house', 'azure', 'gcp', 'github', 'stamp'];
+
+let fonts = null;
+/** Every font file by its name, read the first time a cover is drawn and then kept. */
+function readFonts() {
+  const read = {};
+  for (const file of FONT_FILES) {
+    read[file] = JSON.parse(readFileSync(new URL(`./assets/fonts/${file}.json`, import.meta.url), 'utf8'));
   }
-  return files.get(file)[weight];
+  return read;
+}
+
+/** One font by its name in style.js, `<file>/<weight>`. */
+function face(name) {
+  fonts ??= readFonts();
+  const [file, weight] = name.split('/');
+  return fonts[file][weight];
 }
 
 /** The letters of `text` the font has; one it lacks loses its accent, or is left out. */

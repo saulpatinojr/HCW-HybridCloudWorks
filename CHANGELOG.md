@@ -26,7 +26,8 @@ This project has not cut a tagged release; entries are grouped under
   pages with a set of their own keep it. Numbers and codes that are not in the article are left off. The style is the
   built-in **HCW cover** set on [Image Prompts](https://hybridcloudworks.com/admin/image-prompts), and the plan is a new
   task, **Cover plan**, under AI Engine. A cover made this way also carries the two prompt texts the publish check asks
-  for. It takes effect with the next server deploy. The guide is
+  for. The three admin pages that wait for a picture now wait up to 60 seconds, because a cover is planned first. It takes
+  effect with the next server deploy. The guide is
   [`docs/content/cover-style.md`](docs/content/cover-style.md).
 
 - **The lab host's Cloud Crawler pin moves to `v0.4.0`** (`lab-host/ansible/group_vars/all.yml`). The tool gets a
