@@ -105,7 +105,10 @@ Another program is already using the port (8080 unless you changed it).
 | `forbidden: this tool needs a signed-in person` | The token belongs to a service, not a person. | Use a token a person signed in to get. |
 | `forbidden: actorId does not match` | The `actorId` you sent differs from the token's. | Leave `actorId` out. |
 | `invalid_request: actorId is required` | Sign-in is off and a human-only tool needs `actorId`. | Send `actorId`, or turn sign-in on. |
-| `404 not_found` from `/api/...` | Only `GET /api/health` exists under `/api`. | Use the health address. |
+| `404 not_found` from `/api/...` | Only `GET /api/health` and the web page's own `GET /api/page` exist under `/api`. | Use the health address. |
+| `401` or `404` instead of the web page | Sign-in is on and `CC_WEB_CLIENT_ID` is not set, or the version is older than the page. | Set it, or deploy a release newer than 0.2.1. |
+| `AADSTS50011` when signing in to the web page | The page's address is not listed on the app registration. | Apply the current deployment code, which adds it. |
+| `AADSTS50105` when signing in to the web page | Your account is not on the list of people. | Add its object id to `sign_in_user_object_ids`, then plan and apply. |
 
 ## The answers look wrong
 
@@ -113,6 +116,7 @@ Another program is already using the port (8080 unless you changed it).
 | --- | --- | --- |
 | An empty ledger after a restart | Nothing is saved to disk. | Expected; hand the evidence in again. |
 | Many `unknown` verdicts | The evidence is missing, older than `CC_EVIDENCE_TTL_HOURS`, or lacks the property the check reads. A single virtual machine always gives `unknown` for zone redundancy. | Hand in fresh evidence; the verdict names the missing property. |
+| A rule says **Not known** on the web page, or `unknown` in a verdict, although Azure was read | A list did not come back for one of the subscriptions in scope, it was cut short, or the reading is older than the rule allows (24 hours unless the decision says otherwise). | Read Azure again; the page names any list that did not come back. |
 | No `collection_run_azure` tool | No Azure source is set. | Set `CC_AZMCP_MODE` to `recorded`, `stdio` or `http`. |
 | `collection_run_azure` answers `server_unreachable` | Hosted mode: nothing answered at `CC_AZMCP_URL`, or something that is not Azure MCP Server answered. When a run is starting the program tries to connect a second time, one second later; a tool call in the middle of a run is tried once. No evidence was written for it. | Check the address and that the Azure MCP container is running. |
 | `collection_run_azure` answers `server_timeout` | Hosted mode: the server did not finish its answer within `CC_AZMCP_READ_TIMEOUT_SECONDS` (counted for the whole answer, however slowly it arrives). No evidence was written. | Read the Azure MCP container's log; raise the timeout (230 at most). |

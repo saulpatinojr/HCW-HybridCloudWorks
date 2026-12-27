@@ -70,7 +70,8 @@ checks that the token is a person's delegated token. See [Security](security.md)
 
 - **Not an audit.** Every report bundle carries a `NOT-AN-AUDIT.md` note saying so.
 - **Not a scanner.** It checks the claims you wrote, not everything that could be wrong.
-- **Not a screen.** It has no user interface; the website and the AddOn's web pane provide the screens.
+- **Not a chat.** It has a small web page for reading Azure, making decisions and answering reviews
+  ([decision record 0010](decisions/0010-the-appliance-serves-its-own-web-page.md)); questions in your own words need an AI assistant connected to its tools.
 
 ## Where to go next
 

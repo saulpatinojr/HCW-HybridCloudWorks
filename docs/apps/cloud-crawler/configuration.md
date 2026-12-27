@@ -46,6 +46,8 @@ You should see nothing. The next start listens on port 8090. To undo it, run `Re
 | `CC_ENTRA_AUDIENCE` | empty | The accepted audience values, separated by spaces. Needed with `entra`. |
 | `CC_AUTH_REQUIRED_ROLES` | empty | Optional, with `entra`. App role values, separated by spaces or commas. A token must carry at least one, or the answer is `403`. |
 | `CC_ENTRA_HUMAN_SCOPE` | `access_as_user` | The scope a person's token needs for the human-only tools. |
+| `CC_WEB_CLIENT_ID` | empty | With `entra`: the client id of the app registration people sign in with on the [web page](decisions/0010-the-appliance-serves-its-own-web-page.md). Empty means no page. It also needs an `api://` value in `CC_ENTRA_AUDIENCE`. Refused with sign-in off, where the page is always there. An identifier, not a secret. |
+| `CC_WEB_SUBSCRIPTION_IDS` | empty | The subscriptions the web page offers to read, separated by spaces or commas (at most 50). Shown only to someone signed in. It gives no access: what can be read is decided by the Azure roles. |
 | `CC_ENTRA_CLOCK_SKEW_SECONDS`, `CC_ENTRA_JWKS_CACHE_SECONDS` | `60`, `900` | Token time tolerance (0 to 300) and signing-key cache time (60 to 86400). |
 | `CC_MAX_UPLOAD_BYTES`, `CC_MAX_ROWS` | `5242880`, `5000` | Largest request body, and the most rows one Resource Graph export may give. For a Terraform state or plan the limit is on mapped resource rows (the resources of the types the engine reads) and the node pools folded into their clusters, added together; resources of other types and data sources are not counted against it. |
 | `CC_EVIDENCE_TTL_HOURS` | `24` | How long evidence counts as fresh. |
