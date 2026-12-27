@@ -24,7 +24,7 @@ import { RUN_LOCALLY_COMMANDS, labPanePath, primaryProvider } from '@/data/labs/
 import CommandLine from './CommandLine';
 import LabFacts from './LabFacts';
 
-const MUTED = 'text-slate-600 dark:text-slate-400';
+const MUTED = 'text-ink-2';
 
 /**
  * @param {object} props
@@ -42,20 +42,20 @@ export default function LabCard({ lab, provider = null, headingLevel = 'h3' }) {
   return (
     <li
       data-lab={lab.id}
-      className="glass glass-hover rounded-xl p-5 flex flex-col gap-3"
+      className="glass glass-hover rounded-xl p-6 flex flex-col gap-3"
       aria-labelledby={titleId}
     >
-      <Heading id={titleId} className="text-base font-bold text-slate-950 dark:text-white">
+      <Heading id={titleId} className="type-card-title text-ink">
         {lab.title}
       </Heading>
-      <p className="text-sm text-slate-700 dark:text-slate-300">{lab.summary}</p>
+      <p className="text-sm text-ink-2">{lab.summary}</p>
 
       <LabFacts lab={lab} />
 
       <Link
         to={labPanePath(paneProvider, lab.id)}
         data-testid="open-lab-workspace"
-        className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary self-start"
+        className="touch-target inline-flex items-center justify-center gap-2 rounded-btn bg-primary px-4 py-2 text-base font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary self-start"
       >
         Open lab{' '}
         <span className="sr-only">
@@ -64,9 +64,7 @@ export default function LabCard({ lab, provider = null, headingLevel = 'h3' }) {
       </Link>
 
       <details className="mt-auto">
-        <summary
-          className={`cursor-pointer text-sm font-semibold ${MUTED} hover:text-slate-950 dark:hover:text-white`}
-        >
+        <summary className={`cursor-pointer text-sm font-semibold ${MUTED} hover:text-ink`}>
           Run it locally
         </summary>
         <div className="mt-2 flex flex-col gap-3">

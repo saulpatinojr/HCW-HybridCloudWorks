@@ -108,28 +108,25 @@ export default function EpisodePlaylist({ platform, examCode, className = '' }) 
 
   return (
     <section
-      className={`bg-card/60 backdrop-blur-md border border-card/60 rounded-2xl p-4 ${className}`}
+      className={`bg-card border border-border rounded-xl p-4 ${className}`}
       aria-labelledby="episode-playlist-heading"
     >
       <h2
         id="episode-playlist-heading"
-        className="text-sm font-bold text-slate-950 dark:text-white mb-2 flex items-center gap-2"
+        className="text-sm font-bold text-ink mb-2 flex items-center gap-2"
       >
-        <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">
-          headphones
-        </span>
         {/* Named for what it is, not "Listen & Learn" again: the full section
             below the fold already carries that heading, and a screen reader
             would announce the feature twice with nothing to tell them apart. */}
         Study podcast
-        <span className="ml-auto text-xs font-normal text-foreground/60">
+        <span className="ml-auto text-xs font-normal text-ink-2">
           {chapters.length} {chapters.length === 1 ? 'chapter' : 'chapters'}
-          {formatTotal(totalSeconds) ? ` · ${formatTotal(totalSeconds)}` : ''}
+          {formatTotal(totalSeconds) ? `, ${formatTotal(totalSeconds)}` : ''}
         </span>
       </h2>
 
       <p className="text-xs text-foreground/70 mb-2 truncate" title={current.title}>
-        <span className="text-foreground/50">Now: </span>
+        <span className="text-ink-2">Now: </span>
         {current.areaName || current.title}
       </p>
 
@@ -162,14 +159,14 @@ export default function EpisodePlaylist({ platform, examCode, className = '' }) 
                 type="button"
                 onClick={() => play(i)}
                 aria-current={active ? 'true' : undefined}
-                className={`w-full flex items-center gap-2 text-left rounded-lg px-2 py-1.5 text-xs transition-colors border ${
+                className={`touch-target w-full flex items-center gap-2 text-left rounded-lg px-2 py-2 text-xs transition-colors border ${
                   active
-                    ? 'border-primary/40 bg-primary/10 text-slate-950 dark:text-white'
-                    : 'border-transparent text-foreground/80 hover:bg-card/70 hover:text-foreground'
+                    ? 'border-primary/40 bg-primary/10 text-ink'
+                    : 'border-transparent text-foreground/80 hover:bg-low hover:text-foreground'
                 }`}
               >
                 <span
-                  className={`shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
+                  className={`shrink-0 w-5 h-5 rounded-btn flex items-center justify-center text-xs font-semibold ${
                     active ? 'bg-primary text-primary-foreground' : 'bg-card/80 text-foreground/70'
                   }`}
                   aria-hidden="true"
@@ -179,14 +176,14 @@ export default function EpisodePlaylist({ platform, examCode, className = '' }) 
                 <span className="flex-1 min-w-0 truncate">{chapter.areaName || chapter.title}</span>
                 {chapter.weightLabel ? (
                   <span
-                    className="shrink-0 text-[10px] text-foreground/50"
+                    className="shrink-0 text-xs text-ink-2"
                     title="Share of the exam this chapter covers"
                   >
                     {chapter.weightLabel}
                   </span>
                 ) : null}
                 {formatDuration(chapter.durationSeconds) ? (
-                  <span className="shrink-0 text-[10px] tabular-nums text-foreground/50">
+                  <span className="shrink-0 text-xs tabular-nums text-ink-2">
                     {formatDuration(chapter.durationSeconds)}
                   </span>
                 ) : null}

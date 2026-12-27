@@ -420,7 +420,7 @@ export function PastCycles({ cycles }) {
               {count(cycle.files)} documents · {count(cycle.links)} links
             </p>
             {count(cycle.files) > 0 && (
-              <ul className="mt-1 list-disc pl-5 text-xs">
+              <ul className="mt-1 list-disc pl-4 text-xs">
                 {cycle.files.map((file, index) => (
                   <li key={`${file.name || file.url || 'file'}-${index}`}>
                     {file.name || file.url}

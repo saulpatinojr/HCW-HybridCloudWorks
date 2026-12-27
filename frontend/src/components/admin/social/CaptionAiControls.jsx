@@ -138,7 +138,7 @@ function AgenticDrafts({ drafts, busy, onUse, onDismiss }) {
     <ul className="space-y-2" aria-label="Caption drafts from Agentic AI">
       {drafts.map((draft) => (
         <li key={draft.id} className="rounded-lg border border-border p-2 text-xs space-y-1">
-          <span className="inline-block rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium">
+          <span className="inline-block rounded bg-muted px-2 py-0.5 text-xs font-medium">
             {engineChipLabel(draft.aiEngine) || 'Agentic AI (local)'}
           </span>
           <p className="mb-0 whitespace-pre-wrap">{draft.caption}</p>
@@ -190,7 +190,7 @@ function AgenticButtons({ busy, job, onQueue, onCloudOnce }) {
         type="button"
         size="sm"
         variant="outline"
-        className="text-xs h-7 gap-1.5"
+        className="text-xs h-7 gap-2"
         disabled={Boolean(busy) || waiting}
         title={waiting ? 'A caption job for this page is already waiting' : undefined}
         onClick={onQueue}
@@ -202,7 +202,7 @@ function AgenticButtons({ busy, job, onQueue, onCloudOnce }) {
         type="button"
         size="sm"
         variant="ghost"
-        className="text-xs h-7 gap-1.5"
+        className="text-xs h-7 gap-2"
         disabled={Boolean(busy)}
         onClick={onCloudOnce}
       >
@@ -269,7 +269,7 @@ export default function CaptionAiControls({
           size="sm"
           onClick={start('cloud', () => runCloudCaption(ctx, form, false))}
           disabled={!content || Boolean(busy)}
-          className="text-xs h-7 gap-1.5"
+          className="text-xs h-7 gap-2"
         >
           <BusyIcon busy={busy === 'cloud'} Icon={Sparkles} />
           AI Caption

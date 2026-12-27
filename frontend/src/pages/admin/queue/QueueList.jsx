@@ -307,11 +307,11 @@ function QueueItemActions({
 }
 
 function QueueItemCover({ item, coverUrl, canGenerateHero, isGeneratingHero, handleGenerateHero }) {
-  let icon = <Sparkles className="h-3.5 w-3.5" />;
+  let icon = <Sparkles className="h-4 w-4" />;
   if (isGeneratingHero) {
-    icon = <Loader2 className="h-3.5 w-3.5 animate-spin" />;
+    icon = <Loader2 className="h-4 w-4 animate-spin" />;
   } else if (coverUrl) {
-    icon = <RefreshCw className="h-3.5 w-3.5" />;
+    icon = <RefreshCw className="h-4 w-4" />;
   }
 
   return (

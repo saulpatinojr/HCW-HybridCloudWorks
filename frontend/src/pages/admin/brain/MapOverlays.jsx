@@ -91,7 +91,7 @@ function RecencyLegend({ range }) {
         />
         {newest}
       </span>
-      <span className="flex items-center gap-1.5">
+      <span className="flex items-center gap-2">
         <span className="h-2 w-2 rounded-full" style={{ background: UNDATED_COLOR }} />
         undated
       </span>
@@ -103,15 +103,15 @@ function RecencyLegend({ range }) {
 export function MapLegend({ colourBy, colors, range, types, graph, theme }) {
   return (
     <div
-      className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t px-4 py-2.5 text-xs"
+      className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t px-4 py-3 text-xs"
       style={{ borderColor: theme.border, background: theme.background, color: theme.muted }}
     >
       {types.map((type) => {
         const Icon = TYPE_ICONS[type];
         return (
-          <span className="flex items-center gap-1.5" key={type}>
+          <span className="flex items-center gap-2" key={type}>
             <Icon
-              className="h-3.5 w-3.5"
+              className="h-4 w-4"
               style={{ color: colourBy === 'type' ? colors[type] : theme.text }}
               aria-hidden="true"
             />

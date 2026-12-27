@@ -97,7 +97,7 @@ export function AudioServiceCard({ service, result, record, testing, onTest }) {
               aria-label={`View docs for ${service.name}`}
               title="View setup instructions"
             >
-              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              <BookOpen className="h-4 w-4" aria-hidden="true" />
             </AdminLink>
           </div>
         </div>

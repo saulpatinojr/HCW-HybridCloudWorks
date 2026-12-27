@@ -154,7 +154,7 @@ export function McpServerCard({ server, onToggle, onSync, onRemove }) {
                 title="View setup instructions"
                 aria-label={`View docs for ${server.name}`}
               >
-                <BookOpen className="h-3.5 w-3.5" />
+                <BookOpen className="h-4 w-4" />
               </Button>
               {isCustom && (
                 <Button

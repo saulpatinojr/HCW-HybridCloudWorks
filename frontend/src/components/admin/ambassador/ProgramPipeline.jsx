@@ -87,7 +87,7 @@ export default function ProgramPipeline({ program, evidenceRows, onFileEvidence,
     if (state === 'program') {
       return (
         <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> Filed as evidence
+          <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Filed as evidence
         </span>
       );
     }
@@ -106,9 +106,9 @@ export default function ProgramPipeline({ program, evidenceRows, onFileEvidence,
         onClick={() => onFileEvidence(piece.id)}
       >
         {filing === piece.id ? (
-          <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden="true" />
         ) : (
-          <FileCheck2 className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+          <FileCheck2 className="mr-1 h-4 w-4" aria-hidden="true" />
         )}
         File as evidence
       </Button>
@@ -117,9 +117,7 @@ export default function ProgramPipeline({ program, evidenceRows, onFileEvidence,
   return (
     <div className="rounded-md border border-border p-3" data-testid="program-pipeline">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          In the pipeline
-        </h4>
+        <h4 className="text-sm font-semibold text-foreground">In the pipeline</h4>
         {program.enabled !== false && <DraftForProgramButton program={program} />}
       </div>
       <p className="mb-2 text-xs text-muted-foreground">

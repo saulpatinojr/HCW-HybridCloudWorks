@@ -269,7 +269,7 @@ function NoteEditor({ event, note, busy, onSave, onClose, onClear }) {
         </Label>
         <textarea
           id={`${id}-notes`}
-          className="mt-1 block min-h-20 w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm"
+          className="mt-1 block min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
           maxLength={4000}
           value={form.notes}
           onChange={(e) => setForm({ ...form, notes: e.target.value })}
@@ -460,7 +460,7 @@ function SavedList({ saved, overlaps, apply, editing, setEditing, askClear }) {
           the directory no longer lists them (#1951). */}
       <InfoHeading
         as="h2"
-        className="uppercase tracking-wide text-muted-foreground"
+        className="text-lg"
         title="Saved, no longer listed"
         aside={` (${saved.length})`}
       >

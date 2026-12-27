@@ -33,7 +33,7 @@ export function CopyButton({ text, label = 'Copy' }) {
         if (await copyText(text)) setCopied(true);
       }}
     >
-      {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+      {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
       {label}
     </Button>
   );
@@ -47,7 +47,7 @@ function OutlineSection({ section }) {
     <li>
       <span className="font-medium">{section.heading}</span>
       {bullets.length > 0 && (
-        <ul className="list-disc pl-5 text-xs text-muted-foreground">
+        <ul className="list-disc pl-4 text-xs text-muted-foreground">
           {bullets.map((bullet, i) => (
             <li key={i}>{bullet}</li>
           ))}
@@ -65,7 +65,7 @@ function OutlineResult({ result, onApply }) {
   const markdown = outlineToMarkdown(outline);
   return (
     <>
-      <ol className="list-decimal space-y-2 pl-5 text-sm">
+      <ol className="list-decimal space-y-2 pl-4 text-sm">
         {outline.map((section, index) => (
           <OutlineSection key={index} section={section} />
         ))}
@@ -96,7 +96,7 @@ function TitlesResult({ result, onApply }) {
       {titles.map((title) => (
         <li
           key={title}
-          className="flex items-center justify-between gap-2 rounded border border-border/60 px-3 py-1.5 text-sm"
+          className="flex items-center justify-between gap-2 rounded border border-border/60 px-3 py-2 text-sm"
         >
           <span>{title}</span>
           <Button size="sm" variant="ghost" onClick={() => onApply({ type: 'title', text: title })}>

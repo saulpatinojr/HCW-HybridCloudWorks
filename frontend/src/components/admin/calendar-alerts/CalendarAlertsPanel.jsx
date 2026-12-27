@@ -59,7 +59,7 @@ function AlertRow({ alert, busy, actions }) {
             aria-label={`Reopen “${alert.title}”`}
             onClick={actions.reopen}
           >
-            <RotateCcw className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+            <RotateCcw className="mr-1 h-4 w-4" aria-hidden="true" />
             Reopen
           </Button>
         ) : (
@@ -71,7 +71,7 @@ function AlertRow({ alert, busy, actions }) {
               aria-label={`Mark “${alert.title}” done`}
               onClick={actions.done}
             >
-              <CheckCircle2 className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+              <CheckCircle2 className="mr-1 h-4 w-4" aria-hidden="true" />
               Done
             </Button>
             {alert.state === 'snoozed' && (
@@ -97,7 +97,7 @@ function AlertRow({ alert, busy, actions }) {
           aria-label={`Edit “${alert.title}”`}
           onClick={actions.edit}
         >
-          <Pencil className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+          <Pencil className="mr-1 h-4 w-4" aria-hidden="true" />
           Edit
         </Button>
         <Button
@@ -109,7 +109,7 @@ function AlertRow({ alert, busy, actions }) {
           aria-label={`Delete “${alert.title}”`}
           onClick={actions.remove}
         >
-          <Trash2 className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+          <Trash2 className="mr-1 h-4 w-4" aria-hidden="true" />
           Delete
         </Button>
       </div>

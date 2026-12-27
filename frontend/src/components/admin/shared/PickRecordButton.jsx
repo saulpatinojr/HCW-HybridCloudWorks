@@ -197,14 +197,14 @@ export function PickDialogButton({
           type="button"
           size="sm"
           variant="outline"
-          className="h-auto min-h-9 shrink-0 gap-1.5 self-stretch aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+          className="h-auto min-h-9 shrink-0 gap-2 self-stretch aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
           aria-label={label}
           aria-describedby={describedBy}
           aria-disabled={busy || undefined}
           title={label}
           disabled={disabled}
         >
-          <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+          <Icon className="h-4 w-4" aria-hidden="true" />
           {word}
         </Button>
       </DialogTrigger>

@@ -84,9 +84,9 @@ export default function FinishTab({ session, onDraft, onStart }) {
               className="gap-1"
             >
               {busy === 'save' ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                <Save className="h-3.5 w-3.5" />
+                <Save className="h-4 w-4" />
               )}
               {dirty ? 'Save edits' : 'Saved'}
             </Button>
@@ -113,9 +113,9 @@ export default function FinishTab({ session, onDraft, onStart }) {
               className="gap-1"
             >
               {busy === 'send' ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                <Send className="h-3.5 w-3.5" />
+                <Send className="h-4 w-4" />
               )}
               Send to In Review
             </Button>
@@ -185,7 +185,7 @@ export default function FinishTab({ session, onDraft, onStart }) {
           description="Clears this session. The document stays where it is."
         >
           <Button size="sm" variant="ghost" onClick={onStart} className="gap-1">
-            <Plus className="h-3.5 w-3.5" /> Start another
+            <Plus className="h-4 w-4" /> Start another
           </Button>
         </Action>
       </div>

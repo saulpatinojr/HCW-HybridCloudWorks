@@ -91,7 +91,7 @@ function Overview({ subjects, theme, onSubject }) {
               type="button"
               disabled={subject.index === null}
               onClick={() => onSubject(`#${subject.label}`)}
-              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted disabled:hover:bg-transparent"
+              className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm hover:bg-muted disabled:hover:bg-transparent"
             >
               <span
                 className="h-3 w-3 rounded-full"
@@ -141,7 +141,7 @@ export default function MapDetails({
         </Button>
       </div>
       {heading !== item.title && <p className="mb-0 text-sm text-muted-foreground">{item.title}</p>}
-      <dl className="grid grid-cols-[5rem_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
+      <dl className="grid grid-cols-[5rem_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
         <Fact name="Type">{NODE_TYPES[item.type]?.label}</Fact>
         <Fact name="Subject">{subject?.label}</Fact>
         <Fact name="Links">{linkCount}</Fact>

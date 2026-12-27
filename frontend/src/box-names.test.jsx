@@ -117,10 +117,8 @@ describe('the education pages’ certification list', () => {
       <FeaturedCertSection
         featuredCert={null}
         certifications={[{ id: 'c1', code: 'EX-100', title: 'Example', level: 'Foundational' }]}
-        levelMeta={{ Foundational: { dot: 'bg-ok' } }}
         allCerts={[]}
         gettingStarted={{ text: 'Start here', href: 'https://example.com', label: 'Start' }}
-        tone={{}}
       />
     );
     const list = screen.getByRole('region', { name: 'All certifications' });

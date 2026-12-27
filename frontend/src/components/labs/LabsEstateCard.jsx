@@ -53,8 +53,8 @@ const NOTICES = Object.freeze([
 function Row({ label, value, testId }) {
   return (
     <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3">
-      <dt className={`text-xs uppercase tracking-wider sm:w-44 sm:shrink-0 ${MUTED}`}>{label}</dt>
-      <dd className="text-sm text-slate-900 dark:text-slate-100" data-testid={testId}>
+      <dt className={`text-xs sm:w-44 sm:shrink-0 ${MUTED}`}>{label}</dt>
+      <dd className="text-sm text-ink" data-testid={testId}>
         {value}
       </dd>
     </div>

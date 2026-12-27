@@ -45,7 +45,7 @@ export function WorkspaceHeader({ application, program, today, busy, actions, ch
     <CardHeader className="space-y-2">
       <div>
         <Button size="sm" variant="ghost" onClick={actions.onClose} className="-ml-2">
-          <ArrowLeft className="mr-1 h-3.5 w-3.5" aria-hidden="true" /> All applications
+          <ArrowLeft className="mr-1 h-4 w-4" aria-hidden="true" /> All applications
         </Button>
       </div>
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -76,10 +76,10 @@ export function WorkspaceHeader({ application, program, today, busy, actions, ch
         </div>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={actions.onPacket}>
-            <FileText className="mr-1 h-3.5 w-3.5" /> Packet
+            <FileText className="mr-1 h-4 w-4" /> Packet
           </Button>
           <Button size="sm" variant="outline" onClick={actions.onExport}>
-            <Download className="mr-1 h-3.5 w-3.5" /> Export JSON
+            <Download className="mr-1 h-4 w-4" /> Export JSON
           </Button>
           <Button
             size="sm"
@@ -88,7 +88,7 @@ export function WorkspaceHeader({ application, program, today, busy, actions, ch
             onClick={actions.onDelete}
             disabled={busy}
           >
-            <Trash2 className="mr-1 h-3.5 w-3.5" /> Delete
+            <Trash2 className="mr-1 h-4 w-4" /> Delete
           </Button>
         </div>
       </div>
@@ -249,7 +249,7 @@ function FreeResponses({ responses, onChange, needed = false }) {
               aria-label={`Remove response ${index + 1}`}
               onClick={() => onChange(responses.filter((_, i) => i !== index))}
             >
-              <Trash2 className="h-3.5 w-3.5" />
+              <Trash2 className="h-4 w-4" />
             </Button>
           </div>
           <TextAreaField
@@ -383,13 +383,13 @@ function ClashNotice({ fields, onSettle }) {
 export function SaveRow({ busy, dirty, clashing, onSettle, onDiscard }) {
   const asking = clashing.length > 0;
   return (
-    <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 border-t border-border bg-card py-3">
+    <div className="sticky bottom-24 z-10 md:bottom-0 flex flex-wrap items-center gap-2 border-t border-border bg-card py-3">
       {asking && <ClashNotice fields={clashing} onSettle={onSettle} />}
       <Button type="submit" size="sm" disabled={busy || !dirty || asking}>
         {busy ? (
-          <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+          <Loader2 className="mr-1 h-4 w-4 animate-spin" />
         ) : (
-          <Save className="mr-1 h-3.5 w-3.5" />
+          <Save className="mr-1 h-4 w-4" />
         )}
         Save details
       </Button>

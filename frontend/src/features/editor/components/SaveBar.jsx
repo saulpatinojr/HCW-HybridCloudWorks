@@ -126,9 +126,9 @@ export function SaveBar({ navigate }) {
             disabled={saving || publishing}
           >
             {saving ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />
+              <Loader2 className="h-4 w-4 animate-spin mr-1" />
             ) : (
-              <Save className="h-3.5 w-3.5 mr-1" />
+              <Save className="h-4 w-4 mr-1" />
             )}
             Save Draft
           </Button>
@@ -140,7 +140,7 @@ export function SaveBar({ navigate }) {
               onClick={() => handlePublish('approved')}
               disabled={saving || publishing}
             >
-              {publishing ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : null}
+              {publishing ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
               {publishing ? 'Staging…' : 'Send to Publish'}
             </Button>
           )}
@@ -153,7 +153,7 @@ export function SaveBar({ navigate }) {
               onClick={() => handlePublish()}
               disabled={saving || publishing}
             >
-              {publishing ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : null}
+              {publishing ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
               {publishing ? 'Saving…' : 'Save Live'}
             </Button>
           )}

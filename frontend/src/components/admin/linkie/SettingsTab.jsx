@@ -74,9 +74,9 @@ export default function SettingsTab({ onStatusChange }) {
               href="https://linkie.bio/dashboard"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
+              className="inline-flex items-center gap-2 text-sm text-primary hover:underline"
             >
-              Manage your Linkie <ExternalLink className="h-3.5 w-3.5" />
+              Manage your Linkie <ExternalLink className="h-4 w-4" />
             </a>
           </div>
           {result && (

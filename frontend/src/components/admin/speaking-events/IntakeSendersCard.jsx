@@ -42,7 +42,7 @@ import {
 export const NOT_AVAILABLE_YET =
   'Email intake is not available yet: the server has not been updated with it. Nothing can be added here until it is, and nothing else on the Speaking page is affected.';
 
-const INPUT = 'w-full text-sm border border-border rounded-md px-3 py-1.5 bg-background';
+const INPUT = 'w-full text-sm border border-input rounded-md px-3 py-2 bg-background';
 
 /** The stored list, read once auth is ready; only the newest read counts. */
 function useSenderList() {
@@ -143,7 +143,7 @@ function SenderRow({ row, disabled, onToggle, onRemove }) {
           disabled={disabled}
           onClick={onRemove}
         >
-          <Trash2 className="h-3.5 w-3.5" />
+          <Trash2 className="h-4 w-4" />
         </Button>
       </span>
     </li>

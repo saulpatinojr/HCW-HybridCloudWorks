@@ -7,13 +7,11 @@
  */
 import React from 'react';
 
-const MUTED = 'text-slate-600 dark:text-slate-400';
-
 export default function CommandLine({ shell, command }) {
   return (
     <div className="flex flex-col gap-1">
-      <span className={`text-[10px] uppercase tracking-wider ${MUTED}`}>{shell}</span>
-      <pre className="overflow-x-auto rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-950 text-slate-100 px-3 py-2 text-xs">
+      <span className="text-sm text-ink-2">{shell}</span>
+      <pre className="overflow-x-auto rounded-lg bg-slate-950 px-4 py-3 text-sm text-slate-100">
         <code data-shell={shell}>{command}</code>
       </pre>
     </div>

@@ -117,7 +117,7 @@ export default function MarkdownDraftPanel({ uploads }) {
               multiple
               disabled={running}
               onChange={(event) => setFiles(Array.from(event.target.files || []))}
-              className="block w-full text-sm file:mr-3 file:rounded-md file:border file:bg-background file:px-3 file:py-1.5 file:text-sm"
+              className="block w-full text-sm file:mr-3 file:rounded-md file:border file:bg-background file:px-3 file:py-2 file:text-sm"
             />
             <p id={`${fileId}-hint`} className="last:mb-0 text-xs text-muted-foreground">
               Saved as coming from your vault. Files go in one at a time, each at most{' '}

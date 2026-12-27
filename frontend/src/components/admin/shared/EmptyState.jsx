@@ -44,7 +44,7 @@ export default function EmptyState({
         <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
           {onRetry && (
             <Button variant="outline" size="sm" onClick={onRetry}>
-              <RefreshCw className="mr-1.5 h-3.5 w-3.5" /> Try again
+              <RefreshCw className="mr-2 h-4 w-4" /> Try again
             </Button>
           )}
           {action}

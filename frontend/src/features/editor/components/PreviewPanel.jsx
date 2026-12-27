@@ -231,7 +231,7 @@ export function PreviewPanel() {
     <div className="flex flex-col h-full">
       {/* Panel header */}
       <div className="flex items-center justify-between px-3 py-2 border-b border-border shrink-0">
-        <span className="text-xs uppercase tracking-wide text-muted-foreground">Preview</span>
+        <span className="text-xs text-muted-foreground">Preview</span>
         <Button
           variant="ghost"
           size="sm"

@@ -130,7 +130,7 @@ export function TaxonomyFilterSelect({ id, label, value, entries, onChange }) {
         id={id}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="mt-2 w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm"
+        className="mt-2 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
       >
         <option value="all">All</option>
         {entries.map((entry) => (

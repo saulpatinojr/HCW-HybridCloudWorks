@@ -31,8 +31,8 @@ function EpisodeAudio({ episode }) {
     // Saying which setting is missing turns "no player" into a task.
     if (!episode.audioError) return null;
     return (
-      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <VolumeX className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <p className="flex items-center gap-2 text-xs text-muted-foreground">
+        <VolumeX className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span>
           No audio — <LinkedSentence>{episode.audioError}</LinkedSentence>
         </span>
@@ -60,7 +60,7 @@ function EpisodeAudio({ episode }) {
 
 function EpisodeBadges({ episode }) {
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-2">
       <StatusBadge status={chapterStatus(episode.status)} />
       {episode.kind && (
         <Badge variant="outline" className="text-xs">
@@ -127,7 +127,7 @@ export default function EpisodeCard({ episode, busy, onReview, onRetry, onKeepCu
               disabled={busy}
               onClick={() => onReview(episode, published ? 'draft' : 'published')}
             >
-              {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+              {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
               {published ? 'Withdraw to draft' : 'Approve and publish'}
             </Button>
           </RoleGate>

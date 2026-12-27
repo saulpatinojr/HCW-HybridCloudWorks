@@ -1,6 +1,7 @@
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
 import {
+  EducationHero,
   LearningPathsSection,
   LearningResourcesSection,
   OfficialLinksSection,
@@ -12,52 +13,14 @@ import { DATA_AS_OF, DATA_SOURCE, certifications } from '@/data/github/certifica
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
-const LEVEL_META = {
-  Foundations: {
-    badge: 'bg-sky-500/20 border-sky-500/40 text-sky-300',
-    accent: 'border-l-sky-500',
-    dot: 'bg-sky-500',
-    label: 'Foundations',
-  },
-  Associate: {
-    badge: 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300',
-    accent: 'border-l-emerald-500',
-    dot: 'bg-emerald-500',
-    label: 'Associate',
-  },
-  Professional: {
-    badge: 'bg-violet-500/20 border-violet-500/40 text-violet-300',
-    accent: 'border-l-violet-500',
-    dot: 'bg-violet-500',
-    label: 'Professional',
-  },
-};
-
 const FILTER_LEVELS = ['All', 'Foundations', 'Associate', 'Professional'];
 const STATUS_FILTER = ['All', 'Active'];
 const VISIBLE_COUNT = 4;
 
-// The hub's colour classes, handed to the shared education components so
-// their markup names no colour. Full class strings, so Tailwind sees them.
-const TONE = {
-  headingIcon: 'text-slate-300',
-  activeDot: 'bg-slate-400',
-  activeFilter: 'bg-slate-500/25 border-slate-400 text-slate-300',
-  cardHover: 'hover:shadow-[0_0_20px_rgba(148,163,184,0.12)] hover:border-slate-400/40',
-  titleHover: 'group-hover:text-slate-300',
-  linkHover: 'hover:bg-slate-500/20 hover:text-slate-300',
-  accentText: 'text-slate-300',
-  articleHover: 'hover:shadow-[0_0_25px_rgba(148,163,184,0.12)] hover:border-slate-400/50',
-  badge: 'bg-slate-500/20 border border-slate-500/30 text-slate-300',
-  button: 'bg-slate-600 hover:bg-slate-500 text-white',
-  gettingStartedCard:
-    'bg-gradient-to-br from-slate-700/30 to-slate-900/20 backdrop-blur-md border border-slate-500/30',
-};
-
 /** The hub's own link to the issuer's full catalogue, under the featured credential. */
 const ALL_CERTS = {
   href: 'https://examregistration.github.com/overview',
-  label: 'View All GitHub Certs ↗',
+  label: 'All GitHub certifications',
 };
 
 /** The "Getting Started" card beside the catalogue: where a newcomer begins. */
@@ -66,16 +29,6 @@ const GETTING_STARTED = {
   href: 'https://examregistration.github.com/overview',
   label: 'Start with GH-100',
 };
-
-function getLevelFilterClass(levelFilter, level) {
-  if (levelFilter !== level) {
-    return 'bg-card/30 border-card/50 text-foreground/60 hover:text-foreground hover:border-foreground/40';
-  }
-  if (level === 'All') {
-    return 'bg-slate-500/30 border-slate-400 text-slate-300';
-  }
-  return `${LEVEL_META[level]?.badge ?? ''} border-current`;
-}
 
 // ── Data ─────────────────────────────────────────────────────────────────────
 
@@ -191,19 +144,15 @@ const resources = [
 const OFFICIAL_LINKS = [
   {
     href: 'https://skills.github.com/',
-    tone: 'slate',
     icon: 'workspace_premium',
     title: 'GitHub Skills',
-    badge: 'Free',
     address: 'skills.github.com',
     text: 'Learn GitHub hands-on through interactive, project-based courses that run directly inside GitHub repositories — no setup required.',
   },
   {
     href: 'https://examregistration.github.com/',
-    tone: 'slate',
     icon: 'construction',
     title: 'GitHub Certification Portal',
-    badge: 'Register',
     address: 'examregistration.github.com',
     text: 'Register for GitHub certification exams, view available certifications, and access your exam history and digital badges after passing.',
   },
@@ -234,62 +183,37 @@ export default function GitHubEducationPage() {
         />
       </Helmet>
 
-      <main className="flex-grow pt-28 pb-20 px-4 md:px-8 max-w-[1440px] mx-auto w-full">
-        {/* ── Hero ─────────────────────────────────────────────────────── */}
-        <section className="mb-12 relative">
-          <div className="absolute -top-10 -left-10 w-96 h-96 bg-slate-500/5 blur-3xl rounded-full pointer-events-none" />
-          <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold mb-4 relative z-10">
-            <span className="bg-clip-text text-transparent bg-gradient-to-r from-slate-700 via-slate-900 to-slate-700 dark:from-slate-300 dark:via-white dark:to-slate-300">
-              GitHub Skills &amp; Certifications
-            </span>
-          </h1>
-          <p className="text-base sm:text-lg text-foreground max-w-3xl relative z-10">
-            Validate your GitHub expertise with official certifications covering foundations, CI/CD
-            automation, GitHub Copilot, advanced security, and enterprise administration.
-          </p>
-          <div className="flex flex-wrap gap-2 mt-4 relative z-10">
-            {['Foundations', 'Associate', 'Professional'].map((level) => (
-              <span
-                key={level}
-                className={`px-3 py-1 border text-xs font-bold rounded-full ${LEVEL_META[level].badge}`}
-              >
-                {level}
-              </span>
-            ))}
-          </div>
-        </section>
+      <div className="page-shell flex-grow">
+        <EducationHero
+          title="GitHub Skills & Certifications"
+          levels={['Foundations', 'Associate', 'Professional']}
+        >
+          Validate your GitHub expertise with official certifications covering foundations, CI/CD
+          automation, GitHub Copilot, advanced security, and enterprise administration.
+        </EducationHero>
 
-        {/* ── Official Resources Banner ─────────────────────────────────── */}
         <OfficialLinksSection links={OFFICIAL_LINKS} />
 
-        {/* ── Browse Certifications Carousel ───────────────────────────── */}
+        <FeaturedCertSection
+          featuredCert={featuredCert}
+          certifications={certifications}
+          allCerts={ALL_CERTS}
+          today={carousel.today}
+          gettingStarted={GETTING_STARTED}
+        />
+
         <CertificationCarouselSection
           asOf={DATA_AS_OF}
           source={DATA_SOURCE}
           filterLevels={FILTER_LEVELS}
           statusFilters={STATUS_FILTER}
-          levelMeta={LEVEL_META}
-          getLevelFilterClass={getLevelFilterClass}
-          tone={TONE}
           carousel={carousel}
         />
 
-        {/* ── Featured Cert + Sidebar ──────────────────────────────────── */}
-        <FeaturedCertSection
-          featuredCert={featuredCert}
-          certifications={certifications}
-          levelMeta={LEVEL_META}
-          allCerts={ALL_CERTS}
-          gettingStarted={GETTING_STARTED}
-          tone={TONE}
-        />
+        <LearningPathsSection paths={learningPaths} issuer="GitHub" />
 
-        {/* ── Learning Paths ───────────────────────────────────────────── */}
-        <LearningPathsSection paths={learningPaths} palette="slate" issuer="GitHub" />
-
-        {/* ── Learning Resources ───────────────────────────────────────── */}
-        <LearningResourcesSection resources={resources} palette="slate" />
-      </main>
+        <LearningResourcesSection resources={resources} />
+      </div>
     </>
   );
 }

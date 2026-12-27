@@ -21,7 +21,7 @@ function Version({ label, version }) {
     <section aria-label={label} className="min-w-0 space-y-1">
       <h3 className="mb-0 text-sm font-semibold">{label}</h3>
       <div className="overflow-auto rounded-md border bg-background p-4 lg:max-h-[55vh]">
-        <p className="mb-2 text-xl font-bold [overflow-wrap:anywhere]">{version.title}</p>
+        <p className="mb-2 text-xl font-semibold [overflow-wrap:anywhere]">{version.title}</p>
         {version.subtitle && (
           <p className="mb-4 text-muted-foreground [overflow-wrap:anywhere]">{version.subtitle}</p>
         )}
@@ -45,7 +45,7 @@ export function IssueList({ issues }) {
   return (
     <div className="text-sm text-warn">
       <p className="mb-1">Check these before you publish:</p>
-      <ul className="mb-0 list-disc pl-5">
+      <ul className="mb-0 list-disc pl-4">
         {issues.map((issue) => (
           <li key={issue}>{issue}</li>
         ))}

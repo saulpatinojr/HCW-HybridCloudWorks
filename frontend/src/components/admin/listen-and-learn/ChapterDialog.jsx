@@ -119,7 +119,7 @@ function ChapterForm({ book, onCreate, onClose }) {
           ['text', 'Pasted text'],
           ['content', 'A content item'],
         ].map(([value, label]) => (
-          <label key={value} className="inline-flex items-center gap-1.5">
+          <label key={value} className="inline-flex items-center gap-2">
             <input
               type="radio"
               name="chapter-mode"

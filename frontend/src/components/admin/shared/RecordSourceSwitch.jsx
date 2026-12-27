@@ -24,7 +24,7 @@ import { recordSourceById } from '@/lib/recordSources';
 
 // The same box as the record picker's Technology pull-down, so the two line up.
 const SELECT =
-  'block h-8 min-w-0 w-full rounded-md border border-border bg-background px-2 text-xs sm:w-48';
+  'block h-8 min-w-0 w-full rounded-md border border-input bg-background px-2 text-xs sm:w-48';
 
 /** The sources given that are on the list, as the list's own entries. */
 export function knownSources(sources) {

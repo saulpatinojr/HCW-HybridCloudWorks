@@ -16,7 +16,6 @@ import React from 'react';
 import { TransformComponent, TransformWrapper } from 'react-zoom-pan-pinch';
 import { RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { layoutDiagram } from '@/lib/landingZone';
 import { LzSvg } from './LzSvg';
 import { HINT_CLASS, KINDS, KIND_LABEL, SWATCH_CLASS } from './styles';
@@ -29,9 +28,9 @@ function Legend({ layout }) {
   const present = new Set(layout.nodes.map((n) => n.kind));
   const hasPeering = layout.edges.some((e) => e.kind === 'peering');
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs" aria-label="Legend">
+    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-2" aria-label="Legend">
       {KINDS.filter((kind) => present.has(kind)).map((kind) => (
-        <li key={kind} className="flex items-center gap-1.5">
+        <li key={kind} className="flex items-center gap-2">
           <span
             aria-hidden="true"
             className={`inline-block h-3 w-4 rounded-sm border ${SWATCH_CLASS[kind]}`}
@@ -40,12 +39,9 @@ function Legend({ layout }) {
         </li>
       ))}
       {hasPeering ? (
-        <li className="flex items-center gap-1.5">
-          <span
-            aria-hidden="true"
-            className="inline-block w-4 border-t-2 border-dashed border-sky-500 dark:border-sky-400"
-          />
-          Peering to the hub
+        <li className="flex items-center gap-2">
+          <span aria-hidden="true" className="inline-block w-4 border-t-2 border-link" />
+          Joined to the hub
         </li>
       ) : null}
     </ul>
@@ -57,86 +53,92 @@ function Legend({ layout }) {
  * @param {object} props.state  the normalised build
  * @param {string} props.focusedId  the component the teaches panel shows
  * @param {(id: string) => void} props.onFocus
+ * @param {React.ReactNode} [props.facts]  the build in figures, beside the heading
  */
-export function LzDiagram({ state, focusedId, onFocus }) {
+export function LzDiagram({ state, focusedId, onFocus, facts = null }) {
   const layout = layoutDiagram(state);
   const empty = layout.nodes.length === 0;
 
   return (
-    <Card data-testid="lz-diagram-card">
-      <CardHeader>
-        <CardTitle className="text-xl">Diagram</CardTitle>
-        <CardDescription>
-          The management group tree with the subscriptions and networks under it, redrawn as you
-          build. Click a box to read about its component; drag to pan, Ctrl + scroll or pinch to
-          zoom.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        {empty ? (
-          <p className="text-sm text-slate-600 dark:text-slate-400" data-testid="lz-diagram-empty">
-            Nothing to draw yet. Tick Management groups in the build panel to start the tree; every
-            other component hangs from it.
+    <section
+      aria-labelledby="lz-plan-heading"
+      className="flex flex-col gap-4 rounded-xl bg-mid p-4 sm:p-6"
+      data-testid="lz-diagram-card"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
+        <h2 id="lz-plan-heading" className="type-card-title text-ink">
+          The plan
+        </h2>
+        {facts}
+      </div>
+      {empty ? (
+        <p className="text-ink-2" data-testid="lz-diagram-empty">
+          Nothing to draw yet. Tick Management groups in the build panel to start the tree; every
+          other component hangs from it.
+        </p>
+      ) : (
+        <TransformWrapper
+          minScale={0.5}
+          maxScale={4}
+          wheel={{ activationKeys: ['Control', 'Meta'] }}
+          doubleClick={{ disabled: true }}
+          panning={{ velocityDisabled: true }}
+        >
+          {({ zoomIn, zoomOut, resetTransform }) => (
+            <>
+              <div className="overflow-hidden rounded-lg">
+                <TransformComponent
+                  wrapperStyle={{ width: '100%' }}
+                  contentStyle={{ width: '100%' }}
+                >
+                  <LzSvg layout={layout} focusedId={focusedId} onFocus={onFocus} />
+                </TransformComponent>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="outline"
+                  className="size-11"
+                  aria-label="Zoom in"
+                  onClick={() => zoomIn()}
+                >
+                  <ZoomIn className="size-5" aria-hidden="true" />
+                </Button>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="outline"
+                  className="size-11"
+                  aria-label="Zoom out"
+                  onClick={() => zoomOut()}
+                >
+                  <ZoomOut className="size-5" aria-hidden="true" />
+                </Button>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="outline"
+                  className="size-11"
+                  aria-label="Reset view"
+                  onClick={() => resetTransform()}
+                >
+                  <RotateCcw className="size-5" aria-hidden="true" />
+                </Button>
+              </div>
+            </>
+          )}
+        </TransformWrapper>
+      )}
+      {empty ? null : (
+        <>
+          <Legend layout={layout} />
+          <p className={HINT_CLASS}>
+            Click a box to read about its part. Drag to pan, and hold Ctrl while you scroll, or
+            pinch, to zoom.
           </p>
-        ) : (
-          <TransformWrapper
-            minScale={0.5}
-            maxScale={4}
-            wheel={{ activationKeys: ['Control', 'Meta'] }}
-            doubleClick={{ disabled: true }}
-            panning={{ velocityDisabled: true }}
-          >
-            {({ zoomIn, zoomOut, resetTransform }) => (
-              <>
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="outline"
-                    className="h-8 w-8"
-                    aria-label="Zoom in"
-                    onClick={() => zoomIn()}
-                  >
-                    <ZoomIn className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="outline"
-                    className="h-8 w-8"
-                    aria-label="Zoom out"
-                    onClick={() => zoomOut()}
-                  >
-                    <ZoomOut className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="outline"
-                    className="h-8 w-8"
-                    aria-label="Reset view"
-                    onClick={() => resetTransform()}
-                  >
-                    <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                  <span className={HINT_CLASS}>
-                    {layout.nodes.length} boxes, {layout.width} by {layout.height} units.
-                  </span>
-                </div>
-                <div className="overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-950">
-                  <TransformComponent
-                    wrapperStyle={{ width: '100%' }}
-                    contentStyle={{ width: '100%' }}
-                  >
-                    <LzSvg layout={layout} focusedId={focusedId} onFocus={onFocus} />
-                  </TransformComponent>
-                </div>
-              </>
-            )}
-          </TransformWrapper>
-        )}
-        {empty ? null : <Legend layout={layout} />}
-      </CardContent>
-    </Card>
+        </>
+      )}
+    </section>
   );
 }

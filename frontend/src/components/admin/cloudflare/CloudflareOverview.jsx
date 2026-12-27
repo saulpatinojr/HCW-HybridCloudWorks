@@ -128,7 +128,7 @@ function FamiliesCard({ status }) {
         {rows.length === 0 ? (
           <p className="text-sm text-muted-foreground">The server did not say.</p>
         ) : (
-          <ul className="space-y-1.5 text-sm">
+          <ul className="space-y-2 text-sm">
             {rows.map((row) => (
               <li key={row.id} className="flex items-center gap-2" data-testid={`family-${row.id}`}>
                 <FamilyIcon state={row.state} />
@@ -296,7 +296,7 @@ function WhereCard() {
     <Card>
       <CardHeading title="Next steps" />
       <CardContent className="pt-0">
-        <ul className="list-disc pl-5 space-y-1.5 text-sm text-muted-foreground">
+        <ul className="list-disc pl-4 space-y-2 text-sm text-muted-foreground">
           <li>
             The full Cloudflare dashboard, for anything this page does not cover:{' '}
             <ExternalLink href="https://dash.cloudflare.com/">dash.cloudflare.com</ExternalLink>.

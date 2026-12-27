@@ -167,7 +167,7 @@ export function ScopeCard({ scope }) {
           role="alert"
           className="flex items-start gap-2 rounded-xl border border-warn-border bg-warn-soft p-2 text-xs text-warn"
         >
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>This scope could not be read: {scope.error}</span>
         </p>
       ) : null}
@@ -176,7 +176,7 @@ export function ScopeCard({ scope }) {
           role="status"
           className="flex items-start gap-2 rounded-xl border border-border bg-muted/40 p-2 text-xs text-muted-foreground"
         >
-          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{scope.note}</span>
         </p>
       ) : null}

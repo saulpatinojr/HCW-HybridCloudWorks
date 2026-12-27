@@ -133,7 +133,7 @@ describe('the pricing-scenario fence', () => {
     expect(providerRow('aws').querySelector('.text-lg').textContent).toBe('$1,280.64');
     expect(providerRow('aws').querySelector('[data-segment="dr-warm-standby"]')).toBeTruthy();
     expect(screen.getByTestId('pricing-scenario-summary').textContent).toBe(
-      'Extras: Backup, DR: warm standby · Egress 1,000 GB / month · Region: US East'
+      'Extras: Backup, DR: warm standby, Egress 1,000 GB / month, Region: US East'
     );
     expect(new URL(String(fetchMock.mock.calls[0][0])).searchParams.get('region')).toBe(
       'us-east-1'

@@ -111,7 +111,7 @@ export function PublicTick({ id, checked, onChange, blocked = '', name }) {
       <input
         id={id}
         type="checkbox"
-        className="h-3.5 w-3.5"
+        className="h-4 w-4"
         checked={checked}
         disabled={disabled}
         onChange={(event) => onChange(event.target.checked)}
@@ -179,7 +179,7 @@ export function EvidenceDocRows({ docs }) {
               aria-label={`Remove document ${name}`}
               onClick={() => docs.remove(key)}
             >
-              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
             </Button>
           </li>
         );
@@ -201,7 +201,7 @@ export function EvidenceDocsButton({ docs }) {
         aria-describedby={docs.full ? 'cert-evidence-docs-full' : undefined}
         onClick={docs.open}
       >
-        <FolderOpen className="h-3.5 w-3.5 mr-1" aria-hidden="true" /> From Docs
+        <FolderOpen className="h-4 w-4 mr-1" aria-hidden="true" /> From Docs
         <span className="sr-only">: add evidence from the Doc Vault</span>
       </Button>
       {docs.full && (

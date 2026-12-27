@@ -64,9 +64,7 @@ function TemplateList({ templates }) {
     <ul className="flex flex-col gap-1" data-testid="coder-templates">
       {templates.map((template) => (
         <li key={template.name} className="text-sm flex items-baseline gap-2">
-          <span className="font-mono font-bold text-slate-900 dark:text-slate-100">
-            {template.name}
-          </span>
+          <span className="font-bold text-ink">{template.name}</span>
           <span className={MUTED}>active version {template.activeVersion || 'unknown'}</span>
         </li>
       ))}
@@ -87,7 +85,7 @@ function CoderFacts({ status }) {
   const known = detailKnown(status);
   return (
     <>
-      <p className="text-sm text-slate-900 dark:text-slate-100" data-testid="coder-status">
+      <p className="text-sm text-ink" data-testid="coder-status">
         {known ? `Coder is reachable: ${capacityWords(status.capacity)}.` : 'Coder is reachable.'}
       </p>
       {known ? (

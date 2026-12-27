@@ -12,16 +12,11 @@
 import React from 'react';
 import { describeCertStatus } from '@/lib/certStatus';
 
-// Light mode is not a tint of dark mode. The `*-300` foregrounds below read
-// fine on the dark card, but a `*-500/20` tint over `--card: 0 0% 100%` is a
-// near-white surface, where `text-amber-300` lands around 1.5:1 — the badge
-// is there and unreadable. Each status therefore carries an `*-800` light
-// foreground (≈6:1 on that tint) with the original as the `dark:` variant.
 const STATUS_CLASS = {
-  expiring: 'bg-amber-500/20 border-amber-500/40 text-amber-800 dark:text-amber-300',
-  retired: 'bg-slate-500/20 border-slate-500/40 text-slate-800 dark:text-slate-300',
-  beta: 'bg-fuchsia-500/20 border-fuchsia-500/40 text-fuchsia-800 dark:text-fuchsia-300',
-  upcoming: 'bg-sky-500/20 border-sky-500/40 text-sky-800 dark:text-sky-300',
+  expiring: 'bg-warn-soft text-warn',
+  retired: 'bg-mid text-ink-2',
+  beta: 'bg-soft text-on-soft',
+  upcoming: 'bg-soft text-on-soft',
 };
 
 export default function CertStatusBadge({ cert, today, className = '' }) {
@@ -30,10 +25,10 @@ export default function CertStatusBadge({ cert, today, className = '' }) {
   return (
     <span
       data-cert-status={status}
-      className={`inline-flex items-center gap-1 px-2 py-0.5 border text-[10px] font-bold rounded uppercase tracking-wider ${STATUS_CLASS[status] ?? STATUS_CLASS.retired} ${className}`}
+      className={`inline-flex w-fit items-center rounded-full px-3 py-1 text-sm font-semibold ${STATUS_CLASS[status] ?? STATUS_CLASS.retired} ${className}`}
     >
       {label}
-      {detail ? <span className="normal-case font-semibold opacity-80">· {detail}</span> : null}
+      {detail ? <span>, {detail}</span> : null}
     </span>
   );
 }

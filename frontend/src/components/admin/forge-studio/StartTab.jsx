@@ -125,7 +125,7 @@ function ExistingPicker({ onPick }) {
     <div className="space-y-2">
       <div className="relative">
         <Search
-          className="pointer-events-none absolute left-2 top-2.5 h-4 w-4 text-muted-foreground"
+          className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
           aria-hidden="true"
         />
         <Input
@@ -332,7 +332,7 @@ function UrlIntake({ onStart, onQueueAdd, queueBusy }) {
                   className="gap-1"
                 >
                   {queueBusy ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                   ) : null}
                   Add all to the queue
                 </Button>
@@ -358,8 +358,7 @@ function UrlIntake({ onStart, onQueueAdd, queueBusy }) {
                       className="gap-1"
                       onClick={() => onStart('url', { sourceUrl: entry })}
                     >
-                      Continue to the brief{' '}
-                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      Continue to the brief <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     </Button>
                   ) : (
                     <Button

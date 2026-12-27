@@ -105,13 +105,13 @@ export function PipelineStage({ step, stage, count, isLast }) {
       >
         <span className="flex items-center justify-between gap-2">
           <span
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-current text-xs font-bold"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-current text-xs font-semibold"
             aria-hidden="true"
           >
             {step}
           </span>
           {count > 0 && (
-            <span className="flex h-5 min-w-5.5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold text-primary-foreground">
+            <span className="flex h-5 min-w-5.5 shrink-0 items-center justify-center rounded-full bg-primary px-2 text-xs font-semibold text-primary-foreground">
               {count > 999 ? '999+' : count}
             </span>
           )}

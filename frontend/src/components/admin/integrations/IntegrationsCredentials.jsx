@@ -281,7 +281,7 @@ function CredentialRow({ credential, editing, busy, onEdit, onSave, onClear, onC
               onClick={onEdit}
               aria-label={`Record rotation of ${credential.name}`}
             >
-              <CalendarCheck className="mr-1.5 h-3.5 w-3.5" /> Record
+              <CalendarCheck className="mr-2 h-4 w-4" /> Record
             </Button>
           ) : null}
         </td>
@@ -422,7 +422,7 @@ export default function IntegrationsCredentials() {
             ))}
           </select>
           <Button variant="outline" size="sm" onClick={reload}>
-            <RefreshCw className="mr-2 h-3.5 w-3.5" /> Refresh
+            <RefreshCw className="mr-2 h-4 w-4" /> Refresh
           </Button>
         </div>
       </div>

@@ -58,45 +58,47 @@ export default function TabSidebar({ page, selectRef, onBack }) {
   return (
     <aside
       aria-label={`${page.label} tabs`}
-      className="sticky top-0 hidden h-dvh w-52 shrink-0 flex-col border-r border-border bg-card md:flex"
+      className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col py-3 pl-3 md:flex"
     >
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3">
-        <button
-          type="button"
-          onClick={onBack}
-          className="flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none"
-        >
-          <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          Back
-        </button>
+      <div className="flex min-h-0 flex-1 flex-col rounded-xl bg-muted/60">
+        <div className="flex h-12 shrink-0 items-center gap-2 px-2">
+          <button
+            type="button"
+            onClick={onBack}
+            className="flex items-center gap-1 rounded-full px-3 py-1 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none"
+          >
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            Back
+          </button>
+        </div>
+        <div className="flex shrink-0 items-center gap-2 px-4 pt-1 pb-2">
+          {Icon && <Icon className="h-4 w-4 shrink-0 text-foreground" aria-hidden="true" />}
+          <p className="mb-0 truncate text-base font-semibold text-foreground">{page.label}</p>
+        </div>
+        <nav aria-label="Tabs" className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
+          <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+            {tabs.map((tab) => {
+              const selected = tab.id === active;
+              return (
+                <li key={tab.id}>
+                  <button
+                    type="button"
+                    onClick={() => choose(tab.id)}
+                    aria-current={selected ? 'page' : undefined}
+                    className={`block w-full truncate rounded-full px-3 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none ${
+                      selected
+                        ? 'bg-soft font-semibold text-on-soft'
+                        : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
       </div>
-      <div className="flex shrink-0 items-center gap-2 px-4 pt-4 pb-2">
-        {Icon && <Icon className="h-4 w-4 shrink-0 text-foreground" aria-hidden="true" />}
-        <p className="mb-0 truncate text-sm font-semibold text-foreground">{page.label}</p>
-      </div>
-      <nav aria-label="Tabs" className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
-        <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-          {tabs.map((tab) => {
-            const selected = tab.id === active;
-            return (
-              <li key={tab.id}>
-                <button
-                  type="button"
-                  onClick={() => choose(tab.id)}
-                  aria-current={selected ? 'page' : undefined}
-                  className={`block w-full truncate rounded-md px-3 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none ${
-                    selected
-                      ? 'bg-muted font-medium text-foreground'
-                      : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
     </aside>
   );
 }

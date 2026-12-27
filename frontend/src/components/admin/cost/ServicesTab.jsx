@@ -312,13 +312,9 @@ export function ServiceForm({ initial, heading, submitLabel, saving, onSubmit, o
             </Button>
           ) : null}
           <Button type="submit" size="sm" disabled={saving}>
-            {saving ? (
-              <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-            ) : null}
-            {!saving && onCancel ? (
-              <Pencil className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
-            ) : null}
-            {!saving && !onCancel ? <Plus className="mr-2 h-3.5 w-3.5" aria-hidden="true" /> : null}
+            {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+            {!saving && onCancel ? <Pencil className="mr-2 h-4 w-4" aria-hidden="true" /> : null}
+            {!saving && !onCancel ? <Plus className="mr-2 h-4 w-4" aria-hidden="true" /> : null}
             {submitLabel}
           </Button>
         </span>
@@ -413,7 +409,7 @@ function ServiceRow({ item, saving, onEdit, onRemove, linkable = false }) {
           aria-label={`Edit ${item.name}`}
           onClick={() => setEditing(true)}
         >
-          <Pencil className="mr-2 h-3.5 w-3.5" aria-hidden="true" /> Edit
+          <Pencil className="mr-2 h-4 w-4" aria-hidden="true" /> Edit
         </Button>
         <Button
           type="button"
@@ -423,7 +419,7 @@ function ServiceRow({ item, saving, onEdit, onRemove, linkable = false }) {
           aria-label={`Remove ${item.name}`}
           onClick={onRemove}
         >
-          <Trash2 className="h-3.5 w-3.5 text-destructive" aria-hidden="true" />
+          <Trash2 className="h-4 w-4 text-destructive" aria-hidden="true" />
         </Button>
       </div>
     </li>

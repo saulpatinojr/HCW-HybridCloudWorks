@@ -306,23 +306,23 @@ export function PublishingOpsCard({ publishingOps, publishingWatchdog, digestFor
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="p-3 border rounded-xl">
             <p className="text-muted-foreground text-xs">Due</p>
-            <p className="text-xl font-bold">{metrics.due}</p>
+            <p className="text-xl font-semibold">{metrics.due}</p>
           </div>
           <div className="p-3 border rounded-xl">
             <p className="text-muted-foreground text-xs">Published</p>
-            <p className={`text-xl font-bold ${countTone(metrics.published, 'ok')}`}>
+            <p className={`text-xl font-semibold ${countTone(metrics.published, 'ok')}`}>
               {metrics.published}
             </p>
           </div>
           <div className="p-3 border rounded-xl">
             <p className="text-muted-foreground text-xs">Skipped</p>
-            <p className={`text-xl font-bold ${countTone(metrics.skipped, 'warn')}`}>
+            <p className={`text-xl font-semibold ${countTone(metrics.skipped, 'warn')}`}>
               {metrics.skipped}
             </p>
           </div>
           <div className="p-3 border rounded-xl">
             <p className="text-muted-foreground text-xs">Failed</p>
-            <p className={`text-xl font-bold ${countTone(metrics.failed, 'bad')}`}>
+            <p className={`text-xl font-semibold ${countTone(metrics.failed, 'bad')}`}>
               {metrics.failed}
             </p>
           </div>
@@ -379,7 +379,7 @@ function JobsStrip({ jobs }) {
     ['Failed', jobs.failed, countStatus(jobs.failed)],
   ];
   return (
-    <div className="space-y-1.5" data-testid="jobs-24h">
+    <div className="space-y-2" data-testid="jobs-24h">
       <div className="flex items-center justify-between">
         <span className="font-medium">Platform jobs, last 24 h</span>
         <Badge variant="outline">{jobs.total || 0} total</Badge>
@@ -388,7 +388,7 @@ function JobsStrip({ jobs }) {
         {tiles.map(([label, count, status]) => (
           <div key={label} className="p-3 border rounded-xl">
             <p className="text-muted-foreground text-xs">{label}</p>
-            <p className="text-xl font-bold">{count || 0}</p>
+            <p className="text-xl font-semibold">{count || 0}</p>
             <StatusBadge system={status} size="xs" />
           </div>
         ))}
@@ -496,12 +496,12 @@ export function OperationalSignalsCard({ signals, backups = null, judge }) {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="p-3 border rounded-xl">
             <p className="text-muted-foreground text-xs">Queue SLA Breaches</p>
-            <p className="text-xl font-bold">{signals.queueBreachCount || 0}</p>
+            <p className="text-xl font-semibold">{signals.queueBreachCount || 0}</p>
             <StatusBadge system={countStatus(signals.queueBreachCount)} size="xs" />
           </div>
           <div className="p-3 border rounded-xl">
             <p className="text-muted-foreground text-xs">Oldest Waiting to Go Live</p>
-            <p className="text-xl font-bold" data-testid="oldest-staged-age">
+            <p className="text-xl font-semibold" data-testid="oldest-staged-age">
               {signals.oldestStagedHours === null
                 ? 'no recorded time'
                 : formatHours(signals.oldestStagedHours)}
@@ -515,12 +515,12 @@ export function OperationalSignalsCard({ signals, backups = null, judge }) {
           </div>
           <div className="p-3 border rounded-xl">
             <p className="text-muted-foreground text-xs">Open Alert Age</p>
-            <p className="text-xl font-bold">{formatHours(signals.openAlertAgeHours)}</p>
+            <p className="text-xl font-semibold">{formatHours(signals.openAlertAgeHours)}</p>
             <StatusBadge system={alertAgeStatus(signals.openAlertAgeHours)} size="xs" />
           </div>
           <div className="p-3 border rounded-xl">
             <p className="text-muted-foreground text-xs">Orphaned Images</p>
-            <p className="text-xl font-bold">{signals.orphanedGeneratedImages || 0}</p>
+            <p className="text-xl font-semibold">{signals.orphanedGeneratedImages || 0}</p>
             <StatusBadge system={countStatus(signals.orphanedGeneratedImages)} size="xs" />
           </div>
         </div>
@@ -548,7 +548,7 @@ export function OperationalSignalsCard({ signals, backups = null, judge }) {
               <span className="font-medium text-destructive">Failed Platform Jobs</span>
               <Badge variant="destructive">{signals.failedJobs.length}</Badge>
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               {signals.failedJobs.map((job) => (
                 <div
                   key={job.id}

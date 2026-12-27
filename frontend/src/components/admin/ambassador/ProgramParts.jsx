@@ -55,10 +55,8 @@ function Bullets({ title, items }) {
   if (!items?.length) return null;
   return (
     <div>
-      <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        {title}
-      </h4>
-      <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm">
+      <h4 className="text-sm font-semibold text-foreground">{title}</h4>
+      <ul className="mt-1 list-disc space-y-0.5 pl-4 text-sm">
         {items.map((item) => (
           <li key={item}>{item}</li>
         ))}
@@ -86,9 +84,7 @@ export function AdditionalPrograms({ program, additional, byId, asLine = false }
   }
   return (
     <div>
-      <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        Additional programs
-      </h4>
+      <h4 className="text-sm font-semibold text-foreground">Additional programs</h4>
       <ul className="mt-1 space-y-0.5 text-sm">
         {additional.map((child) => (
           <li key={child.id} className="flex flex-wrap items-center gap-2">
@@ -199,9 +195,7 @@ function UpkeepSection({ program, progress }) {
   const held = isHeld(program);
   return (
     <div className="rounded-md border border-border p-3" data-testid="program-upkeep-details">
-      <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        Activity requirement
-      </h4>
+      <h4 className="mb-1 text-sm font-semibold text-foreground">Activity requirement</h4>
       <p className="text-sm">
         Contributions every {program.upkeep.period}, at least {program.upkeep.minCount}.{' '}
         {program.upkeep.note}
@@ -249,11 +243,11 @@ export function ApplicationButton({
       disabled={starting || (!application && (program.enabled === false || locked))}
       {...props}
     >
-      {starting && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
-      {!starting && !application && <Play className="mr-1 h-3.5 w-3.5" />}
+      {starting && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
+      {!starting && !application && <Play className="mr-1 h-4 w-4" />}
       {!application && 'Start application'}
       {application && (isProfile(application) ? 'Open profile' : 'Open application')}
-      {application && <ArrowRight className="ml-1 h-3.5 w-3.5" />}
+      {application && <ArrowRight className="ml-1 h-4 w-4" />}
     </Button>
   );
 }
@@ -316,9 +310,7 @@ export function ProgramDetails({
           <Bullets title="Eligibility" items={program.eligibility} />
           <Bullets title="Criteria" items={program.criteria} />
           <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Requirements
-            </h4>
+            <h4 className="text-sm font-semibold text-foreground">Requirements</h4>
             <ul className="mt-1 space-y-1 text-sm">
               {(program.requirements || []).map((req) => (
                 <li key={req.id}>
@@ -352,7 +344,7 @@ export function ProgramDetails({
             />
           )}
           <div className="rounded-md border border-border p-3">
-            <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <h4 className="mb-2 text-sm font-semibold text-foreground">
               Readiness from your evidence
             </h4>
             {readiness.loading && <TabLoading>Computing readiness…</TabLoading>}

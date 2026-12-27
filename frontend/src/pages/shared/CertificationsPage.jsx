@@ -17,7 +17,9 @@
  */
 import React, { useCallback } from 'react';
 import { Helmet } from 'react-helmet-async';
+import { MotionConfig } from 'framer-motion';
 import { useNavigate, useSearchParams } from 'react-router';
+import PageIntro from '@/components/shared/PageIntro';
 import CertificationRegistry from './about/CertificationRegistry';
 import CertificationModal from './about/CertificationModal';
 import {
@@ -54,7 +56,7 @@ export default function CertificationsPage() {
   );
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <Helmet>
         <title>{TITLE}</title>
         <meta name="description" content={DESCRIPTION} />
@@ -63,16 +65,11 @@ export default function CertificationsPage() {
         <meta property="og:description" content={DESCRIPTION} />
       </Helmet>
 
-      <div className="relative w-full max-w-400 mx-auto px-4 md:px-8 py-10 space-y-10 bg-background text-foreground">
-        <header className="space-y-5 max-w-5xl">
-          <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-slate-900 dark:text-white font-display">
-            Certifications
-          </h1>
-          <p className="text-base sm:text-lg text-slate-700 dark:text-slate-300 leading-relaxed max-w-2xl">
-            The certifications I hold, grouped by who issued them. Open one to see its badge, the
-            evidence behind it and what came before it.
-          </p>
-        </header>
+      <div className="page-shell relative text-foreground">
+        <PageIntro
+          title="Certifications"
+          lead="The certifications I hold, grouped by who issued them. Open one to see its badge, the evidence behind it and what came before it."
+        />
 
         <CertificationRegistry registry={registry} sectionRef={sectionRef} onOpen={openWindow} />
       </div>
@@ -85,6 +82,6 @@ export default function CertificationsPage() {
         loading={registry.loading || registry.reading}
         onClose={closeModal}
       />
-    </>
+    </MotionConfig>
   );
 }

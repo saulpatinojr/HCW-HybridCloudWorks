@@ -116,7 +116,7 @@ export default function BriefTab({ session, formats = [], onBack, onNext }) {
             )}
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-5">
+        <CardContent className="space-y-4">
           <Field
             id="brief-title"
             label="Working title"

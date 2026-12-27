@@ -96,7 +96,7 @@ export default function CsvImportDialog({
               onClick={() => fileRef.current?.click()}
               disabled={importing}
             >
-              <Upload className="mr-1 h-3.5 w-3.5" /> Choose file
+              <Upload className="mr-1 h-4 w-4" /> Choose file
             </Button>
             <span className="text-xs text-muted-foreground">
               {fileName ? `${fileName} · ` : ''}

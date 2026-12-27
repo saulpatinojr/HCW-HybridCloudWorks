@@ -98,7 +98,7 @@ export function TaxonomyList({ field, title, icon: Icon, blurb, entries, onChang
                     disabled={disabled || index === 0}
                     onClick={() => onChange(move(entries, index, index - 1))}
                   >
-                    <ArrowUp className="h-3.5 w-3.5" />
+                    <ArrowUp className="h-4 w-4" />
                   </Button>
                   <Button
                     type="button"
@@ -109,10 +109,10 @@ export function TaxonomyList({ field, title, icon: Icon, blurb, entries, onChang
                     disabled={disabled || index === entries.length - 1}
                     onClick={() => onChange(move(entries, index, index + 1))}
                   >
-                    <ArrowDown className="h-3.5 w-3.5" />
+                    <ArrowDown className="h-4 w-4" />
                   </Button>
                 </div>
-                <div className="min-w-0 space-y-1.5">
+                <div className="min-w-0 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <Input
                       value={entry.label}
@@ -123,7 +123,7 @@ export function TaxonomyList({ field, title, icon: Icon, blurb, entries, onChang
                     />
                     <code className="text-xs text-muted-foreground">{entry.id}</code>
                     {builtIn && (
-                      <span className="rounded-full border px-1.5 text-xs text-muted-foreground">
+                      <span className="rounded-full border px-2 text-xs text-muted-foreground">
                         built-in
                       </span>
                     )}
@@ -192,7 +192,7 @@ export function TaxonomyList({ field, title, icon: Icon, blurb, entries, onChang
             </code>
           )}
           <Button type="submit" size="sm" variant="outline" disabled={disabled || !canAdd}>
-            <Plus className="mr-1 h-3.5 w-3.5" /> Add
+            <Plus className="mr-1 h-4 w-4" /> Add
           </Button>
         </form>
       </CardContent>

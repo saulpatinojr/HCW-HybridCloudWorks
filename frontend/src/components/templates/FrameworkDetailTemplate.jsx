@@ -1,5 +1,6 @@
 /* eslint-disable complexity */
 import React, { lazy, Suspense } from 'react';
+import CodeSample from '@/components/shared/CodeSample';
 import RichTextBody from '@/components/shared/RichTextBody';
 import { Helmet } from 'react-helmet-async';
 import { useParams, Link } from 'react-router';
@@ -37,7 +38,7 @@ export default function FrameworkDetailTemplate({ provider = 'aws' }) {
 
   if (loading && !framework) {
     return (
-      <div className="container mx-auto px-4 py-20 flex justify-center">
+      <div className="page-shell flex justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
@@ -45,9 +46,9 @@ export default function FrameworkDetailTemplate({ provider = 'aws' }) {
 
   if (!framework || !isFrameworkLive) {
     return (
-      <div className="container mx-auto px-4 py-20 text-center">
-        <h1 className="text-3xl font-bold mb-4">Framework Not Found</h1>
-        <p className="text-muted-foreground mb-6">
+      <div className="page-shell text-center">
+        <h1 className="type-page-title mb-4 text-ink">Framework Not Found</h1>
+        <p className="text-ink-2 mb-6">
           The framework you&apos;re looking for doesn&apos;t exist or hasn&apos;t been published
           yet.
         </p>
@@ -76,15 +77,15 @@ export default function FrameworkDetailTemplate({ provider = 'aws' }) {
       {
         label: 'Maturity Level',
         data: Object.values(maturityScores),
-        backgroundColor: 'rgba(59, 130, 246, 0.2)',
-        borderColor: 'rgba(59, 130, 246, 1)',
+        backgroundColor: 'rgba(61, 73, 123, 0.2)',
+        borderColor: 'rgba(61, 73, 123, 1)',
         borderWidth: 2,
       },
     ],
   };
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-6xl">
+    <div className="page-shell">
       <Helmet>
         <title>{`${framework.title} | HCW`}</title>
         <meta name="description" content={framework.summary || framework.description} />
@@ -120,13 +121,9 @@ export default function FrameworkDetailTemplate({ provider = 'aws' }) {
           ))}
         </div>
 
-        <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold mb-4 leading-tight">
-          {framework.title}
-        </h1>
+        <h1 className="type-page-title mb-4 text-ink">{framework.title}</h1>
 
-        <p className="text-base sm:text-lg text-muted-foreground leading-relaxed mb-6">
-          {framework.summary || framework.description}
-        </p>
+        <p className="type-lead text-ink-2 mb-6">{framework.summary || framework.description}</p>
 
         <div className="flex gap-3 flex-wrap">
           {framework.docLink && (
@@ -164,24 +161,22 @@ export default function FrameworkDetailTemplate({ provider = 'aws' }) {
         {/* ── OVERVIEW ── */}
         <TabsContent value="overview" className="mt-6">
           <div className="grid md:grid-cols-3 gap-6">
-            <div className="md:col-span-2 prose prose-invert max-w-none">
+            <div className="md:col-span-2 prose max-w-prose">
               {framework.overviewHtml || framework.postContent || framework.blogDraft ? (
                 <RichTextBody
                   value={framework.overviewHtml || framework.postContent || framework.blogDraft}
                 />
               ) : (
                 <div className="space-y-4">
-                  <h2 className="text-2xl font-bold">Framework Overview</h2>
-                  <p className="text-muted-foreground">
-                    {framework.summary || framework.description}
-                  </p>
+                  <h2 className="type-section-title">Framework Overview</h2>
+                  <p className="text-ink-2">{framework.summary || framework.description}</p>
                   <div className="grid md:grid-cols-2 gap-4 mt-6">
-                    <Card className="bg-card/40">
+                    <Card className="bg-card">
                       <CardHeader>
                         <CardTitle className="text-base">What It Covers</CardTitle>
                       </CardHeader>
                       <CardContent>
-                        <ul className="text-sm text-muted-foreground space-y-2 list-disc list-inside">
+                        <ul className="list-disc space-y-2 pl-6 text-ink-2">
                           <li>Architecture design principles</li>
                           <li>Operational best practices</li>
                           <li>Security and compliance guidance</li>
@@ -189,12 +184,12 @@ export default function FrameworkDetailTemplate({ provider = 'aws' }) {
                         </ul>
                       </CardContent>
                     </Card>
-                    <Card className="bg-card/40">
+                    <Card className="bg-card">
                       <CardHeader>
                         <CardTitle className="text-base">Target Audience</CardTitle>
                       </CardHeader>
                       <CardContent>
-                        <ul className="text-sm text-muted-foreground space-y-2 list-disc list-inside">
+                        <ul className="list-disc space-y-2 pl-6 text-ink-2">
                           <li>Cloud architects</li>
                           <li>Solution engineers</li>
                           <li>DevOps / platform teams</li>
@@ -209,10 +204,10 @@ export default function FrameworkDetailTemplate({ provider = 'aws' }) {
 
             {/* Dynamic Widget */}
             <div className="md:col-span-1">
-              <div className="sticky top-28">
+              <div className="sticky top-6">
                 <Suspense
                   fallback={
-                    <div className="h-64 flex items-center justify-center text-muted-foreground text-sm">
+                    <div className="h-64 flex items-center justify-center text-ink-2">
                       Loading chart…
                     </div>
                   }
@@ -230,7 +225,7 @@ export default function FrameworkDetailTemplate({ provider = 'aws' }) {
             {framework.keyPillars && framework.keyPillars.length > 0 ? (
               <div className="grid md:grid-cols-2 gap-4">
                 {framework.keyPillars.map((pillar, i) => (
-                  <Card key={i} className="bg-card/40">
+                  <Card key={i} className="bg-card">
                     <CardContent className="flex items-start gap-3 pt-6">
                       <Layers className="h-5 w-5 text-primary shrink-0 mt-0.5" />
                       <p className="font-semibold">{pillar}</p>
@@ -239,23 +234,21 @@ export default function FrameworkDetailTemplate({ provider = 'aws' }) {
                 ))}
               </div>
             ) : (
-              <Card className="bg-card/40">
+              <Card className="bg-card">
                 <CardContent className="pt-6">
-                  <p className="text-muted-foreground text-sm">
-                    Framework pillars are coming soon.
-                  </p>
+                  <p className="text-ink-2">Framework pillars are coming soon.</p>
                 </CardContent>
               </Card>
             )}
 
             {framework.patterns && framework.patterns.length > 0 && (
               <>
-                <h3 className="text-xl font-bold mt-8 mb-4">Architecture Patterns</h3>
+                <h3 className="type-card-title mt-8 mb-4">Architecture Patterns</h3>
                 <div className="grid md:grid-cols-3 gap-4">
                   {framework.patterns.map((pattern, i) => (
-                    <Card key={i} className="bg-card/40">
+                    <Card key={i} className="bg-card">
                       <CardContent className="pt-4 pb-4">
-                        <p className="text-sm font-medium">{pattern}</p>
+                        <p className="font-semibold">{pattern}</p>
                       </CardContent>
                     </Card>
                   ))}
@@ -268,27 +261,26 @@ export default function FrameworkDetailTemplate({ provider = 'aws' }) {
         {/* ── IMPLEMENTATION ── */}
         <TabsContent value="implementation" className="mt-6 space-y-6">
           {framework.commandExample && (
-            <Card className="bg-card/40">
+            <Card className="bg-card">
               <CardHeader>
                 <CardTitle className="text-base">CLI Command Reference</CardTitle>
               </CardHeader>
               <CardContent>
-                <pre className="bg-muted/20 p-4 rounded-lg overflow-x-auto">
-                  <code className="text-sm font-mono">{framework.commandExample}</code>
-                </pre>
+                <CodeSample label="CLI commands" code={framework.commandExample} />
               </CardContent>
             </Card>
           )}
-          <Card className="bg-card/40">
+          <Card className="bg-card">
             <CardHeader>
               <CardTitle className="text-base">IaC Example</CardTitle>
             </CardHeader>
             <CardContent>
-              <pre className="bg-slate-950 text-slate-50 p-4 rounded-lg overflow-x-auto">
-                <code className="text-sm font-mono">
-                  {framework.terraformCode || '# An infrastructure-as-code example is coming soon.'}
-                </code>
-              </pre>
+              <CodeSample
+                label="Infrastructure as code example"
+                code={
+                  framework.terraformCode || '# An infrastructure-as-code example is coming soon.'
+                }
+              />
             </CardContent>
           </Card>
         </TabsContent>
@@ -296,13 +288,11 @@ export default function FrameworkDetailTemplate({ provider = 'aws' }) {
         {/* ── RESOURCES ── */}
         <TabsContent value="resources" className="mt-6">
           {framework.docLink ? (
-            <Card className="bg-card/40 hover:bg-card/60 transition-colors">
+            <Card className="bg-card hover:bg-low transition-colors">
               <CardContent className="flex items-center justify-between pt-6">
                 <div>
                   <p className="font-semibold">Official Documentation</p>
-                  <p className="text-sm text-muted-foreground truncate max-w-md">
-                    {framework.docLink}
-                  </p>
+                  <p className="text-ink-2 truncate max-w-md">{framework.docLink}</p>
                 </div>
                 <Button variant="outline" size="sm" asChild>
                   <a href={framework.docLink} target="_blank" rel="noopener noreferrer">
@@ -313,9 +303,9 @@ export default function FrameworkDetailTemplate({ provider = 'aws' }) {
               </CardContent>
             </Card>
           ) : (
-            <Card className="bg-card/40">
+            <Card className="bg-card">
               <CardContent className="pt-6">
-                <p className="text-muted-foreground text-sm">No resources linked yet.</p>
+                <p className="text-ink-2">No resources linked yet.</p>
               </CardContent>
             </Card>
           )}

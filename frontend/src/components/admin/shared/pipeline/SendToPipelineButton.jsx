@@ -73,7 +73,7 @@ export default function SendToPipelineButton({
   return (
     <>
       <Button size={size} variant={variant} onClick={() => setOpen(true)} aria-label={ariaLabel}>
-        <FilePen className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+        <FilePen className="mr-1 h-4 w-4" aria-hidden="true" />
         {label}
       </Button>
       <Dialog open={open} onOpenChange={(next) => !busy && setOpen(next)}>
@@ -106,7 +106,7 @@ export default function SendToPipelineButton({
                 Cancel
               </Button>
               <Button type="submit" disabled={busy || !title.trim()}>
-                {busy && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+                {busy && <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden="true" />}
                 Create draft
               </Button>
             </DialogFooter>

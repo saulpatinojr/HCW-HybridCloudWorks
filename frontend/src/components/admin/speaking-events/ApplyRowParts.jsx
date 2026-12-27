@@ -59,7 +59,7 @@ export function RowHeader({ event, badge, origin }) {
         </h3>
         {event.tagline && <p className="mb-0 text-xs text-muted-foreground">{event.tagline}</p>}
       </div>
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-2">
         {event.cancelled && <StatusBadge status={CANCELLED} />}
         {event.postponed && <StatusBadge status={POSTPONED} />}
         {origin && <StatusBadge status={origin} />}
@@ -96,7 +96,7 @@ export function Overlap({ overlap }) {
       {overlap.clashes.length > 0 && (
         <div
           role="note"
-          className="flex items-start gap-1.5 rounded-md border border-warn-border bg-warn-soft px-2 py-1 text-warn"
+          className="flex items-start gap-2 rounded-md border border-warn-border bg-warn-soft px-2 py-1 text-warn"
           data-testid="clash"
         >
           <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />

@@ -34,14 +34,14 @@ export default function BookCard({ book, onOpen }) {
             <Icon className="h-8 w-8" aria-hidden="true" />
           </div>
         )}
-        <div className="flex flex-1 flex-col gap-1.5 p-3">
-          <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-1 flex-col gap-2 p-3">
+          <div className="flex flex-wrap items-center gap-2">
             <Badge variant="outline" className="text-xs">
               {BOOK_KIND_LABEL[book.kind] || book.kind}
             </Badge>
             <BrandChip name={book.provider} className="text-xs" />
             {book.examCode && book.kind === 'course' && (
-              <Badge variant="secondary" className="text-xs uppercase">
+              <Badge variant="secondary" className="text-xs">
                 {book.examCode}
               </Badge>
             )}

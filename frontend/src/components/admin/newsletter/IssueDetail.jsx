@@ -90,7 +90,7 @@ function useSecondsLeft(until) {
 }
 
 function Spin({ on, icon: Icon }) {
-  return on ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Icon className="h-3.5 w-3.5" />;
+  return on ? <Loader2 className="h-4 w-4 animate-spin" /> : <Icon className="h-4 w-4" />;
 }
 
 /**
@@ -176,7 +176,7 @@ function VersionHistory({ versions }) {
         aria-expanded={open}
         className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-muted-foreground hover:text-foreground"
       >
-        <History className="h-3.5 w-3.5" aria-hidden="true" /> {versions.length} earlier version
+        <History className="h-4 w-4" aria-hidden="true" /> {versions.length} earlier version
         {versions.length === 1 ? '' : 's'}
       </button>
       {open && (
@@ -213,7 +213,7 @@ function SubjectField({ value, onChange, busy, onSuggestSubjects }) {
   };
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <Label htmlFor="nl-subject">Subject</Label>
       <div className="flex flex-wrap gap-2">
         <Input
@@ -226,7 +226,7 @@ function SubjectField({ value, onChange, busy, onSuggestSubjects }) {
         <Button
           variant="outline"
           size="sm"
-          className="gap-1.5 h-9"
+          className="gap-2 h-9"
           onClick={suggest}
           disabled={Boolean(busy)}
         >
@@ -235,14 +235,14 @@ function SubjectField({ value, onChange, busy, onSuggestSubjects }) {
         </Button>
       </div>
       {suggestions.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5 pt-1" aria-label="Subject suggestions">
+        <ul className="flex flex-wrap gap-2 pt-1" aria-label="Subject suggestions">
           {suggestions.map((line) => (
             <li key={line}>
               <button
                 type="button"
                 onClick={() => onChange(line)}
                 aria-pressed={value === line}
-                className={`rounded-full border px-2.5 py-1 text-xs text-left hover:bg-muted ${value === line ? 'border-primary' : 'border-border'}`}
+                className={`rounded-full border px-3 py-1 text-xs text-left hover:bg-muted ${value === line ? 'border-primary' : 'border-border'}`}
               >
                 {line}
               </button>
@@ -277,22 +277,22 @@ function ActionBar({
         onClick={() => onSave(edits.patch())}
         disabled={!dirty || locked}
       >
-        {busy === 'save' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+        {busy === 'save' ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
         Save changes
       </Button>
       <Button
         variant="ghost"
         size="sm"
-        className="gap-1.5"
+        className="gap-2"
         onClick={edits.reset}
         disabled={!dirty || locked}
       >
-        <RotateCcw className="h-3.5 w-3.5" /> Reset
+        <RotateCcw className="h-4 w-4" /> Reset
       </Button>
       <Button
         variant="outline"
         size="sm"
-        className="gap-1.5"
+        className="gap-2"
         onClick={onRegenerateIntro}
         disabled={dirty || locked}
         title={saveFirst}
@@ -306,7 +306,7 @@ function ActionBar({
         <Button
           variant="outline"
           size="sm"
-          className="gap-1.5"
+          className="gap-2"
           onClick={onSendTest}
           disabled={dirty || locked || secondsLeft > 0}
           title={
@@ -320,7 +320,7 @@ function ActionBar({
       {view === 'review' && (
         <Button
           size="sm"
-          className="gap-1.5"
+          className="gap-2"
           onClick={onKeep}
           // Keeping sends the stored version's etag, so edits save first.
           disabled={dirty || locked}
@@ -334,7 +334,7 @@ function ActionBar({
         <Button
           variant="ghost"
           size="sm"
-          className="gap-1.5"
+          className="gap-2"
           onClick={onDuplicate}
           disabled={locked}
           title="A new kept draft with this issue's content"
@@ -351,7 +351,7 @@ function ActionBar({
 function SendTimeField({ value, onChange, plan }) {
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <Label htmlFor="nl-send-at">Send time for this issue (optional)</Label>
       <div className="flex flex-wrap items-center gap-2">
         <Input
@@ -431,7 +431,7 @@ function DraftEditor({
           busy={busy}
           onSuggestSubjects={onSuggestSubjects}
         />
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <div className="flex items-baseline justify-between gap-2">
             <Label htmlFor="nl-preheader">Preview text (inbox preheader)</Label>
             <span className="text-xs text-muted-foreground" aria-live="polite">
@@ -446,7 +446,7 @@ function DraftEditor({
             placeholder="The line inboxes show after the subject"
           />
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="nl-note">Your note (optional, shown under the intro)</Label>
           <Textarea
             id="nl-note"
@@ -494,11 +494,11 @@ function DraftEditor({
               type="button"
               variant="outline"
               size="sm"
-              className="gap-1.5 h-7"
+              className="gap-2 h-7"
               onClick={() => setAdding(true)}
               disabled={Boolean(busy)}
             >
-              <Plus className="h-3.5 w-3.5" /> Add a block
+              <Plus className="h-4 w-4" /> Add a block
             </Button>
           </div>
           <SectionEditor
@@ -550,11 +550,11 @@ export default function IssueDetail({ onReject, ...props }) {
         <Button
           variant="ghost"
           size="sm"
-          className="gap-1.5"
+          className="gap-2"
           onClick={onReject}
           disabled={Boolean(busy)}
         >
-          <XCircle className="h-3.5 w-3.5" /> Clear stuck send
+          <XCircle className="h-4 w-4" /> Clear stuck send
         </Button>
       )}
 

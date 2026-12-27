@@ -208,8 +208,8 @@ export default function CertCard({ cert, nowMs, busy = false, actions, children 
               <p className="mb-0 font-semibold text-sm truncate" title={cert.name || undefined}>
                 {cert.name || '(untitled)'}
               </p>
-              <p className="mb-0 text-xs text-muted-foreground truncate flex items-center gap-1.5">
-                <BrandChip name={issuer} className="px-1.5 py-0.5 text-xs">
+              <p className="mb-0 text-xs text-muted-foreground truncate flex items-center gap-2">
+                <BrandChip name={issuer} className="px-2 py-0.5 text-xs">
                   {issuer}
                 </BrandChip>
               </p>

@@ -36,7 +36,7 @@ export default function PromptSetCard({ set, selected, onOpen }) {
           </div>
         )}
       </div>
-      <div className="flex flex-1 flex-col gap-1.5 p-4">
+      <div className="flex flex-1 flex-col gap-2 p-4">
         <div className="flex items-start justify-between gap-2">
           <h3 className="truncate text-sm font-semibold" title={set.name}>
             {set.name}

@@ -48,7 +48,7 @@ function ScheduleLines({ task, clock, now }) {
       {task.schedules.map((schedule) => (
         <div key={schedule} className="mb-1 last:mb-0">
           <div className="font-medium text-foreground">{describeSchedule(schedule, { clock })}</div>
-          <code className="font-mono text-[11px] text-muted-foreground">{schedule}</code>
+          <code className="font-mono text-xs text-muted-foreground">{schedule}</code>
         </div>
       ))}
       {next ? <div className="mt-1 text-muted-foreground">Next: {formatRunTime(next)}</div> : null}
@@ -61,7 +61,7 @@ function TaskName({ task }) {
   return (
     <>
       <div className="font-medium">{task.name}</div>
-      <code className="font-mono text-[11px] text-muted-foreground [overflow-wrap:anywhere]">
+      <code className="font-mono text-xs text-muted-foreground [overflow-wrap:anywhere]">
         {task.code}
       </code>
     </>
@@ -126,7 +126,7 @@ function GroupTable({ group, rows, now }) {
     <div className="hidden overflow-x-auto sm:block">
       <table className="w-full min-w-[42rem] text-left text-sm">
         <caption className="sr-only">Scheduled tasks that run in {group.label}</caption>
-        <thead className="border-b border-border text-xs uppercase text-muted-foreground">
+        <thead className="border-b border-border text-xs text-muted-foreground">
           <tr>
             <th scope="col" className="w-[24%] py-2 pr-4 font-medium">
               Task

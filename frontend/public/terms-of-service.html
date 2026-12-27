@@ -14,9 +14,9 @@
       }
       body {
         font-family:
-          Inter,
+          system-ui,
+          -apple-system,
           Segoe UI,
-          Arial,
           sans-serif;
         margin: 0;
         line-height: 1.6;
@@ -24,13 +24,22 @@
         color: #e5e7eb;
       }
       main {
-        max-width: 860px;
+        box-sizing: border-box;
+        max-width: 50rem;
         margin: 0 auto;
-        padding: 48px 20px;
+        padding: 2rem 1rem 4rem;
       }
       h1,
       h2 {
         color: #f8fafc;
+      }
+      h1 {
+        font-size: 1.875rem;
+        line-height: 1.2;
+      }
+      h2 {
+        font-size: 1.5rem;
+        line-height: 2rem;
       }
       p,
       li {
@@ -41,7 +50,15 @@
       }
       .muted {
         color: #94a3b8;
-        font-size: 0.95rem;
+        font-size: 0.875rem;
+      }
+      @media (width >= 48rem) {
+        main {
+          padding: 3rem 2rem 5rem;
+        }
+        h1 {
+          font-size: 2.25rem;
+        }
       }
     </style>
   </head>

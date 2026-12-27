@@ -1,0 +1,71 @@
+/**
+ * What the site is for, in three columns, each ending in its ways in. The
+ * links used to sit in a pane that only a mouse could open; they are simply
+ * on the page now, so a finger and a keyboard reach them too.
+ */
+import React from 'react';
+import { Link } from 'react-router';
+import { routes } from '@/lib/routeFactory';
+
+const CAPABILITIES = [
+  {
+    title: 'Build and Test',
+    text: 'Explore battle-tested architecture designs and comprehensive blueprints for enterprise cloud deployments.',
+    links: [
+      { label: 'Azure Architectures', to: routes.architectureDesigns('azure') },
+      { label: 'AWS Architectures', to: routes.architectureDesigns('aws') },
+      { label: 'Google Cloud (GCP) Architectures', to: routes.architectureDesigns('gcp') },
+      { label: 'FinOps Architectures', to: routes.architectureDesigns('finops') },
+    ],
+  },
+  {
+    title: 'Learnings and Certifications',
+    text: 'Study guides and certification paths to master cloud technologies.',
+    links: [
+      { label: 'Azure Learning', to: routes.education('azure') },
+      { label: 'AWS Learning', to: routes.education('aws') },
+      { label: 'Google Cloud (GCP) Learning', to: routes.education('gcp') },
+      { label: 'Terraform Learning', to: routes.education('terraform') },
+      { label: 'GitHub Learning', to: routes.education('github') },
+      { label: 'VMware Learning', to: routes.education('vmware') },
+      { label: 'FinOps (FOCUS 1.4) Learning', to: routes.education('finops') },
+    ],
+  },
+  {
+    title: 'Frameworks and Practices',
+    text: 'Accelerate development with standardized frameworks and automated DevOps workflows tailored for scale.',
+    links: [
+      { label: 'Azure Frameworks', to: routes.frameworks('azure') },
+      { label: 'AWS Frameworks', to: routes.frameworks('aws') },
+      { label: 'Google Cloud (GCP) Frameworks', to: routes.frameworks('gcp') },
+      { label: 'FinOps Frameworks', to: routes.frameworks('finops') },
+      { label: 'Terraform Modules', to: routes.modules('terraform') },
+      { label: 'GitHub Workflows', to: routes.workflows('github') },
+    ],
+  },
+];
+
+export default function CapabilityLinks() {
+  return (
+    <div className="grid gap-10 md:grid-cols-3 md:gap-8">
+      {CAPABILITIES.map((capability) => (
+        <div key={capability.title}>
+          <h3 className="type-card-title">{capability.title}</h3>
+          <p className="mt-2 text-ink-2">{capability.text}</p>
+          <ul className="mt-4">
+            {capability.links.map((link) => (
+              <li key={link.label}>
+                <Link
+                  to={link.to}
+                  className="flex min-h-11 items-center font-semibold text-link underline decoration-1 underline-offset-4"
+                >
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}

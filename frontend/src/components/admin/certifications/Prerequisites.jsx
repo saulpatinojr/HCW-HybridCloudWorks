@@ -77,7 +77,7 @@ function Row({ id, cert, onRemove }) {
         aria-label={`Remove prerequisite ${name}`}
         onClick={onRemove}
       >
-        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+        <Trash2 className="h-4 w-4" aria-hidden="true" />
       </Button>
     </li>
   );
@@ -147,13 +147,13 @@ export default function Prerequisites({ ids, onChange, allCerts, ownId }) {
                 type="button"
                 size="sm"
                 variant="outline"
-                className="h-auto w-full justify-start whitespace-normal py-1.5 text-left"
+                className="h-auto w-full justify-start whitespace-normal py-2 text-left"
                 onClick={() => {
                   onChange([...ids, cert._docId]);
                   setSearch('');
                 }}
               >
-                <Plus className="mr-1 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <Plus className="mr-1 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span className="sr-only">Add prerequisite: </span>
                 {cert.name}
                 <span className="ml-2 text-xs text-muted-foreground">

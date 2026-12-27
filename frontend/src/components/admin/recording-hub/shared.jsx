@@ -32,7 +32,7 @@ export function SourceChip({ item }) {
         ? `/${item.sourceProvider}/blog/${item.sourceSlug}`
         : null;
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs">
+      <span className="inline-flex items-center gap-2 text-xs">
         <Badge variant="secondary">article</Badge>
         {item.sourceId && (
           <Link to={`/admin/editor/${encodeURIComponent(item.sourceId)}`} className="underline">
@@ -54,7 +54,7 @@ export function SourceChip({ item }) {
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs">
+    <span className="inline-flex items-center gap-2 text-xs">
       <Badge variant="secondary">{item.sourceKind || 'recording'}</Badge>
       {/* A stored recording opens on the Recordings tab; any other source has no record here. */}
       {item.sourceKind === 'recording' && item.sourceId ? (

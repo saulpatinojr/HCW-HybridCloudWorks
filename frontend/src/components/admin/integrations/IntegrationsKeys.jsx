@@ -156,7 +156,7 @@ export default function IntegrationsKeys() {
           <KeysExplanation />
         </SectionHeading>
         <Button variant="outline" size="sm" onClick={reload}>
-          <RefreshCw className="mr-2 h-3.5 w-3.5" /> Refresh
+          <RefreshCw className="mr-2 h-4 w-4" /> Refresh
         </Button>
       </div>
 

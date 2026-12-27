@@ -147,7 +147,7 @@ export function DraftToolbar({ session, template }) {
           disabled={Boolean(busy) || loading}
           onClick={() => session.loadDoc(contentId)}
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Reload
+          <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Reload
         </Button>
         <Button
           size="sm"
@@ -157,7 +157,7 @@ export function DraftToolbar({ session, template }) {
           onClick={() => session.generate({ templateLabel: template?.label })}
           title="Runs the forge again against this document; the body is rewritten and a version is kept."
         >
-          {spinnerOr(busy === 'generate', Flame, 'h-3.5 w-3.5')}
+          {spinnerOr(busy === 'generate', Flame, 'h-4 w-4')}
           Regenerate
         </Button>
         <Button
@@ -166,7 +166,7 @@ export function DraftToolbar({ session, template }) {
           disabled={busy === 'save' || loading || !dirty}
           onClick={() => session.save()}
         >
-          {spinnerOr(busy === 'save', Save, 'h-3.5 w-3.5')}
+          {spinnerOr(busy === 'save', Save, 'h-4 w-4')}
           Save
         </Button>
       </span>

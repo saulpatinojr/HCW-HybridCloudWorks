@@ -60,7 +60,7 @@ export function KpiRing({ fraction }) {
         strokeLinecap="round"
         strokeDasharray={CIRCUMFERENCE}
         strokeDashoffset={CIRCUMFERENCE * (1 - fraction)}
-        className="stroke-foreground"
+        className="stroke-primary"
       />
     </svg>
   );
@@ -86,9 +86,9 @@ export default function KpiCard({ label, value, total, unit = 'pieces', to = nul
         <span className="truncate text-xs font-medium text-muted-foreground" title={label}>
           {label}
         </span>
-        <span className="truncate font-mono text-xl font-semibold leading-7 text-foreground">
+        <span className="truncate text-xl font-semibold tabular-nums leading-7 text-foreground">
           {value}
-          <span className="ml-1.5 text-xs font-normal text-muted-foreground">/ {total}</span>
+          <span className="ml-2 text-xs font-normal text-muted-foreground">/ {total}</span>
         </span>
       </span>
     </>

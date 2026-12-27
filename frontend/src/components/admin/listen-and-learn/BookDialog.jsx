@@ -243,7 +243,7 @@ function CoverField({ form, set }) {
             size="sm"
             onClick={() => set({ coverImageUrl: '' })}
           >
-            <X className="mr-1 h-3.5 w-3.5" aria-hidden="true" /> Remove cover
+            <X className="mr-1 h-4 w-4" aria-hidden="true" /> Remove cover
           </Button>
         )}
       </div>
@@ -264,9 +264,9 @@ function VoiceSection({ form, set, book, catalog }) {
         className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium"
       >
         {showVoice ? (
-          <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+          <ChevronDown className="h-4 w-4" aria-hidden="true" />
         ) : (
-          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
         )}
         Voices — hosts, narrator, language
       </button>

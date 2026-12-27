@@ -74,7 +74,7 @@ function ArticleForm({ setting, voices, player }) {
       <div className="flex justify-end pt-2">
         <RoleGate minRole="publisher" reason="Saving the article voice needs the publisher role.">
           <Button type="submit" size="sm" disabled={setting.saving || credits === null}>
-            <Save className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+            <Save className="mr-2 h-4 w-4" aria-hidden="true" />
             Save
           </Button>
         </RoleGate>

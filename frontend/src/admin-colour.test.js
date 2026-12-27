@@ -431,13 +431,13 @@ describe('undefinedColourClasses (#1979)', () => {
     expect(undefinedColourClasses('text-slate-blue')).toEqual(['text-slate-blue']);
     expect(
       undefinedColourClasses(
-        'dark:bg-brand-ink/40 border-l-slate-blue ring-offset-glow fill-ink stroke-lavender'
+        'dark:bg-brand-ink/40 border-l-slate-blue ring-offset-glow fill-inkwell stroke-lavender'
       )
     ).toEqual([
       'bg-brand-ink',
       'border-l-slate-blue',
       'ring-offset-glow',
-      'fill-ink',
+      'fill-inkwell',
       'stroke-lavender',
     ]);
   });
@@ -459,8 +459,8 @@ describe('undefinedColourClasses (#1979)', () => {
     const source = "// a text-field component\n/* bg-ink */\nconst x = cn('text-slate-blue');";
     expect(undefinedColourClasses(source)).toEqual(['text-slate-blue']);
     const inline =
-      "const y = cn('bg-glow'); // was text-slate-blue\nconst u = 'https://example.com/text-ink';";
-    expect(undefinedColourClasses(inline)).toEqual(['bg-glow', 'text-ink']);
+      "const y = cn('bg-glow'); // was text-slate-blue\nconst u = 'https://example.com/text-inkwell';";
+    expect(undefinedColourClasses(inline)).toEqual(['bg-glow', 'text-inkwell']);
   });
 });
 
@@ -666,29 +666,13 @@ describe('the scrim behind a hand-made overlay dims the page in both themes', ()
   });
 });
 
-describe('the public site keeps the tab strip it always had', () => {
-  // The tab strip (components/ui/tabs.jsx) used to name Tailwind's greys
-  // itself: gray-800 for the strip, gray-400 for its text and focus ring,
-  // gray-900 and white for the selected tab. It now reads tokens, and
-  // outside the portal those tokens must hold exactly those greys, or the
-  // public site changes. They are compared with Tailwind's own file, so
-  // "tidying" one to a different grey fails here.
-  const tailwind = declarations(
-    '@theme default {',
-    readFileSync(join(FRONTEND, 'node_modules', 'tailwindcss', 'theme.css'), 'utf8').replace(
-      /\r\n/g,
-      '\n'
-    )
-  );
+describe('the public site’s tab strip takes the look of the page it is on', () => {
+  // The tab strip (components/ui/tabs.jsx) reads tokens. Outside the portal
+  // they are the look's own roles, so the strip follows HCW's colours or a
+  // provider's; inside it they are the portal's greys (checked above).
   const site = declarations('\n:root {\n  --admin-rail');
 
-  it("reads Tailwind's greys", () => {
-    for (const name of ['color-gray-400', 'color-gray-800', 'color-gray-900', 'color-white']) {
-      expect(tailwind[name], name).toMatch(/^(oklch\(|#)/);
-    }
-  });
-
-  it('holds the six values at the root, outside the portal', () => {
+  it('names the look’s roles at the root, not colours of its own', () => {
     expect({
       'tabs-list': site['tabs-list'],
       'tabs-list-foreground': site['tabs-list-foreground'],
@@ -697,12 +681,12 @@ describe('the public site keeps the tab strip it always had', () => {
       'tabs-ring': site['tabs-ring'],
       'tabs-ring-offset': site['tabs-ring-offset'],
     }).toEqual({
-      'tabs-list': tailwind['color-gray-800'],
-      'tabs-list-foreground': tailwind['color-gray-400'],
-      'tabs-active': tailwind['color-gray-900'],
-      'tabs-active-foreground': tailwind['color-white'],
-      'tabs-ring': tailwind['color-gray-400'],
-      'tabs-ring-offset': tailwind['color-gray-900'],
+      'tabs-list': 'var(--mid)',
+      'tabs-list-foreground': 'var(--ink-2)',
+      'tabs-active': 'hsl(var(--card))',
+      'tabs-active-foreground': 'var(--ink)',
+      'tabs-ring': 'hsl(var(--ring))',
+      'tabs-ring-offset': 'var(--page)',
     });
   });
 });
@@ -850,8 +834,8 @@ describe('the status colours pass WCAG AA in both themes', () => {
 //
 // The sign-in card and the "access denied" card in AdminAuthGuard.jsx are
 // drawn before the admin shell puts `data-admin` on the page, so they sit on
-// the public site's card, where `destructive` is the public red: 1.9 to 1 on
-// the dark card (#1968). They use the bad status colour instead, which is set
+// the public site's card, where `destructive` is the public red, 1.9 to 1 on
+// the dark card when this was found (#1968). They use the bad status colour instead, which is set
 // for the whole page in both themes. This holds both halves of that. The
 // "access denied" card's bootstrap message is `bad` when it was refused and
 // `ok` when it was granted (#2029), so `ok` is checked on the same surfaces.
@@ -907,7 +891,10 @@ describe('the sign-in cards show their error in a red that can be read', () => {
     });
   }
 
-  it('dark: the public red is the one that failed, which is why it is not used there', () => {
-    expect(contrast(siteDark.destructive, siteDark.card)).toBeLessThan(AA_TEXT);
+  it('the public red now reads as text on the card too, in both themes', () => {
+    // It was 1.9 to 1 on the dark card until the 2027 look gave the dark theme
+    // a light red. The cards keep the status colour: one red for one meaning.
+    expect(contrast(siteLight.destructive, siteLight.card)).toBeGreaterThanOrEqual(AA_TEXT);
+    expect(contrast(siteDark.destructive, siteDark.card)).toBeGreaterThanOrEqual(AA_TEXT);
   });
 });

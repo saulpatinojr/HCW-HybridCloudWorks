@@ -35,7 +35,7 @@ import {
   withTaskEntry,
 } from './selectionModel';
 
-const BADGE = 'rounded border px-1.5 py-0.5 text-xs uppercase tracking-wide';
+const BADGE = 'rounded border px-2 py-0.5 text-xs inline-block first-letter:uppercase';
 const BADGE_TONE = {
   public: 'border-border bg-muted text-foreground',
   warn: 'border-warn-border bg-warn-soft text-warn',

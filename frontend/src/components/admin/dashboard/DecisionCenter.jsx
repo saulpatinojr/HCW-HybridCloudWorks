@@ -97,7 +97,7 @@ function DecisionRow({ item, nowMs }) {
     <li>
       <RowLink
         href={decisionHref(item)}
-        className="group flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-muted/50"
+        className="group flex items-center gap-3 rounded-lg px-3 py-3 transition-colors hover:bg-muted/50"
       >
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium transition-colors group-hover:text-primary">
@@ -137,7 +137,7 @@ function SourceErrors({ rows, onRetry }) {
         ))}
       </ul>
       <Button variant="outline" size="sm" onClick={onRetry}>
-        <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> Try again
+        <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" /> Try again
       </Button>
     </div>
   );
@@ -200,9 +200,9 @@ function DecisionList({ items, tab, nowMs }) {
 
 function TabLabel({ label, count }) {
   return (
-    <span className="inline-flex items-center gap-1.5">
+    <span className="inline-flex items-center gap-2">
       {label}
-      <span className="min-w-5 rounded-full bg-muted px-1.5 text-xs font-semibold text-muted-foreground">
+      <span className="min-w-5 rounded-full bg-muted px-2 text-xs font-semibold text-muted-foreground">
         {count}
       </span>
     </span>
@@ -289,7 +289,7 @@ export default function DecisionCenter({ enabled = true, now = Date.now }) {
           aria-label="Refresh the decisions"
         >
           <RefreshCw
-            className={`h-3.5 w-3.5 ${load.pending ? 'animate-spin' : ''}`}
+            className={`h-4 w-4 ${load.pending ? 'animate-spin' : ''}`}
             aria-hidden="true"
           />
         </Button>

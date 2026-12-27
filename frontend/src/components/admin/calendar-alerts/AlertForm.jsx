@@ -117,7 +117,7 @@ export default function AlertForm({ alert = null, today, onSubmit, onCancel }) {
     >
       <h2 className="text-base font-semibold">{editing ? 'Edit alert' : 'Add an alert'}</h2>
 
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor={id('title')}>Title</Label>
         <Input
           id={id('title')}
@@ -132,7 +132,7 @@ export default function AlertForm({ alert = null, today, onSubmit, onCancel }) {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor={id('date')}>Due date (UTC day)</Label>
           <Input
             id={id('date')}
@@ -145,7 +145,7 @@ export default function AlertForm({ alert = null, today, onSubmit, onCancel }) {
           />
           <FieldError id={id('date-error')} message={problems.dueDate} />
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor={id('time')}>Time (optional, UTC)</Label>
           <Input
             aria-describedby={id('time-hint')}
@@ -160,7 +160,7 @@ export default function AlertForm({ alert = null, today, onSubmit, onCancel }) {
         </div>
       </div>
 
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor={id('link')}>Link (optional)</Label>
         <Input
           id={id('link')}
@@ -177,7 +177,7 @@ export default function AlertForm({ alert = null, today, onSubmit, onCancel }) {
         <FieldError id={id('link-error')} message={problems.link} />
       </div>
 
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor={id('note')}>Note (optional)</Label>
         <Textarea
           id={id('note')}

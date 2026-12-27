@@ -112,7 +112,7 @@ export function SecretReveal({ secret, onDismiss, words = KODA_WORDS }) {
       </code>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" onClick={copy}>
-          <Copy className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+          <Copy className="h-4 w-4 mr-1" aria-hidden="true" />
           {copied ? 'Copied' : 'Copy key'}
         </Button>
         <Button size="sm" variant="outline" onClick={onDismiss}>
@@ -184,9 +184,9 @@ function KeyCard({ data, busy, onGenerate, onRevoke, secret, onDismissSecret, wo
               onClick={() => (data.key.active ? setConfirm('rotate') : onGenerate())}
             >
               {busy ? (
-                <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" aria-hidden="true" />
+                <Loader2 className="h-4 w-4 mr-1 animate-spin" aria-hidden="true" />
               ) : (
-                <RefreshCw className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+                <RefreshCw className="h-4 w-4 mr-1" aria-hidden="true" />
               )}
               {generateLabel}
             </Button>
@@ -199,7 +199,7 @@ function KeyCard({ data, busy, onGenerate, onRevoke, secret, onDismissSecret, wo
                 disabled={busy}
                 onClick={() => setConfirm('revoke')}
               >
-                <Trash2 className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+                <Trash2 className="h-4 w-4 mr-1" aria-hidden="true" />
                 Revoke key
               </Button>
             </RoleGate>
@@ -314,7 +314,7 @@ function McpConnectCard({ data, words }) {
       </CardHeading>
       <CardContent className="space-y-4 pt-0">
         <ValueList values={values} />
-        <ol className="list-decimal pl-5 space-y-1 text-sm">
+        <ol className="list-decimal pl-4 space-y-1 text-sm">
           <li>Press Generate key above and keep this tab open; the key is shown once.</li>
           <li>
             In Claude, open Settings, then Connectors, and add a custom connector with the name and
@@ -351,7 +351,7 @@ function ConnectCard({ data, words }) {
       </CardHeading>
       <CardContent className="space-y-4 pt-0">
         <ValueList values={values} />
-        <ol className="list-decimal pl-5 space-y-1 text-sm">
+        <ol className="list-decimal pl-4 space-y-1 text-sm">
           <li>Press Generate key above and keep this tab open; the key is shown once.</li>
           <li>
             {words.koda

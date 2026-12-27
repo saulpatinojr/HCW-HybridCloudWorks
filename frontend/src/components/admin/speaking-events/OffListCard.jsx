@@ -112,7 +112,7 @@ function OffListRow({ row, daysKept, busy, error, onPutBack, onDelete }) {
             title="Delete for good"
             aria-label={`Delete ${row.title} for good`}
           >
-            <Trash2 className="h-3.5 w-3.5" />
+            <Trash2 className="h-4 w-4" />
           </Button>
         )}
       </div>

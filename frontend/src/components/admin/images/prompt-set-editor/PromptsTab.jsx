@@ -29,7 +29,7 @@ function PromptList({ prompts, promptName, onChoose, onNew }) {
               type="button"
               onClick={() => onChoose(prompt.name)}
               aria-pressed={promptName === prompt.name}
-              className={`w-full rounded-md border px-2 py-1.5 text-left text-sm ${promptName === prompt.name ? 'border-primary bg-primary/10' : 'border-border hover:bg-muted/40'}`}
+              className={`w-full rounded-md border px-2 py-2 text-left text-sm ${promptName === prompt.name ? 'border-primary bg-primary/10' : 'border-border hover:bg-muted/40'}`}
             >
               {prompt.name}
               {hasSlotTemplates(prompt) && (

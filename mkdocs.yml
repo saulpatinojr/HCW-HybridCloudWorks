@@ -276,6 +276,7 @@ nav:
           - AddOn integration standard: standards/addon-integration-standard.md
           - HCW field application standard: standards/hcw-field-application-standard.md
           - Open-source Docker app dossier: standards/oss-docker-app-dossier.md
+          - Site design system: standards/site-design-system.md
           - Admin design system: standards/admin-design-system.md
           - Vault convention: standards/vault-convention.md
       - Security:

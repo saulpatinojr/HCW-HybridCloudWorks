@@ -8,7 +8,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Button } from '@/components/ui/button';
 
-export const inputClass = 'w-full rounded-md border bg-background px-3 py-2 text-sm';
+export const inputClass = 'w-full rounded-md border border-input bg-background px-3 py-2 text-sm';
 
 export function Markdown({ children }) {
   return (

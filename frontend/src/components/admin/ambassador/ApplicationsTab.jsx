@@ -61,9 +61,9 @@ function StartForm({ programs, applications, onStart, starting }) {
       />
       <Button type="submit" size="sm" disabled={!chosen || starting}>
         {starting ? (
-          <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+          <Loader2 className="mr-1 h-4 w-4 animate-spin" />
         ) : (
-          <Plus className="mr-1 h-3.5 w-3.5" />
+          <Plus className="mr-1 h-4 w-4" />
         )}
         Start application
       </Button>

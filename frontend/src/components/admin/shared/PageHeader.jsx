@@ -97,7 +97,7 @@ export default function PageHeader({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           {groupLabel && (
-            <p className="mb-0 text-xs font-semibold uppercase tracking-widest text-muted-foreground md:hidden">
+            <p className="mb-0 text-xs font-semibold text-muted-foreground md:hidden">
               {groupLabel}
             </p>
           )}
@@ -105,7 +105,7 @@ export default function PageHeader({
               article's own title, and this is the one place that shows all of
               it. The question mark stays level with the first line. */}
           <div className="flex items-start gap-2">
-            <h1 className="flex min-w-0 items-start gap-2 text-2xl font-bold tracking-tight">
+            <h1 className="flex min-w-0 items-start gap-2 text-2xl font-semibold tracking-tight">
               {Icon && <Icon className="mt-1 h-6 w-6 shrink-0 text-primary" aria-hidden="true" />}
               <span className="min-w-0 break-words">{title}</span>
             </h1>
@@ -114,7 +114,7 @@ export default function PageHeader({
                 {purpose && <p className="mb-0">{purpose}</p>}
                 {helpLines.length > 0 && (
                   <>
-                    <p className="mb-1 mt-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground first:mt-0">
+                    <p className="mb-1 mt-3 text-xs font-semibold text-muted-foreground first:mt-0">
                       {helpTitle}
                     </p>
                     <ol className="m-0 list-none space-y-1 p-0">

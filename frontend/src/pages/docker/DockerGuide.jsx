@@ -14,15 +14,14 @@ import React from 'react';
 import { Helmet } from 'react-helmet-async';
 import SectionHeading from '@/components/education/SectionHeading';
 import CommandLine from '@/components/labs/CommandLine';
-import Eyebrow from '@/components/shared/Eyebrow';
+import PageIntro from '@/components/shared/PageIntro';
 import { PlaceholderLink } from './DockerPlaceholderPage';
 
-export const PROSE = 'max-w-3xl text-sm leading-relaxed text-slate-700 dark:text-slate-300';
-const MUTED = 'text-slate-600 dark:text-slate-400';
+export const PROSE = 'max-w-3xl text-ink-2';
 
 /** Inline code, for a file, a flag or a value named in a sentence. */
 export function Code({ children }) {
-  return <code className="font-mono text-xs">{children}</code>;
+  return <code className="rounded-sm bg-mid px-1 font-mono text-sm text-ink">{children}</code>;
 }
 
 /**
@@ -63,7 +62,6 @@ export function GuideSection({ id, title, children }) {
 /**
  * @param {object} props
  * @param {string} props.pageId - `data-page`, for tests and the audit.
- * @param {string} props.eyebrow
  * @param {string} props.title - The `<h1>`, and the start of the document title.
  * @param {string} props.description - The meta description.
  * @param {string} props.canonical - The page's absolute URL.
@@ -73,7 +71,6 @@ export function GuideSection({ id, title, children }) {
  */
 export default function DockerGuide({
   pageId,
-  eyebrow,
   title,
   description,
   canonical,
@@ -90,27 +87,12 @@ export default function DockerGuide({
         <link rel="canonical" href={canonical} />
       </Helmet>
 
-      <main
-        data-page={pageId}
-        className="relative z-10 mx-auto flex w-full max-w-[1100px] flex-col gap-10 px-4 py-12 text-foreground md:px-8"
-      >
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute inset-x-0 top-0 h-[40vh] ambient-glow" />
-        </div>
-
-        <div className="relative flex flex-col gap-5">
-          <Eyebrow>{eyebrow}</Eyebrow>
-          <h1 className="display-heading text-4xl text-slate-900 dark:text-white sm:text-5xl">
-            {title}
-          </h1>
-          <p className="max-w-2xl text-base leading-relaxed text-slate-700 dark:text-(--subtitle-gray) sm:text-lg">
-            {intro}
-          </p>
-        </div>
+      <div data-page={pageId} className="page-shell relative z-10 page-sections text-foreground">
+        <PageIntro title={title} lead={intro} className="mb-0 md:mb-0" />
 
         {children}
 
-        <p className={`relative max-w-3xl text-sm ${MUTED}`} data-testid="guide-checked">
+        <p className="max-w-3xl text-ink-2" data-testid="guide-checked">
           {checked}
         </p>
 
@@ -119,7 +101,7 @@ export default function DockerGuide({
             <PlaceholderLink key={link.label} link={link} />
           ))}
         </nav>
-      </main>
+      </div>
     </>
   );
 }

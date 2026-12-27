@@ -1,42 +1,32 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
+@import './styles/frame.css' layer(components);
+@import './styles/hubs.css' layer(components);
+@import './styles/home.css' layer(components);
+@import './styles/pages.css' layer(components);
 @source './**/*.{js,jsx,ts,tsx}';
 @source '../index.html';
 @plugin '@tailwindcss/typography';
 
+/* The HCW font: every page that is not a provider's own, and the apps. */
 @font-face {
-  font-family: 'Goldman';
-  src: url('/fonts/other/goldman/Goldman-Regular.ttf') format('truetype');
-  font-weight: 400;
+  font-family: 'Figtree';
+  src: url('/fonts/hcw/figtree/Figtree-Variable.woff2') format('woff2');
+  font-weight: 300 900;
   font-style: normal;
   font-display: swap;
 }
 
+/* Terraform, FinOps, VMware, Ansible and Docker pages. Their themes always
+   named Inter; until now no file was served for it. */
 @font-face {
-  font-family: 'Goldman';
-  src: url('/fonts/other/goldman/Goldman-Bold.ttf') format('truetype');
-  font-weight: 700;
+  font-family: 'Inter';
+  src: url('/fonts/other/inter/Inter-Variable.woff2') format('woff2');
+  font-weight: 100 900;
   font-style: normal;
   font-display: swap;
 }
 
-@font-face {
-  font-family: 'Turret Road';
-  src: url('/fonts/other/turret_road/TurretRoad-Regular.ttf') format('truetype');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Turret Road';
-  src: url('/fonts/other/turret_road/TurretRoad-Bold.ttf') format('truetype');
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-
-/* Amazon Fonts */
 @font-face {
   font-family: 'Amazon Ember';
   src: url('/fonts/amazon/Ember/AmazonEmber_Rg.ttf') format('truetype');
@@ -207,7 +197,7 @@
   --color-rail-muted: var(--admin-rail-muted);
   --color-scrim: var(--admin-scrim);
 
-  /* Status colours: the only colours the admin portal uses, and only where
+  /* Status colours, used only where
    * a colour means a state (docs/standards/admin-design-system.md). Each is
    * a text colour, a soft background and a border. */
   --color-ok: hsl(var(--status-ok));
@@ -230,9 +220,9 @@
   --color-tabs-offset: var(--tabs-ring-offset);
 
   /* Font families (Tailwind 4 reads --font-* as utility families) */
-  --font-sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'IBM Plex Mono', 'Turret Road', ui-monospace, monospace;
-  --font-display: 'Goldman', 'Turret Road', 'IBM Plex Mono', monospace;
+  --font-sans: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --font-display: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-ember: 'Amazon Ember', sans-serif;
   --font-bookerly: 'Bookerly', serif;
   --font-aptos: 'Aptos', 'Genos', sans-serif;
@@ -240,10 +230,51 @@
   --font-monasans: 'Mona Sans', 'Genos', sans-serif;
   --font-terraform: 'Terraform', 'Genos', sans-serif;
 
-  /* Border radius scale tied to the runtime --radius CSS variable */
-  --radius-lg: var(--radius);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-sm: calc(var(--radius) - 4px);
+  /*
+   * The corners. Each scheme below sets its own: HCW is round, Terraform is
+   * square. `rounded-xl` is a card, `rounded-lg` a group inside one,
+   * `rounded-md` a field, `rounded-sm` a small mark, `rounded-btn` a button.
+   */
+  --radius-xl: var(--r-card);
+  --radius-lg: var(--r-in);
+  --radius-md: var(--r-field);
+  --radius-sm: var(--r-small);
+  --radius-btn: var(--r-btn);
+
+  /*
+   * The look's own colours, by role (docs/standards/site-design-system.md,
+   * "Colour"). `low`, `mid` and `high` are quiet groups on the page, `soft` is
+   * what is chosen, `tone` is for shapes only, `pill` marks where you are.
+   */
+  --color-page: var(--page);
+  --color-low: var(--low);
+  --color-mid: var(--mid);
+  --color-high: var(--high);
+  --color-edge: var(--edge);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-soft: var(--soft);
+  --color-on-soft: var(--on-soft);
+  --color-tone: var(--tone);
+  --color-pill: var(--pill);
+  --color-on-pill: var(--on-pill);
+  --color-link: var(--link);
+
+  /*
+   * Tailwind's `slate` greys, redrawn on the HCW neutrals. Pages name them
+   * in about two thousand places; this keeps every one of them in the look.
+   */
+  --color-slate-50: #f4f6f9;
+  --color-slate-100: #edeef3;
+  --color-slate-200: #e4e6ec;
+  --color-slate-300: #c9cbd3;
+  --color-slate-400: #a3a5ae;
+  --color-slate-500: #696c76;
+  --color-slate-600: #52555e;
+  --color-slate-700: #3a3c44;
+  --color-slate-800: #2d2f35;
+  --color-slate-900: #1a1c20;
+  --color-slate-950: #121315;
 
   /* No `--container-*` sizes are set here, on purpose. Tailwind 4 reads
      them for the `max-w-*` classes and the `@*` container queries, so
@@ -253,14 +284,136 @@
      `index-css-container.test.js` keeps them out. */
 }
 
-/* Container plugin replacement (v4 dropped the `container` core plugin). */
-@utility container {
+/*
+ * The site design system (docs/standards/site-design-system.md).
+ *
+ * One spacing scale, for padding, margins and gaps:
+ *   0 2 4 8 12 16 24 32 40 48 64 80 96 px
+ *   (classes 0, 0.5, 1, 2, 3, 4, 6, 8, 10, 12, 16, 20, 24)
+ * src/design-system.test.js fails when a file uses a step that is not on it.
+ *
+ * Sizes are in rem, so they grow when a reader asks the browser for larger
+ * text.
+ */
+
+/* The width and side margins every page, the header and the footer share, so
+   their edges line up. 16px margins on a phone, 32px from 768px. */
+@utility page-width {
+  width: 100%;
+  max-width: 90rem;
   margin-inline: auto;
-  padding-inline: 2rem;
+  padding-inline: 1rem;
+  @media (width >= 48rem) {
+    padding-inline: 2rem;
+  }
+}
+
+/* A page's outer box: page-width plus the space above and below. */
+@utility page-shell {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  padding: 2rem 1rem 4rem;
+  @media (width >= 48rem) {
+    padding: 3rem 2rem 5rem;
+  }
+}
+
+/* The same for one column of reading or a form: about 80 letters a line. */
+@utility page-shell-narrow {
+  width: 100%;
+  max-width: 50rem;
+  margin-inline: auto;
+  padding: 2rem 1rem 4rem;
+  @media (width >= 48rem) {
+    padding: 3rem 2rem 5rem;
+  }
+}
+
+/* The space between the sections of a page: 48px, 64px from 768px. */
+@utility page-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 3rem;
+  @media (width >= 48rem) {
+    gap: 4rem;
+  }
+}
+
+/* Heading roles, a phone's size first. The colour stays with the page, and
+   the weight (`--head`) with the scheme: a provider's own font sets its own. */
+@utility type-display {
+  font-size: 2.25rem;
+  line-height: 2.5rem;
+  font-weight: var(--head);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  @media (width >= 48rem) {
+    font-size: 3.75rem;
+    line-height: 4rem;
+  }
+}
+
+@utility type-page-title {
+  font-size: 2.25rem;
+  line-height: 2.5rem;
+  font-weight: var(--head);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  @media (width >= 48rem) {
+    font-size: 3rem;
+    line-height: 3.5rem;
+  }
+}
+
+/* The one paragraph under a page title: about 60 characters a line. */
+@utility type-lead {
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  max-width: 45rem;
+  @media (width >= 48rem) {
+    font-size: 1.25rem;
+    line-height: 2rem;
+  }
+}
+
+@utility type-section-title {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: var(--head);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  @media (width >= 48rem) {
+    font-size: 1.875rem;
+    line-height: 2.5rem;
+  }
+}
+
+@utility type-card-title {
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+  font-weight: var(--head);
+  @media (width >= 48rem) {
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+  }
+}
+
+/* A control that is at least 44px each way under a finger, and keeps its own
+   size under a mouse. */
+@utility touch-target {
+  @media (pointer: coarse) {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
 }
 
 /* Accordion animation keyframes (used by Radix tabs/accordion). */
 @theme {
+  /* The smallest text on the public site is 13px. Admin sets 12px (below). */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
+
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
 }
@@ -283,41 +436,47 @@
   }
 }
 
+/*
+ * HCW, light and dark. Calm neutrals in layers, soft tones for groups, and
+ * one strong colour, midnight blue, kept for the main action.
+ */
 @layer base {
   :root {
-    /* Light mode: use approved shared white + dark text for high contrast */
-    --background: 0 0% 100%; /* #FFFFFF */
-    --foreground: 222 20% 12%; /* #111827 - approved dark-gray */
+    /* The words on a button: 16px on the site, 14px in Admin's denser rows. */
+    --text-button: 1rem;
+    --background: 220 33.3% 98.2%; /* #f9fafc */
+    --foreground: 231.4 12.3% 11.2%; /* #191a20 */
+    --card: 0 0% 100%; /* #ffffff */
+    --card-foreground: 231.4 12.3% 11.2%; /* #191a20 */
+    --popover: 0 0% 100%; /* #ffffff */
+    --popover-foreground: 231.4 12.3% 11.2%; /* #191a20 */
+    --primary: 228.4 33.7% 36.1%; /* #3d497b */
+    --primary-foreground: 0 0% 100%; /* #ffffff */
+    --secondary: 225 78.3% 91%; /* #d6dffa */
+    --secondary-foreground: 228.3 36.9% 21.8%; /* #232b4c */
+    --muted: 230 20% 94.1%; /* #edeef3 */
+    --muted-foreground: 225 6.8% 34.5%; /* #52555e */
+    --accent: 230 20% 94.1%; /* #edeef3 */
+    --accent-foreground: 231.4 12.3% 11.2%; /* #191a20 */
 
-    --card: 0 0% 100%;
-    --card-foreground: 222 20% 12%;
-
-    --popover: 0 0% 100%;
-    --popover-foreground: 222 20% 12%;
-
-    /* Primary defaults to readable text color on light backgrounds */
-    --primary: 222 20% 12%;
-    --primary-foreground: 0 0% 100%;
-
-    /* Neutral/secondary surfaces use very light grays derived from approved palette */
-    --secondary: 220 14% 95%; /* approx #f3f4f6 */
-    --secondary-foreground: 222 20% 12%;
-
-    --muted: 210 20% 96%;
-    --muted-foreground: 220 12% 38%;
-
-    /* Accent left neutral here — provider theme classes should override with brand colors */
-    --accent: 220 14% 95%;
-    --accent-foreground: 222 20% 12%;
-
-    --destructive: 0 72% 54%;
+    --destructive: 0 75.5% 41.6%; /* #ba1a1a */
     --destructive-foreground: 0 0% 100%;
 
-    --border: 220 14% 95%;
-    --input: 220 14% 95%;
-    --ring: 222 20% 18%;
+    --border: 225 17.4% 91%; /* #e4e6ec */
+    --input: 226.2 5.4% 46.9%; /* #71747e */
+    --ring: 228.4 33.7% 36.1%; /* #3d497b */
 
-    --radius: 0.5rem;
+    /* Corners and the height of a control. */
+    --r-card: 24px;
+    --r-in: 16px;
+    --r-field: 12px;
+    --r-small: 8px;
+    --r-btn: 24px;
+    --head: 600;
+    --r-rail: 32px;
+    --h-control: 3rem;
+    --h-control-lg: 3.5rem;
+    --px-control: 1.5rem;
     /* Provider brand colors (HSL components) - used by SVGs and inline styles */
     --azure-blue: 199 100% 47%; /* #00A4EF */
     --aws-orange: 36 100% 50%; /* #FF9900 */
@@ -330,92 +489,136 @@
     --docker-blue: 220 85% 52%; /* #1D63ED */
   }
 
+  /* HCW, dark: near-black neutrals, and a light tone of the same blue. */
   .dark {
-    /* Dark-luxe (Hyoga) base: near-black charcoal with warm ambient glow.
-     * White foreground keeps AAA contrast on the darker base. */
-    --background: 240 9% 4%; /* approx #0a0a0c charcoal */
-    --foreground: 0 0% 100%; /* #FFFFFF */
+    --background: 220 7.7% 7.6%; /* #121315 */
+    --foreground: 216 29.4% 96.7%; /* #f4f6f9 */
+    --card: 220 10.3% 11.4%; /* #1a1c20 */
+    --card-foreground: 216 29.4% 96.7%; /* #f4f6f9 */
+    --popover: 220 10.3% 11.4%; /* #1a1c20 */
+    --popover-foreground: 216 29.4% 96.7%; /* #f4f6f9 */
+    --primary: 225.5 69% 83.5%; /* #b8c6f2 */
+    --primary-foreground: 229.1 35.5% 18.2%; /* #1e243f */
+    --secondary: 227.1 28.4% 29%; /* #353e5f */
+    --secondary-foreground: 225 70% 92.2%; /* #dde4f9 */
+    --muted: 222.9 9.3% 14.7%; /* #222429 */
+    --muted-foreground: 226.7 7.1% 75.1%; /* #bbbdc4 */
+    --accent: 222.9 9.3% 14.7%; /* #222429 */
+    --accent-foreground: 216 29.4% 96.7%; /* #f4f6f9 */
 
-    --card: 240 6% 7%;
-    --card-foreground: 0 0% 100%;
+    --destructive: 6.1 100% 83.5%; /* #ffb4ab */
+    --destructive-foreground: 357 100% 20.6%; /* #690005 */
 
-    --popover: 240 6% 7%;
-    --popover-foreground: 0 0% 100%;
-
-    /* Primary in dark mode is light (text) — brand accents set via theme- classes */
-    --primary: 0 0% 100%;
-    --primary-foreground: 222 20% 12%;
-
-    --secondary: 240 6% 14%;
-    --secondary-foreground: 0 0% 100%;
-
-    --muted: 240 6% 11%;
-    /*
-     * --muted-foreground must keep >=4.5:1 contrast against both --background
-     * (#0f172a) and --card (#0a0f1c). Previous value (60% L) sat at ~4.6:1 —
-     * borderline AA and visibly washed out for small text. 80% L lands at
-     * ~10:1, AAA-compliant. Do not lower without re-running the contrast
-     * scan: `npm run a11y:contrast`.
-     */
-    --muted-foreground: 215 16% 80%;
-
-    --accent: 240 6% 14%;
-    --accent-foreground: 0 0% 100%;
-
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 100%;
-
-    --border: 240 6% 15%;
-    --input: 240 6% 15%;
-    --ring: 240 6% 18%;
+    --border: 225 8.2% 19.2%; /* #2d2f35 */
+    --input: 226.2 5.9% 57.1%; /* #8b8e98 */
+    --ring: 225.5 69% 83.5%; /* #b8c6f2 */
   }
 }
 
 /*
- * The admin portal's neutral palette (docs/standards/admin-design-system.md).
+ * The look's colours by role, HCW first. The provider themes further down set
+ * the same names, so a part drawn with them takes the look of the page it is
+ * on. The shadcn names above hold the same colours for the older components.
+ */
+:root {
+  --page: #f9fafc;
+  --low: #f4f6f9;
+  --mid: #edeef3;
+  --high: #e4e6ec;
+  --line: #e4e6ec;
+  --edge: #71747e;
+  --ink: #191a20;
+  --ink-2: #52555e;
+  --soft: #d6dffa;
+  --on-soft: #232b4c;
+  --tone: #b0bce5;
+  --rail: #e7ecfd;
+  --on-rail: #232b4c;
+  --pill: #b9c7f3;
+  --on-pill: #191a20;
+  --link: hsl(var(--primary));
+
+  /* Four helper tones, shared with the apps. */
+  --teal: #c3e8ea;
+  --on-teal: #003638;
+  --pink: #ffd2df;
+  --on-pink: #4e162e;
+  --green: #d1e8cb;
+  --on-green: #193612;
+  --plum: #efd5f7;
+  --on-plum: #3f1e49;
+
+  /* The logo: its cloud and its data (components/shared/BrandLogo.jsx). */
+  --logo-cloud: #3d497b;
+  --logo-data: #7182c9;
+}
+
+.dark {
+  --page: #121315;
+  --low: #1a1c20;
+  --mid: #222429;
+  --high: #2d2f35;
+  --line: #2d2f35;
+  --edge: #8b8e98;
+  --ink: #f4f6f9;
+  --ink-2: #bbbdc4;
+  --soft: #353e5f;
+  --on-soft: #dde4f9;
+  --tone: #55618c;
+  --rail: #212531;
+  --on-rail: #dde4f9;
+  --pill: #46517a;
+  --on-pill: #ffffff;
+
+  --teal: #08494c;
+  --on-teal: #cfebec;
+  --pink: #63293f;
+  --on-pink: #fed9e4;
+  --green: #2b4924;
+  --on-green: #d9ebd5;
+  --plum: #52305c;
+  --on-plum: #f1dcf7;
+
+  --logo-cloud: #d6dffa;
+  --logo-data: #93a6ec;
+}
+
+/*
+ * The admin portal (docs/standards/admin-design-system.md).
  *
  * The admin shell sets `data-admin` on <html> while it is on screen
  * (pages/admin/AdminLayout.jsx) and takes it off when it leaves, so these
  * values apply to every admin Page and to the dialogs and toasts Radix draws
- * at the end of <body>, and never to the public site. They are the same
- * token names the rest of the stylesheet uses, so no admin component changes
- * to pick them up.
+ * at the end of <body>, and never to the public site.
  *
- * Grey only (the Zinc scale), no brand colour. Each pair below was checked
- * for WCAG AA (4.5:1 for text). One value differs from the brief on purpose:
- * the brief's light "muted" text, #71717A, is 4.8:1 on white but 4.4:1 on the
- * #F4F4F5 fill that hover and selected states use, which fails. So
- * `--muted-foreground`, which is used on those fills, is #52525B (7.7:1 on
- * white, 7.0:1 on #F4F4F5).
+ * The colours are HCW's own, the same as on its public pages, so the portal
+ * and the site are one look. They are written out again here because a
+ * provider's page may have been open before, and because the tests work each
+ * pair's contrast out from this block. What differs is the size: the portal
+ * is dense, so its controls, corners and small text are a step down.
  */
 :root {
-  --admin-rail: #18181b;
-  --admin-rail-foreground: #fafafa;
-  --admin-rail-muted: #d4d4d8; /* idle labels: 12.0:1 on the rail */
+  --admin-rail: var(--rail);
+  --admin-rail-foreground: var(--on-rail);
+  --admin-rail-muted: var(--ink-2); /* idle labels: 6.3:1 on the rail */
 
   /*
    * The scrim: the dimmed layer behind a box the portal draws over the page
    * by hand (the Recording Hub's Route box, the "Delete this certification?"
    * box, a picture enlarged on the blog review board). Black at part
-   * strength in both themes. The rail colour was used for this, and in the
-   * dark theme the rail is almost the page's own colour, so it dimmed
-   * nothing there. The shared Dialog keeps its own backdrop
+   * strength in both themes. The shared Dialog keeps its own backdrop
    * (components/ui/dialog.jsx). Use it as the class `bg-scrim`.
    */
   --admin-scrim: rgb(0 0 0 / 0.6);
 
-  /*
-   * The shared tab strip on the public site. These are the exact values of
-   * the grey classes the strip used to name itself (gray-800, gray-400,
-   * gray-900, white), so the public site looks as it did. The admin blocks
-   * below point the same names at the neutral palette.
-   */
-  --tabs-list: oklch(27.8% 0.033 256.848); /* gray-800 */
-  --tabs-list-foreground: oklch(70.7% 0.022 261.325); /* gray-400 */
-  --tabs-active: oklch(21% 0.034 264.665); /* gray-900 */
-  --tabs-active-foreground: #fff;
-  --tabs-ring: oklch(70.7% 0.022 261.325); /* gray-400 */
-  --tabs-ring-offset: oklch(21% 0.034 264.665); /* gray-900 */
+  /* The shared tab strip (components/ui/tabs.jsx): a quiet group, with the
+     open tab as a card on it, in the portal as on the site. */
+  --tabs-list: var(--mid);
+  --tabs-list-foreground: var(--ink-2);
+  --tabs-active: hsl(var(--card));
+  --tabs-active-foreground: var(--ink);
+  --tabs-ring: hsl(var(--ring));
+  --tabs-ring-offset: var(--page);
 }
 
 /*
@@ -465,77 +668,74 @@
 }
 
 :root[data-admin] {
-  --background: 0 0% 98%; /* #FAFAFA, the canvas */
-  --foreground: 240 10% 4%; /* #09090B */
+  /* The portal's own sizes: a step down from the site's, for its data. */
+  --text-button: 0.875rem;
+  --r-card: 16px;
+  --r-in: 12px;
+  --r-field: 8px;
+  --r-small: 6px;
+  --r-btn: 20px;
+  --h-control: 2.5rem;
+  --h-control-lg: 2.75rem;
+  --px-control: 1rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
 
-  --card: 0 0% 100%; /* #FFFFFF */
-  --card-foreground: 240 10% 4%;
+  --background: 220 33.3% 98.2%; /* #f9fafc, the canvas */
+  --foreground: 231.4 12.3% 11.2%; /* #191a20 */
+
+  --card: 0 0% 100%; /* #ffffff */
+  --card-foreground: 231.4 12.3% 11.2%;
   --popover: 0 0% 100%;
-  --popover-foreground: 240 10% 4%;
+  --popover-foreground: 231.4 12.3% 11.2%;
 
-  --primary: 240 6% 10%; /* #18181B, the main button */
+  --primary: 228.4 33.7% 36.1%; /* #3d497b, the main button */
   --primary-foreground: 0 0% 100%;
 
-  --secondary: 240 5% 96%; /* #F4F4F5 */
-  --secondary-foreground: 240 10% 4%;
-  --muted: 240 5% 96%;
-  --muted-foreground: 240 5% 34%; /* #52525B */
-  --accent: 240 5% 96%;
-  --accent-foreground: 240 10% 4%;
+  --secondary: 225 78.3% 91%; /* #d6dffa, what is chosen */
+  --secondary-foreground: 228.3 36.9% 21.8%;
+  --muted: 230 20% 94.1%; /* #edeef3 */
+  --muted-foreground: 225 6.8% 34.5%; /* #52555e */
+  --accent: 230 20% 94.1%;
+  --accent-foreground: 231.4 12.3% 11.2%;
 
-  --border: 240 6% 90%; /* #E4E4E7 */
-  --input: 240 6% 90%;
-  --ring: 240 6% 10%;
+  --border: 225 17.4% 91%; /* #e4e6ec */
+  --input: 226.2 5.4% 46.9%; /* #71747e, 4.7:1 on the card */
+  --ring: 228.4 33.7% 36.1%;
 
   /* The delete button and error text are the "bad" status colour, so there
    * is one red. White on it is 6.4:1; as text it is 6.4:1 on the card. */
   --destructive: var(--status-bad);
   --destructive-foreground: 0 0% 100%;
-
-  --tabs-list: hsl(var(--muted));
-  --tabs-list-foreground: hsl(var(--muted-foreground));
-  --tabs-active: hsl(var(--primary));
-  --tabs-active-foreground: hsl(var(--primary-foreground));
-  --tabs-ring: hsl(var(--ring));
-  --tabs-ring-offset: hsl(var(--background));
-
-  --admin-rail: #18181b;
-  --admin-rail-foreground: #fafafa;
-  --admin-rail-muted: #d4d4d8; /* idle labels: 11.7:1 on the rail */
 }
 
 :root.dark[data-admin] {
-  --background: 240 10% 4%; /* #09090B, the canvas */
-  --foreground: 0 0% 98%; /* #FAFAFA */
+  --background: 220 7.7% 7.6%; /* #121315, the canvas */
+  --foreground: 216 29.4% 96.7%; /* #f4f6f9 */
 
-  --card: 240 6% 10%; /* #18181B */
-  --card-foreground: 0 0% 98%;
-  --popover: 240 6% 10%;
-  --popover-foreground: 0 0% 98%;
+  --card: 220 10.3% 11.4%; /* #1a1c20 */
+  --card-foreground: 216 29.4% 96.7%;
+  --popover: 220 10.3% 11.4%;
+  --popover-foreground: 216 29.4% 96.7%;
 
-  --primary: 0 0% 98%;
-  --primary-foreground: 240 10% 4%;
+  --primary: 225.5 69% 83.5%; /* #b8c6f2 */
+  --primary-foreground: 229.1 35.5% 18.2%; /* #1e243f */
 
-  --secondary: 240 4% 16%; /* #27272A */
-  --secondary-foreground: 0 0% 98%;
-  --muted: 240 4% 16%;
-  --muted-foreground: 240 5% 65%; /* #A1A1AA */
-  --accent: 240 4% 16%;
-  --accent-foreground: 0 0% 98%;
+  --secondary: 227.1 28.4% 29%; /* #353e5f */
+  --secondary-foreground: 225 70% 92.2%;
+  --muted: 222.9 9.3% 14.7%; /* #222429 */
+  --muted-foreground: 226.7 7.1% 75.1%; /* #bbbdc4 */
+  --accent: 222.9 9.3% 14.7%;
+  --accent-foreground: 216 29.4% 96.7%;
 
-  --border: 240 4% 16%; /* #27272A */
-  --input: 240 4% 16%;
-  --ring: 0 0% 98%;
+  --border: 225 8.2% 19.2%; /* #2d2f35 */
+  --input: 226.2 5.9% 57.1%; /* #8b8e98 */
+  --ring: 225.5 69% 83.5%;
 
-  /* The site-wide dark red (#7F1D1D) is 1.8:1 as text on this card, so the
-   * admin uses the "bad" status colour instead. That one is light, so the
-   * label on a delete button is dark here: 7.2:1. */
+  /* The "bad" status colour is light here, so the label on a delete button
+   * is dark: 7.1:1. */
   --destructive: var(--status-bad);
-  --destructive-foreground: 240 10% 4%;
-
-  --admin-rail: #111113;
-  --admin-rail-foreground: #e4e4e7;
-  --admin-rail-muted: #a1a1aa; /* idle labels: 7.4:1 on the rail */
+  --destructive-foreground: 220 7.7% 7.6%;
 }
 
 /*
@@ -611,9 +811,16 @@
 
 @layer base {
   html {
-    scroll-padding-top: 80px;
+    scroll-padding-top: 1.5rem;
     overflow-y: scroll;
     color-scheme: dark;
+  }
+
+  /* On a phone the tabs float over the foot of the screen, so what takes focus stops above them. */
+  @media (width < 48rem) {
+    html {
+      scroll-padding-bottom: 6.5rem;
+    }
   }
 
   /* The admin shell is exactly one screen tall and scrolls its own content
@@ -637,6 +844,19 @@
     @apply border-border;
   }
 
+  /* A focus ring for every control that does not draw its own. */
+  :focus-visible {
+    outline: 3px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  /* A box that only code can focus (`tabindex="-1"`: the page's main area
+     after a link, a panel after a save) is not a control, so it gets no ring.
+     Without this the browser drew a black frame round the whole page. */
+  [tabindex='-1']:focus-visible {
+    outline: none;
+  }
+
   body {
     @apply bg-background text-foreground;
     /* `clip`, not `hidden` (#580). `html` has `overflow-y: scroll`, so body's
@@ -648,80 +868,65 @@
   }
 }
 
-/* Legacy variables support */
+/*
+ * Older names, kept because pages use them. Each now points at the look above:
+ * `--dark-gray` is the ink of a heading, `--medium-gray` the text of a page,
+ * `--slate-blue` the accent of the page you are on.
+ */
 :root {
-  --dark-gray: #111827;
-  --medium-gray: #374151;
-  --subtitle-gray: #6b7280;
-  --light-gray: #f3f4f6;
-  --slate-blue: #4f46e5;
-  --slate-blue-light: #eef2ff;
-  --background-gray: #f9fafb;
-  --border-gray: #e5e7eb;
-  --border-border-gray: #e5e7eb;
-  --accent-color: #6366f1;
-  --gradient-start: #f0f4ff;
-  --gradient-end: #ffffff;
+  --dark-gray: var(--ink);
+  --medium-gray: var(--ink);
+  --subtitle-gray: var(--ink-2);
+  --light-gray: var(--mid);
+  --slate-blue: #3d497b;
+  --slate-blue-light: #d6dffa;
+  --background-gray: var(--page);
+  --border-gray: var(--line);
+  --border-border-gray: var(--line);
+  --accent-color: #3d497b;
+  --gradient-start: var(--page);
+  --gradient-end: var(--page);
   --shared-white: #ffffff;
   --shared-black: #000000;
-  --shared-gray: #f5fbff;
+  --shared-gray: var(--page);
 
-  /* Glass system tokens (consumed by .glass base + aliases below) */
-  --glass-bg: rgba(255, 255, 255, 0.55);
-  --glass-bg-strong: rgba(255, 255, 255, 0.7);
-  --glass-bg-hover: rgba(255, 255, 255, 0.8);
-  --glass-border: rgba(130, 113, 110, 0.18);
-  --glass-border-hover: rgba(130, 113, 110, 0.28);
-  --glass-blur: 10px;
+  /* The older "glass" cards are plain cards now: a white card with a quiet
+     edge, no blur and no shadow. */
+  --glass-bg: hsl(var(--card));
+  --glass-bg-strong: hsl(var(--card));
+  --glass-bg-hover: hsl(var(--card));
+  --glass-border: var(--line);
+  --glass-border-hover: var(--tone);
 
   /* Glow utility tokens (paired with per-theme --primary-rgb) */
-  --glow-opacity: 0.1;
+  --glow-opacity: 0.08;
 
-  /* Header/footer chrome tokens (overridden per .theme-{provider}) */
-  --header-bg: rgba(255, 255, 255, 0.8);
-  --header-blur: 12px;
-
-  /* Shadow scale */
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
-  --shadow-md: 0 8px 24px rgba(31, 38, 135, 0.07);
-  --shadow-lg: 0 16px 40px rgba(31, 38, 135, 0.1);
+  /* One soft shadow, for what floats: a menu, a dialog, the phone's tabs. */
+  --shadow-sm: 0 1px 2px rgb(25 26 32 / 0.06);
+  --shadow-md: 0 1px 2px rgb(25 26 32 / 0.06), 0 8px 24px rgb(25 26 32 / 0.06);
+  --shadow-lg: 0 8px 32px rgb(25 26 32 / 0.16);
 }
 
 .dark {
-  --dark-gray: #f9fafb;
-  --medium-gray: #e5e7eb;
-  --subtitle-gray: #9ca3af;
-  --light-gray: #cbd5e1;
-  --slate-blue: #818cf8;
-  --slate-blue-light: #312e81;
-  --background-gray: #0a0a0c;
-  --border-gray: #374151;
-  --border-border-gray: #374151;
-  /* Keep accent same or slight adjust if needed */
-  --accent-color: #818cf8;
-  --gradient-start: #131316;
-  --gradient-end: #0a0a0c;
-  --shared-white: #0b0b0e;
-  --shared-black: #f8fafc;
-  --shared-gray: #101014;
+  --slate-blue: #b8c6f2;
+  --slate-blue-light: #353e5f;
+  --accent-color: #b8c6f2;
+  --shared-white: #1a1c20;
+  --shared-black: #f4f6f9;
 
-  /* Glass system tokens — dark-luxe */
-  --glass-bg: rgba(255, 255, 255, 0.05);
-  --glass-bg-strong: rgba(18, 18, 24, 0.7);
-  --glass-bg-hover: rgba(255, 255, 255, 0.09);
-  --glass-border: rgba(255, 255, 255, 0.08);
-  --glass-border-hover: rgba(255, 255, 255, 0.18);
-  --glass-blur: 12px;
+  --glow-opacity: 0.12;
 
-  --glow-opacity: 0.15;
-
-  --header-bg: rgba(10, 10, 14, 0.82);
-  --header-blur: 20px;
-
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
-  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
-  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.45);
+  --shadow-sm: 0 0 0 1px rgb(255 255 255 / 0.04);
+  --shadow-md: 0 0 0 1px rgb(255 255 255 / 0.04);
+  --shadow-lg: 0 8px 32px rgb(0 0 0 / 0.5);
 }
+
+/*
+ * The nine provider themes. Every colour and font here is the provider's own,
+ * as the site has always had them. What the look adds, under "The look", is
+ * where each is used (page, groups, side bar) and the theme's own corners, so
+ * a provider can be told by its page and not only by its logo.
+ */
 
 /* Azure themed overrides applied when wrapped in .theme-azure */
 .theme-azure {
@@ -731,7 +936,7 @@
   --light-gray: #e6f4ff;
   --slate-blue: #00a4ef;
   --slate-blue-light: #e1f3ff;
-  --background-gray: var(--shared-gray);
+  --background-gray: var(--page);
   --border-gray: #c8e6f9;
   --accent-color: #00a4ef;
   --gradient-start: #e1f3ff;
@@ -748,8 +953,41 @@
   --primary-rgb: 0, 164, 239;
   --primary-foreground: 0 0% 100%;
   --link-hover: #006cbf;
-  --header-bg: #f0f9ffcc;
-  --header-blur: 6px;
+
+  /* The look */
+  --page: #f0f9ff;
+  --low: #e6f4ff;
+  --mid: #e1f3ff;
+  --high: #c8e6f9;
+  --line: #c8e6f9;
+  --ink: #0f2942;
+  --ink-2: #103d60;
+  --soft: #e1f3ff;
+  --on-soft: #0f2942;
+  --tone: #26baff;
+  --rail: #e1f3ff;
+  --on-rail: #0f2942;
+  --pill: #00a4ef;
+  --on-pill: #0f2942;
+  --link: #103d60;
+  --background: 204 100% 97.1%; /* #f0f9ff */
+  --foreground: 209.4 63% 15.9%; /* #0f2942 */
+  --card-foreground: 209.4 63% 15.9%; /* #0f2942 */
+  --popover-foreground: 209.4 63% 15.9%; /* #0f2942 */
+  --secondary: 204 100% 94.1%; /* #e1f3ff */
+  --secondary-foreground: 209.4 63% 15.9%; /* #0f2942 */
+  --muted: 204 100% 94.1%; /* #e1f3ff */
+  --muted-foreground: 206.2 71.4% 22%; /* #103d60 */
+  --accent: 204 100% 94.1%; /* #e1f3ff */
+  --accent-foreground: 209.4 63% 15.9%; /* #0f2942 */
+  --border: 203.3 80.3% 88%; /* #c8e6f9 */
+  --ring: var(--primary);
+  --r-card: 8px;
+  --r-in: 4px;
+  --r-field: 4px;
+  --r-small: 4px;
+  --r-btn: 4px;
+  --r-rail: 12px;
 }
 
 /* AWS Theme */
@@ -760,7 +998,7 @@
   --light-gray: #fff7eb;
   --slate-blue: #ff9900;
   --slate-blue-light: #ffe4c2;
-  --background-gray: var(--shared-gray);
+  --background-gray: var(--page);
   --border-gray: #ffd7a1;
   --accent-color: #ff9900;
   --gradient-start: #fff2df;
@@ -775,8 +1013,42 @@
      white is 4.88:1. src/primary-foreground.test.js holds every scope's pair. */
   --primary-foreground: 0 0% 100%;
   --link-hover: #e68000;
-  --header-bg: #fff4e0cc;
-  --header-blur: 6px;
+
+  /* The look */
+  --page: #fff7eb;
+  --low: #fff6ea;
+  --mid: #ffe4c2;
+  --high: #ffd7a1;
+  --line: #ffd7a1;
+  --ink: #232f3e;
+  --ink-2: #42566e;
+  --soft: #ffe4c2;
+  --on-soft: #232f3e;
+  --tone: #ffad32;
+  --rail: #232f3e;
+  --on-rail: #ffffff;
+  --pill: #ff9900;
+  --on-pill: #232f3e;
+  --link: #a36200;
+  --background: 36 100% 96.1%; /* #fff7eb */
+  --foreground: 213.3 27.8% 19%; /* #232f3e */
+  --card-foreground: 213.3 27.8% 19%; /* #232f3e */
+  --popover-foreground: 213.3 27.8% 19%; /* #232f3e */
+  --secondary: 33.4 100% 88%; /* #ffe4c2 */
+  --secondary-foreground: 213.3 27.8% 19%; /* #232f3e */
+  --muted: 33.4 100% 88%; /* #ffe4c2 */
+  --muted-foreground: 212.7 25% 34.5%; /* #42566e */
+  --accent: 33.4 100% 88%; /* #ffe4c2 */
+  --accent-foreground: 213.3 27.8% 19%; /* #232f3e */
+  --border: 34.5 100% 81.6%; /* #ffd7a1 */
+  --ring: var(--primary);
+  --head: 700;
+  --r-card: 16px;
+  --r-in: 8px;
+  --r-field: 8px;
+  --r-small: 4px;
+  --r-btn: 24px;
+  --r-rail: 16px;
 }
 
 /* GCP Theme */
@@ -787,7 +1059,7 @@
   --light-gray: #fdecea;
   --slate-blue: #db4437; /* keep legacy variable name but map primary below */
   --slate-blue-light: #fbeae7;
-  --background-gray: var(--shared-gray);
+  --background-gray: var(--page);
   --border-gray: #f8c1ba;
   --accent-color: #db4437;
   --gradient-start: #fdecea;
@@ -800,11 +1072,43 @@
   --primary: 4 72% 32%; /* darker GCP red for better contrast */
   --primary-rgb: 219, 68, 55;
   --primary-foreground: 0 0% 100%;
-  --secondary: 4 68% 43%; /* darker red for borders/hover */
-  --secondary-foreground: 0 0% 100%;
   --link-hover: #b92d21;
-  --header-bg: #fff1efcc;
-  --header-blur: 6px;
+
+  /* The look */
+  --page: #ffffff;
+  --low: #fdecea;
+  --mid: #fbeae7;
+  --high: #f8c1ba;
+  --line: #f8c1ba;
+  --ink: #202124;
+  --ink-2: #5f6368;
+  --soft: #fdecea;
+  --on-soft: #202124;
+  --tone: #e2695e;
+  --rail: #fdecea;
+  --on-rail: #202124;
+  --pill: #db4437;
+  --on-pill: #ffffff;
+  --link: #b92d21;
+  --background: 0 0% 100%; /* #ffffff */
+  --foreground: 225 5.9% 13.3%; /* #202124 */
+  --card-foreground: 225 5.9% 13.3%; /* #202124 */
+  --popover-foreground: 225 5.9% 13.3%; /* #202124 */
+  --secondary: 6.3 82.6% 95.5%; /* #fdecea */
+  --secondary-foreground: 225 5.9% 13.3%; /* #202124 */
+  --muted: 9 71.4% 94.5%; /* #fbeae7 */
+  --muted-foreground: 213.3 4.5% 39%; /* #5f6368 */
+  --accent: 9 71.4% 94.5%; /* #fbeae7 */
+  --accent-foreground: 225 5.9% 13.3%; /* #202124 */
+  --border: 6.8 81.6% 85.1%; /* #f8c1ba */
+  --ring: var(--primary);
+  --head: 400;
+  --r-card: 32px;
+  --r-in: 24px;
+  --r-field: 16px;
+  --r-small: 8px;
+  --r-btn: 32px;
+  --r-rail: 48px;
 }
 
 /* Github Theme - 25% clearer grey */
@@ -818,7 +1122,7 @@
   --slate-blue: #909692;
   /* New Primary */
   --slate-blue-light: #eaeef2;
-  --background-gray: var(--shared-gray);
+  --background-gray: var(--page);
   --border-gray: #d0d7de;
   --accent-color: #909692;
   --gradient-start: #f6f8fa;
@@ -830,8 +1134,42 @@
   --primary-rgb: 110, 118, 129;
   --primary-foreground: 0 0% 100%;
   --link-hover: #1c2128;
-  --header-bg: #f6f8facc;
-  --header-blur: 6px;
+
+  /* The look */
+  --page: #ffffff;
+  --low: #f6f8fa;
+  --mid: #eaeef2;
+  --high: #d0d7de;
+  --line: #d0d7de;
+  --ink: #101411;
+  --ink-2: #232925;
+  --soft: #eaeef2;
+  --on-soft: #101411;
+  --tone: #909692;
+  --rail: #101411;
+  --on-rail: #f6f8fa;
+  --pill: #f6f8fa;
+  --on-pill: #101411;
+  --link: #101411;
+  --background: 0 0% 100%; /* #ffffff */
+  --foreground: 135 11.1% 7.1%; /* #101411 */
+  --card-foreground: 135 11.1% 7.1%; /* #101411 */
+  --popover-foreground: 135 11.1% 7.1%; /* #101411 */
+  --secondary: 210 23.5% 93.3%; /* #eaeef2 */
+  --secondary-foreground: 135 11.1% 7.1%; /* #101411 */
+  --muted: 210 23.5% 93.3%; /* #eaeef2 */
+  --muted-foreground: 140 7.9% 14.9%; /* #232925 */
+  --accent: 210 23.5% 93.3%; /* #eaeef2 */
+  --accent-foreground: 135 11.1% 7.1%; /* #101411 */
+  --border: 210 17.5% 84.3%; /* #d0d7de */
+  --ring: var(--primary);
+  --head: 700;
+  --r-card: 8px;
+  --r-in: 8px;
+  --r-field: 8px;
+  --r-small: 4px;
+  --r-btn: 8px;
+  --r-rail: 12px;
 }
 
 /* Terraform Theme */
@@ -844,7 +1182,7 @@
   --slate-blue: #7b42bc;
   /* Official Terraform Purple */
   --slate-blue-light: #eaddff;
-  --background-gray: var(--shared-gray);
+  --background-gray: var(--page);
   --border-gray: #dcc7f5;
   --accent-color: #7b42bc;
   --gradient-start: #f4f0ff;
@@ -856,8 +1194,42 @@
   --primary-rgb: 123, 66, 188;
   --primary-foreground: 0 0% 100%;
   --link-hover: #5c2f8f;
-  --header-bg: #faf8ffcc;
-  --header-blur: 6px;
+
+  /* The look */
+  --page: #faf8ff;
+  --low: #f4f0ff;
+  --mid: #eaddff;
+  --high: #dcc7f5;
+  --line: #dcc7f5;
+  --ink: #2d1e3d;
+  --ink-2: #5c477e;
+  --soft: #eaddff;
+  --on-soft: #2d1e3d;
+  --tone: #9567c9;
+  --rail: #2d1e3d;
+  --on-rail: #f4f0ff;
+  --pill: #7b42bc;
+  --on-pill: #ffffff;
+  --link: #623496;
+  --background: 257.1 100% 98.6%; /* #faf8ff */
+  --foreground: 269 34.1% 17.8%; /* #2d1e3d */
+  --card-foreground: 269 34.1% 17.8%; /* #2d1e3d */
+  --popover-foreground: 269 34.1% 17.8%; /* #2d1e3d */
+  --secondary: 262.9 100% 93.3%; /* #eaddff */
+  --secondary-foreground: 269 34.1% 17.8%; /* #2d1e3d */
+  --muted: 262.9 100% 93.3%; /* #eaddff */
+  --muted-foreground: 262.9 27.9% 38.6%; /* #5c477e */
+  --accent: 262.9 100% 93.3%; /* #eaddff */
+  --accent-foreground: 269 34.1% 17.8%; /* #2d1e3d */
+  --border: 267.4 69.7% 87.1%; /* #dcc7f5 */
+  --ring: var(--primary);
+  --head: 700;
+  --r-card: 0px;
+  --r-in: 0px;
+  --r-field: 0px;
+  --r-small: 0px;
+  --r-btn: 0px;
+  --r-rail: 0px;
 }
 
 /* FinOps Theme */
@@ -868,7 +1240,7 @@
   --light-gray: #ecfdf5;
   --slate-blue: #10b981;
   --slate-blue-light: #d1fae5;
-  --background-gray: var(--shared-gray);
+  --background-gray: var(--page);
   --border-gray: #a7f3d0;
   --accent-color: #10b981;
   --gradient-start: #ecfdf5;
@@ -881,8 +1253,42 @@
      this is 5.67:1. src/primary-foreground.test.js holds every scope's pair. */
   --primary-foreground: 222 20% 12%;
   --link-hover: #047857;
-  --header-bg: #ecfdf5cc;
-  --header-blur: 6px;
+
+  /* The look */
+  --page: #ecfdf5;
+  --low: #ecfdf5;
+  --mid: #d1fae5;
+  --high: #a7f3d0;
+  --line: #a7f3d0;
+  --ink: #064e3b;
+  --ink-2: #065f46;
+  --soft: #d1fae5;
+  --on-soft: #064e3b;
+  --tone: #34d399;
+  --rail: #d1fae5;
+  --on-rail: #064e3b;
+  --pill: #10b981;
+  --on-pill: #064e3b;
+  --link: #047857;
+  --background: 151.8 81% 95.9%; /* #ecfdf5 */
+  --foreground: 164.2 85.7% 16.5%; /* #064e3b */
+  --card-foreground: 164.2 85.7% 16.5%; /* #064e3b */
+  --popover-foreground: 164.2 85.7% 16.5%; /* #064e3b */
+  --secondary: 149.3 80.4% 90%; /* #d1fae5 */
+  --secondary-foreground: 164.2 85.7% 16.5%; /* #064e3b */
+  --muted: 149.3 80.4% 90%; /* #d1fae5 */
+  --muted-foreground: 163.1 88.1% 19.8%; /* #065f46 */
+  --accent: 149.3 80.4% 90%; /* #d1fae5 */
+  --accent-foreground: 164.2 85.7% 16.5%; /* #064e3b */
+  --border: 152.4 76% 80.4%; /* #a7f3d0 */
+  --ring: var(--primary);
+  --head: 700;
+  --r-card: 12px;
+  --r-in: 8px;
+  --r-field: 8px;
+  --r-small: 4px;
+  --r-btn: 12px;
+  --r-rail: 24px;
 }
 
 /* VMware Theme */
@@ -893,7 +1299,7 @@
   --light-gray: #e8f6fe;
   --slate-blue: #0091da;
   --slate-blue-light: #d2eefc;
-  --background-gray: var(--shared-gray);
+  --background-gray: var(--page);
   --border-gray: #b6e2f8;
   --accent-color: #0091da;
   --gradient-start: #e3f4fd;
@@ -905,8 +1311,41 @@
   --primary-rgb: 0, 145, 218;
   --primary-foreground: 0 0% 100%;
   --link-hover: #00689f;
-  --header-bg: #eef8fecc;
-  --header-blur: 6px;
+
+  /* The look */
+  --page: #e8f6fe;
+  --low: #e8f6fe;
+  --mid: #d2eefc;
+  --high: #b6e2f8;
+  --line: #b6e2f8;
+  --ink: #0c2d44;
+  --ink-2: #114060;
+  --soft: #d2eefc;
+  --on-soft: #0c2d44;
+  --tone: #33a7e1;
+  --rail: #0c2d44;
+  --on-rail: #ffffff;
+  --pill: #0091da;
+  --on-pill: #ffffff;
+  --link: #006da3;
+  --background: 201.8 91.7% 95.3%; /* #e8f6fe */
+  --foreground: 204.6 70% 15.7%; /* #0c2d44 */
+  --card-foreground: 204.6 70% 15.7%; /* #0c2d44 */
+  --popover-foreground: 204.6 70% 15.7%; /* #0c2d44 */
+  --secondary: 200 87.5% 90.6%; /* #d2eefc */
+  --secondary-foreground: 204.6 70% 15.7%; /* #0c2d44 */
+  --muted: 200 87.5% 90.6%; /* #d2eefc */
+  --muted-foreground: 204.3 69.9% 22.2%; /* #114060 */
+  --accent: 200 87.5% 90.6%; /* #d2eefc */
+  --accent-foreground: 204.6 70% 15.7%; /* #0c2d44 */
+  --border: 200 82.5% 84.3%; /* #b6e2f8 */
+  --ring: var(--primary);
+  --r-card: 4px;
+  --r-in: 2px;
+  --r-field: 2px;
+  --r-small: 2px;
+  --r-btn: 4px;
+  --r-rail: 4px;
 }
 
 /* Ansible Theme */
@@ -917,7 +1356,7 @@
   --light-gray: #feecec;
   --slate-blue: #ee0000;
   --slate-blue-light: #fcd6d6;
-  --background-gray: var(--shared-gray);
+  --background-gray: var(--page);
   --border-gray: #f8b9b9;
   --accent-color: #ee0000;
   --gradient-start: #fdeaea;
@@ -929,8 +1368,42 @@
   --primary-rgb: 238, 0, 0;
   --primary-foreground: 0 0% 100%;
   --link-hover: #a00000;
-  --header-bg: #fef1f1cc;
-  --header-blur: 6px;
+
+  /* The look */
+  --page: #ffffff;
+  --low: #fef1f1;
+  --mid: #feecec;
+  --high: #fcd6d6;
+  --line: #f8b9b9;
+  --ink: #3d0a0a;
+  --ink-2: #7e1c1c;
+  --soft: #feecec;
+  --on-soft: #3d0a0a;
+  --tone: #f23333;
+  --rail: #3d0a0a;
+  --on-rail: #ffffff;
+  --pill: #ee0000;
+  --on-pill: #ffffff;
+  --link: #b80000;
+  --background: 0 0% 100%; /* #ffffff */
+  --foreground: 0 71.8% 13.9%; /* #3d0a0a */
+  --card-foreground: 0 71.8% 13.9%; /* #3d0a0a */
+  --popover-foreground: 0 71.8% 13.9%; /* #3d0a0a */
+  --secondary: 0 90% 96.1%; /* #feecec */
+  --secondary-foreground: 0 71.8% 13.9%; /* #3d0a0a */
+  --muted: 0 90% 96.1%; /* #feecec */
+  --muted-foreground: 0 63.6% 30.2%; /* #7e1c1c */
+  --accent: 0 90% 96.1%; /* #feecec */
+  --accent-foreground: 0 71.8% 13.9%; /* #3d0a0a */
+  --border: 0 81.8% 84.9%; /* #f8b9b9 */
+  --ring: var(--primary);
+  --head: 700;
+  --r-card: 20px;
+  --r-in: 12px;
+  --r-field: 12px;
+  --r-small: 8px;
+  --r-btn: 24px;
+  --r-rail: 48px;
 }
 
 /* Docker Theme */
@@ -942,7 +1415,7 @@
   --slate-blue: #1d63ed;
   /* Docker blue */
   --slate-blue-light: #d6e3fc;
-  --background-gray: var(--shared-gray);
+  --background-gray: var(--page);
   --border-gray: #b9cff9;
   --accent-color: #1d63ed;
   --gradient-start: #e8f0fe;
@@ -954,8 +1427,42 @@
   --primary-rgb: 29, 99, 237;
   --primary-foreground: 0 0% 100%;
   --link-hover: #1245b0;
-  --header-bg: #f1f6fecc;
-  --header-blur: 6px;
+
+  /* The look */
+  --page: #f1f6fe;
+  --low: #edf3fe;
+  --mid: #d6e3fc;
+  --high: #b9cff9;
+  --line: #b9cff9;
+  --ink: #0b1f44;
+  --ink-2: #1c4596;
+  --soft: #d6e3fc;
+  --on-soft: #0b1f44;
+  --tone: #4a82f1;
+  --rail: #d6e3fc;
+  --on-rail: #0b1f44;
+  --pill: #1d63ed;
+  --on-pill: #ffffff;
+  --link: #1450c4;
+  --background: 216.9 86.7% 97.1%; /* #f1f6fe */
+  --foreground: 218.9 72.2% 15.5%; /* #0b1f44 */
+  --card-foreground: 218.9 72.2% 15.5%; /* #0b1f44 */
+  --popover-foreground: 218.9 72.2% 15.5%; /* #0b1f44 */
+  --secondary: 219.5 86.4% 91.4%; /* #d6e3fc */
+  --secondary-foreground: 218.9 72.2% 15.5%; /* #0b1f44 */
+  --muted: 219.5 86.4% 91.4%; /* #d6e3fc */
+  --muted-foreground: 219.8 68.5% 34.9%; /* #1c4596 */
+  --accent: 219.5 86.4% 91.4%; /* #d6e3fc */
+  --accent-foreground: 218.9 72.2% 15.5%; /* #0b1f44 */
+  --border: 219.4 84.2% 85.1%; /* #b9cff9 */
+  --ring: var(--primary);
+  --head: 700;
+  --r-card: 12px;
+  --r-in: 8px;
+  --r-field: 8px;
+  --r-small: 4px;
+  --r-btn: 12px;
+  --r-rail: 24px;
 }
 
 /* Common utility overrides so theme variable updates affect Tailwind static classes */
@@ -1017,23 +1524,18 @@
 
 /* ============================================================
    Glass system (tokenized).
-   One `.glass` base driven by --glass-bg / --glass-blur /
-   --glass-border (+ hover variants). Legacy class names —
-   .glass-card, .glass-panel, .dashboard-card, .glass-button,
-   .certification-technical-card — are kept as thin aliases of
+   One `.glass` base driven by --glass-bg and --glass-border
+   (+ hover variants). Legacy class names —
+   .glass-card, .glass-panel, .dashboard-card, .glass-button — are kept as thin aliases of
    this base so existing pages keep working unmodified.
    ============================================================ */
 .glass,
 .glass-card,
 .glass-panel,
 .dashboard-card,
-.glass-button,
-.certification-technical-card {
+.glass-button {
   background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
-  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
   border: 1px solid var(--glass-border);
-  box-shadow: var(--shadow-sm);
 }
 
 /* Hover variant (opt-in via .glass-hover; aliases keep their old hover) */
@@ -1053,7 +1555,7 @@
 
 /* Variant tweaks for the legacy aliases */
 .glass-card {
-  border-radius: 12px;
+  border-radius: var(--r-card);
 }
 
 .dashboard-card {
@@ -1061,8 +1563,8 @@
 }
 
 .glass-button {
-  border-radius: 9999px;
-  padding: 0.65rem 1.5rem;
+  border-radius: var(--r-btn);
+  padding: 0.75rem 1.5rem;
   font-weight: 500;
   transition: all 0.3s ease;
   cursor: pointer;
@@ -1070,82 +1572,6 @@
 
 .glass-button:hover {
   transform: translateY(-1px);
-}
-
-.certification-technical-card {
-  box-shadow:
-    var(--shadow-md),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.12);
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.dark .certification-technical-card {
-  box-shadow:
-    var(--shadow-md),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.03);
-}
-
-.certification-technical-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
-  transform: translateX(-100%);
-  transition: transform 0.6s ease;
-}
-
-.certification-technical-card:hover::before {
-  transform: translateX(100%);
-}
-
-.cert-retired {
-  background: rgba(100, 116, 139, 0.2) !important;
-  border-color: rgba(100, 116, 139, 0.3) !important;
-}
-
-.dark .cert-retired {
-  background: rgba(15, 23, 42, 0.6) !important;
-  border-color: rgba(148, 163, 184, 0.1) !important;
-}
-
-.cert-expired {
-  background: rgba(239, 68, 68, 0.08) !important;
-  border-color: rgba(239, 68, 68, 0.2) !important;
-}
-
-.dark .cert-expired {
-  background: rgba(127, 29, 29, 0.2) !important;
-  border-color: rgba(239, 68, 68, 0.1) !important;
-}
-
-.cert-watermark {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%) rotate(-25deg);
-  font-size: 2.5rem;
-  font-weight: 900;
-  text-transform: uppercase;
-  letter-spacing: 0.2em;
-  opacity: 0.12;
-  pointer-events: none;
-  white-space: nowrap;
-  -webkit-user-select: none;
-  user-select: none;
-  z-index: 0;
-}
-
-.cert-badge-container {
-  background: radial-gradient(circle at center, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.4));
-  box-shadow: var(--shadow-sm);
-}
-
-.dark .cert-badge-container {
-  background: radial-gradient(circle at center, rgba(30, 41, 59, 0.8), rgba(15, 23, 42, 0.4));
-  box-shadow: var(--shadow-sm);
 }
 
 .glass-input {
@@ -1222,14 +1648,6 @@
 }
 
 /* Warm ambient wash for the dark-luxe hero (Hyoga look) */
-.ambient-glow {
-  background: radial-gradient(60% 50% at 50% 0%, rgba(214, 178, 120, 0.05), transparent 70%);
-}
-
-.dark .ambient-glow {
-  background: radial-gradient(60% 50% at 50% 0%, rgba(214, 178, 120, 0.08), transparent 70%);
-}
-
 /* Material Symbols Outlined sizing utility */
 .material-symbols-outlined {
   font-variation-settings:
@@ -1238,6 +1656,32 @@
     'GRAD' 0,
     'opsz' 24;
   vertical-align: middle;
+}
+
+/*
+ * Icon sizes: 16, 20, 24, 32 and 48px, and 96px for a watermark.
+ *
+ * Google's stylesheet for these icons sets 24px on the class itself, outside
+ * any layer, so it beats every Tailwind `text-*` size and each icon was drawn
+ * at 24px whatever its class said. Two classes in one selector beat it.
+ */
+.material-symbols-outlined.icon-16 {
+  font-size: 1rem;
+}
+.material-symbols-outlined.icon-20 {
+  font-size: 1.25rem;
+}
+.material-symbols-outlined.icon-24 {
+  font-size: 1.5rem;
+}
+.material-symbols-outlined.icon-32 {
+  font-size: 2rem;
+}
+.material-symbols-outlined.icon-48 {
+  font-size: 3rem;
+}
+.material-symbols-outlined.icon-96 {
+  font-size: 6rem;
 }
 
 /* Code block dark background */
@@ -1313,7 +1757,7 @@
    Unified provider theming (parameterized).
    Replaces ~530 lines of duplicated per-provider rules with one
    set of rules driven by per-theme CSS variables: --slate-blue,
-   --accent-dark, --link-hover, --header-bg, --header-blur,
+   --accent-dark, --link-hover,
    --light-gray, --border-gray, --gradient-start/end, --primary-rgb.
    Each .theme-{provider} block above defines these variables.
    ============================================================ */
@@ -1326,7 +1770,18 @@
 .theme-vmware,
 .theme-ansible,
 .theme-docker {
-  background: linear-gradient(180deg, var(--gradient-start) 0%, var(--gradient-end) 70%);
+  background: var(--page);
+  color: var(--ink);
+  /* Named again here, so they take this theme's colours and not the site's. */
+  --glass-border: var(--line);
+  --glass-border-hover: var(--tone);
+  --tabs-list: var(--mid);
+  --tabs-list-foreground: var(--ink-2);
+  --tabs-active-foreground: var(--ink);
+  --tabs-ring: hsl(var(--ring));
+  --tabs-ring-offset: var(--page);
+  --logo-cloud: currentColor;
+  --logo-data: currentColor;
 }
 
 :is(
@@ -1341,7 +1796,7 @@
     .theme-docker
   )
   :is(.bg-white, .bg-gray-50, .bg-gray-100) {
-  background-color: var(--light-gray) !important;
+  background-color: hsl(var(--card)) !important;
 }
 
 :is(
@@ -1376,54 +1831,6 @@
   border-color: var(--border-gray) !important;
 }
 
-/* Header/footer chrome — per-theme background via --header-bg/--header-blur */
-:is(
-    .theme-azure,
-    .theme-aws,
-    .theme-gcp,
-    .theme-github,
-    .theme-terraform,
-    .theme-finops,
-    .theme-vmware,
-    .theme-ansible,
-    .theme-docker
-  )
-  :is(header, footer) {
-  background-color: var(--header-bg);
-  -webkit-backdrop-filter: blur(var(--header-blur));
-  backdrop-filter: blur(var(--header-blur));
-}
-
-:is(
-    .theme-azure,
-    .theme-aws,
-    .theme-gcp,
-    .theme-github,
-    .theme-terraform,
-    .theme-finops,
-    .theme-vmware,
-    .theme-ansible,
-    .theme-docker
-  )
-  header {
-  border-bottom: 2px solid var(--border-gray);
-}
-
-:is(
-    .theme-azure,
-    .theme-aws,
-    .theme-gcp,
-    .theme-github,
-    .theme-terraform,
-    .theme-finops,
-    .theme-vmware,
-    .theme-ansible,
-    .theme-docker
-  )
-  footer {
-  border-top: 2px solid var(--border-gray);
-}
-
 :is(
     .theme-azure,
     .theme-aws,
@@ -1436,11 +1843,8 @@
     .theme-docker
   )
   .blueprint-card {
-  background-color: #ffffff;
+  background-color: hsl(var(--card));
   border-color: var(--border-gray);
-  box-shadow:
-    0 2px 6px -1px rgba(var(--primary-rgb, 100, 116, 139), 0.25),
-    0 1px 3px -2px rgba(var(--primary-rgb, 100, 116, 139), 0.3);
 }
 
 :is(
@@ -1491,44 +1895,27 @@
 }
 
 /*
- * Provider-themed inline-link colors. Scoped via :where(:not(...)) so they
- * don't override button-styled <a> elements that explicitly set their own
- * text color via Tailwind utilities (e.g. `text-white` on a `bg-primary`
- * button). Without this scope the cascade tinted button text the provider
- * accent color and dropped contrast below WCAG AA. See GH #174.
- * The exclusion list is the superset of all previous per-provider lists.
+ * A link on a provider's page is the provider's own link colour (`--link`),
+ * which reads on its page tint, on a card and in the dark theme. It is a
+ * default, in the base layer, so a link that sets its own colour (a button,
+ * a menu item, a card) keeps it: that is what GH #174 needed an exclusion
+ * list for while this rule stood outside every layer.
  */
-:is(
-    .theme-azure,
-    .theme-aws,
-    .theme-gcp,
-    .theme-github,
-    .theme-terraform,
-    .theme-finops,
-    .theme-vmware,
-    .theme-ansible,
-    .theme-docker
-  )
-  a:where(
-    :not([class*='-primary']):not([class*='bg-blue-']):not([class*='bg-slate-']):not(
-        [class*='bg-card']
-      ):not([class*='bg-amber-']):not([class*='bg-orange-']):not([class*='bg-purple-']):not(
-        [class*='bg-emerald-']
-      ):not([class*='bg-teal-'])
-  ),
-:is(
-    .theme-azure,
-    .theme-aws,
-    .theme-gcp,
-    .theme-github,
-    .theme-terraform,
-    .theme-finops,
-    .theme-vmware,
-    .theme-ansible,
-    .theme-docker
-  )
-  .link-style {
-  color: var(--slate-blue);
+@layer base {
+  :is(
+      .theme-azure,
+      .theme-aws,
+      .theme-gcp,
+      .theme-github,
+      .theme-terraform,
+      .theme-finops,
+      .theme-vmware,
+      .theme-ansible,
+      .theme-docker
+    )
+    a {
+    color: var(--link);
+  }
 }
 
 :is(
@@ -1542,13 +1929,10 @@
     .theme-ansible,
     .theme-docker
   )
-  a:where(
-    :not([class*='-primary']):not([class*='bg-blue-']):not([class*='bg-slate-']):not(
-        [class*='bg-card']
-      ):not([class*='bg-amber-']):not([class*='bg-orange-']):not([class*='bg-purple-']):not(
-        [class*='bg-emerald-']
-      ):not([class*='bg-teal-'])
-  ):hover,
+  .link-style {
+  color: var(--link);
+}
+
 :is(
     .theme-azure,
     .theme-aws,
@@ -1573,7 +1957,7 @@
   --light-gray: #d1fae5;
   --slate-blue: #1ea482;
   --slate-blue-light: #a7f3d0;
-  --background-gray: var(--shared-gray);
+  --background-gray: var(--page);
   --border-gray: #6ee7b7;
   --accent-color: #1ea482;
   --gradient-start: #d1fae5;
@@ -1598,13 +1982,13 @@
  * below are the file's element-type defaults; each sits where it always did,
  * so its order inside the base layer is unchanged (this body rule still
  * follows, and so still wins over, the `bg-background text-foreground` one
- * above). What stays unlayered on purpose is the provider-theme layer
- * (`:is(.theme-*) header`, `footer`, `a:where(...)`): those are overrides
- * that a page inside a theme is meant to get over its own utilities (#174).
+ * above). A provider theme's link colour is a default here too, so a button
+ * or a menu item on a provider page keeps its own colour (#174).
  */
 @layer base {
   body {
     font-family:
+      'Figtree',
       system-ui,
       -apple-system,
       'Segoe UI',
@@ -1730,23 +2114,15 @@
   background-position: 0 0;
 }
 
-/* Glassmorphic header/footer — tokenized via --header-bg/--header-blur,
-   overridden per .theme-{provider} and per color scheme. In `@layer base`
-   (see the note above `body`), so a `border-*` or `bg-*` utility on the
-   element wins; the provider-theme rules above stay unlayered and still win
-   inside a theme. */
+/*
+ * `<header>` and `<footer>` carry no look of their own. The site's frame is
+ * drawn by its own classes (styles/frame.css), so a page may use both for its
+ * opening and closing parts.
+ */
 @layer base {
   header,
   footer {
-    background: var(--header-bg);
-    -webkit-backdrop-filter: blur(var(--header-blur));
-    backdrop-filter: blur(var(--header-blur));
-    border-bottom: 1px solid var(--hcw-border-light);
-  }
-
-  footer {
-    border-top: 1px solid var(--hcw-border-light);
-    border-bottom: none;
+    background: none;
   }
 }
 
@@ -1754,37 +2130,23 @@
    Hyoga typography & section utilities
    ============================================================ */
 
-/* Large light-weight two-line display headline */
+/* A page's opening headline: one weight and one colour. */
 .display-heading {
-  font-weight: 300;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
+  font-weight: 600;
   color: var(--dark-gray);
 }
 
 .display-heading strong,
 .display-heading .display-accent {
-  font-weight: 600;
-  color: hsl(var(--primary));
+  font-weight: inherit;
+  color: inherit;
 }
 
-.dark .display-heading .display-accent {
-  color: var(--slate-blue);
-}
-
-/* Small uppercase eyebrow label (see Eyebrow.jsx) */
+/* A small label over a heading or beside a number (see Eyebrow.jsx). */
 .eyebrow-label {
-  font-size: 0.6875rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.28em;
-}
-
-/* Numbered section marker (01, 02, ...) — see NumberedSection.jsx */
-.section-number {
-  font-variant-numeric: tabular-nums;
-  font-weight: 300;
-  letter-spacing: 0.04em;
 }
 
 /* Accent line for visual hierarchy */
@@ -1827,19 +2189,36 @@
 .dark .theme-vmware,
 .dark .theme-ansible,
 .dark .theme-docker {
-  --dark-gray: #f9fafb;
-  --medium-gray: #e5e7eb;
-  --subtitle-gray: #9ca3af;
-  --light-gray: #1f2937;
-  --border-gray: #374151;
-  --background-gray: #0a0a0c;
-  --gradient-start: #131316;
-  --gradient-end: #0a0a0c;
-  --shared-white: #0b0b0e;
-  --shared-black: #f8fafc;
-  /* Header chrome flips to the dark-luxe charcoal in dark mode */
-  --header-bg: rgba(12, 12, 16, 0.88);
-  --header-blur: 14px;
+  --dark-gray: var(--ink);
+  --medium-gray: var(--ink);
+  --subtitle-gray: var(--ink-2);
+  --light-gray: var(--mid);
+  --border-gray: var(--line);
+  --background-gray: var(--page);
+  --gradient-start: var(--page);
+  --gradient-end: var(--page);
+  --shared-white: #1a1c20;
+  --shared-black: #f4f6f9;
+
+  --page: #121315;
+  --low: #1a1c20;
+  --mid: #222429;
+  --high: #2d2f35;
+  --line: #2d2f35;
+  --ink: #f4f6f9;
+  --ink-2: #bbbdc4;
+  --on-soft: #ffffff;
+  --edge: #8b8e98;
+  --background: 220 7.7% 7.6%; /* #121315 */
+  --foreground: 216 29.4% 96.7%; /* #f4f6f9 */
+  --card-foreground: 216 29.4% 96.7%; /* #f4f6f9 */
+  --popover-foreground: 216 29.4% 96.7%; /* #f4f6f9 */
+  --secondary-foreground: 0 0% 100%; /* #ffffff */
+  --muted: 222.9 9.3% 14.7%; /* #222429 */
+  --muted-foreground: 226.7 7.1% 75.1%; /* #bbbdc4 */
+  --accent: 222.9 9.3% 14.7%; /* #222429 */
+  --accent-foreground: 216 29.4% 96.7%; /* #f4f6f9 */
+  --border: 225 8.2% 19.2%; /* #2d2f35 */
 }
 
 /* Specific Dark Mode Adjustments per Provider */
@@ -1848,58 +2227,126 @@
   --slate-blue: #26baff;
   /* Use lighter accent */
   --accent-color: #26baff;
+  --primary: 199.1 100% 57.5%; /* #26baff */
+  --primary-foreground: 220 7.7% 7.6%; /* #121315 */
+  --link: #26baff;
+  --link-hover: #ffffff;
+  --soft: #103d60;
+  --tone: #0083bf;
+  --rail: #0f2942;
+  --on-rail: #ffffff;
+  --secondary: 206.2 71.4% 22%;
 }
 
 /* AWS Dark Accents */
 .dark .theme-aws {
   --slate-blue: #ff9900;
   --accent-color: #ff9900;
+  --primary: 36 100% 50%; /* #ff9900 */
+  --primary-foreground: 220 7.7% 7.6%; /* #121315 */
+  --link: #ff9900;
+  --link-hover: #ffffff;
+  --soft: #42566e;
+  --tone: #cc7a00;
+  --secondary: 212.7 25% 34.5%;
 }
 
 /* GCP Dark Accents */
 .dark .theme-gcp {
   --slate-blue: #e2695e;
   --accent-color: #e2695e;
+  --primary: 4.9 74.4% 67.8%; /* #ea7a70 */
+  --primary-foreground: 220 7.7% 7.6%; /* #121315 */
+  --link: #ea7a70;
+  --link-hover: #ffffff;
+  --soft: #4d1f1b;
+  --tone: #b92d21;
+  --rail: #2a1716;
+  --on-rail: #ffffff;
+  --secondary: 4.8 48.1% 20.4%;
 }
 
 /* GitHub Dark Accents */
 .dark .theme-github {
   --slate-blue: #f0f6fc;
   --accent-color: #f0f6fc;
+  --primary: 210 66.7% 96.5%; /* #f0f6fc */
+  --primary-foreground: 220 7.7% 7.6%; /* #121315 */
+  --link: #f0f6fc;
+  --link-hover: #ffffff;
+  --soft: #2d333b;
+  --tone: #6e7681;
+  --secondary: 214.3 13.5% 20.4%;
 }
 
 /* Terraform Dark Accents */
 .dark .theme-terraform {
   --slate-blue: #9567c9;
   --accent-color: #9567c9;
+  --primary: 265.7 52.4% 71.2%; /* #b08fdc */
+  --primary-foreground: 220 7.7% 7.6%; /* #121315 */
+  --link: #b08fdc;
+  --link-hover: #ffffff;
+  --soft: #3e3252;
+  --tone: #7b42bc;
+  --secondary: 262.5 24.2% 25.9%;
 }
 
 /* FinOps Dark Accents */
 .dark .theme-finops {
   --slate-blue: #29d7ab;
   --accent-color: #29d7ab;
+  --primary: 164.8 68.5% 50.2%; /* #29d7ab */
+  --primary-foreground: 220 7.7% 7.6%; /* #121315 */
+  --link: #29d7ab;
+  --link-hover: #ffffff;
+  --soft: #065f46;
+  --tone: #059669;
+  --rail: #064e3b;
+  --on-rail: #ffffff;
+  --secondary: 163.1 88.1% 19.8%;
 }
 
 /* VMware Dark Accents */
 .dark .theme-vmware {
   --slate-blue: #33a7e1;
   --accent-color: #33a7e1;
+  --primary: 200 74.4% 54.1%; /* #33a7e1 */
+  --primary-foreground: 220 7.7% 7.6%; /* #121315 */
+  --link: #33a7e1;
+  --link-hover: #ffffff;
+  --soft: #114060;
+  --tone: #006da3;
+  --secondary: 204.3 69.9% 22.2%;
 }
 
 /* Ansible Dark Accents */
 .dark .theme-ansible {
   --slate-blue: #f25c5c;
   --accent-color: #f25c5c;
+  --primary: 0 85.5% 70.2%; /* #f47272 */
+  --primary-foreground: 220 7.7% 7.6%; /* #121315 */
+  --link: #f47272;
+  --link-hover: #ffffff;
+  --soft: #571212;
+  --tone: #b80000;
+  --secondary: 0 65.7% 20.6%;
 }
 
 /* Docker Dark Accents */
 .dark .theme-docker {
   --slate-blue: #5a8ff2;
   --accent-color: #5a8ff2;
+  --primary: 219 87% 69.8%; /* #6f9ef5 */
+  --primary-foreground: 220 7.7% 7.6%; /* #121315 */
+  --link: #6f9ef5;
+  --link-hover: #ffffff;
+  --soft: #12306a;
+  --tone: #1d63ed;
+  --rail: #0b1f44;
+  --on-rail: #ffffff;
+  --secondary: 219.5 71% 24.3%;
 }
-
-/* Dark header/footer chrome handled by the --header-bg override above;
-   border color tracks the dark --border-gray automatically. */
 
 /* ============================================================
  * Card-thumbnail gradients (decorative). Used in provider
@@ -1936,21 +2383,6 @@
 /* Hero radial-glow backdrop on the Terraform landing page. */
 .hero-glow-terraform {
   background: radial-gradient(ellipse at 60% 50%, rgba(167, 139, 250, 0.15) 0%, transparent 70%);
-}
-
-/*
- * Blog detail light-mode readability lock:
- * force dark author/meta/body text even if inherited prose/theme styles drift.
- */
-html[data-theme='light'] .blog-detail-article .blog-detail-author,
-html[data-theme='light'] .blog-detail-article .blog-detail-author span,
-html[data-theme='light'] .blog-detail-article .blog-detail-date,
-html[data-theme='light'] .blog-detail-article .blog-detail-date span,
-html[data-theme='light'] .blog-detail-article .prose,
-html[data-theme='light'] .blog-detail-article .prose p,
-html[data-theme='light'] .blog-detail-article .prose li,
-html[data-theme='light'] .blog-detail-article .prose blockquote {
-  color: #1f2937 !important;
 }
 
 /* ============================================================
@@ -2007,5 +2439,37 @@ html[data-theme='light'] .blog-detail-article .prose blockquote {
 @media (prefers-reduced-motion: reduce) {
   .brain-flow {
     animation: none;
+  }
+}
+
+/* ============================================================
+   Fields under a finger. 44px tall, so a thumb can hit them, and
+   16px text, because a phone zooms the page in when a field with
+   smaller text takes focus. Outside any layer on purpose: it has
+   to win over the `h-8` and `text-xs` that dense admin forms use
+   for a mouse.
+   ============================================================ */
+@media (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']),
+  select,
+  textarea {
+    min-height: 2.75rem;
+    font-size: 1rem;
+  }
+}
+
+/* ============================================================
+   Reduced motion. Someone who asks their system for less motion
+   gets the end state at once. A loading spinner keeps turning:
+   it is the only sign that something is happening.
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin),
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

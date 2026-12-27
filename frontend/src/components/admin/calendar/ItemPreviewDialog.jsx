@@ -116,7 +116,7 @@ function SocialEditor({ item, onDone, onClose }) {
 
   return (
     <form onSubmit={save} className="space-y-3">
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor="cal-social-caption">Caption</Label>
         <Textarea
           id="cal-social-caption"
@@ -127,7 +127,7 @@ function SocialEditor({ item, onDone, onClose }) {
         />
       </div>
       {canMove && (
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="cal-social-when">Posts at ({browserTimeZone()})</Label>
           <Input
             id="cal-social-when"
@@ -158,9 +158,9 @@ function SocialEditor({ item, onDone, onClose }) {
 /** A link styled as a button. */
 function LinkAction({ to, icon: Icon, children, primary = false }) {
   return (
-    <Button asChild variant={primary ? 'default' : 'outline'} size="sm" className="gap-1.5">
+    <Button asChild variant={primary ? 'default' : 'outline'} size="sm" className="gap-2">
       <Link to={to}>
-        <Icon className="h-3.5 w-3.5" /> {children}
+        <Icon className="h-4 w-4" /> {children}
       </Link>
     </Button>
   );
@@ -187,20 +187,20 @@ function ContentActions({ item, busy, onReschedule, onUnschedule }) {
           <Button
             variant="outline"
             size="sm"
-            className="gap-1.5"
+            className="gap-2"
             onClick={onReschedule}
             disabled={busy}
           >
-            <CalendarClock className="h-3.5 w-3.5" /> Reschedule
+            <CalendarClock className="h-4 w-4" /> Reschedule
           </Button>
           <Button
             variant="outline"
             size="sm"
-            className="gap-1.5"
+            className="gap-2"
             onClick={onUnschedule}
             disabled={busy}
           >
-            <CalendarX className="h-3.5 w-3.5" /> Unschedule
+            <CalendarX className="h-4 w-4" /> Unschedule
           </Button>
         </RoleGate>
       )}
@@ -218,8 +218,8 @@ function SocialActions({ item, busy, onEdit, onCancel }) {
   return (
     <>
       {pending && (
-        <Button variant="outline" size="sm" className="gap-1.5" onClick={onEdit} disabled={busy}>
-          <Pencil className="h-3.5 w-3.5" /> Edit / reschedule
+        <Button variant="outline" size="sm" className="gap-2" onClick={onEdit} disabled={busy}>
+          <Pencil className="h-4 w-4" /> Edit / reschedule
         </Button>
       )}
       <LinkAction to={socialComposeHref(item.meta?.contentId)} icon={Copy}>
@@ -232,11 +232,11 @@ function SocialActions({ item, busy, onEdit, onCancel }) {
         <Button
           variant="destructive"
           size="sm"
-          className="gap-1.5"
+          className="gap-2"
           onClick={onCancel}
           disabled={busy}
         >
-          <Trash2 className="h-3.5 w-3.5" /> Cancel post
+          <Trash2 className="h-4 w-4" /> Cancel post
         </Button>
       )}
     </>

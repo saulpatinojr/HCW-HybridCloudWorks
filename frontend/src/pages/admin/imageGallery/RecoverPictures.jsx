@@ -37,7 +37,7 @@ function TitleList({ heading, advice, titles }) {
         {heading}: {titles.length}
       </p>
       <p className="text-muted-foreground">{advice}</p>
-      <ul className="max-h-40 list-disc space-y-0.5 overflow-y-auto pl-5">
+      <ul className="max-h-40 list-disc space-y-0.5 overflow-y-auto pl-4">
         {titles.map((title, index) => (
           <li key={`${title}-${index}`} className="[overflow-wrap:anywhere]">
             {title}
@@ -99,10 +99,10 @@ export default function RecoverPictures({ onRecovered }) {
           type="button"
           variant="outline"
           size="sm"
-          className="gap-1.5"
+          className="gap-2"
           onClick={() => setOpen(true)}
         >
-          <ImageUp className="h-3.5 w-3.5" aria-hidden="true" /> Bring back old pictures
+          <ImageUp className="h-4 w-4" aria-hidden="true" /> Bring back old pictures
         </Button>
       </RoleGate>
       <Dialog open={open} onOpenChange={(next) => !running && setOpen(next)}>

@@ -36,6 +36,7 @@ import React, { useMemo } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router';
 import CatalogueFreshness from '@/components/education/CatalogueFreshness';
+import PageIntro from '@/components/shared/PageIntro';
 import SectionHeading from '@/components/education/SectionHeading';
 import { deriveStatus, isIsoDate, useToday } from '@/lib/certStatus';
 import { routes, staticRoutes } from '@/lib/routeFactory';
@@ -240,26 +241,20 @@ export function earliestDataAsOf(catalogues = PROVIDER_CATALOGUES) {
     .sort()[0];
 }
 
-/** `{ retired: 3, upcoming: 1 }` -> "1 coming · 3 retired", or '' when empty. */
+/** `{ retired: 3, upcoming: 1 }` -> "1 coming, 3 retired", or '' when empty. */
 function describeRest(counts) {
   const parts = [];
   if (counts.upcoming) parts.push(`${counts.upcoming} coming`);
   if (counts.retired) parts.push(`${counts.retired} retired`);
-  return parts.join(' · ');
+  return parts.join(', ');
 }
 
 function CertChip({ cert, today }) {
   const word = AVAILABLE_STATUS_WORD[deriveStatus(cert, today)];
   return (
-    <li className="flex items-baseline gap-1.5">
-      <span className="font-mono text-xs font-bold text-slate-900 dark:text-slate-100">
-        {cert.code}
-      </span>
-      {word ? (
-        <span className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
-          {word}
-        </span>
-      ) : null}
+    <li className="flex items-baseline gap-2">
+      <span className="font-semibold text-ink">{cert.code}</span>
+      {word ? <span className="text-sm text-ink-2">{word}</span> : null}
       <span className="sr-only">{cert.title}</span>
     </li>
   );
@@ -270,45 +265,36 @@ function ProviderTile({ entry }) {
   return (
     <li
       data-provider={entry.provider}
-      className="glass glass-hover rounded-xl p-5 flex flex-col gap-3"
+      className="relative flex flex-col gap-3 rounded-xl border border-border bg-card p-6"
     >
-      <h3 className="text-base font-bold text-slate-950 dark:text-white">
+      <h3 className="type-card-title text-ink">
         <Link
           to={entry.hubPath}
-          className="underline-offset-4 hover:underline focus-visible:underline"
+          className="hub-card-link underline-offset-4 hover:underline focus-visible:underline"
         >
           {entry.name}
         </Link>
       </h3>
 
       <p className="flex items-baseline gap-2">
-        <span
-          data-testid="available-count"
-          className="text-3xl font-black text-slate-950 dark:text-white"
-        >
+        <span data-testid="available-count" className="text-3xl font-semibold text-ink">
           {entry.available.length}
         </span>
-        <span className="text-xs text-slate-600 dark:text-slate-400">
-          certifications you can sit today
-        </span>
+        <span className="text-ink-2">certifications you can sit today</span>
       </p>
-      <p className="text-[11px] text-slate-500 dark:text-slate-400">
-        {entry.total} in the catalogue{rest ? ` · ${rest}` : ''}
+      <p className="text-ink-2">
+        {entry.total} in the catalogue{rest ? `, ${rest}` : ''}
       </p>
 
       {entry.entry ? (
-        <p className="text-xs text-slate-700 dark:text-slate-300">
-          <span className="block text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            Start with
-          </span>
-          <span className="font-mono font-bold">{entry.entry.cert.code}</span>{' '}
+        <p className="text-ink">
+          <span className="block text-ink-2">Start with</span>
+          <span className="font-semibold">{entry.entry.cert.code}</span>{' '}
           <span>{entry.entry.cert.title}</span>{' '}
-          <span className="text-slate-500 dark:text-slate-400">({entry.entry.tier})</span>
+          <span className="text-ink-2">({entry.entry.tier})</span>
         </p>
       ) : (
-        <p className="text-xs text-slate-600 dark:text-slate-400">
-          No exam in this catalogue is open to sit today.
-        </p>
+        <p className="text-ink-2">No exam in this catalogue is open to sit today.</p>
       )}
 
       <CatalogueFreshness asOf={entry.asOf} source={entry.source} className="mt-auto pt-2" />
@@ -322,7 +308,7 @@ function EquivalenceCell({ cell, today }) {
       <td
         data-provider={cell.provider}
         data-empty="true"
-        className="align-top p-3 border-t border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400"
+        className="align-top p-3 border-t border-border text-ink-2"
       >
         <span aria-hidden="true">—</span>
         <span className="sr-only">No {cell.name} certification at this level.</span>
@@ -330,10 +316,7 @@ function EquivalenceCell({ cell, today }) {
     );
   }
   return (
-    <td
-      data-provider={cell.provider}
-      className="align-top p-3 border-t border-slate-200 dark:border-slate-700"
-    >
+    <td data-provider={cell.provider} className="align-top p-3 border-t border-border">
       <ul className="flex flex-col gap-1">
         {cell.shown.map((cert) => (
           <CertChip key={cert.id || cert.code} cert={cert} today={today} />
@@ -341,7 +324,7 @@ function EquivalenceCell({ cell, today }) {
       </ul>
       {cell.rest.length > 0 ? (
         <details className="mt-1">
-          <summary className="cursor-pointer text-[11px] text-slate-600 dark:text-slate-400 underline decoration-dotted underline-offset-2 hover:text-slate-950 dark:hover:text-white">
+          <summary className="cursor-pointer py-1 text-link">
             {cell.rest.length} more
             <span className="sr-only"> {cell.name} certifications at this level</span>
           </summary>
@@ -374,25 +357,15 @@ export default function EducationIndexPage() {
         />
       </Helmet>
 
-      <div className="relative z-10 max-w-300 mx-auto w-full px-4 md:px-8 py-12 flex flex-col gap-12">
-        <header>
-          <h1 className="display-heading text-3xl sm:text-4xl text-slate-950 dark:text-white mb-3">
-            Learn any cloud
-          </h1>
-          <p className="text-slate-600 dark:text-slate-400 max-w-3xl">
-            Nine certification catalogues, one page. If you have not picked a cloud yet, start with
-            a provider tile and take the exam it names. If you already know one and are moving to
-            another, the table below lines the nine up level by level, so the exam you already hold
-            tells you which one to book next.
-          </p>
-        </header>
+      <div className="page-shell relative z-10 page-sections">
+        <PageIntro
+          title="Learn any cloud"
+          lead="Nine certification catalogues, one page. If you have not picked a cloud yet, start with a provider tile and take the exam it names. If you already know one and are moving to another, the table below lines the nine up level by level, so the exam you already hold tells you which one to book next."
+          className="mb-0 md:mb-0"
+        />
 
         <section aria-labelledby="providers-heading">
-          <h2
-            id="providers-heading"
-            className="text-xl font-bold text-slate-950 dark:text-white flex items-center gap-2 mb-6"
-          >
-            <span className="w-1 h-6 bg-primary rounded-full" aria-hidden="true"></span>
+          <h2 id="providers-heading" className="type-section-title mb-6 text-ink">
             Pick a cloud
           </h2>
           <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 list-none p-0">
@@ -406,11 +379,11 @@ export default function EducationIndexPage() {
           <SectionHeading id="labs-heading" className="mb-2">
             Practise in a browser lab
           </SectionHeading>
-          <p className="text-slate-600 dark:text-slate-400 max-w-3xl">
+          <p className="text-ink-2 max-w-3xl">
             Reading about an exam is not the same as running the tools it covers. The{' '}
             <Link
               to={staticRoutes.labs}
-              className="font-semibold text-slate-900 dark:text-slate-100 underline underline-offset-4"
+              className="font-semibold text-link underline underline-offset-4"
             >
               browser labs
             </Link>{' '}
@@ -424,12 +397,10 @@ export default function EducationIndexPage() {
               <li key={provider}>
                 <Link
                   to={labsPath(provider)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 dark:border-slate-600 px-3 py-1 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:border-primary hover:text-primary"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-btn border border-border bg-card px-4 font-semibold text-ink hover:bg-mid"
                 >
                   {providerName(provider)} labs
-                  <span className="text-slate-500 dark:text-slate-400 font-normal">
-                    {labsForProvider(provider).length}
-                  </span>
+                  <span className="text-ink-2 font-normal">{labsForProvider(provider).length}</span>
                 </Link>
               </li>
             ))}
@@ -437,17 +408,13 @@ export default function EducationIndexPage() {
         </section>
 
         <section aria-labelledby="equivalence-heading">
-          <h2
-            id="equivalence-heading"
-            className="text-xl font-bold text-slate-950 dark:text-white flex items-center gap-2 mb-2"
-          >
-            <span className="w-1 h-6 bg-primary rounded-full" aria-hidden="true"></span>
+          <h2 id="equivalence-heading" className="type-section-title mb-2 text-ink">
             The same rung on nine ladders
           </h2>
-          <p className="text-slate-600 dark:text-slate-400 max-w-3xl mb-6">
+          <p className="text-ink-2 max-w-3xl mb-6">
             Rows are levels, columns are providers, and a cell holds that provider&rsquo;s exams at
-            that level. The vendors do not agree on what to call a level — Fundamentals,
-            Foundational, Foundations and Practitioner all mean the same rung — so the words are
+            that level. The vendors do not agree on what to call a level: Fundamentals,
+            Foundational, Foundations and Practitioner all mean the same rung, so the words are
             folded together here. An em dash means the provider publishes nothing at that level; it
             does not mean we could not find it.
           </p>
@@ -462,7 +429,7 @@ export default function EducationIndexPage() {
           <div
             role="region"
             aria-labelledby="equivalence-heading"
-            className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700"
+            className="overflow-x-auto rounded-xl border border-border bg-card"
           >
             <table className="w-full min-w-6xl border-collapse text-left">
               <caption className="sr-only">
@@ -472,17 +439,14 @@ export default function EducationIndexPage() {
               </caption>
               <thead>
                 <tr>
-                  <th
-                    scope="col"
-                    className="sticky left-0 z-10 bg-background p-3 text-xs uppercase tracking-wider text-slate-600 dark:text-slate-400 w-44"
-                  >
+                  <th scope="col" className="sticky left-0 z-10 w-44 bg-low p-3 text-ink-2">
                     Level
                   </th>
                   {summaries.map((entry) => (
                     <th
                       key={entry.provider}
                       scope="col"
-                      className="p-3 text-sm font-bold text-slate-950 dark:text-white min-w-44"
+                      className="min-w-44 bg-low p-3 font-semibold text-ink"
                     >
                       <Link
                         to={entry.hubPath}
@@ -499,14 +463,10 @@ export default function EducationIndexPage() {
                   <tr key={row.tier} data-tier={row.tier}>
                     <th
                       scope="row"
-                      className="sticky left-0 z-10 bg-background align-top p-3 border-t border-slate-200 dark:border-slate-700"
+                      className="sticky left-0 z-10 bg-card align-top p-3 border-t border-border"
                     >
-                      <span className="block text-sm font-bold text-slate-950 dark:text-white">
-                        {row.tier}
-                      </span>
-                      <span className="block text-[11px] font-normal text-slate-600 dark:text-slate-400">
-                        {row.summary}
-                      </span>
+                      <span className="block font-semibold text-ink">{row.tier}</span>
+                      <span className="block text-sm font-normal text-ink-2">{row.summary}</span>
                     </th>
                     {row.cells.map((cell) => (
                       <EquivalenceCell key={cell.provider} cell={cell} today={today} />

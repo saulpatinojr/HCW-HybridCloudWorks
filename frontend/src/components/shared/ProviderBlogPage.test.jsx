@@ -71,8 +71,8 @@ describe('ProviderBlogPage with no articles', () => {
       '/azure/blog'
     );
     // No heading over an empty grid, and no filter buttons with nothing to filter.
-    expect(screen.queryByText('Latest Articles')).toBeNull();
-    expect(screen.queryByText('Filter by Category')).toBeNull();
+    expect(screen.queryByText('Latest articles')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Filter by category' })).toBeNull();
     await waitFor(() => expect(noIndexTag()).not.toBeNull());
   });
 
@@ -121,7 +121,7 @@ describe('ProviderBlogPage with articles', () => {
     blogData.current = { posts: [POST], loading: false, error: null };
     renderBlog();
 
-    expect(screen.getByText('Latest Articles')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^Latest articles/ })).toBeInTheDocument();
     expect(screen.getAllByText('A made-up article').length).toBeGreaterThan(0);
     expect(emptyState()).toBeNull();
     await waitFor(() => expect(document.title).toBe('Example Blog | HCW'));

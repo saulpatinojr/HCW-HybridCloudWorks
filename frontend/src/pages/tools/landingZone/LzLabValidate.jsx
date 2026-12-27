@@ -210,7 +210,7 @@ function useLabRun({
 function LabModules({ report }) {
   if (!report.length) return null;
   return (
-    <details className="text-xs text-slate-600 dark:text-slate-400" data-testid="lz-lab-modules">
+    <details className="text-ink-2" data-testid="lz-lab-modules">
       <summary className="cursor-pointer">What the lab does with each module</summary>
       <ul className="mt-2 flex flex-col gap-1 font-mono">
         {report.map((row) => (
@@ -226,9 +226,8 @@ function LabModules({ report }) {
   );
 }
 
-const NOTICE_CLASS = 'text-sm text-amber-700 dark:text-amber-400';
-const REPORT_HEADING_CLASS =
-  'text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400';
+const NOTICE_CLASS = 'm-0 text-warn';
+const REPORT_HEADING_CLASS = 'm-0 font-semibold text-ink';
 
 /** One titled list in the report, or nothing when it is empty. */
 function ReportList({ title, items, testId, children = null }) {
@@ -236,7 +235,7 @@ function ReportList({ title, items, testId, children = null }) {
   return (
     <div data-testid={testId}>
       <p className={REPORT_HEADING_CLASS}>{title}</p>
-      <ul className="mt-1 flex flex-col gap-0.5 font-mono text-xs text-slate-800 dark:text-slate-200">
+      <ul className="mt-1 flex flex-col gap-1 font-mono text-sm text-ink">
         {items.map((item) => (
           <li key={item}>{item}</li>
         ))}
@@ -273,23 +272,19 @@ function LabReport({ job }) {
   const report = visitorReport(job);
   return (
     <div
-      className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm dark:border-slate-700 dark:bg-slate-900"
+      className="flex flex-col gap-3 rounded-lg bg-low p-4"
       data-testid="lz-lab-output"
       data-status={job.status}
       data-verdict={report?.verdict ?? 'none'}
     >
-      <p className="font-medium text-slate-900 dark:text-slate-100" data-testid="lz-lab-verdict">
+      <p className="font-medium text-ink" data-testid="lz-lab-verdict">
         {report ? report.headline : outcomeLine(job)}
       </p>
       {report ? (
         <>
           <ReportErrors errors={report.errors} />
           <ReportList title="Modules used" items={report.modules} testId="lz-lab-report-modules">
-            {report.modulesNote ? (
-              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                {report.modulesNote}
-              </p>
-            ) : null}
+            {report.modulesNote ? <p className="mt-1 text-ink-2">{report.modulesNote}</p> : null}
           </ReportList>
           <ReportList title="Providers" items={report.providers} testId="lz-lab-report-providers" />
         </>
@@ -384,10 +379,7 @@ export function LzLabValidate({
   const Icon = busy ? Loader2 : FlaskConical;
 
   return (
-    <div
-      className="flex flex-col gap-3 border-t border-slate-200 pt-4 dark:border-slate-700"
-      data-testid="lz-lab"
-    >
+    <div className="flex flex-col gap-3 border-t border-border pt-4" data-testid="lz-lab">
       <div className="flex flex-wrap items-center gap-3">
         <Button
           type="button"
@@ -399,7 +391,7 @@ export function LzLabValidate({
           data-testid="lz-lab-validate"
           className="shrink-0"
         >
-          <Icon className={`mr-2 h-3.5 w-3.5${busy ? ' animate-spin' : ''}`} aria-hidden="true" />
+          <Icon className={`mr-2 h-4 w-4${busy ? ' animate-spin' : ''}`} aria-hidden="true" />
           {buttonLabel(current)}
         </Button>
         <p

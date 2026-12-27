@@ -241,9 +241,9 @@ export function SettingsForm({ settings, onSaved, save = saveCostSettings }) {
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" size="sm" disabled={saving}>
           {saving ? (
-            <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
           ) : (
-            <Save className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+            <Save className="mr-2 h-4 w-4" aria-hidden="true" />
           )}
           Save settings
         </Button>
@@ -270,7 +270,7 @@ export default function AlertsTab({ summary, onRefresh }) {
         title="Rules"
         info="What raises an alert. The server applies these on every read; this page only shows the result."
       >
-        <ul className="list-disc space-y-1 pl-5 text-sm">
+        <ul className="list-disc space-y-1 pl-4 text-sm">
           {RULES.map((rule) => (
             <li key={rule}>{rule}</li>
           ))}

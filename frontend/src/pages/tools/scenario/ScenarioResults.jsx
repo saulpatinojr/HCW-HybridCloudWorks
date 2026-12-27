@@ -40,7 +40,7 @@ import { REDUCTION_CLASS, SEGMENT_CLASS, segmentClass } from './styles';
 const CATALOGUE_TITLE =
   'Catalogue price: at least one line of this total is priced from the site’s own catalogue figure because the provider’s price list could not be read on the last refresh — a fallback, not a live price.';
 
-const MUTED = 'text-slate-600 dark:text-slate-400';
+const MUTED = 'text-ink-2';
 
 /** The gross bill: base plus every positive segment; what the bar's fill is scaled by. */
 const grossOf = (p) =>
@@ -107,12 +107,10 @@ function CompareLine({ compare, provider }) {
 function Total({ p }) {
   return (
     <span className="text-sm tabular-nums">
-      <span className="text-lg font-semibold text-slate-950 dark:text-white">
-        {formatCost(p.total)}
-      </span>
-      <span className={MUTED}> / month · {formatCost(p.yearly)} / year</span>
+      <span className="text-lg font-semibold text-ink">{formatCost(p.total)}</span>
+      <span className={MUTED}> / month, {formatCost(p.yearly)} / year</span>
       {p.deltaFromCheapest > 0 ? (
-        <span className="ml-2 font-medium text-amber-700 dark:text-amber-400" data-delta>
+        <span className="ml-2 font-medium text-warn" data-delta>
           {formatDelta(p.deltaFromCheapest)} vs cheapest
         </span>
       ) : null}
@@ -130,7 +128,7 @@ function ProviderRow({ p, cheapest, maxGross, compare }) {
       data-total={p.total === null ? 'unavailable' : 'priced'}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <span className="text-sm font-bold text-slate-950 dark:text-white">
+        <span className="text-sm font-bold text-ink">
           {label}
           {cheapest ? (
             <Badge className="ml-2 align-middle bg-emerald-600 text-white hover:bg-emerald-600">
@@ -148,7 +146,7 @@ function ProviderRow({ p, cheapest, maxGross, compare }) {
           ) : null}
         </span>
         {p.total === null ? (
-          <span className="text-sm font-medium text-amber-700 dark:text-amber-400">
+          <span className="text-sm font-medium text-warn">
             unavailable: {p.unavailable.map((id) => serviceMeta(id).label).join(', ')}
           </span>
         ) : (
@@ -170,7 +168,7 @@ function ProviderRow({ p, cheapest, maxGross, compare }) {
 function Legend({ extras }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs" aria-label="Legend">
-      <li className="flex items-center gap-1.5">
+      <li className="flex items-center gap-2">
         <span
           className={`inline-block h-3 w-3 rounded-sm ${SEGMENT_CLASS.base}`}
           aria-hidden="true"
@@ -178,7 +176,7 @@ function Legend({ extras }) {
         Base
       </li>
       {extras.map((id) => (
-        <li key={id} className="flex items-center gap-1.5">
+        <li key={id} className="flex items-center gap-2">
           <span
             className={`inline-block h-3 w-3 rounded-sm ${segmentClass(id)}`}
             aria-hidden="true"

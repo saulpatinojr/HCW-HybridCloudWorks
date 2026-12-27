@@ -79,9 +79,9 @@ function CopyForLetter({ sentence }) {
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" size="sm" variant="outline" onClick={copy}>
           {state === 'copied' ? (
-            <Check className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+            <Check className="mr-2 h-4 w-4" aria-hidden="true" />
           ) : (
-            <Copy className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+            <Copy className="mr-2 h-4 w-4" aria-hidden="true" />
           )}
           Copy as text for a letter
         </Button>
@@ -99,7 +99,7 @@ function CopyForLetter({ sentence }) {
 function Stat({ id, label, value }) {
   return (
     <div className="rounded-md border border-border p-3" data-stat={id}>
-      <p className="mb-0 text-lg font-bold leading-none">{value}</p>
+      <p className="mb-0 text-lg font-semibold leading-none">{value}</p>
       <p className="mb-0 mt-1 text-xs text-muted-foreground">{label}</p>
     </div>
   );

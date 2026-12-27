@@ -99,7 +99,7 @@ function AccountRow({ row, index, saving, onEdit, onRemove }) {
         aria-label={`Remove account ${index + 1}`}
         onClick={() => onRemove(index)}
       >
-        <Trash2 className="h-3.5 w-3.5" />
+        <Trash2 className="h-4 w-4" />
       </Button>
     </div>
   );
@@ -242,7 +242,7 @@ export function SocialAutopostCard({
                     disabled={saving || !pick}
                     onClick={addPicked}
                   >
-                    <Plus className="mr-2 h-3.5 w-3.5" /> Add from Publer
+                    <Plus className="mr-2 h-4 w-4" /> Add from Publer
                   </Button>
                 </>
               ) : null}
@@ -253,7 +253,7 @@ export function SocialAutopostCard({
                 disabled={saving}
                 onClick={() => addAccount({ id: '', provider: 'linkedin' })}
               >
-                <Plus className="mr-2 h-3.5 w-3.5" /> Add account by id
+                <Plus className="mr-2 h-4 w-4" /> Add account by id
               </Button>
             </div>
             <PublerNotes

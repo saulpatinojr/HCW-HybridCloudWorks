@@ -45,7 +45,8 @@ const HEAD_TAG = /^\s*<(link|meta|title|style|script|base)\b[^>]*?(?:\/>|>[\s\S]
  * Apex, not www: every indexed URL and the sitemap use the apex.
  */
 export const SITE_ORIGIN = 'https://hybridcloudworks.com';
-const DEFAULT_SOCIAL_IMAGE = `${SITE_ORIGIN}/icons/hcw-logo.png`;
+/** 1200 by 630: the logo on the site's own page colour (scripts/generate-logo-pngs.mjs). */
+const DEFAULT_SOCIAL_IMAGE = `${SITE_ORIGIN}/images/hcw-share.png`;
 
 /** `/azure/blog` -> `https://hybridcloudworks.com/azure/blog` (root keeps its slash) */
 export function canonicalFor(route) {

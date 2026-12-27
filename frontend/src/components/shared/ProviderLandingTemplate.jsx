@@ -4,100 +4,66 @@ import { Link } from 'react-router';
 import { routes } from '@/lib/routeFactory';
 import { useProviderConfig } from '@/context/ProviderContext';
 import ProviderLatestContentPanel from '@/components/landing/ProviderLatestContentPanel';
-import Eyebrow from '@/components/shared/Eyebrow';
-import NumberedSection from '@/components/shared/NumberedSection';
-import StatBlock from '@/components/shared/StatBlock';
+import MoreLink from '@/components/shared/MoreLink';
+import PageSection from '@/components/shared/PageSection';
 
 /**
- * ProviderLandingTemplate — shared Hyoga-style landing page for all
- * provider hubs (AWS, Azure, GCP, FinOps, Terraform, GitHub, ...).
+ * ProviderLandingTemplate: the page every provider hub is built on.
  *
- * Design language: charcoal dark-luxe base + warm ambient glow, large
- * light-weight two-line display headline, uppercase eyebrow, pill CTA,
- * glassy stat blocks, numbered sections, dark cards with circular icon
- * chips. The ACCENT slot is always the active provider theme
- * (`--primary` / `--slate-blue`) — this component never introduces its
- * own palette, so it inherits each provider's colors automatically when
- * rendered inside the provider's `.theme-{provider}` wrapper.
- *
- * Usage (per-provider page stays a thin wrapper):
- *   <ProviderLandingTemplate
- *     provider="aws"
- *     hero={{
- *       eyebrow: 'BUILD. INNOVATE. ELEVATE.',
- *       title: <>Architecture intelligence for <span className="display-accent">AWS</span></>,
- *       description: 'Curated insights, technical blueprints, ...',
- *       media: <HeroImageCarousel images={AWS_HERO_IMAGES} ... />,   // optional
- *       cta: { label: 'Explore Architectures', to: routes.architectureDesigns('aws') }, // optional
- *       stats: [{ value: '24', suffix: '+', label: 'Blueprints' }, ...], // optional
- *     }}
- *     sections={[
- *       {
- *         eyebrow: 'REFERENCE DESIGNS',
- *         title: 'AWS Reference Architectures',
- *         action: { label: 'All designs', to: routes.architectureDesigns('aws') }, // optional
- *         content: <YourSectionBody />,        // any JSX
- *       },
- *       ...
- *     ]}
- *     latestContent          // boolean (default true) — appends the live
- *                            // ProviderLatestContentPanel as the final section
- *   />
+ * The bones are shared: an opening with the provider's own picture, its
+ * sections, and what was published last. The character is the provider's:
+ * its colors, font and corners come from the theme class around the page
+ * (index.css), and its picture and its way of showing designs from
+ * styles/hubs.css and components/landing/art/. This component names no
+ * color.
  *
  * @param {object} props
- * @param {string} props.provider - Provider key ('aws' | 'azure' | 'gcp' | 'finops' | 'terraform' | 'github' | ...).
+ * @param {string} props.provider - Provider key ('aws' | 'azure' | 'gcp' | ...).
  * @param {object} props.hero
- * @param {string} props.hero.eyebrow - Uppercase eyebrow label above the headline.
- * @param {React.ReactNode} props.hero.title - Display headline (use <span className="display-accent"> for the accent word).
- * @param {string|React.ReactNode} props.hero.description - Supporting paragraph.
- * @param {React.ReactNode} [props.hero.media] - Optional right-column hero media (carousel/illustration).
- * @param {{label: string, to: string}} [props.hero.cta] - Optional pill CTA; defaults to the provider blog.
- * @param {Array<{value: React.ReactNode, suffix?: string, label: string}>} [props.hero.stats] - Optional glassy stat blocks.
- * @param {Array<{eyebrow?: string, title: React.ReactNode, action?: {label: string, to: string}, content: React.ReactNode}>} [props.sections]
- * @param {boolean} [props.latestContent=true] - Append the live latest-content panel.
+ * @param {React.ReactNode} props.hero.title - The page's heading.
+ * @param {string} props.hero.description - What the hub holds; also the page's search description.
+ * @param {React.ReactNode} [props.hero.art] - The picture beside the words. It decorates; it says nothing the words do not.
+ * @param {React.ReactNode} [props.hero.under] - A band across the foot of the opening.
+ * @param {{label: string, to: string}} [props.hero.cta] - The main button; the provider's blog by default.
+ * @param {{label: string, to: string}} [props.hero.also] - A second, quieter button beside it.
+ * @param {Array<{value: React.ReactNode, suffix?: string, label: string}>} [props.hero.stats] - A few figures under the button.
+ * @param {Array<{title: React.ReactNode, action?: {label: string, to: string}, content: React.ReactNode}>} [props.sections]
+ * @param {boolean} [props.latestContent=true] - End with the latest published content.
  */
 function LandingHero({ hero, displayName, cta }) {
   return (
-    <section className="relative grid lg:grid-cols-2 gap-10 items-center pt-8">
-      <div className="flex flex-col gap-6">
-        {hero?.eyebrow && <Eyebrow>{hero.eyebrow}</Eyebrow>}
-        <h1 className="display-heading text-4xl sm:text-5xl lg:text-6xl text-slate-900 dark:text-white max-w-2xl">
-          {hero?.title || displayName}
-        </h1>
-        {hero?.description && (
-          <p className="text-base sm:text-lg text-slate-700 dark:text-(--subtitle-gray) max-w-xl leading-relaxed">
-            {hero.description}
-          </p>
-        )}
-        <div className="flex flex-wrap items-center gap-4 mt-2">
-          <Link
-            to={cta.to}
-            className="inline-flex items-center gap-2 rounded-full bg-primary text-primary-foreground px-7 py-3 text-[11px] font-semibold uppercase tracking-[0.24em] transition-opacity hover:opacity-90"
-          >
-            {cta.label}
-            <span className="material-symbols-outlined text-sm" aria-hidden="true">
-              arrow_forward
-            </span>
-          </Link>
-        </div>
-        {Array.isArray(hero?.stats) && hero.stats.length > 0 && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-6 max-w-lg">
-            {hero.stats.map((stat) => (
-              <StatBlock
-                key={stat.label}
-                value={stat.value}
-                suffix={stat.suffix}
-                label={stat.label}
-              />
-            ))}
+    <section className="hub-hero">
+      <div className="hub-hero-in">
+        <div className="hub-words">
+          <h1 className="type-page-title">{hero?.title || displayName}</h1>
+          {hero?.description && <p>{hero.description}</p>}
+          <div className="hub-buttons">
+            <Link to={cta.to} className="hub-button">
+              {cta.label}
+            </Link>
+            {hero?.also && (
+              <Link to={hero.also.to} className="hub-button hub-button-quiet">
+                {hero.also.label}
+              </Link>
+            )}
           </div>
-        )}
-      </div>
-      {hero?.media && (
-        <div className="relative rounded-2xl overflow-hidden border border-glass-border min-h-64">
-          {hero.media}
+          {Array.isArray(hero?.stats) && hero.stats.length > 0 && (
+            <dl className="hub-facts">
+              {hero.stats.map((stat) => (
+                <div key={stat.label}>
+                  <dt>{stat.label}</dt>
+                  <dd>
+                    {stat.value}
+                    {stat.suffix}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </div>
-      )}
+        {hero?.art && <div className="hub-art">{hero.art}</div>}
+      </div>
+      {hero?.under}
     </section>
   );
 }
@@ -124,51 +90,30 @@ export default function ProviderLandingTemplate({
         )}
       </Helmet>
 
-      <main className="relative z-10 max-w-[1400px] mx-auto w-full px-4 md:px-8 py-10 flex flex-col gap-20 text-foreground">
-        {/* Warm ambient glow wash + provider glow (decorative) */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute inset-x-0 top-0 h-[60vh] ambient-glow" />
-          <div className="absolute -top-32 left-1/2 h-[28rem] w-[28rem] -translate-x-1/2 rounded-full glow-primary blur-2xl" />
-        </div>
-
+      <div className="page-shell page-sections text-foreground">
         <LandingHero hero={hero} displayName={displayName} cta={cta} />
 
-        {/* Numbered content sections */}
-        {sections.map((section, index) => (
-          <NumberedSection
-            key={typeof section.title === 'string' ? section.title : index}
-            number={index + 1}
-            eyebrow={section.eyebrow}
+        {sections.map((section) => (
+          <PageSection
+            key={section.title}
             title={section.title}
             actions={
               section.action ? (
-                <Link
-                  to={section.action.to}
-                  className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
-                >
-                  {section.action.label}
-                  <span className="material-symbols-outlined text-xs" aria-hidden="true">
-                    arrow_forward
-                  </span>
-                </Link>
+                <MoreLink to={section.action.to}>{section.action.label}</MoreLink>
               ) : null
             }
           >
             {section.content}
-          </NumberedSection>
+          </PageSection>
         ))}
 
         {/* Live published content */}
         {latestContent && (
-          <NumberedSection
-            number={sections.length + 1}
-            eyebrow="LIVE FROM THE FORGE"
-            title="Latest Published Content"
-          >
+          <PageSection title="Latest published content">
             <ProviderLatestContentPanel provider={provider} title="Latest Published Content" />
-          </NumberedSection>
+          </PageSection>
         )}
-      </main>
+      </div>
     </>
   );
 }

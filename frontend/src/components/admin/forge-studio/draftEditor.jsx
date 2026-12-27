@@ -105,8 +105,8 @@ export function ActivityList({ activity = [] }) {
         aria-expanded={open}
         className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-muted-foreground hover:text-foreground"
       >
-        {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-        <Activity className="h-3.5 w-3.5" aria-hidden="true" />
+        {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+        <Activity className="h-4 w-4" aria-hidden="true" />
         Activity ({rows.length}) — who did what, through which model
       </button>
       {open && <ActivityRows rows={rows} />}
@@ -174,7 +174,7 @@ export function AssistPanel({
               onClick={() => onRun(action.id)}
             >
               {pendingAction === action.id ? (
-                <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                <Loader2 className="mr-1 h-4 w-4 animate-spin" />
               ) : null}
               {action.label}
             </Button>
@@ -182,7 +182,7 @@ export function AssistPanel({
         </div>
         {busy === 'assist' && (
           <p className="flex items-center gap-2 text-xs text-muted-foreground" role="status">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Asking the model…
+            <Loader2 className="h-4 w-4 animate-spin" /> Asking the model…
           </p>
         )}
       </CardContent>

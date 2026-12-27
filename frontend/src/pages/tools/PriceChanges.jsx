@@ -26,7 +26,7 @@ const WINDOWS = Object.freeze([
   { id: '30d', label: '30 days', days: 30 },
 ]);
 
-const MUTED = 'text-slate-600 dark:text-slate-400';
+const MUTED = 'text-ink-2';
 
 /** "+4.7%" / "−2.1%": the server's deltaPct is already a percentage. */
 export function formatDeltaPct(deltaPct) {
@@ -47,7 +47,7 @@ function WindowToggle({ range, onChange }) {
           type="button"
           aria-pressed={range === option.id}
           onClick={() => onChange(option.id)}
-          className={`px-3 py-1.5 text-sm first:rounded-l-md last:rounded-r-md ${
+          className={`touch-target px-3 py-2 text-sm first:rounded-l-md last:rounded-r-md ${
             range === option.id
               ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
               : 'hover:bg-accent/60'
@@ -62,18 +62,16 @@ function WindowToggle({ range, onChange }) {
 
 function ChangeRow({ item }) {
   const up = Number(item.deltaPct) > 0;
-  const tone = up ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400';
+  const tone = up ? 'text-bad' : 'text-ok';
   return (
     <li
-      className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t border-slate-200 py-2 first:border-t-0 dark:border-slate-700"
+      className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t border-slate-200 py-2 first:border-t-0 dark:border-border"
       data-change={`${item.provider}:${item.serviceId}`}
       data-direction={up ? 'up' : 'down'}
     >
-      <span className="min-w-56 text-sm font-medium text-slate-950 dark:text-white">
-        {providerLabel(item.provider)} · {item.label}
-        {item.sku ? (
-          <span className={`block text-[11px] font-normal ${MUTED}`}>{item.sku}</span>
-        ) : null}
+      <span className="min-w-56 text-sm font-medium text-ink">
+        {providerLabel(item.provider)}, {item.label}
+        {item.sku ? <span className={`block text-xs font-normal ${MUTED}`}>{item.sku}</span> : null}
       </span>
       <span className="text-sm tabular-nums">
         {formatPrice(item.from)} → {formatPrice(item.to)}
@@ -94,7 +92,7 @@ function Body({ changes, range, loading, error, onRetry }) {
           Price changes could not be loaded. Please try again.
         </p>
         <Button variant="outline" size="sm" onClick={onRetry}>
-          <RefreshCw className="mr-2 h-3.5 w-3.5" /> Try again
+          <RefreshCw className="mr-2 h-4 w-4" /> Try again
         </Button>
       </div>
     );
@@ -157,7 +155,7 @@ export function PriceChanges({ region }) {
   return (
     <Card data-testid="price-changes">
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4 space-y-0">
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <CardTitle className="text-xl">Price changes</CardTitle>
           <CardDescription>
             List prices that moved in this region, against the daily sample from a week or a month

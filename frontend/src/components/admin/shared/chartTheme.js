@@ -9,7 +9,7 @@
  */
 export const CHART_INK = 'hsl(var(--foreground))';
 export const CHART_GREY = 'hsl(var(--muted-foreground))';
-export const CHART_TICK = Object.freeze({ fontSize: 10, fill: CHART_GREY });
+export const CHART_TICK = Object.freeze({ fontSize: 12, fill: CHART_GREY });
 
 /**
  * The box that appears when the pointer is over a chart. The chart library's
@@ -19,7 +19,7 @@ export const CHART_TICK = Object.freeze({ fontSize: 10, fill: CHART_GREY });
  * box in the dark theme.
  */
 export const CHART_TOOLTIP = Object.freeze({
-  fontSize: 11,
+  fontSize: 12,
   backgroundColor: 'hsl(var(--popover))',
   borderColor: 'hsl(var(--border))',
   color: 'hsl(var(--popover-foreground))',

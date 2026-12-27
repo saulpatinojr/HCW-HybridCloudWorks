@@ -59,10 +59,10 @@ describe('KpiCard', () => {
     expect(label).toHaveAttribute('title', 'A label far too long to fit');
   });
 
-  it('shows the figure in the monospace face and fills its grid cell', () => {
+  it('sets the digits of the figure to one width and fills its grid cell', () => {
     renderCard();
     const card = screen.getByTestId('kpi-card');
     expect(card.className).toMatch(/(^|\s)h-full(\s|$)/);
-    expect(within(card).getByText('3').className).toContain('font-mono');
+    expect(within(card).getByText('3').className).toContain('tabular-nums');
   });
 });

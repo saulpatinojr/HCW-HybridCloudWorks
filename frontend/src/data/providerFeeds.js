@@ -81,8 +81,8 @@ export function feedCount(provider) {
   return PROVIDER_FEEDS[provider]?.length ?? 0;
 }
 
-/** "7 FEEDS", "1 FEED": the hub's note, in the hub's own capitals. */
+/** "7 feeds", "1 feed": the hub’s note. */
 export function feedCountLabel(provider) {
   const count = feedCount(provider);
-  return `${count} ${count === 1 ? 'FEED' : 'FEEDS'}`;
+  return `${count} ${count === 1 ? 'feed' : 'feeds'}`;
 }

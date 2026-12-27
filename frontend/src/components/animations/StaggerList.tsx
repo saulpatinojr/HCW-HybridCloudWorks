@@ -16,7 +16,7 @@
  */
 
 import React, { ReactNode, Children } from 'react';
-import { motion } from 'framer-motion';
+import { motion, MotionConfig } from 'framer-motion';
 import { useIntersectionObserver } from '@/hooks/useIntersectionObserver';
 import { animationVariants } from './animationVariants';
 
@@ -83,25 +83,27 @@ export function StaggerList({
   };
 
   return (
-    <motion.div
-      ref={ref}
-      className={className}
-      initial="hidden"
-      animate={shouldShow ? 'visible' : 'hidden'}
-      variants={containerVariants}
-    >
-      {Children.map(children, (child, index) => (
-        <motion.div
-          key={index}
-          variants={variants}
-          transition={{
-            duration,
-            ease: 'easeOut',
-          }}
-        >
-          {child}
-        </motion.div>
-      ))}
-    </motion.div>
+    <MotionConfig reducedMotion="user">
+      <motion.div
+        ref={ref}
+        className={className}
+        initial="hidden"
+        animate={shouldShow ? 'visible' : 'hidden'}
+        variants={containerVariants}
+      >
+        {Children.map(children, (child, index) => (
+          <motion.div
+            key={index}
+            variants={variants}
+            transition={{
+              duration,
+              ease: 'easeOut',
+            }}
+          >
+            {child}
+          </motion.div>
+        ))}
+      </motion.div>
+    </MotionConfig>
   );
 }

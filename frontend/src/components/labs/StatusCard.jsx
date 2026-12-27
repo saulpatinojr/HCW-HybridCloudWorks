@@ -14,8 +14,8 @@
  */
 import React from 'react';
 
-export const MUTED = 'text-slate-600 dark:text-slate-400';
-const PLAIN = 'text-slate-900 dark:text-slate-100';
+export const MUTED = 'text-ink-2';
+const PLAIN = 'text-ink';
 
 /**
  * The first notice whose `when(...args)` holds, as `{ text, muted }`, or null
@@ -81,7 +81,7 @@ export default function StatusCard({
       className="glass rounded-xl p-6 flex flex-col gap-3"
       data-testid={testId}
     >
-      <h2 id={`${id}-heading`} className="text-xl font-bold text-slate-950 dark:text-white">
+      <h2 id={`${id}-heading`} className="type-section-title text-ink">
         {title}
       </h2>
       <p className={`text-sm ${MUTED}`}>{intro}</p>

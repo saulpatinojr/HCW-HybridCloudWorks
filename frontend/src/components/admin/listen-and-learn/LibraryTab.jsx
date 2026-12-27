@@ -41,7 +41,7 @@ function LibraryBody({ loaded, error, sets, books, onRetry, onCreate, onOpen }) 
         description="Create a book from text, or run a certification's study guide on the Generate tab to make a course."
         action={
           <Button size="sm" onClick={onCreate}>
-            <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" /> New book or course
+            <Plus className="mr-2 h-4 w-4" aria-hidden="true" /> New book or course
           </Button>
         }
       />
@@ -131,7 +131,7 @@ export default function LibraryTab({ hub }) {
           Show archived
         </label>
         <Button size="sm" className="ml-auto" onClick={() => setCreating(true)}>
-          <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" /> New book or course
+          <Plus className="mr-2 h-4 w-4" aria-hidden="true" /> New book or course
         </Button>
       </div>
 

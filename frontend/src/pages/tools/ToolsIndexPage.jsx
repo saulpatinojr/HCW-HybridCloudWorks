@@ -18,6 +18,9 @@
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router';
+import PageIntro from '@/components/shared/PageIntro';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import {
   LAB_EDITION_LABEL,
   LAB_EDITION_MEANING,
@@ -36,17 +39,13 @@ export const TOOLS_PAGE_DESCRIPTION =
 /** The site's own address, as the build step writes it into each page. */
 const SITE_ORIGIN = 'https://hybridcloudworks.com';
 
-const MUTED = 'text-slate-600 dark:text-slate-400';
-const FOCUS_RING =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
-
 /** The small "Lab edition" label. Its meaning is a tooltip, and is also read out by a screen reader. */
 export function LabEditionChip() {
   return (
     <span
       data-testid="lab-edition-chip"
       title={LAB_EDITION_MEANING}
-      className="rounded-full border border-slate-300 dark:border-slate-600 px-2.5 py-0.5 text-xs font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap"
+      className="whitespace-nowrap rounded-full bg-soft px-3 py-1 text-sm font-semibold text-on-soft"
     >
       {LAB_EDITION_LABEL}
       <span className="sr-only">{`: ${LAB_EDITION_MEANING}`}</span>
@@ -59,22 +58,22 @@ function ToolCard({ tool }) {
   return (
     <li
       data-testid={`tool-card-${tool.id}`}
-      className="glass-panel rounded-xl p-6 border border-slate-200 dark:border-slate-800 flex flex-col gap-3"
+      className="flex flex-col gap-3 rounded-xl border border-border bg-card p-6"
     >
       <div className="flex flex-wrap items-center gap-3">
-        <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-          <Link to={tool.path} className={`hover:underline rounded-sm ${FOCUS_RING}`}>
+        <h3 className="type-card-title text-ink">
+          <Link to={tool.path} className="rounded-sm hover:underline">
             {tool.title}
           </Link>
         </h3>
         {tool.labEdition && <LabEditionChip />}
       </div>
-      <p className={`${MUTED} text-sm leading-relaxed`}>{tool.summary}</p>
-      {tool.hasSampleData && <p className={`${MUTED} text-sm`}>{SAMPLE_DATA_SENTENCE}</p>}
+      <p className="m-0 text-ink-2">{tool.summary}</p>
+      {tool.hasSampleData && <p className="m-0 text-ink-2">{SAMPLE_DATA_SENTENCE}</p>}
       <Link
         to={tool.path}
         aria-label={`Open ${tool.title}`}
-        className={`mt-auto self-start inline-flex items-center justify-center rounded-lg px-3 py-1.5 text-sm font-semibold border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 ${FOCUS_RING}`}
+        className={cn(buttonVariants({ variant: 'outline' }), 'mt-auto self-start text-ink')}
       >
         Open
       </Link>
@@ -87,18 +86,15 @@ function ToolGroup({ group, tools }) {
   const headingId = `tools-group-${group.id}`;
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-4">
-      <h2
-        id={headingId}
-        className="display-heading text-xl sm:text-2xl text-slate-950 dark:text-white"
-      >
+      <h2 id={headingId} className="type-section-title text-ink">
         {group.heading}
       </h2>
       {group.note && (
-        <p data-testid={`tools-group-note-${group.id}`} className={`${MUTED} max-w-3xl`}>
+        <p data-testid={`tools-group-note-${group.id}`} className="type-lead m-0 text-ink-2">
           {group.note}
         </p>
       )}
-      <ul className="grid grid-cols-1 md:grid-cols-2 gap-6 list-none p-0 m-0">
+      <ul className="grid grid-cols-1 md:grid-cols-2 gap-4 list-none p-0 m-0">
         {tools.map((tool) => (
           <ToolCard key={tool.id} tool={tool} />
         ))}
@@ -116,13 +112,8 @@ export default function ToolsIndexPage({ tools = toolsIndex }) {
         <meta name="description" content={TOOLS_PAGE_DESCRIPTION} />
         <link rel="canonical" href={`${SITE_ORIGIN}${TOOLS_INDEX_PATH}`} />
       </Helmet>
-      <div className="relative z-10 max-w-350 mx-auto w-full px-4 md:px-8 py-8 flex flex-col gap-10">
-        <header className="flex flex-col gap-3">
-          <h1 className="display-heading text-2xl sm:text-3xl text-slate-950 dark:text-white">
-            {TOOLS_PAGE_TITLE}
-          </h1>
-          <p className={`${MUTED} max-w-3xl`}>{TOOLS_PAGE_INTRO}</p>
-        </header>
+      <div className="page-shell relative z-10 page-sections">
+        <PageIntro title={TOOLS_PAGE_TITLE} lead={TOOLS_PAGE_INTRO} className="mb-0 md:mb-0" />
         {TOOL_GROUPS.map((group) => {
           const rows = toolsInGroup(group.id, tools);
           // A group with nothing in it is left out, heading and all.

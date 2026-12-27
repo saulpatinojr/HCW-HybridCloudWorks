@@ -37,8 +37,6 @@ export default function ProviderCodePage({ provider, title, description }) {
       // what it is given.
       error={error ? 'Please try again shortly.' : null}
       categories={categories}
-      icon="code"
-      actionLabel="Open Pattern"
       emptyMessage={`I have not published ${PROVIDER_DISPLAY_NAMES[provider] || provider} code tutorials here yet.`}
       onItemClick={(item) => {
         if (!item.slug) return;

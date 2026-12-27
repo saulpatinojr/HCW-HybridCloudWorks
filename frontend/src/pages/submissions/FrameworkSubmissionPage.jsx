@@ -137,7 +137,7 @@ export default function FrameworkSubmissionPage() {
     }
   };
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="page-shell">
       <Helmet>
         <title>Framework Templates | HCW</title>
         <meta
@@ -151,10 +151,8 @@ export default function FrameworkSubmissionPage() {
 
       {/* PAGE HEADER */}
       <div className="mb-12">
-        <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-foreground mb-4">
-          Framework Template Patterns
-        </h1>
-        <p className="text-muted-foreground text-base sm:text-lg max-w-3xl">
+        <h1 className="type-page-title mb-4">Framework Template Patterns</h1>
+        <p className="type-lead text-muted-foreground">
           Reusable framework structures for assessing, designing, and optimizing cloud
           architectures. Browse examples below, then submit your own via the form.
         </p>
@@ -162,14 +160,14 @@ export default function FrameworkSubmissionPage() {
 
       {/* REFERENCE GALLERY */}
       <section className="mb-16">
-        <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
+        <h2 className="type-section-title mb-6 flex items-center gap-2">
           <span className="w-1 h-5 rounded-full bg-primary inline-block" />
           Browse Framework Patterns
         </h2>
 
         <div className="grid md:grid-cols-2 gap-6 mb-8">
           {REFERENCE_FRAMEWORKS.map((fw, i) => (
-            <Card key={i} className="bg-card/40 hover:bg-card/60 transition-colors group">
+            <Card key={i} className="bg-card hover:bg-low transition-colors group">
               <CardHeader>
                 <div className="flex items-start justify-between mb-2">
                   <span className="text-3xl">{fw.icon}</span>
@@ -180,7 +178,7 @@ export default function FrameworkSubmissionPage() {
                 <CardTitle className="text-xl">{fw.name}</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-muted-foreground text-sm mb-4">{fw.focus}</p>
+                <p className="text-muted-foreground mb-4">{fw.focus}</p>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-sm text-primary">
                     <CheckCircle2 className="h-4 w-4" />
@@ -203,37 +201,37 @@ export default function FrameworkSubmissionPage() {
         </div>
 
         <div className="grid md:grid-cols-3 gap-6">
-          <Card className="bg-card/30">
+          <Card className="bg-low">
             <CardHeader>
               <Grid3x3 className="h-8 w-8 text-primary mb-2" />
               <CardTitle className="text-lg">Framework Components</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-muted-foreground text-sm">
+              <p className="text-muted-foreground">
                 Each framework includes pillars, design principles, and assessment criteria for
                 comprehensive architecture review.
               </p>
             </CardContent>
           </Card>
-          <Card className="bg-card/30">
+          <Card className="bg-low">
             <CardHeader>
               <BookOpen className="h-8 w-8 text-primary mb-2" />
               <CardTitle className="text-lg">Documentation</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-muted-foreground text-sm">
+              <p className="text-muted-foreground">
                 Access official framework documentation and detailed implementation guides for each
                 cloud provider.
               </p>
             </CardContent>
           </Card>
-          <Card className="bg-card/30">
+          <Card className="bg-low">
             <CardHeader>
               <Zap className="h-8 w-8 text-primary mb-2" />
               <CardTitle className="text-lg">Quick Assessments</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-muted-foreground text-sm">
+              <p className="text-muted-foreground">
                 Run automated assessments using framework-aligned tools and generate improvement
                 recommendations.
               </p>
@@ -247,11 +245,11 @@ export default function FrameworkSubmissionPage() {
       {/* SUBMISSION FORM */}
       <section>
         <div className="mb-8">
-          <h2 className="text-2xl font-bold mb-2 flex items-center gap-2">
+          <h2 className="type-section-title mb-2 flex items-center gap-2">
             <Send className="h-5 w-5 text-primary" />
             Submit a Framework Blueprint
           </h2>
-          <p className="text-muted-foreground text-sm max-w-2xl">
+          <p className="text-muted-foreground max-w-2xl">
             Create your own cloud framework entry. Once submitted it is reviewed before being
             published to the provider&apos;s Frameworks page.
           </p>
@@ -283,7 +281,7 @@ export default function FrameworkSubmissionPage() {
             </BasicInfoCard>
 
             {/* Content Tabs */}
-            <Card className="bg-card/40">
+            <Card className="bg-card">
               <CardHeader>
                 <CardTitle className="text-base">Framework Content</CardTitle>
               </CardHeader>
@@ -368,12 +366,12 @@ export default function FrameworkSubmissionPage() {
                     </div>
                   </TabsContent>
                   <TabsContent value="resources">
-                    <p className="text-xs text-muted-foreground mb-2">
+                    <p className="text-muted-foreground mb-2">
                       Add the official documentation URL above. Additional links can be added after
                       review.
                     </p>
                     {form.docLink && (
-                      <Card className="bg-card/30">
+                      <Card className="bg-low">
                         <CardContent className="flex items-center gap-3 pt-4 pb-4">
                           <ExternalLink className="h-4 w-4 text-primary shrink-0" />
                           <span className="text-sm font-mono truncate">{form.docLink}</span>
@@ -405,7 +403,7 @@ export default function FrameworkSubmissionPage() {
                   </>
                 )}
               </Button>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-muted-foreground">
                 Your framework is reviewed before it is published.
               </p>
             </div>

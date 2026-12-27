@@ -160,7 +160,7 @@ function IntroFields({ value, options, onChange }) {
         />
         <Label htmlFor="nl-intro">AI intro</Label>
       </div>
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor="nl-tone">Intro tone</Label>
         <select
           id="nl-tone"
@@ -208,7 +208,7 @@ export default function NewsletterContentFields({ value, options, onChange }) {
           onChange={(next) => onChange({ sections: next })}
         />
       )}
-      <div className="space-y-1.5 md:w-1/2">
+      <div className="space-y-2 md:w-1/2">
         <Label htmlFor="nl-window">Days back</Label>
         <Input
           aria-describedby="nl-window-hint"

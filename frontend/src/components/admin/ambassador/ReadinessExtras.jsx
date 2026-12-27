@@ -72,7 +72,7 @@ function UnfiledGroup({ heading, rows }) {
   return (
     <div>
       <p className="mb-1 text-warn">{heading}</p>
-      <ul className="list-disc space-y-0.5 pl-5">
+      <ul className="list-disc space-y-0.5 pl-4">
         {rows.map((row) => (
           <li key={row.id}>
             <AdminLink to={evidenceRowHref(row.id)}>{row.title}</AdminLink>

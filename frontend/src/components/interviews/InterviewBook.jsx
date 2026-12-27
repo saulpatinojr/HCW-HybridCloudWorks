@@ -91,7 +91,7 @@ function Related({ heading, items }) {
   return (
     <div className="mt-4">
       <h4 className="font-semibold text-slate-900">{heading}</h4>
-      <ul className="mt-1 list-disc pl-5 space-y-1">
+      <ul className="mt-1 list-disc pl-6 space-y-1">
         {items.map((item) => (
           <li key={item.url}>
             <BookLink to={item.url}>{item.title}</BookLink>
@@ -105,7 +105,7 @@ function Related({ heading, items }) {
 function CoverPage({ page }) {
   const { interview } = page;
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 bg-gradient-to-br from-blue-700 to-blue-900 p-8 text-center text-white">
+    <div className="flex h-full flex-col items-center justify-center gap-3 bg-blue-800 p-8 text-center text-white">
       {interview.image && (
         <img
           src={resolveMediaUrl(interview.image.src)}
@@ -128,7 +128,7 @@ function BioPage({ page }) {
   const { interview } = page;
   return (
     <div className="p-6">
-      <h3 className="text-xl font-semibold text-slate-900">About the guest</h3>
+      <h3 className="type-card-title text-slate-900">About the guest</h3>
       <p className="mt-2 font-medium text-slate-900">
         {interview.guest.name}
         {interview.guest.role ? `, ${interview.guest.role}` : ''}
@@ -137,7 +137,7 @@ function BioPage({ page }) {
       {interview.tags.length > 0 && (
         <ul className="mt-4 flex flex-wrap gap-2" aria-label="Topics">
           {interview.tags.map((tag) => (
-            <li key={tag} className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700">
+            <li key={tag} className="rounded-full bg-slate-100 px-3 py-1 text-sm text-slate-700">
               {tag}
             </li>
           ))}
@@ -150,13 +150,13 @@ function BioPage({ page }) {
 function QaPage({ page }) {
   return (
     <div className="p-6">
-      <p className="text-sm font-bold text-blue-700">
+      <p className="text-sm font-semibold text-blue-700">
         Question {page.number} of {page.total}
       </p>
-      <h3 className="mt-1 text-lg font-semibold text-slate-900">{page.q}</h3>
-      <p className="mt-3 whitespace-pre-line leading-relaxed">{page.a}</p>
+      <h3 className="type-card-title mt-1 text-slate-900">{page.q}</h3>
+      <p className="mt-3 whitespace-pre-line">{page.a}</p>
       {page.pullQuote && (
-        <blockquote className="mt-4 border-l-4 border-blue-700 pl-3 text-base italic text-slate-800">
+        <blockquote className="mt-4 rounded-lg bg-blue-50 p-4 text-slate-800">
           {page.pullQuote}
         </blockquote>
       )}
@@ -167,7 +167,7 @@ function QaPage({ page }) {
 function RelatedPage({ page }) {
   return (
     <div className="p-6">
-      <h3 className="text-xl font-semibold text-slate-900">Keep learning</h3>
+      <h3 className="type-card-title text-slate-900">Keep learning</h3>
       <Related heading="Labs" items={page.labs} />
       <Related heading="Microsoft Learn" items={page.learn} />
     </div>
@@ -176,7 +176,7 @@ function RelatedPage({ page }) {
 
 function EndPage({ page }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-blue-900 to-blue-700 p-8 text-center text-white">
+    <div className="flex h-full flex-col items-center justify-center gap-2 bg-blue-800 p-8 text-center text-white">
       <p className="text-xl font-semibold">Thanks for reading</p>
       <p className="text-sm text-white/80">{page.interview.title}</p>
     </div>
@@ -203,7 +203,7 @@ function Face({ page, shown, back = false, label }) {
   return (
     <div
       data-book-face
-      className="overflow-hidden border border-slate-300 shadow-inner"
+      className="overflow-hidden border border-slate-300"
       style={{ ...faceBase, transform: back ? 'rotateY(180deg)' : undefined }}
       inert={!shown}
       aria-hidden={shown ? undefined : true}
@@ -305,15 +305,11 @@ export default function InterviewBook({ interview }) {
           onClick={() => goTo(spread - 1)}
           onKeyDown={onKeyDown}
           aria-disabled={spread === 0}
-          className="rounded border border-border bg-card/50 px-4 py-2 text-foreground aria-disabled:opacity-40"
+          className="min-h-12 rounded-btn border border-border bg-card px-6 font-semibold text-ink aria-disabled:opacity-40"
         >
           Previous page
         </button>
-        <p
-          role="status"
-          aria-live="polite"
-          className="min-w-40 text-center text-sm text-foreground"
-        >
+        <p role="status" aria-live="polite" className="min-w-40 text-center text-ink-2">
           {spreadStatus(spread, pages)}
         </p>
         <button
@@ -321,12 +317,12 @@ export default function InterviewBook({ interview }) {
           onClick={() => goTo(spread + 1)}
           onKeyDown={onKeyDown}
           aria-disabled={spread === last}
-          className="rounded border border-border bg-card/50 px-4 py-2 text-foreground aria-disabled:opacity-40"
+          className="min-h-12 rounded-btn border border-border bg-card px-6 font-semibold text-ink aria-disabled:opacity-40"
         >
           Next page
         </button>
       </div>
-      <p className="mt-2 text-center text-xs text-foreground/60">
+      <p className="mt-2 text-center text-ink-2">
         With a page button focused, the left and right arrow keys also turn the pages. Home goes to
         the cover and End to the back cover.
       </p>

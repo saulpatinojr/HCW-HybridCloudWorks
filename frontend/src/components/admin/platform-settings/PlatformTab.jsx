@@ -78,16 +78,19 @@ function AdminTableRow({ admin, onRoleSelect, onStatusClick }) {
         <div className="break-all font-medium text-foreground">{adminLabel}</div>
         <div className="break-all font-mono text-xs text-muted-foreground">{admin.id}</div>
         <div className="mt-1 flex flex-wrap items-center gap-2">
-          <Badge variant={roleBadgeVariant(admin.role)} className="capitalize">
+          <Badge
+            variant={roleBadgeVariant(admin.role)}
+            className="inline-block first-letter:uppercase"
+          >
             {admin.role?.replace('_', ' ')}
           </Badge>
           {admin.active ? (
             <span className="inline-flex items-center gap-1 text-xs font-medium text-ok">
-              <UserCheck className="h-3.5 w-3.5" /> Active
+              <UserCheck className="h-4 w-4" /> Active
             </span>
           ) : (
             <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
-              <UserX className="h-3.5 w-3.5" /> Inactive
+              <UserX className="h-4 w-4" /> Inactive
             </span>
           )}
         </div>
@@ -260,7 +263,7 @@ export default function PlatformTab() {
               onClick={fetchAdmins}
               disabled={loading}
               aria-label="Refresh administrators"
-              className="flex items-center gap-1.5"
+              className="flex items-center gap-2"
             >
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
               Refresh
@@ -292,7 +295,7 @@ export default function PlatformTab() {
           {!loading && admins.length > 0 && (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm" aria-label="Administrators">
-                <thead className="border-b border-border text-xs uppercase text-muted-foreground">
+                <thead className="border-b border-border text-xs text-muted-foreground">
                   <ColumnHeads
                     labels={['Administrator', 'Actions']}
                     cellClassName="py-3 px-4 font-medium"

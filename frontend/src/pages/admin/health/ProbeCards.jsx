@@ -67,9 +67,9 @@ function ProbeActions({ probe, running, onRun }) {
           aria-describedby={costNote ? costNoteId : undefined}
         >
           {running ? (
-            <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
           ) : (
-            <FlaskConical className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+            <FlaskConical className="mr-2 h-4 w-4" aria-hidden="true" />
           )}
           {probe.kind === 'snapshot' ? 'Re-read' : 'Test'}
         </Button>
@@ -207,18 +207,16 @@ export default function ProbeGrid({ probes, resolve, running, runningAll, onRun,
         </div>
         <Button size="sm" onClick={onRunAll} disabled={runningAll}>
           {runningAll ? (
-            <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
           ) : (
-            <FlaskConical className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+            <FlaskConical className="mr-2 h-4 w-4" aria-hidden="true" />
           )}
           {runningAll ? 'Testing…' : 'Test all'}
         </Button>
       </div>
       {groups.map((group) => (
         <div key={group.id} className="space-y-2">
-          <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-            {group.label}
-          </h3>
+          <h3 className="text-sm font-semibold text-foreground">{group.label}</h3>
           <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {group.probes.map((probe) => (
               <li key={probe.id} className="min-w-0">

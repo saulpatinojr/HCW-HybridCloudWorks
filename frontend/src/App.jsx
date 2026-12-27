@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { Suspense, lazy } from 'react';
 import {
   BrowserRouter as Router,
   Routes,
@@ -10,6 +10,7 @@ import {
 import ScrollToTop from '@/components/shared/ScrollToTop';
 import Header from '@/components/shared/Header';
 import Footer from '@/components/shared/Footer';
+import { cn } from '@/lib/utils';
 import { VALID_PROVIDERS, ProviderLayout } from '@/context/ProviderContext';
 import { ThemeProvider } from '@/context/ThemeContext';
 // A bare string module, deliberately: importing this from msalConfig.js would
@@ -35,7 +36,6 @@ const LabPanePage = lazyPage(() => import('@/pages/shared/LabPanePage'));
 const NewsPage = lazyPage(() => import('@/pages/shared/NewsPage'));
 const SharedPodcastPage = lazyPage(() => import('@/pages/shared/PodcastPage'));
 const NotFoundPage = lazyPage(() => import('@/pages/NotFoundPage'));
-const ThemeToggleButton = lazyPage(() => import('@/components/shared/ThemeToggleButton'));
 
 // AWS
 const AWSLandingPage = lazyPage(() => import('@/pages/aws/LandingPage'));
@@ -288,7 +288,7 @@ export class RouteErrorBoundary extends React.Component {
           className="w-full max-w-lg rounded-lg border bg-card p-6 text-card-foreground shadow-sm"
           role="alert"
         >
-          <h2 className="text-xl font-semibold">
+          <h2 className="type-section-title">
             {chunk ? 'Page load failed' : 'This page hit an error'}
           </h2>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -309,7 +309,7 @@ export class RouteErrorBoundary extends React.Component {
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 sm:w-auto"
+                className="touch-target w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 sm:w-auto"
               >
                 {chunk ? 'Hard Refresh Admin' : 'Reload this page'}
               </button>
@@ -351,12 +351,20 @@ function App() {
 
   return (
     <div
-      className={`min-h-screen flex flex-col relative bg-background text-foreground ${
-        provider ? `theme-${provider}` : ''
-      }`}
+      className={cn(
+        'min-h-screen flex flex-col relative bg-background text-foreground',
+        // The admin portal is its own frame (pages/admin/AdminLayout.jsx).
+        !isAdminRoute && 'site-frame',
+        provider && `theme-${provider}`
+      )}
     >
-      <div className="fixed inset-0 w-full h-full bg-grid-pattern -z-20 opacity-20 dark:opacity-50"></div>
-
+      {/*
+        Nothing here may update by itself while a page loads. `App` is the
+        parent of the route-level <Suspense>, and on a pre-rendered page React
+        answers an update to a boundary it cannot hydrate yet by throwing the
+        server's HTML away, silently (#604). State belongs in the header or in
+        the page. e2e/hydration.spec.js catches it.
+      */}
       {!isAdminRoute && <Header />}
 
       <ScrollToTop />
@@ -603,8 +611,6 @@ function App() {
       </main>
 
       {!isAdminRoute && <Footer />}
-
-      <DeferredChrome immediate={isAdminRoute} />
     </div>
   );
 }
@@ -613,80 +619,6 @@ function App() {
 function ContactRedirect() {
   const { search } = useLocation();
   return <Navigate to={`/about${search}#contact`} replace />;
-}
-
-/**
- * The theme toggle, mounted once the browser is idle.
- *
- * The toaster used to mount here too, lazily, so a toast fired by an admin
- * page before the toaster's chunk arrived expired unseen (AP-F12, #936). No
- * public page fires a toast, so it is a static import of the admin shell
- * (pages/admin/AdminLayout.jsx) now and nothing of it is here.
- *
- * ITS OWN COMPONENT SO THE IDLE UPDATE CANNOT REACH THE ROUTE (#604). This
- * state used to live in `App`, and `setIdleReached` re-rendered `App` — the
- * parent of the route-level `<Suspense>`. On a pre-rendered page that boundary
- * is still dehydrated while its lazy page chunk is on the wire, and
- * `requestIdleCallback` routinely fires first. React 19 answers an update to a
- * dehydrated boundary it cannot hydrate yet by throwing the server HTML away
- * and client-rendering it — silently, with no `onRecoverableError` — so every
- * pre-rendered page, the home page included, lost its markup about 150 ms
- * after load. Here the update lands on a sibling of `<main>`, which leaves the
- * boundary's props untouched however slow the chunk is.
- *
- * Do not lift this state back into `App`, and do not add other mount-time
- * state updates there: anything that re-renders `App` before the page chunk
- * arrives has the same effect. e2e/hydration.spec.js tags a node inside
- * `<main>` to catch it.
- */
-function DeferredChrome({ immediate }) {
-  // Derived rather than synced from the effect below. Admin routes need the
-  // deferred chrome immediately, and once idle time has been reached we keep it
-  // on; expressing that as `immediate || idleReached` avoids calling setState
-  // synchronously inside the effect, which triggers a cascading render.
-  const [idleReached, setIdleReached] = useState(immediate);
-  const show = immediate || idleReached;
-
-  useEffect(() => {
-    // Nothing to schedule on admin routes — `show` is already true.
-    if (immediate) return undefined;
-
-    let cancelled = false;
-    let timeoutId = null;
-    const activate = () => {
-      if (!cancelled) setIdleReached(true);
-    };
-
-    if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
-      const idleId = window.requestIdleCallback(activate, { timeout: 2000 });
-      return () => {
-        cancelled = true;
-        window.cancelIdleCallback?.(idleId);
-      };
-    }
-
-    timeoutId = window.setTimeout(activate, 1500);
-    return () => {
-      cancelled = true;
-      if (timeoutId !== null) window.clearTimeout(timeoutId);
-    };
-  }, [immediate]);
-
-  if (!show) return null;
-
-  return (
-    <>
-      <Suspense fallback={null}>
-        <ThemeToggleButton
-          variant="outline"
-          size="icon"
-          // Hidden while the admin shell is on screen: its top bar has the switch
-          // (the shell marks <html> with `data-admin`, pages/admin/AdminLayout.jsx).
-          className="fixed bottom-5 right-5 z-70 h-11 w-11 rounded-full [:root[data-admin]_&]:hidden border-border bg-background/90 text-foreground shadow-lg backdrop-blur supports-backdrop-filter:bg-background/75"
-        />
-      </Suspense>
-    </>
-  );
 }
 
 // --- Dispatch Components to handle /:provider/... rendering ---

@@ -96,7 +96,7 @@ export default function ClaudeCodeNote() {
           On your own computer, run <code>claude setup-token</code> (
           <External href={CLAUDE_CODE_TOKEN_DOCS_URL}>how it works</External>), then this one
           PowerShell line, pasting the new token each time it asks:
-          <code className="mt-1 block select-all whitespace-pre-wrap break-words rounded bg-muted px-2 py-1 text-[11px] text-foreground">
+          <code className="mt-1 block select-all whitespace-pre-wrap break-words rounded bg-muted px-2 py-1 text-xs text-foreground">
             {CLAUDE_CODE_ROTATE_COMMAND}
           </code>
         </Fact>

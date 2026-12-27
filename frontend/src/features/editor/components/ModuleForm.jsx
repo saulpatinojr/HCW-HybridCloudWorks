@@ -65,7 +65,7 @@ export function ModuleFields({ form, onField, onType, imageCandidates = [] }) {
             className="h-10 flex-col gap-0.5 text-xs px-1"
             onClick={() => onType(key)}
           >
-            <Icon className="h-3.5 w-3.5" />
+            <Icon className="h-4 w-4" />
             {label}
           </Button>
         ))}
@@ -133,7 +133,7 @@ export function ModuleForm() {
     <div className="rounded-xl border border-border p-4 space-y-3">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <p className="text-xs uppercase tracking-wide text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {isEditing ? `Editing module ${editingModuleIndex + 1}` : 'New module'}
         </p>
         <Badge variant="outline" className="text-xs">

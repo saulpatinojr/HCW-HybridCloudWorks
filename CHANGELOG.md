@@ -149,6 +149,32 @@ This project has not cut a tagged release; entries are grouped under
   page audit (`frontend/scripts/audit-published-pages.mjs`) no longer passes over a 404 on these two files, because one
   would now be a real fault.
 
+- **A new look for the site, and a new logo.** The first of several parts: every public page now has a side bar that
+  floats beside it, and the same five places as tabs at the foot of a phone's screen, in place of the menu across the
+  top. The colours are calm neutrals with midnight blue for the main action, the font is Figtree, and the logo is the
+  Raincloud, in the pages, the browser tab, a phone's home screen and the picture shown beside a shared link. The nine
+  providers keep their own colours and fonts, and each now has its own corners and side bar. The rules are in
+  [Site design system](docs/standards/site-design-system.md).
+
+- **Every public page is laid out in the new look.**
+  Home and the nine provider hubs open in their own way, and designs are drawn as plans. Articles have their headings at
+  the side. The Landing Zone Builder shows the parts, the plan and what each part is for side by side. Lists no longer
+  turn their own pages. Three controls that did nothing now work: the category filters on the AWS and Azure design
+  pages, and the filters and Copy buttons on the GitHub pages. Addresses, titles and descriptions for search are
+  unchanged ([Site design system](docs/standards/site-design-system.md), "Pages and their parts").
+
+- **The admin portal has the same look as the site.**
+  It takes HCW's colours, the site's side bar with the logo in it, and on a phone a row of tabs over the foot of the
+  screen: the first four groups, then Menu for everything. Labels are no longer in capitals. Nothing any screen reads,
+  saves or sends is changed ([Admin design system](docs/standards/admin-design-system.md)).
+
+- **One design system for every page, the public site and the admin portal.**
+  Spacing, page width, grid, text sizes, icons, corners, buttons and screen sizes now follow one written set of rules,
+  [Site design system](docs/standards/site-design-system.md), drawn from Apple's guidelines first and five others. Every
+  page and shared component was changed to match it. Field edges and the
+  keyboard focus ring are now dark or light enough to see in both themes, buttons are at least 44px under a finger, and
+  the sizes set on Google's icons work. A test, `frontend/src/design-system.test.js`, fails when a file leaves the rules.
+
 - **The Learning voices can be cleared again.** Once voices were chosen for Learning under Platform Settings → Audio,
   nothing could undo it, because the server refused an empty choice. A **Use the podcast voices** button now does.
 - **About page: opening a certification's address no longer logs an error in the browser console.**

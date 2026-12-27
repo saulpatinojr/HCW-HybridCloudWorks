@@ -678,7 +678,7 @@ describe('the hub', () => {
     // every other tile on the card is fine, so this is the export's doing.
     const card = screen
       .getByRole('heading', { name: 'Operational Signals' })
-      .closest('.rounded-lg');
+      .closest('.rounded-xl');
     expect(card.querySelector('[data-slot="status"] [data-status]')).toHaveAttribute(
       'data-status',
       'degraded'
@@ -816,7 +816,7 @@ describe('the hub', () => {
       /Each waits on the owner to create or buy it\. The nightly monitor reads the same list/
     );
     // Not a fault: the card's own status is not Critical.
-    const card = screen.getByRole('heading', { name: 'Pipeline Readiness' }).closest('.rounded-lg');
+    const card = screen.getByRole('heading', { name: 'Pipeline Readiness' }).closest('.rounded-xl');
     expect(card.querySelector('[data-slot="status"] [data-status]')).toHaveAttribute(
       'data-status',
       'healthy'
@@ -838,7 +838,7 @@ describe('the hub', () => {
     expect(screen.getByTestId('unresolved-unexpected-count')).toHaveTextContent('1');
     const redCard = screen
       .getByRole('heading', { name: 'Pipeline Readiness' })
-      .closest('.rounded-lg');
+      .closest('.rounded-xl');
     expect(redCard.querySelector('[data-slot="status"] [data-status]')).toHaveAttribute(
       'data-status',
       'critical'

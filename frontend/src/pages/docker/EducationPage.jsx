@@ -9,7 +9,6 @@ import {
   certifications,
   filterLevels,
   learningPaths,
-  levelMeta,
   resources,
 } from '@/data/docker/education';
 import { staticRoutes } from '@/lib/routeFactory';
@@ -32,12 +31,10 @@ export default function DockerEducationPage() {
           content="Docker's own learning paths, from a first container to multi-stage builds, Compose and supply-chain security, and the two credentials that carry Docker's name, with who issues each."
         />
       </Helmet>
-      <main className="relative z-10 max-w-[1200px] mx-auto w-full px-4 md:px-8 py-12 flex flex-col gap-10">
-        <header>
-          <h1 className="display-heading text-3xl sm:text-4xl text-slate-900 dark:text-white mb-3">
-            Docker Learning
-          </h1>
-          <p className="text-slate-600 dark:text-slate-400 max-w-2xl">
+      <div className="page-shell flex-grow">
+        <header className="mb-10 md:mb-12">
+          <h1 className="type-page-title text-ink mb-3">Docker Learning</h1>
+          <p className="type-lead text-ink-2">
             Docker teaches through short, self-guided modules in its documentation: a first
             container, building images, Compose, supply-chain security and more. Every browser lab
             on this site runs in a Docker container too, so you can{' '}
@@ -48,7 +45,7 @@ export default function DockerEducationPage() {
           </p>
           <p
             data-testid="docker-credentials-note"
-            className="mt-4 max-w-2xl rounded-lg border border-primary/30 bg-primary/10 px-4 py-3 text-sm text-slate-800 dark:text-slate-200"
+            className="mt-4 max-w-2xl rounded-lg bg-soft px-4 py-3 text-on-soft"
           >
             {CREDENTIALS_NOTE}
           </p>
@@ -57,12 +54,11 @@ export default function DockerEducationPage() {
           certifications={certifications}
           learningPaths={learningPaths}
           resources={resources}
-          levelMeta={levelMeta}
           filterLevels={filterLevels}
           dataAsOf={DATA_AS_OF}
           dataSource={DATA_SOURCE}
         />
-      </main>
+      </div>
     </>
   );
 }

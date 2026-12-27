@@ -86,7 +86,7 @@ function RequirementsEditor({ rows, onChange }) {
               aria-label={`Remove requirement ${index + 1}`}
               onClick={() => onChange(rows.filter((_, i) => i !== index))}
             >
-              <Trash2 className="h-3.5 w-3.5" />
+              <Trash2 className="h-4 w-4" />
             </Button>
           </div>
           <TextField
@@ -112,7 +112,7 @@ function RequirementsEditor({ rows, onChange }) {
         variant="outline"
         onClick={() => onChange([...rows, { ...EMPTY_REQUIREMENT }])}
       >
-        <Plus className="mr-1 h-3.5 w-3.5" /> Add requirement
+        <Plus className="mr-1 h-4 w-4" /> Add requirement
       </Button>
     </fieldset>
   );
@@ -161,7 +161,7 @@ function CustomFieldsEditor({ rows, onChange }) {
             aria-label={`Remove custom field ${index + 1}`}
             onClick={() => onChange(rows.filter((_, i) => i !== index))}
           >
-            <Trash2 className="h-3.5 w-3.5" />
+            <Trash2 className="h-4 w-4" />
           </Button>
         </div>
       ))}
@@ -171,7 +171,7 @@ function CustomFieldsEditor({ rows, onChange }) {
         variant="outline"
         onClick={() => onChange([...rows, { id: '', label: '', type: 'text' }])}
       >
-        <Plus className="mr-1 h-3.5 w-3.5" /> Add field
+        <Plus className="mr-1 h-4 w-4" /> Add field
       </Button>
     </fieldset>
   );
@@ -503,7 +503,7 @@ export default function SettingsTab({ hub, nav }) {
         </SectionHeading>
         {allLanded([programs, applications]) && (
           <Button size="sm" onClick={() => setEditing({})}>
-            <Plus className="mr-1 h-3.5 w-3.5" /> Add program
+            <Plus className="mr-1 h-4 w-4" /> Add program
           </Button>
         )}
       </div>

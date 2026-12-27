@@ -10,7 +10,7 @@ import { Link } from 'react-router';
 import { articlePath } from '@/data/labs/catalogue';
 import { providerName } from './labsWords';
 
-const MUTED = 'text-slate-600 dark:text-slate-400';
+const MUTED = 'text-ink-2';
 
 /**
  * @param {object} props
@@ -24,7 +24,7 @@ export default function LabArticles({ articles }) {
         <li key={`${entry.provider}/${entry.slug}`} className="text-sm">
           <Link
             to={articlePath(entry)}
-            className="font-semibold text-slate-900 dark:text-slate-100 underline underline-offset-4 hover:text-primary"
+            className="font-semibold text-ink underline underline-offset-4 hover:text-primary"
           >
             {entry.title}
           </Link>

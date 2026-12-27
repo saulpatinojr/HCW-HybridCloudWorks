@@ -78,8 +78,8 @@ describe('HubTabs', () => {
     // The tabs are the grid's own cells, so the columns line up on every row.
     expect([...tablist.children].every((child) => child.getAttribute('role') === 'tab')).toBe(true);
     const [one, two] = screen.getAllByRole('tab');
-    expect(two.className).toContain('bg-primary');
-    expect(one.className).not.toContain('bg-primary');
+    expect(two.className).toContain('bg-card');
+    expect(one.className).not.toContain('bg-card');
     // Every tab has a visible keyboard focus ring.
     for (const tab of screen.getAllByRole('tab')) {
       expect(tab.className).toContain('focus-visible:outline-2');

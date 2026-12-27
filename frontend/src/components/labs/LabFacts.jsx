@@ -10,9 +10,9 @@ import { Link } from 'react-router';
 import { DIFFICULTY_LABELS, labsPath } from '@/data/labs/catalogue';
 import { plural, providerName } from './labsWords';
 
-const MUTED = 'text-slate-600 dark:text-slate-400';
+const MUTED = 'text-ink-2';
 const CHIP =
-  'inline-flex items-center rounded-full border border-slate-300 dark:border-slate-600 px-2 py-px text-[11px] font-semibold text-slate-800 dark:text-slate-200';
+  'inline-flex items-center rounded-full border border-border px-2 py-px text-xs font-semibold text-ink';
 
 /**
  * @param {object} props
@@ -24,10 +24,7 @@ export default function LabFacts({ lab, showTools = true }) {
   return (
     <div className="flex flex-col gap-2 text-xs" data-testid="lab-facts">
       <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <span
-          className="font-semibold text-slate-900 dark:text-slate-100"
-          data-testid="lab-difficulty"
-        >
+        <span className="font-semibold text-ink" data-testid="lab-difficulty">
           {DIFFICULTY_LABELS[lab.difficulty]}
         </span>
         <span aria-hidden="true" className={MUTED}>
@@ -41,14 +38,12 @@ export default function LabFacts({ lab, showTools = true }) {
             <span aria-hidden="true" className={MUTED}>
               ·
             </span>
-            <span className={`uppercase tracking-wider ${MUTED}`}>Tools</span>
-            <span className="font-mono font-bold text-slate-900 dark:text-slate-100">
-              {lab.tools.join(', ')}
-            </span>
+            <span className={`${MUTED}`}>Tools</span>
+            <span className="font-bold text-ink">{lab.tools.join(', ')}</span>
           </>
         ) : null}
       </p>
-      <ul className="flex flex-wrap gap-1.5 list-none p-0 m-0" aria-label="Listed under">
+      <ul className="flex flex-wrap gap-2 list-none p-0 m-0" aria-label="Listed under">
         {lab.providers.map((provider) => (
           <li key={provider}>
             <Link

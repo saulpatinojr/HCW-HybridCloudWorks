@@ -122,7 +122,7 @@ export function DefaultCoversCard({ value, onChange, onSave, saving, meta }) {
                 onClick={() => onChange({ heroes: bundledDefaultHeroes() })}
                 title="Fill every provider with the cover shipped under /images/default-heroes/"
               >
-                <Wand2 className="mr-2 h-3.5 w-3.5" /> Use bundled defaults
+                <Wand2 className="mr-2 h-4 w-4" /> Use bundled defaults
               </Button>
             </SaveRow>
           </div>
@@ -145,9 +145,9 @@ export function NewsletterSettingsLinkCard() {
         </p>
         <Link
           to={NEWSLETTER_SETTINGS_PATH}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+          className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
         >
-          Open Newsletter Hub settings <ArrowRight className="h-3.5 w-3.5" />
+          Open Newsletter Hub settings <ArrowRight className="h-4 w-4" />
         </Link>
       </CardContent>
     </Card>

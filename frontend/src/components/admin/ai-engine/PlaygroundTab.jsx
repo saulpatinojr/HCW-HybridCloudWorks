@@ -79,7 +79,7 @@ export default function PlaygroundTab({ providers, servers }) {
             type="button"
             aria-pressed={mode === m.id}
             onClick={() => setMode(m.id)}
-            className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+            className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
               mode === m.id
                 ? 'bg-primary text-primary-foreground'
                 : 'border border-border bg-background text-muted-foreground hover:text-foreground'

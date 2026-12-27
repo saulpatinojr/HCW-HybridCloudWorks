@@ -51,7 +51,7 @@ export function SectionCard({
         type="button"
         aria-pressed={Boolean(isSelected)}
         onClick={() => onSelect(index)}
-        className="flex min-w-0 cursor-pointer select-none items-center gap-1.5 rounded-md py-1.5 pl-2.5 pr-1 text-left"
+        className="flex min-w-0 cursor-pointer select-none items-center gap-2 rounded-md py-2 pl-3 pr-1 text-left"
       >
         <GripVertical
           className="h-3 w-3 shrink-0 cursor-grab text-muted-foreground"

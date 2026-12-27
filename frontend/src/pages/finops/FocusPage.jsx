@@ -69,7 +69,6 @@ export default function FinOpsFocusPage() {
       items={focusAreas}
       itemType="guide"
       categories={categories}
-      icon="center_focus_strong"
     />
   );
 }

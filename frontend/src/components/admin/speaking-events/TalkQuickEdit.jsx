@@ -63,7 +63,10 @@ export function QuickStatus({ name, status, busy, locked, onChange }) {
   if (locked) title = FORM_OPEN;
   else if (stepped !== null) title = 'Press Enter to save';
   return (
-    <span className={`relative inline-flex items-center gap-1 py-1 ${FOCUS}`} title={title}>
+    <span
+      className={`touch-target relative inline-flex items-center gap-1 py-1 ${FOCUS}`}
+      title={title}
+    >
       <StatusBadge size="xs" status={info} />
       {busy ? (
         <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" aria-hidden="true" />

@@ -69,7 +69,7 @@ export function SnoozeButtons({ alert, busy, onSnooze }) {
         className="inline-flex items-center gap-1 text-xs text-muted-foreground"
         aria-hidden="true"
       >
-        <AlarmClock className="h-3.5 w-3.5" />
+        <AlarmClock className="h-4 w-4" />
         Snooze:
       </span>
       {SNOOZE_CHOICES.map(({ days, label, long }) => (
@@ -101,7 +101,7 @@ export function AlertLinkButton({ alert, onOpenAdmin }) {
     return (
       <Button asChild variant="outline" size="sm">
         <a href={link.href} target="_blank" rel="noopener noreferrer">
-          <ExternalLink className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+          <ExternalLink className="mr-1 h-4 w-4" aria-hidden="true" />
           Open link ({link.host}){' '}
           <span className="sr-only">for “{alert.title}” (opens in a new tab)</span>
         </a>
@@ -116,7 +116,7 @@ export function AlertLinkButton({ alert, onOpenAdmin }) {
       aria-label={`Open page: “${alert.title}”`}
       onClick={() => onOpenAdmin?.(link.href)}
     >
-      <ExternalLink className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+      <ExternalLink className="mr-1 h-4 w-4" aria-hidden="true" />
       Open page
     </Button>
   );

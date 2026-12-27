@@ -131,9 +131,8 @@ test.describe('pre-render hydration', () => {
       expect(await page.evaluate(() => window.__probePlanted === true)).toBe(true);
 
       await page.waitForLoadState('networkidle');
-      // Past requestIdleCallback's 2 s timeout and DeferredChrome's 1.5 s
-      // fallback, so the deferred chrome has mounted and cannot still be
-      // pending.
+      // Past requestIdleCallback's 2 s timeout, so anything a page
+      // mounts late has mounted and cannot still be pending.
       await page.waitForTimeout(3000);
       const survived = await page.locator('main [data-hydration-probe="1"]').count();
       expect(survived, 'the server-rendered page content survived hydration').toBe(1);

@@ -128,7 +128,7 @@ export default function CalendarPage() {
                   onClick={() => navigate(to)}
                   title={hint}
                   aria-label={`${label}${value === null ? '' : `: ${value}`}. ${hint}`}
-                  className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex w-full items-center justify-between rounded-md px-2 py-2 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span className="text-muted-foreground">{label}</span>
                   {value !== null && <span className="font-medium tabular-nums">{value}</span>}

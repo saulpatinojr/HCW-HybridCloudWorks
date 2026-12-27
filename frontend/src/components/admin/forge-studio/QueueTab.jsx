@@ -278,7 +278,7 @@ function QueueRow({ entry, selected, onToggle, onOpenDocument, onRemove, busy })
           className="gap-1"
           onClick={() => onOpenDocument(entry.contentId)}
         >
-          Open <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+          Open <ExternalLink className="h-4 w-4" aria-hidden="true" />
         </Button>
       )}
       {entry.status !== 'forging' && (
@@ -408,7 +408,7 @@ function QueueList({ queue, selection, onOpenDocument }) {
               disabled={busy}
               className="gap-1"
             >
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> Refresh
+              <RefreshCw className="h-4 w-4" aria-hidden="true" /> Refresh
             </Button>
             <Button
               type="button"
@@ -436,7 +436,7 @@ function QueueList({ queue, selection, onOpenDocument }) {
               disabled={busy || !removable.length}
               className="gap-1"
             >
-              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Remove selected
+              <Trash2 className="h-4 w-4" aria-hidden="true" /> Remove selected
               {removable.length ? ` (${removable.length})` : ''}
             </Button>
           </div>

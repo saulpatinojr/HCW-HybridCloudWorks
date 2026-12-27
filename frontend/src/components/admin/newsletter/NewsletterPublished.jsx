@@ -130,7 +130,7 @@ function RescheduleDialog({ issue, busy, refusal, onSubmit, onClose }) {
               this time with the same content.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="nl-reschedule">
               Sends at ({Intl.DateTimeFormat().resolvedOptions().timeZone})
             </Label>
@@ -222,7 +222,7 @@ function IssuePanel({ detail, busy, notice, onCancel, onReschedule, onRetry, onD
             <Button
               variant="outline"
               size="sm"
-              className="gap-1.5"
+              className="gap-2"
               onClick={() => {
                 setMoveRefusal(null);
                 setMoving(true);
@@ -230,26 +230,26 @@ function IssuePanel({ detail, busy, notice, onCancel, onReschedule, onRetry, onD
               disabled={Boolean(busy) || sendingOff}
               aria-describedby={sendingOff ? 'nl-reschedule-off' : undefined}
             >
-              <CalendarClock className="h-3.5 w-3.5" /> Reschedule
+              <CalendarClock className="h-4 w-4" /> Reschedule
             </Button>
             <Button
               variant="outline"
               size="sm"
-              className="gap-1.5 text-destructive"
+              className="gap-2 text-destructive"
               onClick={() => setConfirmCancel(true)}
               disabled={Boolean(busy)}
             >
-              <XCircle className="h-3.5 w-3.5" /> Cancel send
+              <XCircle className="h-4 w-4" /> Cancel send
             </Button>
           </RoleGate>
         )}
         {issue.status === 'failed' && (
           <RoleGate minRole="publisher" reason="Retrying a send needs the publisher role.">
-            <Button size="sm" className="gap-1.5" onClick={onRetry} disabled={Boolean(busy)}>
+            <Button size="sm" className="gap-2" onClick={onRetry} disabled={Boolean(busy)}>
               {busy === 'retry' ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                <RotateCcw className="h-3.5 w-3.5" />
+                <RotateCcw className="h-4 w-4" />
               )}{' '}
               Retry as a draft
             </Button>
@@ -258,14 +258,14 @@ function IssuePanel({ detail, busy, notice, onCancel, onReschedule, onRetry, onD
         <Button
           variant="outline"
           size="sm"
-          className="gap-1.5"
+          className="gap-2"
           onClick={onDuplicate}
           disabled={Boolean(busy)}
         >
           {busy === 'duplicate' ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
-            <Copy className="h-3.5 w-3.5" />
+            <Copy className="h-4 w-4" />
           )}{' '}
           Duplicate
         </Button>
@@ -483,14 +483,14 @@ export default function NewsletterPublished({ initialIssueId = null, today }) {
         <Button
           variant="outline"
           size="sm"
-          className="gap-1.5"
+          className="gap-2"
           onClick={checkResend}
           disabled={checking}
         >
           {checking ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
-            <RefreshCw className="h-3.5 w-3.5" />
+            <RefreshCw className="h-4 w-4" />
           )}{' '}
           Check Resend now
         </Button>

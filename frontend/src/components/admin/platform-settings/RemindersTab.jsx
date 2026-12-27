@@ -108,9 +108,9 @@ export function TestTelegramButton({ send = () => postJSON(TELEGRAM_TEST_ROUTE, 
         aria-describedby="reminders-test-telegram-hint"
       >
         {state.phase === 'sending' ? (
-          <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
         ) : (
-          <Send className="mr-2 h-3.5 w-3.5" />
+          <Send className="mr-2 h-4 w-4" />
         )}
         Test Telegram
       </Button>
@@ -252,11 +252,7 @@ export function ReminderForm({
             </Button>
           ) : null}
           <Button type="submit" size="sm" disabled={saving || Boolean(problem)}>
-            {onCancel ? (
-              <Pencil className="mr-2 h-3.5 w-3.5" />
-            ) : (
-              <Plus className="mr-2 h-3.5 w-3.5" />
-            )}
+            {onCancel ? <Pencil className="mr-2 h-4 w-4" /> : <Plus className="mr-2 h-4 w-4" />}
             {submitLabel}
           </Button>
         </span>
@@ -420,7 +416,7 @@ function ReminderItem({ reminder, today, saving, onEdit, onToggleDone, onCancel 
             aria-label={`Edit reminder: ${reminder.title}`}
             onClick={() => setEditing(true)}
           >
-            <Pencil className="mr-2 h-3.5 w-3.5" /> Edit
+            <Pencil className="mr-2 h-4 w-4" /> Edit
           </Button>
           <label className="flex items-center gap-2 text-sm">
             <input

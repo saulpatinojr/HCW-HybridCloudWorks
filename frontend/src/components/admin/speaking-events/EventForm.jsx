@@ -40,7 +40,7 @@ import { SESSION_STATUS_OPTIONS } from './sessionStatus';
 import TalkPipeline from './TalkPipeline';
 import TalkEventBox from './TalkEventBox';
 
-const INPUT = 'w-full text-sm border border-border rounded-md px-3 py-1.5 bg-background';
+const INPUT = 'w-full text-sm border border-input rounded-md px-3 py-2 bg-background';
 
 /**
  * The shared admin field (`AdminField`), in this form's look. It draws the
@@ -391,12 +391,12 @@ function ListEditor({ idPrefix, title, hint, rows, empty, fields, onChange }) {
             onClick={() => remove(index)}
             aria-label={`Remove ${title.toLowerCase()} ${index + 1}`}
           >
-            <Trash2 className="h-3.5 w-3.5" />
+            <Trash2 className="h-4 w-4" />
           </Button>
         </div>
       ))}
       <Button type="button" size="sm" variant="outline" onClick={() => onChange([...rows, empty])}>
-        <Plus className="h-3.5 w-3.5 mr-1" /> Add
+        <Plus className="h-4 w-4 mr-1" /> Add
       </Button>
     </fieldset>
   );

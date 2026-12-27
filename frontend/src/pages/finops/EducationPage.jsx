@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Helmet } from 'react-helmet-async';
 import {
   EducationHero,
@@ -6,55 +6,21 @@ import {
   LearningResourcesSection,
   OfficialLinksSection,
 } from '@/pages/shared/education/EducationSections';
-import CatalogueFreshness from '@/components/education/CatalogueFreshness';
-import { CarouselPagination } from '@/components/education/CertificationCarouselSection';
-import CertStatusBadge from '@/components/education/CertStatusBadge';
+import CertificationCarouselSection from '@/components/education/CertificationCarouselSection';
+import { useCertificationCarousel } from '@/components/education/useCertificationCarousel';
 import FeaturedCertSection from '@/components/education/FeaturedCertSection';
 import { DATA_AS_OF, DATA_SOURCE, certifications } from '@/data/finops/education';
-import { deriveStatus, useToday } from '@/lib/certStatus';
 
 // ── Constants ────────────────────────────────────────────────────────────────
-
-const LEVEL_META = {
-  Practitioner: {
-    badge: 'bg-sky-500/20 border-sky-500/40 text-sky-300',
-    accent: 'border-l-sky-500',
-    dot: 'bg-sky-500',
-    label: 'Practitioner',
-  },
-  Professional: {
-    badge: 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300',
-    accent: 'border-l-emerald-500',
-    dot: 'bg-emerald-500',
-    label: 'Professional',
-  },
-  Expert: {
-    badge: 'bg-violet-500/20 border-violet-500/40 text-violet-300',
-    accent: 'border-l-violet-500',
-    dot: 'bg-violet-500',
-    label: 'Expert',
-  },
-};
 
 const FILTER_LEVELS = ['All', 'Practitioner', 'Professional', 'Expert'];
 const STATUS_FILTER = ['All', 'Active'];
 const VISIBLE_COUNT = 4;
 
-// The hub's colour classes, handed to the shared featured section so its
-// markup names no colour. Full class strings, so Tailwind sees them.
-const TONE = {
-  accentText: 'text-emerald-400',
-  articleHover: 'hover:shadow-[0_0_25px_rgba(16,185,129,0.15)] hover:border-emerald-400/50',
-  badge: 'bg-emerald-500/20 border border-emerald-500/30 text-emerald-300',
-  button: 'bg-emerald-700 hover:bg-emerald-600 text-white',
-  gettingStartedCard:
-    'bg-gradient-to-br from-emerald-500/20 to-teal-900/20 backdrop-blur-md border border-emerald-500/30',
-};
-
 /** The hub's own link to the issuer's full catalogue, under the featured credential. */
 const ALL_CERTS = {
   href: 'https://www.finops.org/certification/',
-  label: 'View All FinOps Certs ↗',
+  label: 'All FinOps certifications',
 };
 
 /** The "Getting Started" card beside the catalogue: where a newcomer begins. */
@@ -63,16 +29,6 @@ const GETTING_STARTED = {
   href: 'https://www.finops.org/certification/finops-certified-practitioner/',
   label: 'Start with FOCP',
 };
-
-function getLevelFilterClass(levelFilter, level) {
-  if (levelFilter !== level) {
-    return 'bg-card/30 border-card/50 text-foreground/60 hover:text-foreground hover:border-foreground/40';
-  }
-  if (level === 'All') {
-    return 'bg-emerald-500/30 border-emerald-400 text-emerald-300';
-  }
-  return `${LEVEL_META[level]?.badge ?? ''} border-current`;
-}
 
 // ── Data ─────────────────────────────────────────────────────────────────────
 
@@ -192,19 +148,15 @@ const resources = [
 const OFFICIAL_LINKS = [
   {
     href: 'https://www.finops.org/',
-    tone: 'emerald',
     icon: 'workspace_premium',
     title: 'FinOps Foundation',
-    badge: 'Official',
     address: 'finops.org',
     text: 'The official home of the FinOps framework, community, certifications, and working groups — the definitive resource for cloud financial management.',
   },
   {
     href: 'https://focus.finops.org/',
-    tone: 'teal',
     icon: 'construction',
     title: 'FOCUS Specification',
-    badge: 'Open Standard',
     address: 'focus.finops.org',
     text: 'The FinOps Open Cost and Usage Specification — a vendor-neutral billing data schema adopted by AWS, Azure, Google Cloud, and OCI for normalized cost data.',
   },
@@ -213,34 +165,12 @@ const OFFICIAL_LINKS = [
 // ── Page ─────────────────────────────────────────────────────────────────────
 
 export default function FinOpsEducationPage() {
-  const [levelFilter, setLevelFilter] = useState('All');
-  const [statusFilter, setStatusFilter] = useState('All');
-  const [carouselPage, setCarouselPage] = useState(0);
-  const today = useToday(DATA_AS_OF);
-
-  const featuredCert = certifications.find((c) => c.featured);
-
-  const filteredCerts = certifications.filter((c) => {
-    const levelOk = levelFilter === 'All' || c.level === levelFilter;
-    const statusOk =
-      statusFilter === 'All' || deriveStatus(c, today) === statusFilter.toLowerCase();
-    return levelOk && statusOk;
+  const carousel = useCertificationCarousel(certifications, {
+    visibleCount: VISIBLE_COUNT,
+    asOf: DATA_AS_OF,
   });
 
-  const totalPages = Math.ceil(filteredCerts.length / VISIBLE_COUNT);
-  const visibleCerts = filteredCerts.slice(
-    carouselPage * VISIBLE_COUNT,
-    carouselPage * VISIBLE_COUNT + VISIBLE_COUNT
-  );
-
-  const handleLevelFilter = (l) => {
-    setLevelFilter(l);
-    setCarouselPage(0);
-  };
-  const handleStatusFilter = (s) => {
-    setStatusFilter(s);
-    setCarouselPage(0);
-  };
+  const featuredCert = certifications.find((c) => c.featured);
 
   return (
     <>
@@ -257,164 +187,37 @@ export default function FinOpsEducationPage() {
         />
       </Helmet>
 
-      <main className="flex-grow pt-28 pb-20 px-4 md:px-8 max-w-[1440px] mx-auto w-full">
-        {/* ── Hero ─────────────────────────────────────────────────────── */}
+      <div className="page-shell flex-grow">
         <EducationHero
-          glows={[
-            'absolute -top-10 -left-10 w-96 h-96 bg-emerald-500/5 blur-3xl rounded-full pointer-events-none',
-            'absolute -top-5 right-0 w-72 h-72 bg-teal-500/5 blur-3xl rounded-full pointer-events-none',
-          ]}
-          gradient="bg-gradient-to-r from-finops-primary via-slate-900 to-finops-primary dark:via-white"
           title="FinOps Education & Certifications"
           levels={['Practitioner', 'Professional', 'Expert']}
-          levelMeta={LEVEL_META}
         >
-          Master cloud financial management with FinOps Foundation certifications — from
-          Practitioner fundamentals through Professional-level strategy and engineering tracks.
+          Master cloud financial management with FinOps Foundation certifications, from Practitioner
+          fundamentals through Professional-level strategy and engineering tracks.
         </EducationHero>
 
-        {/* ── Official Resources Banner ─────────────────────────────────── */}
         <OfficialLinksSection links={OFFICIAL_LINKS} />
 
-        {/* ── Browse Certifications Carousel ───────────────────────────── */}
-        <section className="mb-16">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-            <div>
-              <h3 className="text-2xl font-bold text-slate-950 dark:text-white flex items-center gap-2">
-                <span
-                  className="text-emerald-400 text-[24px] material-symbols-outlined"
-                  aria-hidden="true"
-                >
-                  school
-                </span>
-                Browse Certifications
-              </h3>
-              <CatalogueFreshness asOf={DATA_AS_OF} source={DATA_SOURCE} className="mt-1" />
-            </div>
-          </div>
-
-          {/* Filters */}
-          <div className="flex flex-wrap gap-3 mb-6">
-            <div className="flex flex-wrap gap-2">
-              {FILTER_LEVELS.map((level) => (
-                <button
-                  key={level}
-                  onClick={() => handleLevelFilter(level)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all duration-200 ${getLevelFilterClass(levelFilter, level)}`}
-                >
-                  {level}
-                </button>
-              ))}
-            </div>
-            <div className="w-px bg-card/50 hidden sm:block" />
-            <div className="flex flex-wrap gap-2">
-              {STATUS_FILTER.map((s) => (
-                <button
-                  key={s}
-                  onClick={() => handleStatusFilter(s)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all duration-200 ${
-                    statusFilter === s
-                      ? 'bg-emerald-500/25 border-emerald-400 text-emerald-300'
-                      : 'bg-card/30 border-card/50 text-foreground/60 hover:text-foreground hover:border-foreground/40'
-                  }`}
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 min-h-[220px]">
-            {visibleCerts.length === 0 ? (
-              <div className="col-span-4 flex items-center justify-center py-16 text-foreground/50">
-                No certifications match the selected filters.
-              </div>
-            ) : (
-              visibleCerts.map((cert) => {
-                const meta = LEVEL_META[cert.level];
-                return (
-                  <article
-                    key={cert.id}
-                    className={`group bg-card/40 backdrop-blur-md border border-card/50 border-l-4 ${meta.accent} rounded-2xl p-6 hover:shadow-[0_0_20px_rgba(16,185,129,0.15)] hover:border-emerald-400/40 transition-all duration-300 flex flex-col`}
-                  >
-                    <div className="flex items-start justify-between mb-2 gap-1 flex-wrap">
-                      <span
-                        className={`px-2.5 py-1 border text-[10px] font-bold rounded ${meta.badge}`}
-                      >
-                        {cert.level}
-                      </span>
-                      {cert.hours ? (
-                        // Only where the Foundation publishes a duration. It
-                        // sizes AI Value and Technology Value in modules, not
-                        // hours, and `{undefined}h` would render "undefinedh".
-                        <span className="text-xs text-foreground/50 font-mono">{cert.hours}h</span>
-                      ) : null}
-                    </div>
-                    <div className="text-xs font-mono text-foreground/40 mb-1">{cert.code}</div>
-                    <CertStatusBadge cert={cert} today={today} className="self-start mb-2" />
-                    <h3 className="text-sm font-bold text-slate-950 dark:text-white mb-2 line-clamp-3 group-hover:text-emerald-300 transition-colors flex-1">
-                      {cert.title}
-                    </h3>
-                    <p className="text-xs text-foreground mb-4 line-clamp-2">{cert.description}</p>
-                    <div className="flex flex-wrap gap-1 mb-4">
-                      {cert.topics.slice(0, 2).map((topic, i) => (
-                        <span
-                          key={i}
-                          className="px-2 py-0.5 bg-card/50 text-foreground/60 text-[10px] rounded-full"
-                        >
-                          {topic}
-                        </span>
-                      ))}
-                    </div>
-                    <div className="mt-auto flex gap-2">
-                      <a
-                        href={cert.learnUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex-1 h-9 bg-card/50 hover:bg-emerald-500/20 hover:text-emerald-300 text-foreground rounded text-xs font-semibold transition-colors flex items-center justify-center gap-1"
-                      >
-                        View Details
-                        <span className="material-symbols-outlined text-[12px]" aria-hidden="true">
-                          open_in_new
-                        </span>
-                      </a>
-                    </div>
-                  </article>
-                );
-              })
-            )}
-          </div>
-
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <CarouselPagination
-              carouselPage={carouselPage}
-              totalPages={totalPages}
-              visibleCount={VISIBLE_COUNT}
-              filteredCount={filteredCerts.length}
-              onPageChange={setCarouselPage}
-              tone={{ activeDot: 'bg-emerald-400' }}
-            />
-          )}
-        </section>
-
-        {/* ── Featured Cert + Sidebar ──────────────────────────────────── */}
         <FeaturedCertSection
           featuredCert={featuredCert}
           certifications={certifications}
-          levelMeta={LEVEL_META}
           allCerts={ALL_CERTS}
+          today={carousel.today}
           gettingStarted={GETTING_STARTED}
-          tone={TONE}
         />
 
-        {/* ── Learning Paths ───────────────────────────────────────────── */}
-        <LearningPathsSection paths={learningPaths} palette="emerald" issuer="FinOps Foundation" />
+        <CertificationCarouselSection
+          asOf={DATA_AS_OF}
+          source={DATA_SOURCE}
+          filterLevels={FILTER_LEVELS}
+          statusFilters={STATUS_FILTER}
+          carousel={carousel}
+        />
 
-        {/* ── Learning Resources ───────────────────────────────────────── */}
-        <LearningResourcesSection resources={resources} palette="emerald" />
-      </main>
+        <LearningPathsSection paths={learningPaths} issuer="FinOps Foundation" />
+
+        <LearningResourcesSection resources={resources} />
+      </div>
     </>
   );
 }

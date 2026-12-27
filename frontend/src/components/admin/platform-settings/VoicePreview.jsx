@@ -127,9 +127,9 @@ export function usePreviewPlayer() {
 export function PlayButton({ voice, player, label }) {
   const isPlaying = player.playing === voice.voiceId;
   const isLoading = player.loading === voice.voiceId;
-  let icon = <Play className="h-3.5 w-3.5" />;
-  if (isLoading) icon = <Loader2 className="h-3.5 w-3.5 animate-spin" />;
-  else if (isPlaying) icon = <Square className="h-3.5 w-3.5" />;
+  let icon = <Play className="h-4 w-4" />;
+  if (isLoading) icon = <Loader2 className="h-4 w-4 animate-spin" />;
+  else if (isPlaying) icon = <Square className="h-4 w-4" />;
   return (
     <Button
       type="button"

@@ -167,7 +167,6 @@ export default function DockerDesktopPage() {
   return (
     <DockerGuide
       pageId="docker-desktop"
-      eyebrow="Docker · Desktop"
       title={PAGE_TITLE}
       description={DESCRIPTION}
       canonical={CANONICAL}
@@ -210,7 +209,7 @@ export default function DockerDesktopPage() {
           source and its terms are separate.{' '}
           <DocLink href={DOCS.licence}>Docker Desktop licence agreement</DocLink>.
         </p>
-        <ul className={`${PROSE} list-disc space-y-2 pl-5`}>
+        <ul className={`${PROSE} list-disc space-y-2 pl-6`}>
           <li>
             <strong>Windows</strong> on x86_64, with the WSL 2 backend: Windows 11 64-bit
             Enterprise, Pro or Education version 23H2 (build 22631) or later, or Windows 10 64-bit
@@ -279,7 +278,7 @@ export default function DockerDesktopPage() {
           The dashboard is what opens with the app. Three views do most of the work, and each has a
           command-line equivalent that shows the same thing.
         </p>
-        <ul className={`${PROSE} list-disc space-y-2 pl-5`}>
+        <ul className={`${PROSE} list-disc space-y-2 pl-6`}>
           <li>
             <strong>Containers</strong> lists running and stopped containers. From a row you can
             start, stop, pause, restart or delete one, open a terminal in it, or copy the{' '}
@@ -329,10 +328,8 @@ export default function DockerDesktopPage() {
         </p>
         <Commands commands={COMMANDS.editWslConfig} testId="commands-edit-wslconfig" />
         <div className="flex max-w-3xl flex-col gap-1">
-          <span className="text-[10px] uppercase tracking-wider text-slate-600 dark:text-slate-400">
-            .wslconfig
-          </span>
-          <pre className="overflow-x-auto rounded-lg border border-slate-300 bg-slate-950 px-3 py-2 text-xs text-slate-100 dark:border-slate-700">
+          <span className="text-xs text-ink-2">.wslconfig</span>
+          <pre className="overflow-x-auto rounded-lg border border-slate-300 bg-slate-950 px-3 py-2 text-xs text-slate-100 dark:border-border">
             <code data-testid="wslconfig-example">{WSLCONFIG_EXAMPLE}</code>
           </pre>
         </div>

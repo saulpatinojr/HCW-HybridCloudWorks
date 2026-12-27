@@ -15,6 +15,7 @@ vi.mock('@/lib/api', () => ({
 import { postJSON } from '@/lib/api';
 import { AdminRoleProvider } from '@/hooks/useAdminRole';
 import { ThemeProvider } from '@/context/ThemeContext';
+import { visibleNavFor } from '@/config/adminNav';
 import { tabsForPage } from '@/config/adminTabs';
 import HubTabs from '@/components/admin/HubTabs';
 import { Card, CardContent } from '@/components/ui/card';
@@ -539,8 +540,8 @@ describe('the admin rail', () => {
     expect(document.documentElement).not.toHaveAttribute('data-admin');
   });
 
-  // The shared card has a 12px corner and 16px padding inside the shell and
-  // its public size everywhere else (#2054). The sizes are in
+  // The shared card has 16px padding inside the shell and its public size
+  // everywhere else (#2054); the 12px corner is the same in both. The sizes are in
   // components/ui/card.jsx; the shell is the one place that asks for the
   // admin's.
   it('draws the shared card at the admin size on a Page, and at the site size outside the shell', () => {
@@ -563,12 +564,11 @@ describe('the admin rail', () => {
       </AdminRoleProvider>
     );
     expect(screen.getByTestId('page-card')).toHaveClass('rounded-xl');
-    expect(screen.getByTestId('page-card')).not.toHaveClass('rounded-lg');
     expect(screen.getByTestId('page-card-body').className).toBe('p-4 pt-0');
     unmount();
 
     render(<PageCard />);
-    expect(screen.getByTestId('page-card')).toHaveClass('rounded-lg');
+    expect(screen.getByTestId('page-card')).toHaveClass('rounded-xl');
     expect(screen.getByTestId('page-card-body').className).toBe('p-6 pt-0');
   });
 
@@ -701,14 +701,38 @@ describe('the phone drawer', () => {
     );
   }
 
-  it('hides the rail below md and offers a menu button in a top bar', () => {
+  it('hides the rail below md and offers tabs with a menu button in place of it', () => {
     const { container } = renderShell();
     const aside = container.querySelector('aside');
     expect(aside.className).toMatch(/(^|\s)hidden(\s|$)/);
     expect(aside.className).toMatch(/(^|\s)md:flex(\s|$)/);
-    const bar = screen.getByRole('button', { name: 'Open menu' }).closest('div');
+    const bar = screen.getByRole('button', { name: 'Open menu' }).closest('nav');
     expect(bar.className).toMatch(/(^|\s)md:hidden(\s|$)/);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('opens each of the first Blades from its tab, and marks the one you are in', () => {
+    renderShell();
+    const tabs = within(screen.getByRole('navigation', { name: 'Main places' }));
+    const links = tabs.getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(
+      visibleNavFor('super_admin', { brain: false })
+        .slice(0, 4)
+        .map((group) => group.items[0].to)
+    );
+    // /admin/labs is a Page of Enhanced.
+    expect(links.filter((link) => link.hasAttribute('aria-current'))).toEqual([
+      tabs.getByRole('link', { name: 'Enhanced' }),
+    ]);
+  });
+
+  it('gives a role only the tabs it can open', () => {
+    renderShell('viewer');
+    const tabs = within(screen.getByRole('navigation', { name: 'Main places' }));
+    expect(tabs.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/admin',
+      '/admin/health',
+    ]);
   });
 
   it('opens a labelled drawer with every item readable, and closes it when an item is chosen', async () => {

@@ -70,7 +70,7 @@ function ChangeList({ title, rows, describe }) {
   if (rows.length === 0) return null;
   return (
     <div>
-      <p className="mb-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      <p className="mb-0 text-xs font-semibold text-muted-foreground">
         {title} ({rows.length})
       </p>
       <ul className="mt-1 space-y-0.5 text-sm">
@@ -137,7 +137,7 @@ function ChangesUnavailable({ published }) {
           Can&apos;t compare until the public snapshot is read: {published.error}
         </p>
         <Button variant="outline" size="sm" onClick={published.refresh}>
-          <RefreshCw className="mr-2 h-3.5 w-3.5" /> Try again
+          <RefreshCw className="mr-2 h-4 w-4" /> Try again
         </Button>
       </div>
     );

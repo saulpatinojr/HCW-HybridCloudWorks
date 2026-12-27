@@ -10,7 +10,6 @@
  * or a network, so the pre-rendered panel and the hydrated one agree.
  */
 import React from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { AVM_MODULES, OPTIONS, componentById, isSelected } from '@/lib/landingZone';
 import { listNames } from './LzControls';
 
@@ -28,9 +27,8 @@ function moduleFor(avm) {
   return Object.values(AVM_MODULES).find((m) => m.source === avm.source) ?? null;
 }
 
-const DT_CLASS =
-  'text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400';
-const DD_CLASS = 'text-sm text-slate-700 dark:text-slate-300';
+const DT_CLASS = 'mt-3 font-semibold text-ink first:mt-0';
+const DD_CLASS = 'm-0 text-ink-2';
 
 /**
  * @param {object} props
@@ -48,60 +46,62 @@ export function LzTeaches({ state, componentId, explain = null }) {
   const knobs = component.options.map((id) => OPTIONS[id].label);
 
   return (
-    <Card data-testid="lz-teaches" data-component={component.id}>
-      <CardHeader>
-        <CardDescription className="text-xs font-semibold uppercase tracking-wider">
+    <section
+      aria-labelledby="lz-teaches-heading"
+      className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6"
+      data-testid="lz-teaches"
+      data-component={component.id}
+    >
+      <div>
+        <h2 id="lz-teaches-heading" className="type-section-title text-ink">
+          {component.label}
+        </h2>
+        <p className="mt-1 text-ink">{component.summary}</p>
+      </div>
+      <p className="m-0 text-ink-2">{component.teaches}</p>
+      <dl className="m-0">
+        <dt className={DT_CLASS}>Kind</dt>
+        <dd className={DD_CLASS}>
           {component.group === 'platform' ? 'Platform component' : 'Application component'}
-        </CardDescription>
-        <CardTitle className="text-xl">{component.label}</CardTitle>
-        <CardDescription>{component.summary}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-5">
-        <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
-          {component.teaches}
-        </p>
-        <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[8rem_1fr]">
-          <dt className={DT_CLASS}>In this build</dt>
-          <dd className={DD_CLASS} data-testid="lz-teaches-selected">
-            {selected
-              ? 'Selected.'
-              : 'Not selected. Tick it in the build panel to add it and whatever it needs.'}
-          </dd>
-          <dt className={DT_CLASS}>Needs</dt>
-          <dd className={DD_CLASS}>
-            {needs.length
-              ? `${listNames(needs)}.`
-              : 'Nothing: this is where a landing zone starts.'}
-          </dd>
-          <dt className={DT_CLASS}>Deployed by</dt>
-          <dd className={DD_CLASS}>
-            {mod ? (
-              <>
-                <a
-                  href={mod.registry}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-mono text-primary underline decoration-dotted underline-offset-2"
-                >
-                  {mod.source}
-                </a>{' '}
-                version {mod.version}, the latest on the Terraform Registry when checked on{' '}
-                {mod.verifiedOn}.
-              </>
-            ) : (
-              (CONFIGURED_IN[component.id] ??
-              'Configuration inside another component’s module call, not a module of its own.')
-            )}
-          </dd>
-          <dt className={DT_CLASS}>Knobs</dt>
-          <dd className={DD_CLASS}>{knobs.length ? `${listNames(knobs)}.` : 'None.'}</dd>
-        </dl>
-        {explain ? (
-          <div className="flex flex-wrap items-center gap-3" data-testid="lz-teaches-explain">
-            {explain}
-          </div>
-        ) : null}
-      </CardContent>
-    </Card>
+        </dd>
+        <dt className={DT_CLASS}>In this build</dt>
+        <dd className={DD_CLASS} data-testid="lz-teaches-selected">
+          {selected
+            ? 'Selected.'
+            : 'Not selected. Tick it in the build panel to add it and whatever it needs.'}
+        </dd>
+        <dt className={DT_CLASS}>Needs</dt>
+        <dd className={DD_CLASS}>
+          {needs.length ? `${listNames(needs)}.` : 'Nothing: this is where a landing zone starts.'}
+        </dd>
+        <dt className={DT_CLASS}>Deployed by</dt>
+        <dd className={DD_CLASS}>
+          {mod ? (
+            <>
+              <a
+                href={mod.registry}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="break-all font-mono text-sm text-link underline underline-offset-2"
+              >
+                {mod.source}
+              </a>{' '}
+              version {mod.version}, the latest on the Terraform Registry when checked on{' '}
+              {mod.verifiedOn}.
+            </>
+          ) : (
+            (CONFIGURED_IN[component.id] ??
+            'Configuration inside another component’s module call, not a module of its own.')
+          )}
+        </dd>
+        <dt className={DT_CLASS}>Knobs</dt>
+        <dd className={DD_CLASS}>{knobs.length ? `${listNames(knobs)}.` : 'None.'}</dd>
+      </dl>
+      {explain ? (
+        <div className="flex flex-wrap items-center gap-3" data-testid="lz-teaches-explain">
+          {explain}
+        </div>
+      ) : null}
+    </section>
   );
 }

@@ -100,7 +100,7 @@ export function CoderWordmark({ className = '' }) {
  *
  *   <video src="/media/coder-credit.mp4" autoPlay muted loop playsInline
  *     aria-label="Coder" className="h-7 w-auto">
- *     <CoderWordmark className="h-7 w-auto text-slate-950 dark:text-white" />
+ *     <CoderWordmark className="h-7 w-auto text-ink" />
  *   </video>
  *
  * A looping video owes the same two things the blink does: it stops under
@@ -108,7 +108,7 @@ export function CoderWordmark({ className = '' }) {
  * seconds unless it has a pause control (WCAG 2.2.2).
  */
 export function CoderCreditMedia() {
-  return <CoderWordmark className="h-7 w-auto shrink-0 text-slate-950 dark:text-white" />;
+  return <CoderWordmark className="h-7 w-auto shrink-0 text-ink" />;
 }
 
 /**
@@ -123,18 +123,18 @@ export default function CoderCredit() {
   return (
     <aside
       aria-label="How we provide these labs"
-      className="coder-credit glass rounded-xl p-5 flex flex-col items-start gap-3 md:flex-row md:items-center md:gap-6 xl:flex-col xl:items-start xl:gap-3"
+      className="coder-credit glass rounded-xl p-6 flex flex-col items-start gap-3 md:flex-row md:items-center md:gap-6 xl:flex-col xl:items-start xl:gap-3"
       data-testid="coder-credit"
     >
       <CoderCreditMedia />
-      <p className="text-sm text-slate-700 dark:text-slate-300">
+      <p className="text-sm text-ink-2">
         We provide these browser labs using{' '}
         <a
           href={CODER_URL}
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Coder (opens in a new tab)"
-          className="font-semibold text-slate-950 dark:text-white underline underline-offset-4 hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="font-semibold text-ink underline underline-offset-4 hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           data-testid="coder-credit-link"
         >
           Coder

@@ -5,8 +5,9 @@ site) looks and how its menu works. It covers the colours, the spacing, the
 wording rules and the three levels of navigation. It is for anyone adding or
 changing an admin screen.
 
-The public site is not covered here. It keeps its own colours, and nothing on
-this page changes them.
+The portal and the public site are one look: the same colours, font, logo and
+side bar, from the [Site design system](site-design-system.md). This page
+says what is the portal's own: its denser sizes, its menu and its wording.
 
 ## The three levels
 
@@ -26,7 +27,8 @@ every admin Page,
 and
 [`components/admin/shell/`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/frontend/src/components/admin/shell)):
 
-1. **The rail**, a narrow dark column on the far left. It starts by showing
+1. **The rail**, a soft blue bar on the far left, the site's side bar in the
+   portal's size, with the logo at its top. It starts by showing
    every Blade, each as an icon with its name beneath.
 2. Choosing a Blade pins it at the top of the rail and lists that Blade's
    Pages beneath it, with smaller icons. Nothing else changes yet: the Page
@@ -46,8 +48,10 @@ A Blade with only one Page the signed-in role may open (Home, which holds
 the Dashboard) has nothing to drill into, so on the rail it is simply a link
 to that Page.
 
-On a phone the rail is not drawn. A menu button opens a drawer that lists
-every Blade and Page with its name, and each Page keeps its own tab bar.
+On a phone the rail is not drawn. A row of tabs floats over the foot of the
+screen, as on the public site: the first four Blades the role can open, each
+opening its first Page, and **Menu**, which opens a drawer that lists every
+Blade and Page with its name. Each Page keeps its own tab bar.
 
 The rail's state is a small, separately tested function,
 [`railView.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/shell/railView.js).
@@ -79,13 +83,16 @@ out by accident.
 
 ## Colour
 
-The portal is grey: the Zinc scale, with no brand colour of its own. There
-are two exceptions. The first is three status colours, used only where a
-colour tells you the state of something (see
-[Status colours](#status-colours) below). The second is a brand: wherever
-the portal names an outside organisation, product or service, it may draw
-that brand's logo and colour (owner requests of 2026-12-24; see "A brand's
-logo and colour" in the same section). There is a light
+The portal has HCW's own colours, the same as the public site: near-white in
+quiet layers, midnight blue for the main action, and a soft blue for what is
+chosen and for the rail. There are two more kinds of colour. The first is
+three status colours, used only where a colour tells you the state of
+something (see [Status colours](#status-colours) below). The second is a
+brand: wherever the portal names an outside organisation, product or service,
+it may draw that brand's logo and colour (owner requests of 2026-12-24; see
+"A brand's logo and colour" in the same section). The portal was plain grey
+until the 2027 look; where this page says "grey", read the quiet neutrals in
+the table below. There is a light
 theme and a dark theme, switched by the sun or moon button in the top bar.
 The choice is the same saved choice the public site uses.
 
@@ -99,42 +106,35 @@ no change to pick them up.
 
 | Role | Token | Light | Dark |
 |---|---|---|---|
-| Canvas (behind everything) | `background` | `#FAFAFA` | `#09090B` |
-| Card and panel surface | `card`, `popover` | `#FFFFFF` | `#18181B` |
-| Main text | `foreground` | `#09090B` | `#FAFAFA` |
-| Secondary text | `muted-foreground` | `#52525B` | `#A1A1AA` |
-| Border, 1px | `border`, `input` | `#E4E4E7` | `#27272A` |
-| Hover and selected fill | `muted`, `accent`, `secondary` | `#F4F4F5` | `#27272A` |
-| Main button | `primary` / `primary-foreground` | `#18181B` / `#FFFFFF` | `#FAFAFA` / `#09090B` |
-| Rail | `rail` / `rail-foreground` | `#18181B` / `#FAFAFA` | `#111113` / `#E4E4E7` |
+| Canvas (behind everything) | `background` | `#F9FAFC` | `#121315` |
+| Card and panel surface | `card`, `popover` | `#FFFFFF` | `#1A1C20` |
+| Main text | `foreground` | `#191A20` | `#F4F6F9` |
+| Secondary text | `muted-foreground` | `#52555E` | `#BBBDC4` |
+| Border of a card, 1px | `border` | `#E4E6EC` | `#2D2F35` |
+| Edge of a field, 1px | `input` | `#71747E` | `#8B8E98` |
+| Quiet groups, and a hovered row | `muted`, `accent` | `#EDEEF3` | `#222429` |
+| What is chosen in a list, a chip with words | `secondary`, `soft` | `#D6DFFA` | `#353E5F` |
+| Main button | `primary` / `primary-foreground` | `#3D497B` / `#FFFFFF` | `#B8C6F2` / `#1E243F` |
+| Rail | `rail` / `rail-foreground` | `#E7ECFD` / `#232B4C` | `#212531` / `#DDE4F9` |
+| The open place on the rail | `pill` / `on-pill` | `#B9C7F3` / `#191A20` | `#46517A` / `#FFFFFF` |
 
 ### Contrast
 
 Text must reach a contrast ratio of 4.5 to 1 against what it sits on (WCAG
 level AA; the rule is explained on the W3C page
 [Understanding Contrast (Minimum)](https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum.html)).
-The ratios below were worked out by hand from the WCAG formula when the
-palette was chosen:
+The ratios below are worked out from the WCAG formula:
 
-| Text | On | Ratio |
-|---|---|---|
-| `#09090B` | `#FFFFFF` | about 19.9 |
-| `#52525B` | `#FFFFFF` | about 7.7 |
-| `#52525B` | `#F4F4F5` | about 7.0 |
-| `#FAFAFA` | `#18181B` | about 16.9 |
-| `#A1A1AA` | `#18181B` | about 6.9 |
-| `#A1A1AA` | `#27272A` | about 5.8 |
-
-One value differs from the original brief, on purpose. The brief asked for a
-lighter grey, `#71717A`, as the light theme's muted text. That is about 4.8
-to 1 on white, which passes, but about 4.4 to 1 on the `#F4F4F5` fill used
-for hover and selected rows, which fails. Secondary text sits on that fill
-all over the portal, so the token is `#52525B`, which passes on both.
-
-The rail has its own three values: its background, its text, and a solid
-grey for the labels that are not the current one (`rail-muted`, `#D4D4D8`
-in light at about 12.0 to 1 and `#A1A1AA` in dark at about 7.4 to 1). The
-current control's icon sits in a box filled with the rail's text colour.
+| Text | On | Light | Dark |
+|---|---|---|---|
+| Main text | the card | 17.4 | 15.8 |
+| Secondary text | the card | 7.4 | 9.1 |
+| Secondary text | the quiet fill | 6.4 | 8.3 |
+| The chosen row's text | the soft fill | 10.4 | 8.2 |
+| The main button's text | the button | 8.6 | 9.0 |
+| The rail's text | the rail | 11.7 | 12.0 |
+| The rail's labels that are not the current one | the rail | 6.3 | 8.1 |
+| The edge of a field (3 to 1 is enough) | the card | 4.7 | 5.2 |
 
 The automated check is a script that opens the built site in a browser in
 both themes and fails on any contrast problem the checker can judge (the
@@ -467,9 +467,9 @@ on. The table has the four main ones: the card, the canvas, the hover fill
 and the tone's own soft background. Two more are checked by the same test:
 
 - another tone's soft background (a note in `warn` on a row tinted `bad`):
-  5.81 to 1 at worst in light, 5.67 in dark;
+  5.83 to 1 at worst in light, 5.65 in dark;
 - the grey fill at half strength, `bg-muted/50`, over the card or the canvas
-  (a day outside the month on the calendar): 5.99 at worst in light, 5.94 in
+  (a day outside the month on the calendar): 5.84 at worst in light, 5.93 in
   dark.
 
 One place uses a status colour outside the admin shell: the sign-in cards
@@ -485,16 +485,16 @@ These ratios come from the WCAG formula, worked out from the values in
 
 | Theme | Text | On the card | On the canvas | On the hover fill | On its own soft background |
 |---|---|---|---|---|---|
-| Light | `ok` `#166434` | 7.19 | 6.88 | 6.56 | 6.90 |
-| Light | `warn` `#91460D` | 6.80 | 6.51 | 6.20 | 6.55 |
-| Light | `bad` `#BA1C1C` | 6.41 | 6.13 | 5.84 | 5.81 |
-| Dark | `ok` `#4ADE80` | 10.15 | 11.39 | 8.51 | 8.92 |
-| Dark | `warn` `#FBBD23` | 10.49 | 11.76 | 8.79 | 9.27 |
-| Dark | `bad` `#F87272` | 6.45 | 7.23 | 5.41 | 6.25 |
+| Light | `ok` `#166434` | 7.23 | 6.92 | 6.24 | 6.93 |
+| Light | `warn` `#91460D` | 6.81 | 6.52 | 5.87 | 6.56 |
+| Light | `bad` `#BA1C1C` | 6.42 | 6.15 | 5.54 | 5.83 |
+| Dark | `ok` `#4ADE80` | 9.79 | 10.67 | 8.91 | 8.91 |
+| Dark | `warn` `#FBBD23` | 10.08 | 10.98 | 9.17 | 9.22 |
+| Dark | `bad` `#F87272` | 6.21 | 6.76 | 5.65 | 6.26 |
 
 The surfaces are the ones in the first table on this page: the card is
-`#FFFFFF` in light and `#18181B` in dark, the canvas `#FAFAFA` and `#09090B`,
-and the hover fill `#F4F4F5` and `#27272A`.
+`#FFFFFF` in light and `#1A1C20` in dark, the canvas `#F9FAFC` and `#121315`,
+and the hover fill `#EDEEF3` and `#222429`.
 
 A solid fill (a small dot, or a count in a filled circle) uses the text
 colour as its background, with the canvas colour as the text on it. That
@@ -503,8 +503,9 @@ same ratio.
 
 **A status colour is not used as text on three fills:** the rail, a filled
 main button (`bg-primary`) and the ink chip (`bg-foreground`, the "Offline"
-badge). It is too faint there: between 2.45 and 3.10 to 1 in the light theme,
-and between 1.62 and 2.63 to 1 on the button and the chip in the dark theme.
+badge). On the button and the chip it is too faint: 1.19 to 2.7 to 1 in the
+light theme, and 1.0 to 2.54 to 1 in the dark one. The rail keeps to its own
+colours, so that a colour there never reads as a state.
 Show a state on one of those with its word and an icon in that fill's own
 text colour. The test below refuses a line that puts `text-ok`, `text-warn`
 or `text-bad` beside `bg-primary`, `bg-rail` or `bg-foreground`.
@@ -514,7 +515,7 @@ or `text-bad` beside `bg-primary`, `bg-rail` or `bg-foreground`.
 pairs that were too faint: the site's dark-theme red (`#7F1D1D`) was 1.77 to
 1 as text on the dark card, and the light-theme red was 4.49 to 1 on white.
 Because `bad` is a light red in the dark theme, the label on a delete button
-is dark there (`#09090B` on `#F87272`, 7.23 to 1); in the light theme it is
+is dark there (`#121315` on `#F87272`, 6.76 to 1); in the light theme it is
 white on `#BA1C1C`, 6.41 to 1.
 
 #### The two rules
@@ -671,7 +672,7 @@ The same test holds three more things:
 - every status and tab-strip token still has its line in the stylesheet's
   theme block, because a missing line makes no error: the class just stops
   colouring anything;
-- the public site's tab strip keeps the exact greys it always had (see "The
+- the tab strip names the look's own roles and no colour of its own (see "The
   shared tab strip" below).
 
 To run it, from the `frontend` folder, in PowerShell:
@@ -788,30 +789,26 @@ folder to skip.
 #### The shared tab strip
 
 The tab strip in `components/ui/tabs.jsx` is drawn by the public site and by
-the portal. Its colours are six `tabs` tokens in `index.css`. On the public
-site they hold the same grey values the strip always had, so nothing there
-changed. In the portal they point at the grey palette, and the selected tab
-is filled in the main ink colour, like the portal's own tab bar.
-
-The public values are copies of Tailwind's own greys (gray-800, gray-400,
-gray-900 and white). The colour test compares them with Tailwind's file, so
-changing one to a different grey fails the test. That is on purpose: the
-public site depends on them.
+the portal. Its colours are six `tabs` tokens in `index.css`, the same in
+both: a quiet group, with the open tab as a card on it. The portal's own tab
+bar (`HubTabs`) is drawn the same way.
 
 #### The switch
 
 The on/off switch
 ([`switch.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/ui/switch.jsx))
-is only drawn in the portal. On is a track filled in the main ink colour.
+is only drawn in the portal. On is a track filled in midnight blue.
 Off is a pale track with a grey edge. So the two differ in shape, filled or
 outlined, as well as in which side the knob is on. The knob has its own
-colour in each state, and stands out from its track by at least 5.8 to 1 in
+colour in each state, and stands out from its track by at least 6.4 to 1 in
 both themes.
 
 ## Spacing and cards
 
-- **An 8px grid.** Card padding is `p-4` (16px) or `p-5`; gaps between cards
-  are `gap-4`; the Page's own padding is `p-6` on a desktop.
+- **The site's one spacing scale**, from the
+  [Site design system](site-design-system.md#spacing). In the portal, card
+  padding is `p-4` (16px), gaps between cards are `gap-4`, and the Page's own
+  padding is `p-6` on a desktop.
 - **A paragraph adds no space of its own, on a Page that has had the spacing
   pass.** The site's base style gives every paragraph (a `<p>`) 16px of space
   underneath, which the public pages rely on. In the portal the gap between
@@ -875,11 +872,11 @@ both themes.
   line (`truncate`) or two (`line-clamp-2`), with the whole text in its
   `title`.
 - **Borders are 1px**, in the `border` token, with rounded corners
-  (`rounded-xl` on cards).
+  (`rounded-xl` on cards). A field's edge uses the darker `input` token.
 - **The shared card follows these rules by itself.** Inside the admin, the
   shared card
   ([`card.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/ui/card.jsx):
-  `Card`, `CardHeader`, `CardContent`, `CardFooter`) has a 12px corner
+  `Card`, `CardHeader`, `CardContent`, `CardFooter`) has a 16px corner
   (`rounded-xl`) and 16px padding (`p-4`) without a Page asking for them
   ([#2054](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2054)).
   - **Where it is set.** The admin shell asks for the admin size once,
@@ -902,13 +899,13 @@ both themes.
     something does.
   - **A box that sits flush in a card follows its inner corner.** Three
     text boxes on the review boards fill their card edge to edge, so
-    they are rounded by hand to 11px (`rounded-[11px]`): the card's 12px
+    they are rounded by hand to 15px (`rounded-[15px]`): the card's 16px
     less its 1px border. They do not follow the table in `card.jsx`; if
     the admin's corner changes, change them with it. The card is not
     clipped (`overflow-hidden`) to do this, because that would cut off
     the box's keyboard focus ring.
   - **The public site is not touched.** It never goes through the admin
-    shell, so its cards keep their own 8px corner and 24px padding. A test
+    shell, so its cards keep their own 24px padding. A test
     ([`card.test.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/ui/card.test.jsx))
     holds the public classes letter for letter. It also reads the source
     and fails when a file other than the admin shell does anything with
@@ -927,11 +924,15 @@ both themes.
     padding or corner back for that card, while `pt-6` gives 24px above
     and leaves the admin's 16px at the sides. A card with no header gets
     its top padding with `pt-4`.
-- **Numbers and ids are monospace** (`font-mono`, IBM Plex Mono), so digits
-  line up from card to card.
+- **Ids, addresses and code are monospace** (`font-mono`, IBM Plex Mono). A
+  large figure is in the page's own font with digits of one width
+  (`tabular-nums`), so figures still line up from card to card.
+- **Sentence case, and a heading that looks like one.** No label is in capital
+  letters or in spaced-out letters. A group's heading inside a card is 14px
+  and half bold in the main text colour.
 - **Content width.** The Page column is at most 1152px wide (`max-w-6xl`),
-  which fills a 1440px screen beside the rail (88px) and the Tabs sidebar
-  (208px). Less its own 24px padding, that leaves 1104px for the Page.
+  which fills a 1440px screen beside the rail (100px) and the Tabs sidebar
+  (224px). Less its own 24px padding, that leaves 1104px for the Page.
 - **A Page sets no width of its own, and fills the column** (decided in
   [#2064](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2064),
   item 15). The column is the one place the width is set, in

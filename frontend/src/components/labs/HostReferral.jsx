@@ -46,7 +46,7 @@ export default function HostReferral({ url, className = '' }) {
   return (
     <aside
       aria-label="Where the lab host runs"
-      className={`text-sm text-slate-600 dark:text-slate-400 max-w-3xl ${className}`.trim()}
+      className={`text-sm text-ink-2 max-w-3xl ${className}`.trim()}
       data-testid="host-referral"
     >
       <p>

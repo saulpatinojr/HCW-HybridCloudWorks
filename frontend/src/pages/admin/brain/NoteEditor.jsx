@@ -154,7 +154,7 @@ export default function NoteEditor({
         onCancel={leave.cancelLeave}
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs uppercase tracking-widest text-muted-foreground">
+        <span className="text-xs inline-block first-letter:uppercase text-muted-foreground">
           {form.type} · Version {version}
           {dirty ? ' · Unsaved changes' : ''}
         </span>

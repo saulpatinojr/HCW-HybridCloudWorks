@@ -13,7 +13,7 @@
  */
 
 import React, { ReactNode } from 'react';
-import { motion } from 'framer-motion';
+import { motion, MotionConfig } from 'framer-motion';
 import { useIntersectionObserver } from '@/hooks/useIntersectionObserver';
 import { animationVariants } from './animationVariants';
 
@@ -70,19 +70,21 @@ export function ScrollTrigger({
   const variants = animationVariants[animation];
 
   return (
-    <motion.div
-      ref={ref}
-      className={className}
-      initial="hidden"
-      animate={shouldShow ? 'visible' : 'hidden'}
-      variants={variants}
-      transition={{
-        duration,
-        delay,
-        ease: 'easeOut',
-      }}
-    >
-      {children}
-    </motion.div>
+    <MotionConfig reducedMotion="user">
+      <motion.div
+        ref={ref}
+        className={className}
+        initial="hidden"
+        animate={shouldShow ? 'visible' : 'hidden'}
+        variants={variants}
+        transition={{
+          duration,
+          delay,
+          ease: 'easeOut',
+        }}
+      >
+        {children}
+      </motion.div>
+    </MotionConfig>
   );
 }

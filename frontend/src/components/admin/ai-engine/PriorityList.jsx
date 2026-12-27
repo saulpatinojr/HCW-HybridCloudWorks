@@ -23,7 +23,7 @@ import {
   splitPriority,
 } from './selectionModel';
 
-const SELECT_CLASS = 'h-7 min-w-40 rounded-md border border-border bg-transparent px-2 text-xs';
+const SELECT_CLASS = 'h-7 min-w-40 rounded-md border border-input bg-transparent px-2 text-xs';
 
 /** One reorderable row: its rank, the model select, the "will use" line, Up and Down. */
 function PriorityRow({ step, index, count, row, name, models, busy, onMove, onModel }) {

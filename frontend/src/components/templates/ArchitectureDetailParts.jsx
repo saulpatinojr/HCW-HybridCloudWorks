@@ -93,13 +93,13 @@ export function RelatedArchitectures({ related }) {
   if (!related || related.length === 0) return null;
   return (
     <section>
-      <h2 className="text-2xl font-bold mb-6">Related Architectures</h2>
+      <h2 className="type-section-title mb-6 text-ink">Related Architectures</h2>
       <div className="grid md:grid-cols-3 gap-4">
         {related.map((entry, i) => (
-          <Card key={i} className="bg-card/40 hover:bg-card/60 transition-all">
-            <CardContent className="p-4">
+          <Card key={i} className="bg-card ">
+            <CardContent className="p-6">
               <h3 className="font-semibold mb-2">{entry.title}</h3>
-              <p className="text-sm text-muted-foreground line-clamp-2">{entry.description}</p>
+              <p className="text-ink-2 line-clamp-2">{entry.description}</p>
             </CardContent>
           </Card>
         ))}

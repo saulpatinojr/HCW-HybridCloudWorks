@@ -1,5 +1,6 @@
 /**
- * The admin rail: a narrow dark column that drills down from Blades to Pages
+ * The admin rail: a soft bar beside the page, the site's own side bar in the
+ * portal's size, that drills down from Blades to Pages
  * (the state is shell/railView.js; the lists are the nav registry,
  * config/adminNav.js, already cut to the signed-in role).
  *
@@ -27,21 +28,22 @@ import React, { useEffect, useRef } from 'react';
 import { NavLink } from 'react-router';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, ChevronLeft, LogOut } from 'lucide-react';
+import BrandLogo from '@/components/shared/BrandLogo';
 import { isPlainClick } from './clicks';
 
 // One control: the icon in its own rounded box, the label under it. The box
-// is what fills when the control is the current one, as on the reference.
+// is what fills when the control is the current one, as on the site's side bar.
 const CONTROL =
-  'group flex w-full flex-col items-center gap-1 rounded-lg px-0.5 py-1.5 text-center text-xs leading-tight font-medium transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rail-foreground';
+  'group flex w-full flex-col items-center gap-1 rounded-lg px-0.5 py-2 text-center text-xs leading-tight transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rail-foreground';
 // A solid grey for the idle label, not the foreground faded with alpha (#933).
-const IDLE = 'text-rail-muted hover:text-rail-foreground';
-const ACTIVE = 'text-rail-foreground';
+const IDLE = 'font-medium text-rail-muted hover:text-rail-foreground';
+const ACTIVE = 'font-semibold text-rail-foreground';
 const BOX =
-  'relative flex h-9 w-9 items-center justify-center rounded-lg transition-colors motion-reduce:transition-none';
+  'relative flex h-8 w-12 items-center justify-center rounded-full transition-colors motion-reduce:transition-none';
 const BOX_IDLE = 'group-hover:bg-rail-foreground/10';
-// The current control's box is filled in the rail's ink, so "you are here" is
-// a shape and a strong change of brightness, not a faint tint.
-const BOX_ACTIVE = 'bg-rail-foreground text-rail';
+// The current control's box is filled and its label bold, so "you are here" is
+// a shape and a weight, not a tint alone.
+const BOX_ACTIVE = 'bg-pill text-on-pill';
 
 /** "3", or "99+" past two digits. */
 const shownCount = (count) => (count > 99 ? '99+' : String(count));
@@ -64,9 +66,7 @@ function IconBox({ icon: Icon, active, count = 0, small = false }) {
       {count > 0 && (
         <span
           aria-hidden="true"
-          className={`absolute -top-2 -right-2 flex h-5 min-w-5 items-center justify-center rounded-full border border-rail px-1 font-mono text-xs font-semibold leading-none ${
-            active ? 'bg-rail text-rail-foreground' : 'bg-rail-foreground text-rail'
-          }`}
+          className="absolute -top-2 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full border border-rail bg-primary px-1 text-xs font-semibold leading-none text-primary-foreground tabular-nums"
         >
           {shownCount(count)}
         </span>
@@ -133,9 +133,9 @@ function PinnedBlade({ group, layoutId }) {
       layoutId={layoutId}
       title={group.description}
       data-pinned-blade={group.id}
-      className={`${CONTROL} ${ACTIVE} mb-0 border-b border-rail-foreground/15 pb-2`}
+      className={`${CONTROL} ${ACTIVE} mb-0`}
     >
-      <IconBox icon={group.icon} active />
+      <IconBox icon={group.icon} />
       <Label>{group.label}</Label>
     </motion.p>
   );
@@ -144,7 +144,8 @@ function PinnedBlade({ group, layoutId }) {
 /** Back to Site and Sign Out, at the foot of the rail. */
 function RailFooter({ onSignOut }) {
   return (
-    <div className="flex shrink-0 flex-col gap-1 border-t border-rail-foreground/15 px-1 py-2">
+    <div className="flex shrink-0 flex-col gap-1 px-1 pb-4">
+      <hr className="mx-4 mb-1 border-t border-rail-foreground/20" />
       <NavLink to="/" className={`${CONTROL} ${IDLE}`}>
         <IconBox icon={ArrowLeft} small />
         <Label>Back to Site</Label>
@@ -209,71 +210,69 @@ export default function AdminRail({
   const LIST = 'm-0 flex w-full list-none flex-col gap-1 p-0';
 
   return (
-    <aside className="sticky top-0 hidden h-dvh w-[5.5rem] shrink-0 flex-col border-r border-rail-foreground/15 bg-rail text-rail-foreground md:flex">
-      <p
-        aria-hidden="true"
-        className="mb-0 flex h-12 shrink-0 items-center justify-center font-mono text-sm font-semibold tracking-tight"
-      >
-        CF
-      </p>
-      <nav
-        ref={navRef}
-        aria-label="ContentForge"
-        data-rail-view={blade ? 'pages' : 'blades'}
-        className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 py-2"
-      >
-        {blade ? (
-          <>
-            <button
-              type="button"
-              data-rail-focus="back"
-              onClick={onBack}
-              className={`${CONTROL} ${IDLE}`}
-            >
-              <IconBox icon={ChevronLeft} />
-              <Label>Back</Label>
-            </button>
-            <PinnedBlade group={blade} layoutId={layoutId(blade.id)} />
-            <motion.ul
-              key={blade.id}
-              aria-label={`${blade.label} pages`}
-              className={LIST}
-              {...enter}
-            >
-              {blade.items.map((item) => (
-                <li key={item.to}>
-                  <PageLink item={item} counts={counts} onChosen={onPageChosen} />
+    <aside className="admin-rail sticky top-0 hidden h-dvh shrink-0 p-3 pr-0 text-rail-foreground md:flex">
+      <div className="admin-rail-bar">
+        <BrandLogo className="mx-auto my-3 h-10 w-10" />
+        <nav
+          ref={navRef}
+          aria-label="ContentForge"
+          data-rail-view={blade ? 'pages' : 'blades'}
+          className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 pb-2 [scrollbar-width:none]"
+        >
+          {blade ? (
+            <>
+              <button
+                type="button"
+                data-rail-focus="back"
+                onClick={onBack}
+                className={`${CONTROL} ${IDLE}`}
+              >
+                <IconBox icon={ChevronLeft} />
+                <Label>Back</Label>
+              </button>
+              <PinnedBlade group={blade} layoutId={layoutId(blade.id)} />
+              <hr className="mx-4 my-1 border-t border-rail-foreground/20" />
+              <motion.ul
+                key={blade.id}
+                aria-label={`${blade.label} pages`}
+                className={LIST}
+                {...enter}
+              >
+                {blade.items.map((item) => (
+                  <li key={item.to}>
+                    <PageLink item={item} counts={counts} onChosen={onPageChosen} />
+                  </li>
+                ))}
+              </motion.ul>
+            </>
+          ) : (
+            <motion.ul key="blades" aria-label="Blades" className={LIST} {...enter}>
+              {groups.map((group) => (
+                <li key={group.id}>
+                  {/* A Blade with one Page has nothing to drill into: it is that Page's link. */}
+                  {group.items.length === 1 ? (
+                    <PageLink
+                      item={{ ...group.items[0], label: group.label, icon: group.icon }}
+                      counts={counts}
+                      small={false}
+                      focusKey={`blade:${group.id}`}
+                      onChosen={() => onPageChosen?.(group.items[0])}
+                    />
+                  ) : (
+                    <BladeButton
+                      group={group}
+                      counts={counts}
+                      onSelect={onSelectBlade}
+                      layoutId={layoutId(group.id)}
+                    />
+                  )}
                 </li>
               ))}
             </motion.ul>
-          </>
-        ) : (
-          <motion.ul key="blades" aria-label="Blades" className={LIST} {...enter}>
-            {groups.map((group) => (
-              <li key={group.id}>
-                {/* A Blade with one Page has nothing to drill into: it is that Page's link. */}
-                {group.items.length === 1 ? (
-                  <PageLink
-                    item={{ ...group.items[0], label: group.label, icon: group.icon }}
-                    counts={counts}
-                    small={false}
-                    focusKey={`blade:${group.id}`}
-                    onChosen={() => onPageChosen?.(group.items[0])}
-                  />
-                ) : (
-                  <BladeButton
-                    group={group}
-                    counts={counts}
-                    onSelect={onSelectBlade}
-                    layoutId={layoutId(group.id)}
-                  />
-                )}
-              </li>
-            ))}
-          </motion.ul>
-        )}
-      </nav>
-      <RailFooter onSignOut={onSignOut} />
+          )}
+        </nav>
+        <RailFooter onSignOut={onSignOut} />
+      </div>
     </aside>
   );
 }

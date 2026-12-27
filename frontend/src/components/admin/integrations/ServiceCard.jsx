@@ -52,14 +52,14 @@ export function TestResultLine({ result }) {
   if (!result) return null;
   return (
     <p
-      className={`mt-3 flex items-start gap-1.5 text-xs ${
+      className={`mt-3 flex items-start gap-2 text-xs ${
         result.ok ? 'text-ok' : 'text-destructive'
       }`}
     >
       {result.ok ? (
-        <CheckCircle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <CheckCircle className="mt-px h-4 w-4 shrink-0" aria-hidden="true" />
       ) : (
-        <AlertCircle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <AlertCircle className="mt-px h-4 w-4 shrink-0" aria-hidden="true" />
       )}
       <span className="min-w-0 wrap-break-word">{result.message}</span>
     </p>
@@ -252,8 +252,7 @@ function ConnectionActions({ service, onOpenKeys }) {
       {service.reconnectHref ? (
         <Button asChild size="sm" variant="outline">
           <a href={service.reconnectHref}>
-            <ExternalLink className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> Reconnect in
-            Recording Hub
+            <ExternalLink className="mr-2 h-4 w-4" aria-hidden="true" /> Reconnect in Recording Hub
           </a>
         </Button>
       ) : null}
@@ -261,7 +260,7 @@ function ConnectionActions({ service, onOpenKeys }) {
         <>
           {onOpenKeys ? (
             <Button size="sm" variant="outline" onClick={onOpenKeys}>
-              <KeyRound className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />{' '}
+              <KeyRound className="mr-2 h-4 w-4" aria-hidden="true" />{' '}
               {service.rotateLabel || 'Rotate or replace the key'}
             </Button>
           ) : null}

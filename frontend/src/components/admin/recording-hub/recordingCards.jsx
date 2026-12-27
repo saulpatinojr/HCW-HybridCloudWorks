@@ -188,7 +188,7 @@ export function PlaudRecordingCard({
               </div>
             </div>
           </div>
-          <div className="flex flex-wrap gap-1.5 lg:shrink-0 lg:justify-end">
+          <div className="flex flex-wrap gap-2 lg:shrink-0 lg:justify-end">
             <Button
               size="sm"
               variant="outline"

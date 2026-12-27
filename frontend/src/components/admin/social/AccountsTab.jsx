@@ -69,9 +69,9 @@ export default function AccountsTab() {
             href="https://app.publer.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
+            className="inline-flex items-center gap-2 text-sm text-primary hover:underline"
           >
-            Manage accounts in Publer <ExternalLink className="h-3.5 w-3.5" />
+            Manage accounts in Publer <ExternalLink className="h-4 w-4" />
           </a>
         </CardContent>
       </Card>

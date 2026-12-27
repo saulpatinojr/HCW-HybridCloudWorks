@@ -90,7 +90,7 @@ function StoredRecordingCard({ rec, linked, onScriptThis, scripting }) {
               <span>{fmtDate(rec.createdAt)}</span>
             </div>
           </div>
-          <div className="flex flex-wrap gap-1.5 self-start lg:shrink-0">
+          <div className="flex flex-wrap gap-2 self-start lg:shrink-0">
             <Button
               size="sm"
               variant="outline"

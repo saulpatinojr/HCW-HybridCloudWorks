@@ -85,9 +85,9 @@ function AlertRow({ alert, sending, onResend }) {
           aria-label={`Send again: ${alert.title || 'alert'}`}
         >
           {sending ? (
-            <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden="true" />
           ) : (
-            <Send className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+            <Send className="mr-1 h-4 w-4" aria-hidden="true" />
           )}
           Send again
         </Button>

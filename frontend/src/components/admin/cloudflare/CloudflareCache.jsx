@@ -58,9 +58,9 @@ export default function CloudflareCache({ status = null }) {
               onClick={() => setConfirming(true)}
             >
               {busyIds.has('everything') ? (
-                <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" aria-hidden="true" />
+                <Loader2 className="h-4 w-4 mr-1 animate-spin" aria-hidden="true" />
               ) : (
-                <Eraser className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+                <Eraser className="h-4 w-4 mr-1" aria-hidden="true" />
               )}
               Purge everything
             </Button>
@@ -89,7 +89,7 @@ export default function CloudflareCache({ status = null }) {
             {zoneName ? ` and on ${zoneName}` : ''}. Only those copies are thrown away.
           </p>
           {typed && problems.length > 0 && (
-            <ul role="alert" className="list-disc pl-5 text-sm text-destructive">
+            <ul role="alert" className="list-disc pl-4 text-sm text-destructive">
               {problems.map((problem) => (
                 <li key={problem}>{problem}</li>
               ))}
@@ -109,7 +109,7 @@ export default function CloudflareCache({ status = null }) {
               }}
             >
               {busyIds.has('files') && (
-                <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" aria-hidden="true" />
+                <Loader2 className="h-4 w-4 mr-1 animate-spin" aria-hidden="true" />
               )}
               Purge {files.length || ''} address{files.length === 1 ? '' : 'es'}
             </Button>

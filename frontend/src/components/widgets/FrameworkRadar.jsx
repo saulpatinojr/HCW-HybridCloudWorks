@@ -77,7 +77,7 @@ export default function FrameworkRadar({ data, title = 'Framework Maturity Model
         backgroundColor: 'rgba(17, 24, 39, 0.9)',
         titleColor: '#fff',
         bodyColor: '#cbd5e1',
-        padding: 10,
+        padding: 12,
         cornerRadius: 8,
         displayColors: false,
       },
@@ -90,7 +90,7 @@ export default function FrameworkRadar({ data, title = 'Framework Maturity Model
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-semibold flex items-center justify-between">
           {title}
-          <span className="text-[10px] uppercase text-muted-foreground tracking-widest bg-muted px-2 py-0.5 rounded">
+          <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded">
             Interactive
           </span>
         </CardTitle>

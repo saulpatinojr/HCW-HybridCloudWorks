@@ -127,11 +127,9 @@ function AgentKeyExplanation() {
       {/* Kept short enough to open without scrolling on a 360 by 740 phone
           (#2054, item 10): what an agent is, the Page's own question mark
           says. */}
-      <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-        What an agent key is
-      </p>
+      <p className="mb-1 text-xs font-semibold text-muted-foreground">What an agent key is</p>
       <p className="mb-2">The long password the site makes for one agent to sign in with.</p>
-      <ul className="mb-2 list-disc space-y-1.5 pl-5">
+      <ul className="mb-2 list-disc space-y-2 pl-4">
         <li>
           A switch opens one group of the site’s routes. A key reaches nothing that is switched off.
         </li>

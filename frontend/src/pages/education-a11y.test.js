@@ -162,13 +162,12 @@ ${offenders.join('\n')}`
     const entries = [...block.matchAll(/^\s*(\w+): '([^']+)',$/gm)];
     expect(entries.length).toBeGreaterThanOrEqual(4);
     for (const [, status, classes] of entries) {
-      // A `*-300` foreground on a `*-500/20` tint is ~1.5:1 once that tint is
-      // composited over a white card. Each status needs a light foreground
-      // and the original as the dark: variant.
-      expect(classes, `${status} has no light-mode foreground`).toMatch(
-        /(^|\s)text-[a-z]+-(7|8|9)00(\s|$)/
+      // The theme's own pairs, which carry a light and a dark value each and
+      // whose contrast design-system.test.js measures. A raw palette shade
+      // here would need checking by eye again, in both modes.
+      expect(classes, `${status} is not one of the theme's pairs`).toMatch(
+        /^bg-(?:(warn|ok|bad|pill|soft)(?:-soft)? text-(?:\1|on-\1)|mid text-ink-2)$/
       );
-      expect(classes, `${status} has no dark: foreground`).toMatch(/\sdark:text-[a-z]+-\d{3}/);
     }
   });
 });
@@ -183,7 +182,7 @@ describe('education carousels are usable with a screen reader', () => {
     });
 
     it(`${rel} gives the dots a 24px target without growing the dot`, () => {
-      // WCAG 2.5.8: the hit area, not the ink. The dot stays 10px and the
+      // WCAG 2.5.8: the hit area, not the ink. The dot stays 8px and the
       // button around it is 24px.
       expect(source).toMatch(/className="group flex h-6 min-w-6 items-center justify-center/);
     });

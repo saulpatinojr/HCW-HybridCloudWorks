@@ -67,7 +67,7 @@ function DirectoryCard({ entry }) {
           <h3 className="text-sm font-semibold">{entry.name}</h3>
           <div className="flex flex-wrap items-center gap-2">
             <IntegrationBadge id={entry.id} size="xs" />
-            <span className="rounded-full border border-border px-2 py-0.5 text-xs uppercase tracking-wide text-muted-foreground">
+            <span className="rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">
               {entry.categoryLabel}
             </span>
           </div>
@@ -88,20 +88,20 @@ function DirectoryCard({ entry }) {
       <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
         <Button asChild size="sm">
           <Link to={entry.setupHref}>
-            <Settings2 className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> Set up
+            <Settings2 className="mr-2 h-4 w-4" aria-hidden="true" /> Set up
           </Link>
         </Button>
         {entry.docsUrl ? (
           <Button asChild size="sm" variant="outline">
             <a href={entry.docsUrl} target="_blank" rel="noopener noreferrer">
-              <BookOpen className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> Docs
+              <BookOpen className="mr-2 h-4 w-4" aria-hidden="true" /> Docs
             </a>
           </Button>
         ) : null}
         {entry.siteUrl ? (
           <Button asChild size="sm" variant="ghost">
             <a href={entry.siteUrl} target="_blank" rel="noopener noreferrer">
-              <ExternalLink className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> Official site
+              <ExternalLink className="mr-2 h-4 w-4" aria-hidden="true" /> Official site
             </a>
           </Button>
         ) : null}
@@ -122,7 +122,7 @@ function Chip({ option, pressed, onPress }) {
       type="button"
       aria-pressed={pressed}
       onClick={onPress}
-      className={`rounded-full border px-2.5 py-1 text-xs ${pressed ? CHIP_CLASS.on : CHIP_CLASS.off}`}
+      className={`rounded-full border px-3 py-1 text-xs ${pressed ? CHIP_CLASS.on : CHIP_CLASS.off}`}
     >
       {option.label}
     </button>
@@ -132,7 +132,7 @@ function Chip({ option, pressed, onPress }) {
 /** A row of toggle chips; one pressed at a time. */
 function Chips({ label, options, value, onChange }) {
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
+    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
       {options.map((option) => (
         <Chip
           key={option.id}
@@ -180,7 +180,7 @@ export default function IntegrationsDirectory({ tests }) {
       <div className="flex flex-col gap-3">
         <label className="relative block max-w-md">
           <Search
-            className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground"
+            className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
             aria-hidden="true"
           />
           <Input

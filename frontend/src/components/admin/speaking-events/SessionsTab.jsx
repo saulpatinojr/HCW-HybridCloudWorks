@@ -62,7 +62,7 @@ function Filters({ when, search, setSearch, status, setStatus }) {
           Search sessions
         </Label>
         <div className="relative mt-1">
-          <Search className="absolute left-2.5 top-2 h-4 w-4 text-muted-foreground" />
+          <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             id={`speaking-${when}-search`}
             className="pl-8 h-8 text-xs"

@@ -121,13 +121,13 @@ function SettingNotes({ careful, ownerOnly, carefulId, ownerOnlyId }) {
     <>
       {careful && (
         <p id={carefulId} className="mt-1 flex items-start gap-1 text-xs text-warn">
-          <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" aria-hidden="true" />
+          <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
           {careful}
         </p>
       )}
       {ownerOnly && (
         <p id={ownerOnlyId} className="mt-1 flex items-start gap-1 text-xs text-muted-foreground">
-          <Lock className="h-3.5 w-3.5 mt-0.5 shrink-0" aria-hidden="true" />
+          <Lock className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
           <span>
             <span className="font-medium text-foreground">Owner only.</span> {ownerOnly}
           </span>
@@ -220,9 +220,9 @@ export function SettingRow({ setting, status, busy, canWrite, onSave }) {
             aria-label={`Save ${settingLabel(setting.id)}`}
           >
             {busy ? (
-              <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" aria-hidden="true" />
+              <Loader2 className="h-4 w-4 mr-1 animate-spin" aria-hidden="true" />
             ) : (
-              <Save className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+              <Save className="h-4 w-4 mr-1" aria-hidden="true" />
             )}
             Save
           </Button>

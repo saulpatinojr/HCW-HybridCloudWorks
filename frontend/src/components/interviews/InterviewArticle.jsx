@@ -38,8 +38,8 @@ function LinkList({ heading, items }) {
   if (items.length === 0) return null;
   return (
     <div>
-      <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-2">{heading}</h3>
-      <ul className="list-disc pl-5 space-y-1 text-foreground">
+      <h3 className="type-card-title text-ink mb-2">{heading}</h3>
+      <ul className="list-disc pl-6 space-y-1 text-foreground">
         {items.map((item) => (
           <li key={item.url}>
             <InterviewLink to={item.url}>{item.title}</InterviewLink>
@@ -60,48 +60,42 @@ export default function InterviewArticle({ interview }) {
       {/* A plain div, not <header>: the site styles every bare <header> element
           (index.css) as its own page header, a darker box with a rule beneath. */}
       <div className="mb-10">
-        <div className="flex items-start gap-5">
+        <div className="flex items-start gap-6">
           {image && (
             <img
               src={resolveMediaUrl(image.src)}
               alt={image.alt}
               width={112}
               height={112}
-              className="h-28 w-28 shrink-0 rounded-full object-cover border border-border"
+              className="h-28 w-28 shrink-0 rounded-xl object-cover"
             />
           )}
           <div>
-            <h1
-              id="interview-title"
-              className="text-3xl sm:text-4xl md:text-5xl font-bold text-slate-900 dark:text-white"
-            >
+            <h1 id="interview-title" className="type-page-title text-ink">
               {title}
             </h1>
-            {subtitle && <p className="mt-3 text-lg text-foreground">{subtitle}</p>}
-            <p className="mt-3 text-sm text-foreground/70">
+            {subtitle && <p className="type-lead mt-2 text-ink-2">{subtitle}</p>}
+            <p className="mt-2 text-ink-2">
               {guest.name}
-              {guest.role ? `, ${guest.role}` : ''} ·{' '}
+              {guest.role ? `, ${guest.role}` : ''},{' '}
               <time dateTime={date}>{formatInterviewDate(date)}</time>
             </p>
           </div>
         </div>
         {bio && (
           <section aria-labelledby="interview-guest" className="mt-8">
-            <h2
-              id="interview-guest"
-              className="text-xl font-semibold text-slate-900 dark:text-white mb-2"
-            >
+            <h2 id="interview-guest" className="type-section-title text-ink mb-2">
               About the guest
             </h2>
-            <p className="whitespace-pre-line">{bio}</p>
+            <p className="whitespace-pre-line text-ink-2">{bio}</p>
           </section>
         )}
         {tags.length > 0 && (
-          <ul className="mt-5 flex flex-wrap gap-2" aria-label="Topics">
+          <ul className="mt-6 flex flex-wrap gap-2" aria-label="Topics">
             {tags.map((tag) => (
               <li
                 key={tag}
-                className="rounded border border-border bg-card/40 px-2 py-0.5 text-xs text-foreground/80"
+                className="rounded-full bg-soft px-3 py-1 text-sm font-semibold text-on-soft"
               >
                 {tag}
               </li>
@@ -120,17 +114,14 @@ export default function InterviewArticle({ interview }) {
               key={item.q}
               id={`question-${index + 1}`}
               aria-labelledby={`question-${index + 1}-heading`}
-              className="border-t border-border pt-6"
+              className="scroll-mt-24"
             >
-              <h3
-                id={`question-${index + 1}-heading`}
-                className="text-xl font-semibold text-slate-900 dark:text-white mb-3"
-              >
+              <h3 id={`question-${index + 1}-heading`} className="type-card-title text-ink mb-3">
                 {item.q}
               </h3>
-              <p className="whitespace-pre-line leading-relaxed">{item.a}</p>
+              <p className="whitespace-pre-line text-ink-2">{item.a}</p>
               {item.pullQuote && (
-                <blockquote className="mt-4 border-l-4 border-primary pl-4 text-lg italic text-foreground">
+                <blockquote className="mt-4 rounded-lg bg-soft p-6 text-lg text-on-soft">
                   {item.pullQuote}
                 </blockquote>
               )}
@@ -140,11 +131,8 @@ export default function InterviewArticle({ interview }) {
       </section>
 
       {hasRelated && (
-        <section aria-labelledby="interview-related" className="mt-12 border-t border-border pt-6">
-          <h2
-            id="interview-related"
-            className="text-2xl font-semibold text-slate-900 dark:text-white mb-4"
-          >
+        <section aria-labelledby="interview-related" className="mt-12 rounded-xl bg-low p-6 md:p-8">
+          <h2 id="interview-related" className="type-section-title text-ink mb-4">
             Keep learning
           </h2>
           <div className="space-y-6">

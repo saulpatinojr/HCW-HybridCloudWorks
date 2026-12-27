@@ -98,9 +98,9 @@ function RegionSelect({ region, regions, disabled, onChange }) {
 }
 
 const AS_OF_TONE = {
-  never: 'text-slate-600 dark:text-slate-400',
-  stale: 'text-amber-700 dark:text-amber-400',
-  fresh: 'text-slate-600 dark:text-slate-400',
+  never: 'text-ink-2',
+  stale: 'text-warn',
+  fresh: 'text-ink-2',
 };
 
 function AsOfLine({ pricing }) {
@@ -127,7 +127,7 @@ function ErrorPanel({ onRetry }) {
       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
       <p className="min-w-0 flex-1 break-words">Prices could not be loaded. Please try again.</p>
       <Button variant="outline" size="sm" onClick={onRetry}>
-        <RefreshCw className="mr-2 h-3.5 w-3.5" /> Try again
+        <RefreshCw className="mr-2 h-4 w-4" /> Try again
       </Button>
     </div>
   );
@@ -137,10 +137,7 @@ function ErrorPanel({ onRetry }) {
 function StatusRow({ children, loading }) {
   return (
     <tr>
-      <td
-        colSpan={PRICING_PROVIDERS.length + 1}
-        className="p-6 text-center text-sm text-slate-600 dark:text-slate-400"
-      >
+      <td colSpan={PRICING_PROVIDERS.length + 1} className="p-6 text-center text-sm text-ink-2">
         <span className="inline-flex items-center gap-2">
           {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
           {children}
@@ -166,12 +163,8 @@ function PriceCell({ provider, service, row, cheapest }) {
   } else {
     body = (
       <>
-        <span className="block text-base font-semibold tabular-nums text-slate-950 dark:text-white">
-          {price}
-        </span>
-        <span className="block text-[11px] text-slate-600 dark:text-slate-400">
-          {row.sku || '—'}
-        </span>
+        <span className="block text-base font-semibold tabular-nums text-ink">{price}</span>
+        <span className="block text-xs text-ink-2">{row.sku || '—'}</span>
         {row.source === 'baseline' ? (
           <Badge variant="outline" title={CATALOGUE_TITLE} className="mt-1 font-medium">
             catalogue price
@@ -183,7 +176,7 @@ function PriceCell({ provider, service, row, cheapest }) {
 
   return (
     <td
-      className={`align-top p-3 border-t border-slate-200 dark:border-slate-700 ${
+      className={`align-top p-3 border-t border-border ${
         cheapest ? 'bg-emerald-50 dark:bg-emerald-950/30' : ''
       }`}
       data-provider={provider.id}
@@ -204,14 +197,12 @@ function ServiceRow({ service }) {
     <tr data-service={service.serviceId}>
       <th
         scope="row"
-        className="sticky left-0 z-10 bg-background align-top p-3 border-t border-slate-200 dark:border-slate-700"
+        className="sticky left-0 z-10 bg-background align-top p-3 border-t border-border"
       >
-        <span className="block text-sm font-bold text-slate-950 dark:text-white">
-          {service.label}
-        </span>
-        <span className="block text-[11px] font-normal text-slate-600 dark:text-slate-400">
+        <span className="block text-sm font-bold text-ink">{service.label}</span>
+        <span className="block text-xs font-normal text-ink-2">
           per {service.unit}
-          {service.sku ? ` · ${service.sku}` : ''}
+          {service.sku ? `, ${service.sku}` : ''}
         </span>
       </th>
       {PRICING_PROVIDERS.map((provider) => (
@@ -238,7 +229,7 @@ function PricingTable({ services, loading, error }) {
     <div
       role="region"
       aria-labelledby="pricing-heading"
-      className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700"
+      className="overflow-x-auto rounded-xl border border-border"
     >
       <table className="w-full min-w-[48rem] border-collapse text-left">
         <caption className="sr-only">
@@ -250,16 +241,12 @@ function PricingTable({ services, loading, error }) {
           <tr>
             <th
               scope="col"
-              className="sticky left-0 z-10 bg-background p-3 text-xs uppercase tracking-wider text-slate-600 dark:text-slate-400 w-56"
+              className="sticky left-0 z-10 bg-background p-3 text-xs text-ink-2 w-56"
             >
               Service
             </th>
             {PRICING_PROVIDERS.map((provider) => (
-              <th
-                key={provider.id}
-                scope="col"
-                className="p-3 text-sm font-bold text-slate-950 dark:text-white min-w-40"
-              >
+              <th key={provider.id} scope="col" className="p-3 text-sm font-bold text-ink min-w-40">
                 {provider.label}
               </th>
             ))}
@@ -310,15 +297,12 @@ export default function ComparisonPage() {
         <meta name="description" content={DESCRIPTION} />
       </Helmet>
 
-      <div className="relative z-10 max-w-[1200px] mx-auto w-full px-4 md:px-8 py-12 flex flex-col gap-8">
+      <div className="page-shell relative z-10 flex flex-col gap-8">
         <header>
-          <h1
-            id="pricing-heading"
-            className="display-heading text-3xl sm:text-4xl text-slate-950 dark:text-white mb-3"
-          >
+          <h1 id="pricing-heading" className="type-page-title text-ink mb-3">
             {PAGE_TITLE}
           </h1>
-          <p className="text-slate-600 dark:text-slate-400 max-w-3xl">
+          <p className="type-lead text-ink-2">
             The list price of one like-for-like service shape on AWS, Azure and Google Cloud, read
             from each provider&rsquo;s public price list and refreshed daily. It is a price, not a
             bill: no reservations, no committed-use discounts, no free tier. Each cell links to the

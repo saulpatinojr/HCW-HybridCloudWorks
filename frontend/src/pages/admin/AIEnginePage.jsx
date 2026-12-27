@@ -95,7 +95,7 @@ function CatalogNotice({ error, onRetry, onDismiss }) {
       className={`p-4 border rounded-xl text-sm flex items-start gap-2 ${toneClasses('warn').box}`}
     >
       <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
-      <div className="flex-1 min-w-0 space-y-1.5">
+      <div className="flex-1 min-w-0 space-y-2">
         <p className="font-medium">The model catalogue could not be loaded.</p>
         <p className="text-xs font-mono break-words">{error}</p>
         <p className="text-xs">

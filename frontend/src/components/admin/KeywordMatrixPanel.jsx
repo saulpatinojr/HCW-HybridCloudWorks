@@ -167,7 +167,7 @@ export default function KeywordMatrixPanel() {
         title="Keyword Matrix"
         actions={
           <Button variant="outline" size="sm" onClick={reload}>
-            <RotateCcw className="h-3.5 w-3.5 mr-1.5" /> Reload
+            <RotateCcw className="h-4 w-4 mr-2" /> Reload
           </Button>
         }
       >
@@ -201,7 +201,7 @@ export default function KeywordMatrixPanel() {
               onChange={(e) => setSynDraft((d) => ({ ...d, canonical: e.target.value }))}
               aria-label="Canonical word"
               placeholder="Canonical (e.g., Database)"
-              className="px-3 py-2 rounded-lg border border-border bg-card text-sm"
+              className="px-3 py-2 rounded-lg border border-input bg-card text-sm"
             />
             <input
               type="text"
@@ -209,14 +209,14 @@ export default function KeywordMatrixPanel() {
               onChange={(e) => setSynDraft((d) => ({ ...d, patternsCsv: e.target.value }))}
               aria-label="Synonym patterns, comma-separated"
               placeholder="patterns, comma-separated (aurora, mysql, postgres)"
-              className="px-3 py-2 rounded-lg border border-border bg-card text-sm"
+              className="px-3 py-2 rounded-lg border border-input bg-card text-sm"
             />
             <Button
               onClick={handleSaveSyn}
               size="sm"
               aria-label={synDraft.id ? 'Save synonym group' : 'Add synonym group'}
             >
-              {synDraft.id ? <Save className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+              {synDraft.id ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
             </Button>
             <Button
               onClick={() => setSynDraft(BLANK_SYN)}
@@ -269,7 +269,7 @@ export default function KeywordMatrixPanel() {
               onChange={(e) => setAugDraft((d) => ({ ...d, label: e.target.value }))}
               aria-label="Augmentation label"
               placeholder="Label (e.g., kiro)"
-              className="px-3 py-2 rounded-lg border border-border bg-card text-sm"
+              className="px-3 py-2 rounded-lg border border-input bg-card text-sm"
             />
             <input
               type="text"
@@ -277,7 +277,7 @@ export default function KeywordMatrixPanel() {
               onChange={(e) => setAugDraft((d) => ({ ...d, patternsCsv: e.target.value }))}
               aria-label="Augmentation patterns, comma-separated"
               placeholder="patterns (kiro, aws kiro)"
-              className="px-3 py-2 rounded-lg border border-border bg-card text-sm"
+              className="px-3 py-2 rounded-lg border border-input bg-card text-sm"
             />
             <textarea
               value={augDraft.directive}
@@ -285,7 +285,7 @@ export default function KeywordMatrixPanel() {
               aria-label="Scene directive"
               placeholder="Directive: Include the Kiro icon prominently..."
               rows={2}
-              className="px-3 py-2 rounded-lg border border-border bg-card text-sm"
+              className="px-3 py-2 rounded-lg border border-input bg-card text-sm"
             />
             <div className="flex flex-col gap-1">
               <Button
@@ -293,7 +293,7 @@ export default function KeywordMatrixPanel() {
                 size="sm"
                 aria-label={augDraft.id ? 'Save augmentation' : 'Add augmentation'}
               >
-                {augDraft.id ? <Save className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+                {augDraft.id ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
               </Button>
               <Button
                 onClick={() => setAugDraft(BLANK_AUG)}

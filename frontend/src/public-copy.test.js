@@ -80,6 +80,7 @@ const BACKEND_TERMS = Object.freeze({
 const SUBJECT_MATTER = Object.freeze({
   'pages/azure/EducationPage.jsx': ['ai', 'pipeline'],
   'pages/azure/LandingPage.jsx': ['ai'],
+  'components/architecture/PlanDrawing.jsx': ['stores'],
   'pages/azure/architecture-blueprints.js': ['stores'],
   'pages/github/BlogPage.jsx': ['pipeline'],
   'pages/github/EducationPage.jsx': ['pipeline'],

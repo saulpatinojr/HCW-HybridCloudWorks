@@ -18,7 +18,7 @@ const WARN = toneClasses('warn');
 
 // The chart's colours are the shared ones (components/admin/shared/
 // chartTheme.js). Its axis labels are one size larger than the shared tick.
-const AXIS_TICK = { ...CHART_TICK, fontSize: 11 };
+const AXIS_TICK = { ...CHART_TICK, fontSize: 12 };
 
 function fmtCost(usd) {
   if (!usd) return '$0.00';
@@ -43,7 +43,7 @@ function UsedCell({ tokens, audioSeconds, webSearches, className = '' }) {
   const extras = describeExtras({ audioSeconds, webSearches });
   const showTokens = tokens > 0 || extras.length === 0;
   return (
-    <td className={`py-1.5 text-right ${className}`}>
+    <td className={`py-2 text-right ${className}`}>
       {showTokens && fmtTokens(tokens)}
       {extras.map((extra) => (
         <span
@@ -229,7 +229,7 @@ export default function AIEngineUsageTab() {
               <Icon className="h-5 w-5 text-muted-foreground shrink-0" aria-hidden="true" />
               <div>
                 <p className="mb-0 text-xs text-muted-foreground">{label}</p>
-                <p className="mb-0 text-lg font-bold">{value}</p>
+                <p className="mb-0 text-lg font-semibold">{value}</p>
                 {note && <p className={`mb-0 mt-1 text-xs ${WARN.text}`}>{note}</p>}
               </div>
             </CardContent>
@@ -284,10 +284,10 @@ export default function AIEngineUsageTab() {
                   .sort((a, b) => b.tokens - a.tokens)
                   .map((row) => (
                     <tr key={row.provider} className="border-b border-border">
-                      <td className="py-1.5 font-medium">{row.provider}</td>
-                      <td className="py-1.5 text-right text-muted-foreground">{row.calls}</td>
+                      <td className="py-2 font-medium">{row.provider}</td>
+                      <td className="py-2 text-right text-muted-foreground">{row.calls}</td>
                       <UsedCell {...row} />
-                      <td className="py-1.5 text-right font-mono">
+                      <td className="py-2 text-right font-mono">
                         {fmtCost(row.cost)}
                         {row.unpriced > 0 && <span className={`ml-1 ${WARN.text}`}>+ unknown</span>}
                       </td>
@@ -318,11 +318,11 @@ export default function AIEngineUsageTab() {
               <tbody>
                 {sourceRows.map((row) => (
                   <tr key={row.source} className="border-b border-border">
-                    <td className="py-1.5 font-medium">
+                    <td className="py-2 font-medium">
                       {labelForSource(row.source, catalogue)}
                       {row.unpriced > 0 && (
                         <span
-                          className={`ml-1.5 ${WARN.text} font-normal`}
+                          className={`ml-2 ${WARN.text} font-normal`}
                           title={`${row.unpriced} of ${row.calls} rows have unknown cost and are excluded from the subtotal`}
                         >
                           {row.unpriced} unpriced
@@ -331,16 +331,16 @@ export default function AIEngineUsageTab() {
                       {row.estimated > 0 && (
                         // Derived counts must never be shown as billed ones.
                         <span
-                          className="ml-1.5 text-muted-foreground font-normal"
+                          className="ml-2 text-muted-foreground font-normal"
                           title={`${row.estimated} of ${row.calls} rows have token counts derived from audio duration rather than reported by the API`}
                         >
                           ~{row.estimated} est.
                         </span>
                       )}
                     </td>
-                    <td className="py-1.5 text-right text-muted-foreground">{row.calls}</td>
+                    <td className="py-2 text-right text-muted-foreground">{row.calls}</td>
                     <UsedCell {...row} />
-                    <td className="py-1.5 text-right font-mono">
+                    <td className="py-2 text-right font-mono">
                       {fmtCost(row.cost)}
                       {row.unpriced > 0 && <span className={`ml-1 ${WARN.text}`}>+ unknown</span>}
                     </td>
@@ -370,10 +370,10 @@ export default function AIEngineUsageTab() {
                 <tbody>
                   {records.slice(0, 20).map((record) => (
                     <tr key={record.id} className="border-b border-border hover:bg-muted">
-                      <td className="px-4 py-1.5 font-mono">
+                      <td className="px-4 py-2 font-mono">
                         {record.provider}/{record.model}
                       </td>
-                      <td className="px-4 py-1.5 text-muted-foreground">
+                      <td className="px-4 py-2 text-muted-foreground">
                         {labelForSource(record.source, catalogue)}
                         {record.timedOut ? ' (timed out)' : ''}
                       </td>
@@ -383,14 +383,14 @@ export default function AIEngineUsageTab() {
                         webSearches={record.webSearches}
                         className="px-4"
                       />
-                      <td className="px-4 py-1.5 text-right font-mono">
+                      <td className="px-4 py-2 text-right font-mono">
                         {!hasKnownCost(record) ? (
                           <span title="Cost is unknown; excluded from the subtotal">unpriced</span>
                         ) : (
                           fmtCost(record.estimatedCostUsd)
                         )}
                       </td>
-                      <td className="px-4 py-1.5 text-right text-muted-foreground">
+                      <td className="px-4 py-2 text-right text-muted-foreground">
                         {timeAgo(record.timestamp)}
                       </td>
                     </tr>

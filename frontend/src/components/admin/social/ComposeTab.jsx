@@ -151,7 +151,7 @@ function ContentRow({ item, selected, onSelect }) {
     <button
       type="button"
       onClick={() => onSelect(item)}
-      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border text-left transition-all ${
+      className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl border text-left transition-all ${
         selected ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/50'
       }`}
     >
@@ -228,12 +228,12 @@ function ContentPicker({
 
       {deepLinkedId && (
         <p className="flex items-start gap-2 text-xs text-muted-foreground" role="status">
-          <Link2 className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+          <Link2 className="h-4 w-4 shrink-0 mt-0.5" />
           <DeepLinkNotice deepLinked={deepLinked} loading={loading} />
         </p>
       )}
 
-      <div className="space-y-1.5 max-h-96 overflow-y-auto pr-1">
+      <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
         {loading && (
           <div className="flex items-center justify-center py-8">
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />

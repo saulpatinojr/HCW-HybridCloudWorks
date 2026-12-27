@@ -1,5 +1,4 @@
 import React, { useMemo } from 'react';
-import { Share2 } from 'lucide-react';
 
 // LinkedIn icon SVG (since lucide-react v1.14.0 removed brand icons)
 const LinkedInIcon = ({ className }) => (
@@ -22,6 +21,9 @@ function buildShareUrl(baseUrl, params) {
   return `${baseUrl}?${searchParams.toString()}`;
 }
 
+const SHARE_LINK =
+  'inline-flex min-h-11 items-center gap-2 rounded-btn bg-mid px-4 font-semibold text-ink no-underline hover:bg-high';
+
 export default function ShareVia({ title = '', summary = '' }) {
   const currentUrl =
     typeof window !== 'undefined' ? window.location.href : 'https://hybridcloudworks.com';
@@ -40,27 +42,13 @@ export default function ShareVia({ title = '', summary = '' }) {
   }, [currentUrl, summary, title]);
 
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2">
-      <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
-        <Share2 className="h-3.5 w-3.5" />
-        Share via
-      </span>
-      <a
-        href={links.linkedin}
-        target="_blank"
-        rel="noreferrer"
-        className="inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-900/70 px-3 py-2 text-sm font-medium text-slate-100 transition-colors hover:border-sky-500 hover:text-sky-300"
-      >
+    <div className="flex flex-wrap items-center gap-2">
+      <a href={links.linkedin} target="_blank" rel="noreferrer" className={SHARE_LINK}>
         <LinkedInIcon className="h-4 w-4" />
-        LinkedIn
+        Share on LinkedIn
       </a>
-      <a
-        href={links.x}
-        target="_blank"
-        rel="noreferrer"
-        className="inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-900/70 px-3 py-2 text-sm font-medium text-slate-100 transition-colors hover:border-slate-400 hover:text-white"
-      >
-        <span className="text-sm font-bold">X</span>
+      <a href={links.x} target="_blank" rel="noreferrer" className={SHARE_LINK}>
+        Share on X
       </a>
     </div>
   );

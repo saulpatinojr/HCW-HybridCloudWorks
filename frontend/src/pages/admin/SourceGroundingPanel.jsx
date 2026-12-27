@@ -62,8 +62,8 @@ function jobOutcome(job) {
 function SourceLine({ line }) {
   if (line.error) {
     return (
-      <li className="flex items-start gap-1.5 text-xs text-destructive">
-        <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+      <li className="flex items-start gap-2 text-xs text-destructive">
+        <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
         <span className="break-all">
           {line.url} {line.error}
         </span>
@@ -72,8 +72,8 @@ function SourceLine({ line }) {
   }
   const Icon = line.kind === 'video' ? Video : FileText;
   return (
-    <li className="flex items-start gap-1.5 text-xs text-muted-foreground">
-      <Icon className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+    <li className="flex items-start gap-2 text-xs text-muted-foreground">
+      <Icon className="h-4 w-4 mt-0.5 shrink-0" />
       <Badge variant="outline" className="text-xs px-1 py-0">
         {KIND_LABEL[line.kind]}
       </Badge>
@@ -226,7 +226,7 @@ export function EpisodeSources({ episode }) {
   const sources = Array.isArray(episode.sources) ? episode.sources : [];
   return (
     <div className="space-y-1">
-      <p className="last:mb-0 text-xs font-medium flex flex-wrap items-center gap-1.5">
+      <p className="last:mb-0 text-xs font-medium flex flex-wrap items-center gap-2">
         <Badge variant="secondary" className="text-xs px-1 py-0">
           Source-grounded
         </Badge>
@@ -239,9 +239,9 @@ export function EpisodeSources({ episode }) {
             return (
               <li
                 key={`${source.url}-${i}`}
-                className="flex items-start gap-1.5 text-xs text-muted-foreground"
+                className="flex items-start gap-2 text-xs text-muted-foreground"
               >
-                <Icon className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+                <Icon className="h-4 w-4 mt-0.5 shrink-0" />
                 <a
                   href={source.url}
                   target="_blank"

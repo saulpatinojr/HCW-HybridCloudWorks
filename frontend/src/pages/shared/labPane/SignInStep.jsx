@@ -28,10 +28,8 @@ const alreadySignedIn = () => markSignedIn();
 /** The guest box: start a visitor workspace, or why one cannot start now. */
 function VisitorAccess({ status, containerRef, checkReady, starting, error, onStart }) {
   return (
-    <div className="flex flex-col gap-2 p-4 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50">
-      <h3 className="text-sm font-semibold text-slate-950 dark:text-white">
-        Guest / Visitor Access
-      </h3>
+    <div className="flex flex-col gap-2 p-4 rounded-lg border border-border bg-low">
+      <h3 className="text-sm font-semibold text-ink">Guest / Visitor Access</h3>
       <p className={`text-xs ${MUTED}`}>
         Outside the organization? Start an ephemeral 60-minute workspace right in this browser pane.
       </p>
@@ -43,21 +41,18 @@ function VisitorAccess({ status, containerRef, checkReady, starting, error, onSt
             onClick={onStart}
             disabled={starting || !checkReady}
             data-testid="start-visitor-session-button"
-            className={`${PRIMARY} self-start`}
+            className={`touch-target ${PRIMARY} self-start`}
           >
             {starting ? 'Starting session…' : VISITOR_START_BUTTON}
           </button>
         </div>
       ) : (
-        <p
-          className="text-xs text-amber-700 dark:text-amber-400"
-          data-testid="visitor-session-closed-notice"
-        >
+        <p className="text-xs text-warn" data-testid="visitor-session-closed-notice">
           {status.reason || VISITOR_CAPACITY_FULL_REASON}
         </p>
       )}
       {error ? (
-        <p className="text-xs text-rose-600 dark:text-rose-400" data-testid="visitor-session-error">
+        <p className="text-xs text-bad" data-testid="visitor-session-error">
           {error}
         </p>
       ) : null}
@@ -158,11 +153,11 @@ export default function SignInStep({
       data-testid="lab-sign-in"
       className="glass rounded-xl p-6 flex flex-col gap-4 max-w-2xl"
     >
-      <div className="flex flex-col gap-1.5">
-        <h2 id="lab-sign-in-heading" className="text-lg font-bold text-slate-950 dark:text-white">
+      <div className="flex flex-col gap-2">
+        <h2 id="lab-sign-in-heading" className="type-card-title text-ink">
           {SIGN_IN_HEADING}
         </h2>
-        <p className="text-sm text-slate-700 dark:text-slate-300">
+        <p className="text-sm text-ink-2">
           Sign-in opens in a new tab. When it finishes, that tab brings you back to this lab, and
           the workspace opens here as well.
         </p>
@@ -182,11 +177,7 @@ export default function SignInStep({
         />
       ) : null}
       {visitorNotice ? (
-        <p
-          className="text-xs text-amber-700 dark:text-amber-400"
-          data-testid="visitor-session-notice"
-          role="status"
-        >
+        <p className="text-xs text-warn" data-testid="visitor-session-notice" role="status">
           {visitorNotice}
         </p>
       ) : null}
@@ -195,7 +186,7 @@ export default function SignInStep({
       <LabPreflightCard compact headingLevel="h3" />
 
       {pending ? (
-        <p role="status" className="text-sm text-slate-900 dark:text-slate-100">
+        <p role="status" className="text-sm text-ink">
           {SIGN_IN_PENDING_SENTENCE}
         </p>
       ) : null}

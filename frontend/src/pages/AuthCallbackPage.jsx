@@ -173,21 +173,21 @@ export default function AuthCallbackPage() {
     <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 p-6 text-center">
       {failure ? (
         <>
-          <h1 className="text-lg font-semibold">Sign-in could not be completed</h1>
-          <p className="max-w-md text-sm text-muted-foreground">
+          <h1 className="type-page-title">Sign-in could not be completed</h1>
+          <p className="max-w-md text-muted-foreground">
             Try signing in again. If it keeps happening, send this code with your question. Copy
             adds the full detail, which names the sign-in service; share it with the person helping
             you, not in public.
           </p>
           <p className="text-sm" data-testid="auth-error-code">
             Error code:{' '}
-            <code className="rounded bg-muted px-1.5 py-0.5 font-mono">{failure.code}</code>
+            <code className="rounded bg-muted px-2 py-0.5 font-mono">{failure.code}</code>
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
               onClick={copyDetail}
-              className="rounded-md border px-3 py-1.5 text-sm hover:bg-muted"
+              className="touch-target rounded-md border px-3 py-2 text-sm hover:bg-muted"
             >
               Copy the detail
             </button>
@@ -204,7 +204,7 @@ export default function AuthCallbackPage() {
       ) : (
         <>
           <div className="h-10 w-10 animate-spin rounded-full border-t-2 border-b-2" />
-          <p className="text-sm text-muted-foreground">Completing sign-in…</p>
+          <p className="text-muted-foreground">Completing sign-in…</p>
         </>
       )}
     </div>

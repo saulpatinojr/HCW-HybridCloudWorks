@@ -57,11 +57,11 @@ function Problem({ problem }) {
   const { Icon } = tone;
   return (
     <p
-      className={`mt-1 flex items-start gap-1.5 ${tone.className}`}
+      className={`mt-1 flex items-start gap-2 ${tone.className}`}
       data-testid="coder-automation-problem"
       data-status={problem.status}
     >
-      <Icon className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <Icon className="mt-px h-4 w-4 shrink-0" aria-hidden="true" />
       <span className="min-w-0 wrap-break-word">{problem.text}</span>
     </p>
   );

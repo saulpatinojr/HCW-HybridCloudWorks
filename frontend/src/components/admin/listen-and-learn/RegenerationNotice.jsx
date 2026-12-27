@@ -19,8 +19,8 @@ export default function RegenerationNotice({ chapter, busy, onRetry, onKeepCurre
       role="alert"
       className="space-y-2 rounded-md border border-warn-border bg-warn-soft px-3 py-2 text-xs text-warn"
     >
-      <p className="flex items-start gap-1.5">
-        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <p className="flex items-start gap-2">
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <span>
           The last regeneration failed{when}: <LinkedSentence>{error.message}</LinkedSentence>
           {live}
@@ -29,7 +29,7 @@ export default function RegenerationNotice({ chapter, busy, onRetry, onKeepCurre
       <div className="flex gap-2">
         {onRetry && (
           <Button size="sm" variant="outline" disabled={busy} onClick={() => onRetry(chapter)}>
-            <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> Retry
+            <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" /> Retry
           </Button>
         )}
         {onKeepCurrent && (

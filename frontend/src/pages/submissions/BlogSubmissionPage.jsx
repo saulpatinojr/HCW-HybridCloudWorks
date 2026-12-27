@@ -92,7 +92,7 @@ export default function BlogSubmissionPage() {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-4xl">
+    <div className="page-shell-narrow">
       <Helmet>
         <title>Blog Templates | HCW</title>
         <meta
@@ -105,8 +105,8 @@ export default function BlogSubmissionPage() {
       <NoIndex />
 
       <div className="mb-8">
-        <h1 className="text-3xl sm:text-4xl font-bold mb-2">Blog Template Submission</h1>
-        <p className="text-muted-foreground">
+        <h1 className="type-page-title mb-2">Blog Template Submission</h1>
+        <p className="type-lead text-muted-foreground">
           Create a blog draft and send it for review before publishing.
         </p>
       </div>
@@ -116,7 +116,7 @@ export default function BlogSubmissionPage() {
           The draft has been submitted for review.
         </SubmittedCard>
       ) : (
-        <Card className="bg-card/40">
+        <Card className="bg-card">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Send className="h-5 w-5 text-primary" />

@@ -7,15 +7,6 @@ import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import EpisodePlayer from './EpisodePlayer';
 
-const meta = {
-  border: 'border-x',
-  badge: 'badge-x',
-  placeholder: 'ph-x',
-  placeholderIcon: 'phi-x',
-  progressBar: 'pb-x',
-  playBtn: 'play-x',
-};
-
 const episode = {
   id: 'listen-and-learn:azure_az-104/a',
   source: 'listen-and-learn',
@@ -33,7 +24,7 @@ const episode = {
 
 describe('EpisodePlayer', () => {
   it('labels the source and links a Listen & Learn episode to its certification', () => {
-    render(<EpisodePlayer episode={episode} meta={meta} />);
+    render(<EpisodePlayer episode={episode} />);
     expect(screen.getByText('Listen & Learn · AZ-104')).toBeInTheDocument();
     const cert = screen.getByRole('link', { name: /Certification/ });
     expect(cert).toHaveAttribute('href', '/azure/education/az-104');
@@ -48,7 +39,7 @@ describe('EpisodePlayer', () => {
     // "playing" over silence.
     const onPlayingChange = vi.fn();
     const { container } = render(
-      <EpisodePlayer episode={episode} meta={meta} onPlayingChange={onPlayingChange} />
+      <EpisodePlayer episode={episode} onPlayingChange={onPlayingChange} />
     );
     const audio = container.querySelector('audio');
 
@@ -70,7 +61,6 @@ describe('EpisodePlayer', () => {
           sourceLabel: 'Podcast feed',
           link: 'https://host.example/ep',
         }}
-        meta={meta}
       />
     );
     const open = screen.getByRole('link', { name: /Open/ });
@@ -79,7 +69,7 @@ describe('EpisodePlayer', () => {
   });
 
   it('seeks by moving the audio element, through a keyboard-operable slider', () => {
-    const { container } = render(<EpisodePlayer episode={episode} meta={meta} />);
+    const { container } = render(<EpisodePlayer episode={episode} />);
     const slider = screen.getByRole('slider', { name: 'Seek' });
     const audio = container.querySelector('audio');
 
@@ -95,7 +85,7 @@ describe('EpisodePlayer', () => {
 
   it('never lets the progress bar exceed the track when playback outruns the known duration', () => {
     // durationSeconds on the document can be shorter than the real file.
-    const { container } = render(<EpisodePlayer episode={episode} meta={meta} />);
+    const { container } = render(<EpisodePlayer episode={episode} />);
     const audio = container.querySelector('audio');
     audio.currentTime = 9999;
     fireEvent.timeUpdate(audio);
@@ -112,7 +102,6 @@ describe('EpisodePlayer', () => {
           ...episode,
           longDescription: '<p>Wrapped <b>bold</b></p><scr<script>ipt>alert(1)</script>',
         }}
-        meta={meta}
       />
     );
     const text = screen.getByText(/Wrapped bold/);
@@ -122,7 +111,7 @@ describe('EpisodePlayer', () => {
   });
 
   it('shows keyboard focus on the track even though the input itself is transparent', () => {
-    render(<EpisodePlayer episode={episode} meta={meta} />);
+    render(<EpisodePlayer episode={episode} />);
     const slider = screen.getByRole('slider', { name: 'Seek' });
     slider.focus();
     expect(document.activeElement).toBe(slider);
@@ -135,7 +124,7 @@ describe('EpisodePlayer', () => {
     // The decision is made on the sanitised value: a javascript: URL must not
     // become an <img> with no src.
     const { container } = render(
-      <EpisodePlayer episode={{ ...episode, image: 'javascript:alert(1)' }} meta={meta} />
+      <EpisodePlayer episode={{ ...episode, image: 'javascript:alert(1)' }} />
     );
     expect(container.querySelector('img')).toBeNull();
     expect(container.querySelector('article .material-symbols-outlined')).toHaveTextContent(
@@ -144,13 +133,13 @@ describe('EpisodePlayer', () => {
   });
 
   it('asks for metadata only until play is pressed', () => {
-    const { container } = render(<EpisodePlayer episode={episode} meta={meta} />);
+    const { container } = render(<EpisodePlayer episode={episode} />);
     expect(container.querySelector('audio')).toHaveAttribute('preload', 'metadata');
   });
 
   it('reports play state to the page and survives a play() that returns nothing', () => {
     const onPlayingChange = vi.fn();
-    render(<EpisodePlayer episode={episode} meta={meta} onPlayingChange={onPlayingChange} />);
+    render(<EpisodePlayer episode={episode} onPlayingChange={onPlayingChange} />);
     fireEvent.click(screen.getByRole('button', { name: 'Play' }));
     expect(onPlayingChange).toHaveBeenLastCalledWith(true);
     expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
@@ -160,7 +149,7 @@ describe('EpisodePlayer', () => {
     // An enclosure URL is third-party text; the decision is made once, on
     // the sanitised value, and every control follows it.
     const { container } = render(
-      <EpisodePlayer episode={{ ...episode, mediaUrl: 'javascript:alert(1)' }} meta={meta} />
+      <EpisodePlayer episode={{ ...episode, mediaUrl: 'javascript:alert(1)' }} />
     );
     expect(container.querySelector('audio')).toBeNull();
     expect(screen.getByRole('button', { name: 'Play' })).toBeDisabled();
@@ -170,7 +159,7 @@ describe('EpisodePlayer', () => {
   });
 
   it('keeps a valid https media URL on the element and the Download link', () => {
-    const { container } = render(<EpisodePlayer episode={episode} meta={meta} />);
+    const { container } = render(<EpisodePlayer episode={episode} />);
     expect(container.querySelector('audio')).toHaveAttribute('src', episode.mediaUrl);
     expect(screen.getByRole('link', { name: /Download/ })).toHaveAttribute(
       'href',
@@ -185,22 +174,20 @@ describe('EpisodePlayer', () => {
       screen.queryByRole('link', { name: /Certification|Open/ }) === null;
 
     it('renders without a link, and without throwing, when link is null', () => {
-      expect(() =>
-        render(<EpisodePlayer episode={{ ...episode, link: null }} meta={meta} />)
-      ).not.toThrow();
+      expect(() => render(<EpisodePlayer episode={{ ...episode, link: null }} />)).not.toThrow();
       expect(noLinkRendered()).toBe(true);
     });
 
     it('renders without a link when link is not a string at all', () => {
       expect(() =>
-        render(<EpisodePlayer episode={{ ...episode, link: { href: '/x' } }} meta={meta} />)
+        render(<EpisodePlayer episode={{ ...episode, link: { href: '/x' } }} />)
       ).not.toThrow();
       expect(noLinkRendered()).toBe(true);
     });
 
     it('renders no link for a javascript: value', () => {
       const { container } = render(
-        <EpisodePlayer episode={{ ...episode, link: 'javascript:alert(1)' }} meta={meta} />
+        <EpisodePlayer episode={{ ...episode, link: 'javascript:alert(1)' }} />
       );
       expect(noLinkRendered()).toBe(true);
       expect(container.innerHTML).not.toContain('javascript:');
@@ -210,7 +197,7 @@ describe('EpisodePlayer', () => {
       // `//evil.example` starts with a slash and passes safeUrl, but it
       // navigates cross-origin: it must not be labelled Certification or open
       // in the same tab without rel="noopener".
-      render(<EpisodePlayer episode={{ ...episode, link: '//evil.example/x' }} meta={meta} />);
+      render(<EpisodePlayer episode={{ ...episode, link: '//evil.example/x' }} />);
       expect(screen.queryByRole('link', { name: /Certification/ })).toBeNull();
       const open = screen.getByRole('link', { name: /Open/ });
       expect(open).toHaveAttribute('target', '_blank');
@@ -218,16 +205,14 @@ describe('EpisodePlayer', () => {
     });
 
     it('keeps an internal path as a same-tab Certification link', () => {
-      render(<EpisodePlayer episode={{ ...episode, link: '/azure/podcast/x' }} meta={meta} />);
+      render(<EpisodePlayer episode={{ ...episode, link: '/azure/podcast/x' }} />);
       const cert = screen.getByRole('link', { name: /Certification/ });
       expect(cert).toHaveAttribute('href', '/azure/podcast/x');
       expect(cert).not.toHaveAttribute('target');
     });
 
     it('keeps an https link as a new-tab Open link', () => {
-      render(
-        <EpisodePlayer episode={{ ...episode, link: 'https://host.example/ep' }} meta={meta} />
-      );
+      render(<EpisodePlayer episode={{ ...episode, link: 'https://host.example/ep' }} />);
       const open = screen.getByRole('link', { name: /Open/ });
       expect(open).toHaveAttribute('href', 'https://host.example/ep');
       expect(open).toHaveAttribute('target', '_blank');
@@ -236,7 +221,7 @@ describe('EpisodePlayer', () => {
   });
 
   it('disables play and seek when there is nothing to play', () => {
-    render(<EpisodePlayer episode={{ ...episode, mediaUrl: null }} meta={meta} />);
+    render(<EpisodePlayer episode={{ ...episode, mediaUrl: null }} />);
     expect(screen.getByRole('button', { name: 'Play' })).toBeDisabled();
     expect(screen.getByRole('slider', { name: 'Seek' })).toBeDisabled();
     expect(screen.queryByRole('link', { name: /Download/ })).toBeNull();
@@ -249,7 +234,7 @@ describe('playback position (ADR 0033 §4)', () => {
       'hcw:audio-position:listen-and-learn:azure_az-104/a',
       JSON.stringify({ t: 120, d: 540 })
     );
-    const { container } = render(<EpisodePlayer episode={episode} meta={meta} />);
+    const { container } = render(<EpisodePlayer episode={episode} />);
     const audio = container.querySelector('audio');
     Object.defineProperty(audio, 'duration', { configurable: true, value: 540 });
     fireEvent.loadedMetadata(audio);

@@ -185,7 +185,7 @@ export function ProgramSettingsRow({
             disabled={busy || arranged || index === 0}
             onClick={() => onMove(index, -1)}
           >
-            <ArrowUp className="h-3.5 w-3.5" />
+            <ArrowUp className="h-4 w-4" />
           </Button>
           <Button
             size="sm"
@@ -195,7 +195,7 @@ export function ProgramSettingsRow({
             disabled={busy || arranged || index === count - 1}
             onClick={() => onMove(index, 1)}
           >
-            <ArrowDown className="h-3.5 w-3.5" />
+            <ArrowDown className="h-4 w-4" />
           </Button>
         </div>
       </td>
@@ -305,7 +305,7 @@ function CatalogueTools({ view, arranged, shown, total, onView }) {
       <div className="relative">
         <Search
           aria-hidden="true"
-          className="pointer-events-none absolute left-2 top-2 h-4 w-4 text-muted-foreground"
+          className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
         />
         <input
           ref={search}

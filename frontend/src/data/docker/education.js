@@ -53,21 +53,6 @@ export const DOCKER_RUNS_OWN_EXAM = false;
 export const CREDENTIALS_NOTE =
   'Docker does not run a certification exam of its own. The one credential docker.com points to is the Docker Foundations Professional Certificate from LinkedIn Learning. The Docker Certified Associate exam still exists, but Mirantis runs it, not Docker.';
 
-export const levelMeta = {
-  Foundational: {
-    badge: 'bg-sky-500/20 border-sky-500/40 text-sky-300',
-    accent: 'border-l-sky-500',
-    dot: 'bg-sky-500',
-    label: 'Foundational',
-  },
-  Associate: {
-    badge: 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300',
-    accent: 'border-l-emerald-500',
-    dot: 'bg-emerald-500',
-    label: 'Associate',
-  },
-};
-
 export const filterLevels = ['All', 'Foundational', 'Associate'];
 
 export const certifications = [

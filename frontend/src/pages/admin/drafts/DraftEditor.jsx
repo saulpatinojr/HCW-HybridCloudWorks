@@ -395,7 +395,9 @@ export default function DraftEditor({
             </div>
             <div className="min-h-96 overflow-auto rounded-md border bg-background p-4">
               {form.title && (
-                <h1 className="mb-2 text-2xl font-bold [overflow-wrap:anywhere]">{form.title}</h1>
+                <h1 className="mb-2 text-2xl font-semibold [overflow-wrap:anywhere]">
+                  {form.title}
+                </h1>
               )}
               {form.subtitle && (
                 <p className="mb-4 text-muted-foreground [overflow-wrap:anywhere]">

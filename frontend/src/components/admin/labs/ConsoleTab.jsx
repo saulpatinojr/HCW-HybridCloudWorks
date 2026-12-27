@@ -173,7 +173,7 @@ function SubmitJobForm({ jobTypes, type, spec, payload, submitting, onType, onPa
         {/* What the button sets going on the lab host, so it stays beside
             the button. */}
         <div className="space-y-2">
-          <Button onClick={onSubmit} disabled={submitting} className="gap-1.5">
+          <Button onClick={onSubmit} disabled={submitting} className="gap-2">
             {submitting ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (

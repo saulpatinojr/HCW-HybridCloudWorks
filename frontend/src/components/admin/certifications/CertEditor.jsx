@@ -282,8 +282,8 @@ function LearnUrlField({ form, set, toast, error }) {
   return (
     <div className="col-span-2">
       <Label className="text-xs flex items-center justify-between" htmlFor="cert-learn-url">
-        <span className="flex items-center gap-1.5">
-          <GraduationCap className="h-3.5 w-3.5" />
+        <span className="flex items-center gap-2">
+          <GraduationCap className="h-4 w-4" />
           Provider Learn page
         </span>
         <button
@@ -390,11 +390,11 @@ function LinkListField({
               type="button"
               size="sm"
               variant="ghost"
-              className="mt-5 h-8 px-2 text-bad"
+              className="mt-4 h-8 px-2 text-bad"
               aria-label={`Remove ${title.toLowerCase()} ${index + 1}`}
               onClick={() => onChange(rows.filter((_, i) => i !== index))}
             >
-              <Trash2 className="h-3.5 w-3.5" />
+              <Trash2 className="h-4 w-4" />
             </Button>
           </div>
         );
@@ -408,7 +408,7 @@ function LinkListField({
           title={addTitle}
           onClick={() => onChange([...rows, { label: '', url: '' }])}
         >
-          <Plus className="h-3.5 w-3.5 mr-1" aria-hidden="true" /> {addLabel}
+          <Plus className="h-4 w-4 mr-1" aria-hidden="true" /> {addLabel}
         </Button>
         {extraActions}
       </div>

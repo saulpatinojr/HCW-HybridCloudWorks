@@ -1,9 +1,12 @@
 import MediaImage from '@/components/shared/MediaImage';
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router';
 import { useBlogData } from '@/hooks/useBlogData';
 import { Skeleton } from '@/components/performance/Skeleton';
+import FilterChips from '@/components/shared/FilterChips';
+import PageIntro from '@/components/shared/PageIntro';
+import PageSection from '@/components/shared/PageSection';
 import NoIndex from '@/components/shared/NoIndex';
 import { PROVIDER_DISPLAY_NAMES } from '@/components/shared/providerNames';
 import { routes } from '@/lib/routeFactory';
@@ -11,33 +14,6 @@ import { routes } from '@/lib/routeFactory';
 // ── Constants ────────────────────────────────────────────────────────────────
 
 const CATEGORIES = ['All', 'Architecture', 'Security', 'Cost Optimization', 'Hybrid Cloud', 'AI'];
-
-const CATEGORY_STYLES = {
-  Architecture: {
-    badge: 'bg-blue-500/20 border-blue-500/30 text-blue-800 dark:text-blue-300',
-    card: 'border-blue-700/40 hover:border-blue-500/50',
-  },
-  Security: {
-    badge: 'bg-rose-500/20 border-rose-500/30 text-rose-800 dark:text-rose-300',
-    card: 'border-rose-700/40 hover:border-rose-500/50',
-  },
-  'Cost Optimization': {
-    badge: 'bg-emerald-500/20 border-emerald-500/30 text-emerald-800 dark:text-emerald-300',
-    card: 'border-emerald-700/40 hover:border-emerald-500/50',
-  },
-  'Hybrid Cloud': {
-    badge: 'bg-purple-500/20 border-purple-500/30 text-purple-800 dark:text-purple-300',
-    card: 'border-purple-700/40 hover:border-purple-500/50',
-  },
-  AI: {
-    badge: 'bg-amber-500/20 border-amber-500/30 text-amber-800 dark:text-amber-300',
-    card: 'border-amber-700/40 hover:border-amber-500/50',
-  },
-  General: {
-    badge: 'bg-slate-500/20 border-slate-500/30 text-slate-800 dark:text-slate-300',
-    card: 'border-slate-700/40 hover:border-slate-500/50',
-  },
-};
 
 // ── Category classifier ──────────────────────────────────────────────────────
 
@@ -181,18 +157,14 @@ function classifyCategory(tags = [], title = '', existingCategory = '') {
 
 // ── Sub-components ───────────────────────────────────────────────────────────
 
-function CategoryBadge({ category }) {
-  const style = CATEGORY_STYLES[category] || CATEGORY_STYLES.General;
-  return (
-    <span className={`px-3 py-1 border rounded text-xs font-bold ${style.badge}`}>{category}</span>
-  );
-}
+const PRIMARY_LINK =
+  'inline-flex min-h-12 items-center rounded-btn bg-primary px-6 font-semibold text-primary-foreground no-underline hover:bg-primary/90';
 
 function SkeletonGrid() {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: 6 }).map((_, i) => (
-        <div key={i} className="bg-card/40 border border-border rounded-xl p-6 space-y-3">
+        <div key={i} className="space-y-3 rounded-xl border bg-card p-6">
           <Skeleton variant="rect" className="h-4 w-24" />
           <Skeleton variant="heading" />
           <Skeleton variant="text" />
@@ -204,169 +176,77 @@ function SkeletonGrid() {
   );
 }
 
-function HeroCarousel({ posts, provider, accentColor, accentBorder }) {
-  const [active, setActive] = useState(0);
-  const timerRef = useRef(null);
-
-  const advance = useCallback(() => {
-    setActive((prev) => (prev + 1) % posts.length);
-  }, [posts.length]);
-
-  useEffect(() => {
-    if (posts.length < 2) return;
-    timerRef.current = setInterval(advance, 5000);
-    return () => clearInterval(timerRef.current);
-  }, [advance, posts.length]);
-
-  const goTo = (index) => {
-    setActive(index);
-    clearInterval(timerRef.current);
-    timerRef.current = setInterval(advance, 5000);
-  };
-
-  if (!posts.length) return null;
-
-  const post = posts[active];
-  const cardStyle = CATEGORY_STYLES[post.classifiedCategory] || CATEGORY_STYLES.General;
-
+function LeadSkeleton() {
   return (
-    <section className="mb-12">
-      <div className="relative group bg-card/40 backdrop-blur-md border border-card/50 rounded-2xl overflow-hidden transition-all duration-300 hover:shadow-[0_0_30px_rgba(var(--primary-rgb),0.15)]">
-        {/* Image strip */}
-        <div className="relative h-64 bg-gradient-to-br from-slate-800 to-slate-900 overflow-hidden flex items-center justify-center">
-          <MediaImage
-            src={post.imageUrl}
-            className="absolute inset-0 h-full w-full object-cover transition-all duration-700"
-            fallback={
-              <span className="text-7xl material-symbols-outlined text-slate-600">article</span>
-            }
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 to-transparent" />
-
-          {/* Dot nav */}
-          {posts.length > 1 && (
-            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 z-10">
-              {posts.map((_, i) => (
-                <button
-                  key={i}
-                  onClick={() => goTo(i)}
-                  aria-label={`Go to article ${i + 1}`}
-                  className={`w-2.5 h-2.5 rounded-full transition-all ${
-                    i === active ? `${accentColor} scale-125` : 'bg-white/30 hover:bg-white/60'
-                  }`}
-                />
-              ))}
-            </div>
-          )}
-
-          {/* Newest badge */}
-          {active === 0 && (
-            <span
-              className={`absolute top-4 right-4 px-3 py-1 text-xs font-bold rounded border ${accentBorder} bg-black/40 text-white z-10`}
-            >
-              Latest
-            </span>
-          )}
-        </div>
-
-        {/* Content */}
-        <div className="p-8">
-          <div className="mb-4 flex items-center gap-3 flex-wrap">
-            <CategoryBadge category={post.classifiedCategory} />
-            <span className={`px-3 py-1 text-xs font-bold rounded border ${cardStyle.badge}`}>
-              Featured
-            </span>
-          </div>
-          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-3 leading-snug">
-            {post.title}
-          </h2>
-          <p className="text-foreground mb-6 line-clamp-2">{post.description}</p>
-          <div className="flex flex-wrap gap-2 mb-6">
-            {(post.tags || []).slice(0, 4).map((tag, i) => (
-              <span key={i} className="px-3 py-1 bg-card/50 text-foreground text-xs rounded-full">
-                {tag}
-              </span>
-            ))}
-          </div>
-          <div className="flex items-center justify-between pt-5 border-t border-slate-700 flex-wrap gap-3">
-            <div className="flex items-center gap-3 text-sm text-foreground flex-wrap">
-              <span>{post.author}</span>
-              <span>•</span>
-              <span>{post.date}</span>
-              {post.readTime && (
-                <>
-                  <span>•</span>
-                  <span className="flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[14px]">schedule</span>
-                    {post.readTime}
-                  </span>
-                </>
-              )}
-            </div>
-            <Link
-              to={`/${provider}/blog/${post.slug}`}
-              className="px-5 h-11 bg-primary hover:bg-primary/80 text-primary-foreground font-bold rounded-lg transition-colors text-sm flex items-center gap-2"
-            >
-              Read Article
-              <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-            </Link>
-          </div>
-        </div>
+    <div className="mb-12 grid overflow-hidden rounded-xl border bg-card lg:grid-cols-2">
+      <Skeleton variant="rect" className="aspect-[1200/630] w-full rounded-none" />
+      <div className="space-y-4 p-8">
+        <Skeleton variant="heading" className="w-3/4" />
+        <Skeleton variant="text" />
+        <Skeleton variant="text" className="w-2/3" />
       </div>
-    </section>
+    </div>
   );
 }
 
-function BlogCard({ post, provider, accentHover }) {
-  const cardStyle = CATEGORY_STYLES[post.classifiedCategory] || CATEGORY_STYLES.General;
+/** Who, when and how long, in one line; what is missing is left out. */
+function PostFacts({ post, author = false }) {
+  const facts = [author && post.author, post.date, post.readTime].filter(Boolean);
+  return <p className="m-0 text-ink-2">{facts.join(', ')}</p>;
+}
+
+/** The cover, or an article icon on the hub's own tint when there is none. */
+function Cover({ post, loading }) {
   return (
-    <article
-      className={`group bg-card/40 backdrop-blur-md border border-card/50 rounded-2xl overflow-hidden transition-all duration-300 flex flex-col ${cardStyle.card} hover:shadow-[0_0_20px_rgba(var(--primary-rgb),0.12)]`}
-    >
-      <div className="relative h-44 bg-gradient-to-br from-slate-800 to-slate-900 overflow-hidden flex items-center justify-center">
-        <MediaImage
-          src={post.imageUrl}
-          loading="lazy"
-          className="absolute inset-0 h-full w-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-80"
-          fallback={
-            <span className="text-4xl material-symbols-outlined text-slate-600 group-hover:scale-110 transition-transform duration-300">
-              article
-            </span>
-          }
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 to-transparent" />
+    <div className="relative flex aspect-[1200/630] items-center justify-center overflow-hidden bg-soft text-on-soft">
+      <MediaImage
+        src={post.imageUrl}
+        loading={loading}
+        className="absolute inset-0 h-full w-full object-cover"
+        fallback={<span className="icon-48 material-symbols-outlined">article</span>}
+      />
+    </div>
+  );
+}
+
+/** The newest article, large. */
+function LeadArticle({ post, provider }) {
+  if (!post) return null;
+  return (
+    <article className="mb-12 grid overflow-hidden rounded-xl border bg-card lg:grid-cols-2 lg:items-center">
+      <Cover post={post} />
+      <div className="p-6 md:p-8">
+        <p className="m-0 font-semibold text-ink-2">Newest, {post.classifiedCategory}</p>
+        <h2 className="type-section-title mt-1 mb-0 text-ink">{post.title}</h2>
+        <p className="mt-3 mb-4 line-clamp-3 text-ink-2">{post.description}</p>
+        <PostFacts post={post} author />
+        <Link to={`/${provider}/blog/${post.slug}`} className={`${PRIMARY_LINK} mt-6`}>
+          Read this article
+        </Link>
       </div>
-      <div className="p-5 flex flex-col flex-grow">
-        <div className="mb-3">
-          <CategoryBadge category={post.classifiedCategory} />
-        </div>
-        <h3
-          className={`text-base font-bold text-slate-900 dark:text-white mb-2 line-clamp-2 ${accentHover} transition-colors`}
-        >
-          {post.title}
-        </h3>
-        <p className="text-sm text-foreground mb-4 line-clamp-3 flex-grow">{post.description}</p>
-        <div className="flex flex-wrap gap-1 mb-4">
-          {(post.tags || []).slice(0, 2).map((tag, i) => (
-            <span key={i} className="px-2 py-1 bg-card/50 text-foreground text-xs rounded-full">
-              {tag}
-            </span>
-          ))}
-        </div>
-        <div className="pt-4 border-t border-slate-700 flex items-center justify-between">
-          <div className="text-xs text-foreground">
-            <span>{post.date}</span>
-            {post.readTime && <span className="ml-2 text-foreground/60">· {post.readTime}</span>}
+    </article>
+  );
+}
+
+function BlogCard({ post, provider }) {
+  return (
+    <article className="flex">
+      <Link
+        to={`/${provider}/blog/${post.slug}`}
+        className="group flex w-full flex-col overflow-hidden rounded-xl border bg-card text-ink no-underline"
+      >
+        <Cover post={post} loading="lazy" />
+        <div className="flex grow flex-col p-6">
+          <p className="m-0 font-semibold text-ink-2">{post.classifiedCategory}</p>
+          <h3 className="type-card-title mt-1 mb-0 line-clamp-3 text-ink group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">
+            {post.title}
+          </h3>
+          <p className="mt-2 mb-4 line-clamp-3 text-ink-2">{post.description}</p>
+          <div className="mt-auto">
+            <PostFacts post={post} />
           </div>
-          <Link
-            to={`/${provider}/blog/${post.slug}`}
-            className="px-3 py-1.5 bg-card/60 hover:bg-primary hover:text-primary-foreground text-foreground rounded text-xs font-semibold transition-colors flex items-center gap-1"
-          >
-            Read
-            <span className="material-symbols-outlined text-[12px]">arrow_forward</span>
-          </Link>
         </div>
-      </div>
+      </Link>
     </article>
   );
 }
@@ -379,21 +259,14 @@ function BlogCard({ post, provider, accentHover }) {
 function NoArticlesYet({ provider }) {
   const name = PROVIDER_DISPLAY_NAMES[provider] || provider;
   return (
-    <section className="mb-16 text-center py-16" data-testid="no-articles-yet">
-      <span className="text-5xl material-symbols-outlined text-slate-600 block mb-4">article</span>
-      <p className="text-slate-700 dark:text-slate-400 text-lg max-w-2xl mx-auto">
+    <section className="mb-16 rounded-xl bg-low px-6 py-12 md:px-8" data-testid="no-articles-yet">
+      <p className="type-lead m-0 text-ink">
         I have not published {name} articles here yet. They are coming, and each one will be
         specific to {name}.
       </p>
       {provider !== 'azure' && (
-        <Link
-          to={routes.blog('azure')}
-          className="mt-6 inline-flex items-center gap-2 px-5 h-11 bg-primary hover:bg-primary/80 text-primary-foreground font-bold rounded-lg transition-colors text-sm"
-        >
+        <Link to={routes.blog('azure')} className={`${PRIMARY_LINK} mt-6`}>
           Read the Azure articles
-          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-            arrow_forward
-          </span>
         </Link>
       )}
     </section>
@@ -403,11 +276,9 @@ function NoArticlesYet({ provider }) {
 /** Shown in the grid when the list of articles could not be read. */
 function CouldNotReadArticles() {
   return (
-    <div className="text-center py-16" role="alert" data-testid="articles-not-read">
-      <p className="text-slate-700 dark:text-slate-400 text-lg">
-        The articles could not be loaded.
-      </p>
-      <p className="text-slate-600 dark:text-slate-400 text-sm mt-2">Please try again shortly.</p>
+    <div className="rounded-xl bg-low px-6 py-12" role="alert" data-testid="articles-not-read">
+      <p className="type-lead m-0 text-ink">The articles could not be loaded.</p>
+      <p className="mt-2 mb-0 text-ink-2">Please try again shortly.</p>
     </div>
   );
 }
@@ -420,27 +291,25 @@ function gridStateOf({ loading, failed, count }) {
 }
 
 /** The grid under the category buttons: loading, could not be read, the cards, or an empty category. */
-function ArticleGrid({ state, posts, provider, accentHover, onShowAll }) {
+function ArticleGrid({ state, posts, provider, onShowAll }) {
   if (state === 'loading') return <SkeletonGrid />;
   if (state === 'failed') return <CouldNotReadArticles />;
   if (state === 'posts') {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {posts.map((post) => (
-          <BlogCard key={post.id} post={post} provider={provider} accentHover={accentHover} />
+          <BlogCard key={post.id} post={post} provider={provider} />
         ))}
       </div>
     );
   }
   return (
-    <div className="text-center py-16">
-      <span className="text-5xl material-symbols-outlined text-slate-600 block mb-4">article</span>
-      <p className="text-slate-700 dark:text-slate-400 text-lg">
-        No articles in this category yet.
-      </p>
+    <div className="rounded-xl bg-low px-6 py-12">
+      <p className="type-lead m-0 text-ink">No articles in this category yet.</p>
       <button
+        type="button"
         onClick={onShowAll}
-        className="mt-4 px-4 py-2 bg-primary/20 hover:bg-primary/30 text-primary rounded-lg text-sm font-semibold transition-colors"
+        className="mt-4 min-h-11 rounded-btn bg-soft px-6 font-semibold text-on-soft"
       >
         View all articles
       </button>
@@ -451,34 +320,17 @@ function ArticleGrid({ state, posts, provider, accentHover, onShowAll }) {
 // ── Main component ───────────────────────────────────────────────────────────
 
 /**
- * Shared blog listing page used by all 6 providers.
+ * The article list of a provider hub: the newest one large, then the last
+ * twenty as cards, narrowed by category.
  *
  * Props:
- *  provider      – 'aws' | 'azure' | 'gcp' | 'github' | 'terraform' | 'finops'
- *  title         – Page hero heading
- *  subtitle      – Page hero subheading
- *  metaTitle     – <title> tag text
- *  metaDesc      – <meta description> content
- *  gradientFrom  – Tailwind from-* class for hero gradient (e.g. 'from-blue-400')
- *  gradientTo    – Tailwind to-* class for hero gradient
- *  accentColor   – Tailwind bg-* class for active carousel dot (e.g. 'bg-blue-400')
- *  accentBorder  – Tailwind border+text classes for 'Latest' badge
- *  accentHover   – Tailwind group-hover text class for card titles
- *  glowColor     – Tailwind bg-color/opacity class for hero glow blob
+ *  provider  – the hub, as it stands in the address
+ *  title     – the page's <h1>
+ *  subtitle  – the sentence under it
+ *  metaTitle – <title> tag text
+ *  metaDesc  – <meta description> content
  */
-export default function ProviderBlogPage({
-  provider,
-  title,
-  subtitle,
-  metaTitle,
-  metaDesc,
-  gradientFrom = 'from-blue-400',
-  gradientTo = 'to-blue-300',
-  accentColor = 'bg-blue-400',
-  accentBorder = 'border-blue-400/60 text-blue-200',
-  accentHover = 'group-hover:text-primary',
-  glowColor = 'bg-primary/5',
-}) {
+export default function ProviderBlogPage({ provider, title, subtitle, metaTitle, metaDesc }) {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const { posts: rawPosts, loading, error } = useBlogData(provider);
 
@@ -501,9 +353,6 @@ export default function ProviderBlogPage({
     return bMs - aMs;
   });
 
-  // Hero: newest 5
-  const heroPosts = sorted.slice(0, 5);
-
   // Grid pool: last 20 (by recency)
   const poolPosts = sorted.slice(0, 20);
 
@@ -522,7 +371,7 @@ export default function ProviderBlogPage({
     failed: readFailed,
     count: gridPosts.length,
   });
-  const gridTitle = selectedCategory === 'All' ? 'Latest Articles' : `${selectedCategory} Articles`;
+  const gridTitle = selectedCategory === 'All' ? 'Latest articles' : `${selectedCategory} articles`;
 
   return (
     <>
@@ -536,42 +385,10 @@ export default function ProviderBlogPage({
           itself once the provider has an article. */}
       {noArticlesAtAll && <NoIndex />}
 
-      <main className="flex-grow pt-28 pb-20 px-4 md:px-8 max-w-[1440px] mx-auto w-full">
-        {/* Hero heading */}
-        <section className="mb-12 relative">
-          <div
-            className={`absolute -top-10 -left-10 w-96 h-96 ${glowColor} blur-3xl rounded-full pointer-events-none`}
-          />
-          <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold text-slate-900 dark:text-white mb-4 relative z-10">
-            <span
-              className={`bg-clip-text text-transparent bg-gradient-to-r ${gradientFrom} via-slate-900 dark:via-white ${gradientTo}`}
-            >
-              {title}
-            </span>
-          </h1>
-          <p className="text-base sm:text-lg text-foreground max-w-3xl relative z-10">{subtitle}</p>
-        </section>
+      <div className="page-shell flex-grow">
+        <PageIntro title={title} lead={subtitle} />
 
-        {/* Hero carousel — newest 5, cycles every 5s */}
-        {loading && rawPosts.length === 0 ? (
-          <div className="mb-12">
-            <div className="bg-card/40 border border-border rounded-2xl overflow-hidden">
-              <Skeleton variant="rect" className="h-64 w-full rounded-none" />
-              <div className="p-8 space-y-4">
-                <Skeleton variant="heading" className="w-3/4" />
-                <Skeleton variant="text" />
-                <Skeleton variant="text" className="w-2/3" />
-              </div>
-            </div>
-          </div>
-        ) : (
-          <HeroCarousel
-            posts={heroPosts}
-            provider={provider}
-            accentColor={accentColor}
-            accentBorder={accentBorder}
-          />
-        )}
+        {showGridSkeleton ? <LeadSkeleton /> : <LeadArticle post={sorted[0]} provider={provider} />}
 
         {noArticlesAtAll ? (
           <NoArticlesYet provider={provider} />
@@ -586,17 +403,17 @@ export default function ProviderBlogPage({
               state={gridState}
               posts={gridPosts}
               provider={provider}
-              accentHover={accentHover}
+
               onShowAll={() => setSelectedCategory('All')}
             />
           </ArticleFilterAndGrid>
         )}
-      </main>
+      </div>
     </>
   );
 }
 
-/** The category buttons and, under them, the heading and grid of articles. */
+/** The heading, the category buttons and, under them, the articles. */
 function ArticleFilterAndGrid({
   selectedCategory,
   onSelectCategory,
@@ -605,39 +422,22 @@ function ArticleFilterAndGrid({
   children,
 }) {
   return (
-    <>
-      {/* Category filter bar */}
-      <section className="mb-8">
-        <h3 className="text-sm font-bold text-foreground uppercase tracking-wider mb-4">
-          Filter by Category
-        </h3>
-        <div className="flex flex-wrap gap-3">
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => onSelectCategory(cat)}
-              className={`px-4 h-11 rounded-lg font-semibold transition-all text-sm ${
-                selectedCategory === cat
-                  ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/25'
-                  : 'bg-card/40 border border-card/50 text-foreground hover:border-primary/50'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* Grid — 3 per row, last 20 (filtered) */}
-      <section className="mb-16">
-        <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-2">
-          <span className="material-symbols-outlined text-primary text-[20px]">article</span>
-          {gridTitle}
-          <span className="text-sm font-normal text-foreground ml-1">({gridCount})</span>
-        </h3>
-
-        {children}
-      </section>
-    </>
+    <PageSection
+      title={
+        <>
+          {gridTitle} <span className="font-normal text-ink-2">({gridCount})</span>
+        </>
+      }
+      className="mb-16"
+    >
+      <FilterChips
+        label="Filter by category"
+        options={CATEGORIES}
+        value={selectedCategory}
+        onChange={onSelectCategory}
+        className="mb-8"
+      />
+      {children}
+    </PageSection>
   );
 }

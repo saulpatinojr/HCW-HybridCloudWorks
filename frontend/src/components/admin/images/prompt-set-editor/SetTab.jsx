@@ -116,8 +116,8 @@ function HistoryToggle({ history, showHistory, onToggle }) {
       onClick={onToggle}
       aria-expanded={showHistory}
     >
-      <History className="h-3.5 w-3.5" aria-hidden="true" /> {showHistory ? 'Hide' : 'Show'} history
-      ({history.length})
+      <History className="h-4 w-4" aria-hidden="true" /> {showHistory ? 'Hide' : 'Show'} history (
+      {history.length})
     </Button>
   );
 }

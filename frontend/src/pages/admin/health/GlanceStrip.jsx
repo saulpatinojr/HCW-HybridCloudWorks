@@ -13,7 +13,7 @@ import { OVERVIEW_FILTERS } from './overviewFilter';
 function GlanceItem({ id, label, group, active, onSelect, state }) {
   return (
     <label
-      className={`flex h-full cursor-pointer flex-col gap-1.5 rounded-lg border px-2.5 py-2 transition-colors focus-within:ring-2 focus-within:ring-ring ${
+      className={`flex h-full cursor-pointer flex-col gap-2 rounded-lg border px-3 py-2 transition-colors focus-within:ring-2 focus-within:ring-ring ${
         active ? 'border-primary bg-primary/10' : 'border-border bg-background hover:border-primary'
       }`}
     >
@@ -72,7 +72,7 @@ export default function GlanceStrip({ states, filter, onFilter }) {
           className={filter ? '' : 'cursor-default opacity-50'}
           onClick={() => filter && onFilter(null)}
         >
-          <RotateCcw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+          <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />
           Reset
         </Button>
         <InfoCard label="About this snapshot" align="end">

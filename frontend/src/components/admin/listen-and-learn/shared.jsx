@@ -33,7 +33,7 @@ export function SetPicker({ sets, selected, onOpen }) {
             onClick={() => onOpen(set.provider, set.examCode)}
           >
             <span className="truncate">{name}</span>
-            <span className="ml-1.5 shrink-0 text-xs font-normal">{set.provider}</span>
+            <span className="ml-2 shrink-0 text-xs font-normal">{set.provider}</span>
           </Button>
         );
       })}

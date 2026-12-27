@@ -5,7 +5,6 @@ import DockerPlaceholderPage from './DockerPlaceholderPage';
 export default function DockerToolsPage() {
   return (
     <DockerPlaceholderPage
-      eyebrow="Docker · Tools"
       title="Docker Tools"
       description="A guide to the tools around Docker, what each one is for and when to reach for it, is on the way."
       plans={[

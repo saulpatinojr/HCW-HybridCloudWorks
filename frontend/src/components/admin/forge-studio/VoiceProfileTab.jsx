@@ -496,7 +496,7 @@ function CalibrationCard({
             <p className="text-sm font-medium leading-none">
               Style hints (add the ones you agree with as custom rules)
             </p>
-            <ul className="list-disc pl-5 text-sm text-muted-foreground">
+            <ul className="list-disc pl-4 text-sm text-muted-foreground">
               {hints.map((hint) => (
                 <li key={hint}>{hint}</li>
               ))}

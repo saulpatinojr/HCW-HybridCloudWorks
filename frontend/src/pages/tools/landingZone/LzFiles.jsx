@@ -20,7 +20,6 @@ import React, { useMemo, useState } from 'react';
 import { Download, Loader2 } from 'lucide-react';
 import CodeBlock from '@/components/shared/CodeBlock';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { emitFiles } from '@/lib/landingZone';
 import { LzLabValidate } from './LzLabValidate';
 import { HINT_CLASS } from './styles';
@@ -65,11 +64,9 @@ function saveBlob(bytes, name) {
 }
 
 const TAB_CLASS =
-  'rounded-t-md border border-b-0 px-3 py-1.5 font-mono text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
-const TAB_ACTIVE =
-  'border-slate-300 bg-background text-slate-950 dark:border-slate-600 dark:text-white';
-const TAB_IDLE =
-  'border-transparent text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white';
+  'min-h-11 rounded-btn px-3 font-mono text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+const TAB_ACTIVE = 'bg-soft text-on-soft';
+const TAB_IDLE = 'text-ink-2 hover:bg-mid hover:text-ink';
 
 /**
  * @param {object} props
@@ -102,78 +99,76 @@ export function LzFiles({ state }) {
   };
 
   return (
-    <Card data-testid="lz-files">
-      <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex flex-col gap-1.5">
-          <CardTitle className="text-xl">Generated Terraform</CardTitle>
-          <CardDescription>
+    <section
+      aria-labelledby="lz-files-heading"
+      className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:p-6"
+      data-testid="lz-files"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0 flex-1 basis-72">
+          <h2 id="lz-files-heading" className="type-card-title text-ink">
+            Generated Terraform
+          </h2>
+          <p className="mt-1 text-ink-2">
             The files this build becomes, in the shape of the examples the Azure Verified Modules
             ship. Every module is pinned; the README says what to fill in before a plan.
-          </CardDescription>
+          </p>
         </div>
         <Button
           type="button"
-          variant="outline"
-          size="sm"
           onClick={onDownload}
           disabled={download === 'busy'}
           data-testid="lz-download"
           className="shrink-0"
         >
           {download === 'busy' ? (
-            <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
           ) : (
-            <Download className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+            <Download className="mr-2 h-4 w-4" aria-hidden="true" />
           )}
           Download zip
         </Button>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        {download === 'failed' ? (
-          <p role="alert" className="text-sm text-amber-700 dark:text-amber-400">
-            The zip could not be built in this browser. Copy each file from its tab instead.
-          </p>
-        ) : null}
-        <div
-          role="tablist"
-          aria-label="Generated files"
-          className="flex flex-wrap gap-1 border-b border-slate-300 dark:border-slate-600"
-        >
-          {files.map((f, index) => {
-            const isActive = f === active;
-            return (
-              <button
-                key={f.path}
-                type="button"
-                role="tab"
-                id={`lz-tab-${slug(f.path)}`}
-                aria-selected={isActive}
-                aria-controls="lz-file-panel"
-                tabIndex={isActive ? 0 : -1}
-                onClick={() => setActivePath(f.path)}
-                onKeyDown={(event) => onTabKey(event, index)}
-                className={`${TAB_CLASS} ${isActive ? TAB_ACTIVE : TAB_IDLE}`}
-              >
-                {f.path}
-              </button>
-            );
-          })}
-        </div>
-        <div
-          role="tabpanel"
-          id="lz-file-panel"
-          aria-labelledby={`lz-tab-${slug(active.path)}`}
-          data-path={active.path}
-          className="-my-6"
-        >
-          <CodeBlock language={languageFor(active.path)} value={active.content} />
-        </div>
-        <p className={HINT_CLASS}>
-          {files.length} {files.length === 1 ? 'file' : 'files'}. Generated for learning and never
-          applied here: this page touches no tenant, and the README in the zip says the same.
+      </div>
+      {download === 'failed' ? (
+        <p role="alert" className="m-0 text-warn">
+          The zip could not be built in this browser. Copy each file from its tab instead.
         </p>
-        <LzLabValidate files={files} />
-      </CardContent>
-    </Card>
+      ) : null}
+      <div role="tablist" aria-label="Generated files" className="flex flex-wrap gap-1">
+        {files.map((f, index) => {
+          const isActive = f === active;
+          return (
+            <button
+              key={f.path}
+              type="button"
+              role="tab"
+              id={`lz-tab-${slug(f.path)}`}
+              aria-selected={isActive}
+              aria-controls="lz-file-panel"
+              tabIndex={isActive ? 0 : -1}
+              onClick={() => setActivePath(f.path)}
+              onKeyDown={(event) => onTabKey(event, index)}
+              className={`${TAB_CLASS} ${isActive ? TAB_ACTIVE : TAB_IDLE}`}
+            >
+              {f.path}
+            </button>
+          );
+        })}
+      </div>
+      <div
+        role="tabpanel"
+        id="lz-file-panel"
+        aria-labelledby={`lz-tab-${slug(active.path)}`}
+        data-path={active.path}
+        className="-my-6"
+      >
+        <CodeBlock language={languageFor(active.path)} value={active.content} />
+      </div>
+      <p className={HINT_CLASS}>
+        {files.length} {files.length === 1 ? 'file' : 'files'}. Generated for learning and never
+        applied here: this page touches no tenant, and the README in the zip says the same.
+      </p>
+      <LzLabValidate files={files} />
+    </section>
   );
 }

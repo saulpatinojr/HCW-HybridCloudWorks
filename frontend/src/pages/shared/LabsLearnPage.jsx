@@ -117,9 +117,8 @@ function articlesFor(labs) {
   });
 }
 
-const MUTED = 'text-slate-600 dark:text-slate-400';
-const LINK =
-  'font-semibold text-slate-900 dark:text-slate-100 underline underline-offset-4 hover:text-primary';
+const MUTED = 'text-ink-2';
+const LINK = 'font-semibold text-ink underline underline-offset-4 hover:text-primary';
 
 export default function LabsLearnPage() {
   const { provider = null } = useParams();
@@ -154,9 +153,9 @@ export default function LabsLearnPage() {
         <link rel="canonical" href={canonical} />
       </Helmet>
 
-      <div className="relative z-10 max-w-300 mx-auto w-full px-4 md:px-8 py-12 flex flex-col gap-12">
+      <div className="page-shell relative z-10 page-sections">
         <header>
-          <p className="flex flex-wrap gap-x-1.5 text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+          <p className="flex flex-wrap gap-x-2 text-ink-2 mb-2">
             <Link to={staticRoutes.education} className="underline-offset-4 hover:underline">
               Learn any cloud
             </Link>
@@ -175,9 +174,7 @@ export default function LabsLearnPage() {
             <span>Labs</span>
           </p>
           <div className="flex flex-wrap items-center gap-3 mb-3">
-            <h1 className="display-heading text-3xl sm:text-4xl text-slate-950 dark:text-white">
-              {heading}
-            </h1>
+            <h1 className="type-page-title text-ink">{heading}</h1>
             <WorkspaceStatusBadge {...coderStatus} />
           </div>
           {/* The intro keeps its width (max-w-3xl, 48rem) at every size. From
@@ -193,12 +190,12 @@ export default function LabsLearnPage() {
                 single server whose Azure Arc status is on the live card further down this page.
               </p>
               <p className={`${MUTED} max-w-3xl mt-3`}>
-                <strong className="text-slate-900 dark:text-slate-100">Open lab</strong> opens the
-                lab&apos;s own page: its objectives and steps, and the workspace in a pane. The
-                first time, you sign in with GitHub in a new tab that brings you back, approve the
-                workspace, and land in the lab folder. Workspaces stop after an hour of inactivity
-                and are limited to one CPU and two gigabytes of memory, so treat them as scratch
-                space and keep anything you want in your own repository.
+                <strong className="text-ink">Open lab</strong> opens the lab&apos;s own page: its
+                objectives and steps, and the workspace in a pane. The first time, you sign in with
+                GitHub in a new tab that brings you back, approve the workspace, and land in the lab
+                folder. Workspaces stop after an hour of inactivity and are limited to one CPU and
+                two gigabytes of memory, so treat them as scratch space and keep anything you want
+                in your own repository.
               </p>
               {/* Nothing at all until its link is set (#666). */}
               <HostReferral className="mt-3" />
@@ -254,9 +251,7 @@ function ProviderLabs({ provider, labs }) {
       <section aria-labelledby="labs-heading" data-testid="labs-empty">
         <SectionHeading id="labs-heading">Pick a lab</SectionHeading>
         <div className="glass rounded-xl p-6 flex flex-col gap-3 max-w-2xl">
-          <p className="font-semibold text-slate-900 dark:text-slate-100">
-            There is no {providerName(provider)} lab yet.
-          </p>
+          <p className="font-semibold text-ink">There is no {providerName(provider)} lab yet.</p>
           <p className={`text-sm ${MUTED}`}>
             Labs exist today for{' '}
             {providersWithLabs().map((other, index, all) => (
@@ -306,7 +301,7 @@ function IndexLabs() {
         >
           <h3
             id={`labs-${group.provider}-heading`}
-            className="text-lg font-bold text-slate-950 dark:text-white flex flex-wrap items-baseline gap-x-3"
+            className="type-card-title text-ink flex flex-wrap items-baseline gap-x-3"
           >
             {providerName(group.provider)}
             <Link to={labsPath(group.provider)} className={`text-sm ${LINK}`}>

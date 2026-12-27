@@ -164,15 +164,15 @@ export default function CommandPalette({ isOpen: propIsOpen, onClose: propOnClos
         aria-label="Close search palette"
         data-testid="command-palette-backdrop"
         onClick={handleClose}
-        className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm transition-opacity cursor-default border-none outline-none"
+        className="touch-target fixed inset-0 bg-slate-950/60 backdrop-blur-sm transition-opacity cursor-default border-none outline-none"
       />
 
       {/* Palette Card */}
-      <div className="relative w-full max-w-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden z-10 flex flex-col max-h-[75vh] animate-in zoom-in-95 duration-150">
+      <div className="relative w-full max-w-2xl bg-card border border-border rounded-xl shadow-2xl overflow-hidden z-10 flex flex-col max-h-[75vh] animate-in zoom-in-95 duration-150">
         {/* Search Input Bar */}
-        <div className="flex items-center px-4 py-3.5 border-b border-slate-200 dark:border-slate-800 gap-3">
+        <div className="flex items-center px-4 py-4 border-b border-border gap-3">
           <span
-            className="material-symbols-outlined text-slate-400 text-xl shrink-0"
+            className="material-symbols-outlined text-slate-400 icon-20 shrink-0"
             aria-hidden="true"
           >
             search
@@ -191,7 +191,7 @@ export default function CommandPalette({ isOpen: propIsOpen, onClose: propOnClos
               setQuery(e.target.value);
               setActiveIndex(0);
             }}
-            className="flex-1 bg-transparent border-none outline-none text-slate-900 dark:text-white placeholder:text-slate-400 text-sm font-medium"
+            className="flex-1 bg-transparent border-none outline-none text-ink placeholder:text-slate-400 text-sm font-medium"
           />
           {query ? (
             <button
@@ -201,12 +201,12 @@ export default function CommandPalette({ isOpen: propIsOpen, onClose: propOnClos
                 setActiveIndex(0);
               }}
               aria-label="Clear search"
-              className="p-1 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+              className="touch-target p-1 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
             >
-              <span className="material-symbols-outlined text-base">close</span>
+              <span className="material-symbols-outlined icon-16">close</span>
             </button>
           ) : (
-            <kbd className="hidden sm:inline-flex items-center gap-0.5 px-2 py-0.5 text-xs font-mono font-semibold text-slate-400 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md">
+            <kbd className="hidden sm:inline-flex items-center gap-0.5 px-2 py-0.5 text-xs font-mono font-semibold text-slate-400 bg-mid border border-border rounded-md">
               ESC
             </kbd>
           )}

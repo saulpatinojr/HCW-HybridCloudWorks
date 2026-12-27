@@ -62,11 +62,8 @@ function Summary({ state, region, regionLabel }) {
   );
   parts.push(`Region: ${regionLabel ?? region}`);
   return (
-    <p
-      className="text-xs text-slate-600 dark:text-slate-400"
-      data-testid="pricing-scenario-summary"
-    >
-      {parts.join(' · ')}
+    <p className="text-ink-2" data-testid="pricing-scenario-summary">
+      {parts.join(', ')}
     </p>
   );
 }
@@ -97,10 +94,10 @@ export default function PricingScenarioCard({ query }) {
         <p className="text-sm">
           <a
             href={comparisonHref({ state, region })}
-            className="inline-flex items-center gap-1 font-medium underline decoration-dotted underline-offset-2 hover:text-slate-950 dark:hover:text-white"
+            className="inline-flex items-center gap-1 font-medium underline decoration-dotted underline-offset-2 hover:text-ink"
           >
             Open in the comparison tool
-            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
           </a>
         </p>
       </CardContent>

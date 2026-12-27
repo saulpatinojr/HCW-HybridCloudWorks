@@ -11,7 +11,7 @@ import { Link } from 'react-router';
 import { DIFFICULTY_LABELS, labPanePath, labsForProvider, labsPath } from '@/data/labs/catalogue';
 import { plural, providerName } from './labsWords';
 
-const MUTED = 'text-slate-600 dark:text-slate-400';
+const MUTED = 'text-ink-2';
 
 export default function ProviderLabsSection({ provider, className = '' }) {
   const labs = labsForProvider(provider);
@@ -24,13 +24,7 @@ export default function ProviderLabsSection({ provider, className = '' }) {
     >
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
         <div>
-          <h2
-            id="provider-labs-heading"
-            className="text-2xl font-bold text-slate-950 dark:text-white flex items-center gap-2"
-          >
-            <span className="text-primary text-[24px] material-symbols-outlined" aria-hidden="true">
-              science
-            </span>
+          <h2 id="provider-labs-heading" className="type-section-title text-ink">
             Labs in your browser
           </h2>
           <p className={`text-sm ${MUTED} mt-1 max-w-2xl`}>
@@ -41,7 +35,7 @@ export default function ProviderLabsSection({ provider, className = '' }) {
         </div>
         <Link
           to={labsPath(provider)}
-          className="text-sm font-semibold text-slate-900 dark:text-slate-100 underline underline-offset-4 hover:text-primary whitespace-nowrap"
+          className="text-sm font-semibold text-ink underline underline-offset-4 hover:text-primary whitespace-nowrap"
         >
           All {providerName(provider)} labs
         </Link>
@@ -51,18 +45,16 @@ export default function ProviderLabsSection({ provider, className = '' }) {
           <li key={lab.id} data-lab={lab.id}>
             <Link
               to={labPanePath(provider, lab.id)}
-              className="group glass glass-hover rounded-xl p-5 flex flex-col gap-2 h-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="group glass glass-hover rounded-xl p-6 flex flex-col gap-2 h-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
-              <span className="text-base font-bold text-slate-950 dark:text-white group-hover:text-primary transition-colors">
+              <span className="type-card-title text-ink group-hover:text-primary transition-colors">
                 {lab.title}
               </span>
               <span className={`text-xs ${MUTED}`}>
-                {DIFFICULTY_LABELS[lab.difficulty]} · about {plural(lab.estimatedMinutes, 'minute')}{' '}
-                · {plural(lab.steps.length, 'step')}
+                {DIFFICULTY_LABELS[lab.difficulty]}, about {plural(lab.estimatedMinutes, 'minute')},{' '}
+                {plural(lab.steps.length, 'step')}
               </span>
-              <span className="text-sm text-slate-700 dark:text-slate-300 line-clamp-3">
-                {lab.summary}
-              </span>
+              <span className="text-sm text-ink-2 line-clamp-3">{lab.summary}</span>
               <span className="mt-auto pt-2 text-sm font-semibold text-primary">Open lab</span>
             </Link>
           </li>

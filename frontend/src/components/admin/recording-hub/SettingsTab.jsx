@@ -83,7 +83,7 @@ function RotationRecord({ refreshState, hasRefreshToken, isConnected }) {
       ) : null}
       {refreshState.error ? (
         <p
-          className={`flex items-start gap-1.5 ${isConnected ? 'text-warn' : 'text-bad'}`}
+          className={`flex items-start gap-2 ${isConnected ? 'text-warn' : 'text-bad'}`}
           data-testid="plaud-refresh-failed"
         >
           <FailedIcon className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
@@ -323,7 +323,7 @@ function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected })
             },
           ].map(({ n, title, body, note }) => (
             <div key={n} className="flex gap-3">
-              <div className="w-6 h-6 rounded-full bg-muted text-foreground flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
+              <div className="w-6 h-6 rounded-full bg-muted text-foreground flex items-center justify-center text-xs font-semibold shrink-0 mt-0.5">
                 {n}
               </div>
               <div className="flex-1">

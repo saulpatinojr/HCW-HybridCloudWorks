@@ -40,7 +40,7 @@ export default function UnscheduledPanel({ items, loading, error, onRetry, onSch
       <CardContent className="space-y-2">
         {loading && (
           <p className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading…
+            <Loader2 className="h-4 w-4 animate-spin" /> Loading…
           </p>
         )}
         {!loading && error && (
@@ -92,7 +92,7 @@ export default function UnscheduledPanel({ items, loading, error, onRetry, onSch
                 {item.Title || item.title || 'Untitled'}
               </AdminLink>
             </p>
-            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+            <div className="mt-1 flex flex-wrap items-center gap-2">
               <StatusBadge content={item} size="xs" />
               <span className="text-xs text-muted-foreground">
                 {item['Cloud Provider'] || item.cloudProvider || ''}

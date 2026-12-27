@@ -19,45 +19,19 @@ import { resolveMediaUrl } from '@/lib/functionsBase';
 import { readPlaybackPosition, savePlaybackPosition } from '@/lib/audioEpisodes';
 import { safeUrl } from '@/lib/safeUrl';
 
-const ACCENTS = {
-  azure: {
-    icon: 'text-primary',
-    chip: 'bg-primary/15 text-primary border-primary/30',
-    hover: 'hover:border-primary/30',
-    bar: 'bg-primary',
-  },
-  github: {
-    icon: 'text-purple-400',
-    chip: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
-    hover: 'hover:border-purple-400/30',
-    bar: 'bg-purple-400',
-  },
-  aws: {
-    icon: 'text-amber-400',
-    chip: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-    hover: 'hover:border-amber-400/30',
-    bar: 'bg-amber-400',
-  },
-};
-
 const formatBytes = (bytes) => (bytes > 0 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : null);
 
-function SectionShell({ children, accent }) {
+function SectionShell({ children }) {
   return (
-    <section className="bg-card/40 backdrop-blur-md border border-card/50 rounded-2xl p-6">
-      <h2 className="text-xl font-bold text-slate-950 dark:text-white mb-1 flex items-center gap-2">
-        <span className={`${accent.icon} material-symbols-outlined text-[20px]`} aria-hidden="true">
-          headphones
-        </span>
-        Listen &amp; Learn
-      </h2>
+    <section className="bg-card border border-border rounded-xl p-6">
+      <h2 className="type-section-title text-ink mb-1">Listen &amp; Learn</h2>
       {children}
     </section>
   );
 }
 
 /** One episode: player, what it covers, and the videos to watch next. */
-function Episode({ episode, accent }) {
+function Episode({ episode }) {
   const [showTranscript, setShowTranscript] = useState(false);
   const takeaways = Array.isArray(episode.keyTakeaways) ? episode.keyTakeaways : [];
   const videos = Array.isArray(episode.videos) ? episode.videos : [];
@@ -73,15 +47,15 @@ function Episode({ episode, accent }) {
     );
 
   return (
-    <article className="bg-card/40 border border-card/30 rounded-xl p-4">
+    <article className="bg-card border border-border rounded-xl p-4">
       <div className="flex items-start justify-between gap-3 mb-2">
         <div className="min-w-0">
           <h3 className="text-sm font-semibold text-foreground">{episode.title}</h3>
-          <p className="text-xs text-foreground/60 mt-0.5">{episode.areaName}</p>
+          <p className="text-ink-2 mt-0.5">{episode.areaName}</p>
         </div>
         {episode.weightLabel && (
           <span
-            className={`shrink-0 px-2 py-0.5 rounded-full border text-[10px] font-semibold ${accent.chip}`}
+            className="shrink-0 rounded-sm bg-soft px-2 py-0.5 text-sm font-semibold text-on-soft"
             title="Share of the exam this area is worth"
           >
             {episode.weightLabel} of exam
@@ -89,7 +63,7 @@ function Episode({ episode, accent }) {
         )}
       </div>
 
-      {episode.summary && <p className="text-xs text-foreground/70 mb-3">{episode.summary}</p>}
+      {episode.summary && <p className="text-foreground/70 mb-3">{episode.summary}</p>}
 
       {episode.audioUrl && (
         // Native audio: keyboard accessible, respects OS media keys and
@@ -122,8 +96,8 @@ function Episode({ episode, accent }) {
       {takeaways.length > 0 && (
         <ul className="space-y-1 mb-3">
           {takeaways.map((point) => (
-            <li key={point} className="text-xs text-foreground/70 flex gap-2">
-              <span className={`mt-1.5 h-1 w-1 rounded-full shrink-0 ${accent.bar}`} />
+            <li key={point} className="flex gap-2 text-ink-2">
+              <span className={`mt-2 h-1 w-1 rounded-full shrink-0 bg-tone`} />
               {point}
             </li>
           ))}
@@ -131,27 +105,27 @@ function Episode({ episode, accent }) {
       )}
 
       {videos.length > 0 && (
-        <div className="mt-3 pt-3 border-t border-card/30">
-          <p className="text-[10px] uppercase tracking-wide text-foreground/50 mb-2">Watch next</p>
-          <div className="space-y-1.5">
+        <div className="mt-3 pt-3 border-t border-border">
+          <p className="text-ink-2 mb-2">Watch next</p>
+          <div className="space-y-2">
             {videos.map((video) => (
               <a
                 key={video.videoId}
                 href={safeUrl(video.url)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`flex items-center gap-2 group rounded-lg px-2 py-1.5 border border-transparent ${accent.hover} transition-all`}
+                className={`touch-target flex items-center gap-2 group rounded-lg px-2 py-2 border border-transparent hover:bg-low transition-all`}
               >
                 <span
-                  className="material-symbols-outlined text-[14px] text-foreground/40 shrink-0"
+                  className="material-symbols-outlined icon-16 text-ink-2 shrink-0"
                   aria-hidden="true"
                 >
                   play_circle
                 </span>
-                <span className="text-xs text-foreground/80 group-hover:text-foreground truncate flex-1">
+                <span className="text-foreground/80 group-hover:text-foreground truncate flex-1">
                   {video.title}
                 </span>
-                <span className="text-[10px] text-foreground/40 shrink-0">{video.duration}</span>
+                <span className="text-xs text-ink-2 shrink-0">{video.duration}</span>
               </a>
             ))}
           </div>
@@ -159,14 +133,14 @@ function Episode({ episode, accent }) {
       )}
 
       {transcript.length > 0 && (
-        <div className="mt-3 pt-3 border-t border-card/30">
+        <div className="mt-3 pt-3 border-t border-border">
           <button
             type="button"
             onClick={() => setShowTranscript((open) => !open)}
             aria-expanded={showTranscript}
-            className="text-[11px] font-semibold text-foreground/60 hover:text-foreground flex items-center gap-1"
+            className="touch-target text-xs font-semibold text-ink-2 hover:text-foreground flex items-center gap-1"
           >
-            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+            <span className="material-symbols-outlined icon-16" aria-hidden="true">
               {showTranscript ? 'expand_less' : 'expand_more'}
             </span>
             {showTranscript ? 'Hide transcript' : 'Read transcript'}
@@ -188,7 +162,6 @@ function Episode({ episode, accent }) {
 }
 
 export default function ListenAndLearn({ platform, examCode, studyGuideUrl }) {
-  const accent = ACCENTS[platform] || ACCENTS.azure;
   const supported = isSupportedPlatform(platform);
   const enabled = supported && Boolean(examCode);
 
@@ -200,8 +173,8 @@ export default function ListenAndLearn({ platform, examCode, studyGuideUrl }) {
 
   if (!supported) {
     return (
-      <SectionShell accent={accent}>
-        <p className="text-sm text-foreground/70 mt-2">
+      <SectionShell>
+        <p className="text-foreground/70 mt-2">
           Study podcasts are live for Azure and AWS certifications; other platforms&apos; audio is
           on their podcast page.
         </p>
@@ -215,8 +188,8 @@ export default function ListenAndLearn({ platform, examCode, studyGuideUrl }) {
   if (loading || episodes.length === 0) return null;
 
   return (
-    <SectionShell accent={accent}>
-      <p className="text-sm text-foreground/70 mb-4">
+    <SectionShell>
+      <p className="text-foreground/70 mb-4">
         One episode per scored area of the{' '}
         {studyGuideUrl ? (
           <a
@@ -235,14 +208,14 @@ export default function ListenAndLearn({ platform, examCode, studyGuideUrl }) {
 
       <div className="space-y-3">
         {episodes.map((episode) => (
-          <Episode key={episode.id} episode={episode} accent={accent} />
+          <Episode key={episode.id} episode={episode} />
         ))}
       </div>
 
-      <p className="text-[10px] text-foreground/40 mt-4">
+      <p className="text-ink-2 mt-4">
         Audio is AI-generated from the official exam objectives and reviewed before publishing.
         Always check the study guide for the authoritative wording.
-        {episodes[0]?.audioBytes ? ` · ${formatBytes(episodes[0].audioBytes)} per episode` : ''}
+        {episodes[0]?.audioBytes ? ` ${formatBytes(episodes[0].audioBytes)} per episode` : ''}
       </p>
     </SectionShell>
   );

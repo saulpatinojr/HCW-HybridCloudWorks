@@ -96,7 +96,7 @@ function RowAction({ record, lock, busy, onChange }) {
         onClick={onChange}
         aria-label={`Change ${record.type} ${record.name}`}
       >
-        <Pencil className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+        <Pencil className="h-4 w-4 mr-1" aria-hidden="true" />
         Change
       </Button>
     </RoleGate>
@@ -111,7 +111,7 @@ function LoadMore({ list }) {
         <div className="mt-3 flex justify-center">
           <Button size="sm" variant="outline" disabled={list.loadingMore} onClick={list.loadMore}>
             {list.loadingMore && (
-              <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" aria-hidden="true" />
+              <Loader2 className="h-4 w-4 mr-1 animate-spin" aria-hidden="true" />
             )}
             Load more
           </Button>
@@ -261,7 +261,7 @@ function RecordDialog({ open, record, status, busy, onClose, onSave }) {
               Cancel
             </Button>
             <Button type="submit" disabled={busy || Boolean(problem) || nothingChanged}>
-              {busy && <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" aria-hidden="true" />}
+              {busy && <Loader2 className="h-4 w-4 mr-1 animate-spin" aria-hidden="true" />}
               {editing ? 'Save the change' : 'Add the record'}
             </Button>
           </DialogFooter>
@@ -297,7 +297,7 @@ export default function CloudflareDns({ status = null }) {
           actions={
             <RoleGate minRole="super_admin" reason={WRITE_REASON}>
               <Button size="sm" onClick={() => setDialog({ record: null })}>
-                <Plus className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+                <Plus className="h-4 w-4 mr-1" aria-hidden="true" />
                 Add a record
               </Button>
             </RoleGate>

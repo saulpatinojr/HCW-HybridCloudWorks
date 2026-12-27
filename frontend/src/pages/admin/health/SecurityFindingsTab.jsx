@@ -64,7 +64,7 @@ function Header({ findings }) {
         minutes. Counts, rules and places only; the findings themselves live on Aikido.
       </SectionHeading>
       <Button variant="outline" size="sm" onClick={findings.refresh} disabled={busy}>
-        <RefreshCw className={`mr-2 h-3.5 w-3.5 ${busy ? 'animate-spin' : ''}`} /> Refresh
+        <RefreshCw className={`mr-2 h-4 w-4 ${busy ? 'animate-spin' : ''}`} /> Refresh
       </Button>
     </div>
   );
@@ -88,7 +88,7 @@ function Tile({ label, value, tone = '', children }) {
   return (
     <div role="listitem" className="h-full rounded-xl border bg-card p-4">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className={`mt-1 font-mono text-2xl font-bold tabular-nums ${tone}`}>{value}</p>
+      <p className={`mt-1 text-2xl font-semibold tabular-nums ${tone}`}>{value}</p>
       {children}
     </div>
   );
@@ -160,14 +160,14 @@ function TopTable({ title, headings, rows, rowKey, name, label, nameClass = '', 
     <TableCard title={title} label={title} headings={headings}>
       {rowsOf(rows).map((row) => (
         <tr key={rowKey(row)}>
-          <td className={`py-1.5 pr-3 ${nameClass}`}>
+          <td className={`py-2 pr-3 ${nameClass}`}>
             <ExternalAnchor href={href}>{name(row)}</ExternalAnchor>
           </td>
-          <td className="py-1.5 pr-3 text-muted-foreground">{label(row)}</td>
-          <td className="py-1.5 pr-3">
+          <td className="py-2 pr-3 text-muted-foreground">{label(row)}</td>
+          <td className="py-2 pr-3">
             <SeverityBadge severity={row.severity} />
           </td>
-          <td className="py-1.5 font-mono tabular-nums">{row.count}</td>
+          <td className="py-2 font-mono tabular-nums">{row.count}</td>
         </tr>
       ))}
     </TableCard>

@@ -96,7 +96,7 @@ function Unclear({ ledger, items, label }) {
         More than one row on the Services tab could be {label}, so none is used. Which one is it?
         Put the service’s full name in that row’s Vendor box, or remove the row you do not need.
       </p>
-      <ul className="list-disc space-y-1 pl-5">
+      <ul className="list-disc space-y-1 pl-4">
         {(ledger.possibleItemIds ?? []).map((id, index) => (
           <li key={id}>
             <AdminLink to={subscriptionHref(id)}>Open {nameOf(id) ?? `row ${index + 1}`}</AdminLink>

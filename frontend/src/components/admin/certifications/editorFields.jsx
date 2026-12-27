@@ -57,7 +57,7 @@ function IssuerOptions({ options, current, onPick }) {
   return (
     <ul className="absolute z-50 mt-1 w-full max-h-60 overflow-auto rounded-md border border-border bg-card shadow-lg text-sm">
       {options.length === 0 && (
-        <li className="px-3 py-1.5 text-muted-foreground italic">
+        <li className="px-3 py-2 text-muted-foreground italic">
           No issuers yet — type to add one.
         </li>
       )}
@@ -69,13 +69,13 @@ function IssuerOptions({ options, current, onPick }) {
               e.preventDefault();
               onPick(n);
             }}
-            className={`w-full text-left px-3 py-1.5 hover:bg-muted ${
+            className={`w-full text-left px-3 py-2 hover:bg-muted ${
               current === n ? 'bg-muted font-semibold' : ''
             }`}
           >
             {/* The chosen issuer has a tick as well as the bold, grey row. */}
             {current === n && (
-              <Check className="mr-1.5 inline h-3 w-3" data-mark="chosen" aria-hidden="true" />
+              <Check className="mr-2 inline h-3 w-3" data-mark="chosen" aria-hidden="true" />
             )}
             {n}
           </button>
@@ -99,7 +99,7 @@ export function IssuerField({ form, set, allCerts }) {
       <Label htmlFor="cert-editor-issuer" className="text-xs flex items-center gap-2">
         Issuer
         {issuerMatch && (
-          <BrandChip name={issuerMatch.name} className="px-1.5 py-0.5 text-xs">
+          <BrandChip name={issuerMatch.name} className="px-2 py-0.5 text-xs">
             {issuerMatch.name}
           </BrandChip>
         )}
@@ -118,7 +118,7 @@ export function IssuerField({ form, set, allCerts }) {
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground"
+          className="absolute right-1 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground"
           aria-label="Show all issuers"
           tabIndex={-1}
         >
@@ -173,15 +173,15 @@ function ImagePreview({ imageUrl }) {
 function UploadStatus({ uploading }) {
   return (
     <div className="flex-1 min-w-0">
-      <p className="text-xs font-medium flex items-center gap-1.5">
+      <p className="text-xs font-medium flex items-center gap-2">
         {uploading ? (
           <>
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loader2 className="h-4 w-4 animate-spin" />
             Uploading…
           </>
         ) : (
           <>
-            <UploadCloud className="h-3.5 w-3.5" />
+            <UploadCloud className="h-4 w-4" />
             Drag & drop or click to upload
           </>
         )}
@@ -303,9 +303,7 @@ function SiblingLadder({ siblings, order }) {
   const rows = ladderWindow(siblings, order);
   return (
     <div className="mt-2 p-2 rounded-md bg-muted border border-border">
-      <p className="text-xs uppercase tracking-wide text-muted-foreground mb-1">
-        Nearby on the Certifications page ladder
-      </p>
+      <p className="text-xs text-muted-foreground mb-1">Nearby on the Certifications page ladder</p>
       <ul className="space-y-0.5 text-xs">
         {rows.map((s) => {
           const conflict = s.order === Number(order);

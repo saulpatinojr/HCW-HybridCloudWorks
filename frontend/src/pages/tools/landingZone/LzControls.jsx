@@ -22,7 +22,6 @@
 import React, { useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   APPLICATION_IDS,
   COMPONENTS,
@@ -75,18 +74,21 @@ export function warningText(warning) {
   return render ? render(warning) : `The build was adjusted (${warning.code}).`;
 }
 
-const ROW_CLASS = 'flex flex-col gap-1 border-t border-slate-200 py-3 dark:border-slate-700';
+const GROUP_CLASS = 'm-0 min-w-0 border-0 p-0';
+const LEGEND_CLASS = 'mb-2 p-0 font-semibold text-ink';
+const LIST_CLASS = 'rounded-xl border border-border bg-card divide-y divide-border';
+const ROW_CLASS = 'flex flex-col gap-1 p-4';
 
 function CountSelect({ component, value, onChange }) {
   const id = `lz-count-${component.id}`;
   return (
-    <label htmlFor={id} className="ml-auto flex items-center gap-2 text-xs">
+    <label htmlFor={id} className="ml-auto flex items-center gap-2 text-sm text-ink-2">
       Count
       <select
         id={id}
         value={String(value)}
         onChange={(event) => onChange(Number(event.target.value))}
-        className={`${NATIVE_SELECT_CLASS} h-8 py-0`}
+        className={NATIVE_SELECT_CLASS}
         aria-label={`Number of ${component.label.toLowerCase()}s`}
       >
         {Array.from({ length: MAX_LANDING_ZONES + 1 }, (_, n) => (
@@ -122,10 +124,11 @@ function ComponentRow({ component, state, focused, onToggle, onFocus, onCount })
       data-selected={selected ? 'true' : 'false'}
       data-focused={focused ? 'true' : undefined}
     >
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-3">
         <input
           id={inputId}
           type="checkbox"
+          className="site-switch"
           checked={selected}
           onChange={(event) => onToggle(component.id, event.target.checked)}
         />
@@ -143,7 +146,7 @@ function ComponentRow({ component, state, focused, onToggle, onFocus, onCount })
           type="button"
           variant="ghost"
           size="sm"
-          className={`h-7 px-2 text-xs ${countId ? '' : 'ml-auto'}`}
+          className={`h-8 px-2 text-sm text-link ${countId ? '' : 'ml-auto'}`}
           aria-pressed={focused}
           onClick={() => onFocus(component.id)}
         >
@@ -189,10 +192,10 @@ function TextKnob({ id, spec, value, disabled, inputId, helpId, onCommit }) {
           else setDraft({ text, against: value });
         }}
         onBlur={() => setDraft(null)}
-        className={cn(NATIVE_INPUT_CLASS, 'w-56')}
+        className={cn(NATIVE_INPUT_CLASS, 'w-full')}
       />
       {invalid ? (
-        <p role="status" className="text-xs text-amber-700 dark:text-amber-400">
+        <p role="status" className="m-0 text-sm text-warn">
           Not applied. {INVALID_TEXT[id]}
         </p>
       ) : null}
@@ -235,6 +238,7 @@ function OptionKnob({ id, state, commit }) {
       <input
         id={inputId}
         type="checkbox"
+        className="site-switch"
         checked={value}
         disabled={!active}
         aria-describedby={helpId}
@@ -262,7 +266,7 @@ function OptionKnob({ id, state, commit }) {
   return (
     <div className={ROW_CLASS} data-option={id} data-active={active ? 'true' : 'false'}>
       <div className="flex flex-wrap items-center gap-3">
-        <label htmlFor={inputId} className={`${LABEL_CLASS} w-44`}>
+        <label htmlFor={inputId} className={`${LABEL_CLASS} mr-auto`}>
           {spec.label}
         </label>
         {control}
@@ -311,15 +315,16 @@ export function LzControls({ state, write, focusedId, onFocus }) {
   );
 
   return (
-    <Card data-testid="lz-controls">
-      <CardHeader>
-        <CardTitle className="text-xl">Build</CardTitle>
-        <CardDescription>
-          Tick a component to add it and whatever it needs; untick one and everything that needs it
-          leaves with it. The build is in this page&rsquo;s address, so the link is the landing
-          zone.
-        </CardDescription>
-        <div className="flex flex-wrap items-center gap-2 pt-2">
+    <section aria-labelledby="lz-build-heading" className="grid gap-6" data-testid="lz-controls">
+      <div>
+        <h2 id="lz-build-heading" className="type-card-title text-ink">
+          Build
+        </h2>
+        <p className="mt-1 text-ink-2">
+          Turn a part off and everything that needs it goes too. The build is in this page&rsquo;s
+          address, so the link is the landing zone.
+        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <CopyLinkButton />
           {isDefault ? null : (
             <Button
@@ -329,49 +334,43 @@ export function LzControls({ state, write, focusedId, onFocus }) {
               onClick={() => commit(DEFAULT_STATE)}
               data-testid="lz-reset"
             >
-              <RotateCcw className="mr-2 h-3.5 w-3.5" aria-hidden="true" /> Reset to the full
-              landing zone
+              <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" /> Reset to the full landing
+              zone
             </Button>
           )}
         </div>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-6">
-        {warnings.length ? (
-          <div role="status" data-testid="lz-warnings" className="flex flex-col gap-1">
-            {warnings.map((w) => (
-              <p
-                key={`${w.code}:${w.from}:${w.to}`}
-                className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200"
-              >
-                Note: {warningText(w)}
-              </p>
-            ))}
-          </div>
-        ) : null}
+      </div>
+      {warnings.length ? (
+        <div role="status" data-testid="lz-warnings" className="flex flex-col gap-1">
+          {warnings.map((w) => (
+            <p
+              key={`${w.code}:${w.from}:${w.to}`}
+              className="m-0 rounded-lg bg-warn-soft p-4 text-warn"
+            >
+              Note: {warningText(w)}
+            </p>
+          ))}
+        </div>
+      ) : null}
 
-        <fieldset>
-          <legend className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-            Platform, built once
-          </legend>
-          {PLATFORM_IDS.map(row)}
-        </fieldset>
+      <fieldset className={GROUP_CLASS}>
+        <legend className={LEGEND_CLASS}>Platform, built once</legend>
+        <div className={LIST_CLASS}>{PLATFORM_IDS.map(row)}</div>
+      </fieldset>
 
-        <fieldset>
-          <legend className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-            Application landing zones, one per team
-          </legend>
-          {APPLICATION_IDS.map(row)}
-        </fieldset>
+      <fieldset className={GROUP_CLASS}>
+        <legend className={LEGEND_CLASS}>Application landing zones, one per team</legend>
+        <div className={LIST_CLASS}>{APPLICATION_IDS.map(row)}</div>
+      </fieldset>
 
-        <fieldset>
-          <legend className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-            Options
-          </legend>
+      <fieldset className={GROUP_CLASS}>
+        <legend className={LEGEND_CLASS}>Options</legend>
+        <div className={LIST_CLASS}>
           {OPTION_IDS.filter((id) => OPTIONS[id].kind !== 'count').map((id) => (
             <OptionKnob key={id} id={id} state={state} commit={commit} />
           ))}
-        </fieldset>
-      </CardContent>
-    </Card>
+        </div>
+      </fieldset>
+    </section>
   );
 }

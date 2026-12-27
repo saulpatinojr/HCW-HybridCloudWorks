@@ -163,7 +163,7 @@ export function SectionCard({
 /** The table styling every list on the page shares. */
 export const TABLE_CLASS = 'w-full text-xs';
 export const TH_CLASS = 'pb-1 font-medium text-muted-foreground';
-export const TD_CLASS = 'py-1.5 border-b border-border/60';
+export const TD_CLASS = 'py-2 border-b border-border/60';
 
 /** The thousands-separated count of something. */
 export const fmtCount = (n) => (Number.isFinite(n) ? n.toLocaleString('en-US') : '—');

@@ -116,7 +116,7 @@ function ArchiveRow({ item, busy, onRestore, onDelete }) {
         <div className="flex flex-wrap items-center gap-2 mt-0.5">
           <BrandChip name={provider} className="text-xs" />
           <span
-            className={`inline-flex px-1.5 py-0.5 rounded text-xs font-medium ${TYPE_BADGE[type] || TYPE_BADGE.blog}`}
+            className={`inline-flex px-2 py-0.5 rounded text-xs font-medium ${TYPE_BADGE[type] || TYPE_BADGE.blog}`}
           >
             {getTypeLabel(item)}
           </span>
@@ -152,7 +152,7 @@ function ArchiveRow({ item, busy, onRestore, onDelete }) {
             rel="noopener noreferrer"
             className="flex items-center gap-1 text-xs text-foreground underline underline-offset-2 shrink-0"
           >
-            <LinkIcon className="h-3.5 w-3.5" />
+            <LinkIcon className="h-4 w-4" />
             View
           </a>
         )}
@@ -177,9 +177,9 @@ function ArchiveRow({ item, busy, onRestore, onDelete }) {
             onClick={() => onRestore(item)}
           >
             {busy ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <RotateCcw className="h-3.5 w-3.5" />
+              <RotateCcw className="h-4 w-4" />
             )}
             Restore to live
           </Button>
@@ -190,7 +190,7 @@ function ArchiveRow({ item, busy, onRestore, onDelete }) {
             disabled={busy}
             onClick={() => onDelete(item)}
           >
-            <Trash2 className="h-3.5 w-3.5" />
+            <Trash2 className="h-4 w-4" />
             Delete permanently
           </Button>
         </RoleGate>
@@ -224,7 +224,7 @@ function ArchiveControls({
           value={search}
           onChange={(e) => onSearch(e.target.value)}
           placeholder="Search archive…"
-          className="pl-9 h-8 text-sm"
+          className="pl-10 h-8 text-sm"
         />
       </div>
       <div className="flex gap-1 flex-wrap">

@@ -164,7 +164,7 @@ function KeyTopicsCard({
           onKeyDown={onAdd}
           aria-label="Add a key topic"
           placeholder="Add topic and press Enter"
-          className="w-full px-3 py-2 text-sm border rounded-md bg-background"
+          className="w-full px-3 py-2 text-sm border border-input rounded-md bg-background"
         />
         {onAddressTopicChange && (
           <ArticleTopicSelect
@@ -204,7 +204,7 @@ function ImageSlotButton({ slot, index, onExpand }) {
           </span>
         </div>
       )}
-      <span className="absolute left-2 top-2 rounded bg-foreground/80 px-1.5 py-0.5 text-xs font-medium text-background">
+      <span className="absolute left-2 top-2 rounded bg-foreground/80 px-2 py-0.5 text-xs font-medium text-background">
         {index + 1}
       </span>
     </button>

@@ -61,7 +61,7 @@ export default function MediaImage({
       >
         <ImageOff className="h-5 w-5 opacity-60" aria-hidden="true" />
         {showMissingBadge && (
-          <span className="rounded bg-destructive/15 px-1.5 py-0.5 text-[10px] font-medium text-destructive">
+          <span className="rounded bg-destructive/15 px-2 py-0.5 text-xs font-medium text-destructive">
             {fallbackLabel}
           </span>
         )}

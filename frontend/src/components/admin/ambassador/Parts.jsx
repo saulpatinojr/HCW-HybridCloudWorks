@@ -19,7 +19,7 @@ import { pickedLinkBlocker, rowsWithPickedLink } from './linkRows';
 import { UnfiledList, UnverifiedNote, VerifiedScore } from './ReadinessExtras';
 
 export const INPUT =
-  'min-w-0 w-full text-sm border border-border rounded-md px-3 py-1.5 bg-background';
+  'min-w-0 w-full text-sm border border-input rounded-md px-3 py-2 bg-background';
 
 export function FieldError({ id, message }) {
   if (!message) return null;
@@ -280,11 +280,11 @@ export function LinkList({
             type="button"
             size="sm"
             variant="ghost"
-            className="mt-5 h-8 px-2 text-destructive"
+            className="mt-4 h-8 px-2 text-destructive"
             aria-label={`Remove ${title.toLowerCase()} ${index + 1}`}
             onClick={() => onChange(rows.filter((_, i) => i !== index))}
           >
-            <Trash2 className="h-3.5 w-3.5" />
+            <Trash2 className="h-4 w-4" />
           </Button>
         </div>
       ))}
@@ -295,7 +295,7 @@ export function LinkList({
           variant="outline"
           onClick={() => onChange([...rows, { label: '', url: '' }])}
         >
-          <Plus className="mr-1 h-3.5 w-3.5" /> Add {title.toLowerCase()}
+          <Plus className="mr-1 h-4 w-4" /> Add {title.toLowerCase()}
         </Button>
         {pickSources?.length > 0 && (
           <PickRecordButton
@@ -369,7 +369,7 @@ export function ProgramsFieldset({ programs, value, onChange }) {
       </p>
       <div className="flex flex-wrap gap-2">
         {programs.map((p) => (
-          <label key={p.id} className="flex items-center gap-1.5 text-xs">
+          <label key={p.id} className="flex items-center gap-2 text-xs">
             <input type="checkbox" checked={value.includes(p.id)} onChange={() => toggle(p.id)} />
             {p.name}
           </label>
@@ -394,7 +394,7 @@ export function SourcePicker({ idPrefix, value, onChange, sources, labelledBy })
       aria-labelledby={labelledBy}
     >
       {sources.map((source) => (
-        <label key={source} className="flex items-center gap-1.5 text-xs">
+        <label key={source} className="flex items-center gap-2 text-xs">
           <input
             id={`${idPrefix}-${source}`}
             type="checkbox"
@@ -457,7 +457,7 @@ export function ReadinessPanel({ readiness, compact = false }) {
   return (
     <div className="space-y-3" aria-label="Readiness">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-3xl font-bold tabular-nums">{readiness.score}%</span>
+        <span className="text-3xl font-semibold tabular-nums">{readiness.score}%</span>
         <StatusBadge
           status={{
             id: readiness.score >= 100 ? 'ready' : 'in-progress',
@@ -476,7 +476,7 @@ export function ReadinessPanel({ readiness, compact = false }) {
           {MEMBERSHIP_STATUS[readiness.gate.parent?.membershipStatus]?.label || 'None'}).
         </p>
       )}
-      <ul className="space-y-1.5">
+      <ul className="space-y-2">
         {readiness.requirements.map((req) => (
           <li key={req.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <span className="flex items-center gap-2">

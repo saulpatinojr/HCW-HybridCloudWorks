@@ -42,7 +42,7 @@ import { safeUrl } from '@/lib/safeUrl';
 import { staticRoutes } from '@/lib/routeFactory';
 import CommandLine from './CommandLine';
 
-const MUTED = 'text-slate-600 dark:text-slate-400';
+const MUTED = 'text-ink-2';
 
 /** The image tag the recipe's README builds and loads. */
 export const TEMPLATE_TAG = 'hcw-lz-sandbox:v1';
@@ -90,7 +90,7 @@ export default function SandboxSection() {
         with <code className="font-mono text-xs">sbx secret set anthropic</code>, then:
       </p>
 
-      <ol className="list-decimal pl-5 flex flex-col gap-2 text-sm text-slate-700 dark:text-slate-300 max-w-3xl">
+      <ol className="list-decimal pl-6 flex flex-col gap-2 text-sm text-ink-2 max-w-3xl">
         <li data-testid="sandbox-step">
           Build a landing zone in the{' '}
           <Link to={staticRoutes.landingZone} className="underline underline-offset-4">
@@ -114,7 +114,7 @@ export default function SandboxSection() {
         ))}
       </div>
 
-      <p className="text-sm text-slate-700 dark:text-slate-300 max-w-3xl">
+      <p className="text-sm text-ink-2 max-w-3xl">
         When Claude Code opens, paste this first:{' '}
         <q className="italic" data-testid="sandbox-first-prompt">
           {FIRST_PROMPT}
@@ -310,7 +310,7 @@ export const SANDBOX_LANDING_FRAME = Object.freeze({
 
 export function CloudSandboxSection() {
   return (
-    <div className="flex flex-col gap-5" data-testid="cloud-sandbox-section">
+    <div className="flex flex-col gap-6" data-testid="cloud-sandbox-section">
       <p className={`text-sm ${MUTED} max-w-3xl`}>
         When you want to run the same workflow without local microVM virtualization, pass{' '}
         <code className="font-mono text-xs">--cloud</code> to run inside Docker’s remote Agentic
@@ -320,14 +320,14 @@ export function CloudSandboxSection() {
         remote sandbox and validate there.
       </p>
 
-      <ol className="flex flex-col gap-5 max-w-3xl">
+      <ol className="flex flex-col gap-6 max-w-3xl">
         {CLOUD_SANDBOX_STEPS.map((step) => (
           <li
             key={step.id}
             data-testid="cloud-sandbox-step"
             className="rounded-xl border border-slate-800/80 bg-slate-900/40 p-4 space-y-3"
           >
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{step.title}</h3>
+            <h3 className="text-sm font-semibold text-ink">{step.title}</h3>
             <p className={`text-sm ${MUTED}`}>{step.body}</p>
             {step.commands.length > 0 && (
               <div className="flex flex-col gap-2">

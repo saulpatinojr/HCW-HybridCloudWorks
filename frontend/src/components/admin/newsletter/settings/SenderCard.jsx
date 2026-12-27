@@ -80,7 +80,7 @@ export default function SenderCard() {
         )}
         {!loading && !loadError && stored && (
           <form onSubmit={save} className="space-y-3">
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="nl-sender">From address</Label>
               <Input
                 id="nl-sender"

@@ -134,7 +134,7 @@ function ListState({ configured, voices }) {
       >
         <span>Voices: {voices.error}</span>
         <Button type="button" size="sm" variant="outline" onClick={voices.reload}>
-          <RefreshCw className="mr-2 h-3.5 w-3.5" /> Retry
+          <RefreshCw className="mr-2 h-4 w-4" /> Retry
         </Button>
       </div>
     );
@@ -155,7 +155,7 @@ function ListNotes({ list, usableCount }) {
       ) : null}
       {!list.voicesError && list.voices?.length > 0 && usableCount === 0 ? (
         <p className="flex items-start gap-2 rounded-md border border-warn-border bg-warn-soft px-3 py-2 text-xs">
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warn" />
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" />
           <span>
             None of these voices can be used through the API on this plan. Make one of your own
             under My Voices at {MY_VOICES_PAGE} (Voice Design), then retry.
@@ -224,7 +224,7 @@ export default function PodcastVoices({ setting, configured, voiceList }) {
         >
           <span>Podcast voices: {setting.error}</span>
           <Button type="button" size="sm" variant="outline" onClick={setting.reload}>
-            <RefreshCw className="mr-2 h-3.5 w-3.5" /> Retry
+            <RefreshCw className="mr-2 h-4 w-4" /> Retry
           </Button>
         </div>
       ) : null}

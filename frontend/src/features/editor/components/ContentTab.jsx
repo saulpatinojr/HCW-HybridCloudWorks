@@ -35,8 +35,8 @@ function renderEditingSurface({
 }) {
   if (editorMode === 'raw') {
     return (
-      <div className="space-y-1.5">
-        <p className="text-xs text-muted-foreground uppercase tracking-wide">Full raw draft</p>
+      <div className="space-y-2">
+        <p className="text-xs text-muted-foreground">Full raw draft</p>
         <Textarea
           value={fields.draft}
           onChange={(e) => setField('draft', e.target.value)}
@@ -56,7 +56,7 @@ function renderEditingSurface({
   }
   if (selectedSection) {
     return (
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <p className="text-xs text-muted-foreground">
           Editing: <span className="text-foreground font-medium">{selectedSection.title}</span> ·
           Section {selectedSectionIndex + 1} of {sections.length}
@@ -117,7 +117,7 @@ export function ContentTab() {
     <div className="space-y-4 max-w-4xl mx-auto">
       {/* Top bar: sections label + word count + view mode toggle */}
       <div className="flex items-center justify-between">
-        <p className="text-xs uppercase tracking-wide text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Sections ({sections.length}) · {wordCount} words
         </p>
         <div className="flex items-center gap-1">
@@ -136,7 +136,7 @@ export function ContentTab() {
               onClick={() => setEditorMode(key)}
               title={label}
             >
-              <Icon className="h-3.5 w-3.5" />
+              <Icon className="h-4 w-4" />
               <span className="ml-1 hidden sm:inline">{label}</span>
             </Button>
           ))}
@@ -147,7 +147,7 @@ export function ContentTab() {
       <div>
         <div className="mb-2"></div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {sections.map((section, index) => (
             <SectionCard
               key={`section-${index}`}
@@ -167,7 +167,7 @@ export function ContentTab() {
 
       {/* Section action toolbar */}
       {selectedSection && (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
             size="sm"
@@ -251,20 +251,20 @@ export function ContentTab() {
 
       {/* Disabled sections */}
       {disabledSections.length > 0 && (
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           {/* How to bring one back is behind the question mark (#1951). */}
           <SectionHeading
             title="Hidden sections"
-            className="text-xs font-normal uppercase tracking-wide text-muted-foreground"
+            className="text-xs font-normal text-muted-foreground"
           >
             Sections left out of the article without being deleted. Press one to put it back.
           </SectionHeading>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {disabledSections.map((section, disIdx) => (
               <button
                 key={disIdx}
                 type="button"
-                className="rounded-md border border-dashed border-border px-2.5 py-1 text-xs text-muted-foreground hover:border-primary hover:text-foreground transition-colors"
+                className="rounded-md border border-dashed border-border px-3 py-1 text-xs text-muted-foreground hover:border-primary hover:text-foreground transition-colors"
                 onClick={() => enableDisabledSection(disIdx)}
                 title="Click to re-enable"
               >
@@ -277,9 +277,9 @@ export function ContentTab() {
 
       {/* Deleted sections */}
       {deletedSections.length > 0 && (
-        <div className="space-y-1.5">
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">Deleted sections</p>
-          <div className="flex flex-wrap gap-1.5">
+        <div className="space-y-2">
+          <p className="text-xs text-muted-foreground">Deleted sections</p>
+          <div className="flex flex-wrap gap-2">
             {deletedSections.map((section, delIdx) => (
               <Button
                 key={delIdx}

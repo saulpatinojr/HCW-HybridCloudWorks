@@ -131,7 +131,7 @@ function EditorSelect({ id, label, value, onChange, options }) {
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full rounded-md border bg-background px-2.5 py-1.5 text-xs"
+        className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-xs"
       >
         {options.map((opt) => (
           <option key={opt.label} value={opt.value}>
@@ -166,7 +166,7 @@ function EditorControlsPane({
     <div className="space-y-3 text-sm">
       <div>
         <Label className="text-xs">Aspect ratio crop</Label>
-        <div className="mt-1 flex flex-wrap gap-1.5">
+        <div className="mt-1 flex flex-wrap gap-2">
           {ASPECT_PRESETS.map((preset) => (
             <Button
               key={preset.key}
@@ -183,7 +183,7 @@ function EditorControlsPane({
 
       <div>
         <Label className="text-xs">Orientation</Label>
-        <div className="mt-1 flex flex-wrap gap-1.5">
+        <div className="mt-1 flex flex-wrap gap-2">
           <Button
             type="button"
             size="sm"
@@ -191,7 +191,7 @@ function EditorControlsPane({
             onClick={() => setRotate((r) => (r + 270) % 360)}
             aria-label="Rotate 90 degrees left"
           >
-            <RotateCcw className="h-3.5 w-3.5 mr-1" /> 90° CCW
+            <RotateCcw className="h-4 w-4 mr-1" /> 90° CCW
           </Button>
           <Button
             type="button"
@@ -200,7 +200,7 @@ function EditorControlsPane({
             onClick={() => setRotate((r) => (r + 90) % 360)}
             aria-label="Rotate 90 degrees right"
           >
-            <RotateCw className="h-3.5 w-3.5 mr-1" /> 90° CW
+            <RotateCw className="h-4 w-4 mr-1" /> 90° CW
           </Button>
           <Button
             type="button"
@@ -208,7 +208,7 @@ function EditorControlsPane({
             variant={flop ? 'default' : 'outline'}
             onClick={() => setFlop((v) => !v)}
           >
-            <FlipHorizontal2 className="h-3.5 w-3.5 mr-1" /> Flip H
+            <FlipHorizontal2 className="h-4 w-4 mr-1" /> Flip H
           </Button>
           <Button
             type="button"
@@ -216,7 +216,7 @@ function EditorControlsPane({
             variant={flip ? 'default' : 'outline'}
             onClick={() => setFlip((v) => !v)}
           >
-            <FlipVertical2 className="h-3.5 w-3.5 mr-1" /> Flip V
+            <FlipVertical2 className="h-4 w-4 mr-1" /> Flip V
           </Button>
         </div>
       </div>
@@ -417,7 +417,7 @@ export default function ImageEditorModal({
 
         <DialogFooter className="gap-2 sm:justify-between">
           <Button type="button" variant="ghost" size="sm" onClick={reset} disabled={saving}>
-            <Undo2 className="h-3.5 w-3.5 mr-1" /> Reset
+            <Undo2 className="h-4 w-4 mr-1" /> Reset
           </Button>
           <div className="flex gap-2">
             <Button
@@ -430,7 +430,7 @@ export default function ImageEditorModal({
               Cancel
             </Button>
             <Button type="button" size="sm" onClick={handleApply} disabled={saving}>
-              {saving && <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />}
+              {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
               {file ? 'Apply to upload' : 'Save new version'}
             </Button>
           </div>

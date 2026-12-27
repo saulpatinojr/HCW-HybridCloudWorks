@@ -104,7 +104,7 @@ export default function DraftFromRecordingButton({ recording, recordLabel }) {
         }}
         aria-label={`Draft with AI from ${recordLabel}`}
       >
-        <Sparkles className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+        <Sparkles className="mr-1 h-4 w-4" aria-hidden="true" />
         Draft with AI
       </Button>
       <Dialog open={open} onOpenChange={(next) => !busy && setOpen(next)}>
@@ -149,7 +149,7 @@ export default function DraftFromRecordingButton({ recording, recordLabel }) {
                 Cancel
               </Button>
               <Button type="submit" disabled={busy}>
-                {busy && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+                {busy && <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden="true" />}
                 Create draft
               </Button>
             </DialogFooter>

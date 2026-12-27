@@ -120,9 +120,9 @@ function VersionRow({ version, restoringId, onRestore }) {
         aria-label={`Restore the version from ${when}`}
       >
         {restoringId === version.id ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
         ) : (
-          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+          <RotateCcw className="h-4 w-4" aria-hidden="true" />
         )}
         Restore this version
       </Button>

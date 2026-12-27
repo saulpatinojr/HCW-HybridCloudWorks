@@ -7,21 +7,21 @@
  * holds the state through useCertificationCarousel and hands it here as
  * `carousel`.
  *
- * `tone` carries the hub's colour classes (the TONE constant in each page),
- * so the markup here names no colour: `tone.headingIcon` colours the
- * `school` icon and `tone.activeDot` the current pagination dot. Full class
- * strings, so Tailwind sees them.
- *
  * The pagination keeps the variable names `i`, `carouselPage` and
  * `totalPages` on purpose: education-a11y.test.js reads this source for the
  * exact `aria-label` and `aria-current` expressions.
  */
 import React from 'react';
 import CatalogueFreshness from '@/components/education/CatalogueFreshness';
+import PageSection from '@/components/shared/PageSection';
 import CertificationBrowser from '@/components/education/CertificationBrowser';
 
 const PAGE_BUTTON_CLASS =
-  'h-9 w-9 bg-card/40 hover:bg-card/60 disabled:opacity-30 border border-card/50 rounded-lg flex items-center justify-center transition-colors';
+  'flex h-11 w-11 items-center justify-center rounded-btn bg-mid text-ink transition-colors hover:bg-high disabled:opacity-40';
+
+// With more pages than this, their dots fit a computer's screen and no less; the
+// arrows and the count beside them say the same.
+const DOTS_THAT_FIT = 4;
 
 /**
  * Previous, one dot per page, Next, and "n–m of total". Rendered only when
@@ -34,45 +34,46 @@ export function CarouselPagination({
   visibleCount,
   filteredCount,
   onPageChange,
-  tone,
 }) {
   return (
-    <div className="flex items-center justify-center gap-3 mt-6">
+    <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
       <button
         onClick={() => onPageChange((p) => Math.max(0, p - 1))}
         disabled={carouselPage === 0}
         aria-label="Previous page"
         className={PAGE_BUTTON_CLASS}
       >
-        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+        <span className="material-symbols-outlined icon-20" aria-hidden="true">
           chevron_left
         </span>
       </button>
-      {Array.from({ length: totalPages }).map((_, i) => (
-        <button
-          key={i}
-          onClick={() => onPageChange(i)}
-          aria-label={`Page ${i + 1} of ${totalPages}`}
-          aria-current={i === carouselPage ? 'true' : undefined}
-          className="group flex h-6 min-w-6 items-center justify-center rounded-full"
-        >
-          <span
-            aria-hidden="true"
-            className={`block h-2.5 rounded-full transition-all ${i === carouselPage ? `${tone.activeDot} w-5` : 'w-2.5 bg-card/60 group-hover:bg-card/80'}`}
-          />
-        </button>
-      ))}
+      <div className={totalPages > DOTS_THAT_FIT ? 'hidden gap-3 lg:flex' : 'flex gap-3'}>
+        {Array.from({ length: totalPages }).map((_, i) => (
+          <button
+            key={i}
+            onClick={() => onPageChange(i)}
+            aria-label={`Page ${i + 1} of ${totalPages}`}
+            aria-current={i === carouselPage ? 'true' : undefined}
+            className="group flex h-6 min-w-6 items-center justify-center rounded-full pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+          >
+            <span
+              aria-hidden="true"
+              className={`block h-2 rounded-full transition-all ${i === carouselPage ? 'w-6 bg-tone' : 'w-2 bg-high group-hover:bg-tone'}`}
+            />
+          </button>
+        ))}
+      </div>
       <button
         onClick={() => onPageChange((p) => Math.min(totalPages - 1, p + 1))}
         disabled={carouselPage === totalPages - 1}
         aria-label="Next page"
         className={PAGE_BUTTON_CLASS}
       >
-        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+        <span className="material-symbols-outlined icon-20" aria-hidden="true">
           chevron_right
         </span>
       </button>
-      <span className="text-xs text-muted-foreground ml-2">
+      <span className="ml-2 text-sm text-ink-2">
         {carouselPage * visibleCount + 1}–
         {Math.min((carouselPage + 1) * visibleCount, filteredCount)} of {filteredCount}
       </span>
@@ -85,10 +86,8 @@ export default function CertificationCarouselSection({
   source,
   filterLevels,
   statusFilters,
-  levelMeta,
-  getLevelFilterClass,
-  tone,
   carousel,
+  hrefFor,
 }) {
   const {
     levelFilter,
@@ -104,21 +103,8 @@ export default function CertificationCarouselSection({
     handleStatusFilter,
   } = carousel;
   return (
-    <section className="mb-16">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        <div>
-          <h3 className="text-2xl font-bold text-slate-950 dark:text-white flex items-center gap-2">
-            <span
-              className={`${tone.headingIcon} text-[24px] material-symbols-outlined`}
-              aria-hidden="true"
-            >
-              school
-            </span>
-            Browse Certifications
-          </h3>
-          <CatalogueFreshness asOf={asOf} source={source} className="mt-1" />
-        </div>
-      </div>
+    <PageSection title="Browse certifications" className="mb-16">
+      <CatalogueFreshness asOf={asOf} source={source} className="mb-6" />
 
       <CertificationBrowser
         filterLevels={filterLevels}
@@ -127,11 +113,9 @@ export default function CertificationCarouselSection({
         statusFilter={statusFilter}
         onLevelFilter={handleLevelFilter}
         onStatusFilter={handleStatusFilter}
-        getLevelFilterClass={getLevelFilterClass}
-        levelMeta={levelMeta}
         certs={visibleCerts}
         today={today}
-        tone={tone}
+        hrefFor={hrefFor}
       />
 
       {totalPages > 1 && (
@@ -141,9 +125,8 @@ export default function CertificationCarouselSection({
           visibleCount={visibleCount}
           filteredCount={filteredCerts.length}
           onPageChange={setCarouselPage}
-          tone={tone}
         />
       )}
-    </section>
+    </PageSection>
   );
 }

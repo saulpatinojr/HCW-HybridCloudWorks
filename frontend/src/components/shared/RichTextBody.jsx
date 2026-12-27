@@ -22,8 +22,11 @@ function MarkdownMediaImage({ src, alt = '', ...rest }) {
   return <MediaImage src={src} alt={alt} loading="lazy" {...rest} />;
 }
 
-/** What markdown prose is drawn with, here and in an article's body. */
-export const markdownComponents = { ...markdownCodeComponents, img: MarkdownMediaImage };
+/**
+ * What markdown prose is drawn with, here and in an article's body. The page
+ * around it has the `<h1>` already, so a `# Heading` in the text is an `<h2>`.
+ */
+export const markdownComponents = { ...markdownCodeComponents, h1: 'h2', img: MarkdownMediaImage };
 
 /**
  * Block-level tags are the signal. An inline `<em>` inside otherwise-markdown

@@ -69,15 +69,13 @@ export function failureFor(error) {
 export function Explanation({ explanation, generatedLabel, testId }) {
   return (
     <div
-      className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm dark:border-slate-700 dark:bg-slate-900"
+      className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm dark:border-border dark:bg-slate-900"
       data-testid={testId}
       data-cached={explanation.cached ? 'true' : undefined}
     >
-      <p className="text-xs font-medium uppercase tracking-wider text-slate-600 dark:text-slate-400">
-        {generatedLabel}
-      </p>
+      <p className="font-medium text-ink-2">{generatedLabel}</p>
       {paragraphs(explanation.text).map((paragraph, index) => (
-        <p key={index} className="text-slate-800 dark:text-slate-200">
+        <p key={index} className="text-ink">
           {paragraph}
         </p>
       ))}
@@ -101,7 +99,7 @@ export function Failure({ error, onRetry }) {
       <p className="min-w-0 flex-1 break-words">{text}</p>
       {retry ? (
         <Button variant="outline" size="sm" onClick={onRetry}>
-          <RefreshCw className="mr-2 h-3.5 w-3.5" /> Retry
+          <RefreshCw className="mr-2 h-4 w-4" /> Retry
         </Button>
       ) : null}
     </div>
@@ -146,9 +144,9 @@ export function ExplainControl({ body, request, labels, title, disabled = false,
         data-testid={testIds.button}
       >
         {loading ? (
-          <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
         ) : (
-          <Sparkles className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+          <Sparkles className="mr-2 h-4 w-4" aria-hidden="true" />
         )}
         {loading ? labels.busy : labels.idle}
       </Button>

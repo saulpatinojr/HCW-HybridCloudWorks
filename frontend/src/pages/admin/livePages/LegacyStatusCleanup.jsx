@@ -46,7 +46,7 @@ const WORKING_TEXT = {
  */
 function CleanupRow({ row }) {
   return (
-    <li className="flex items-start justify-between gap-3 py-1.5 text-sm">
+    <li className="flex items-start justify-between gap-3 py-2 text-sm">
       <span className="min-w-0 flex-1 break-words" data-testid="cleanup-row-title">
         {row.title}
         {row.type && <span className="ml-2 text-xs text-muted-foreground">{row.type}</span>}

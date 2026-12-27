@@ -52,7 +52,7 @@ function FieldInput({ field, form, setModuleFormField, label, placeholder }) {
 function HintedContent({ hint, label, className, placeholder, form, setModuleFormField }) {
   const hintId = `${useId()}-hint`;
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <p id={hintId} className="text-xs text-muted-foreground">
         {hint}
       </p>
@@ -153,7 +153,7 @@ function PictureInputs({ form, setModuleFormField, imageCandidates }) {
 
   return (
     <div className="space-y-2">
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <div className="flex gap-2">
           <Input
             aria-label="Image URL"
@@ -176,7 +176,7 @@ function PictureInputs({ form, setModuleFormField, imageCandidates }) {
             className="shrink-0"
             onClick={handlePasteButtonClick}
           >
-            <ClipboardPaste className="h-3.5 w-3.5 mr-1" />
+            <ClipboardPaste className="h-4 w-4 mr-1" />
             Paste URL
           </Button>
         </div>

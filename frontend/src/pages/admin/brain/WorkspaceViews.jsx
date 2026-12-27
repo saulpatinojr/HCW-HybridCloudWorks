@@ -37,7 +37,7 @@ export function ItemList({
             onClick={() => onSelect(item.id)}
             className="w-full rounded-xl border bg-card p-4 text-left transition-colors hover:bg-muted/50 focus-visible:outline focus-visible:outline-2"
           >
-            <span className="block text-[11px] uppercase tracking-widest text-muted-foreground">
+            <span className="block text-xs first-letter:uppercase text-muted-foreground">
               {item.type} {item.status ? `· ${item.status}` : ''}
             </span>
             <span className="mt-1 block break-words font-medium">{nodeHeading(item)}</span>
@@ -237,7 +237,7 @@ export function LibraryView({ query, onQuery, onSearch, busy, results, cursor, o
         </label>
         <input
           id="brain-search"
-          className="min-w-0 flex-1 rounded-lg border bg-background px-3 py-2"
+          className="min-w-0 flex-1 rounded-lg border border-input bg-background px-3 py-2"
           maxLength={300}
           value={query}
           onChange={(e) => onQuery(e.target.value)}
@@ -273,7 +273,7 @@ export function MapView({ filter, onFilter, nodes, edges, onSelect, cursor, busy
         <label className="text-sm">
           Show
           <select
-            className="ml-2 rounded-md border bg-background p-2"
+            className="ml-2 rounded-md border border-input bg-background p-2"
             value={filter}
             onChange={(e) => onFilter(e.target.value)}
           >

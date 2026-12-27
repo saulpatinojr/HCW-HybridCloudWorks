@@ -39,7 +39,7 @@ import OffListCard from './OffListCard';
 
 export const SESSIONIZE_CARD_HREF = `${integrationsTabHref('services')}&group=content`;
 
-const INPUT = 'w-full text-sm border border-border rounded-md px-3 py-1.5 bg-background';
+const INPUT = 'w-full text-sm border border-input rounded-md px-3 py-2 bg-background';
 const EMPTY_PROFILE = Object.freeze({ name: '', bio: '', headshotUrl: '', links: [] });
 
 /** The stored profile as the form holds it; unknown shapes read as empty. */
@@ -260,7 +260,7 @@ function PublicProfileCard() {
                     aria-label={`Remove link ${index + 1}`}
                     onClick={() => set('links')(form.links.filter((_, i) => i !== index))}
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
               ))}
@@ -270,7 +270,7 @@ function PublicProfileCard() {
                 variant="outline"
                 onClick={() => set('links')([...form.links, { label: '', url: '' }])}
               >
-                <Plus className="h-3.5 w-3.5 mr-1" /> Add link
+                <Plus className="h-4 w-4 mr-1" /> Add link
               </Button>
             </fieldset>
             <div className="md:col-span-2">
@@ -296,7 +296,7 @@ function DisplayRules() {
       <CardContent className="pt-4 space-y-2 text-sm">
         {/* Was "Display rules for the public page" (#1951: three words at most). */}
         <h3 className="font-semibold">Display rules</h3>
-        <ul className="list-disc space-y-1 pl-5">
+        <ul className="list-disc space-y-1 pl-4">
           <li>
             Sessionize is fetched live — ID, name, and date are always taken from the API and saved
             through the Azure API when you click Save.

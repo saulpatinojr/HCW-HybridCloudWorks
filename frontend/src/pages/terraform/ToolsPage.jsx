@@ -57,7 +57,6 @@ export default function TerraformToolsPage() {
       items={tools}
       itemType="guide"
       categories={categories}
-      icon="build"
       onItemClick={(item) => {
         if (item.path) navigate(item.path);
       }}

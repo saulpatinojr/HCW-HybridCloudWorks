@@ -84,12 +84,9 @@ export default function GalleryToolbar({
             size="sm"
             onClick={onRefresh}
             disabled={loading}
-            className="gap-1.5"
+            className="gap-2"
           >
-            <RefreshCw
-              className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`}
-              aria-hidden="true"
-            />{' '}
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />{' '}
             Refresh
           </Button>
         </div>
@@ -102,7 +99,7 @@ export default function GalleryToolbar({
           </label>
           <div className="relative">
             <Search
-              className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground"
+              className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
               aria-hidden="true"
             />
             <Input

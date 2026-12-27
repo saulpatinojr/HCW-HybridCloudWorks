@@ -27,7 +27,7 @@ const PREVIEW_PANE =
 // four did not fit in one line, and Board was off the side of the screen.
 const TAB =
   'h-8 px-2 text-xs data-[state=active]:bg-muted data-[state=active]:text-foreground data-[state=active]:shadow-none rounded-md sm:px-3';
-const TAB_ICON = 'mr-1.5 hidden h-3.5 w-3.5 sm:inline';
+const TAB_ICON = 'mr-2 hidden h-4 w-4 sm:inline';
 
 export function EditorLayout({ navigate }) {
   const { loading, loadError, activeTab, setActiveTab } = useEditor();

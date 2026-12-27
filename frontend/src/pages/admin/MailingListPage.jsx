@@ -167,17 +167,17 @@ function ConnectionCard({ onStatusChange }) {
             href="https://resend.com/api-keys"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
+            className="inline-flex items-center gap-2 text-sm text-primary hover:underline"
           >
-            API keys in Resend <ExternalLink className="h-3.5 w-3.5" />
+            API keys in Resend <ExternalLink className="h-4 w-4" />
           </a>
           <a
             href="https://resend.com/domains"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
+            className="inline-flex items-center gap-2 text-sm text-primary hover:underline"
           >
-            Sending domains <ExternalLink className="h-3.5 w-3.5" />
+            Sending domains <ExternalLink className="h-4 w-4" />
           </a>
         </div>
         {result && (

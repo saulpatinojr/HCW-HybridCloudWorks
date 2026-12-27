@@ -82,7 +82,7 @@ function SampleButton({ product, characters, disabled, running, onRun }) {
       onClick={() => onRun(product)}
       disabled={disabled || running}
     >
-      <Icon className={`mr-2 h-3.5 w-3.5 ${running ? 'animate-spin' : ''}`} aria-hidden="true" />
+      <Icon className={`mr-2 h-4 w-4 ${running ? 'animate-spin' : ''}`} aria-hidden="true" />
       {typeof characters === 'number' ? `${label} (${aboutCredits(characters)})` : label}
     </Button>
   );

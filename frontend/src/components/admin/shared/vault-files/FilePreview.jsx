@@ -124,7 +124,7 @@ function Drawn({ file, show, state }) {
       aria-label={`Text of ${file.name}`}
       value={state.text}
       rows={16}
-      className="w-full rounded-md border bg-muted/30 p-2 font-mono text-xs"
+      className="w-full rounded-md border border-input bg-muted/30 p-2 font-mono text-xs"
     />
   );
 }

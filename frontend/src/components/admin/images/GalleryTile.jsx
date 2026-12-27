@@ -57,7 +57,7 @@ function TileActions({
         className="h-7 gap-1 px-2 text-xs"
         onClick={() => onOpen(item)}
       >
-        <Info className="h-3.5 w-3.5" aria-hidden="true" /> Details
+        <Info className="h-4 w-4" aria-hidden="true" /> Details
       </Button>
       <Button
         type="button"
@@ -67,7 +67,7 @@ function TileActions({
         onClick={() => onCopy(url, `url-${item.id}`)}
         disabled={!url}
       >
-        <Copy className="h-3.5 w-3.5" aria-hidden="true" /> {copied ? 'Copied' : 'Copy URL'}
+        <Copy className="h-4 w-4" aria-hidden="true" /> {copied ? 'Copied' : 'Copy URL'}
       </Button>
       {!state && (
         <Button
@@ -78,7 +78,7 @@ function TileActions({
           onClick={() => onReuse(item)}
           disabled={!url}
         >
-          <Wand2 className="h-3.5 w-3.5" aria-hidden="true" /> Use
+          <Wand2 className="h-4 w-4" aria-hidden="true" /> Use
         </Button>
       )}
       {!state && onArchive && (
@@ -90,7 +90,7 @@ function TileActions({
           onClick={() => onArchive(item)}
           title="Archive: keep, but hide from pickers"
         >
-          <Archive className="h-3.5 w-3.5" aria-hidden="true" /> Archive
+          <Archive className="h-4 w-4" aria-hidden="true" /> Archive
         </Button>
       )}
       {state ? (
@@ -101,7 +101,7 @@ function TileActions({
           className="h-7 gap-1 px-2 text-xs"
           onClick={() => onRestore(item)}
         >
-          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Restore
+          <RotateCcw className="h-4 w-4" aria-hidden="true" /> Restore
         </Button>
       ) : (
         <Button
@@ -112,7 +112,7 @@ function TileActions({
           onClick={() => onTrash(item)}
           title="Move to trash; restore from the Trash filter"
         >
-          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Trash
+          <Trash2 className="h-4 w-4" aria-hidden="true" /> Trash
         </Button>
       )}
     </div>
@@ -124,7 +124,7 @@ function TileFooter({ item, url, resolved }) {
   const dims = formatDimensions(item);
   const usage = usageWords(item);
   return (
-    <div className="flex flex-1 flex-col gap-1.5 p-4">
+    <div className="flex flex-1 flex-col gap-2 p-4">
       <p className="mb-0 truncate text-sm font-medium" title={item.title}>
         {item.title}
       </p>

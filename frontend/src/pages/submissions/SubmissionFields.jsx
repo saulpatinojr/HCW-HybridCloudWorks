@@ -56,7 +56,7 @@ function LabeledSelect({ id, label, value, onChange, options }) {
 export function BasicInfoCard({ idPrefix, form, onChange, text, options, children }) {
   const id = (name) => `${idPrefix}-${name}`;
   return (
-    <Card className="bg-card/40">
+    <Card className="bg-card">
       <CardHeader>
         <CardTitle className="text-base">Basic Information</CardTitle>
       </CardHeader>
@@ -167,7 +167,7 @@ export function OverviewTab({ value, onChange, placeholder }) {
         className="min-h-[200px] font-mono text-sm"
         placeholder={placeholder}
       />
-      <p className="text-xs text-muted-foreground mt-2">
+      <p className="text-muted-foreground mt-2">
         Supports HTML. Renders in the Overview tab on the detail page.
       </p>
     </TabsContent>
@@ -253,11 +253,11 @@ export function TextAreaField({ form, onChange, name, label, placeholder, rows }
 /** The card shown once the form went through, with "Submit another". */
 export function SubmittedCard({ title, children, onAnother }) {
   return (
-    <Card className="border-green-500/30 bg-card/40">
+    <Card className="border-green-500/30 bg-card">
       <CardContent className="pt-8 pb-8 text-center space-y-3">
         <CheckCircle className="h-12 w-12 text-green-500 mx-auto" />
-        <h2 className="text-xl font-semibold">{title}</h2>
-        <p className="text-muted-foreground text-sm">{children}</p>
+        <h2 className="type-section-title">{title}</h2>
+        <p className="text-muted-foreground">{children}</p>
         <Button onClick={onAnother}>Submit another</Button>
       </CardContent>
     </Card>

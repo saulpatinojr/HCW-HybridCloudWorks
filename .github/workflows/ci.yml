@@ -1248,6 +1248,10 @@ jobs:
   # Pixel 5 drawer on four admin routes. All three specs together took 100 s
   # on one worker locally; the acceptance is a job under eight minutes.
   #
+  # The site's frame (frame.spec.js) runs here too: where the side bar and the
+  # phone's tabs are, and that no page is wider than the screen. It reads
+  # built pages only, so it needs no API.
+  #
   # The Second Brain journeys (second-brain.spec.js, #1408) run here too.
   # They had been written with #1395 but never listed, so nothing ran them
   # after a merge. They stub the brain API the way the admin spec stubs the
@@ -1347,7 +1351,7 @@ jobs:
           TEST_BASE_URL: http://127.0.0.1:4173
           CI: 'true'
           SHARD: ${{ matrix.shard }}
-        run: npx playwright test --shard="${SHARD}/2" --project=chromium --project=mobile-chrome hydration.spec.js contentforge.spec.js admin-authenticated.spec.js ai-engine.spec.js ambassador.spec.js blogs.spec.js second-brain.spec.js interviews.spec.js picker-forms.spec.js gallery-recover.spec.js
+        run: npx playwright test --shard="${SHARD}/2" --project=chromium --project=mobile-chrome hydration.spec.js frame.spec.js contentforge.spec.js admin-authenticated.spec.js ai-engine.spec.js ambassador.spec.js blogs.spec.js second-brain.spec.js interviews.spec.js picker-forms.spec.js gallery-recover.spec.js
 
       - name: Upload the report on failure
         if: failure()

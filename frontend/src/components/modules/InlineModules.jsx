@@ -15,6 +15,7 @@ import {
   Megaphone,
   Workflow,
 } from 'lucide-react';
+import CodeSample from '@/components/shared/CodeSample';
 import MediaImage, { resolveSafeMediaSrc } from '@/components/shared/MediaImage';
 import { getModuleLayoutClass, getPictureFrameClass, getYouTubeEmbedUrl } from './moduleLayout';
 import {
@@ -55,100 +56,86 @@ export const MODULE_TYPES = {
   fact: {
     label: 'Fact',
     icon: Lightbulb,
-    color: 'bg-blue-500/10 border-blue-500/30',
-    accentColor: 'text-blue-300',
-    badgeColor: 'bg-blue-500/20 text-blue-200',
+    color: 'bg-soft border-transparent text-on-soft',
+    accentColor: 'text-on-soft',
   },
   recommendation: {
     label: 'Recommendation',
     icon: CheckCircle2,
-    color: 'bg-emerald-500/10 border-emerald-500/30',
-    accentColor: 'text-emerald-400',
-    badgeColor: 'bg-emerald-500/20 text-emerald-300',
+    color: 'bg-ok-soft border-transparent text-ok',
+    accentColor: 'text-ok',
   },
   links: {
     label: 'Links',
     icon: Link2,
-    color: 'bg-blue-500/10 border-blue-500/30',
-    accentColor: 'text-blue-400',
-    badgeColor: 'bg-blue-500/20 text-blue-300',
+    color: 'bg-low border-transparent',
+    accentColor: 'text-ink',
   },
   picture: {
     label: 'Image',
     icon: Image,
-    color: 'bg-purple-500/10 border-purple-500/30',
-    accentColor: 'text-purple-400',
-    badgeColor: 'bg-purple-500/20 text-purple-300',
+    color: 'bg-low border-transparent',
+    accentColor: 'text-ink',
   },
   spacer: {
     label: 'Spacer',
     icon: BarChart3,
-    color: 'bg-slate-500/5 border-slate-500/20',
-    accentColor: 'text-slate-400',
-    badgeColor: 'bg-slate-500/10 text-slate-300',
+    color: 'bg-low border-transparent',
+    accentColor: 'text-ink',
   },
   text: {
     label: 'Text Frame',
     icon: BarChart3,
-    color: 'bg-sky-500/10 border-sky-500/30',
-    accentColor: 'text-sky-300',
-    badgeColor: 'bg-sky-500/20 text-sky-200',
+    color: 'bg-low border-transparent',
+    accentColor: 'text-ink',
   },
   code: {
     label: 'Code',
     icon: FileCode2,
-    color: 'bg-indigo-500/10 border-indigo-500/30',
-    accentColor: 'text-indigo-300',
-    badgeColor: 'bg-indigo-500/20 text-indigo-200',
+    color: 'bg-low border-transparent',
+    accentColor: 'text-ink',
   },
   video: {
     label: 'Video',
     icon: Video,
-    color: 'bg-rose-500/10 border-rose-500/30',
-    accentColor: 'text-rose-300',
-    badgeColor: 'bg-rose-500/20 text-rose-200',
+    color: 'bg-low border-transparent',
+    accentColor: 'text-ink',
   },
   design: {
     label: 'Diagram',
     icon: Workflow,
-    color: 'bg-teal-500/10 border-teal-500/30',
-    accentColor: 'text-teal-300',
-    badgeColor: 'bg-teal-500/20 text-teal-200',
+    color: 'bg-low border-transparent',
+    accentColor: 'text-ink',
   },
   pull_quote: {
     label: 'Pull Quote',
     icon: Quote,
-    color: 'bg-violet-500/10 border-violet-500/30',
-    accentColor: 'text-violet-300',
-    badgeColor: 'bg-violet-500/20 text-violet-200',
+    color: 'bg-low border-transparent',
+    accentColor: 'text-ink',
   },
   stat_board: {
     label: 'Stat Board',
     icon: BarChart3,
-    color: 'bg-cyan-500/10 border-cyan-500/30',
-    accentColor: 'text-cyan-300',
-    badgeColor: 'bg-cyan-500/20 text-cyan-200',
+    color: 'bg-low border-transparent',
+    accentColor: 'text-ink',
   },
   comparison: {
     label: 'Comparison',
     icon: Table2,
-    color: 'bg-indigo-500/10 border-indigo-500/30',
-    accentColor: 'text-indigo-300',
-    badgeColor: 'bg-indigo-500/20 text-indigo-200',
+    color: 'bg-low border-transparent',
+    accentColor: 'text-ink',
   },
   timeline: {
     label: 'Timeline',
     icon: ListOrdered,
-    color: 'bg-orange-500/10 border-orange-500/30',
-    accentColor: 'text-orange-300',
-    badgeColor: 'bg-orange-500/20 text-orange-200',
+    color: 'bg-low border-transparent',
+    accentColor: 'text-ink',
   },
   callout: {
     label: 'Callout',
     icon: Megaphone,
-    color: 'bg-yellow-500/10 border-yellow-500/30',
-    accentColor: 'text-yellow-300',
-    badgeColor: 'bg-yellow-500/20 text-yellow-200',
+    color: 'bg-low border-transparent',
+    accentColor: 'text-ink',
   },
 };
 
@@ -162,12 +149,12 @@ function LegacyModuleActions({ onEdit, onDelete, className = 'flex gap-1' }) {
   return (
     <div className={className}>
       {onEdit && (
-        <button onClick={onEdit} className="text-xs text-slate-400 hover:text-primary p-1">
+        <button onClick={onEdit} className="touch-target p-1 text-sm text-ink-2 hover:text-link">
           ✎
         </button>
       )}
       {onDelete && (
-        <button onClick={onDelete} className="text-xs text-slate-400 hover:text-red-400 p-1">
+        <button onClick={onDelete} className="touch-target p-1 text-sm text-ink-2 hover:text-bad">
           <X className="h-3 w-3" />
         </button>
       )}
@@ -180,27 +167,25 @@ function ModuleTitle({ Icon, typeKey, children }) {
   const { accentColor } = MODULE_TYPES[typeKey];
   return (
     <div className="flex items-center gap-2">
-      <Icon className={`h-4 w-4 ${accentColor}`} />
-      <span className={`font-bold text-sm ${accentColor}`}>{children}</span>
+      <Icon aria-hidden="true" className={`size-5 ${accentColor}`} />
+      <span className={`font-semibold ${accentColor}`}>{children}</span>
     </div>
   );
 }
 
 /** The shared body of the fact and recommendation modules. */
-function HighlightModule({ typeKey, Icon, title, borderClass, content, align, onEdit, onDelete }) {
+function HighlightModule({ typeKey, Icon, title, content, align, onEdit, onDelete }) {
   return (
     <div className="my-4 w-full transition-all duration-200">
       <div className={getModuleLayoutClass(align)}>
-        <div
-          className={`border rounded-lg p-4 ${MODULE_TYPES[typeKey].color} border-l-4 ${borderClass} space-y-2`}
-        >
+        <div className={`border rounded-lg p-6 ${MODULE_TYPES[typeKey].color} space-y-2`}>
           <div className="flex items-center justify-between gap-2">
             <ModuleTitle Icon={Icon} typeKey={typeKey}>
               {title}
             </ModuleTitle>
             <LegacyModuleActions onEdit={onEdit} onDelete={onDelete} />
           </div>
-          <p className="text-sm text-slate-300 leading-relaxed">{content}</p>
+          <p className="m-0">{content}</p>
         </div>
       </div>
     </div>
@@ -215,8 +200,7 @@ export function FactModule({ content, align = 'left', onEdit = null, onDelete = 
     <HighlightModule
       typeKey="fact"
       Icon={Lightbulb}
-      title="FACT"
-      borderClass="border-l-blue-500"
+      title="Fact"
       content={content}
       align={align}
       onEdit={onEdit}
@@ -233,8 +217,7 @@ export function RecommendationModule({ content, align = 'left', onEdit = null, o
     <HighlightModule
       typeKey="recommendation"
       Icon={CheckCircle2}
-      title="RECOMMENDATION"
-      borderClass="border-l-emerald-500"
+      title="Recommendation"
       content={content}
       align={align}
       onEdit={onEdit}
@@ -251,23 +234,21 @@ export function LinksModule({ links = [], align = 'left', onEdit = null, onDelet
   return (
     <div className="my-4 w-full transition-all duration-200">
       <div className={getModuleLayoutClass(align)}>
-        <div
-          className={`border rounded-lg p-4 ${MODULE_TYPES.links.color} border-l-4 border-l-blue-500 space-y-2`}
-        >
+        <div className={`border rounded-lg p-6 ${MODULE_TYPES.links.color} space-y-2`}>
           <div className="mb-3 flex items-center justify-between gap-2">
             <ModuleTitle Icon={Link2} typeKey="links">
-              LINKS
+              Links
             </ModuleTitle>
             <LegacyModuleActions onEdit={onEdit} onDelete={onDelete} />
           </div>
           <ul className="space-y-1">
             {linksList.map((link, i) => (
-              <li key={i} className="text-sm">
+              <li key={i}>
                 <a
                   href={link.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-blue-400 hover:text-blue-300 underline"
+                  className="text-link underline"
                 >
                   {link.title || link.url}
                 </a>
@@ -304,7 +285,7 @@ export function PictureModule({
           className={`overflow-hidden rounded-lg border ${MODULE_TYPES.picture.color} ${getPictureFrameClass(align, paired)}`}
         >
           {imageUrl && (isEditing || !isGone) && (
-            <div className="flex justify-center bg-black/10">
+            <div className="flex justify-center bg-mid">
               <MediaImage
                 src={imageUrl}
                 alt={caption || 'Module image'}
@@ -315,7 +296,7 @@ export function PictureModule({
             </div>
           )}
           <div className="space-y-2 p-4">
-            {caption && <p className="text-sm italic text-slate-300">{caption}</p>}
+            {caption && <p className="m-0 text-sm text-ink-2">{caption}</p>}
             <LegacyModuleActions onEdit={onEdit} onDelete={onDelete} />
           </div>
         </div>
@@ -329,12 +310,12 @@ export function PictureModule({
  */
 export function SpacerModule({ style = 'gradient', height = 'h-1' }) {
   const spacerStyles = {
-    gradient: 'bg-gradient-to-r from-slate-600 via-slate-500 to-slate-600/0',
-    solid: 'bg-slate-600',
-    dots: 'border-t-2 border-dotted border-slate-600',
-    double: 'border-y border-slate-500 h-2 bg-transparent rounded-none',
-    glow: 'bg-gradient-to-r from-primary/0 via-primary/60 to-primary/0 shadow-[0_0_18px_rgba(var(--primary-rgb),0.45)]',
-    accent: 'bg-gradient-to-r from-primary via-primary/30 to-transparent',
+    gradient: 'bg-tone',
+    solid: 'bg-tone',
+    dots: 'border-t-2 border-dotted border-tone',
+    double: 'border-y border-tone h-2 bg-transparent rounded-none',
+    glow: 'bg-primary/60',
+    accent: 'w-24 bg-primary',
   };
 
   return (
@@ -354,15 +335,13 @@ export function TextFrameModule({
   return (
     <div className="my-4 w-full transition-all duration-200">
       <div className={getModuleLayoutClass(align, paired)}>
-        <div
-          className={`relative border rounded-lg p-4 ${MODULE_TYPES.text.color} border-l-4 border-l-sky-500`}
-        >
+        <div className={`relative border rounded-lg p-6 ${MODULE_TYPES.text.color}`}>
           <LegacyModuleActions
             onEdit={onEdit}
             onDelete={onDelete}
             className="absolute right-2 top-2 flex gap-1"
           />
-          <p className="text-sm text-slate-300 leading-relaxed whitespace-pre-wrap">{content}</p>
+          <p className="m-0 whitespace-pre-wrap text-ink-2">{content}</p>
         </div>
       </div>
     </div>
@@ -379,18 +358,14 @@ export function CodeModule({
   return (
     <div className="my-4 w-full transition-all duration-200">
       <div className={getModuleLayoutClass(align, paired)}>
-        <div
-          className={`relative border rounded-lg p-4 ${MODULE_TYPES.code.color} border-l-4 border-l-indigo-500`}
-        >
+        <div className={`relative border rounded-lg p-6 ${MODULE_TYPES.code.color}`}>
           <div className="mb-2 flex items-center justify-between gap-2">
             <ModuleTitle Icon={FileCode2} typeKey="code">
-              CODE
+              Code
             </ModuleTitle>
             <LegacyModuleActions onEdit={onEdit} onDelete={onDelete} />
           </div>
-          <pre className="overflow-x-auto rounded-md border border-indigo-500/30 bg-black/30 p-3 text-xs leading-relaxed text-slate-200">
-            <code>{content || ''}</code>
-          </pre>
+          <CodeSample label="Code" code={content || ''} />
         </div>
       </div>
     </div>
@@ -418,7 +393,7 @@ export function VideoModule({
           className={`relative overflow-hidden rounded-lg border ${MODULE_TYPES.video.color} ${getPictureFrameClass(align, paired)}`}
         >
           <div className={isExpanded ? 'mx-auto w-[50vw] min-w-[320px] max-w-full' : 'w-full'}>
-            <div className="relative aspect-video w-full bg-black/40">
+            <div className="relative aspect-video w-full bg-slate-950">
               {isPlaying && embedUrl ? (
                 <iframe
                   src={embedUrl}
@@ -431,16 +406,15 @@ export function VideoModule({
               ) : (
                 <button
                   type="button"
-                  className="relative h-full w-full cursor-pointer"
+                  className="touch-target relative h-full w-full cursor-pointer"
                   onClick={() => setIsPlaying(true)}
                   onDoubleClick={() => {
                     setIsPlaying(true);
                     setIsExpanded((prev) => !prev);
                   }}
                 >
-                  <div className="absolute inset-0 bg-gradient-to-br from-slate-900/80 via-slate-800/70 to-slate-900/85" />
                   <div className="absolute inset-0 flex items-center justify-center">
-                    <span className="inline-flex items-center gap-2 rounded-full border border-rose-300/40 bg-black/50 px-4 py-2 text-rose-100">
+                    <span className="inline-flex items-center gap-2 min-h-12 rounded-btn bg-white px-6 font-semibold text-slate-900">
                       <Play className="h-4 w-4 fill-current" />
                       Click to play
                     </span>
@@ -451,15 +425,13 @@ export function VideoModule({
           </div>
 
           <div className="space-y-2 p-4">
-            {caption && <p className="text-sm italic text-slate-300">{caption}</p>}
+            {caption && <p className="m-0 text-sm text-ink-2">{caption}</p>}
             {!embedBaseUrl && (
-              <p className="text-xs text-rose-200">
+              <p className="m-0 text-sm text-bad">
                 Invalid YouTube URL. Use `youtube.com/watch?v=...` or `youtu.be/...`.
               </p>
             )}
-            <p className="text-[11px] text-slate-400">
-              Double-click video to toggle 50% screen mode.
-            </p>
+            <p className="m-0 text-sm text-ink-2">Double-click video to toggle 50% screen mode.</p>
             <LegacyModuleActions onEdit={onEdit} onDelete={onDelete} />
           </div>
         </div>

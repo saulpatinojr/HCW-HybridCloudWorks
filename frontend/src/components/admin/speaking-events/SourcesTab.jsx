@@ -50,7 +50,7 @@ function NameList({ title, events }) {
   return (
     <div>
       <p className="mb-0 text-xs font-medium text-muted-foreground">{title}</p>
-      <ul className="mt-1 list-disc pl-5 text-sm">
+      <ul className="mt-1 list-disc pl-4 text-sm">
         {events.map((se) => (
           <li key={se.id} className="break-words">
             {se.name} <span className="text-xs text-muted-foreground">#{se.id}</span>
@@ -117,7 +117,7 @@ function ManualSource({ rows, stored, editor, sessionizeDown, percent }) {
           what "stored only" meant is behind the question mark. */}
       <SectionHeading
         as="h2"
-        className="uppercase tracking-wide text-muted-foreground"
+        className="text-lg"
         title={title}
         aside={` (${rows.manualEntries.length})`}
       >

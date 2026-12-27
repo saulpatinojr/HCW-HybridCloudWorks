@@ -34,14 +34,14 @@ function BuildButton({ busy, onClick }) {
     <Button
       variant="outline"
       size="sm"
-      className="gap-1.5 h-8"
+      className="gap-2 h-8"
       onClick={onClick}
       disabled={Boolean(busy)}
     >
       {busy === 'build' ? (
-        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+        <Loader2 className="h-4 w-4 animate-spin" />
       ) : (
-        <PenTool className="h-3.5 w-3.5" />
+        <PenTool className="h-4 w-4" />
       )}
       Build this week&apos;s issue
     </Button>
@@ -58,11 +58,11 @@ export function IssuesHeader({ view, busy, onBuild, onRefresh }) {
         <Button
           variant="ghost"
           size="sm"
-          className="gap-1.5 h-8"
+          className="gap-2 h-8"
           onClick={onRefresh}
           disabled={Boolean(busy)}
         >
-          <RefreshCw className="h-3.5 w-3.5" /> Refresh
+          <RefreshCw className="h-4 w-4" /> Refresh
         </Button>
       </div>
     </div>

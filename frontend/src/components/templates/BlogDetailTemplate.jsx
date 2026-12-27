@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { useParams } from 'react-router';
 import CoderCornerSnippet from '@/components/shared/CoderCornerSnippet';
+import { articleHeadings, withoutRepeatedTitle } from '@/lib/articleHeadings';
 import { usePublicData } from '@/hooks/usePublicData';
 import { fetchPublicContentItem } from '@/lib/publicApi';
 import { Separator } from '@/components/ui/separator';
@@ -14,7 +15,7 @@ import {
   BackLink,
   BlogDetailSkeleton,
   BodyMissing,
-  HeroImage,
+  InThisArticle,
   PreviewBanner,
   TagsRow,
 } from './BlogDetailParts';
@@ -57,8 +58,11 @@ export default function BlogDetailTemplate({
     return <ArticleNotFound backPath={backPath} backLabel={backLabel} />;
   }
 
+  const body = withoutRepeatedTitle(post.body, post.title);
+  const headings = articleHeadings(body);
+
   return (
-    <div className="pt-28 pb-20 px-4 md:px-8 max-w-[1200px] mx-auto w-full">
+    <div className="page-shell flex-grow">
       <ArticleHelmet
         post={post}
         previewMode={previewMode}
@@ -66,58 +70,40 @@ export default function BlogDetailTemplate({
       />
 
       {/* Back link (not in preview — the preview URL stands alone) */}
-      {!previewMode && (
-        <BackLink
-          backPath={backPath}
-          backLabel={backLabel}
-          className="inline-flex items-center gap-2 text-sm text-foreground hover:text-primary transition-colors mb-8 group"
-        />
-      )}
+      {!previewMode && <BackLink backPath={backPath} backLabel={backLabel} className="mb-4" />}
 
       {/* Preview banner: what this is and where it stands */}
       {previewMode && <PreviewBanner article={article} />}
 
       <article className="blog-detail-article">
-        {/* Hero Image */}
-        <HeroImage post={post} />
-
-        {/* Header */}
-        <ArticleHeader post={post} />
-
-        {/* Only when the owner put audio live for it (ADR 0056); never in a preview. */}
-        {!previewMode && <ListenToArticle audio={article.listenAudio} />}
-
-        {/* Body content with inline modules */}
-        {post.body ? (
-          <div className="mb-12">
-            <BlogArticleBody body={post.body} />
-          </div>
-        ) : (
-          <BodyMissing />
-        )}
-
-        <CoderCornerSnippet
-          codeSnippet={post.codeSnippet}
-          language={post.language}
-          repoUrl={post.repoUrl}
-          body={post.body}
+        <ArticleHeader
+          post={post}
+          // Only when the owner put audio live for it (ADR 0056); never in a preview.
+          audio={!previewMode && <ListenToArticle audio={article.listenAudio} />}
         />
 
-        {/* Tags row */}
-        <TagsRow tags={post.tags} />
+        <div className={headings.length < 3 ? 'article-body' : 'article-body article-body-toc'}>
+          <InThisArticle headings={headings} />
+          <div className="min-w-0">
+            {/* Body content with inline modules */}
+            {body ? <BlogArticleBody body={body} /> : <BodyMissing />}
 
-        <Separator className="my-8 border-slate-700" />
+            <CoderCornerSnippet
+              codeSnippet={post.codeSnippet}
+              language={post.language}
+              repoUrl={post.repoUrl}
+              body={post.body}
+            />
 
-        {/* Footer: back link only */}
-        <div className="flex items-center gap-4">
-          <BackLink
-            backPath={backPath}
-            backLabel={backLabel}
-            className="inline-flex items-center gap-2 text-sm text-slate-700 dark:text-slate-400 hover:text-primary transition-colors group"
-          />
+            <TagsRow tags={post.tags} />
+
+            <Separator className="my-8" />
+            <BackLink backPath={backPath} backLabel={backLabel} />
+
+            {/* Shown only when the owner's signup placement includes blog posts (#557). */}
+            <PlacedNewsletterSignup where="blogEnd" source="blog-post" className="mt-10" />
+          </div>
         </div>
-        {/* Shown only when the owner's signup placement includes blog posts (#557). */}
-        <PlacedNewsletterSignup where="blogEnd" source="blog-post" className="mt-10" />
       </article>
     </div>
   );

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
 import {
+  EducationHero,
   LearningPathsSection,
   LearningResourcesSection,
   OfficialLinksSection,
@@ -8,51 +9,18 @@ import {
 import CertificationCarouselSection from '@/components/education/CertificationCarouselSection';
 import { useCertificationCarousel } from '@/components/education/useCertificationCarousel';
 import FeaturedCertSection from '@/components/education/FeaturedCertSection';
-import ProviderLabsSection from '@/components/labs/ProviderLabsSection';
 import { DATA_AS_OF, DATA_SOURCE, certifications } from '@/data/terraform/certifications';
 
 // ── Constants ────────────────────────────────────────────────────────────────
-
-const LEVEL_META = {
-  Associate: {
-    badge: 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300',
-    accent: 'border-l-emerald-500',
-    dot: 'bg-emerald-500',
-    label: 'Associate',
-  },
-  Advanced: {
-    badge: 'bg-violet-500/20 border-violet-500/40 text-violet-300',
-    accent: 'border-l-violet-500',
-    dot: 'bg-violet-500',
-    label: 'Advanced',
-  },
-};
 
 const FILTER_LEVELS = ['All', 'Associate', 'Advanced'];
 const STATUS_FILTER = ['All', 'Active'];
 const VISIBLE_COUNT = 4;
 
-// The hub's colour classes, handed to the shared education components so
-// their markup names no colour. Full class strings, so Tailwind sees them.
-const TONE = {
-  headingIcon: 'text-purple-400',
-  activeDot: 'bg-purple-400',
-  activeFilter: 'bg-purple-500/25 border-purple-400 text-purple-300',
-  cardHover: 'hover:shadow-[0_0_20px_rgba(168,85,247,0.15)] hover:border-purple-400/40',
-  titleHover: 'group-hover:text-purple-300',
-  linkHover: 'hover:bg-purple-500/20 hover:text-purple-300',
-  accentText: 'text-purple-400',
-  articleHover: 'hover:shadow-[0_0_25px_rgba(168,85,247,0.15)] hover:border-purple-400/50',
-  badge: 'bg-purple-500/20 border border-purple-500/30 text-purple-300',
-  button: 'bg-purple-600 hover:bg-purple-500 text-white',
-  gettingStartedCard:
-    'bg-gradient-to-br from-purple-500/20 to-violet-900/20 backdrop-blur-md border border-purple-500/30',
-};
-
 /** The hub's own link to the issuer's full catalogue, under the featured credential. */
 const ALL_CERTS = {
   href: 'https://www.hashicorp.com/certification',
-  label: 'View All HashiCorp Certs ↗',
+  label: 'All HashiCorp certifications',
 };
 
 /** The "Getting Started" card beside the catalogue: where a newcomer begins. */
@@ -61,16 +29,6 @@ const GETTING_STARTED = {
   href: 'https://developer.hashicorp.com/certifications/infrastructure-automation',
   label: 'Start with TA-003',
 };
-
-function getLevelFilterClass(levelFilter, level) {
-  if (levelFilter !== level) {
-    return 'bg-card/30 border-card/50 text-foreground/60 hover:text-foreground hover:border-foreground/40';
-  }
-  if (level === 'All') {
-    return 'bg-purple-500/30 border-purple-400 text-purple-300';
-  }
-  return `${LEVEL_META[level]?.badge ?? ''} border-current`;
-}
 
 // ── Data ─────────────────────────────────────────────────────────────────────
 
@@ -178,19 +136,15 @@ const resources = [
 const OFFICIAL_LINKS = [
   {
     href: 'https://developer.hashicorp.com/',
-    tone: 'purple',
     icon: 'workspace_premium',
     title: 'HashiCorp Developer',
-    badge: 'Official',
     address: 'developer.hashicorp.com',
     text: 'The official HashiCorp developer portal — tutorials, documentation, and certification prep for Terraform, Vault, and every HashiCorp tool.',
   },
   {
     href: 'https://www.hashicorp.com/certification',
-    tone: 'violet',
     icon: 'construction',
     title: 'HashiCorp Certification',
-    badge: 'Exams & Badges',
     address: 'hashicorp.com/certification',
     text: 'View all HashiCorp certifications, register for exams, review exam objectives, and access study guides for the Terraform and Vault credentials.',
   },
@@ -221,65 +175,37 @@ export default function TerraformEducationPage() {
         />
       </Helmet>
 
-      <main className="flex-grow pt-28 pb-20 px-4 md:px-8 max-w-[1440px] mx-auto w-full">
-        {/* ── Hero ─────────────────────────────────────────────────────── */}
-        <section className="mb-12 relative">
-          <div className="absolute -top-10 -left-10 w-96 h-96 bg-purple-500/5 blur-3xl rounded-full pointer-events-none" />
-          <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold mb-4 relative z-10">
-            <span className="bg-clip-text text-transparent bg-gradient-to-r from-terraform-primary via-slate-900 to-terraform-primary dark:via-white">
-              Terraform &amp; HashiCorp Certifications
-            </span>
-          </h1>
-          <p className="text-base sm:text-lg text-foreground max-w-3xl relative z-10">
-            Master infrastructure as code and secrets management with HashiCorp certifications for
-            Terraform and Vault — the Associate exams and the lab-based Advanced credentials.
-          </p>
-          <div className="flex flex-wrap gap-2 mt-4 relative z-10">
-            {['Associate', 'Advanced'].map((level) => (
-              <span
-                key={level}
-                className={`px-3 py-1 border text-xs font-bold rounded-full ${LEVEL_META[level].badge}`}
-              >
-                {level}
-              </span>
-            ))}
-          </div>
-        </section>
+      <div className="page-shell flex-grow">
+        <EducationHero
+          title="Terraform & HashiCorp Certifications"
+          levels={['Associate', 'Advanced']}
+        >
+          Master infrastructure as code and secrets management with HashiCorp certifications for
+          Terraform and Vault: the Associate exams and the lab-based Advanced credentials.
+        </EducationHero>
 
-        {/* ── Official Resources Banner ─────────────────────────────────── */}
         <OfficialLinksSection links={OFFICIAL_LINKS} />
 
-        {/* ── Browse Certifications Carousel ───────────────────────────── */}
+        <FeaturedCertSection
+          featuredCert={featuredCert}
+          certifications={certifications}
+          allCerts={ALL_CERTS}
+          today={carousel.today}
+          gettingStarted={GETTING_STARTED}
+        />
+
         <CertificationCarouselSection
           asOf={DATA_AS_OF}
           source={DATA_SOURCE}
           filterLevels={FILTER_LEVELS}
           statusFilters={STATUS_FILTER}
-          levelMeta={LEVEL_META}
-          getLevelFilterClass={getLevelFilterClass}
-          tone={TONE}
           carousel={carousel}
         />
 
-        {/* ── Featured Cert + Sidebar ──────────────────────────────────── */}
-        <FeaturedCertSection
-          featuredCert={featuredCert}
-          certifications={certifications}
-          levelMeta={LEVEL_META}
-          allCerts={ALL_CERTS}
-          gettingStarted={GETTING_STARTED}
-          tone={TONE}
-        />
+        <LearningPathsSection paths={learningPaths} issuer="HashiCorp Developer" />
 
-        {/* ── Learning Paths ───────────────────────────────────────────── */}
-        <LearningPathsSection paths={learningPaths} palette="purple" issuer="HashiCorp Developer" />
-
-        {/* ── Labs (ADR 0033 §8) ───────────────────────────────────────── */}
-        <ProviderLabsSection provider="terraform" className="mb-16" />
-
-        {/* ── Learning Resources ───────────────────────────────────────── */}
-        <LearningResourcesSection resources={resources} palette="purple" />
-      </main>
+        <LearningResourcesSection resources={resources} />
+      </div>
     </>
   );
 }

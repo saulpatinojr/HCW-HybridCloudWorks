@@ -59,7 +59,7 @@ export default function WafAssessment({ waf }) {
       <div className="grid md:grid-cols-[1fr_auto] gap-6 items-start">
         <FrameworkRadar data={radarData} title={framework.frameworkName} max={100} />
 
-        <Card className="bg-card/40 md:w-56">
+        <Card className="bg-card md:w-56">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold">Overall</CardTitle>
           </CardHeader>
@@ -68,7 +68,7 @@ export default function WafAssessment({ waf }) {
               {waf.overall}
               <span className="text-base font-normal text-muted-foreground"> / 100</span>
             </p>
-            <p className="text-xs text-muted-foreground mt-3">{attributionText(waf)}</p>
+            <p className="text-muted-foreground mt-3">{attributionText(waf)}</p>
             <a
               href={framework.frameworkUrl}
               target="_blank"
@@ -86,7 +86,7 @@ export default function WafAssessment({ waf }) {
         {pillars.map((pillar) => {
           const assessment = scored.get(pillar.id);
           return (
-            <Card key={pillar.id} className="bg-card/40">
+            <Card key={pillar.id} className="bg-card">
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm font-semibold flex items-center justify-between gap-2">
                   <a
@@ -102,7 +102,7 @@ export default function WafAssessment({ waf }) {
               </CardHeader>
               {assessment.commentary && (
                 <CardContent className="pt-0">
-                  <p className="text-sm text-muted-foreground">{assessment.commentary}</p>
+                  <p className="text-muted-foreground">{assessment.commentary}</p>
                 </CardContent>
               )}
             </Card>

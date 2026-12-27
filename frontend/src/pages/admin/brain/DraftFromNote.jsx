@@ -49,7 +49,7 @@ export default function DraftFromNote({ item, form, version, dirty }) {
       <label className="block text-sm">
         Draft title
         <input
-          className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
           value={title ?? form.title}
           onChange={(e) => setTitle(e.target.value)}
         />
@@ -57,7 +57,7 @@ export default function DraftFromNote({ item, form, version, dirty }) {
       <label className="my-3 block text-sm">
         Draft text
         <textarea
-          className="min-h-40 w-full rounded-md border bg-background px-3 py-2 text-sm"
+          className="min-h-40 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
           value={body ?? form.body}
           onChange={(e) => setBody(e.target.value)}
         />
