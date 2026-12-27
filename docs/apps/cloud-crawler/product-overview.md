@@ -40,7 +40,7 @@ gives the same answer.
 
 ## The detectors
 
-There are fifteen. The last five are new in the first release after 0.3.0.
+There are fifteen. The last five are new in version 0.4.0.
 
 | Detector | What it checks |
 | --- | --- |
@@ -66,7 +66,7 @@ Detector ids are only ever added, never renamed, so a claim written today keeps 
 
 ## The tools other programs call
 
-The appliance serves 18 MCP tools (19 when an Azure host is configured); version 0.3.0 has 14 (15), without `adr_retire`,
+The appliance serves 18 MCP tools (19 when an Azure host is configured); version 0.3.0 had 14 (15), without `adr_retire`,
 `detector_list`, `drift_history` and `report_bundle`. Names follow `namespace_action`. Each tool
 declares whether it only reads, and whether it needs a person.
 

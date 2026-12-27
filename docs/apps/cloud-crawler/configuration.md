@@ -48,10 +48,10 @@ You should see nothing. The next start listens on port 8090. To undo it, run `Re
 | `CC_ENTRA_HUMAN_SCOPE` | `access_as_user` | The scope a person's token needs for the human-only tools. |
 | `CC_WEB_CLIENT_ID` | empty | With `entra`: the client id of the app registration people sign in with on the [web page](decisions/0010-the-appliance-serves-its-own-web-page.md). Empty means no page. It also needs an `api://` value in `CC_ENTRA_AUDIENCE`. Refused with sign-in off, where the page is always there. An identifier, not a secret. |
 | `CC_WEB_SUBSCRIPTION_IDS` | empty | The subscriptions the web page offers to read, separated by spaces or commas (at most 50). Shown only to someone signed in. It gives no access: what can be read is decided by the Azure roles. |
-| `CC_RECORDS_FILE` | empty | First release after 0.3.0. A file on this computer that keeps the records across a restart; its folder must exist. See [Keep the records across a restart](#keep-the-records-across-a-restart). Not together with the next one. |
-| `CC_RECORDS_BLOB_URL`, `CC_RECORDS_IDENTITY_CLIENT_ID` | empty | First release after 0.3.0. The same, in Azure Storage: the address of one file there, and the client id of the managed identity that may read and write it. They need each other. An address and an identifier, not secrets. |
-| `CC_PARTLY_READ_SUBSCRIPTION_IDS` | empty | First release after 0.3.0. The subscriptions of which the Azure MCP identity may read only some resource groups, separated by spaces or commas. Azure lists those as if there were no others, so the program has to be told: no rule about such a subscription is then shown as fully checked. The deployment sets it from `reader_scopes`. |
-| `CC_READ_EVERY_HOURS` | `0` | First release after 0.3.0. Read Azure by itself every so many hours (1 to 168) and check every accepted decision. `0` means only when a person asks. See [Read Azure on a timer](#read-azure-on-a-timer). |
+| `CC_RECORDS_FILE` | empty | Since version 0.4.0. A file on this computer that keeps the records across a restart; its folder must exist. See [Keep the records across a restart](#keep-the-records-across-a-restart). Not together with the next one. |
+| `CC_RECORDS_BLOB_URL`, `CC_RECORDS_IDENTITY_CLIENT_ID` | empty | Since version 0.4.0. The same, in Azure Storage: the address of one file there, and the client id of the managed identity that may read and write it. They need each other. An address and an identifier, not secrets. |
+| `CC_PARTLY_READ_SUBSCRIPTION_IDS` | empty | Since version 0.4.0. The subscriptions of which the Azure MCP identity may read only some resource groups, separated by spaces or commas. Azure lists those as if there were no others, so the program has to be told: no rule about such a subscription is then shown as fully checked. The deployment sets it from `reader_scopes`. |
+| `CC_READ_EVERY_HOURS` | `0` | Since version 0.4.0. Read Azure by itself every so many hours (1 to 168) and check every accepted decision. `0` means only when a person asks. See [Read Azure on a timer](#read-azure-on-a-timer). |
 | `CC_ENTRA_CLOCK_SKEW_SECONDS`, `CC_ENTRA_JWKS_CACHE_SECONDS` | `60`, `900` | Token time tolerance (0 to 300) and signing-key cache time (60 to 86400). |
 | `CC_MAX_UPLOAD_BYTES`, `CC_MAX_ROWS` | `5242880`, `5000` | Largest request body, and the most rows one Resource Graph export may give. For a Terraform state or plan the limit is on mapped resource rows (the resources of the types the engine reads) and the node pools folded into their clusters, added together; resources of other types and data sources are not counted against it. |
 | `CC_EVIDENCE_TTL_HOURS` | `24` | How long a reading of Azure counts. An uploaded file counts for seven days whatever this says. A rule can ask for something fresher (24 hours unless the decision says otherwise). |
@@ -64,7 +64,7 @@ The same goes for the records and the timer: `CC_RECORDS_FILE` together with `CC
 
 ## Keep the records across a restart
 
-*From the first release after 0.3.0.*
+*Since version 0.4.0.*
 
 The records are your decisions, the answers to reviews, the results of checks, and what was read from Azure or uploaded.
 By default they are in memory only, so a restart empties them. You can have them kept in one of two places. Sign-in
@@ -136,7 +136,7 @@ inside Azure, where a managed identity exists.
 
 ## Read Azure on a timer
 
-*From the first release after 0.3.0.*
+*Since version 0.4.0.*
 
 Set `CC_READ_EVERY_HOURS` and the program reads the subscriptions in `CC_WEB_SUBSCRIPTION_IDS` by itself, then checks
 every accepted decision. It also needs `CC_AZMCP_MODE`.

@@ -19,7 +19,7 @@ PowerShell 7 and Git Bash. If you run from source, the program's window is the l
     | `auth` | `entra` on a server; `off` is for a lab or your own machine only |
     | `azureConnectivity` | `not-configured` on a server, or `http-managed-identity` once a hosted Azure MCP Server is configured (it says what is configured, not that the server answers). `recorded`, `stdio-developer-credential` and `http-local-test-no-identity` are for development |
     | `ledger` | counts of decisions, evidence, open contradictions and open proposals |
-    | `ledger.kept` | `memory`, `file` or `azure-storage`: where the records are. From the first release after 0.3.0, like the next two |
+    | `ledger.kept` | `memory`, `file` or `azure-storage`: where the records are. Since version 0.4.0, like the next two |
     | `ledger.saveFailed` | `false`. `true` means the last change is in memory only and a restart would lose it: [Troubleshooting](troubleshooting.md#the-records-are-not-saved) |
     | `ledger.changesOverruled` | `0`. More means two copies ran at once and people changed the same thing in both; the change stored first counts. Look your decisions and reviews over |
 

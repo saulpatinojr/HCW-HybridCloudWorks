@@ -32,7 +32,7 @@ answers `403` to a valid token that lacks the role. Both came with
   2026-12-26; [Deploy to Azure](deploy-to-azure.md) is its runbook. It can be opened to listed addresses only
   ([decision record 0009](decisions/0009-the-appliance-may-be-opened-to-listed-addresses.md)).
 - **More than one copy, or records kept without asking.** Run exactly one copy. The steps below keep the ledger in the
-  program's memory, so a restart empties it. From the first release after 0.3.0 you can have it kept in a file
+  program's memory, so a restart empties it. Since version 0.4.0 you can have it kept in a file
   ([Configuration](configuration.md#keep-the-records-across-a-restart)).
 
 ## Run it on a lab server
