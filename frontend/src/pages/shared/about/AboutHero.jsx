@@ -16,7 +16,7 @@ export default function AboutHero() {
           height="1000"
           fetchPriority="high"
           decoding="async"
-          className="absolute inset-0 h-full w-full object-cover"
+          className="absolute inset-0 h-full w-full object-cover object-top"
           src="/icons/hcw/portrait_1000x1000.png"
         />
       </div>

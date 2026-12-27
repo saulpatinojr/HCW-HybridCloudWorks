@@ -86,7 +86,7 @@ function Talk({ talk, hidden }) {
   return (
     <li
       hidden={hidden}
-      className="border-b border-border py-3 last:border-b-0 md:flex md:items-baseline md:gap-4"
+      className="border-t border-border py-3 first:border-t-0 md:flex md:items-baseline md:gap-4"
     >
       <TalkDate talk={talk} />
       <div className="min-w-0 grow">
