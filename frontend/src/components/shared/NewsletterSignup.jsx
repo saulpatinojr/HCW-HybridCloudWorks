@@ -84,7 +84,7 @@ export default function NewsletterSignup({
     >
       {/* Beside each other where the box is wide, as at the foot of a page;
           one under the other at the end of an article. */}
-      <div className="grid gap-6 @min-[56rem]:grid-cols-[minmax(0,1fr)_28rem] @min-[56rem]:items-center @min-[56rem]:gap-12">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 @min-[56rem]:grid-cols-[minmax(0,1fr)_28rem] @min-[56rem]:items-center @min-[56rem]:gap-12">
         <div>
           <h2 className="type-section-title m-0 text-ink">{heading}</h2>
           {blurb ? <p className="page-text mt-2 mb-0 text-ink-2">{blurb}</p> : null}
