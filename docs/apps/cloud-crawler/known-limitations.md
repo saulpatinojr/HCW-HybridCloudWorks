@@ -89,7 +89,7 @@ have them kept ([Configuration](configuration.md#keep-the-records-across-a-resta
   ([validation record](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/VALIDATION.md)). **Not verified there:** a
   decision surviving a restart (tried on one computer, with the records in a file), the timer coming round a second time,
   and how long a large subscription takes.
-- **Parts of the web page on a deployment.** The page runs on one deployment. The owner
+- **Parts of the web page on a deployment.** The page ran on one deployment, since removed. The owner
   signed in to version 0.3.0 there with the real Microsoft Entra and said it works
   ([validation record](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/VALIDATION.md)).
   **Not verified:** the larger page of version 0.4.0 behind the sign-in, and making a decision or answering a review there
@@ -99,10 +99,12 @@ have them kept ([Configuration](configuration.md#keep-the-records-across-a-resta
   container and then for the owner, signed in from their own computer: five tools answered, 18 rows, no errors
   ([validation record](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/VALIDATION.md)). **Not verified:**
   what the same run records when the Reader role is removed, and that a person who is not listed is refused a token.
-- **Removing a deployment has only been previewed.** `cleanup.ps1` listed exactly what a live deployment had created
-  and changed nothing; its behaviour is tested against stand-ins. It has not removed a real one. An app registration
-  that takes longer than a minute to appear in the directory's recycle bin would be reported gone and stay there for
-  30 days.
+- **Removing a deployment has been done once.** On 2026-12-27 `cleanup.ps1` removed the development deployment. Its first
+  run stopped near the end, because Microsoft Entra refused one of two deletions made at the same moment; the second run finished
+  and everything was confirmed gone ([validation record](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/VALIDATION.md)).
+  The code now makes those deletions one after the other. **Not verified:** that change against the real Entra. An app
+  registration that takes longer than a minute to appear in the directory's recycle bin would be reported gone and stay
+  there for 30 days.
 - **Microsoft Entra sign-in has run against one real tenant, once.** On 2026-10-26 the README's sandbox runbook
   ("Checking sign-in against a real tenant") was run in the owner's demo tenant. All seven calls answered as written, the
   start-up refusal and the role check worked, and a real version 2.0 token carried the expected `iss`, `aud`, `scp` and

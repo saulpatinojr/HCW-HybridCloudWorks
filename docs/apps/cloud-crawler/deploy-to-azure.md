@@ -4,7 +4,7 @@ How the owner puts Cloud Crawler on Azure Container Apps (Azure's service for ru
 servers), next to its own copy of Microsoft's Azure MCP Server 3.0.0. The design is
 [decision record 0008](decisions/0008-hosted-run-on-container-apps-with-azure-mcp-over-http.md).
 
-> **This has been done for one development environment**, on 2026-12-26, which runs version 0.4.0 since 2026-12-27
+> **This has been done for one development environment**, on 2026-12-26. It was updated to version 0.4.0 and then removed on 2026-12-27
 > ([validation record](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/VALIDATION.md)).
 > Read each result before going on, and stop and ask if one differs.
 >
@@ -248,7 +248,7 @@ To close the appliance, remove the line, then plan and apply.
 
 ## Keep the records, and read on a timer
 
-*Since version 0.4.0. Both are off until you turn them on. One development deployment has used both since
+*Since version 0.4.0. Both are off until you turn them on. One development deployment used both on
 2026-12-27: it read Azure by itself, and what it had read was still there after a restart.*
 
 - **`keep_records`** keeps decisions, answers, results and readings across restarts and updates, in a storage account of the
@@ -327,7 +327,9 @@ About the storage account:
     It asks you to type the resource group's name. It also empties the app registrations out of the directory's recycle
     bin, where they would otherwise stay for 30 days, and asks Azure and Microsoft Entra whether each item is gone. You
     should see `All 16 items are gone.` (19 if you opened it to your computer; 4 more with `keep_records`). The kept
-    records are deleted with the rest. If it stops part-way, run it again: it finishes the rest. The published image is
+    records are deleted with the rest; Azure may let an administrator recover the deleted storage account for up to 14
+    days ([Microsoft Learn](https://learn.microsoft.com/azure/storage/common/storage-account-recover)), but do not
+    count on it. Allow up to half an hour: Azure takes long to remove the Container Apps environment. If it stops part-way, run it again: it finishes the rest. The published image is
     not affected: it stays on Docker Hub.
 
 See also [Deployment](deployment.md) for a lab server, [Configuration](configuration.md) for every setting, and

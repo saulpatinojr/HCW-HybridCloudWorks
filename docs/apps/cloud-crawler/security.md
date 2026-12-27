@@ -59,7 +59,7 @@ sign-in does not cover yet is on [Known limitations](known-limitations.md).
   2026-12-26; that the token is never written anywhere was tested against fakes only
   ([Known limitations](known-limitations.md)).
 - **With the records in Azure Storage it holds a second token,** for storage, asked for and handled the same way (since
-  version 0.4.0; it has worked in one development deployment since 2026-12-27). It goes to Microsoft's storage address and nowhere else: the
+  version 0.4.0; it worked in one development deployment on 2026-12-27). It goes to Microsoft's storage address and nowhere else: the
   program refuses any other address, an account key and an access link (SAS).
 - **Its logs hold no content.** Log lines carry counts, durations, flags and hashed identifiers. A rejected token is
   logged as a status and a fixed reason word.
@@ -114,7 +114,7 @@ sign-in does not cover yet is on [Known limitations](known-limitations.md).
   container can never be reached from outside their shared environment. The appliance can be opened to listed addresses,
   with sign-in still required
   ([decision record 0009](decisions/0009-the-appliance-may-be-opened-to-listed-addresses.md)). It creates no password, certificate or stored secret. It was
-  applied to one development environment on 2026-12-26, which runs `v0.4.0` since 2026-12-27 ([Deploy to Azure](deploy-to-azure.md)).
+  applied to one development environment on 2026-12-26, updated there to `v0.4.0` and removed again on 2026-12-27 ([Deploy to Azure](deploy-to-azure.md)).
 - The engine release workflow (`publish-core.yml`) attaches a software bill of materials (SBOM, the list of what is
   inside the engine) to each release, and since `v0.2.0` a signed provenance file too, and it refuses to replace a
   published file. It has run for six real releases, from `v0.1.0` to `v0.4.0` (2026-12-27, the latest).
