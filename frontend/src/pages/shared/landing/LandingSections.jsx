@@ -1,105 +1,56 @@
 /**
- * The card grids the provider landing pages share (AWS, Azure, Google Cloud,
- * FinOps, VMware, Ansible, Terraform, GitHub). Each landing page used to carry
- * its own copy of these, the same markup eight times over; each page now
- * keeps only its own words (the card lists) and passes them in here.
+ * The parts the provider hubs share (AWS, Azure, Google Cloud, FinOps,
+ * VMware, Ansible, Terraform, GitHub). Each hub keeps only its own words
+ * (the card lists) and passes them in here. How a card looks on each hub is
+ * in styles/hubs.css: one list of designs is a console of widgets on AWS, a
+ * repository list on GitHub and a row of modules on Terraform.
  */
 import React from 'react';
 import { Link } from 'react-router';
 import { routes } from '@/lib/routeFactory';
 import useAudioEpisodes from '@/hooks/useAudioEpisodes';
-import HeroImageCarousel from '@/components/landing/HeroImageCarousel';
+import { cn } from '@/lib/utils';
 
-const SKILL_CHIP =
-  'text-xs bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 px-2 py-0.5 rounded';
-
-/** The round icon chip at the start of a card. */
-function IconChip({ icon }) {
+/** A card is a link when it opens something, and plain otherwise. */
+function HubCard({ to, className, children }) {
+  if (!to) return <div className={cn('hub-card', className)}>{children}</div>;
   return (
-    <div className="size-10 shrink-0 rounded-full bg-primary/10 flex items-center justify-center">
-      <span className="material-symbols-outlined text-primary icon-16" aria-hidden="true">
-        {icon}
-      </span>
-    </div>
+    <Link to={to} className={cn('hub-card', className)}>
+      {children}
+    </Link>
   );
 }
 
 /**
- * Two wide cards with a coloured top strip: reference designs, module or
- * code collections. A card's own `to` wins; otherwise every card opens `to`.
+ * Reference designs, modules or code collections. A card's own `to` wins;
+ * otherwise every card opens `to`. `block` is the line of code a Terraform
+ * card opens with.
  */
-export function FeatureCardGrid({ cards, to }) {
+export function DesignCards({ cards, to, columns = 2 }) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div className="hub-cards hub-cards-designs" data-columns={columns}>
       {cards.map((card) => (
-        <Link
-          key={card.title}
-          to={card.to ?? to}
-          className="glass glass-hover rounded-xl overflow-hidden flex flex-col"
-        >
-          <div className="h-2 w-full bg-primary/60" aria-hidden="true" />
-          <div className="p-6 flex flex-col gap-2 flex-1">
-            <div className="flex items-center justify-between">
-              <span className="text-xs bg-primary/15 text-primary px-2 py-0.5 rounded font-bold uppercase tracking-wide">
-                {card.label}
-              </span>
-              <span className="text-xs text-slate-500">{card.meta}</span>
-            </div>
-            <h3 className="font-bold text-foreground">{card.title}</h3>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              {card.text}
-            </p>
-            <div className="flex gap-1 flex-wrap mt-auto pt-2">
-              {card.tags.map((tag) => (
-                <span key={tag} className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded">
-                  {tag}
-                </span>
-              ))}
-            </div>
-          </div>
-        </Link>
+        <HubCard key={card.title} to={card.to ?? to} className="hub-card-designs">
+          {card.block && <code className="hub-card-block font-mono">{card.block}</code>}
+          <h3 className="type-card-title">{card.title}</h3>
+          <p>{card.text}</p>
+          {card.tags && <span className="hub-card-parts">{card.tags.join(', ')}</span>}
+        </HubCard>
       ))}
     </div>
   );
 }
 
-function FrameworkCardBody({ abbr, name, description }) {
+/** Three cards of guidance: frameworks, practices, or the ways on to a hub's other pages. */
+export function GuideCards({ guides, columns = 3 }) {
   return (
-    <>
-      <div className="flex items-center gap-3">
-        <IconChip icon="account_tree" />
-        <div>
-          <div className="text-xs font-bold text-primary/80 tracking-widest uppercase">{abbr}</div>
-          <h3 className="text-sm font-bold text-foreground leading-snug">{name}</h3>
-        </div>
-      </div>
-      <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">{description}</p>
-    </>
-  );
-}
-
-/**
- * Three framework cards. A card with a `to` is a link (the GitHub practices);
- * one without is a plain card.
- */
-export function FrameworkCardGrid({ frameworks }) {
-  return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      {frameworks.map((framework) =>
-        framework.to ? (
-          <Link
-            key={framework.abbr}
-            to={framework.to}
-            className="glass glass-hover rounded-xl p-6 flex flex-col gap-3"
-          >
-            <FrameworkCardBody {...framework} />
-          </Link>
-        ) : (
-          <div key={framework.abbr} className="glass rounded-xl p-6 flex flex-col gap-3">
-            <FrameworkCardBody {...framework} />
-          </div>
-        )
-      )}
+    <div className="hub-cards hub-cards-guide" data-columns={columns}>
+      {guides.map((guide) => (
+        <HubCard key={guide.name} to={guide.to} className="hub-card-guide">
+          <h3 className="type-card-title">{guide.name}</h3>
+          <p>{guide.description}</p>
+        </HubCard>
+      ))}
     </div>
   );
 }
@@ -113,123 +64,48 @@ export function EpisodeList({ provider }) {
     // While it loads (which is also what the page built ahead of time holds,
     // and so what a search engine reads) or when it could not be read, the
     // card says that instead: it once told crawlers a hub with episodes had none.
-    if (loading) return <p className="text-sm text-slate-500 py-2">Loading the latest episodes…</p>;
-    if (error) {
-      return (
-        <p className="text-sm text-slate-500 py-2">
-          The episode list could not be loaded just now.
-        </p>
-      );
-    }
-    return <p className="text-sm text-slate-500 py-2">No episodes available yet.</p>;
+    let state = 'No episodes available yet.';
+    if (loading) state = 'Loading the latest episodes…';
+    else if (error) state = 'The episode list could not be loaded just now.';
+    return <p className="rounded-xl border bg-card px-6 py-8 text-ink-2">{state}</p>;
   }
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-      {episodes.slice(0, 3).map((ep, i) => {
-        const mins = ep.durationSeconds ? Math.floor(ep.durationSeconds / 60) : null;
+    <div className="hub-cards" data-columns="3">
+      {episodes.slice(0, 3).map((episode) => {
+        const minutes = episode.durationSeconds ? Math.floor(episode.durationSeconds / 60) : null;
+        const facts = [episode.publishedAtString, minutes ? `${minutes} min` : null];
         return (
-          <Link
-            key={ep.id}
-            to={routes.audio(provider)}
-            className="glass glass-hover rounded-xl flex items-start gap-3 p-4"
-          >
-            <div className="size-9 shrink-0 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-              <span className="material-symbols-outlined icon-16" aria-hidden="true">
-                play_circle
-              </span>
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 mb-0.5">
-                <span className="text-xs bg-primary/15 text-primary px-2 py-0.5 rounded font-bold">
-                  EP {i + 1}
-                </span>
-                {mins ? <span className="text-xs text-slate-500">{mins} min</span> : null}
-              </div>
-              <h3 className="text-sm font-semibold text-foreground leading-snug line-clamp-2">
-                {ep.title}
-              </h3>
-              {ep.publishedAtString && (
-                <p className="text-xs text-slate-500 mt-0.5">{ep.publishedAtString}</p>
-              )}
-            </div>
-          </Link>
+          <HubCard key={episode.id} to={routes.audio(provider)}>
+            <h3 className="type-card-title line-clamp-2">{episode.title}</h3>
+            <span className="hub-card-parts">{facts.filter(Boolean).join(', ')}</span>
+          </HubCard>
         );
       })}
     </div>
   );
 }
 
-const CERT_COLUMNS = { 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3' };
-
 /**
- * Certification or learning tracks. `linkFor(cert)` says where a card opens;
- * `columns` is 2 or 3 on a wide screen. A track marked `isBeta` shows a badge.
+ * Certification or learning tracks as a path, in the order they are taken.
+ * `linkFor(cert)` says where a stop opens; a track marked `isBeta` says so.
  */
-export function CertTrackGrid({ certs, linkFor, columns = 2 }) {
+export function CertPath({ certs, linkFor }) {
   return (
-    <div className={`grid grid-cols-1 ${CERT_COLUMNS[columns]} gap-3`}>
+    <ol className="hub-path">
       {certs.map((cert) => (
-        <Link
-          key={cert.code}
-          to={linkFor(cert)}
-          className="glass glass-hover rounded-xl flex items-start gap-3 p-4"
-        >
-          <IconChip icon="workspace_premium" />
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-0.5 flex-wrap">
-              <span className="text-xs font-bold text-primary">{cert.code}</span>
-              {cert.isBeta && (
-                <span className="text-xs font-bold px-2 py-0.5 bg-amber-500/20 text-amber-600 dark:text-amber-400 rounded">
-                  BETA
-                </span>
-              )}
-              <span className="text-xs text-slate-500">
-                {cert.difficulty} · {cert.duration}
-              </span>
-            </div>
-            <h3 className="text-sm font-bold text-foreground leading-snug">{cert.title}</h3>
-            <div className="flex gap-1 flex-wrap mt-1">
-              {cert.skills.map((s) => (
-                <span key={s} className={SKILL_CHIP}>
-                  {s}
-                </span>
-              ))}
-            </div>
-          </div>
-        </Link>
+        <li key={cert.title}>
+          <Link to={linkFor(cert)}>
+            <h3 className="type-card-title">{cert.title}</h3>
+            <p>
+              {[cert.code, cert.difficulty, cert.duration, cert.isBeta && 'in beta']
+                .filter(Boolean)
+                .join(', ')}
+            </p>
+            <p className="text-sm">{cert.skills.join(', ')}</p>
+          </Link>
+        </li>
       ))}
-    </div>
-  );
-}
-
-/** A two-column list of shortcut links, each with an icon and a short line. */
-export function QuickLinkGrid({ links }) {
-  return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      {links.map(({ icon, title, desc, to }) => (
-        <Link
-          key={title}
-          to={to}
-          className="glass glass-hover rounded-xl flex items-center gap-3 p-4 group/item"
-        >
-          <div className="size-9 shrink-0 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-            <span className="material-symbols-outlined icon-16" aria-hidden="true">
-              {icon}
-            </span>
-          </div>
-          <div className="flex-1 min-w-0">
-            <h3 className="text-sm font-semibold text-foreground leading-snug">{title}</h3>
-            <p className="text-xs text-slate-500 leading-snug">{desc}</p>
-          </div>
-          <span
-            className="material-symbols-outlined text-slate-400 group-hover/item:text-primary transition-colors icon-16 shrink-0"
-            aria-hidden="true"
-          >
-            chevron_right
-          </span>
-        </Link>
-      ))}
-    </div>
+    </ol>
   );
 }
 
@@ -240,83 +116,68 @@ export function QuickLinkGrid({ links }) {
  */
 
 /**
- * The hero of a cloud provider's landing page: "Architecture intelligence
- * for <name>", a rotating image carousel, and a button to the provider's
- * designs. `stats` are the figures under the button.
+ * A provider's own reference designs as cards, from its
+ * `architecture-blueprints.js`, each opening its design.
  */
-export function architectureHero(provider, { eyebrow, name, description, images, alt, stats }) {
-  return {
-    eyebrow,
-    title: (
-      <>
-        Architecture intelligence for <span className="display-accent">{name}</span>
-      </>
-    ),
-    description,
-    media: <HeroImageCarousel images={images} intervalMs={3000} fadeMs={800} alt={alt} />,
-    cta: { label: 'Explore Architectures', to: routes.architectureDesigns(provider) },
-    stats,
-  };
+export function blueprintDesigns(provider, blueprints) {
+  return blueprints.map((blueprint) => ({
+    title: blueprint.title,
+    text: blueprint.description,
+    tags: [blueprint.category],
+    to: `${routes.architectureDesigns(provider)}/${blueprint.slug}`,
+  }));
 }
 
-/** "Reference designs": the design cards, all opening the provider's designs page. */
-export function designsSection(provider, title, cards, actionLabel = 'All designs') {
+/** The designs; a card with no address of its own opens the provider's designs page. */
+export function designsSection(provider, title, cards, { action = 'All designs', columns } = {}) {
   const to = routes.architectureDesigns(provider);
   return {
-    eyebrow: 'REFERENCE DESIGNS',
     title,
-    action: { label: actionLabel, to },
-    content: <FeatureCardGrid cards={cards} to={to} />,
+    action: { label: action, to },
+    content: <DesignCards cards={cards} to={to} columns={columns} />,
   };
 }
 
-/** "Guidance": the framework cards. */
-export function frameworksSection(provider, frameworks) {
+/** The frameworks behind the designs. */
+export function frameworksSection(provider, guides) {
   return {
-    eyebrow: 'GUIDANCE',
     title: 'Frameworks',
     action: { label: 'All frameworks', to: routes.frameworks(provider) },
-    content: <FrameworkCardGrid frameworks={frameworks} />,
+    content: <GuideCards guides={guides} />,
   };
 }
 
-/** "On air": the latest episodes. */
+/** The latest episodes. */
 export function episodesSection(provider, title) {
   return {
-    eyebrow: 'ON AIR',
     title,
     action: { label: 'All episodes', to: routes.audio(provider) },
     content: <EpisodeList provider={provider} />,
   };
 }
 
-/** "Learning center": the certification tracks. */
-export function certTracksSection(provider, gridProps) {
+/** The certification path. */
+export function certTracksSection(provider, path) {
   return {
-    eyebrow: 'LEARNING CENTER',
-    title: 'Certification Tracks',
+    title: 'Certification path',
     action: { label: 'All certifications', to: routes.education(provider) },
-    content: <CertTrackGrid {...gridProps} />,
+    content: <CertPath {...path} />,
   };
 }
 
-/** "Quick reference": the most-used links. */
-export function quickLinksSection(links) {
+/** The most-used links. */
+export function quickLinksSection(guides) {
   return {
-    eyebrow: 'QUICK REFERENCE',
-    title: 'Most-Used Resources',
-    content: <QuickLinkGrid links={links} />,
+    title: 'Most used resources',
+    content: <GuideCards guides={guides} columns={2} />,
   };
 }
 
-/** "Learning center" on the tooling pages: every track opens the provider's learning hub. */
+/** The learning path on the tooling pages: every stop opens the provider's learning hub. */
 export function learningTracksSection(provider, certs) {
   return {
-    eyebrow: 'LEARNING CENTER',
-    title: 'Certification & Learning Tracks',
+    title: 'Certification and learning path',
     action: { label: 'Learning hub', to: routes.education(provider) },
-    content: <CertTrackGrid certs={certs} linkFor={() => routes.education(provider)} columns={3} />,
+    content: <CertPath certs={certs} linkFor={() => routes.education(provider)} />,
   };
 }
-
-export { SKILL_CHIP, IconChip };

@@ -13,50 +13,15 @@ import { DATA_AS_OF, DATA_SOURCE, certifications } from '@/data/gcp/certificatio
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
-const LEVEL_META = {
-  Foundational: {
-    badge: 'bg-sky-500/20 border-sky-500/40 text-sky-300',
-    accent: 'border-l-sky-500',
-    dot: 'bg-sky-500',
-    label: 'Foundational',
-  },
-  Associate: {
-    badge: 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300',
-    accent: 'border-l-emerald-500',
-    dot: 'bg-emerald-500',
-    label: 'Associate',
-  },
-  Professional: {
-    badge: 'bg-violet-500/20 border-violet-500/40 text-violet-300',
-    accent: 'border-l-violet-500',
-    dot: 'bg-violet-500',
-    label: 'Professional',
-  },
-};
-
 const FILTER_LEVELS = ['All', 'Foundational', 'Associate', 'Professional'];
 const STATUS_FILTER = ['All', 'Active'];
 const VISIBLE_COUNT = 4;
 
-// The hub's colour classes, handed to the shared education components so
-// their markup names no colour. Full class strings, so Tailwind sees them.
-const TONE = {
-  headingIcon: 'text-primary',
-  activeDot: 'bg-primary',
-  activeFilter: 'bg-primary/30 border-primary text-primary',
-  cardHover: 'hover:shadow-[0_0_20px_rgba(59,130,246,0.15)] hover:border-primary/40',
-  titleHover: 'group-hover:text-primary',
-  linkHover: 'hover:bg-primary/20 hover:text-primary',
-  accentText: 'text-primary',
-  articleHover: 'hover:shadow-[0_0_25px_rgba(59,130,246,0.15)] hover:border-primary/50',
-  badge: 'bg-primary/20 border border-primary/30 text-primary',
-  button: 'bg-primary hover:opacity-90 text-primary-foreground',
-  gettingStartedCard:
-    'bg-linear-to-br from-primary/20 to-blue-900/20 backdrop-blur-md border border-primary/30',
-};
-
 /** The hub's own link to the issuer's full catalogue, under the featured credential. */
-const ALL_CERTS = { href: 'https://cloud.google.com/certification', label: 'View All GCP Certs ↗' };
+const ALL_CERTS = {
+  href: 'https://cloud.google.com/certification',
+  label: 'All Google Cloud certifications',
+};
 
 /** The "Getting Started" card beside the catalogue: where a newcomer begins. */
 const GETTING_STARTED = {
@@ -64,16 +29,6 @@ const GETTING_STARTED = {
   href: 'https://cloud.google.com/certification/cloud-digital-leader',
   label: 'Start with CDL',
 };
-
-function getLevelFilterClass(levelFilter, level) {
-  if (levelFilter !== level) {
-    return 'bg-card/30 border-card/50 text-foreground/60 hover:text-foreground hover:border-foreground/40';
-  }
-  if (level === 'All') {
-    return 'bg-primary/30 border-primary text-primary';
-  }
-  return `${LEVEL_META[level]?.badge ?? ''} border-current`;
-}
 
 // ── Data ─────────────────────────────────────────────────────────────────────
 
@@ -190,19 +145,15 @@ const resources = [
 const OFFICIAL_LINKS = [
   {
     href: 'https://cloudskillsboost.google/',
-    tone: 'blue',
     icon: 'workspace_premium',
     title: 'Google Cloud Skills Boost',
-    badge: 'Official',
     address: 'cloudskillsboost.google',
     text: 'Hands-on labs, skill badges, and learning paths from Google Cloud — the official platform for building verified cloud skills at any level.',
   },
   {
     href: 'https://cloud.google.com/certification',
-    tone: 'cyan',
     icon: 'construction',
     title: 'GCP Certification Portal',
-    badge: 'Exams & Badges',
     address: 'cloud.google.com/certification',
     text: 'Browse all Google Cloud certifications, find exam guides, register for exams, and access your certification transcript and digital badges.',
   },
@@ -233,48 +184,36 @@ export default function GCPEducationPage() {
         />
       </Helmet>
 
-      <div className="page-shell grow">
-        {/* ── Hero ─────────────────────────────────────────────────────── */}
+      <div className="page-shell flex-grow">
         <EducationHero
-          gradient="bg-linear-to-r from-gcp-primary via-slate-900 to-gcp-primary dark:via-white"
           title="Google Cloud Education & Certifications"
           levels={['Foundational', 'Associate', 'Professional']}
-          levelMeta={LEVEL_META}
         >
-          Master Google Cloud Platform with structured learning paths and official certifications —
+          Master Google Cloud Platform with structured learning paths and official certifications,
           from Cloud Digital Leader through Professional-level specializations.
         </EducationHero>
 
-        {/* ── Official Resources Banner ─────────────────────────────────── */}
         <OfficialLinksSection links={OFFICIAL_LINKS} />
 
-        {/* ── Browse Certifications Carousel ───────────────────────────── */}
+        <FeaturedCertSection
+          featuredCert={featuredCert}
+          certifications={certifications}
+          allCerts={ALL_CERTS}
+          today={carousel.today}
+          gettingStarted={GETTING_STARTED}
+        />
+
         <CertificationCarouselSection
           asOf={DATA_AS_OF}
           source={DATA_SOURCE}
           filterLevels={FILTER_LEVELS}
           statusFilters={STATUS_FILTER}
-          levelMeta={LEVEL_META}
-          getLevelFilterClass={getLevelFilterClass}
-          tone={TONE}
           carousel={carousel}
         />
 
-        {/* ── Featured Cert + Sidebar ──────────────────────────────────── */}
-        <FeaturedCertSection
-          featuredCert={featuredCert}
-          certifications={certifications}
-          levelMeta={LEVEL_META}
-          allCerts={ALL_CERTS}
-          gettingStarted={GETTING_STARTED}
-          tone={TONE}
-        />
+        <LearningPathsSection paths={learningPaths} issuer="Google Cloud" />
 
-        {/* ── Learning Paths ───────────────────────────────────────────── */}
-        <LearningPathsSection paths={learningPaths} palette="primary" issuer="Google Cloud" />
-
-        {/* ── Learning Resources ───────────────────────────────────────── */}
-        <LearningResourcesSection resources={resources} palette="primary" />
+        <LearningResourcesSection resources={resources} />
       </div>
     </>
   );

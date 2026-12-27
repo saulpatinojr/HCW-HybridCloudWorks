@@ -10,10 +10,10 @@
 
 /** Native <select>, styled like components/ui/select.jsx's trigger. */
 export const NATIVE_SELECT_CLASS =
-  'h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
+  'h-11 rounded-md border border-input bg-card px-3 py-2 text-base text-ink ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
 
 export const NATIVE_INPUT_CLASS =
-  'h-9 w-28 rounded-md border border-input bg-background px-2 py-1 text-sm tabular-nums ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2';
+  'h-11 w-28 rounded-md border border-input bg-card px-3 py-1 text-base text-ink tabular-nums ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2';
 
 /** The base bill, and the fill for each extra's segment. */
 export const SEGMENT_CLASS = Object.freeze({

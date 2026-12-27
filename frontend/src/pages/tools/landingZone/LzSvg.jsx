@@ -1,6 +1,6 @@
 /**
- * The build as a picture, the SVG alone (#668, #670): the tree `layoutDiagram`
- * lays out, drawn as inline SVG with nothing that is not a function of the
+ * The build as a picture, the SVG alone (#668, #670): the plan `planOf`
+ * makes of the tree, drawn as inline SVG with nothing that is not a function of the
  * layout and the focused component, so the pre-rendered SVG and the hydrated
  * one agree byte for byte: no viewport measurement, no random ids, no clock.
  *
@@ -13,14 +13,15 @@
  * classes with dark variants, from styles.js, never inline.
  */
 import React from 'react';
-import { V_GAP } from '@/lib/landingZone';
+import { LINE, planOf } from '@/lib/landingZone/plan';
 import {
-  CONTAINS_EDGE_CLASS,
+  FIREWALL_TEXT_CLASS,
   KINDS,
   KIND_LABEL,
   NODE_CLASS,
   NODE_TEXT_CLASS,
   PEERING_EDGE_CLASS,
+  SPOKE_CLASS,
 } from './styles';
 
 /** Diagram node id → the catalogue component it stands for, for the fixed ids. */
@@ -59,9 +60,6 @@ export function describeLayout(layout) {
   return `Landing zone diagram: ${parts.join(', ')}.`;
 }
 
-const bottomCentre = (n) => [n.x + n.w / 2, n.y + n.h];
-const topCentre = (n) => [n.x + n.w / 2, n.y];
-
 /** The attributes that make a box a button; none when the SVG is read-only. */
 function nodeInteraction({ interactive, focused, onActivate }) {
   if (!interactive) return { className: 'outline-none' };
@@ -80,10 +78,54 @@ function nodeInteraction({ interactive, focused, onActivate }) {
   };
 }
 
+/** The fill of one box: a spoke's by the team it belongs to, anything else's by its kind. */
+function fillOf(box) {
+  if (box.kind === 'spoke') {
+    const team = /^spoke:([a-z]+)/.exec(box.id)?.[1];
+    return SPOKE_CLASS[team] ?? NODE_CLASS.spoke;
+  }
+  if (box.id === 'mg:platform' || box.id === 'mg:landingzones')
+    return 'fill-low stroke-transparent';
+  return NODE_CLASS[box.kind];
+}
+
+/** An area's name at its top left; a box's one or two lines in its middle. */
+function BoxLabel({ box }) {
+  const fill = box.kind === 'firewall' ? FIREWALL_TEXT_CLASS : NODE_TEXT_CLASS;
+  if (box.area) {
+    return (
+      <text fontSize={13} className={fill}>
+        {box.lines.map((line, i) => (
+          <tspan
+            key={line}
+            x={box.titleX}
+            y={box.y + 21 + i * LINE}
+            fontWeight={i === 0 ? 600 : 400}
+          >
+            {line}
+          </tspan>
+        ))}
+      </text>
+    );
+  }
+  const first = box.y + box.h / 2 - ((box.lines.length - 1) * LINE) / 2 + 4.5;
+  return (
+    <text textAnchor="middle" fontSize={13} className={fill}>
+      {box.lines.map((line, i) => (
+        <tspan
+          key={line}
+          x={box.x + box.w / 2}
+          y={first + i * LINE}
+          fontWeight={i === 0 ? 600 : 400}
+        >
+          {line}
+        </tspan>
+      ))}
+    </text>
+  );
+}
+
 /**
- * Peering edges dip below the row the hub and spokes share, so the viewBox is
- * one gap taller when there are any.
- *
  * @param {object} props
  * @param {ReturnType<typeof import('@/lib/landingZone').layoutDiagram>} props.layout
  * @param {string|null} [props.focusedId]  the component drawn with a heavier border
@@ -99,18 +141,62 @@ export function LzSvg({
   interactive = true,
   titleId = 'lz-diagram-title',
 }) {
-  const byId = new Map(layout.nodes.map((n) => [n.id, n]));
-  const hasPeering = layout.edges.some((e) => e.kind === 'peering');
-  const height = layout.height + (hasPeering ? V_GAP : 0);
+  const plan = planOf(layout);
 
   const activate = (nodeId) => {
     const componentId = componentForNode(nodeId);
     if (componentId && onFocus) onFocus(componentId);
   };
 
+  const drawBox = (box) => {
+    const componentId = componentForNode(box.id);
+    // Every management group stands for one component, so only the outermost
+    // one is marked when that component is the one being read about.
+    const focused =
+      componentId !== null &&
+      componentId === focusedId &&
+      (box.kind !== 'management-group' || box.id === 'mg:alz');
+    return (
+      <g
+        key={box.id}
+        aria-label={box.label}
+        data-node={box.id}
+        data-kind={box.kind}
+        {...nodeInteraction({
+          interactive,
+          focused: componentId !== null && componentId === focusedId,
+          onActivate: () => activate(box.id),
+        })}
+      >
+        <title>{box.label}</title>
+        <rect
+          x={box.x}
+          y={box.y}
+          width={box.w}
+          height={box.h}
+          rx={box.area ? 16 : 10}
+          className={fillOf(box)}
+        />
+        {focused ? (
+          <rect
+            x={box.x + 1}
+            y={box.y + 1}
+            width={box.w - 2}
+            height={box.h - 2}
+            rx={box.area ? 15 : 9}
+            fill="none"
+            strokeWidth={2}
+            className="stroke-ink"
+          />
+        ) : null}
+        <BoxLabel box={box} />
+      </g>
+    );
+  };
+
   return (
     <svg
-      viewBox={`0 0 ${layout.width} ${height}`}
+      viewBox={`-2 -2 ${plan.width + 4} ${plan.height + 4}`}
       width="100%"
       className="block h-auto w-full"
       aria-labelledby={titleId}
@@ -118,80 +204,22 @@ export function LzSvg({
       data-interactive={interactive ? 'true' : 'false'}
     >
       <title id={titleId}>{describeLayout(layout)}</title>
-      <g data-edges="contains">
-        {layout.edges
-          .filter((e) => e.kind === 'contains')
-          .map((e) => {
-            const [x1, y1] = bottomCentre(byId.get(e.from));
-            const [x2, y2] = topCentre(byId.get(e.to));
-            return (
-              <line
-                key={`${e.from}>${e.to}`}
-                x1={x1}
-                y1={y1}
-                x2={x2}
-                y2={y2}
-                strokeWidth={1.5}
-                className={CONTAINS_EDGE_CLASS}
-              />
-            );
-          })}
+      <g data-nodes="areas">
+        {plan.boxes.filter((b) => b.kind === 'management-group').map(drawBox)}
       </g>
       <g data-edges="peering">
-        {layout.edges
-          .filter((e) => e.kind === 'peering')
-          .map((e) => {
-            const [hx, hy] = bottomCentre(byId.get(e.from));
-            const [sx, sy] = bottomCentre(byId.get(e.to));
-            const d = `M ${hx} ${hy} C ${hx} ${hy + V_GAP} ${sx} ${sy + V_GAP} ${sx} ${sy}`;
-            return (
-              <path
-                key={`${e.from}~${e.to}`}
-                d={d}
-                fill="none"
-                strokeWidth={1.5}
-                strokeDasharray="6 4"
-                className={PEERING_EDGE_CLASS}
-              />
-            );
-          })}
+        {plan.joints.map((joint) => (
+          <path
+            key={`${joint.from}~${joint.to}`}
+            d={joint.d}
+            fill="none"
+            strokeWidth={1.5}
+            className={PEERING_EDGE_CLASS}
+          />
+        ))}
       </g>
-      <g data-nodes="">
-        {layout.nodes.map((n) => {
-          const componentId = componentForNode(n.id);
-          const focused = componentId !== null && componentId === focusedId;
-          return (
-            <g
-              key={n.id}
-              aria-label={n.label}
-              data-node={n.id}
-              data-kind={n.kind}
-              {...nodeInteraction({ interactive, focused, onActivate: () => activate(n.id) })}
-            >
-              <title>{n.label}</title>
-              <rect
-                x={n.x}
-                y={n.y}
-                width={n.w}
-                height={n.h}
-                rx={8}
-                strokeWidth={focused ? 3 : 1.5}
-                className={NODE_CLASS[n.kind]}
-              />
-              <text
-                x={n.x + n.w / 2}
-                y={n.y + n.h / 2}
-                textAnchor="middle"
-                dominantBaseline="middle"
-                fontSize={11}
-                fontWeight={n.kind === 'management-group' ? 600 : 400}
-                className={NODE_TEXT_CLASS}
-              >
-                {n.label}
-              </text>
-            </g>
-          );
-        })}
+      <g data-nodes="parts">
+        {plan.boxes.filter((b) => b.kind !== 'management-group').map(drawBox)}
       </g>
     </svg>
   );

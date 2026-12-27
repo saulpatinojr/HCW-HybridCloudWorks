@@ -144,7 +144,6 @@ export default function DockerBuildingImagesPage() {
   return (
     <DockerGuide
       pageId="docker-building-images"
-      eyebrow="Docker · Images"
       title={PAGE_TITLE}
       description={DESCRIPTION}
       canonical={CANONICAL}

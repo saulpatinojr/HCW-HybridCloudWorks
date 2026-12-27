@@ -240,6 +240,43 @@ The corners belong to the theme, so a class gives the right one on every page.
 A corner inside another is the smaller of the two, so the curves run side by
 side. In the admin portal these are 12, 8, 6, 4 and 6px.
 
+## Pages and their parts
+
+The pages under a hub are built from the same few parts, so a reader finds the
+same thing in the same place on each.
+
+| Part | What it is |
+|---|---|
+| `PageIntro` | How a page opens: its name, a sentence, and what belongs beside them |
+| `PageSection` | A part of a page: its heading, a link beside it, one sentence, and the part |
+| `FilterChips` | A row of choices that narrows a list. They wrap, and never scroll out of sight |
+| `CodeSample`, `CommandLine`, `CodeBlock` | Code, always on a dark surface |
+| `site-field`, `site-switch` | A form's field, and a checkbox drawn as a switch |
+
+- **Nothing stands above a title**: no small label, no number, no badge. What
+  a page is about goes in its sentence, and its tags go under that.
+- **A number stands before a heading only where the order matters**, as in the
+  steps of a lab.
+- **Facts are joined with a comma**, not a dot or a dash.
+- **Things that belong together sit on one tone** (`bg-low`), and a card
+  (`bg-card` with a `border-border` edge) is for one thing a reader can open.
+- **Words never go on `pill`.** It marks the open place in the menu, behind a
+  drawing. A chip with words is `bg-soft text-on-soft`. On `soft`, use
+  `on-soft` or `ink`; `ink-2` is too faint there on some providers.
+- **Nothing moves by itself.** A list that turned its own pages now waits.
+
+Each **provider hub** opens in its own way (`styles/hubs.css`,
+`components/landing/`): its picture, its corners, and how it lists its designs.
+Below that the order is the same for all nine: designs, then what the hub
+teaches, then its articles.
+
+A **design** is drawn, not only described: `PlanDrawing` draws the plans on the
+hubs, on Home and in the design lists, and `lib/landingZone/plan.js` lays out
+the plan in the Landing Zone Builder, as areas inside areas.
+
+An **article** has its headings beside it on a wide screen and above it on a
+phone (`styles/pages.css`), and its text is at most 760px wide.
+
 ## Controls
 
 - **Under a finger, everything you press is at least 44px each way.** Buttons

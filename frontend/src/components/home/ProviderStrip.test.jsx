@@ -53,16 +53,6 @@ describe('the rows', () => {
       expect(hubLink(entry.label)).toHaveAttribute('href', `/${entry.provider}`);
     }
   });
-
-  it('draws the pipe before Terraform only, between the framework and service providers', () => {
-    renderStrip();
-    const starts = within(screen.getByTestId('provider-row-2'))
-      .getAllByRole('listitem')
-      .filter((li) => li.hasAttribute('data-starts-group'));
-    expect(starts).toHaveLength(1);
-    expect(within(starts[0]).getByRole('link')).toHaveAttribute('aria-label', 'Terraform hub');
-    expect(within(screen.getByTestId('provider-row-1')).getAllByRole('listitem')).toHaveLength(4);
-  });
 });
 
 describe('the frame', () => {

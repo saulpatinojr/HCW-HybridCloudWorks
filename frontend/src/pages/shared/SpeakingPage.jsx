@@ -64,7 +64,7 @@ function OutsideLink({ href, children }) {
 function TalkLinks({ slidesUrl, videoUrl }) {
   if (!slidesUrl && !videoUrl) return null;
   return (
-    <span className="inline-flex gap-3 text-sm">
+    <span className="inline-flex gap-3">
       {slidesUrl && <OutsideLink href={slidesUrl}>Slides</OutsideLink>}
       {videoUrl && <OutsideLink href={videoUrl}>Recording</OutsideLink>}
     </span>
@@ -74,19 +74,19 @@ function TalkLinks({ slidesUrl, videoUrl }) {
 function Talk({ talk }) {
   return (
     <li>
-      <Card className="glass-panel">
+      <Card>
         <CardContent className="p-6 space-y-3">
           <div className="space-y-1">
-            <h3 className="type-card-title text-slate-900 dark:text-white">
+            <h3 className="type-card-title text-ink">
               {talk.eventUrl ? (
                 <OutsideLink href={talk.eventUrl}>{talk.name}</OutsideLink>
               ) : (
                 talk.name
               )}
             </h3>
-            <p className="text-sm text-slate-700 dark:text-slate-300">
+            <p className="text-ink-2">
               <time dateTime={talk.day}>{talk.dateLabel}</time>
-              {talk.location && <span> · {talk.location}</span>}
+              {talk.location && <span>, {talk.location}</span>}
             </p>
           </div>
           {talk.sessions.length > 0 && (
@@ -94,7 +94,7 @@ function Talk({ talk }) {
               {talk.sessions.map((session, index) => (
                 <li
                   key={`${index}-${session.title}`}
-                  className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-slate-800 dark:text-slate-200"
+                  className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-ink"
                 >
                   <span>{session.title}</span>
                   <TalkLinks slidesUrl={session.slidesUrl} videoUrl={session.videoUrl} />
@@ -113,10 +113,10 @@ function TalkList({ id, title, note, talks }) {
   return (
     <section aria-labelledby={id} className="space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id={id} className="type-section-title text-slate-900 dark:text-white">
+        <h2 id={id} className="type-section-title text-ink">
           {title}
         </h2>
-        {note && <p className="text-sm font-mono text-slate-600 dark:text-slate-400">{note}</p>}
+        {note && <p className="text-ink-2">{note}</p>}
       </div>
       <ul className="space-y-4">
         {talks.map((talk) => (
@@ -168,10 +168,10 @@ export default function SpeakingPage() {
         </script>
       </Helmet>
 
-      <div className="page-shell-narrow relative page-sections bg-background text-foreground">
+      <div className="page-shell relative page-sections bg-background text-foreground">
         <header className="space-y-6">
-          <h1 className="type-page-title text-slate-900 dark:text-white">Speaking</h1>
-          <p className="type-lead text-slate-700 dark:text-slate-300">
+          <h1 className="type-page-title text-ink">Speaking</h1>
+          <p className="type-lead text-ink-2">
             Talks I have given, what is coming up, and how to invite me to speak.
           </p>
           <Link to={INVITE_PATH} className={buttonVariants({ size: 'lg' })}>
@@ -180,10 +180,7 @@ export default function SpeakingPage() {
         </header>
 
         {line && (
-          <p
-            role="status"
-            className="glass-panel rounded-xl p-6 text-slate-700 dark:text-slate-300"
-          >
+          <p role="status" className="m-0 rounded-xl bg-low p-6 text-ink-2">
             {line}
           </p>
         )}
@@ -205,10 +202,10 @@ export default function SpeakingPage() {
             They load in the browser, and only once the visitor has scrolled
             near them, so the lists above are on screen first. */}
         <section aria-labelledby="speaking-sessions" className="space-y-6">
-          <h2 id="speaking-sessions" className="type-section-title text-slate-900 dark:text-white">
+          <h2 id="speaking-sessions" className="type-section-title text-ink">
             Sessions
           </h2>
-          <p className="text-slate-700 dark:text-slate-300 max-w-2xl">
+          <p className="text-ink-2 max-w-2xl">
             Cards for last year, this year and what is coming, with each event&apos;s place and
             sessions.
           </p>

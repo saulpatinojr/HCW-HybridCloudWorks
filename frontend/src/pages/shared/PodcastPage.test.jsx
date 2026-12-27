@@ -321,16 +321,16 @@ describe("the site's show on a provider page", () => {
   it('names one, two or three sources as a sentence, and none as none', () => {
     const [host, learn] = episodes;
     expect(heroBlurb([showEpisode], 'Azure')).toBe(
-      'Deep-dive podcast discussions on Azure architecture, patterns, and enterprise solutions — ' +
+      'Deep-dive podcast discussions on Azure architecture, patterns, and enterprise solutions: ' +
         "the site's show."
     );
     expect(heroBlurb([showEpisode, learn], 'Azure')).toBe(
-      'Deep-dive podcast discussions on Azure architecture, patterns, and enterprise solutions — ' +
+      'Deep-dive podcast discussions on Azure architecture, patterns, and enterprise solutions: ' +
         "the site's show and the Listen & Learn study episodes for Azure certifications, in one place."
     );
     expect(heroBlurb([showEpisode, host, learn], 'Google Cloud')).toBe(
       'Deep-dive podcast discussions on Google Cloud architecture, patterns, and enterprise ' +
-        "solutions — the site's show, the Google Cloud feed, and the Listen & Learn study " +
+        "solutions: the site's show, the Google Cloud feed, and the Listen & Learn study " +
         'episodes for Google Cloud certifications, in one place.'
     );
     // A page with nothing on it promises nothing, and still reads as a sentence.

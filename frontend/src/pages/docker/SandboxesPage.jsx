@@ -33,7 +33,6 @@ import SandboxSection, {
   CloudSandboxSection,
   SANDBOX_LANDING_FRAME,
 } from '@/components/labs/SandboxSection';
-import Eyebrow from '@/components/shared/Eyebrow';
 import MiniLandingFrame from '@/components/shared/MiniLandingFrame';
 import { routes, staticRoutes } from '@/lib/routeFactory';
 import { PlaceholderLink } from './DockerPlaceholderPage';
@@ -84,18 +83,7 @@ export default function DockerSandboxesPage() {
         data-page="docker-sandboxes"
         className="page-shell relative z-10 page-sections text-foreground"
       >
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute inset-x-0 top-0 h-[40vh] ambient-glow" />
-        </div>
-
         <div className="relative flex flex-col gap-6">
-          <Eyebrow>Docker · Sandboxes</Eyebrow>
-          <p className="max-w-2xl text-base leading-relaxed text-slate-700 dark:text-(--subtitle-gray) sm:text-lg">
-            A coding agent that runs commands needs somewhere safe to run them. Docker Sandboxes
-            give it an isolated microVM on your own machine, and the sbx command line and local
-            sandboxes are free to use, including for commercial work. This is the recipe for
-            pointing one at a landing zone you build on this site.
-          </p>
           <MiniLandingFrame
             provider="Docker"
             category="Agentic Sandboxes"
@@ -109,6 +97,12 @@ export default function DockerSandboxesPage() {
             outcome={SANDBOX_LANDING_FRAME.outcome}
             onSelectPane={scrollToSection}
           />
+          <p className="type-lead m-0 text-ink-2">
+            A coding agent that runs commands needs somewhere safe to run them. Docker Sandboxes
+            give it an isolated microVM on your own machine, and the sbx command line and local
+            sandboxes are free to use, including for commercial work. This is the recipe for
+            pointing one at a landing zone you build on this site.
+          </p>
         </div>
 
         <section aria-labelledby={RECIPE_HEADING_ID} className="relative">
@@ -125,10 +119,7 @@ export default function DockerSandboxesPage() {
           <CloudSandboxSection />
         </section>
 
-        <p
-          className="relative max-w-3xl text-sm text-slate-600 dark:text-slate-400"
-          data-testid="sandboxes-checked"
-        >
+        <p className="relative max-w-3xl text-ink-2" data-testid="sandboxes-checked">
           The sbx command line changes often, so these commands are checked against Docker’s
           documentation. They were last checked on{' '}
           <time dateTime={CHECKED_ON.iso}>{CHECKED_ON.label}</time>.

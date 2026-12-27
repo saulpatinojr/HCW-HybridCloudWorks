@@ -1,8 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router';
-import { ArrowRight, Terminal, Layers, ShieldCheck, Cpu, DollarSign } from 'lucide-react';
 import { routes } from '@/lib/routeFactory';
 import LabTerminalTranscript from '@/components/labs/LabTerminalTranscript';
+import PageSection from '@/components/shared/PageSection';
+import MoreLink from '@/components/shared/MoreLink';
+import { Button } from '@/components/ui/button';
 // The Builder's own default figure, held to the Builder's sum by a test
 // (this card once said $482 while the Builder said $1,151).
 import { DEFAULT_BUILD_FLOOR_USD } from '@/lib/landingZone/defaultFloor';
@@ -13,220 +15,71 @@ function formatUsd(amount) {
 }
 
 /**
- * Flagship Interactive Workbench Showcase (Audit P1-2).
- * Promotes the Landing Zone Builder and Ephemeral Container Browser Labs
- * out of buried hover paragraphs and into high-contrast, interactive workbench cards
- * directly below the homepage Hero section.
+ * The two workbenches (Audit P1-2): the browser labs, as the terminal they
+ * are, and what the Landing Zone Builder at the top of the page gives you.
  */
 export default function WorkbenchShowcase() {
   return (
-    <section
-      aria-labelledby="workbench-showcase-heading"
-      data-testid="workbench-showcase"
-      className="relative w-full flex flex-col gap-6"
-    >
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200/60 dark:border-slate-800 pb-4">
-        <div>
-          <div className="flex items-center gap-2 mb-2">
-            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" aria-hidden="true" />
-            <span className="text-xs font-mono font-bold uppercase tracking-widest text-cyan-700 dark:text-cyan-400">
-              Interactive Architecture Workbenches
-            </span>
+    <div data-testid="workbench-showcase">
+      <PageSection
+        title="Engineered Workbenches. Zero Local Setup."
+        lead="Design production topologies with verified Infrastructure-as-Code modules or troubleshoot enterprise environments in isolated browser container labs."
+      >
+        <div className="home-lab" data-testid="workbench-card-labs">
+          <div>
+            <h3 className="type-section-title">Ephemeral Container Browser Labs</h3>
+            <p className="mt-4 max-w-[52ch]">
+              Validate enterprise Terraform modules and lint Ansible playbooks directly in your
+              browser. Each lab spins up an isolated VS Code container with pre-installed CLI
+              toolchains and zero cloud credential requirements.
+            </p>
+            <ul className="mt-4 list-disc pl-6">
+              <li>~15 min each, with zero local setup and zero cloud bill</li>
+              <li>az, terraform and tflint are ready when it opens</li>
+              <li>GitHub sign-in with read:user only</li>
+            </ul>
+            <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
+              <Link
+                to="/education/labs"
+                className="home-lab-button inline-flex min-h-12 items-center rounded-btn px-6 font-semibold no-underline"
+              >
+                Launch Browser Labs
+              </Link>
+            </div>
           </div>
-          <h2
-            id="workbench-showcase-heading"
-            className="type-section-title text-slate-900 dark:text-white"
-          >
-            Engineered Workbenches. Zero Local Setup.
-          </h2>
+          <div className="home-lab-terminal font-mono text-sm">
+            <p className="m-0 mb-4 text-slate-300">Example output</p>
+            <LabTerminalTranscript
+              className="flex flex-col gap-2 leading-6"
+              noteClassName="text-slate-300"
+              passClassName="text-emerald-400"
+            />
+          </div>
         </div>
-        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-md">
-          Design production topologies with verified Infrastructure-as-Code modules or troubleshoot
-          enterprise environments in isolated browser container labs.
-        </p>
-      </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Card 1: Landing Zone Builder */}
         <div
+          className="home-builder mt-6 grid gap-6 rounded-xl bg-soft p-6 text-on-soft lg:grid-cols-[1fr_auto] lg:items-center lg:p-12"
           data-testid="workbench-card-landing-zone"
-          className="group relative rounded-xl glass-panel p-6 sm:p-8 border border-slate-200 dark:border-slate-800 hover:border-azure/70 dark:hover:border-azure/70 transition-all duration-300 hover:shadow-xl hover:shadow-azure/5 flex flex-col justify-between overflow-hidden"
         >
-          {/* Subtle decorative glow */}
-
-          <div className="relative z-10 flex flex-col gap-4">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold uppercase tracking-wider bg-azure/10 text-sky-700 dark:text-sky-300 border border-azure/30">
-                <Layers className="w-4 h-4" aria-hidden="true" />
-                Terraform AVM Generator
-              </span>
-              <span className="text-xs font-mono text-muted-foreground">L300 · Azure</span>
-            </div>
-
-            <div>
-              <h3 className="type-card-title text-slate-900 dark:text-white mb-2 group-hover:text-azure transition-colors">
-                Landing Zone Builder
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                Assemble enterprise hub-and-spoke landing zones component by component. Generate
-                Azure Verified Modules (AVM) Terraform code with live topology visualization and
-                real-time FOCUS 1.4 monthly standing cost estimates.
-              </p>
-            </div>
-
-            {/* Visual Topology Simulator Preview */}
-            <div className="my-2 rounded-xl bg-slate-950 border border-slate-800 p-4 font-mono text-xs text-slate-300 flex flex-col gap-3 shadow-inner">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-800 text-xs">
-                <span className="text-cyan-400 font-semibold flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
-                  Topology Canvas: Hub &amp; Spoke
-                </span>
-                <span className="text-slate-300 text-xs bg-slate-800/80 px-2 py-0.5 rounded">
-                  Terraform 1.12+
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                <div className="p-2 rounded bg-slate-900 border border-azure/30">
-                  <span className="text-azure font-bold block mb-0.5">Hub VNet (10.0.0.0/16)</span>
-                  <span className="text-slate-300 text-xs block">
-                    Azure Firewall · Gateway Subnet
-                  </span>
-                </div>
-                <div className="p-2 rounded bg-slate-900 border border-emerald-500/30">
-                  <span className="text-emerald-400 font-bold block mb-0.5">Spoke Workload</span>
-                  <span className="text-slate-300 text-xs block">
-                    Private Endpoints · App Fleet
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between pt-1 text-xs text-slate-300">
-                <span className="flex items-center gap-1 text-purple-300">
-                  <DollarSign className="w-4 h-4 text-purple-300" />
-                  Standing cost floor, default build: {formatUsd(DEFAULT_BUILD_FLOOR_USD)}/mo
-                </span>
-                <span className="text-slate-300 text-xs">main.tf ready</span>
-              </div>
-            </div>
-
-            {/* Feature Pills */}
-            <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-slate-600 dark:text-slate-400">
-              <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
-                AVM Validated
-              </span>
-              <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
-                Live Diagram
-              </span>
-              <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
-                FOCUS 1.4 Cost
-              </span>
-              <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
-                1-Click Export
-              </span>
-            </div>
+          <div>
+            <h3 className="type-section-title">Landing Zone Builder</h3>
+            <p className="mt-4 max-w-[70ch]">
+              Assemble enterprise hub-and-spoke landing zones component by component. Generate Azure
+              Verified Modules (AVM) Terraform code with live topology visualization and real-time
+              FOCUS 1.4 monthly standing cost estimates.
+            </p>
+            <p className="mt-3 font-semibold">
+              Standing cost floor, default build: {formatUsd(DEFAULT_BUILD_FLOOR_USD)}/mo
+            </p>
           </div>
-
-          <div className="relative z-10 mt-6 pt-4 border-t border-slate-200/60 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-            <Link
-              to="/tools/landing-zone"
-              className="touch-target inline-flex items-center gap-2 rounded-xl bg-azure text-slate-950 font-bold px-6 py-3 text-xs tracking-wide hover:opacity-90 transition-all shadow-md shadow-azure/20"
-            >
-              Launch Landing Zone Builder
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </Link>
-            <Link
-              to={routes.architectureDesigns('azure')}
-              className="text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
-            >
-              Browse Blueprints →
-            </Link>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 lg:flex-col lg:items-start">
+            <Button asChild>
+              <Link to="/tools/landing-zone">Launch Landing Zone Builder</Link>
+            </Button>
+            <MoreLink to={routes.architectureDesigns('azure')}>Browse Blueprints</MoreLink>
           </div>
         </div>
-
-        {/* Card 2: Ephemeral Container Browser Labs */}
-        <div
-          data-testid="workbench-card-labs"
-          className="group relative rounded-xl glass-panel p-6 sm:p-8 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/70 dark:hover:border-emerald-500/70 transition-all duration-300 hover:shadow-xl hover:shadow-emerald-500/5 flex flex-col justify-between overflow-hidden"
-        >
-          {/* Subtle decorative glow */}
-
-          <div className="relative z-10 flex flex-col gap-4">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
-                <Terminal className="w-4 h-4" aria-hidden="true" />
-                Browser Sandbox
-              </span>
-              <span className="text-xs font-mono text-muted-foreground">
-                ~15 Min · Zero Local Setup
-              </span>
-            </div>
-
-            <div>
-              <h3 className="type-card-title text-slate-900 dark:text-white mb-2 group-hover:text-emerald-500 dark:group-hover:text-emerald-400 transition-colors">
-                Ephemeral Container Browser Labs
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                Validate enterprise Terraform modules and lint Ansible playbooks directly in your
-                browser. Each lab spins up an isolated VS Code container with pre-installed CLI
-                toolchains and zero cloud credential requirements.
-              </p>
-            </div>
-
-            {/* Visual Terminal Simulator Preview */}
-            <div className="my-2 rounded-xl bg-slate-950/90 border border-slate-800 p-4 font-mono text-xs text-slate-300 flex flex-col gap-2 shadow-inner">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-800 text-xs">
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-red-500/80" />
-                    <span className="w-2.5 h-2.5 rounded-full bg-yellow-500/80" />
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/80" />
-                  </div>
-                  <span className="text-slate-300 text-xs">hcw-lab:~/workspace</span>
-                </div>
-                <span className="text-slate-300 text-xs">Example output</span>
-              </div>
-
-              <LabTerminalTranscript
-                className="flex flex-col gap-1 text-xs text-slate-300 leading-relaxed"
-                noteClassName="text-slate-300 text-xs pl-3"
-                passClassName="text-emerald-400 text-xs pl-3"
-              />
-            </div>
-
-            {/* Feature Pills */}
-            <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-slate-600 dark:text-slate-400">
-              <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex items-center gap-1">
-                <Cpu className="w-3 h-3 text-cyan-500" />
-                az, terraform, tflint
-              </span>
-              <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex items-center gap-1">
-                <ShieldCheck className="w-3 h-3 text-emerald-500" />
-                read:user Only
-              </span>
-              <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
-                Zero Cloud Bill
-              </span>
-            </div>
-          </div>
-
-          <div className="relative z-10 mt-6 pt-4 border-t border-slate-200/60 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-            <Link
-              to="/education/labs"
-              className="touch-target inline-flex items-center gap-2 rounded-xl bg-emerald-700 text-white px-6 py-3 text-xs font-semibold tracking-wide hover:opacity-90 transition-all shadow-md shadow-emerald-700/20"
-            >
-              Launch Browser Labs
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </Link>
-            <Link
-              to="/education/labs"
-              className="text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
-            >
-              View Lab Pre-Flight →
-            </Link>
-          </div>
-        </div>
-      </div>
-    </section>
+      </PageSection>
+    </div>
   );
 }

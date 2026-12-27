@@ -83,7 +83,6 @@ export default function AnsibleToolsPage() {
       items={tools}
       itemType="guide"
       categories={categories}
-      icon="build"
       onItemClick={(item) => {
         if (item.path) navigate(item.path);
       }}

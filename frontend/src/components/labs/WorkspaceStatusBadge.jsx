@@ -34,13 +34,12 @@ export function workspaceStatusWord({ status, loading, error }) {
 }
 
 const TONE_CLASSES = {
-  ok: 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300',
-  warn: 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300',
-  bad: 'border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300',
-  // Offline (lib/status.js `down`): the shared StatusBadge's dark chip.
-  down: 'border-zinc-600 bg-zinc-700 text-zinc-50 dark:border-zinc-300 dark:bg-zinc-200 dark:text-zinc-900',
-  muted:
-    'border-slate-300 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400',
+  ok: 'border-transparent bg-ok-soft text-ok',
+  warn: 'border-transparent bg-warn-soft text-warn',
+  bad: 'border-bad text-bad',
+  // Offline (lib/status.js `down`).
+  down: 'border-transparent bg-mid text-ink',
+  muted: 'border-transparent bg-mid text-ink-2',
 };
 
 /**
@@ -53,12 +52,12 @@ export default function WorkspaceStatusBadge({ status, loading, error }) {
   const info = toSystemStatus(workspaceStatusWord({ status, loading, error }));
   return (
     <span
-      className="inline-flex items-center gap-2 rounded-full border px-3 py-0.5 text-xs font-semibold whitespace-nowrap"
+      className="inline-flex items-center gap-2 rounded-full text-sm font-semibold whitespace-nowrap"
       data-testid="workspace-status"
       data-status={info.id}
       title={info.help}
     >
-      <span className="text-slate-600 dark:text-slate-400 font-normal">Workspaces</span>
+      <span className="text-ink-2 font-normal">Workspaces</span>
       <span
         className={`rounded-full border px-2 py-px ${TONE_CLASSES[info.tone] || TONE_CLASSES.muted}`}
       >

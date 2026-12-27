@@ -19,7 +19,7 @@ describe('LabPreflightCard (Audit P2-2)', () => {
 
   it('labels the terminal as example output, not as a running sandbox', () => {
     render(<LabPreflightCard />);
-    expect(screen.getByText('EXAMPLE OUTPUT')).toBeInTheDocument();
+    expect(screen.getByText('Example output')).toBeInTheDocument();
     expect(screen.queryByText(/SANDBOX READY/i)).not.toBeInTheDocument();
   });
 

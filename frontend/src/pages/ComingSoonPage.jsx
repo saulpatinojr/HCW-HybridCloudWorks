@@ -14,7 +14,7 @@ export default function ComingSoonPage({ title = 'Coming Soon' }) {
       <div className="page-shell relative z-10 flex flex-col items-center justify-center min-h-[60vh] gap-6 text-center">
         <span className="material-symbols-outlined icon-96 text-primary">construction</span>
         <h1 className="type-page-title text-foreground">Coming Soon</h1>
-        <p className="text-slate-500 dark:text-slate-400 text-lg max-w-md">
+        <p className="text-ink-2 text-lg max-w-md">
           This section is under construction. Check back soon for updates.
         </p>
       </div>

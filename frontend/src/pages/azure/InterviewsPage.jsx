@@ -31,6 +31,8 @@ import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link, useParams } from 'react-router';
 import InterviewArticle from '@/components/interviews/InterviewArticle';
+import FilterChips from '@/components/shared/FilterChips';
+import PageIntro from '@/components/shared/PageIntro';
 import { Skeleton } from '@/components/performance/Skeleton';
 import NotFoundPage from '@/pages/NotFoundPage';
 import { usePublicData } from '@/hooks/usePublicData';
@@ -123,9 +125,9 @@ function articleJsonLd(interview) {
 /** The list's shape while it loads: two cards' worth of lines, nothing to click. */
 function ListSkeleton() {
   return (
-    <div className="grid gap-6 md:grid-cols-2" aria-busy="true" aria-label="Loading interviews">
+    <div className="grid gap-4 md:grid-cols-2" aria-busy="true" aria-label="Loading interviews">
       {[0, 1].map((n) => (
-        <div key={n} className="rounded-xl border border-border bg-card/40 p-6">
+        <div key={n} className="rounded-xl border border-border bg-card p-6">
           <Skeleton variant="heading" className="mb-3 w-3/4" />
           <Skeleton variant="text" className="mb-3 w-1/2" />
           <Skeleton variant="text" />
@@ -162,11 +164,11 @@ function InterviewList() {
         />
         <meta property="og:title" content="Azure Interviews | HCW" />
       </Helmet>
-      <div className="page-shell-narrow flex-grow">
-        <h1 className="type-page-title text-slate-900 dark:text-white mb-4">Interviews</h1>
-        <p className="type-lead text-foreground mb-10">
-          Conversations with people building and running Microsoft Azure, written up in full.
-        </p>
+      <div className="page-shell flex-grow">
+        <PageIntro
+          title="Interviews"
+          lead="Conversations with people building and running Microsoft Azure, written up in full."
+        />
         <ListBody interviews={interviews} loading={loading} />
       </div>
     </>
@@ -177,23 +179,25 @@ function InterviewList() {
 function ListBody({ interviews, loading }) {
   if (loading && interviews.length === 0) return <ListSkeleton />;
   if (interviews.length === 0) {
-    return <p className="text-foreground">No interviews yet. Check back soon.</p>;
+    return (
+      <p className="m-0 rounded-xl bg-low p-8 text-ink-2">No interviews yet. Check back soon.</p>
+    );
   }
   return (
-    <ul className="grid gap-6 md:grid-cols-2">
+    <ul className="grid gap-4 md:grid-cols-2">
       {interviews.map((interview) => (
-        <li key={interview.slug} className="rounded-xl border border-border bg-card/40 p-6">
-          <h2 className="type-section-title text-slate-900 dark:text-white">
-            <Link to={interviewPath(interview.slug)} className="hover:underline underline-offset-2">
+        <li key={interview.slug} className="relative rounded-xl border border-border bg-card p-6">
+          <h2 className="type-card-title text-ink">
+            <Link to={interviewPath(interview.slug)} className="hub-card-link">
               {interview.title}
             </Link>
           </h2>
-          <p className="mt-1 text-sm text-foreground/70">
+          <p className="mt-2 text-ink-2">
             {interview.guest.name}
-            {interview.guest.role ? `, ${interview.guest.role}` : ''} ·{' '}
+            {interview.guest.role ? `, ${interview.guest.role}` : ''},{' '}
             <time dateTime={interview.date}>{formatInterviewDate(interview.date)}</time>
           </p>
-          <p className="mt-3 text-foreground">{interviewSummary(interview)}</p>
+          <p className="mt-3 text-ink-2">{interviewSummary(interview)}</p>
         </li>
       ))}
     </ul>
@@ -217,31 +221,23 @@ function InterviewDetail({ interview }) {
         <script type="application/ld+json">{articleJsonLd(interview)}</script>
       </Helmet>
       <div className="page-shell-narrow flex-grow">
-        <nav aria-label="Breadcrumb" className="mb-6 text-sm">
-          <Link to={interviewsPath()} className="text-primary underline underline-offset-2">
+        <nav aria-label="Breadcrumb" className="mb-6">
+          <Link to={interviewsPath()} className="font-semibold text-link hover:underline">
             All interviews
           </Link>
         </nav>
 
         {bookAvailable && (
-          <div className="mb-8 flex gap-2" role="group" aria-label="How to read this interview">
-            <button
-              type="button"
-              onClick={() => setView('article')}
-              aria-pressed={!showBook}
-              className="touch-target rounded border border-border px-4 py-2 text-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-            >
-              Read as article
-            </button>
-            <button
-              type="button"
-              onClick={() => setView('book')}
-              aria-pressed={showBook}
-              className="touch-target rounded border border-border px-4 py-2 text-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-            >
-              Book view
-            </button>
-          </div>
+          <FilterChips
+            className="mb-8"
+            label="How to read this interview"
+            options={[
+              { value: 'article', label: 'Read as article' },
+              { value: 'book', label: 'Book view' },
+            ]}
+            value={showBook ? 'book' : 'article'}
+            onChange={setView}
+          />
         )}
 
         {showBook ? (

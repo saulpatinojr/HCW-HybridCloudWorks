@@ -13,7 +13,7 @@ afterEach(cleanup);
 describe('ListenToArticle', () => {
   it('shows the player, its length and that the audio is made with AI, and loads nothing yet', () => {
     render(<ListenToArticle audio={audio} />);
-    expect(screen.getByText(/Listen to this article · 6 min/)).toBeInTheDocument();
+    expect(screen.getByText(/Listen to this article, 6 min/)).toBeInTheDocument();
     expect(screen.getByText('This audio is made with AI.')).toBeInTheDocument();
     expect(player()).toHaveAttribute('preload', 'none');
     expect(player().getAttribute('src')).toContain(audio.url);

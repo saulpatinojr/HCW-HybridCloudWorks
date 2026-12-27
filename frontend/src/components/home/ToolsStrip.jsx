@@ -1,15 +1,19 @@
 /**
- * The homepage's "Assessment tools" strip: the assessment tools by name, each
- * a link to its page, and one link to the full Tools page (`/tools`).
+ * The homepage's "Assessment tools": the four tools by name, each in its own
+ * color and a link to its page, and one link to the full Tools page
+ * (`/tools`).
  *
  * It reads the same list as the Tools page (data/tools/toolsIndex.js), so the
- * two cannot disagree, and it imports no tool's own code: the homepage only
- * needs the names.
+ * two cannot disagree, and it imports no tool's own code. The colors are the
+ * app suite's (styles/home.css, `.home-tool`): a tool keeps its color
+ * wherever it is shown.
  */
 import React from 'react';
 import { Link } from 'react-router';
-import { ArrowRight } from 'lucide-react';
 import { TOOLS_INDEX_PATH, assessmentTools } from '@/data/tools/toolsIndex';
+import BrandLogo from '@/components/shared/BrandLogo';
+import MoreLink from '@/components/shared/MoreLink';
+import PageSection from '@/components/shared/PageSection';
 
 export const TOOLS_STRIP_HEADING = 'Assessment tools';
 export const TOOLS_STRIP_SUBLINE = 'Upload an export, read the findings. Lab editions.';
@@ -19,49 +23,26 @@ export default function ToolsStrip({ tools = assessmentTools }) {
   // With no tool to show, the section is left out, heading and all.
   if (tools.length === 0) return null;
   return (
-    <section
-      aria-labelledby="tools-strip-heading"
-      data-testid="tools-strip"
-      className="relative w-full flex flex-col gap-4"
-    >
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 border-b border-slate-200/60 dark:border-slate-800 pb-4">
-        <div>
-          <h2
-            id="tools-strip-heading"
-            className="type-section-title text-slate-900 dark:text-white"
-          >
-            {TOOLS_STRIP_HEADING}
-          </h2>
-          <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-            {TOOLS_STRIP_SUBLINE}
-          </p>
-        </div>
-        <Link
-          to={TOOLS_INDEX_PATH}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition-colors"
-        >
-          All tools
-          <ArrowRight className="w-4 h-4" aria-hidden="true" />
-        </Link>
-      </div>
-      <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 list-none p-0 m-0">
-        {tools.map((tool) => (
-          <li key={tool.id}>
-            <Link
-              to={tool.path}
-              className="glass-panel group rounded-xl p-4 border border-secondary/40 hover:border-accent/80 transition-colors flex items-center justify-between gap-3 h-full"
-            >
-              <span className="text-sm font-semibold text-slate-900 dark:text-white">
-                {tool.title}
+    <div data-testid="tools-strip">
+      <PageSection
+        title={TOOLS_STRIP_HEADING}
+        lead={TOOLS_STRIP_SUBLINE}
+        actions={<MoreLink to={TOOLS_INDEX_PATH}>All tools</MoreLink>}
+      >
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {tools.map((tool) => (
+            <li key={tool.id} className="home-tool" data-tool={tool.id}>
+              <span className="home-tool-mark">
+                <BrandLogo small className="size-10" />
               </span>
-              <ArrowRight
-                className="w-4 h-4 shrink-0 text-slate-500 dark:text-slate-400 group-hover:translate-x-0.5 transition-transform"
-                aria-hidden="true"
-              />
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
+              <h3 className="type-card-title mt-6">
+                <Link to={tool.path}>{tool.title}</Link>
+              </h3>
+              <p className="mt-2">{tool.summary}</p>
+            </li>
+          ))}
+        </ul>
+      </PageSection>
+    </div>
   );
 }

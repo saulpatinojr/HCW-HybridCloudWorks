@@ -1,52 +1,6 @@
 import React from 'react';
-import { ScrollTrigger } from '@/components/animations';
 import { safeUrl } from '@/lib/safeUrl';
 import { firstField } from '@/components/shared/firstField';
-
-const FEED_ICONS = {
-  'Azure Updates': 'cloud',
-  'Azure AI': 'smart_toy',
-  "AWS What's New": 'cloud_queue',
-  'AWS ML Blog': 'psychology',
-  'Google Cloud Blog': 'cloud_sync',
-  'Google AI Blog': 'neurology',
-  'GitHub Blog': 'code',
-  'GitHub Changelog': 'update',
-  'HashiCorp Blog': 'build',
-  'Terraform Registry': 'account_tree',
-  'FinOps Foundation': 'savings',
-  Default: 'rss_feed',
-};
-
-const FEED_COLORS = {
-  'Azure Updates': 'text-blue-300',
-  'Azure AI': 'text-cyan-300',
-  "AWS What's New": 'text-orange-300',
-  'AWS ML Blog': 'text-amber-300',
-  'Google Cloud Blog': 'text-blue-300',
-  'Google AI Blog': 'text-green-300',
-  'GitHub Blog': 'text-slate-300',
-  'GitHub Changelog': 'text-gray-300',
-  'HashiCorp Blog': 'text-purple-300',
-  'Terraform Registry': 'text-violet-300',
-  'FinOps Foundation': 'text-emerald-300',
-  Default: 'text-primary',
-};
-
-const CATEGORY_COLORS = {
-  'AI/ML': 'border-purple-500/30 text-purple-300 bg-purple-500/10',
-  Security: 'border-rose-500/30 text-rose-300 bg-rose-500/10',
-  Architecture: 'border-blue-500/30 text-blue-300 bg-blue-500/10',
-  Containers: 'border-orange-500/30 text-orange-300 bg-orange-500/10',
-  Database: 'border-cyan-500/30 text-cyan-300 bg-cyan-500/10',
-  DevOps: 'border-indigo-500/30 text-indigo-300 bg-indigo-500/10',
-  Serverless: 'border-amber-500/30 text-amber-300 bg-amber-500/10',
-  Cost: 'border-emerald-500/30 text-emerald-300 bg-emerald-500/10',
-  Networking: 'border-teal-500/30 text-teal-300 bg-teal-500/10',
-  GA: 'border-green-500/30 text-green-300 bg-green-500/10',
-  Preview: 'border-amber-500/30 text-amber-300 bg-amber-500/10',
-  Update: 'border-slate-500/30 text-slate-300 bg-slate-500/10',
-};
 
 function formatRelativeTime(dateString) {
   if (!dateString) return '';
@@ -89,95 +43,41 @@ function extractLink(item) {
   return firstField(item, ['link', 'url', 'sourceUrl', 'CD Url'], '#');
 }
 
-// ⚡ Bolt: Prevent unnecessary re-renders of individual timeline items when parent timeline updates
-const FeedTimelineItem = React.memo(({ item, index }) => {
-  const feedName = extractFeedName(item);
-  const category = extractCategory(item);
-  const title = extractTitle(item);
+// Its own component, so one new item does not draw the whole list again.
+const FeedItem = React.memo(({ item }) => {
   const summary = extractSummary(item);
-  const link = extractLink(item);
-  const relativeTime = formatRelativeTime(item.pubDate || item['Published At']);
-
-  const icon = FEED_ICONS[feedName] || FEED_ICONS.Default;
-  const iconColor = FEED_COLORS[feedName] || FEED_COLORS.Default;
-  const categoryStyle = CATEGORY_COLORS[category] || 'border-primary/30 text-primary bg-primary/10';
-
+  const facts = [
+    extractFeedName(item),
+    extractCategory(item),
+    formatRelativeTime(item.pubDate || item['Published At']),
+  ].filter(Boolean);
   return (
-    <ScrollTrigger animation="slideLeft" duration={0.4} delay={index * 0.05}>
+    <li className="border-b last:border-b-0">
       <a
-        href={safeUrl(link)}
+        href={safeUrl(extractLink(item))}
         target="_blank"
         rel="noopener noreferrer"
-        className="group block p-4 rounded-xl border transition-all duration-300
-          bg-white/5 dark:bg-slate-800/30 backdrop-blur-sm
-          border-slate-200/20 dark:border-slate-700/50
-          hover:border-primary/40 hover:bg-slate-800/40 hover:-translate-y-0.5"
+        className="group block px-6 py-4 text-ink no-underline hover:bg-low"
       >
-        <div className="flex items-start gap-3">
-          <div className="flex-shrink-0 mt-0.5">
-            <span
-              className={`material-symbols-outlined icon-20 ${iconColor} group-hover:scale-110 transition-transform`}
-            >
-              {icon}
-            </span>
-          </div>
-
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between gap-2 mb-2">
-              <span className="text-xs text-slate-900 dark:text-slate-300 font-medium truncate max-w-[140px]">
-                {feedName}
-              </span>
-              <span className="text-xs text-slate-900 dark:text-slate-400 flex-shrink-0">
-                {relativeTime}
-              </span>
-            </div>
-
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-primary transition-colors line-clamp-2 mb-2">
-              {title}
-            </h3>
-
-            {summary && (
-              <p className="text-xs text-slate-700 dark:text-slate-300 line-clamp-2 mb-3 leading-relaxed">
-                {summary}
-              </p>
-            )}
-
-            <div className="flex items-center justify-between">
-              <span
-                className={`px-2 py-0.5 rounded-md border text-xs font-medium ${categoryStyle}`}
-              >
-                {category}
-              </span>
-              <span className="text-xs text-primary opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1">
-                Read
-                <span className="material-symbols-outlined icon-16">arrow_outward</span>
-              </span>
-            </div>
-          </div>
-        </div>
+        <h3 className="m-0 line-clamp-3 text-base font-semibold text-ink group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">
+          {extractTitle(item)}
+        </h3>
+        {summary && <p className="mt-1 mb-0 line-clamp-2 text-ink-2">{summary}</p>}
+        <p className="mt-2 mb-0 text-ink-2">{facts.join(', ')}</p>
       </a>
-    </ScrollTrigger>
+    </li>
   );
 });
 
-FeedTimelineItem.displayName = 'FeedTimelineItem';
+FeedItem.displayName = 'FeedItem';
 
-function TimelineSkeleton() {
+function FeedSkeleton() {
   return (
-    <div className="space-y-3">
+    <div className="animate-pulse rounded-xl border bg-card">
       {[...Array(6)].map((_, i) => (
-        <div
-          key={i}
-          className="p-4 rounded-xl border border-slate-700/50 bg-slate-800/30 animate-pulse"
-        >
-          <div className="flex items-start gap-3">
-            <div className="w-5 h-5 bg-slate-700/40 rounded" />
-            <div className="flex-1 space-y-2">
-              <div className="h-2 bg-slate-700/40 rounded w-1/3" />
-              <div className="h-3 bg-slate-700/30 rounded w-full" />
-              <div className="h-2 bg-slate-700/20 rounded w-4/5" />
-            </div>
-          </div>
+        <div key={i} className="space-y-3 border-b px-6 py-4 last:border-b-0">
+          <div className="h-4 w-full rounded-sm bg-mid" />
+          <div className="h-3 w-1/3 rounded-sm bg-mid" />
         </div>
       ))}
     </div>
@@ -187,26 +87,19 @@ function TimelineSkeleton() {
 export default function RssFeedTimeline({ items = [], loading = false }) {
   const displayItems = items.slice(0, 24);
 
-  if (loading) {
-    return <TimelineSkeleton />;
-  }
+  if (loading) return <FeedSkeleton />;
 
   if (displayItems.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center h-48 text-slate-700 dark:text-slate-300 rounded-xl border border-slate-200/20 dark:border-slate-700/50 bg-white/5 dark:bg-slate-800/20 backdrop-blur-sm">
-        <span className="material-symbols-outlined icon-32 mb-2 text-slate-500">rss_feed</span>
-        <p className="text-sm">No RSS feed items available</p>
-      </div>
+      <p className="m-0 rounded-xl bg-low px-6 py-8 text-ink-2">Nothing in the feeds right now.</p>
     );
   }
 
   return (
-    <section className="space-y-3 max-h-[900px] overflow-y-auto custom-scrollbar pr-1">
-      <div className="space-y-3">
-        {displayItems.map((item, index) => (
-          <FeedTimelineItem key={item.id || `${item.title}-${index}`} item={item} index={index} />
-        ))}
-      </div>
-    </section>
+    <ul className="m-0 list-none overflow-hidden rounded-xl border bg-card p-0">
+      {displayItems.map((item, index) => (
+        <FeedItem key={item.id || `${item.title}-${index}`} item={item} />
+      ))}
+    </ul>
   );
 }

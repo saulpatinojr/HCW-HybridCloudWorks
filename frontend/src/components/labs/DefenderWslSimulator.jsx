@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShieldCheck, Server, AlertTriangle, Terminal, Play, CheckCircle2 } from 'lucide-react';
+import { Server, AlertTriangle, Terminal, Play, CheckCircle2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
@@ -127,36 +127,24 @@ export default function DefenderWslSimulator() {
     <section
       data-testid="defender-wsl-simulator"
       aria-label="Defender for Endpoint WSL2 Portal & Hunting Simulator"
-      className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 space-y-6"
+      className="rounded-xl bg-low p-6 space-y-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-cyan-400" />
-            <span className="text-xs font-semibold uppercase tracking-wider text-cyan-400">
-              Interactive Defender Portal &amp; Hunting Simulator
-            </span>
-          </div>
-          <h2 className="type-card-title text-white">
+          <h2 className="type-card-title text-ink">
             Inspect WSL2 Plug-in Health, Device Inventory, and KQL Telemetry
           </h2>
-          <p className="text-sm text-slate-300">
+          <p className="text-ink-2">
             Verify the Windows host plug-in output, inspect the paired{' '}
-            <code className="text-cyan-300">LAB-HOST</code> and{' '}
-            <code className="text-cyan-300">LAB-HOST-wslc</code> records, trigger the safe DIY Linux
-            EDR test marker, and run the three Advanced Hunting KQL queries right in your browser.
+            <code className="text-link">LAB-HOST</code> and{' '}
+            <code className="text-link">LAB-HOST-wslc</code> records, trigger the safe DIY Linux EDR
+            test marker, and run the three Advanced Hunting KQL queries right in your browser.
           </p>
         </div>
-        <Badge className="bg-emerald-500/10 text-emerald-300 border-emerald-500/30">
-          SensorHealth: Healthy
-        </Badge>
+        <Badge className="border-transparent bg-ok-soft text-ok">SensorHealth: Healthy</Badge>
       </div>
 
-      <div
-        role="tablist"
-        aria-label="Simulator views"
-        className="flex flex-wrap gap-2 border-b border-slate-800 pb-3"
-      >
+      <div role="tablist" aria-label="Simulator views" className="flex flex-wrap gap-2">
         {[
           { id: 'healthcheck', label: '1. healthcheck.exe Verifier' },
           { id: 'inventory', label: '2. Device Inventory (WSL2 Tag)' },
@@ -172,10 +160,10 @@ export default function DefenderWslSimulator() {
               aria-selected={isSelected}
               data-testid={`defender-sim-tab-${tab.id}`}
               onClick={() => setActivePanel(tab.id)}
-              className={`touch-target rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
+              className={`min-h-11 rounded-btn px-4 font-semibold transition-colors ${
                 isSelected
-                  ? 'bg-cyan-500 text-slate-950 font-semibold'
-                  : 'bg-slate-950/80 text-slate-300 border border-slate-800 hover:border-slate-700'
+                  ? 'bg-soft text-on-soft'
+                  : 'border border-border bg-card text-ink hover:bg-mid'
               }`}
             >
               {tab.label}
@@ -186,23 +174,23 @@ export default function DefenderWslSimulator() {
 
       {activePanel === 'healthcheck' && (
         <div data-testid="defender-sim-panel-healthcheck" className="space-y-3">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>PowerShell — Windows 11 host verification command</span>
-            <Badge variant="outline" className="border-slate-700 text-slate-300">
+          <div className="flex items-center justify-between text-ink-2">
+            <span>PowerShell, Windows 11 host verification command</span>
+            <Badge variant="outline" className="text-ink-2">
               PowerShell
             </Badge>
           </div>
-          <pre className="rounded-lg border border-slate-800 bg-slate-950 p-3 text-xs text-cyan-300 overflow-x-auto">
+          <pre className="overflow-x-auto rounded-lg bg-slate-950 p-4 text-sm text-slate-100">
             <code>{`& "C:\\Program Files\\Microsoft Defender for Endpoint Plug-in for WSL\\tools\\healthcheck.exe"`}</code>
           </pre>
           <div className="grid gap-2 sm:grid-cols-2">
             {HEALTHCHECK_FIELDS.map((field) => (
               <div
                 key={field.key}
-                className="flex items-center justify-between rounded-lg border border-slate-800/90 bg-slate-950/60 px-3 py-2 text-xs"
+                className="flex items-center justify-between rounded-lg border border-border bg-card px-4 py-3 text-sm"
               >
-                <span className="font-mono text-slate-400">{field.key}</span>
-                <span className="font-mono font-medium text-emerald-300">{field.value}</span>
+                <span className="font-mono text-ink-2">{field.key}</span>
+                <span className="font-mono font-semibold text-ok">{field.value}</span>
               </div>
             ))}
           </div>
@@ -211,43 +199,41 @@ export default function DefenderWslSimulator() {
 
       {activePanel === 'inventory' && (
         <div data-testid="defender-sim-panel-inventory" className="space-y-3">
-          <p className="text-xs text-slate-300">
+          <p className="text-ink-2">
             In the Microsoft Defender portal under <strong>Assets &gt; Devices</strong>, the Linux
             distribution appears as its own machine entry named{' '}
-            <code className="text-cyan-300">&lt;HostName&gt;-wslc</code> tagged with{' '}
-            <code className="text-cyan-300">WSL2</code> and linked to the parent Windows 11 device
-            via <code className="text-cyan-300">HostDeviceId</code>.
+            <code className="text-link">&lt;HostName&gt;-wslc</code> tagged with{' '}
+            <code className="text-link">WSL2</code> and linked to the parent Windows 11 device via{' '}
+            <code className="text-link">HostDeviceId</code>.
           </p>
           <div className="grid gap-3 md:grid-cols-2">
             {INVENTORY_DEVICES.map((device) => (
               <div
                 key={device.deviceId}
                 data-testid={`defender-device-${device.deviceName}`}
-                className="rounded-lg border border-slate-800 bg-slate-950/70 p-4 space-y-2"
+                className="space-y-2 rounded-lg border border-border bg-card p-4"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Server className="h-4 w-4 text-cyan-400" />
-                    <span className="font-mono text-sm font-semibold text-white">
-                      {device.deviceName}
-                    </span>
+                    <Server className="h-4 w-4 text-link" />
+                    <span className="font-mono font-semibold text-ink">{device.deviceName}</span>
                   </div>
-                  <Badge className="bg-emerald-500/10 text-emerald-300 border-emerald-500/30 text-xs">
+                  <Badge className="border-transparent bg-ok-soft text-ok">
                     {device.healthState}
                   </Badge>
                 </div>
-                <div className="text-xs text-slate-400 space-y-1">
+                <div className="text-ink-2 space-y-1">
                   <div>
-                    <span className="text-slate-500">DeviceId: </span>
-                    <span className="font-mono text-slate-300">{device.deviceId}</span>
+                    <span className="text-ink-2">DeviceId: </span>
+                    <span className="font-mono text-ink">{device.deviceId}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500">OS Platform: </span>
-                    <span className="text-slate-200">{device.osPlatform}</span>
+                    <span className="text-ink-2">OS Platform: </span>
+                    <span className="text-ink">{device.osPlatform}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500">Onboarding: </span>
-                    <span className="text-slate-200">{device.onboardingStatus}</span>
+                    <span className="text-ink-2">Onboarding: </span>
+                    <span className="text-ink">{device.onboardingStatus}</span>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2 pt-1">
@@ -255,7 +241,7 @@ export default function DefenderWslSimulator() {
                     <Badge
                       key={tag}
                       variant="outline"
-                      className="border-cyan-500/40 bg-cyan-500/10 text-cyan-300 text-xs"
+                      className="border-transparent bg-soft text-on-soft"
                     >
                       {tag}
                     </Badge>
@@ -272,13 +258,13 @@ export default function DefenderWslSimulator() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <Terminal className="h-4 w-4 text-cyan-400" />
-                <span className="text-xs font-semibold text-white">
-                  bash — Run the safe DIY Linux EDR detection marker inside WSL2
+                <Terminal className="h-4 w-4 text-link" />
+                <span className="font-semibold text-ink">
+                  bash: run the safe DIY Linux EDR detection marker inside WSL2
                 </span>
               </div>
-              <p className="text-xs text-slate-300">
-                Execute <code className="text-cyan-300">diy-edr-test.sh --trigger-test-marker</code>{' '}
+              <p className="text-ink-2">
+                Execute <code className="text-link">diy-edr-test.sh --trigger-test-marker</code>{' '}
                 inside the Ubuntu WSL2 distribution to emit a benign test process event captured by
                 the kernel sensor.
               </p>
@@ -288,42 +274,41 @@ export default function DefenderWslSimulator() {
               size="sm"
               data-testid="trigger-edr-test-btn"
               onClick={() => setEdrTriggered(true)}
-              className="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold"
             >
               <Play className="h-4 w-4 mr-2" />
               Run DIY Linux EDR Test
             </Button>
           </div>
 
-          <pre className="rounded-lg border border-slate-800 bg-slate-950 p-3 text-xs text-slate-200 overflow-x-auto">
+          <pre className="overflow-x-auto rounded-lg bg-slate-950 p-4 text-sm text-slate-100">
             <code>{`bash -lc "~/mde-wsl-lab/diy-edr-test.sh --trigger-test-marker"`}</code>
           </pre>
 
           {edrTriggered ? (
             <div
               data-testid="edr-alert-banner"
-              className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 space-y-2"
+              className="space-y-2 rounded-lg bg-warn-soft p-4 text-warn"
             >
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-amber-300 font-semibold text-sm">
+                <div className="flex items-center gap-2 font-semibold">
                   <AlertTriangle className="h-4 w-4" />
                   <span>Informational Alert: Linux EDR DIY Test Alert (MDE WSL2 Plug-in)</span>
                 </div>
-                <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-500/30 text-xs">
+                <Badge className="border-transparent bg-ok-soft text-ok">
                   <CheckCircle2 className="h-3 w-3 mr-1" />
                   Telemetry Verified
                 </Badge>
               </div>
-              <p className="text-xs text-slate-200">
-                Device: <code className="text-cyan-300">LAB-HOST-wslc</code> (linked to{' '}
-                <code className="text-cyan-300">LAB-HOST</code>) • Command line:{' '}
-                <code className="text-cyan-300">
+              <p className="text-ink-2">
+                Device: <code className="text-link">LAB-HOST-wslc</code> (linked to{' '}
+                <code className="text-link">LAB-HOST</code>). Command line:{' '}
+                <code className="text-link">
                   /bin/bash /usr/local/bin/diy-edr-test.sh --trigger-test-marker
                 </code>
               </p>
             </div>
           ) : (
-            <p className="text-xs text-slate-400">
+            <p className="text-ink-2">
               Click <strong>Run DIY Linux EDR Test</strong> above to simulate the test script and
               surface the resulting Defender alert.
             </p>
@@ -342,8 +327,8 @@ export default function DefenderWslSimulator() {
                 onClick={() => setSelectedQueryId(preset.id)}
                 className={`touch-target rounded-md px-3 py-2 text-xs font-medium transition-colors ${
                   selectedPreset.id === preset.id
-                    ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
-                    : 'bg-slate-950 text-slate-400 border border-slate-800 hover:text-slate-200'
+                    ? 'bg-cyan-500/20 text-link border border-cyan-500/40'
+                    : 'border border-border bg-card text-ink hover:bg-mid'
                 }`}
               >
                 {preset.label}
@@ -353,14 +338,14 @@ export default function DefenderWslSimulator() {
 
           <pre
             data-testid="kql-query-display"
-            className="rounded-lg border border-slate-800 bg-slate-950 p-3 text-xs text-cyan-300 overflow-x-auto"
+            className="overflow-x-auto rounded-lg bg-slate-950 p-4 text-sm text-slate-100"
           >
             <code>{selectedPreset.query}</code>
           </pre>
 
-          <div className="overflow-x-auto rounded-lg border border-slate-800 bg-slate-950/80">
-            <table className="w-full text-left text-xs text-slate-300">
-              <thead className="border-b border-slate-800 bg-slate-900/90 text-slate-400">
+          <div className="overflow-x-auto rounded-lg border border-border bg-card">
+            <table className="w-full text-left text-ink-2">
+              <thead className="border-b border-slate-800 bg-slate-900/90 text-ink-2">
                 <tr>
                   {Object.keys(selectedPreset.rows[0]).map((col) => (
                     <th key={col} className="px-3 py-2 font-mono font-medium">
@@ -373,7 +358,7 @@ export default function DefenderWslSimulator() {
                 {selectedPreset.rows.map((row, idx) => (
                   <tr key={idx} data-testid="kql-result-row">
                     {Object.values(row).map((val, colIdx) => (
-                      <td key={colIdx} className="px-3 py-2 font-mono text-slate-200">
+                      <td key={colIdx} className="px-3 py-2 font-mono text-ink">
                         {val}
                       </td>
                     ))}

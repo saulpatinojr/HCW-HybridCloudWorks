@@ -177,10 +177,10 @@ const SERVICE_WORDS = Object.freeze({
   unavailable: 'Unavailable',
 });
 
-const MUTED = 'text-slate-600 dark:text-slate-400';
+const MUTED = 'text-ink-2';
 const BUTTON =
   'inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
-const SECONDARY = `${BUTTON} border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800`;
+const SECONDARY = `${BUTTON} border border-border text-ink hover:bg-mid`;
 
 /** useSyncExternalStore subscription to the document's full-screen changes. */
 const subscribeFullscreen = (onChange) => {
@@ -218,7 +218,7 @@ function PageHead({ addon }) {
 function PageHeader({ addon, children }) {
   return (
     <header className="flex flex-col gap-3">
-      <p className="flex flex-wrap gap-x-2 text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
+      <p className="flex flex-wrap gap-x-2 text-ink-2">
         <Link to={staticRoutes.tools} className="hover:underline">
           Tools
         </Link>
@@ -226,7 +226,7 @@ function PageHeader({ addon, children }) {
         <span>{addon.title}</span>
       </p>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="type-page-title text-slate-950 dark:text-white">{addon.title}</h1>
+        <h1 className="type-page-title text-ink">{addon.title}</h1>
         {children}
       </div>
       <p className={`${MUTED} max-w-3xl`}>{addon.summary}</p>
@@ -243,7 +243,7 @@ function ComingAddOn({ addon }) {
         <PageHeader addon={addon}>
           <span
             data-testid="addon-status"
-            className="rounded-full border border-slate-300 dark:border-slate-600 px-3 py-0.5 text-xs font-semibold text-slate-700 dark:text-slate-300"
+            className="rounded-full border border-border px-3 py-0.5 text-xs font-semibold text-ink-2"
           >
             Coming soon
           </span>
@@ -252,7 +252,7 @@ function ComingAddOn({ addon }) {
           data-testid="addon-coming"
           className="glass rounded-xl p-6 flex flex-col gap-3 max-w-2xl"
         >
-          <p className="font-semibold text-slate-900 dark:text-slate-100">{addon.comingReason}</p>
+          <p className="font-semibold text-ink">{addon.comingReason}</p>
           <Link to={staticRoutes.home} className={`${SECONDARY} self-start`}>
             Back to home
           </Link>
@@ -276,7 +276,7 @@ function AddOnPane({ addon }) {
           <span
             data-testid="addon-status"
             data-status={service}
-            className="rounded-full border border-slate-300 dark:border-slate-600 px-3 py-0.5 text-xs font-semibold text-slate-700 dark:text-slate-300"
+            className="rounded-full border border-border px-3 py-0.5 text-xs font-semibold text-ink-2"
           >
             {SERVICE_WORDS[service]}
           </span>
@@ -307,7 +307,7 @@ function Unavailable() {
       data-testid="addon-unavailable"
       className="glass rounded-xl p-6 flex flex-col gap-3 max-w-2xl"
     >
-      <p role="status" className="font-semibold text-slate-900 dark:text-slate-100">
+      <p role="status" className="font-semibold text-ink">
         {ADDON_UNAVAILABLE_SENTENCE}
       </p>
       <p className={`text-sm ${MUTED}`}>Try again in a few minutes.</p>
@@ -388,12 +388,10 @@ function Pane({ addon }) {
         ref={paneRef}
         aria-label={`Tool: ${addon.title}`}
         data-testid="addon-pane"
-        className="flex flex-col rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 h-[calc(100dvh-14rem)] min-h-128"
+        className="flex flex-col rounded-xl overflow-hidden border border-border bg-card h-[calc(100dvh-14rem)] min-h-128"
       >
-        <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-slate-200 dark:border-slate-700">
-          <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-            {addon.title}
-          </span>
+        <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-border">
+          <span className="text-sm font-semibold text-ink">{addon.title}</span>
           {/* Not a live region: the tool's own status line in the pane is
               announced, and this would say the same thing a second time. */}
           <span data-testid="addon-pane-state" className={`mr-auto text-xs ${MUTED}`}>

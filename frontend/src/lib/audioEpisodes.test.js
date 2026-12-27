@@ -128,7 +128,7 @@ describe('normalizeListenAndLearnEpisode', () => {
     expect(out).toMatchObject({
       id: 'listen-and-learn:azure_az-104/manage-identities',
       source: SOURCE.listenAndLearn,
-      sourceLabel: 'Listen & Learn · AZ-104',
+      sourceLabel: 'Listen & Learn, AZ-104',
       title: 'Identities and governance',
       description: 'What the exam asks',
       longDescription: 'Azure Administrator Associate — Manage identities and governance',

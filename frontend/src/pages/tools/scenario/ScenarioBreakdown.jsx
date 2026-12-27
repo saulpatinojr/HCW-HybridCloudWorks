@@ -47,7 +47,7 @@ function ProviderGroup({ p }) {
         <th
           scope="rowgroup"
           colSpan={5}
-          className="border-t border-slate-200 bg-slate-50 p-2 text-sm font-bold text-slate-950 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+          className="border-t border-slate-200 bg-slate-50 p-2 text-sm font-bold text-slate-950 dark:border-border dark:bg-slate-900 dark:text-white"
         >
           {providerLabel(p.provider)}
           {p.total === null
@@ -77,19 +77,13 @@ function ProviderGroup({ p }) {
 
 export function ScenarioBreakdown({ providers, id }) {
   return (
-    <div
-      id={id}
-      className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700"
-    >
+    <div id={id} className="overflow-x-auto rounded-lg border border-border">
       <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
         <caption className="sr-only">
           Every line of the scenario, per provider: the quantity and factor, the unit price it was
           multiplied by, and the product.
         </caption>
-        <ColumnHeads
-          className="text-xs uppercase tracking-wider text-slate-600 dark:text-slate-400"
-          columns={BREAKDOWN_COLUMNS}
-        />
+        <ColumnHeads className="text-xs text-ink-2" columns={BREAKDOWN_COLUMNS} />
         {providers.map((p) => (
           <ProviderGroup key={p.provider} p={p} />
         ))}

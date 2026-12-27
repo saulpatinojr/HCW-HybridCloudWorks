@@ -95,8 +95,7 @@ describe('CoderCredit', () => {
     for (const path of logo.querySelectorAll('path')) {
       expect(path).toHaveAttribute('fill', 'currentColor');
     }
-    expect(logo.getAttribute('class')).toMatch(/\btext-slate-950\b/);
-    expect(logo.getAttribute('class')).toMatch(/\bdark:text-white\b/);
+    expect(logo.getAttribute('class')).toMatch(/\btext-ink\b/);
   });
 
   it('puts the cursor class on the square, and only on the square', () => {

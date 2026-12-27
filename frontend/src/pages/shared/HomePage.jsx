@@ -1,23 +1,26 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router';
+import { Button } from '@/components/ui/button';
 import { routes } from '@/lib/routeFactory';
 import { getFunctionsBase } from '@/lib/functionsBase';
 import { fetchPublicContentPage } from '@/lib/publicApi';
 import { usePublicData } from '@/hooks/usePublicData';
 import { feedCountLabel } from '@/data/providerFeeds';
-import BrandLogo from '@/components/shared/BrandLogo';
-import Eyebrow from '@/components/shared/Eyebrow';
-import NumberedSection from '@/components/shared/NumberedSection';
-import StatBlock from '@/components/shared/StatBlock';
+import MoreLink from '@/components/shared/MoreLink';
+import PageSection from '@/components/shared/PageSection';
 import ProviderLogo from '@/components/shared/ProviderLogo';
 import { WORDMARK_PROVIDERS } from '@/lib/providerLogos';
+import PlanDrawing from '@/components/architecture/PlanDrawing';
+import CapabilityLinks from '@/components/home/CapabilityLinks';
+import LandingZoneStage from '@/components/home/LandingZoneStage';
 import ProviderStrip from '@/components/home/ProviderStrip';
 import BuiltByBand from '@/components/home/BuiltByBand';
 import WorkbenchShowcase from '@/components/home/WorkbenchShowcase';
 import ToolsStrip from '@/components/home/ToolsStrip';
 import LatestArticles from '@/components/home/LatestArticles';
 import {
+  BLUEPRINTS_BY_PROVIDER,
   BLUEPRINT_COUNT,
   LATEST_LIMIT,
   blueprintCards,
@@ -25,139 +28,40 @@ import {
 } from '@/components/home/homeContent';
 
 /*
- * The design carousel: every reference blueprint the architecture pages show,
- * from homeContent.js. It was ten hand-typed cards, seven of which opened
- * "Architecture Not Found", each stamped "Snapshot v2.0".
+ * The designs: every reference blueprint the architecture pages show, from
+ * homeContent.js. They were ten hand-typed cards once, seven of which opened
+ * "Architecture Not Found".
  */
 const BLUEPRINT_CARDS = blueprintCards();
 
-/** A card's tint. Whole strings, as everywhere else Tailwind or a style reads a colour. */
-const CARD_TINTS = {
-  aws: 'hsl(var(--aws-orange) / 0.12)',
-  azure: 'hsl(var(--azure-blue) / 0.12)',
-  gcp: 'hsl(var(--gcp-red) / 0.12)',
-  finops: 'hsl(var(--finops-green) / 0.12)',
-  vmware: 'hsl(var(--vmware-blue) / 0.12)',
-};
-const NEUTRAL_TINT = 'hsl(var(--muted) / 0.6)';
+/** The three that open the section, each with its plan drawn (PlanDrawing). */
+const SHOWN_AS_PLANS = [
+  'enterprise-hub-spoke-landing-zone',
+  'secure-2-tier-azure',
+  'zero-trust-identity-control-plane',
+];
+const PLANS = SHOWN_AS_PLANS.map((slug) => ({
+  ...BLUEPRINTS_BY_PROVIDER.azure.find((blueprint) => blueprint.slug === slug),
+  to: `${routes.architectureDesigns('azure')}/${slug}`,
+}));
 
 /*
- * "Quick Access Hubs": each provider's news page, as data. They were eight
- * copies of one <Link> block until Docker's made it nine (#777; Qlty's
- * similar-code finding on #804), so the block is written once below and each
- * hub carries only what differs. Every class is a whole literal string here,
- * never assembled from a provider name, because Tailwind generates only the
- * classes it finds written out in the source. The hubs keep the classes they
- * had: Azure and AWS hover to neutral text, the rest to their brand colour,
- * and GCP's note alone picks up its colour on hover.
- *
- * A hub's note is how many feeds its news page reads, from
- * `data/providerFeeds.js`, which a test holds to the server's own list. The
- * notes used to be typed here ("24 FEEDS" for Azure's seven, "32" for AWS's
- * three) and three hubs said "NEW HUB" instead of a number.
+ * "Quick Access Hubs": each provider's news page. A hub's note is how many
+ * feeds its news page reads, from `data/providerFeeds.js`, which a test holds
+ * to the server's own list. The notes used to be typed here ("24 FEEDS" for
+ * Azure's seven, "32" for AWS's three).
  */
-const HUB_LINK =
-  'hub-icon-btn glass-panel rounded-lg p-3 flex items-center gap-3 group border-l-4 border-l-transparent';
-const HUB_ICON = 'p-2 rounded bg-white/70 dark:bg-slate-800/50 text-slate-700 transition-colors';
-const HUB_LABEL = 'text-sm font-bold text-slate-900 dark:text-(--popover-foreground)';
-const HUB_NOTE = 'text-xs text-slate-600 dark:text-white font-mono';
-const NEUTRAL_ICON =
-  'dark:text-white group-hover:text-slate-900 dark:group-hover:text-(--popover-foreground)';
-const NEUTRAL_LABEL = 'group-hover:text-slate-900 dark:group-hover:text-white';
-
 export const QUICK_ACCESS_HUBS = Object.freeze([
-  {
-    provider: 'azure',
-    label: 'Azure',
-    tag: 'Cloud',
-    icon: 'cloud_done',
-    glow: 'rgba(0, 120, 212, 0.4)',
-    hoverBorder: 'hover:border-l-azure',
-    iconTone: NEUTRAL_ICON,
-    labelHover: NEUTRAL_LABEL,
-  },
-  {
-    provider: 'aws',
-    label: 'AWS',
-    tag: 'Cloud',
-    icon: 'rocket_launch',
-    glow: 'rgba(255, 153, 0, 0.4)',
-    hoverBorder: 'hover:border-l-aws',
-    iconTone: NEUTRAL_ICON,
-    labelHover: NEUTRAL_LABEL,
-  },
-  {
-    provider: 'gcp',
-    label: 'Google Cloud (GCP)',
-    tag: 'Cloud',
-    icon: 'query_stats',
-    glow: 'rgba(219, 68, 55, 0.4)',
-    hoverBorder: 'hover:border-l-gcp',
-    iconTone: 'dark:text-white group-hover:text-gcp',
-    labelHover: 'group-hover:text-gcp',
-    noteHover: 'group-hover:text-gcp/80 transition-colors',
-  },
-  {
-    provider: 'terraform',
-    label: 'Terraform',
-    tag: 'Platform',
-    icon: 'layers',
-    glow: 'rgba(123, 66, 188, 0.4)',
-    hoverBorder: 'hover:border-l-terraform',
-    iconTone: 'dark:text-white group-hover:text-terraform',
-    labelHover: 'group-hover:text-terraform',
-  },
-  {
-    provider: 'github',
-    label: 'GitHub',
-    tag: 'Service',
-    icon: 'terminal',
-    glow: 'rgba(110, 118, 129, 0.4)',
-    hoverBorder: 'hover:border-l-github',
-    iconTone: 'dark:text-muted-foreground group-hover:text-github',
-    labelHover: 'group-hover:text-github',
-  },
-  {
-    provider: 'finops',
-    label: 'FinOps',
-    tag: 'Service',
-    icon: 'payments',
-    glow: 'rgba(30, 164, 130, 0.4)',
-    hoverBorder: 'hover:border-l-finops',
-    iconTone: 'dark:text-muted-foreground group-hover:text-finops',
-    labelHover: 'group-hover:text-finops',
-  },
-  {
-    provider: 'vmware',
-    label: 'VMware',
-    tag: 'Cloud',
-    icon: 'dns',
-    glow: 'rgba(0, 145, 218, 0.4)',
-    hoverBorder: 'hover:border-l-vmware',
-    iconTone: 'dark:text-muted-foreground group-hover:text-vmware',
-    labelHover: 'group-hover:text-vmware',
-  },
-  {
-    provider: 'ansible',
-    label: 'Ansible',
-    tag: 'Platform',
-    icon: 'terminal',
-    glow: 'rgba(238, 0, 0, 0.35)',
-    hoverBorder: 'hover:border-l-ansible',
-    iconTone: 'dark:text-muted-foreground group-hover:text-ansible',
-    labelHover: 'group-hover:text-ansible',
-  },
+  { provider: 'azure', label: 'Azure' },
+  { provider: 'aws', label: 'AWS' },
+  { provider: 'gcp', label: 'Google Cloud (GCP)' },
+  { provider: 'terraform', label: 'Terraform' },
+  { provider: 'github', label: 'GitHub' },
+  { provider: 'finops', label: 'FinOps' },
+  { provider: 'vmware', label: 'VMware' },
+  { provider: 'ansible', label: 'Ansible' },
   // #777: Docker's news page reads Docker's blog feed.
-  {
-    provider: 'docker',
-    label: 'Docker',
-    tag: 'Platform',
-    icon: 'deployed_code',
-    glow: 'rgba(29, 99, 237, 0.4)',
-    hoverBorder: 'hover:border-l-docker',
-    iconTone: 'dark:text-muted-foreground group-hover:text-docker',
-    labelHover: 'group-hover:text-docker',
-  },
+  { provider: 'docker', label: 'Docker' },
 ]);
 
 /*
@@ -182,7 +86,7 @@ const statusesAll = (status) =>
   Object.fromEntries(STATUS_SOURCES.map((source) => [source.key, status]));
 
 /** The small timestamp under "Platform Health". A token, so it holds contrast in both themes. */
-export const HEALTH_TIMESTAMP_CLASS = 'text-xs text-muted-foreground font-mono mt-0.5';
+export const HEALTH_TIMESTAMP_CLASS = 'text-sm text-muted-foreground';
 
 /*
  * Light-mode badge text is the -800 shade, the same pairing the site's other
@@ -192,33 +96,21 @@ export const HEALTH_TIMESTAMP_CLASS = 'text-xs text-muted-foreground font-mono m
  */
 export const getHealthBadgeClass = (status) => {
   if (status === 'DEGRADED' || status === 'REGIONAL IMPACT') {
-    return 'text-amber-800 dark:text-amber-400 bg-amber-100/50 dark:bg-amber-900/20';
+    return 'bg-warn-soft text-warn';
   }
   if (status === 'OPERATIONAL') {
-    return 'text-emerald-800 dark:text-emerald-400 bg-emerald-100/50 dark:bg-emerald-900/20';
+    return 'bg-ok-soft text-ok';
   }
-  return 'text-slate-600 dark:text-slate-300 bg-slate-100/70 dark:bg-slate-800/70';
+  return 'text-ink-2 bg-mid';
 };
 
-const getOverallHealth = (statuses) => {
-  const values = Object.values(statuses);
-  if (values.includes('DEGRADED') || values.includes('REGIONAL IMPACT')) return 'DEGRADED';
-  if (values.every((status) => status === 'OPERATIONAL')) return 'OPERATIONAL';
-  if (values.includes('CHECKING')) return 'CHECKING';
-  return 'UNKNOWN';
-};
-
-const getOverallHealthIconClass = (status) => {
-  if (status === 'DEGRADED') return 'text-amber-500';
-  if (status === 'OPERATIONAL') return 'text-emerald-500';
-  return 'text-slate-500';
-};
-
-const getOverallHealthIcon = (status) => {
-  if (status === 'DEGRADED') return 'warning';
-  if (status === 'OPERATIONAL') return 'check_circle';
-  if (status === 'UNKNOWN') return 'help';
-  return 'sync';
+/** The server's status codes, in words. */
+const STATUS_WORDS = {
+  OPERATIONAL: 'Operational',
+  DEGRADED: 'Degraded',
+  'REGIONAL IMPACT': 'Regional impact',
+  CHECKING: 'Checking',
+  UNKNOWN: 'Unknown',
 };
 
 // Don't call a deployed backend from a developer's machine — the health widget
@@ -245,17 +137,121 @@ const checkedAtLabel = (checkedAt) => {
   return `Checked at ${at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
 };
 
-/** How many blueprint cards the carousel shows at once. */
-const CAROUSEL_WINDOW = 4;
+function PlatformHealth({ statuses, checked }) {
+  return (
+    <div className="rounded-xl border bg-card p-6">
+      <h3 className="type-card-title">Platform Health</h3>
+      <p className={HEALTH_TIMESTAMP_CLASS} data-testid="health-checked-at">
+        {checked}
+      </p>
+      <ul className="mt-3">
+        {STATUS_SOURCES.map((source) => (
+          <li key={source.key} className="border-t first:border-t-0">
+            <a
+              href={source.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex min-h-11 items-center justify-between gap-3 py-2 text-ink no-underline hover:underline hover:underline-offset-4"
+            >
+              {source.label}
+              <span
+                className={`shrink-0 rounded-sm px-2 py-0.5 text-sm font-semibold ${getHealthBadgeClass(statuses[source.key])}`}
+              >
+                {STATUS_WORDS[statuses[source.key]] ?? statuses[source.key]}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
-/** A design card's logo height: a wordmark is wide, so it gets less. */
-function cardLogoHeight(provider) {
-  if (WORDMARK_PROVIDERS.has(provider)) return 'h-4 py-[3px]';
-  return provider === 'finops' ? 'h-6' : 'h-4';
+/** Each provider's news page, which is the site's release wire. */
+function ReleaseWire() {
+  return (
+    <div className="rounded-xl border bg-card p-6">
+      <h3 className="type-card-title">Quick Access Hubs</h3>
+      <p className="text-sm text-ink-2">The release wire, one news page for each platform.</p>
+      <ul className="mt-3">
+        {QUICK_ACCESS_HUBS.map((hub) => (
+          <li key={hub.provider} className="border-t first:border-t-0">
+            <Link
+              to={routes.rss(hub.provider)}
+              className="flex min-h-11 items-center gap-3 py-2 text-ink no-underline hover:underline hover:underline-offset-4"
+            >
+              <span className="flex w-10 shrink-0 justify-center">
+                <ProviderLogo
+                  provider={hub.provider}
+                  loading="lazy"
+                  decoding="async"
+                  className={
+                    WORDMARK_PROVIDERS.has(hub.provider)
+                      ? 'h-2.5 w-auto object-contain'
+                      : 'h-6 w-auto object-contain'
+                  }
+                />
+              </span>
+              <span className="flex-1">{hub.label}</span>
+              <span className="shrink-0 text-sm text-ink-2">{feedCountLabel(hub.provider)}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** The designs: three as plans, then every one of them in a row that scrolls. */
+function Designs() {
+  const [first, ...others] = PLANS;
+  return (
+    <>
+      <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
+        <Link
+          to={first.to}
+          className="group flex flex-col rounded-xl border bg-card p-3 pb-6 text-ink no-underline lg:row-span-2"
+        >
+          <PlanDrawing slug={first.slug} title={first.title} />
+          <span className="type-card-title mt-4 px-3 group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">
+            {first.title}
+          </span>
+          <span className="mt-2 max-w-[65ch] px-3 text-ink-2">{first.description}</span>
+        </Link>
+        {others.map((design) => (
+          <Link
+            key={design.slug}
+            to={design.to}
+            className="group flex flex-col rounded-xl border bg-card p-3 pb-6 text-ink no-underline"
+          >
+            <PlanDrawing slug={design.slug} title={design.title} smallOnly />
+            <span className="type-card-title mt-4 px-3 group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">
+              {design.title}
+            </span>
+          </Link>
+        ))}
+      </div>
+      <h3 className="type-card-title mt-10 mb-3">{`All ${BLUEPRINT_COUNT}, by platform`}</h3>
+      <div className="home-designs-row" data-testid="blueprint-carousel">
+        {BLUEPRINT_CARDS.map((design) => (
+          <Link key={design.key} to={design.to}>
+            <ProviderLogo
+              provider={design.provider}
+              alt={`${design.provider} logo`}
+              loading="lazy"
+              decoding="async"
+              className={`${WORDMARK_PROVIDERS.has(design.provider) ? 'h-3' : 'h-6'} w-auto self-start object-contain`}
+            />
+            <b className="mt-3 mb-2 font-semibold">{design.title}</b>
+            <span className="mt-auto text-sm text-ink-2">{design.category}</span>
+          </Link>
+        ))}
+      </div>
+    </>
+  );
 }
 
 export default function HomePage() {
-  const [startIndex, setStartIndex] = useState(0);
   const [healthStatuses, setHealthStatuses] = useState(() => statusesAll('CHECKING'));
   const [lastVerified, setLastVerified] = useState('Syncing...');
 
@@ -268,14 +264,6 @@ export default function HomePage() {
   } = usePublicData(() => fetchPublicContentPage({ limit: LATEST_LIMIT }), 'home:latest');
   const latestItems = useMemo(() => toLatestItems(latestPage?.items), [latestPage]);
   const articleTotal = Number.isInteger(latestPage?.total) ? latestPage.total : null;
-
-  useEffect(() => {
-    if (BLUEPRINT_CARDS.length <= CAROUSEL_WINDOW) return undefined;
-    const timer = setInterval(() => {
-      setStartIndex((prev) => (prev + 1) % BLUEPRINT_CARDS.length);
-    }, 5000);
-    return () => clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     const fetchHealth = async () => {
@@ -317,537 +305,100 @@ export default function HomePage() {
     return () => clearInterval(interval);
   }, []);
 
-  const visibleDesigns = Array.from(
-    { length: Math.min(CAROUSEL_WINDOW, BLUEPRINT_CARDS.length) },
-    (_, offset) => BLUEPRINT_CARDS[(startIndex + offset) % BLUEPRINT_CARDS.length]
-  );
-  const overallHealth = getOverallHealth(healthStatuses);
   // Shown while the count loads, and dropped if it cannot be had: a tile
   // without a number is better than a number nobody measured.
   const showArticleTile = articleTotal !== null || (latestLoading && !latestError);
   return (
-    <div className="page-shell relative z-10 page-sections bg-background text-foreground">
+    <div className="page-shell page-sections text-foreground">
       <Helmet>
         <title>Hybrid Cloud Works | Multi-Cloud Architecture Command Center</title>
       </Helmet>
 
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute inset-x-0 top-0 h-[60vh] ambient-glow"></div>
-      </div>
-
-      {/* Hero Section */}
-      <section className="relative w-full grid lg:grid-cols-2 gap-10 items-center pt-6">
-        <div className="flex flex-col gap-6">
-          <Eyebrow>Build. Document. Operationalize.</Eyebrow>
-          <h1 className="display-heading type-display text-slate-900 dark:text-white max-w-2xl">
-            Multi-cloud architecture,
-            <br />
-            <span className="display-accent">engineered to ship.</span>
-          </h1>
-          <p className="type-lead text-slate-700 dark:text-(--subtitle-gray)">
-            Hybrid Cloud Works is a centralized platform for designing, documenting, and
-            operationalizing multi-cloud architectures, frameworks, and implementation patterns
-            across AWS, Azure, GCP, and FinOps — curated reference designs, deployment blueprints,
-            compliance checklists, and automation tools for cloud architects and engineers.
-          </p>
-          <div className="flex flex-wrap gap-4 mt-2">
-            <a
-              href="#hubs"
-              className="touch-target inline-flex items-center gap-2 rounded-full bg-primary text-primary-foreground px-6 py-3 text-base font-semibold transition-opacity hover:opacity-90"
-            >
-              Browse All Hubs
-              <span className="material-symbols-outlined icon-16">arrow_forward</span>
-            </a>
+      <section>
+        <div className="home-hero">
+          <div>
+            <h1 className="type-display text-balance">
+              Multi-cloud architecture, engineered to ship.
+            </h1>
+            <p className="type-lead mt-4 text-ink-2">
+              Hybrid Cloud Works is a centralized platform for designing, documenting, and
+              operationalizing multi-cloud architectures across AWS, Azure, GCP, and FinOps: curated
+              reference designs, deployment blueprints, compliance checklists, and automation tools
+              for cloud architects and engineers.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Button asChild size="lg">
+                <Link to="/tools/landing-zone">Open the Landing Zone Builder</Link>
+              </Button>
+              <Button asChild size="lg" variant="secondary">
+                <a href="#hubs">Browse all hubs</a>
+              </Button>
+            </div>
           </div>
-
-          {/*
-            Glassy stat blocks (Hyoga "Global Reach 35+" style). Counted, not
-            typed: homeContent.js says where each comes from, and why the
-            modules and uptime tiles that stood here are gone.
-          */}
-          <div className="grid grid-cols-2 gap-3 mt-4 max-w-md" data-testid="home-stats">
-            <StatBlock value={BLUEPRINT_COUNT} label="Blueprints" />
-            {showArticleTile && <StatBlock value={articleTotal ?? '…'} label="Articles" />}
-          </div>
-
-          {/* Audit P0-5: Capability Badges merchandising technical differentiators */}
-          <div
-            data-testid="capability-badges"
-            className="flex flex-wrap items-center gap-2 mt-4 max-w-xl"
-          >
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono tracking-tight bg-slate-900 dark:bg-slate-800/80 text-cyan-400 dark:text-cyan-300 border border-cyan-500/30">
-              <span
-                className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"
-                aria-hidden="true"
-              />
-              Terraform AVM Generator
-            </span>
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono tracking-tight bg-slate-900 dark:bg-slate-800/80 text-emerald-400 dark:text-emerald-300 border border-emerald-500/30">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-              Ephemeral Container Labs
-            </span>
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono tracking-tight bg-slate-900 dark:bg-slate-800/80 text-purple-300 dark:text-purple-300 border border-purple-500/30">
-              <span className="w-1.5 h-1.5 rounded-full bg-purple-400" aria-hidden="true" />
-              FOCUS 1.4 FinOps
-            </span>
-          </div>
+          <LandingZoneStage />
         </div>
-        <div className="relative h-100 lg:h-130 w-full flex items-center justify-center hero-mesh rounded-xl border border-glass-border overflow-hidden group">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(172,183,174,0.2),transparent_55%),radial-gradient(circle_at_80%_80%,rgba(194,180,144,0.14),transparent_50%)] opacity-90"></div>
-          <div
-            className="absolute inset-0 pointer-events-none"
-            style={{
-              backgroundImage:
-                'linear-gradient(45deg, rgba(255,255,255,0.02) 25%, transparent 25%, transparent 50%, rgba(255,255,255,0.02) 50%, rgba(255,255,255,0.02) 75%, transparent 75%, transparent)',
-              backgroundSize: '20px 20px',
-              opacity: 0.28,
-            }}
-          ></div>
-          <div className="relative z-10 w-64 h-64 md:w-80 md:h-80 flex items-center justify-center">
-            <div className="w-full h-full bg-low rounded-xl flex items-center justify-center">
-              <BrandLogo title="Hybrid Cloud Works logo" className="size-3/5" />
+
+        {/* Counted, not typed: homeContent.js says where each number comes from. */}
+        <div className="mt-8 flex flex-wrap items-center gap-x-10 gap-y-4 text-ink-2">
+          <dl className="m-0 flex gap-8" data-testid="home-stats">
+            <div className="flex items-baseline gap-2">
+              <dd className="m-0 text-2xl font-semibold text-ink">{BLUEPRINT_COUNT}</dd>
+              <dt>Blueprints</dt>
             </div>
-            <div className="absolute -top-4 -right-4 w-24 h-24 border border-slate-500/30 rounded-lg transform -rotate-12 bg-slate-700/60 backdrop-blur-md flex items-center justify-center animate-[bounce_5s_infinite]">
-              <span className="material-symbols-outlined icon-32 text-(--popover-foreground)">
-                cloud
-              </span>
-            </div>
-            <div
-              className="absolute -left-2 w-32 h-16 border border-slate-500/30 rounded-lg bg-slate-700/60 backdrop-blur-md flex items-center justify-center gap-2"
-              style={{ bottom: '-35px', transform: 'rotate(7deg)' }}
-            >
-              <div className="w-2 h-2 rounded-full bg-muted"></div>
-              <span className="text-xs font-mono text-(--popover-foreground)">Online</span>
-            </div>
-            <div className="absolute -top-4 -left-4 w-20 h-20 border border-slate-500/30 rounded-lg transform rotate-0 bg-slate-700/60 backdrop-blur-md flex items-center justify-center">
-              <span className="material-symbols-outlined icon-32 text-(--popover-foreground)">
-                shield
-              </span>
-            </div>
-          </div>
+            {showArticleTile && (
+              <div className="flex items-baseline gap-2">
+                <dd className="m-0 text-2xl font-semibold text-ink">{articleTotal ?? '…'}</dd>
+                <dt>Articles</dt>
+              </div>
+            )}
+          </dl>
+          <ul className="flex flex-wrap gap-2" data-testid="capability-badges">
+            {['Terraform AVM Generator', 'Ephemeral Container Labs', 'FOCUS 1.4 FinOps'].map(
+              (name) => (
+                <li key={name} className="rounded-full bg-soft px-3 py-1 text-sm text-on-soft">
+                  {name}
+                </li>
+              )
+            )}
+          </ul>
         </div>
       </section>
 
-      {/* Who is behind the site, with the ways to the About and Speaking pages */}
-      <BuiltByBand />
+      <PageSection title="Pick your platform" id="hubs">
+        <ProviderStrip />
+      </PageSection>
 
-      {/* Flagship Interactive Workbench Showcase (Audit P1-2) */}
-      <WorkbenchShowcase />
       <ToolsStrip />
 
-      {/* Provider strip: two rows of hubs, and a frame that says what each one is */}
-      <ProviderStrip />
-
-      {/* Value Pillars */}
-      <NumberedSection number={1} eyebrow="Capabilities" title="Build. Learn. Scale.">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Build and Test */}
-          <div className="glass-panel group rounded-xl p-6 border border-secondary/40 hover:border-accent/80 transition-colors relative min-h-65 overflow-hidden hover:shadow-xl hover:shadow-black/5 dark:hover:shadow-black/20 flex flex-col">
-            <div className="h-11 w-11 rounded-lg bg-white/70 dark:bg-slate-800/60 border border-slate-300 dark:border-slate-700 flex items-center justify-center mb-4 transition-transform group-hover:scale-95 group-hover:opacity-0 delay-75 duration-300">
-              <span className="material-symbols-outlined text-slate-700 dark:text-(--popover-foreground)">
-                build
-              </span>
-            </div>
-            <h3 className="type-card-title text-slate-900 dark:text-white mb-2 transition-opacity group-hover:opacity-0 delay-75 duration-300">
-              Build and Test
-            </h3>
-            <p className="text-sm text-slate-700 dark:text-(--subtitle-gray) leading-relaxed transition-opacity group-hover:opacity-0 delay-75 duration-300">
-              Explore battle-tested architecture designs and comprehensive blueprints for enterprise
-              cloud deployments.
-            </p>
-
-            {/* Floating Blurry Pane */}
-            <div className="absolute inset-0 bg-white/85 dark:bg-slate-900/90 backdrop-blur-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-20 flex flex-col p-6 rounded-xl border border-glass-border">
-              <h4 className="text-xs uppercase tracking-widest text-slate-500 dark:text-slate-400 font-bold mb-3">
-                Architectures
-              </h4>
-              <div className="flex flex-col gap-3 flex-1 justify-center">
-                <Link
-                  to={routes.architectureDesigns('azure')}
-                  className="flex items-center gap-3 group/link hover:pl-2 transition-all"
-                >
-                  <span className="w-2 h-2 rounded-full bg-azure shadow-[0_0_6px_hsl(var(--azure-blue))]"></span>
-                  <span className="font-aptos font-semibold text-lg tracking-tight text-azure">
-                    Azure Architectures
-                  </span>
-                </Link>
-                <Link
-                  to={routes.architectureDesigns('aws')}
-                  className="flex items-center gap-3 group/link hover:pl-2 transition-all"
-                >
-                  <span className="w-2 h-2 rounded-full bg-aws shadow-[0_0_6px_hsl(var(--aws-orange))]"></span>
-                  <span className="font-ember font-semibold text-lg tracking-tight text-aws">
-                    AWS Architectures
-                  </span>
-                </Link>
-                <Link
-                  to={routes.architectureDesigns('gcp')}
-                  className="flex items-center gap-3 group/link hover:pl-2 transition-all"
-                >
-                  <span className="w-2 h-2 rounded-full bg-[hsl(var(--gcp-red) / 1)] shadow-[0_0_6px_hsl(var(--gcp-red))]"></span>
-                  <span className="font-googlesans font-semibold text-lg tracking-tight text-[hsl(var(--gcp-red))]">
-                    Google Cloud (GCP) Architectures
-                  </span>
-                </Link>
-                <Link
-                  to={routes.architectureDesigns('finops')}
-                  className="flex items-center gap-3 group/link hover:pl-2 transition-all"
-                >
-                  <span className="w-2 h-2 rounded-full bg-finops shadow-[0_0_6px_hsl(var(--finops-green))]"></span>
-                  <span className="font-semibold text-lg tracking-tight text-finops">
-                    FinOps Architectures
-                  </span>
-                </Link>
-              </div>
-            </div>
-          </div>
-
-          {/* Learn and Compare */}
-          <div className="glass-panel group rounded-xl p-6 border border-secondary/40 hover:border-accent/80 transition-colors relative min-h-65 overflow-hidden hover:shadow-xl hover:shadow-black/5 dark:hover:shadow-black/20 flex flex-col">
-            <div className="h-11 w-11 rounded-lg bg-white/70 dark:bg-slate-800/60 border border-slate-300 dark:border-slate-700 flex items-center justify-center mb-4 transition-transform group-hover:scale-95 group-hover:opacity-0 delay-75 duration-300">
-              <span className="material-symbols-outlined text-slate-700 dark:text-(--popover-foreground)">
-                school
-              </span>
-            </div>
-            <h3 className="type-card-title text-slate-900 dark:text-white mb-2 transition-opacity group-hover:opacity-0 delay-75 duration-300">
-              Learnings and Certifications
-            </h3>
-            <p className="text-sm text-slate-700 dark:text-(--subtitle-gray) leading-relaxed transition-opacity group-hover:opacity-0 delay-75 duration-300">
-              Study guides and certification paths to master cloud technologies.
-            </p>
-
-            {/* Floating Blurry Pane */}
-            <div className="absolute inset-0 bg-white/85 dark:bg-slate-900/90 backdrop-blur-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-20 flex flex-col p-6 rounded-xl border border-glass-border">
-              <h4 className="text-xs uppercase tracking-widest text-slate-500 dark:text-slate-400 font-bold mb-2">
-                Learning Hubs
-              </h4>
-              <div className="flex flex-col gap-2 flex-1 justify-center overflow-y-auto pr-1">
-                <Link
-                  to={routes.education('azure')}
-                  className="flex items-center gap-3 group/link hover:pl-2 transition-all"
-                >
-                  <span className="w-2 h-2 rounded-full bg-azure shadow-[0_0_6px_hsl(var(--azure-blue))]"></span>
-                  <span className="font-aptos font-semibold text-base tracking-tight text-azure">
-                    Azure Learning
-                  </span>
-                </Link>
-                <Link
-                  to={routes.education('aws')}
-                  className="flex items-center gap-3 group/link hover:pl-2 transition-all"
-                >
-                  <span className="w-2 h-2 rounded-full bg-aws shadow-[0_0_6px_hsl(var(--aws-orange))]"></span>
-                  <span className="font-ember font-semibold text-base tracking-tight text-aws">
-                    AWS Learning
-                  </span>
-                </Link>
-                <Link
-                  to={routes.education('gcp')}
-                  className="flex items-center gap-3 group/link hover:pl-2 transition-all"
-                >
-                  <span className="w-2 h-2 rounded-full bg-[hsl(var(--gcp-red) / 1)] shadow-[0_0_6px_hsl(var(--gcp-red))]"></span>
-                  <span className="font-googlesans font-semibold text-base tracking-tight text-[hsl(var(--gcp-red))]">
-                    Google Cloud (GCP) Learning
-                  </span>
-                </Link>
-                <Link
-                  to={routes.education('terraform')}
-                  className="flex items-center gap-3 group/link hover:pl-2 transition-all"
-                >
-                  <span className="w-2 h-2 rounded-full bg-terraform shadow-[0_0_6px_hsl(var(--terraform-purple))]"></span>
-                  <span className="font-terraform font-semibold text-base tracking-tight text-terraform">
-                    Terraform Learning
-                  </span>
-                </Link>
-                <Link
-                  to={routes.education('github')}
-                  className="flex items-center gap-3 group/link hover:pl-2 transition-all"
-                >
-                  <span className="w-2 h-2 rounded-full bg-github dark:bg-slate-200"></span>
-                  <span className="font-monasans font-semibold text-base tracking-tight text-github dark:text-slate-200">
-                    GitHub Learning
-                  </span>
-                </Link>
-                <Link
-                  to={routes.education('vmware')}
-                  className="flex items-center gap-3 group/link hover:pl-2 transition-all"
-                >
-                  <span className="w-2 h-2 rounded-full bg-vmware shadow-[0_0_6px_hsl(var(--vmware-blue))]"></span>
-                  <span className="font-sans font-semibold text-base tracking-tight text-vmware">
-                    VMware Learning
-                  </span>
-                </Link>
-                <Link
-                  to={routes.education('finops')}
-                  className="flex items-center gap-3 group/link hover:pl-2 transition-all"
-                >
-                  <span className="w-2 h-2 rounded-full bg-finops shadow-[0_0_6px_hsl(var(--finops-green))]"></span>
-                  <span className="font-semibold text-base tracking-tight text-finops">
-                    FinOps (FOCUS 1.4) Learning
-                  </span>
-                </Link>
-              </div>
-            </div>
-          </div>
-
-          {/* Share and Scale */}
-          <div className="glass-panel group rounded-xl p-6 border border-secondary/40 hover:border-accent/80 transition-colors relative min-h-65 overflow-hidden hover:shadow-xl hover:shadow-black/5 dark:hover:shadow-black/20 flex flex-col">
-            <div className="h-11 w-11 rounded-lg bg-white/70 dark:bg-slate-800/60 border border-slate-300 dark:border-slate-700 flex items-center justify-center mb-4 transition-transform group-hover:scale-95 group-hover:opacity-0 delay-75 duration-300">
-              <span className="material-symbols-outlined text-slate-700 dark:text-(--popover-foreground)">
-                share
-              </span>
-            </div>
-            <h3 className="type-card-title text-slate-900 dark:text-white mb-2 transition-opacity group-hover:opacity-0 delay-75 duration-300">
-              Frameworks and Practices
-            </h3>
-            <p className="text-sm text-slate-700 dark:text-(--subtitle-gray) leading-relaxed transition-opacity group-hover:opacity-0 delay-75 duration-300">
-              Accelerate development with standardized frameworks and automated DevOps workflows
-              tailored for scale.
-            </p>
-
-            {/* Floating Blurry Pane */}
-            <div className="absolute inset-0 bg-white/85 dark:bg-slate-900/90 backdrop-blur-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-20 flex flex-col p-6 rounded-xl border border-glass-border">
-              <h4 className="text-xs uppercase tracking-widest text-slate-500 dark:text-slate-400 font-bold mb-3">
-                Frameworks, Modules and Workflows
-              </h4>
-              <div className="flex flex-col gap-3 flex-1 justify-center">
-                <Link
-                  to={routes.frameworks('azure')}
-                  className="flex items-center gap-3 group/link hover:pl-1 transition-all"
-                >
-                  <span className="w-2 h-2 rounded-full bg-azure shadow-[0_0_6px_hsl(var(--azure-blue))]"></span>
-                  <span className="font-aptos font-semibold text-lg tracking-tight text-azure">
-                    Azure Frameworks
-                  </span>
-                </Link>
-                <Link
-                  to={routes.frameworks('aws')}
-                  className="flex items-center gap-3 group/link hover:pl-1 transition-all"
-                >
-                  <span className="w-2 h-2 rounded-full bg-aws shadow-[0_0_6px_hsl(var(--aws-orange))]"></span>
-                  <span className="font-ember font-semibold text-lg tracking-tight text-aws">
-                    AWS Frameworks
-                  </span>
-                </Link>
-                <Link
-                  to={routes.frameworks('gcp')}
-                  className="flex items-center gap-3 group/link hover:pl-1 transition-all"
-                >
-                  <span className="w-2 h-2 rounded-full bg-[hsl(var(--gcp-red) / 1)] shadow-[0_0_6px_hsl(var(--gcp-red))]"></span>
-                  <span className="font-googlesans font-semibold text-lg tracking-tight text-[hsl(var(--gcp-red))]">
-                    Google Cloud (GCP) Frameworks
-                  </span>
-                </Link>
-                <Link
-                  to={routes.frameworks('finops')}
-                  className="flex items-center gap-3 group/link hover:pl-1 transition-all"
-                >
-                  <span className="w-2 h-2 rounded-full bg-finops shadow-[0_0_6px_hsl(var(--finops-green))]"></span>
-                  <span className="font-semibold text-lg tracking-tight text-finops">
-                    FinOps Frameworks
-                  </span>
-                </Link>
-                <Link
-                  to={routes.modules('terraform')}
-                  className="flex items-center gap-3 group/link hover:pl-1 transition-all"
-                >
-                  <span className="w-2 h-2 rounded-full bg-terraform shadow-[0_0_6px_hsl(var(--terraform-purple))]"></span>
-                  <span className="font-terraform font-semibold text-lg tracking-tight text-terraform">
-                    Terraform Modules
-                  </span>
-                </Link>
-                <Link
-                  to={routes.workflows('github')}
-                  className="flex items-center gap-3 group/link hover:pl-1 transition-all"
-                >
-                  <span className="w-2 h-2 rounded-full bg-github dark:bg-slate-200"></span>
-                  <span className="font-monasans font-semibold text-lg tracking-tight text-github dark:text-slate-200">
-                    GitHub Workflows
-                  </span>
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      </NumberedSection>
-
-      {/* Reference blueprints: every one the architecture pages show, four at a time */}
-      <NumberedSection
-        number={2}
-        eyebrow="Reference Blueprints"
-        title="Architecture Designs by Provider"
+      <PageSection
+        title="Designs you can deploy"
         id="designs"
-        className="glass-panel rounded-xl p-6 md:p-8 overflow-hidden"
+        actions={<MoreLink to={routes.architectureDesigns('azure')}>Azure designs</MoreLink>}
       >
-        <div className="relative">
-          <div
-            className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4"
-            data-testid="blueprint-carousel"
-          >
-            {visibleDesigns.map((design) => (
-              <Link
-                key={design.key}
-                to={design.to}
-                className="group rounded-xl border border-slate-700/40 overflow-hidden bg-slate-900/40 flex flex-col h-50 cursor-pointer transition-transform duration-300 hover:-translate-y-1"
-              >
-                {/* Top half: the blueprint's icon on its provider's tint */}
-                <div className="flex-1 bg-slate-800/50 flex items-center justify-center relative overflow-hidden">
-                  <div
-                    className="absolute inset-0 opacity-20"
-                    style={{
-                      backgroundImage: `radial-gradient(circle at center, ${CARD_TINTS[design.provider] || NEUTRAL_TINT} 0%, transparent 70%)`,
-                    }}
-                  ></div>
-                  <span
-                    className="material-symbols-outlined icon-32 dark:text-white/30 text-slate-400 z-10"
-                    aria-hidden="true"
-                  >
-                    {design.icon}
-                  </span>
-                </div>
+        <Designs />
+      </PageSection>
 
-                {/* Bottom Half: Ultra-Light Provider Shaded Color */}
-                <div
-                  className="p-4 pt-3 pb-1 h-22.5 flex flex-col relative"
-                  style={{ backgroundColor: CARD_TINTS[design.provider] || NEUTRAL_TINT }}
-                >
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-tight line-clamp-2">
-                    {design.title}
-                  </h3>
-                  <div className="absolute bottom-0 left-2 h-6 w-6 flex items-center">
-                    {design.provider === 'github' ? (
-                      <ProviderLogo
-                        provider="github"
-                        alt="GitHub logo"
-                        loading="lazy"
-                        decoding="async"
-                        className="h-4 w-auto object-contain"
-                      />
-                    ) : (
-                      <ProviderLogo
-                        provider={design.provider}
-                        alt={`${design.provider} logo`}
-                        loading="lazy"
-                        decoding="async"
-                        className={`${cardLogoHeight(design.provider)} w-auto object-contain`}
-                        onError={(e) => {
-                          e.target.style.display = 'none';
-                        }}
-                      />
-                    )}
-                  </div>
-                  <p className="text-xs uppercase font-bold text-slate-800 dark:text-slate-300 tracking-wider absolute bottom-0 right-3">
-                    {design.category}
-                  </p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </NumberedSection>
+      <WorkbenchShowcase />
 
-      {/* Content grid (Audit P1-3): the latest articles beside the Multi-Cloud Release Wire */}
-      <NumberedSection
-        number={3}
-        eyebrow="Editorial & Live Signal"
-        title="Articles & Release Wire"
-        id="hubs"
-      >
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-full">
-          {/* The latest published articles (components/home/LatestArticles.jsx) */}
-          <div className="lg:col-span-8" id="articles">
+      <PageSection title="Build. Learn. Scale.">
+        <CapabilityLinks />
+      </PageSection>
+
+      <PageSection title="Articles & Release Wire" id="articles">
+        <div className="grid gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-8">
+            <h3 className="type-card-title mb-3">Latest Articles</h3>
             <LatestArticles items={latestItems} loading={latestLoading} error={latestError} />
           </div>
-
-          {/* Sidebar */}
-          <aside className="lg:col-span-4 flex flex-col gap-6">
-            <div className="glass-panel rounded-xl p-4 flex flex-col gap-4">
-              <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/50 pb-2">
-                <div className="flex flex-col">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-400">
-                    Platform Health
-                  </h3>
-                  <span className={HEALTH_TIMESTAMP_CLASS} data-testid="health-checked-at">
-                    {lastVerified}
-                  </span>
-                </div>
-                <span
-                  className={`material-symbols-outlined icon-16 animate-pulse ${getOverallHealthIconClass(overallHealth)}`}
-                  aria-hidden="true"
-                >
-                  {getOverallHealthIcon(overallHealth)}
-                </span>
-              </div>
-              <div className="flex flex-col gap-3">
-                {STATUS_SOURCES.map((source) => (
-                  <a
-                    key={source.key}
-                    href={source.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center justify-between group/status hover:bg-slate-100/50 dark:hover:bg-slate-800/50 p-1 -m-1 rounded transition-colors"
-                  >
-                    <span className="text-xs text-slate-700 dark:text-slate-300 group-hover/status:text-slate-900 dark:group-hover/status:text-white flex items-center gap-1">
-                      {source.label}
-                      <span
-                        className="material-symbols-outlined icon-16 opacity-0 group-hover/status:opacity-100 transition-opacity"
-                        aria-hidden="true"
-                      >
-                        open_in_new
-                      </span>
-                    </span>
-                    <span
-                      className={`text-xs font-mono font-bold px-2 py-0.5 rounded ${getHealthBadgeClass(healthStatuses[source.key])}`}
-                    >
-                      {healthStatuses[source.key]}
-                    </span>
-                  </a>
-                ))}
-              </div>
-            </div>
-
-            {/* Multi-Cloud Release Wire (Quick Access Hubs) */}
-            <div className="glass-panel rounded-xl p-4 flex flex-col gap-3">
-              <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/50 pb-2">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-400">
-                  Quick Access Hubs
-                </h4>
-                <span className="text-xs font-mono font-medium px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/20">
-                  Release Wire
-                </span>
-              </div>
-              <div className="grid grid-cols-1 gap-3">
-                {QUICK_ACCESS_HUBS.map((hub) => (
-                  <Link
-                    key={hub.provider}
-                    className={`${HUB_LINK} ${hub.hoverBorder}`}
-                    to={routes.rss(hub.provider)}
-                    style={{ '--glow-color': hub.glow }}
-                  >
-                    <div className={`${HUB_ICON} ${hub.iconTone}`}>
-                      <span className="material-symbols-outlined icon-20">{hub.icon}</span>
-                    </div>
-                    <div className="flex flex-col flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-1">
-                        <span className={`${HUB_LABEL} ${hub.labelHover} truncate`}>
-                          {hub.label}
-                        </span>
-                        {hub.tag && (
-                          <span className="text-xs font-mono font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-200/60 dark:bg-slate-800/80 text-muted-foreground border border-slate-300/40 dark:border-slate-700/50 shrink-0">
-                            {hub.tag}
-                          </span>
-                        )}
-                      </div>
-                      <span className={[HUB_NOTE, hub.noteHover].filter(Boolean).join(' ')}>
-                        {feedCountLabel(hub.provider)}
-                      </span>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </div>
+          <aside className="flex flex-col gap-6 lg:col-span-4" aria-label="Status and news">
+            <PlatformHealth statuses={healthStatuses} checked={lastVerified} />
+            <ReleaseWire />
           </aside>
         </div>
-      </NumberedSection>
+      </PageSection>
+
+      {/* Who is behind the site, with the ways to the About and Speaking pages */}
+      <BuiltByBand />
     </div>
   );
 }

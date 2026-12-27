@@ -90,11 +90,9 @@ export default function CodeBlock({ language, value }) {
   const displayLang = String(language || 'code').toLowerCase();
 
   return (
-    <div className="not-prose relative group my-6 rounded-xl overflow-hidden border border-slate-300 dark:border-slate-700 bg-[#282c34]">
+    <div className="not-prose relative group my-6 rounded-xl overflow-hidden border border-border bg-[#282c34]">
       <div className="flex items-center justify-between px-4 py-2 bg-slate-800/80 border-b border-slate-700">
-        <span className="text-xs font-mono font-semibold text-slate-400 uppercase tracking-wider">
-          {displayLang}
-        </span>
+        <span className="text-xs font-mono font-semibold text-slate-400">{displayLang}</span>
         <button
           onClick={handleCopy}
           aria-label={copied ? 'Copied' : 'Copy code'}

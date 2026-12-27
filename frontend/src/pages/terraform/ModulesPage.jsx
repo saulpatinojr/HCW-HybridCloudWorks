@@ -69,7 +69,6 @@ export default function TerraformModulesPage() {
       items={modules}
       itemType="guide"
       categories={categories}
-      icon="view_in_ar"
     />
   );
 }

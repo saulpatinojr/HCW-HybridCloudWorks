@@ -32,7 +32,7 @@ describe('CertStatusBadge', () => {
     const { container } = render(
       createElement(CertStatusBadge, { cert: CERT, today: '2000-03-01' })
     );
-    expect(container.textContent).toBe('Retiring· last day to test Jun 1, 2000 · replaced by X-2');
+    expect(container.textContent).toBe('Retiring, last day to test Jun 1, 2000, replaced by X-2');
     expect(container.querySelector('[data-cert-status]').dataset.certStatus).toBe('expiring');
   });
 
@@ -57,7 +57,7 @@ describe('CertStatusBadge', () => {
       root = hydrateRoot(container, createElement(Page), { onRecoverableError });
     });
     expect(onRecoverableError).not.toHaveBeenCalled();
-    expect(container.textContent).toBe('Retired· Jun 1, 2000 · replaced by X-2');
+    expect(container.textContent).toBe('Retired, Jun 1, 2000, replaced by X-2');
     expect(container.querySelector('[data-cert-status]').dataset.certStatus).toBe('retired');
     await act(async () => root.unmount());
     container.remove();
@@ -65,6 +65,6 @@ describe('CertStatusBadge', () => {
 
   it('shows the real date straight away on a client-only render', () => {
     render(createElement(Page));
-    expect(screen.getByText('Retired')).toBeInTheDocument();
+    expect(screen.getByText(/^Retired/, { selector: '[data-cert-status]' })).toBeInTheDocument();
   });
 });

@@ -174,7 +174,7 @@ export default function AuthCallbackPage() {
       {failure ? (
         <>
           <h1 className="type-page-title">Sign-in could not be completed</h1>
-          <p className="max-w-md text-sm text-muted-foreground">
+          <p className="max-w-md text-muted-foreground">
             Try signing in again. If it keeps happening, send this code with your question. Copy
             adds the full detail, which names the sign-in service; share it with the person helping
             you, not in public.
@@ -204,7 +204,7 @@ export default function AuthCallbackPage() {
       ) : (
         <>
           <div className="h-10 w-10 animate-spin rounded-full border-t-2 border-b-2" />
-          <p className="text-sm text-muted-foreground">Completing sign-in…</p>
+          <p className="text-muted-foreground">Completing sign-in…</p>
         </>
       )}
     </div>

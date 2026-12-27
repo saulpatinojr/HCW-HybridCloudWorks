@@ -57,27 +57,6 @@ export const DATA_SOURCE = {
   url: 'https://www.redhat.com/en/services/certifications',
 };
 
-export const levelMeta = {
-  Foundational: {
-    badge: 'bg-sky-500/20 border-sky-500/40 text-sky-300',
-    accent: 'border-l-sky-500',
-    dot: 'bg-sky-500',
-    label: 'Foundational',
-  },
-  Professional: {
-    badge: 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300',
-    accent: 'border-l-emerald-500',
-    dot: 'bg-emerald-500',
-    label: 'Professional',
-  },
-  Specialist: {
-    badge: 'bg-violet-500/20 border-violet-500/40 text-violet-300',
-    accent: 'border-l-violet-500',
-    dot: 'bg-violet-500',
-    label: 'Specialist',
-  },
-};
-
 export const filterLevels = ['All', 'Foundational', 'Professional', 'Specialist'];
 
 export const certifications = [

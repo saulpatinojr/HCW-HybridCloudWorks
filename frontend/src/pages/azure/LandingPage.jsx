@@ -1,55 +1,47 @@
 import React from 'react';
-import { routes } from '@/lib/routeFactory';
+import { routes, staticRoutes } from '@/lib/routeFactory';
+import AzureArt from '@/components/landing/art/AzureArt';
+import DesignExplorer from '@/components/landing/DesignExplorer';
 import ProviderLandingTemplate from '@/components/shared/ProviderLandingTemplate';
 import {
-  architectureHero,
   certTracksSection,
-  designsSection,
   episodesSection,
   frameworksSection,
 } from '@/pages/shared/landing/LandingSections';
+import { staticBlueprints } from './architecture-blueprints';
 import { useInterviewList } from '@/pages/azure/InterviewsPage';
 
-const AZURE_HERO_IMAGES = [
-  '/images/azure-hero/1.png',
-  '/images/azure-hero/2.png',
-  '/images/azure-hero/3.png',
-  '/images/azure-hero/4.png',
-  '/images/azure-hero/5.png',
-];
-
-const ARCHITECTURE_CARDS = [
+/** The designs of the Azure architecture pages, and one that has no page of its own yet. */
+const DESIGNS = [
+  ...staticBlueprints.map((blueprint) => ({
+    slug: blueprint.slug,
+    title: blueprint.title,
+    note: `${blueprint.category}, level ${blueprint.level}`,
+    description: blueprint.description,
+    to: `${routes.architectureDesigns('azure')}/${blueprint.slug}`,
+  })),
   {
-    label: 'Networking',
-    meta: 'Hub-Spoke',
-    title: 'Hub-and-Spoke Network',
-    text: 'ExpressRoute gateway, Azure Firewall, shared services VNet with spoke isolation and route tables.',
-    tags: ['ExpressRoute', 'Firewall', 'VNet'],
-  },
-  {
-    label: 'Containers',
-    meta: 'Production AKS',
+    slug: 'aks-landing-zone',
     title: 'AKS Landing Zone',
-    text: 'Private AKS cluster with Azure CNI, Defender, workload identity, and integrated Container Registry.',
-    tags: ['AKS', 'Workload Identity', 'Defender'],
+    note: 'Containers',
+    description:
+      'Private AKS cluster with Azure CNI, Defender, workload identity, and integrated Container Registry.',
+    to: routes.architectureDesigns('azure'),
   },
 ];
 
 const FRAMEWORKS = [
   {
-    abbr: 'CAF',
     name: 'Cloud Adoption Framework',
     description:
       'Microsoft guidance for end-to-end Azure adoption — strategy, planning, readiness, and governance at enterprise scale.',
   },
   {
-    abbr: 'WAF',
     name: 'Well-Architected Framework',
     description:
       'Five pillars for building reliable, secure, cost-efficient, and operationally excellent Azure workloads.',
   },
   {
-    abbr: 'ALZ',
     name: 'Azure Landing Zones',
     description:
       'Prescriptive architecture and platform accelerators for deploying governed Azure environments at scale.',
@@ -103,12 +95,10 @@ const CERTS = [
 // Saying it to everyone would promise a phone something it does not get.
 function InterviewsCard() {
   return (
-    <div className="glass rounded-xl p-6 max-w-2xl">
-      <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-        Conversations with people building and running Microsoft Azure, written up in full to read
-        as an article. On a wide screen there is also a book view that turns the pages.
-      </p>
-    </div>
+    <p className="max-w-[70ch] rounded-xl border bg-card p-6 text-ink-2">
+      Conversations with people building and running Microsoft Azure, written up in full to read as
+      an article. On a wide screen there is also a book view that turns the pages.
+    </p>
   );
 }
 
@@ -118,28 +108,31 @@ export default function LandingPage() {
   return (
     <ProviderLandingTemplate
       provider="azure"
-      hero={architectureHero('azure', {
-        eyebrow: 'ENTERPRISE CLOUD SOLUTIONS',
-        name: 'Azure',
+      hero={{
+        title: 'Architecture intelligence for Azure',
         description:
           'Deploy enterprise-grade Azure landing zones with Bicep-driven infrastructure as code, hub-spoke networks with ExpressRoute connectivity, private AKS clusters, and battle-tested security patterns.',
-        images: AZURE_HERO_IMAGES,
-        alt: 'Azure cloud architecture imagery',
+        art: <AzureArt />,
+        cta: { label: 'Explore Architectures', to: routes.architectureDesigns('azure') },
+        also: { label: 'Build a landing zone', to: staticRoutes.landingZone },
         stats: [
           { value: '5', label: 'WAF Pillars' },
           { value: '2', suffix: '+', label: 'Reference Designs' },
           { value: '4', label: 'Cert Tracks' },
         ],
-      })}
+      }}
       sections={[
-        designsSection('azure', 'Azure Reference Architectures', ARCHITECTURE_CARDS),
+        {
+          title: 'Azure reference architectures',
+          action: { label: 'All designs', to: routes.architectureDesigns('azure') },
+          content: <DesignExplorer designs={DESIGNS} first="enterprise-hub-spoke-landing-zone" />,
+        },
         frameworksSection('azure', FRAMEWORKS),
-        episodesSection('azure', 'Azure Podcasts'),
+        episodesSection('azure', 'Azure podcasts'),
         // Only once there is a published interview (the live list above).
         ...(hasInterviews
           ? [
               {
-                eyebrow: 'IN CONVERSATION',
                 title: 'Interviews',
                 action: { label: 'All interviews', to: routes.interviews('azure') },
                 content: <InterviewsCard />,
@@ -149,7 +142,6 @@ export default function LandingPage() {
         certTracksSection('azure', {
           certs: CERTS,
           linkFor: (cert) => `/azure/education/${cert.slug}`,
-          columns: 2,
         }),
       ]}
     />

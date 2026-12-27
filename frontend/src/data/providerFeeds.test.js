@@ -26,10 +26,10 @@ describe('PROVIDER_FEEDS (frontend copy)', () => {
 
   it('labels counts the way the hubs print them', () => {
     expect(feedCount('azure')).toBe(PROVIDER_FEEDS.azure.length);
-    expect(feedCountLabel('docker')).toBe('1 FEED');
-    expect(feedCountLabel('aws')).toBe(`${PROVIDER_FEEDS.aws.length} FEEDS`);
+    expect(feedCountLabel('docker')).toBe('1 feed');
+    expect(feedCountLabel('aws')).toBe(`${PROVIDER_FEEDS.aws.length} feeds`);
     expect(feedCount('nope')).toBe(0);
-    expect(feedCountLabel('nope')).toBe('0 FEEDS');
+    expect(feedCountLabel('nope')).toBe('0 feeds');
   });
 
   it('refuses a server file it cannot read, rather than passing on nothing', () => {

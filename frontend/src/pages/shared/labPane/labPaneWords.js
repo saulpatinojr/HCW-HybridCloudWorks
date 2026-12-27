@@ -22,7 +22,7 @@ export const DEFAULT_TURNSTILE = Object.freeze({
 export const SIGN_IN_PENDING_SENTENCE =
   "Finish signing in with GitHub in the new tab. Your workspace opens here when you're done; if it doesn't, choose I've already signed in.";
 
-export const MUTED = 'text-slate-600 dark:text-slate-400';
+export const MUTED = 'text-ink-2';
 export const BUTTON =
   'touch-target inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
 export const PRIMARY = `${BUTTON} bg-primary text-primary-foreground hover:opacity-90`;

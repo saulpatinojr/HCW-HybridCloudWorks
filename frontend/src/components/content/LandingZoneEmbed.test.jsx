@@ -72,7 +72,7 @@ describe('parseEmbedQuery, landingZoneHref and summarize', () => {
       '/tools/landing-zone?lz=mg%2Cpolicy%2Cmgmt%2Chub%2Cfw&corp=2'
     );
     expect(summarize(state)).toBe(
-      'Region centralus · Hub 10.0.0.0/16 · Private DNS zones · Firewall Standard · Spokes from 10.1.0.0/16'
+      'Region centralus, Hub 10.0.0.0/16, Private DNS zones, Firewall Standard, Spokes from 10.1.0.0/16'
     );
   });
 
@@ -102,7 +102,7 @@ describe('parseEmbedQuery, landingZoneHref and summarize', () => {
     expect(landingZoneHref(parseEmbedQuery(''))).toBe('/tools/landing-zone');
 
     const bare = parseEmbedQuery('lz=mg,mgmt&corp=0&online=0&root=contoso');
-    expect(summarize(bare)).toBe('Region centralus · under contoso');
+    expect(summarize(bare)).toBe('Region centralus, under contoso');
   });
 });
 
@@ -116,14 +116,18 @@ describe('the landing-zone fence', () => {
     await waitFor(() => expect(screen.queryByTestId('landing-zone-card')).toBeTruthy());
     expect(within(card()).getByRole('heading').textContent).toBe('Landing zone: 7 of 8 components');
     expect(screen.getByTestId('landing-zone-summary').textContent).toBe(
-      'Region centralus · Hub 10.0.0.0/16 · Private DNS zones · Firewall Standard · Spokes from 10.1.0.0/16'
+      'Region centralus, Hub 10.0.0.0/16, Private DNS zones, Firewall Standard, Spokes from 10.1.0.0/16'
     );
 
     // The diagram is the page's own layout, drawn without buttons.
     const state = parseEmbedQuery(QUERY);
     const svg = within(card()).getByTestId('lz-diagram');
     expect(svg.dataset.interactive).toBe('false');
-    expect(nodeIds(svg)).toEqual(layoutDiagram(state).nodes.map((n) => n.id));
+    expect(nodeIds(svg).sort()).toEqual(
+      layoutDiagram(state)
+        .nodes.map((n) => n.id)
+        .sort()
+    );
     expect(nodeIds(svg).filter((id) => id.startsWith('spoke:corp'))).toHaveLength(2);
     expect(svg.querySelectorAll('[role="button"]')).toHaveLength(0);
     expect(svg.querySelectorAll('[tabindex]')).toHaveLength(0);
@@ -140,7 +144,7 @@ describe('the landing-zone fence', () => {
     expect(corp.textContent).toContain('Corp landing zone × 2');
     expect(corp.textContent).toContain('An application subscription for internal workloads');
     const online = items.find((li) => li.dataset.component === 'online');
-    expect(online.textContent).toContain('Online landing zone — ');
+    expect(online.textContent).toContain('Online landing zone: ');
     expect(online.textContent).not.toContain('×');
 
     // Read-only: none of the page's controls, and the answer button is not here.
@@ -226,8 +230,10 @@ describe('the landing-zone fence', () => {
     expect(text).not.toContain('Loading the landing zone…');
     expect(text).toContain('echo hello');
     expect(container.querySelector('[data-testid="landing-zone-card"]')).toBeTruthy();
-    expect(nodeIds(container)).toEqual(
-      layoutDiagram(parseEmbedQuery(QUERY)).nodes.map((n) => n.id)
+    expect(nodeIds(container).sort()).toEqual(
+      layoutDiagram(parseEmbedQuery(QUERY))
+        .nodes.map((n) => n.id)
+        .sort()
     );
 
     document.body.appendChild(container);

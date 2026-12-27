@@ -69,7 +69,7 @@ export default function ContextSidebar({ content }) {
             aria-label="Open context menu"
           >
             <ChevronRight className="h-4 w-4 mr-1" />
-            <span className="text-xs font-bold uppercase tracking-wider writing-vertical-lr hidden sm:inline-block">
+            <span className="text-xs font-bold writing-vertical-lr hidden sm:inline-block">
               Extras
             </span>
           </Button>

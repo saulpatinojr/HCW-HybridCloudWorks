@@ -178,9 +178,7 @@ export default function ArchitectureSubmissionPage() {
 
       {/* PAGE HEADER */}
       <div className="mb-12">
-        <h1 className="type-page-title bg-clip-text text-transparent bg-gradient-to-r from-primary to-foreground mb-4">
-          Architecture Template Patterns
-        </h1>
+        <h1 className="type-page-title mb-4">Architecture Template Patterns</h1>
         <p className="type-lead text-muted-foreground">
           Reference architectures and design patterns for common cloud scenarios. Browse blueprints
           below, then submit your own via the form.
@@ -196,7 +194,7 @@ export default function ArchitectureSubmissionPage() {
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
           {REFERENCE_BLUEPRINTS.map((bp, i) => (
-            <Card key={i} className="bg-card/40 hover:bg-card/60 transition-colors group">
+            <Card key={i} className="bg-card hover:bg-low transition-colors group">
               <CardHeader>
                 <div className="flex items-start justify-between mb-2">
                   <span className="text-3xl">{bp.icon}</span>
@@ -208,9 +206,7 @@ export default function ArchitectureSubmissionPage() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-2 mb-4">
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    Components:
-                  </p>
+                  <p className="font-medium text-muted-foreground">Components:</p>
                   <ul className="text-sm space-y-1">
                     {bp.components.map((comp, j) => (
                       <li key={j} className="flex items-center gap-2">
@@ -244,46 +240,46 @@ export default function ArchitectureSubmissionPage() {
         </div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <Card className="bg-card/30">
+          <Card className="bg-low">
             <CardHeader>
               <Code className="h-8 w-8 text-primary mb-2" />
               <CardTitle className="text-lg">Infrastructure as Code</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-muted-foreground text-sm">
+              <p className="text-muted-foreground">
                 CloudFormation, Terraform, and ARM templates for rapid architecture deployment.
               </p>
             </CardContent>
           </Card>
-          <Card className="bg-card/30">
+          <Card className="bg-low">
             <CardHeader>
               <Shield className="h-8 w-8 text-primary mb-2" />
               <CardTitle className="text-lg">Security Patterns</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-muted-foreground text-sm">
+              <p className="text-muted-foreground">
                 Network isolation, encryption, and zero-trust architecture patterns.
               </p>
             </CardContent>
           </Card>
-          <Card className="bg-card/30">
+          <Card className="bg-low">
             <CardHeader>
               <TrendingUp className="h-8 w-8 text-primary mb-2" />
               <CardTitle className="text-lg">Scalability Design</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-muted-foreground text-sm">
+              <p className="text-muted-foreground">
                 Auto-scaling, load balancing, and distributed architecture patterns.
               </p>
             </CardContent>
           </Card>
-          <Card className="bg-card/30">
+          <Card className="bg-low">
             <CardHeader>
               <Network className="h-8 w-8 text-primary mb-2" />
               <CardTitle className="text-lg">Resilience & DR</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-muted-foreground text-sm">
+              <p className="text-muted-foreground">
                 Disaster recovery and business continuity patterns for high availability.
               </p>
             </CardContent>
@@ -300,7 +296,7 @@ export default function ArchitectureSubmissionPage() {
             <Send className="h-5 w-5 text-primary" />
             Submit an Architecture Blueprint
           </h2>
-          <p className="text-muted-foreground text-sm max-w-2xl">
+          <p className="text-muted-foreground max-w-2xl">
             Create your own cloud architecture blueprint. Once submitted it is reviewed before being
             published to the provider&apos;s Architecture Designs page.
           </p>
@@ -332,7 +328,7 @@ export default function ArchitectureSubmissionPage() {
             </BasicInfoCard>
 
             {/* Content Tabs */}
-            <Card className="bg-card/40">
+            <Card className="bg-card">
               <CardHeader>
                 <CardTitle className="text-base">Blueprint Content</CardTitle>
               </CardHeader>
@@ -402,7 +398,7 @@ export default function ArchitectureSubmissionPage() {
                         className="max-w-xs"
                       />
                     </div>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-muted-foreground">
                       Rough cost estimate for this architecture. A detailed cost breakdown can be
                       added after review.
                     </p>
@@ -431,7 +427,7 @@ export default function ArchitectureSubmissionPage() {
                   </>
                 )}
               </Button>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-muted-foreground">
                 Your blueprint is reviewed before it is published.
               </p>
             </div>

@@ -80,7 +80,7 @@ describe('the stat row', () => {
     const stats = screen.getByTestId('home-stats');
     const expected = Object.values(BLUEPRINTS_BY_PROVIDER).flat().length;
     expect(BLUEPRINT_COUNT).toBe(expected);
-    expect(stats).toHaveTextContent(`${expected}Blueprints`);
+    expect(stats).toHaveTextContent(new RegExp(`${expected}\\s*Blueprints`));
     expect(await within(stats).findByText('24')).toBeInTheDocument();
     expect(stats).toHaveTextContent('Articles');
     expect(fetchPublicContentPage).toHaveBeenCalledWith({ limit: LATEST_LIMIT });
@@ -100,7 +100,7 @@ describe('the stat row', () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     renderHome();
     const stats = screen.getByTestId('home-stats');
-    expect(stats).toHaveTextContent('…Articles');
+    expect(stats).toHaveTextContent(/…\s*Articles/);
     await act(async () => fail(new Error('offline')));
     expect(stats).not.toHaveTextContent('Articles');
     consoleError.mockRestore();
@@ -131,7 +131,7 @@ describe('Latest articles', () => {
       'datetime',
       '2026-06-05T18:05:16.000Z'
     );
-    expect(links[1]).toHaveTextContent('Azure :: Architecture');
+    expect(links[1]).toHaveTextContent('Azure, Architecture');
   });
 
   it('carries none of the sample headlines, relative times or the invented 24-hour count', async () => {
@@ -167,26 +167,31 @@ describe('Latest articles', () => {
   });
 });
 
-describe('the blueprint carousel', () => {
-  it('opens a page that exists for every card it can show', () => {
-    vi.useFakeTimers();
+describe('the designs', () => {
+  it('shows every blueprint, each opening a page that exists', () => {
     renderHome();
-    const seen = new Set();
-    for (let tick = 0; tick <= BLUEPRINT_COUNT; tick += 1) {
-      const carousel = screen.getByTestId('blueprint-carousel');
-      for (const link of within(carousel).getAllByRole('link')) {
-        const href = link.getAttribute('href');
-        seen.add(href);
-        const [, provider, section, slug] = href.split('/');
-        expect(section, href).toBe('architecture-designs');
-        expect(Object.keys(BLUEPRINTS_BY_PROVIDER), href).toContain(provider);
-        // A detail page is only linked where the detail template can fill it.
-        if (slug) expect(architecturesByProvider[provider]?.[slug], href).toBeDefined();
-      }
-      act(() => vi.advanceTimersByTime(5000));
+    const links = within(screen.getByTestId('blueprint-carousel')).getAllByRole('link');
+    expect(links).toHaveLength(BLUEPRINT_COUNT);
+    for (const link of links) {
+      const href = link.getAttribute('href');
+      const [, provider, section, slug] = href.split('/');
+      expect(section, href).toBe('architecture-designs');
+      expect(Object.keys(BLUEPRINTS_BY_PROVIDER), href).toContain(provider);
+      // A detail page is only linked where the detail template can fill it.
+      if (slug) expect(architecturesByProvider[provider]?.[slug], href).toBeDefined();
     }
     expect(document.body).not.toHaveTextContent('Snapshot');
-    expect(seen.size).toBeGreaterThan(4);
+  });
+
+  it('opens with three designs drawn as plans', () => {
+    renderHome();
+    for (const title of [
+      'Enterprise Hub-and-Spoke Landing Zone',
+      'Secure 2-Tier Application on Azure',
+      'Zero Trust Identity Control Plane',
+    ]) {
+      expect(screen.getAllByRole('img', { name: `Plan of ${title}` }).length).toBeGreaterThan(0);
+    }
   });
 });
 
@@ -210,8 +215,8 @@ describe('Platform Health', () => {
     base.current = apiBase;
     renderHome();
     expect(await screen.findByText('Health check unavailable')).toBeInTheDocument();
-    expect(document.body).not.toHaveTextContent('CHECKING');
-    expect(screen.getAllByText('UNKNOWN')).toHaveLength(STATUS_SOURCES.length);
+    expect(document.body).not.toHaveTextContent(/checking/i);
+    expect(screen.getAllByText('Unknown')).toHaveLength(STATUS_SOURCES.length);
     if (apiBase)
       expect(fetchSpy).toHaveBeenCalledWith('/api/public/platform-health', expect.anything());
   });
@@ -240,8 +245,8 @@ describe('Platform Health', () => {
       minute: '2-digit',
     });
     expect(await screen.findByText(`Checked at ${expected}`)).toBeInTheDocument();
-    expect(screen.getByText('DEGRADED')).toBeInTheDocument();
-    expect(screen.getAllByText('OPERATIONAL')).toHaveLength(3);
+    expect(screen.getByText('Degraded')).toBeInTheDocument();
+    expect(screen.getAllByText('Operational')).toHaveLength(3);
   });
 
   it('prints its timestamp in the theme’s muted text token, never a fixed grey', () => {
@@ -253,13 +258,10 @@ describe('Platform Health', () => {
   });
 
   it.each(['OPERATIONAL', 'DEGRADED', 'REGIONAL IMPACT'])(
-    'writes a %s badge in the -800 shade in light mode, which holds AA on its tint',
+    'writes a %s badge in a status color of the theme, which holds AA on its tint',
     (status) => {
-      // The -600 shades measured 3.41:1 and 3.03:1 under axe (2026-09-29).
-      const lightText = getHealthBadgeClass(status)
-        .split(/\s+/)
-        .find((token) => /^text-(?:emerald|amber)-\d+$/.test(token));
-      expect(lightText).toMatch(/-800$/);
+      // The tokens' contrast on their own tint is checked in design-system.test.js.
+      expect(getHealthBadgeClass(status)).toMatch(/\bbg-(ok|warn|bad)-soft\b.*\btext-\1\b/);
     }
   );
 });

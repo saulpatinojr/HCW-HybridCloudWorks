@@ -373,7 +373,7 @@ describe('describeCertStatus', () => {
     expect(describeCertStatus(cert, TODAY)).toEqual({
       status: 'expiring',
       label: 'Retiring',
-      detail: 'last day to test Nov 16, 2026 · replaced by SAP-C03',
+      detail: 'last day to test Nov 16, 2026, replaced by SAP-C03',
     });
   });
 
@@ -386,7 +386,7 @@ describe('describeCertStatus', () => {
     expect(describeCertStatus(cert, '2026-11-17')).toEqual({
       status: 'retired',
       label: 'Retired',
-      detail: 'Nov 16, 2026 · replaced by SAP-C03',
+      detail: 'Nov 16, 2026, replaced by SAP-C03',
     });
   });
 
@@ -447,12 +447,12 @@ describe('describeCertStatus', () => {
     expect(describeCertStatus(closed, '2026-10-01')).toEqual({
       status: 'upcoming',
       label: 'Coming',
-      detail: 'beta closed · GA date not announced',
+      detail: 'beta closed, GA date not announced',
     });
     expect(describeCertStatus({ ...closed, gaDate: '2026-11-02' }, '2026-10-01')).toEqual({
       status: 'upcoming',
       label: 'Coming',
-      detail: 'beta closed · GA Nov 2, 2026',
+      detail: 'beta closed, GA Nov 2, 2026',
     });
   });
 

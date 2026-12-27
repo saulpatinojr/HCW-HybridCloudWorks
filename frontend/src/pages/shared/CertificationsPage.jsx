@@ -19,6 +19,7 @@ import React, { useCallback } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { MotionConfig } from 'framer-motion';
 import { useNavigate, useSearchParams } from 'react-router';
+import PageIntro from '@/components/shared/PageIntro';
 import CertificationRegistry from './about/CertificationRegistry';
 import CertificationModal from './about/CertificationModal';
 import {
@@ -64,14 +65,11 @@ export default function CertificationsPage() {
         <meta property="og:description" content={DESCRIPTION} />
       </Helmet>
 
-      <div className="page-shell relative page-sections bg-background text-foreground">
-        <header className="space-y-6 max-w-5xl">
-          <h1 className="type-page-title text-slate-900 dark:text-white">Certifications</h1>
-          <p className="type-lead text-slate-700 dark:text-slate-300">
-            The certifications I hold, grouped by who issued them. Open one to see its badge, the
-            evidence behind it and what came before it.
-          </p>
-        </header>
+      <div className="page-shell relative text-foreground">
+        <PageIntro
+          title="Certifications"
+          lead="The certifications I hold, grouped by who issued them. Open one to see its badge, the evidence behind it and what came before it."
+        />
 
         <CertificationRegistry registry={registry} sectionRef={sectionRef} onOpen={openWindow} />
       </div>

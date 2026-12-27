@@ -8,7 +8,7 @@
  * dropped in #464; the five pages wired in #465 never had any); this
  * component only renders the line and does not detect or remove them.
  *
- * THE COLOUR IS A TOKEN, NOT A FADED FOREGROUND. `text-foreground/50` read
+ * THE COLOUR IS A TOKEN, NOT A FADED FOREGROUND. `text-ink-2` read
  * 3.28:1 on the `/education` tiles in light mode (2026-09-29), under the
  * 4.5:1 WCAG AA asks of text this small. `--muted-foreground` is the theme's
  * own secondary-text colour and is kept above 4.5:1 in both themes

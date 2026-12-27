@@ -1,65 +1,30 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Helmet } from 'react-helmet-async';
+import { Link } from 'react-router';
 import {
+  EducationHero,
+  LearningPathsSection,
   LearningResourcesSection,
   OfficialLinksSection,
 } from '@/pages/shared/education/EducationSections';
-import { Link } from 'react-router';
-import CatalogueFreshness from '@/components/education/CatalogueFreshness';
-import { CarouselPagination } from '@/components/education/CertificationCarouselSection';
-import CertStatusBadge from '@/components/education/CertStatusBadge';
-import FeaturedTopicList from '@/components/education/FeaturedTopicList';
+import CertificationCarouselSection from '@/components/education/CertificationCarouselSection';
+import { useCertificationCarousel } from '@/components/education/useCertificationCarousel';
+import FeaturedCertSection from '@/components/education/FeaturedCertSection';
+import PageSection from '@/components/shared/PageSection';
 import { DATA_AS_OF, DATA_SOURCE, certifications } from '@/data/aws/certifications';
-import { useToday } from '@/lib/certStatus';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
-const LEVEL_META = {
-  Business: {
-    badge: 'bg-rose-500/20 border-rose-500/40 text-rose-300',
-    accent: 'border-l-rose-500',
-    dot: 'bg-rose-500',
-    label: 'Business',
-  },
-  Foundational: {
-    badge: 'bg-sky-500/20 border-sky-500/40 text-sky-300',
-    accent: 'border-l-sky-500',
-    dot: 'bg-sky-500',
-    label: 'Foundational',
-  },
-  Associate: {
-    badge: 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300',
-    accent: 'border-l-emerald-500',
-    dot: 'bg-emerald-500',
-    label: 'Associate',
-  },
-  Professional: {
-    badge: 'bg-violet-500/20 border-violet-500/40 text-violet-300',
-    accent: 'border-l-violet-500',
-    dot: 'bg-violet-500',
-    label: 'Professional',
-  },
-  Specialty: {
-    badge: 'bg-amber-500/20 border-amber-500/40 text-amber-300',
-    accent: 'border-l-amber-500',
-    dot: 'bg-amber-500',
-    label: 'Specialty',
-  },
-};
-
 const FILTER_LEVELS = ['All', 'Business', 'Foundational', 'Associate', 'Professional', 'Specialty'];
-
-function getLevelFilterClass(levelFilter, level) {
-  if (levelFilter !== level) {
-    return 'bg-card/30 border-card/50 text-foreground/60 hover:text-foreground hover:border-foreground/40';
-  }
-  if (level === 'All') {
-    return 'bg-amber-500/30 border-amber-400 text-amber-300';
-  }
-  return `${LEVEL_META[level]?.badge ?? ''} border-current`;
-}
-
+// This page narrows by level only; a card says when a certification is new or ending.
+const STATUS_FILTER = ['All'];
 const VISIBLE_COUNT = 4;
+
+/** The issuer's full catalogue, under the featured credential. */
+const ALL_CERTS = {
+  href: 'https://aws.amazon.com/certification/',
+  label: 'All AWS certifications',
+};
 
 // ── Data ─────────────────────────────────────────────────────────────────────
 
@@ -177,51 +142,64 @@ const resources = [
 const OFFICIAL_LINKS = [
   {
     href: 'https://aws.amazon.com/certification/',
-    tone: 'amber',
     icon: 'workspace_premium',
     title: 'AWS Certification Portal',
-    badge: 'Official',
     address: 'aws.amazon.com/certification',
     text: 'Browse all AWS certifications, register for exams, view your certification transcript, and download digital badges from the official AWS portal.',
   },
   {
     href: 'https://skillbuilder.aws/',
-    tone: 'orange',
     icon: 'model_training',
     title: 'AWS Skill Builder',
-    badge: 'Free + Paid',
     address: 'skillbuilder.aws',
     text: '600+ courses, hands-on labs, practice exams, and game-based learning — the official AWS digital learning platform for all skill levels.',
   },
 ];
 
+/** Hands-on assessments in a live AWS environment, each with its own page. */
+const MICROCREDENTIALS = [
+  {
+    slug: 'aws-serverless-demonstrated',
+    title: 'AWS Serverless Demonstrated',
+    description:
+      'Validates hands-on ability to build serverless applications using Lambda, API Gateway, and Step Functions.',
+    tag: 'Serverless',
+  },
+  {
+    slug: 'aws-agentic-ai-demonstrated',
+    title: 'AWS Agentic AI Demonstrated',
+    description:
+      'Validates hands-on ability to build and troubleshoot agentic AI solutions using Amazon Bedrock Agents.',
+    tag: 'Generative AI',
+  },
+  {
+    slug: 'aws-incident-response-demonstrated',
+    title: 'AWS Incident Response Demonstrated',
+    description:
+      'Validates hands-on ability to identify, contain, and remediate common AWS security incidents.',
+    tag: 'Security',
+  },
+  {
+    slug: 'aws-application-networking-demonstrated',
+    title: 'AWS Application Networking Demonstrated',
+    description:
+      'Validates hands-on ability to configure application delivery and optimize performance on AWS.',
+    tag: 'Networking',
+  },
+];
+
+/** A certification's own page on this site. */
+const certPage = (cert) => `/aws/education/${cert.slug}`;
+
 // ── Page ─────────────────────────────────────────────────────────────────────
 
 export default function AWSEducationPage() {
-  const [levelFilter, setLevelFilter] = useState('All');
-
-  const [carouselPage, setCarouselPage] = useState(0);
-  const [selectedPathId, setSelectedPathId] = useState(0);
-  const today = useToday(DATA_AS_OF);
+  const carousel = useCertificationCarousel(certifications, {
+    visibleCount: VISIBLE_COUNT,
+    asOf: DATA_AS_OF,
+  });
 
   const featuredCert = certifications.find((c) => c.featured);
-
-  const filteredCerts = certifications.filter(
-    (c) => levelFilter === 'All' || c.level === levelFilter
-  );
-
-  const totalPages = Math.ceil(filteredCerts.length / VISIBLE_COUNT);
-  const visibleCerts = filteredCerts.slice(
-    carouselPage * VISIBLE_COUNT,
-    carouselPage * VISIBLE_COUNT + VISIBLE_COUNT
-  );
-
-  const selectedPath = learningPaths[selectedPathId];
-
-  const handleLevelFilter = (l) => {
-    setLevelFilter(l);
-    setCarouselPage(0);
-  };
 
   return (
     <>
@@ -239,445 +217,56 @@ export default function AWSEducationPage() {
       </Helmet>
 
       <div className="page-shell flex-grow">
-        {/* ── Hero ─────────────────────────────────────────────────────── */}
-        <section className="mb-12 relative">
-          <h1 className="type-page-title mb-4 relative z-10">
-            <span className="bg-clip-text text-transparent bg-gradient-to-r from-aws-primary via-slate-900 to-aws-primary dark:via-white">
-              AWS Education &amp; Certifications
-            </span>
-          </h1>
-          <p className="type-lead text-foreground relative z-10">
-            Master Amazon Web Services with structured learning paths and official certifications —
-            from Cloud Practitioner through Professional and Specialty levels.
-          </p>
-          <div className="flex flex-wrap gap-2 mt-4 relative z-10">
-            {['Business', 'Foundational', 'Associate', 'Professional', 'Specialty'].map((level) => (
-              <span
-                key={level}
-                className={`px-3 py-1 border text-xs font-bold rounded-full ${LEVEL_META[level].badge}`}
-              >
-                {level}
-              </span>
-            ))}
-          </div>
-        </section>
+        <EducationHero
+          title="AWS Education & Certifications"
+          levels={['Business', 'Foundational', 'Associate', 'Professional', 'Specialty']}
+        >
+          Master Amazon Web Services with structured learning paths and official certifications,
+          from Cloud Practitioner through Professional and Specialty levels.
+        </EducationHero>
 
-        {/* ── Official Resources Banner ─────────────────────────────────── */}
         <OfficialLinksSection links={OFFICIAL_LINKS} />
 
-        {/* ── Featured Starting Point + Sidebar ───────────────────────── */}
-        <section className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-8 mb-12">
-          {featuredCert && (
-            <article className="bg-card/40 backdrop-blur-md border border-card/50 rounded-xl overflow-hidden hover:shadow-[0_0_25px_rgba(245,158,11,0.15)] hover:border-amber-400/50 transition-all duration-300">
-              <div className="grid grid-cols-1 lg:grid-cols-2 h-full">
-                <div className="p-6 flex flex-col justify-between">
-                  <div>
-                    <div className="mb-3 flex items-center gap-3 flex-wrap">
-                      <span className="px-3 py-1 bg-amber-500/20 border border-amber-500/30 text-amber-300 text-xs font-bold rounded">
-                        Recommended Starting Point
-                      </span>
-                      <span
-                        className={`px-3 py-1 border text-xs font-bold rounded ${LEVEL_META[featuredCert.level].badge}`}
-                      >
-                        {featuredCert.level}
-                      </span>
-                      <CertStatusBadge cert={featuredCert} today={today} />
-                    </div>
-                    <h2 className="type-section-title text-slate-950 dark:text-white mb-1">
-                      {featuredCert.title}
-                    </h2>
-                    <div className="text-sm font-mono text-foreground/50 mb-2">
-                      {featuredCert.code}
-                    </div>
-                    <p className="text-foreground text-sm mb-4">{featuredCert.description}</p>
-                  </div>
-                  <div>
-                    <FeaturedTopicList
-                      topics={featuredCert.topics}
-                      size="sm"
-                      iconColor="text-amber-400"
-                    />
-                    <Link
-                      to={`/aws/education/${featuredCert.slug}`}
-                      className="block w-full h-10 px-4 bg-amber-700 hover:bg-amber-600 text-white font-bold rounded-lg transition-colors text-center leading-10 text-sm"
-                    >
-                      View Cert Details
-                    </Link>
-                  </div>
-                </div>
-                <div className="bg-card/60 p-6 flex flex-col justify-between">
-                  <div className="space-y-4">
-                    <div className="text-center">
-                      <div className="text-4xl font-bold text-amber-400 mb-1">
-                        {featuredCert.hours}
-                      </div>
-                      <div className="text-sm text-foreground">Hours of Study</div>
-                    </div>
-                    <div className="border-t border-slate-700 pt-4 text-center">
-                      <div className="text-sm text-foreground mb-1">Estimated Preparation</div>
-                      <div className="text-2xl font-bold text-slate-950 dark:text-white">
-                        {featuredCert.prepTime}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="pt-4 border-t border-slate-700">
-                    <a
-                      href="https://aws.amazon.com/certification/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block w-full h-10 px-4 bg-card/50 hover:bg-card/70 text-foreground font-semibold rounded-lg transition-colors text-sm text-center leading-10"
-                    >
-                      View All AWS Certs ↗
-                    </a>
-                  </div>
-                </div>
-              </div>
-            </article>
-          )}
+        <FeaturedCertSection
+          featuredCert={featuredCert}
+          certifications={certifications}
+          allCerts={ALL_CERTS}
+          today={carousel.today}
+          hrefFor={certPage}
+        />
 
-          {/* Sidebar — All Certifications */}
-          <aside className="flex flex-col gap-4">
-            <div className="bg-card/40 backdrop-blur-md border border-card/50 rounded-xl p-6 flex-1">
-              <h3 className="type-card-title text-slate-950 dark:text-white mb-3 flex items-center gap-2">
-                <span
-                  className="text-amber-400 icon-20 material-symbols-outlined"
-                  aria-hidden="true"
-                >
-                  emoji_events
-                </span>
-                All Certifications
-              </h3>
-              {/* Scrolls and holds nothing focusable, so it takes Tab itself (#2029). */}
-              <div
-                role="region"
-                aria-label="All certifications"
-                tabIndex={0}
-                className="space-y-1 overflow-y-auto pr-1"
-                style={{ maxHeight: '260px' }}
-              >
-                {certifications.map((cert) => (
-                  <div
-                    key={cert.id}
-                    className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-card/50 transition-colors"
-                  >
-                    <span
-                      className={`w-2 h-2 rounded-full shrink-0 ${LEVEL_META[cert.level].dot}`}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="text-sm font-semibold text-foreground line-clamp-1">
-                        {cert.code}
-                      </div>
-                      <div className="text-xs text-foreground/50 line-clamp-1">{cert.title}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-3 pt-3 border-t border-slate-700 grid grid-cols-2 gap-2">
-                {Object.entries(LEVEL_META).map(([level, meta]) => (
-                  <div key={level} className="flex items-center gap-2 text-xs text-foreground/60">
-                    <span className={`w-2 h-2 rounded-full ${meta.dot}`} />
-                    {level}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </aside>
-        </section>
+        <CertificationCarouselSection
+          asOf={DATA_AS_OF}
+          source={DATA_SOURCE}
+          filterLevels={FILTER_LEVELS}
+          statusFilters={STATUS_FILTER}
+          carousel={carousel}
+          hrefFor={certPage}
+        />
 
-        {/* ── Browse Certifications Carousel ───────────────────────────── */}
-        <section className="mb-12">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-            <div>
-              <h2 className="type-section-title text-slate-950 dark:text-white flex items-center gap-2">
-                <span
-                  className="text-amber-400 icon-24 material-symbols-outlined"
-                  aria-hidden="true"
-                >
-                  school
-                </span>
-                Browse Certifications
-              </h2>
-              <CatalogueFreshness asOf={DATA_AS_OF} source={DATA_SOURCE} className="mt-1" />
-            </div>
-          </div>
-
-          {/* Filters */}
-          <div className="flex flex-wrap gap-3 mb-6">
-            <div className="flex flex-wrap gap-2">
-              {FILTER_LEVELS.map((level) => (
-                <button
-                  key={level}
-                  onClick={() => handleLevelFilter(level)}
-                  className={`touch-target px-3 py-2 rounded-full text-xs font-bold border transition-all duration-200 ${getLevelFilterClass(levelFilter, level)}`}
-                >
-                  {level}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 min-h-[220px]">
-            {visibleCerts.length === 0 ? (
-              <div className="col-span-4 flex items-center justify-center py-16 text-foreground/50">
-                No certifications match the selected filters.
-              </div>
-            ) : (
-              visibleCerts.map((cert) => {
-                const meta = LEVEL_META[cert.level];
-                return (
-                  <article
-                    key={cert.id}
-                    className={`group bg-card/40 backdrop-blur-md border border-card/50 border-l-4 ${meta.accent} rounded-xl p-6 hover:shadow-[0_0_20px_rgba(245,158,11,0.15)] hover:border-amber-400/40 transition-all duration-300 flex flex-col`}
-                  >
-                    <div className="flex items-start justify-between mb-2 gap-1 flex-wrap">
-                      <span className={`px-3 py-1 border text-xs font-bold rounded ${meta.badge}`}>
-                        {cert.level}
-                      </span>
-                      <span className="text-xs text-foreground/50 font-mono">{cert.hours}h</span>
-                    </div>
-                    <CertStatusBadge cert={cert} today={today} className="self-start mb-2" />
-                    <div className="text-xs font-mono text-foreground/40 mb-1">{cert.code}</div>
-                    <h3 className="text-sm font-bold text-slate-950 dark:text-white mb-2 line-clamp-3 group-hover:text-amber-300 transition-colors flex-1">
-                      {cert.title}
-                    </h3>
-                    <p className="text-xs text-foreground mb-4 line-clamp-2">{cert.description}</p>
-                    <div className="flex flex-wrap gap-1 mb-4">
-                      {cert.topics.slice(0, 2).map((topic, i) => (
-                        <span
-                          key={i}
-                          className="px-2 py-0.5 bg-card/50 text-foreground/60 text-xs rounded-full"
-                        >
-                          {topic}
-                        </span>
-                      ))}
-                    </div>
-                    <div className="mt-auto flex gap-2">
-                      <Link
-                        to={`/aws/education/${cert.slug}`}
-                        className="flex-1 h-9 bg-card/50 hover:bg-amber-500/20 hover:text-amber-300 text-foreground rounded text-xs font-semibold transition-colors flex items-center justify-center gap-1"
-                      >
-                        View Details
-                        <span className="material-symbols-outlined icon-16" aria-hidden="true">
-                          arrow_forward
-                        </span>
-                      </Link>
-                    </div>
-                  </article>
-                );
-              })
-            )}
-          </div>
-
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <CarouselPagination
-              carouselPage={carouselPage}
-              totalPages={totalPages}
-              visibleCount={VISIBLE_COUNT}
-              filteredCount={filteredCerts.length}
-              onPageChange={setCarouselPage}
-              tone={{ activeDot: 'bg-amber-400' }}
-            />
-          )}
-        </section>
-
-        {/* ── AWS Microcredentials ─────────────────────────────────────── */}
-        <section className="mb-12">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
-            <div>
-              <h2 className="type-section-title text-slate-950 dark:text-white flex items-center gap-2">
-                <span
-                  className="text-amber-400 icon-24 material-symbols-outlined"
-                  aria-hidden="true"
-                >
-                  verified
-                </span>
-                AWS Microcredentials
-              </h2>
-              <p className="text-sm text-foreground/60 mt-1">
-                Proctored, hands-on assessments in live AWS environments — proof of real-world skill
-                beyond multiple-choice exams.
-              </p>
-            </div>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            {[
-              {
-                slug: 'aws-serverless-demonstrated',
-                title: 'AWS Serverless Demonstrated',
-                description:
-                  'Validates hands-on ability to build serverless applications using Lambda, API Gateway, and Step Functions.',
-                icon: 'bolt',
-                color: 'text-amber-400',
-                border: 'hover:border-amber-400/40',
-                badge: 'bg-amber-500/20 border-amber-500/40 text-amber-300',
-                tag: 'Serverless',
-              },
-              {
-                slug: 'aws-agentic-ai-demonstrated',
-                title: 'AWS Agentic AI Demonstrated',
-                description:
-                  'Validates hands-on ability to build and troubleshoot agentic AI solutions using Amazon Bedrock Agents.',
-                icon: 'smart_toy',
-                color: 'text-violet-400',
-                border: 'hover:border-violet-400/40',
-                badge: 'bg-violet-500/20 border-violet-500/40 text-violet-300',
-                tag: 'Generative AI',
-              },
-              {
-                slug: 'aws-incident-response-demonstrated',
-                title: 'AWS Incident Response Demonstrated',
-                description:
-                  'Validates hands-on ability to identify, contain, and remediate common AWS security incidents.',
-                icon: 'security',
-                color: 'text-red-400',
-                border: 'hover:border-red-400/40',
-                badge: 'bg-red-500/20 border-red-500/40 text-red-300',
-                tag: 'Security',
-              },
-              {
-                slug: 'aws-application-networking-demonstrated',
-                title: 'AWS Application Networking Demonstrated',
-                description:
-                  'Validates hands-on ability to configure application delivery and optimize performance on AWS.',
-                icon: 'network_node',
-                color: 'text-sky-400',
-                border: 'hover:border-sky-400/40',
-                badge: 'bg-sky-500/20 border-sky-500/40 text-sky-300',
-                tag: 'Networking',
-              },
-            ].map((mc) => (
+        <PageSection
+          title="AWS microcredentials"
+          lead="Proctored, hands-on assessments in live AWS environments: proof of real-world skill beyond multiple-choice exams."
+          className="mb-16"
+        >
+          <div className="hub-cards hub-cards-guide">
+            {MICROCREDENTIALS.map((item) => (
               <Link
-                key={mc.slug}
-                to={`/aws/education/microcredentials/${mc.slug}`}
-                className={`group bg-card/40 backdrop-blur-md border border-card/50 rounded-xl p-6 flex flex-col gap-4 hover:shadow-[0_0_20px_rgba(245,158,11,0.12)] ${mc.border} transition-all duration-300`}
+                key={item.slug}
+                to={`/aws/education/microcredentials/${item.slug}`}
+                className="hub-card hub-card-guide"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-card/60 flex items-center justify-center shrink-0">
-                      <span
-                        className={`material-symbols-outlined icon-20 ${mc.color}`}
-                        aria-hidden="true"
-                      >
-                        {mc.icon}
-                      </span>
-                    </div>
-                    <div>
-                      <div className="text-xs font-bold text-foreground/40 tracking-widest uppercase mb-0.5">
-                        AWS Microcredential
-                      </div>
-                      <h3 className="text-sm font-bold text-slate-950 dark:text-white leading-snug group-hover:text-amber-300 transition-colors">
-                        {mc.title}
-                      </h3>
-                    </div>
-                  </div>
-                  <span
-                    className={`px-2 py-0.5 border text-xs font-bold rounded shrink-0 ${mc.badge}`}
-                  >
-                    {mc.tag}
-                  </span>
-                </div>
-                <p className="text-xs text-foreground/70 leading-relaxed">{mc.description}</p>
-                <div className="pt-3 border-t border-card/40 flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-xs text-foreground/50">
-                    <span className="material-symbols-outlined icon-16" aria-hidden="true">
-                      timer
-                    </span>
-                    90 min · Proctored hands-on lab
-                  </div>
-                  <span
-                    className="material-symbols-outlined text-foreground/40 group-hover:text-amber-400 transition-colors icon-16"
-                    aria-hidden="true"
-                  >
-                    arrow_forward
-                  </span>
-                </div>
+                <h3 className="type-card-title">{item.title}</h3>
+                <p>{item.description}</p>
+                <span className="hub-card-parts">{item.tag}, 90 minutes, proctored lab</span>
               </Link>
             ))}
           </div>
-        </section>
+        </PageSection>
 
-        {/* ── Learning Paths — compact ──────────────────────────────────── */}
-        <section className="mb-12">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-            <h2 className="type-section-title text-slate-950 dark:text-white flex items-center gap-2">
-              <span className="text-amber-400 icon-24 material-symbols-outlined" aria-hidden="true">
-                bookmark
-              </span>
-              Learning Paths
-            </h2>
-            <div className="relative">
-              <select
-                aria-label="Learning path"
-                value={selectedPathId}
-                onChange={(e) => setSelectedPathId(Number(e.target.value))}
-                className="appearance-none bg-card/40 backdrop-blur-md border border-input text-foreground text-sm rounded-xl px-4 pr-10 h-10 hover:border-amber-400/50 focus:outline-none focus:border-amber-400 transition-colors cursor-pointer"
-              >
-                {learningPaths.map((p, i) => (
-                  <option key={i} value={i} className="bg-slate-900">
-                    {p.certCode} — {p.title}
-                  </option>
-                ))}
-              </select>
-              <span
-                className="absolute right-3 top-1/2 -translate-y-1/2 material-symbols-outlined icon-16 text-foreground pointer-events-none"
-                aria-hidden="true"
-              >
-                expand_more
-              </span>
-            </div>
-          </div>
+        <LearningPathsSection paths={learningPaths} issuer="AWS" />
 
-          {selectedPath && (
-            <article className="bg-card/40 backdrop-blur-md border border-card/50 rounded-xl p-6 hover:shadow-[0_0_25px_rgba(245,158,11,0.15)] hover:border-amber-400/50 transition-all duration-300">
-              <div className="flex flex-wrap items-center gap-3 mb-3">
-                <span className="px-3 py-1 bg-amber-500/20 border border-amber-500/30 text-amber-300 text-xs font-bold rounded font-mono">
-                  {selectedPath.certCode}
-                </span>
-                <span className="px-3 py-1 bg-card/50 text-foreground text-xs font-bold rounded">
-                  {selectedPath.level}
-                </span>
-                <span className="text-sm text-foreground/60">{selectedPath.hours} hours</span>
-                <span className="text-sm text-foreground/60">·</span>
-                <span className="text-sm text-foreground/60">
-                  {selectedPath.modules.length} modules
-                </span>
-              </div>
-              <h2 className="type-section-title text-slate-950 dark:text-white mb-2">
-                {selectedPath.title}
-              </h2>
-              <p className="text-foreground mb-6 text-sm">{selectedPath.description}</p>
-              <div className="flex flex-wrap gap-2 mb-6">
-                {selectedPath.modules.map((mod, i) => (
-                  <div
-                    key={i}
-                    className="flex items-center gap-2 px-3 py-2 bg-card/30 rounded-lg border border-card/40"
-                  >
-                    <span className="w-5 h-5 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold flex items-center justify-center shrink-0">
-                      {i + 1}
-                    </span>
-                    <span className="text-xs text-foreground">{mod.title}</span>
-                  </div>
-                ))}
-              </div>
-              <a
-                href={selectedPath.certUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="touch-target inline-flex items-center gap-2 h-10 px-6 bg-amber-700 hover:bg-amber-600 text-white font-bold rounded-lg transition-colors text-sm"
-              >
-                <span className="material-symbols-outlined icon-16" aria-hidden="true">
-                  open_in_new
-                </span>
-                View {selectedPath.certCode} on AWS
-              </a>
-            </article>
-          )}
-        </section>
-
-        {/* ── Learning Resources ───────────────────────────────────────── */}
-        <LearningResourcesSection resources={resources} palette="amber" />
+        <LearningResourcesSection resources={resources} />
       </div>
     </>
   );

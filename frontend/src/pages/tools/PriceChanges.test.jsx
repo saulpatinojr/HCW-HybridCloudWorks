@@ -122,18 +122,18 @@ describe('PriceChanges', () => {
 
     const up = document.querySelector('[data-change="aws:compute-vm"]');
     expect(up.dataset.direction).toBe('up');
-    expect(up.textContent).toContain('AWS · Virtual machine');
+    expect(up.textContent).toContain('AWS, Virtual machine');
     expect(up.textContent).toContain('$0.192 → $0.201');
     expect(up.textContent).toContain('/hour');
     expect(up.textContent).toContain('↑ +4.7%');
-    expect(up.querySelector('.text-rose-700')).toBeTruthy();
+    expect(up.querySelector('.text-bad')).toBeTruthy();
 
     const down = document.querySelector('[data-change="gcp:storage-object"]');
     expect(down.dataset.direction).toBe('down');
-    expect(down.textContent).toContain('Google Cloud · Object storage');
+    expect(down.textContent).toContain('Google Cloud, Object storage');
     expect(down.textContent).toContain('$0.02 → $0.018');
     expect(down.textContent).toContain('↓ −10.0%');
-    expect(down.querySelector('.text-emerald-700')).toBeTruthy();
+    expect(down.querySelector('.text-ok')).toBeTruthy();
 
     const asOf = screen.getByTestId('price-changes-as-of').textContent;
     expect(asOf).toMatch(/^Compared with the sample of 2026-09-08; as of .*2026.*\.$/);

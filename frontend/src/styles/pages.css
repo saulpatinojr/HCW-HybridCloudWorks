@@ -1,0 +1,156 @@
+/*
+ * Pages under a hub: the article, and what the list pages share. The words
+ * and spacing come from the tokens in index.css; only a layout that needs its
+ * own rule is here.
+ */
+
+/* An article: its headings at the side on a wide screen, the text in the
+   middle at a width that reads well. */
+.article-body {
+  max-width: 47.5rem;
+}
+
+.article-body .prose > :first-child {
+  margin-top: 0;
+}
+
+.article-toc {
+  display: none;
+}
+
+@media (width >= 80rem) {
+  .article-body-toc {
+    display: grid;
+    max-width: none;
+    grid-template-columns: 16rem minmax(0, 47.5rem);
+    gap: 4rem;
+  }
+
+  .article-toc {
+    position: sticky;
+    top: 1.5rem;
+    display: block;
+    align-self: start;
+    max-height: calc(100vh - 3rem);
+    overflow-y: auto;
+  }
+
+  .article-toc a {
+    display: block;
+    padding: 0.5rem 1rem;
+    border-left: 2px solid var(--line);
+    color: var(--ink-2);
+    text-decoration: none;
+  }
+
+  .article-toc a:hover {
+    border-left-color: var(--tone);
+    background: var(--soft);
+    color: var(--on-soft);
+  }
+}
+
+/* A form field on a public page: a white field on a soft panel, 48px tall. */
+.site-field {
+  display: block;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid hsl(var(--input));
+  border-radius: var(--r-sm);
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  font-size: 1rem;
+}
+
+.site-field::placeholder {
+  color: hsl(var(--muted-foreground));
+}
+
+/* A checkbox drawn as a switch, for a part that is on or off. It is still the
+   browser's own checkbox, so a keyboard and a screen reader meet the same one. */
+.site-switch {
+  position: relative;
+  flex: none;
+  width: 3rem;
+  height: 1.75rem;
+  margin: 0;
+  appearance: none;
+  border: 2px solid hsl(var(--input));
+  border-radius: 1rem;
+  background: hsl(var(--card));
+  cursor: pointer;
+}
+
+.site-switch::before {
+  content: '';
+  position: absolute;
+  top: 0.25rem;
+  left: 0.25rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: hsl(var(--input));
+}
+
+.site-switch:checked {
+  border-color: hsl(var(--primary));
+  background: hsl(var(--primary));
+}
+
+.site-switch:checked::before {
+  top: 0.125rem;
+  left: 1.375rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  background: hsl(var(--primary-foreground));
+}
+
+.site-switch:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* The landing zone builder: what is in the build, the plan and its files, and
+   what the chosen part is for. Three columns once there is room for them. */
+.lz-bench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.lz-bench > * {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+@media (min-width: 64rem) {
+  .lz-bench {
+    grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+  }
+
+  .lz-bench > .lz-about {
+    grid-column: 2;
+  }
+
+  .lz-bench > .lz-parts {
+    grid-row: 1 / span 2;
+  }
+}
+
+@media (min-width: 90rem) {
+  .lz-bench {
+    grid-template-columns: 22rem minmax(0, 1fr) 22rem;
+  }
+
+  .lz-bench > .lz-about {
+    grid-column: 3;
+  }
+
+  .lz-bench > .lz-parts {
+    grid-row: auto;
+  }
+}

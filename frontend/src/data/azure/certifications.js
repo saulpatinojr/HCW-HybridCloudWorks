@@ -13,8 +13,8 @@
 // Associate; five of the six sat at Fundamentals here, which is a batch default
 // rather than a verified rung.
 //
-// The GitHub catalogue won because this one cannot be made correct: LEVEL_META
-// below has Fundamentals, Associate, Expert and Specialty, so Professional has
+// The GitHub catalogue won because this one cannot be made correct: Azure's
+// own levels are Fundamentals, Associate, Expert and Specialty, so Professional has
 // no rung here at all and GH-100 and GH-500 could not be stated truthfully
 // whatever was typed. The GitHub file was verified per exam against each Learn
 // page three times (#461, twice under #469) and records which vendor pages are
@@ -168,41 +168,6 @@ export const DATA_AS_OF = '2026-12-21';
 export const DATA_SOURCE = {
   label: 'Microsoft Learn credentials',
   url: 'https://learn.microsoft.com/en-us/credentials/browse/?credential_types=certification',
-};
-
-export const LEVEL_META = {
-  Fundamentals: {
-    badge: 'bg-sky-500/20 border-sky-500/40 text-sky-300',
-    accent: 'border-l-sky-500',
-    accentFull: 'from-sky-900/30',
-    dot: 'bg-sky-500',
-    glow: 'rgba(14,165,233,0.15)',
-    label: 'Fundamentals',
-  },
-  Associate: {
-    badge: 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300',
-    accent: 'border-l-emerald-500',
-    accentFull: 'from-emerald-900/30',
-    dot: 'bg-emerald-500',
-    glow: 'rgba(16,185,129,0.15)',
-    label: 'Associate',
-  },
-  Expert: {
-    badge: 'bg-violet-500/20 border-violet-500/40 text-violet-300',
-    accent: 'border-l-violet-500',
-    accentFull: 'from-violet-900/30',
-    dot: 'bg-violet-500',
-    glow: 'rgba(139,92,246,0.15)',
-    label: 'Expert',
-  },
-  Specialty: {
-    badge: 'bg-amber-500/20 border-amber-500/40 text-amber-300',
-    accent: 'border-l-amber-500',
-    accentFull: 'from-amber-900/30',
-    dot: 'bg-amber-500',
-    glow: 'rgba(245,158,11,0.15)',
-    label: 'Specialty',
-  },
 };
 
 // The certification and applied-skill rows live in generated/certifications.js,

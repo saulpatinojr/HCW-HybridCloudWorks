@@ -311,7 +311,7 @@ function LabPane({ lab, provider, turnstile = DEFAULT_TURNSTILE }) {
 
       <div className="page-shell relative z-10 flex flex-col gap-8">
         <header className="flex flex-col gap-3">
-          <p className="flex flex-wrap gap-x-2 text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <p className="flex flex-wrap gap-x-2 text-xs text-ink-2">
             <Link to={staticRoutes.education} className="underline-offset-4 hover:underline">
               Learn any cloud
             </Link>
@@ -334,7 +334,7 @@ function LabPane({ lab, provider, turnstile = DEFAULT_TURNSTILE }) {
             <span>{lab.title}</span>
           </p>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="type-page-title text-slate-950 dark:text-white">{lab.title}</h1>
+            <h1 className="type-page-title text-ink">{lab.title}</h1>
             <WorkspaceStatusBadge {...badge} />
           </div>
           <p className={`${MUTED} max-w-3xl`}>{lab.summary}</p>
@@ -391,11 +391,7 @@ function LabDetails({ lab }) {
       data-testid="lab-details"
     >
       <section aria-labelledby="lab-steps-heading" className="flex flex-col gap-4 min-w-0">
-        <h2
-          id="lab-steps-heading"
-          className="type-section-title text-slate-950 dark:text-white flex items-center gap-2"
-        >
-          <span className="w-1 h-6 bg-primary rounded-full" aria-hidden="true"></span>
+        <h2 id="lab-steps-heading" className="type-section-title text-ink flex items-center gap-2">
           Steps
         </h2>
         <LabSteps steps={lab.steps} />
@@ -407,10 +403,7 @@ function LabDetails({ lab }) {
           aria-labelledby="lab-workspace-heading"
           className="glass rounded-xl p-6 flex flex-col gap-2"
         >
-          <h2
-            id="lab-workspace-heading"
-            className="text-base font-bold text-slate-950 dark:text-white"
-          >
+          <h2 id="lab-workspace-heading" className="type-card-title text-ink">
             Your workspace
           </h2>
           <p className={`text-sm ${MUTED}`}>
@@ -437,10 +430,7 @@ function LabDetails({ lab }) {
             aria-labelledby="lab-resources-heading"
             className="glass rounded-xl p-6 flex flex-col gap-2"
           >
-            <h2
-              id="lab-resources-heading"
-              className="text-base font-bold text-slate-950 dark:text-white"
-            >
+            <h2 id="lab-resources-heading" className="type-card-title text-ink">
               Resources
             </h2>
             <ul className="flex flex-col gap-2 list-none p-0 m-0" data-testid="lab-resources">
@@ -466,10 +456,7 @@ function LabDetails({ lab }) {
             aria-labelledby="lab-articles-heading"
             className="glass rounded-xl p-6 flex flex-col gap-2"
           >
-            <h2
-              id="lab-articles-heading"
-              className="text-base font-bold text-slate-950 dark:text-white"
-            >
+            <h2 id="lab-articles-heading" className="type-card-title text-ink">
               Articles for this lab
             </h2>
             <LabArticles articles={articles} />
@@ -484,13 +471,10 @@ function LabDetails({ lab }) {
 function DetailList({ id, title, items }) {
   return (
     <section aria-labelledby={`${id}-heading`} className="glass rounded-xl p-6 flex flex-col gap-2">
-      <h2 id={`${id}-heading`} className="text-base font-bold text-slate-950 dark:text-white">
+      <h2 id={`${id}-heading`} className="type-card-title text-ink">
         {title}
       </h2>
-      <ul
-        className="flex flex-col gap-2 list-disc pl-6 m-0 text-sm text-slate-700 dark:text-slate-300"
-        data-testid={id}
-      >
+      <ul className="flex flex-col gap-2 list-disc pl-6 m-0 text-sm text-ink-2" data-testid={id}>
         {items.map((line) => (
           <li key={line}>{line}</li>
         ))}
@@ -561,7 +545,7 @@ function Unavailable({ backTo }) {
       data-testid="lab-unavailable"
       className="glass rounded-xl p-6 flex flex-col gap-3 max-w-2xl"
     >
-      <p role="status" className="font-semibold text-slate-900 dark:text-slate-100">
+      <p role="status" className="font-semibold text-ink">
         {UNAVAILABLE_SENTENCE}
       </p>
       <p className={`text-sm ${MUTED}`}>
@@ -600,14 +584,12 @@ function VisitorPane({ lab, session, backTo, onStopSession }) {
         ref={paneRef}
         aria-label={`Visitor lab workspace: ${lab.title}`}
         data-testid="visitor-lab-pane"
-        className="flex flex-col rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 h-[calc(100dvh-14rem)] min-h-128"
+        className="flex flex-col rounded-xl overflow-hidden border border-border bg-card h-[calc(100dvh-14rem)] min-h-128"
       >
-        <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-slate-200 dark:border-slate-700">
-          <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-            {lab.title} (Visitor Session)
-          </span>
+        <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-border">
+          <span className="text-sm font-semibold text-ink">{lab.title} (Visitor Session)</span>
           <span className={`mr-auto text-xs ${MUTED}`}>
-            Ephemeral workspace · 60m duration limit
+            Ephemeral workspace, 60m duration limit
           </span>
           <button
             type="button"
@@ -632,7 +614,7 @@ function VisitorPane({ lab, session, backTo, onStopSession }) {
           />
         ) : null}
       </section>
-      {stopError ? <p className="text-xs text-rose-600 dark:text-rose-400">{stopError}</p> : null}
+      {stopError ? <p className="text-xs text-bad">{stopError}</p> : null}
       <p className={`text-xs ${MUTED}`}>
         Visitor sessions are ephemeral and stop automatically when time expires.
       </p>
@@ -703,12 +685,10 @@ function Pane({ lab, backTo, signInHref, onStartSignIn }) {
         ref={paneRef}
         aria-label={`Lab workspace: ${lab.title}`}
         data-testid="lab-pane"
-        className="flex flex-col rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 h-[calc(100dvh-14rem)] min-h-128"
+        className="flex flex-col rounded-xl overflow-hidden border border-border bg-card h-[calc(100dvh-14rem)] min-h-128"
       >
-        <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-slate-200 dark:border-slate-700">
-          <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-            {lab.title}
-          </span>
+        <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-border">
+          <span className="text-sm font-semibold text-ink">{lab.title}</span>
           {/* Not a live region: the launcher's own status line in the pane is
               announced, and this would say the same thing a second time. */}
           <span data-testid="lab-pane-state" className={`mr-auto text-xs ${MUTED}`}>

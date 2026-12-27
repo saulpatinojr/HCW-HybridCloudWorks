@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useLocation } from 'react-router';
 import EpisodePlayer from '@/components/podcast/EpisodePlayer';
+import FilterChips from '@/components/shared/FilterChips';
+import PageIntro from '@/components/shared/PageIntro';
 import useAudioEpisodes from '@/hooks/useAudioEpisodes';
 import { useProvider, useProviderConfig } from '@/context/ProviderContext';
 import { formatSeconds, SOURCE, SOURCE_LABELS, stripHtml } from '@/lib/audioEpisodes';
@@ -15,206 +17,21 @@ const PLATFORM_LOGOS = {
   rss: '/icons/logos/rss.svg',
 };
 
+/** Each provider's name, as the page's heading and its shared link say it. */
 const PROVIDER_META = {
-  // aws, azure and gcp each had a copy of this page with these classes
-  // inlined; #349 folded them here so there is one player and one list.
-  aws: {
-    name: 'AWS',
-    ogName: 'AWS',
-    gradient: 'from-aws-primary via-slate-900 to-aws-primary dark:via-white',
-    accent: 'text-amber-400',
-    border: 'border-amber-500/30',
-    badge: 'bg-amber-500/20 border-amber-500/30 text-amber-400',
-    selectedBg: 'bg-amber-500/10 border-amber-500/40',
-    hoverBorder: 'hover:border-amber-500/20',
-    playBtn:
-      'from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-700 shadow-amber-500/25',
-    subscribeBg: 'from-amber-500/20 to-orange-900/20',
-    subscribeBorder: 'border-amber-500/30',
-    subscribeIcon: 'text-amber-400',
-    subscribeHover: 'hover:bg-amber-500/20 hover:border-amber-500/40',
-    progressBar: 'from-amber-500 to-orange-400',
-    placeholder: 'from-amber-600/30 to-orange-900/40 border-amber-500/20',
-    placeholderIcon: 'text-amber-400/60',
-    sectionIcon: 'text-amber-400',
-  },
-  azure: {
-    name: 'Azure',
-    ogName: 'Azure',
-    gradient: 'from-azure-primary via-slate-900 to-azure-primary dark:via-white',
-    accent: 'text-primary',
-    border: 'border-primary/30',
-    badge: 'bg-primary/20 border-primary/30 text-primary',
-    selectedBg: 'bg-primary/10 border-primary/40',
-    hoverBorder: 'hover:border-primary/20',
-    playBtn: 'from-primary to-blue-700 hover:from-blue-500 hover:to-blue-800 shadow-primary/25',
-    subscribeBg: 'from-primary/20 to-blue-900/20',
-    subscribeBorder: 'border-primary/30',
-    subscribeIcon: 'text-primary',
-    subscribeHover: 'hover:bg-primary/20 hover:border-primary/40',
-    progressBar: 'from-primary to-blue-400',
-    placeholder: 'from-blue-600/30 to-blue-900/40 border-blue-500/20',
-    placeholderIcon: 'text-blue-400/60',
-    sectionIcon: 'text-primary',
-  },
-  gcp: {
-    name: 'Google Cloud',
-    ogName: 'Google Cloud',
-    gradient: 'from-gcp-primary via-slate-900 to-gcp-primary dark:via-white',
-    accent: 'text-red-400',
-    border: 'border-red-500/30',
-    badge: 'bg-red-500/20 border-red-500/30 text-red-400',
-    selectedBg: 'bg-red-500/10 border-red-500/40',
-    hoverBorder: 'hover:border-red-500/20',
-    playBtn: 'from-red-500 to-blue-600 hover:from-red-400 hover:to-blue-700 shadow-red-500/25',
-    subscribeBg: 'from-red-500/20 to-blue-900/20',
-    subscribeBorder: 'border-red-500/30',
-    subscribeIcon: 'text-red-400',
-    subscribeHover: 'hover:bg-red-500/20 hover:border-red-500/40',
-    progressBar: 'from-red-500 to-blue-400',
-    placeholder: 'from-red-600/30 to-blue-900/40 border-red-500/20',
-    placeholderIcon: 'text-red-400/60',
-    sectionIcon: 'text-red-400',
-  },
-  github: {
-    name: 'GitHub',
-    gradient:
-      'from-slate-700 via-slate-900 to-slate-700 dark:from-slate-400 dark:via-white dark:to-slate-300',
-    accent: 'text-slate-400',
-    border: 'border-slate-500/30',
-    badge: 'bg-slate-500/20 border-slate-500/30 text-slate-400',
-    selectedBg: 'bg-slate-500/10 border-slate-500/40',
-    hoverBorder: 'hover:border-slate-500/20',
-    playBtn:
-      'from-slate-500 to-slate-700 hover:from-slate-400 hover:to-slate-800 shadow-slate-500/25',
-    subscribeBg: 'from-slate-500/20 to-slate-900/20',
-    subscribeBorder: 'border-slate-500/30',
-    subscribeIcon: 'text-slate-400',
-    subscribeHover: 'hover:bg-slate-500/20 hover:border-slate-500/40',
-    progressBar: 'from-slate-400 to-slate-300',
-    placeholder: 'from-slate-600/30 to-slate-900/40 border-slate-500/20',
-    placeholderIcon: 'text-slate-400/60',
-    sectionIcon: 'text-slate-400',
-  },
-  terraform: {
-    name: 'Terraform',
-    gradient: 'from-terraform-primary via-slate-900 to-terraform-primary dark:via-white',
-    accent: 'text-purple-400',
-    border: 'border-purple-500/30',
-    badge: 'bg-purple-500/20 border-purple-500/30 text-purple-400',
-    selectedBg: 'bg-purple-500/10 border-purple-500/40',
-    hoverBorder: 'hover:border-purple-500/20',
-    playBtn:
-      'from-purple-500 to-purple-700 hover:from-purple-400 hover:to-purple-800 shadow-purple-500/25',
-    subscribeBg: 'from-purple-500/20 to-purple-900/20',
-    subscribeBorder: 'border-purple-500/30',
-    subscribeIcon: 'text-purple-400',
-    subscribeHover: 'hover:bg-purple-500/20 hover:border-purple-500/40',
-    progressBar: 'from-purple-400 to-purple-300',
-    placeholder: 'from-purple-600/30 to-purple-900/40 border-purple-500/20',
-    placeholderIcon: 'text-purple-400/60',
-    sectionIcon: 'text-purple-400',
-  },
-  finops: {
-    name: 'FinOps',
-    gradient: 'from-finops-primary via-slate-900 to-finops-primary dark:via-white',
-    accent: 'text-emerald-400',
-    border: 'border-emerald-500/30',
-    badge: 'bg-emerald-500/20 border-emerald-500/30 text-emerald-400',
-    selectedBg: 'bg-emerald-500/10 border-emerald-500/40',
-    hoverBorder: 'hover:border-emerald-500/20',
-    playBtn:
-      'from-emerald-500 to-emerald-700 hover:from-emerald-400 hover:to-emerald-800 shadow-emerald-500/25',
-    subscribeBg: 'from-emerald-500/20 to-emerald-900/20',
-    subscribeBorder: 'border-emerald-500/30',
-    subscribeIcon: 'text-emerald-400',
-    subscribeHover: 'hover:bg-emerald-500/20 hover:border-emerald-500/40',
-    progressBar: 'from-emerald-400 to-emerald-300',
-    placeholder: 'from-emerald-600/30 to-emerald-900/40 border-emerald-500/20',
-    placeholderIcon: 'text-emerald-400/60',
-    sectionIcon: 'text-emerald-400',
-  },
-  vmware: {
-    name: 'VMware',
-    gradient:
-      'from-sky-700 via-sky-900 to-sky-700 dark:from-sky-400 dark:via-white dark:to-sky-300',
-    accent: 'text-sky-400',
-    border: 'border-sky-500/30',
-    badge: 'bg-sky-500/20 border-sky-500/30 text-sky-400',
-    selectedBg: 'bg-sky-500/10 border-sky-500/40',
-    hoverBorder: 'hover:border-sky-500/20',
-    playBtn: 'from-sky-500 to-sky-700 hover:from-sky-400 hover:to-sky-800 shadow-sky-500/25',
-    subscribeBg: 'from-sky-500/20 to-sky-900/20',
-    subscribeBorder: 'border-sky-500/30',
-    subscribeIcon: 'text-sky-400',
-    subscribeHover: 'hover:bg-sky-500/20 hover:border-sky-500/40',
-    progressBar: 'from-sky-400 to-sky-300',
-    placeholder: 'from-sky-600/30 to-sky-900/40 border-sky-500/20',
-    placeholderIcon: 'text-sky-400/60',
-    sectionIcon: 'text-sky-400',
-  },
-  ansible: {
-    name: 'Red Hat Ansible',
-    gradient:
-      'from-red-700 via-red-900 to-red-700 dark:from-red-400 dark:via-white dark:to-red-300',
-    accent: 'text-red-400',
-    border: 'border-red-500/30',
-    badge: 'bg-red-500/20 border-red-500/30 text-red-400',
-    selectedBg: 'bg-red-500/10 border-red-500/40',
-    hoverBorder: 'hover:border-red-500/20',
-    playBtn: 'from-red-500 to-red-700 hover:from-red-400 hover:to-red-800 shadow-red-500/25',
-    subscribeBg: 'from-red-500/20 to-red-900/20',
-    subscribeBorder: 'border-red-500/30',
-    subscribeIcon: 'text-red-400',
-    subscribeHover: 'hover:bg-red-500/20 hover:border-red-500/40',
-    progressBar: 'from-red-400 to-red-300',
-    placeholder: 'from-red-600/30 to-red-900/40 border-red-500/20',
-    placeholderIcon: 'text-red-400/60',
-    sectionIcon: 'text-red-400',
-  },
-  // #777. Docker blue (--color-docker-primary, #1D63ED) for the heading, and
-  // Tailwind's blue scale for the rest, as the other rows use their own.
-  docker: {
-    name: 'Docker',
-    gradient: 'from-docker-primary via-slate-900 to-docker-primary dark:via-white',
-    accent: 'text-blue-400',
-    border: 'border-blue-500/30',
-    badge: 'bg-blue-500/20 border-blue-500/30 text-blue-400',
-    selectedBg: 'bg-blue-500/10 border-blue-500/40',
-    hoverBorder: 'hover:border-blue-500/20',
-    playBtn: 'from-blue-500 to-blue-700 hover:from-blue-400 hover:to-blue-800 shadow-blue-500/25',
-    subscribeBg: 'from-blue-500/20 to-blue-900/20',
-    subscribeBorder: 'border-blue-500/30',
-    subscribeIcon: 'text-blue-400',
-    subscribeHover: 'hover:bg-blue-500/20 hover:border-blue-500/40',
-    progressBar: 'from-blue-400 to-blue-300',
-    placeholder: 'from-blue-600/30 to-blue-900/40 border-blue-500/20',
-    placeholderIcon: 'text-blue-400/60',
-    sectionIcon: 'text-blue-400',
-  },
+  aws: { name: 'AWS', ogName: 'AWS' },
+  azure: { name: 'Azure', ogName: 'Azure' },
+  gcp: { name: 'Google Cloud', ogName: 'Google Cloud' },
+  github: { name: 'GitHub' },
+  terraform: { name: 'Terraform' },
+  finops: { name: 'FinOps' },
+  vmware: { name: 'VMware' },
+  ansible: { name: 'Red Hat Ansible' },
+  docker: { name: 'Docker' },
 };
 
 /** Deliberately generic. See where it is used. */
-const FALLBACK_META = {
-  name: 'Podcast',
-  gradient:
-    'from-slate-700 via-slate-900 to-slate-700 dark:from-slate-400 dark:via-white dark:to-slate-300',
-  accent: 'text-slate-400',
-  border: 'border-slate-500/30',
-  badge: 'bg-slate-500/20 border-slate-500/30 text-slate-400',
-  selectedBg: 'bg-slate-500/10 border-slate-500/40',
-  hoverBorder: 'hover:border-slate-500/20',
-  playBtn:
-    'from-slate-500 to-slate-700 hover:from-slate-400 hover:to-slate-800 shadow-slate-500/25',
-  subscribeBg: 'from-slate-500/20 to-slate-900/20',
-  subscribeBorder: 'border-slate-500/30',
-  subscribeIcon: 'text-slate-400',
-  subscribeHover: 'hover:bg-slate-500/20 hover:border-slate-500/40',
-  progressBar: 'from-slate-400 to-slate-300',
-  placeholder: 'from-slate-600/30 to-slate-900/40 border-slate-500/20',
-  placeholderIcon: 'text-slate-400/60',
-  sectionIcon: 'text-slate-400',
-};
+const FALLBACK_META = { name: 'Podcast' };
 
 /**
  * Last resort only. Prefer the prop or the router context.
@@ -235,49 +52,40 @@ function detectProvider(pathname) {
  * "Subscribe Now" box reads as broken UI (#348). Kept out of the page
  * component so the page stays under the complexity ceiling.
  */
-function SubscribeSidebar({ meta, platforms, urlFor }) {
+function SubscribeSidebar({ platforms, urlFor }) {
   if (platforms.length === 0) return null;
   return (
-    <aside className="h-fit sticky top-24">
-      <div
-        className={`bg-gradient-to-br ${meta.subscribeBg} backdrop-blur-md border ${meta.subscribeBorder} rounded-xl p-6`}
-      >
-        <h2 className="type-card-title mb-2 flex items-center gap-2">
-          <span className={`material-symbols-outlined ${meta.subscribeIcon} icon-20`}>podcast</span>
-          Subscribe Now
-        </h2>
-        <p className="text-sm text-foreground mb-6">
-          Get new episodes delivered to your favorite podcast app.
-        </p>
-        <div className="space-y-2">
-          {platforms.map((platform) => (
-            <a
-              key={platform.key}
-              href={urlFor(platform)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`w-full py-3 px-3 bg-card/50 ${meta.subscribeHover} border border-card/60 text-foreground rounded-lg transition-all text-sm font-semibold flex items-center gap-3`}
-            >
-              <img
-                src={PLATFORM_LOGOS[platform.key]}
-                alt={platform.name}
-                loading="lazy"
-                decoding="async"
-                width="20"
-                height="20"
-                className="w-5 h-5 object-contain rounded-sm flex-shrink-0"
-              />
-              {platform.name}
-            </a>
-          ))}
-        </div>
+    <aside className="h-fit rounded-xl bg-low p-6 lg:sticky lg:top-6">
+      <h2 className="type-card-title text-ink">Subscribe Now</h2>
+      <p className="mt-2 text-ink-2">Get new episodes delivered to your favorite podcast app.</p>
+      <div className="mt-6 space-y-2">
+        {platforms.map((platform) => (
+          <a
+            key={platform.key}
+            href={urlFor(platform)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex min-h-12 w-full items-center gap-3 rounded-btn border border-border bg-card px-4 font-semibold text-ink transition-colors hover:bg-mid"
+          >
+            <img
+              src={PLATFORM_LOGOS[platform.key]}
+              alt={platform.name}
+              loading="lazy"
+              decoding="async"
+              width="20"
+              height="20"
+              className="size-5 shrink-0 object-contain"
+            />
+            {platform.name}
+          </a>
+        ))}
       </div>
     </aside>
   );
 }
 
-function EpisodeImage({ image, title, size = 'md', meta }) {
-  const sizeClass = size === 'sm' ? 'w-14 h-14' : 'w-full aspect-square max-w-[200px]';
+/** An episode's cover in the list, or a plain tile when it has none. */
+function EpisodeImage({ image, title }) {
   // Decide on the sanitised value: an unsafe URL gets the placeholder, not
   // an <img> with no src.
   const src = safeUrl(image);
@@ -288,15 +96,15 @@ function EpisodeImage({ image, title, size = 'md', meta }) {
         alt={title}
         loading="lazy"
         decoding="async"
-        className={`${sizeClass} rounded-lg object-cover flex-shrink-0`}
+        className="size-14 shrink-0 rounded-md object-cover"
       />
     );
   }
   return (
-    <div
-      className={`${sizeClass} rounded-lg bg-gradient-to-br ${meta.placeholder} flex items-center justify-center flex-shrink-0`}
-    >
-      <span className={`material-symbols-outlined ${meta.placeholderIcon} icon-32`}>podcasts</span>
+    <div className="flex size-14 shrink-0 items-center justify-center rounded-md bg-mid">
+      <span aria-hidden="true" className="material-symbols-outlined icon-24 text-ink-2">
+        podcasts
+      </span>
     </div>
   );
 }
@@ -362,7 +170,7 @@ export function heroBlurb(episodes, providerName) {
   const base = `Deep-dive podcast discussions on ${providerName} architecture, patterns, and enterprise solutions`;
   const sources = heroSources(episodes, providerName);
   if (sources.length === 0) return `${base}.`;
-  return `${base} — ${joinPhrases(sources)}${sources.length > 1 ? ', in one place' : ''}.`;
+  return `${base}: ${joinPhrases(sources)}${sources.length > 1 ? ', in one place' : ''}.`;
 }
 
 /**
@@ -371,11 +179,7 @@ export function heroBlurb(episodes, providerName) {
  * lib/audioEpisodes.js, so the page never inspects a document.
  */
 function SourceChip({ episode }) {
-  return (
-    <span className="px-2 py-0.5 rounded bg-card/60 border border-card/80 text-xs font-semibold text-foreground/80 whitespace-nowrap">
-      {episode.sourceLabel}
-    </span>
-  );
+  return <span className="whitespace-nowrap font-semibold">{episode.sourceLabel}</span>;
 }
 
 /** The rows a source filter leaves in the list. */
@@ -489,80 +293,40 @@ export default function SharedPodcastPage({ provider: providerProp } = {}) {
       </Helmet>
 
       <div className="page-shell flex-grow">
-        {/* Hero */}
-        <section className="mb-10 relative">
-          <h1 className="type-page-title mb-4 relative z-10">
-            <span className={`bg-clip-text text-transparent bg-gradient-to-r ${meta.gradient}`}>
-              {meta.name} Podcast
-            </span>
-          </h1>
-          <p className="type-lead text-foreground relative z-10">
-            {heroBlurb(episodes, meta.name)}
-          </p>
-        </section>
+        <PageIntro title={`${meta.name} Podcast`} lead={heroBlurb(episodes, meta.name)} />
 
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-8">
-          {/* Left: Featured + Episode List */}
-          <div className="space-y-8">
-            {loading && !featured && (
-              <div
-                className={`bg-card/40 ${meta.border} border rounded-xl p-8 text-foreground animate-pulse h-64`}
-              />
-            )}
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="min-w-0 space-y-10">
+            {loading && !featured && <div className="h-64 rounded-xl bg-low" />}
 
             {featured && (
               <EpisodePlayer
                 key={featured.id}
                 episode={featured}
-                meta={meta}
                 onPlayingChange={onPlayingChange}
               />
             )}
 
             {!loading && !featured && (
-              <div
-                className={`bg-card/40 border ${meta.border} rounded-xl p-8 text-foreground text-sm`}
-              >
-                No episodes available yet.
-              </div>
+              <p className="m-0 rounded-xl bg-low p-8 text-ink-2">No episodes available yet.</p>
             )}
 
-            {/* Episode List */}
             <section>
-              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-                <h2 className="type-card-title flex items-center gap-2">
-                  <span className={`material-symbols-outlined ${meta.sectionIcon} icon-20`}>
-                    library_music
-                  </span>
-                  All Episodes
-                </h2>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <h2 className="type-section-title text-ink">All Episodes</h2>
                 {filters.length > 0 && (
-                  <div role="group" aria-label="Filter episodes by source" className="flex gap-1">
-                    {filters.map((option) => (
-                      <button
-                        key={option.key}
-                        type="button"
-                        aria-pressed={filter === option.key}
-                        onClick={() => selectFilter(option.key)}
-                        className={`touch-target px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${
-                          filter === option.key
-                            ? meta.selectedBg
-                            : `bg-card/30 border-card/50 hover:bg-card/50 ${meta.hoverBorder}`
-                        }`}
-                      >
-                        {option.label}
-                      </button>
-                    ))}
-                  </div>
+                  <FilterChips
+                    label="Filter episodes by source"
+                    options={filters.map(({ key, label }) => ({ value: key, label }))}
+                    value={filter}
+                    onChange={selectFilter}
+                  />
                 )}
               </div>
               {loading && visible.length === 0 && (
-                <div className="space-y-3">
+                <div className="space-y-2">
                   {[...Array(3)].map((_, i) => (
-                    <div
-                      key={i}
-                      className="h-20 rounded-xl bg-card/30 animate-pulse border border-card/50"
-                    />
+                    <div key={i} className="h-20 rounded-lg bg-low" />
                   ))}
                 </div>
               )}
@@ -575,40 +339,22 @@ export default function SharedPodcastPage({ provider: providerProp } = {}) {
                       type="button"
                       onClick={() => selectEpisode(ep.id)}
                       aria-current={isSelected ? 'true' : undefined}
-                      className={`touch-target w-full text-left flex items-center gap-4 p-3 rounded-xl border transition-all duration-200
-                        ${
-                          isSelected
-                            ? meta.selectedBg
-                            : `bg-card/30 border-card/50 hover:bg-card/50 ${meta.hoverBorder}`
-                        }`}
+                      className={`flex w-full items-center gap-4 rounded-lg p-3 text-left transition-colors ${
+                        isSelected ? 'bg-soft text-on-soft' : 'text-ink-2 hover:bg-low'
+                      }`}
                     >
-                      <EpisodeImage image={ep.image} title={ep.title} size="sm" meta={meta} />
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <p
-                            className={`text-sm font-semibold truncate ${isSelected ? meta.accent : 'text-white'}`}
-                          >
-                            {ep.title}
-                          </p>
+                      <EpisodeImage image={ep.image} title={ep.title} />
+                      <div className="min-w-0 flex-1">
+                        <p className="m-0 font-semibold">{ep.title}</p>
+                        <p className="m-0 line-clamp-1">{stripHtml(ep.description)}</p>
+                        <p className="m-0 mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                           <SourceChip episode={ep} />
-                        </div>
-                        <p className="text-xs text-foreground line-clamp-1 mt-0.5">
-                          {stripHtml(ep.description)}
+                          <span>{formatSeconds(ep.durationSeconds)}</span>
+                          {ep.publishedAtString && <span>{ep.publishedAtString}</span>}
                         </p>
-                      </div>
-                      <div className="flex-shrink-0 text-right space-y-1">
-                        <p className="text-xs text-foreground flex items-center gap-1 justify-end">
-                          <span className="material-symbols-outlined icon-16">schedule</span>
-                          {formatSeconds(ep.durationSeconds)}
-                        </p>
-                        {ep.publishedAtString && (
-                          <p className="text-xs text-foreground/60">{ep.publishedAtString}</p>
-                        )}
                       </div>
                       {isSelected && isPlaying && (
-                        <span
-                          className={`material-symbols-outlined ${meta.accent} icon-20 flex-shrink-0`}
-                        >
+                        <span className="material-symbols-outlined icon-20 shrink-0">
                           graphic_eq
                         </span>
                       )}
@@ -619,8 +365,7 @@ export default function SharedPodcastPage({ provider: providerProp } = {}) {
             </section>
           </div>
 
-          {/* Right Sidebar: Subscribe */}
-          <SubscribeSidebar meta={meta} platforms={availablePlatforms} urlFor={subscribeUrlFor} />
+          <SubscribeSidebar platforms={availablePlatforms} urlFor={subscribeUrlFor} />
         </div>
       </div>
     </>

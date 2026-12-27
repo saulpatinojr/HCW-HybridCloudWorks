@@ -90,7 +90,7 @@ export default function FrameworkRadar({ data, title = 'Framework Maturity Model
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-semibold flex items-center justify-between">
           {title}
-          <span className="text-xs uppercase text-muted-foreground tracking-widest bg-muted px-2 py-0.5 rounded">
+          <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded">
             Interactive
           </span>
         </CardTitle>

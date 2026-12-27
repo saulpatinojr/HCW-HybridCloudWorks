@@ -242,10 +242,10 @@ types, all built from components and tokens the site already owns:
 | type | body | built from | payload | pairing |
 | --- | --- | --- | --- | --- |
 | `pull_quote` | JSON | Bookerly + provider accent rule | `{"text","attribution"?}` (text required) | pairable |
-| `stat_board` | JSON | `shared/StatBlock.jsx` glass tiles | `{"stats":[{"value","label","sublabel"?}]}` (2 to 4, value+label required) | full width |
-| `comparison` | JSON | glass-styled table + theme vars | `{"columns":[…],"rows":[[…]]}` (≥2 columns, ≥1 row, row length = columns) | full width |
+| `stat_board` | JSON | `shared/StatBlock.jsx` tiles | `{"stats":[{"value","label","sublabel"?}]}` (2 to 4, value+label required) | full width |
+| `comparison` | JSON | table in the site's tones | `{"columns":[…],"rows":[[…]]}` (≥2 columns, ≥1 row, row length = columns) | full width |
 | `timeline` | JSON | `.section-number` zero-padded markers | `{"steps":[{"title","body"?}]}` (≥2, title required) | full width |
-| `callout` | JSON | `Eyebrow` label + titled glass frame | `{"eyebrow"?,"title","body"}` (title+body required) | pairable |
+| `callout` | JSON | label, title and body on a soft panel | `{"eyebrow"?,"title","body"}` (title+body required) | pairable |
 | `design` (repaired) | raw Mermaid | labelled mono frame (client-side mermaid render = backlog) | none | full width |
 
 Two grammar-wide rules: a JSON module body must parse to a plain object (a

@@ -99,10 +99,7 @@ function SessionSection({ title, events, currentYear, expandedCard, setExpandedC
   if (events.length === 0) return null;
   return (
     <div className="space-y-8">
-      <h3
-        className="text-xl text-slate-900 dark:text-white uppercase tracking-wider"
-        style={{ fontFamily: 'Mona Sans, Inter, sans-serif' }}
-      >
+      <h3 className="text-xl text-ink" style={{ fontFamily: 'Mona Sans, Inter, sans-serif' }}>
         {title}
       </h3>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -129,17 +126,17 @@ function SkeletonCard() {
     <div className="glass-card p-6 rounded-xl animate-pulse flex flex-col gap-4 h-52">
       <div className="flex gap-4">
         <div className="flex-1 space-y-2">
-          <div className="h-4 bg-slate-200 dark:bg-slate-700 rounded w-3/4" />
-          <div className="h-3 bg-slate-200 dark:bg-slate-700 rounded w-1/2 mt-1" />
+          <div className="h-4 bg-mid rounded w-3/4" />
+          <div className="h-3 bg-mid rounded w-1/2 mt-1" />
         </div>
-        <div className="w-20 h-20 bg-slate-200 dark:bg-slate-700 rounded-lg shrink-0" />
+        <div className="w-20 h-20 bg-mid rounded-lg shrink-0" />
       </div>
       <div className="space-y-2 flex-1">
-        <div className="h-3 bg-slate-200 dark:bg-slate-700 rounded" />
-        <div className="h-3 bg-slate-200 dark:bg-slate-700 rounded w-5/6" />
-        <div className="h-3 bg-slate-200 dark:bg-slate-700 rounded w-4/6" />
+        <div className="h-3 bg-mid rounded" />
+        <div className="h-3 bg-mid rounded w-5/6" />
+        <div className="h-3 bg-mid rounded w-4/6" />
       </div>
-      <div className="h-3 bg-slate-200 dark:bg-slate-700 rounded w-1/3 mt-auto" />
+      <div className="h-3 bg-mid rounded w-1/3 mt-auto" />
     </div>
   );
 }
@@ -147,7 +144,7 @@ function SkeletonCard() {
 function LoadingSkeleton() {
   return (
     <div className="space-y-8">
-      <div className="h-5 w-36 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
+      <div className="h-5 w-36 bg-mid rounded animate-pulse" />
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {[1, 2, 3].map((i) => (
           <SkeletonCard key={i} />

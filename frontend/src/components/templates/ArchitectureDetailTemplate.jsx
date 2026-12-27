@@ -3,7 +3,6 @@ import { useParams, Link } from 'react-router';
 import { usePublicData } from '@/hooks/usePublicData';
 import { fetchPublicContentItem } from '@/lib/publicApi';
 import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { architecturesByProvider } from '@/data/architectures';
@@ -159,14 +158,8 @@ export default function ArchitectureDetailTemplate({ provider = 'aws' }) {
       {/* Deep Dive Tabs — only rendered when real deep-dive data exists (#1084 item 3) */}
       {availableTabs.length > 0 && (
         <div ref={deepDiveRef} id="architecture-deep-dive" className="scroll-mt-24">
-          <Separator className="my-8" />
-
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="type-section-title">Architecture Deep Dive</h2>
-            <span className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
-              Select a section or click any pane above
-            </span>
-          </div>
+          <h2 className="type-section-title mb-2 mt-12 text-ink">Architecture Deep Dive</h2>
+          <p className="mb-6 text-ink-2">Select a section or click any pane above.</p>
 
           <Tabs value={resolvedActiveTab} onValueChange={setActiveTab} className="mb-12">
             <TabsList
