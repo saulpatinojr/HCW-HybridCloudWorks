@@ -20,6 +20,7 @@
 import { cleanTechnologies, technologiesChange } from '@/lib/technologies';
 import { EVIDENCE_SOURCES, UPKEEP_PERIODS } from './ambassadorModel';
 import { checklistChange, checklistOf } from './programChecklist';
+import { membershipChange, membershipForm } from './membershipModel';
 
 export const EMPTY_PROGRAM_FORM = Object.freeze({
   name: '',
@@ -39,6 +40,8 @@ export const EMPTY_PROGRAM_FORM = Object.freeze({
   reminders: { daysBeforeDeadline: 14, daysBeforeRenewal: 30 },
   customFields: [],
   checklist: [],
+  joining: { model: '', since: '' },
+  tiers: [],
   parentProgramId: '',
   contributionTrackerUrl: '',
   upkeep: { period: '', minCount: 2, note: '', evidenceTypes: [] },
@@ -99,6 +102,7 @@ export function programForm(program) {
     },
     customFields: program.customFields || [],
     checklist: checklistOf(program),
+    ...membershipForm(program),
     contributionTrackerUrl: textOf(program.contributionTrackerUrl),
     upkeep: program.upkeep
       ? {
@@ -167,9 +171,11 @@ function checkedProgramParts(form, program) {
   const upkeep = upkeepPayload(form.upkeep);
   const requirements = requirementsPayload(form.requirements);
   const checklist = checklistChange(form, program);
-  const error = tracker.error || upkeep.error || requirements.error || checklist.error;
+  const membership = membershipChange(form, program);
+  const error =
+    tracker.error || upkeep.error || membership.error || requirements.error || checklist.error;
   if (error) return { error };
-  return { tracker, upkeep, requirements: requirements.value, checklist };
+  return { tracker, upkeep, requirements: requirements.value, checklist, membership };
 }
 
 /**
@@ -184,14 +190,15 @@ function checkedProgramParts(form, program) {
 export function programPayload(form, program) {
   const checked = checkedProgramParts(form, program);
   if (checked.error) return { error: checked.error };
-  const { tracker, upkeep, requirements, checklist } = checked;
+  const { tracker, upkeep, requirements, checklist, membership } = checked;
   return {
     value: {
       name: form.name.trim(),
       provider: form.provider.trim(),
-      // These two only when the owner changed them (the header says why).
+      // These only when the owner changed them (the header says why).
       ...technologiesChange(form, program),
       ...checklist.value,
+      ...membership.value,
       category: form.category.trim(),
       parentProgramId: String(form.parentProgramId || '').trim() || null,
       description: form.description.trim(),

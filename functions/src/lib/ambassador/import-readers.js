@@ -9,6 +9,7 @@ import { pieceAddress } from '../cms/piece-address.js';
 import { namedTechnologies } from '../cms/stored-technologies.js';
 import { SQL_PUBLIC_DOCUMENT, isPublicDocument } from '../public-read-rules.js';
 import { parseCsv } from './csv.js';
+import { pointsToEvidence } from './points-reader.js';
 import { vendorForIssuer } from '../admin-crud/cert-vendors.js';
 import { cleanLinkList } from '../admin-crud/cert-values.js';
 import { cleanEvidenceFiles } from '../admin-crud/cert-evidence-files.js';
@@ -404,6 +405,14 @@ export const CSV_READERS = Object.freeze({
     label: 'Delivered classes (Metrics That Matter CSV)',
     sourceModule: 'manual',
     toEvidence: mctClassesToEvidence,
+  },
+  // One program's own points sheet: it names exactly one program, scored in
+  // credits, and a row already here takes the sheet's points (evidence.js).
+  'program-points': {
+    label: 'Points from a program (spreadsheet)',
+    sourceModule: 'manual',
+    oneProgram: true,
+    toEvidence: (text, { programId }) => pointsToEvidence(text, { programId, dateOf: csvDate }),
   },
 });
 

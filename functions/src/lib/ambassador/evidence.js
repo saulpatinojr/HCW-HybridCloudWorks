@@ -11,7 +11,8 @@ import {
   IMPORT_READERS,
 } from './import-readers.js';
 import { CONTAINER } from './model.js';
-import { evidenceRelevant, inPeriod, parsePeriod } from './readiness.js';
+import { POINTS_ID_PREFIX, takePoints } from './points-reader.js';
+import { evidenceRelevant, inPeriod, parsePeriod, readinessUnit } from './readiness.js';
 import { KINDS, byDateDesc, json, loadCreate, stamped } from './steps.js';
 import { str, stringList } from './fields.js';
 import { recordedFrom } from './hand-made-match.js';
@@ -154,6 +155,30 @@ const count = (n) => n.toLocaleString('en-US');
 /** The JSON around a CSV at the limit (escaped line breaks and quotes) still fits; past this the body is refused as not an object. */
 const IMPORT_BODY_MAX = 4 * CSV_IMPORT_MAX_CHARS;
 
+/** The 400 for a points sheet that does not name exactly one stored program scored in credits, or null. */
+async function pointsProgramRefusal(ctx, programIds) {
+  if (programIds.length !== 1) return json(400, { error: 'programIds must name exactly one program' });
+  const program = await ctx.readKind('program', programIds[0]);
+  if (!program) return json(400, { error: 'programIds names a program that does not exist' });
+  if (readinessUnit(program) === 'credits') return null;
+  return json(400, { error: 'That program does not count points. Add its tiers on Settings first.' });
+}
+
+/**
+ * How many rows an earlier points sheet made for this program that this one
+ * does not have. They are counted for the owner to look at, never deleted: a
+ * sheet may cover only part of the year.
+ */
+function leftOut(recorded, items, programIds) {
+  const inFile = new Set(items.map((item) => item.sourceId));
+  return [...recorded.bySource.values()].filter(
+    (row) =>
+      String(row.sourceId).startsWith(POINTS_ID_PREFIX) &&
+      (row.programIds || []).includes(programIds[0]) &&
+      !inFile.has(String(row.sourceId))
+  ).length;
+}
+
 /**
  * Import the rows of a pasted file: every seed the reader produces becomes
  * one evidence row under the reader's source, idempotent on the seed's
@@ -162,18 +187,28 @@ const IMPORT_BODY_MAX = 4 * CSV_IMPORT_MAX_CHARS;
  */
 async function importFromCsv(ctx, request, { reader, readerId, text, programIds }, auth) {
   const { sourceModule } = reader;
-  const { items, skipped, reasons } = reader.toEvidence(text);
+  const refused = reader.oneProgram ? await pointsProgramRefusal(ctx, programIds) : null;
+  if (refused) return refused;
+  const { items, skipped, reasons, error } = reader.toEvidence(text, { programId: programIds[0] });
+  if (error) return json(400, { error });
   if (items.length === 0 && skipped === 0)
     return json(400, { error: 'text holds no rows under a header line' });
   const recorded = await recordedFrom(ctx, sourceModule);
   const outcome = emptyOutcome();
+  const updated = [];
   const stamp = ctx.nowIso();
   for (const { sourceId, ...rest } of items) {
     const seed = { ...rest, tags: [readerId] };
     await recordOne(ctx, { recorded, outcome }, { seed, programIds, sourceModule, sourceId, stamp }, auth);
+    const row = recorded.bySource.get(sourceId);
+    if (reader.oneProgram && row && (await takePoints(ctx, row, seed.metrics.credits))) {
+      updated.push(row.id);
+    }
   }
+  const notInFile = reader.oneProgram ? leftOut(recorded, items, programIds) : 0;
   await ctx.audit('ambassador_evidence_imported', auth, request, {
     reader: readerId,
+    updated: updated.length,
     created: outcome.created.length,
     existing: outcome.existing.length,
     linked: outcome.linked.length,
@@ -184,6 +219,8 @@ async function importFromCsv(ctx, request, { reader, readerId, text, programIds 
     success: true,
     ...outcome,
     missing: [],
+    updated,
+    notInFile,
     skipped,
     skippedReasons: reasons,
   });

@@ -4,6 +4,7 @@
  * lifecycle.js says how the states fit together; this is one of its parts.
  */
 import { toCalendarDate } from './model.js';
+import { isMemberFromStart } from './joining-rule.js';
 import {
   DECIDED_STATES,
   RENEWAL_DUE_DAYS,
@@ -98,6 +99,10 @@ export function programState({ program = null, application = null, today }) {
     needsDates: false,
     opens: null,
   };
+  // A member from the first day holds the membership with no application behind it (joining-rule.js).
+  if (isMemberFromStart(program)) {
+    return { ...none, state: 'active', startDate: toCalendarDate(program.joining.since) };
+  }
   if (!cycle) return none;
   const endDate = toCalendarDate(cycle.expirationDate);
   if (cycle.state === 'denied') {

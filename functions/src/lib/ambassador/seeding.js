@@ -8,6 +8,7 @@
 import { CONTAINER } from './model.js';
 import { DEFAULT_PROGRAMS, SUPERSEDED_SEED_VALUES, currentSeedRevision } from './programs.js';
 import { fillInSeed } from './seed-fill.js';
+import { withoutRetiredSeeds } from './seed-retire.js';
 import { isAlreadyExists } from '../cosmos-precondition.js';
 
 /** One seed as the stored document: enabled, ordered, stamped. */
@@ -40,7 +41,7 @@ function seededDoc(ctx, program, order) {
  * from `rows` but still stored, and the read of its id is what keeps it out.
  */
 export async function ensureSeededPrograms(ctx, rows) {
-  const current = await backfillSeedFields(ctx, rows);
+  const current = await backfillSeedFields(ctx, await withoutRetiredSeeds(ctx, rows));
   const present = new Set(current.map((row) => row.id));
   const missing = DEFAULT_PROGRAMS.filter((program) => !present.has(program.id));
   if (missing.length === 0) return current;
@@ -105,6 +106,7 @@ const BACKFILL_FIELDS = [
   ],
   // Absent, as for parentProgramId: the owner clearing it stores null.
   ['upkeep', (stored, seed) => Boolean(seed.upkeep) && !('upkeep' in stored)],
+  ['joining', (stored, seed) => Boolean(seed.joining) && !('joining' in stored)],
 ];
 
 /**

@@ -10,6 +10,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
+import { FileUp, Plus } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
@@ -47,6 +48,10 @@ import {
   WINDOW_BADGE,
 } from './ProgramParts';
 import ProgramChecklist from './ProgramChecklist';
+import TierProgress from './TierProgress';
+import EvidenceEditor from './EvidenceEditor';
+import PointsImportDialog, { pointsSummary } from './PointsImportDialog';
+import { MEMBER_BADGE, entryPrefill, isMemberFromStart, takesPointsSheet } from './membershipModel';
 import { DraftForProgramButton } from './ProgramPipeline';
 import { LINK_PARAMS, applicationHref, programHref } from '@/lib/itemLinks';
 import RecordLink from '@/components/admin/shared/RecordLink';
@@ -56,6 +61,7 @@ import { organisationAccent } from '@/lib/organisationLogos';
 import { cn } from '@/lib/utils';
 
 function membershipBadge(program) {
+  if (isMemberFromStart(program)) return MEMBER_BADGE;
   return MEMBERSHIP_STATUS[membershipOf(program)];
 }
 
@@ -84,6 +90,10 @@ const MEMBERSHIP_WORDS = {
 
 /** The dates behind a program's state, in one line; '' when it is not a member and nothing is recorded. */
 export function membershipLine(program) {
+  if (isMemberFromStart(program)) {
+    const { since } = program.joining;
+    return since ? `Member since ${since}.` : 'Member from day one; there is no application.';
+  }
   const m = program.membership;
   if (!m) return '';
   const held = m.state !== 'none' && m.state !== 'denied';
@@ -106,6 +116,52 @@ function cardLinkTitle(application) {
   return isProfile(application) ? 'Open the profile' : 'Open the application';
 }
 
+/** A card's buttons: an entry for a program with members from day one, an application for the others. */
+function CardActions({
+  program,
+  application,
+  starting,
+  onDetails,
+  onStart,
+  onAddEntry,
+  onImportPoints,
+}) {
+  const member = isMemberFromStart(program);
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button size="sm" variant="outline" onClick={() => onDetails(program.id)}>
+        Details
+      </Button>
+      {member && onAddEntry && (
+        <Button size="sm" onClick={() => onAddEntry(program)}>
+          <Plus className="mr-1 h-3.5 w-3.5" /> Add entry
+        </Button>
+      )}
+      {onImportPoints && (
+        <Button size="sm" variant="outline" onClick={() => onImportPoints(program)}>
+          <FileUp className="mr-1 h-3.5 w-3.5" /> Import points
+        </Button>
+      )}
+      {/* An application started before the program was marked as one with
+              members from day one can still be opened. */}
+      {(!member || application) && (
+        <ApplicationButton
+          size="sm"
+          variant={member ? 'outline' : undefined}
+          program={program}
+          application={application}
+          starting={starting === program.id}
+          onStart={onStart}
+        />
+      )}
+      {/* A held membership starts its next piece from here, whether or not
+              its program states an activity rule, and without waiting for the
+              evidence list (#1886, review of #1891). */}
+      {isHeld(program) && <DraftForProgramButton program={program} />}
+    </div>
+  );
+}
+
 /** One program in the catalogue, with Details and its application. */
 export function ProgramCard({
   program,
@@ -118,7 +174,12 @@ export function ProgramCard({
   onDetails,
   onStart,
   onOpen,
+  onAddEntry,
+  onImportPoints,
 }) {
+  const member = isMemberFromStart(program);
+  // The record a member program's card opens is the program: there is no application to open.
+  const record = member ? null : application;
   const requirementCount = (program.requirements || []).length;
   const accent = organisationAccent(program.provider, 'org-card');
   return (
@@ -133,16 +194,18 @@ export function ProgramCard({
               Accepted or Denied); with no application yet, the program's details. */}
           <span className="min-w-0 flex-1 basis-40 break-words leading-snug">
             <RecordLink
-              href={application ? applicationHref(application.id) : programHref(program.id)}
-              title={cardLinkTitle(application)}
-              onOpen={onOpen ? () => onOpen(program, application) : undefined}
+              href={record ? applicationHref(record.id) : programHref(program.id)}
+              title={cardLinkTitle(record)}
+              onOpen={onOpen ? () => onOpen(program, record) : undefined}
             >
               {program.name}
             </RecordLink>
           </span>
           <span className="flex flex-wrap gap-2">
             <StatusBadge size="xs" status={membershipBadge(program)} />
-            <StatusBadge size="xs" status={WINDOW_BADGE[windowState(program, today)]} />
+            {!member && (
+              <StatusBadge size="xs" status={WINDOW_BADGE[windowState(program, today)]} />
+            )}
           </span>
         </CardTitle>
         <CardDescription>
@@ -150,7 +213,7 @@ export function ProgramCard({
           {program.provider} · {program.category}
           {program.parentProgramId &&
             ` · additional to ${byId.get(program.parentProgramId)?.name || 'another program'}`}
-          {applicationWords(application)}
+          {applicationWords(record)}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -170,6 +233,7 @@ export function ProgramCard({
             trackerUrl={program.contributionTrackerUrl}
           />
         )}
+        <TierProgress program={program} evidence={evidenceRows} today={today} />
         <ProgramChecklist program={program} />
         <AdditionalPrograms
           program={program}
@@ -177,22 +241,15 @@ export function ProgramCard({
           byId={byId}
           asLine
         />
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={() => onDetails(program.id)}>
-            Details
-          </Button>
-          <ApplicationButton
-            size="sm"
-            program={program}
-            application={application}
-            starting={starting === program.id}
-            onStart={onStart}
-          />
-          {/* A held membership starts its next piece from here, whether or not
-              its program states an activity rule, and without waiting for the
-              evidence list (#1886, review of #1891). */}
-          {isHeld(program) && <DraftForProgramButton program={program} />}
-        </div>
+        <CardActions
+          program={program}
+          application={application}
+          starting={starting}
+          onDetails={onDetails}
+          onStart={onStart}
+          onAddEntry={onAddEntry}
+          onImportPoints={onImportPoints}
+        />
       </CardContent>
     </Card>
   );
@@ -367,6 +424,8 @@ export default function ProgramsTab({ hub, nav }) {
   const [detailsId, setDetailsId] = useProgramSelection();
   const [starting, setStarting] = useState(null);
   const [filing, setFiling] = useState(null);
+  const [addingTo, setAddingTo] = useState(null); // the program a new entry is for
+  const [pointsFor, setPointsFor] = useState(null); // the program a points sheet is for
   const { toast } = useToast();
   const today = todayIso();
 
@@ -422,6 +481,12 @@ export default function ProgramsTab({ hub, nav }) {
     setFiling(null);
     // Null means refused: the write guard's toast already said why.
     if (result) toast(filingMessage(result, contentId, details.name));
+  };
+
+  const importPoints = async (text) => {
+    const result = await hub.writes.importEvidenceCsv('program-points', text, [pointsFor.id]);
+    if (result) toast({ title: 'Points imported', description: pointsSummary(result) });
+    return Boolean(result);
   };
 
   return (
@@ -486,10 +551,30 @@ export default function ProgramsTab({ hub, nav }) {
                 onDetails={setDetailsId}
                 onStart={start}
                 onOpen={openRecord}
+                onAddEntry={setAddingTo}
+                onImportPoints={takesPointsSheet(program, programs.data) ? setPointsFor : undefined}
               />
             ))}
           </div>
         </>
+      )}
+      {addingTo && (
+        <EvidenceEditor
+          item={null}
+          prefill={entryPrefill(addingTo)}
+          programs={programs.data}
+          onClose={() => setAddingTo(null)}
+          onSave={async (payload) => Boolean(await hub.writes.createEvidence(payload))}
+          saving={Boolean(hub.busyIds?.has('evidence:new'))}
+        />
+      )}
+      {pointsFor && (
+        <PointsImportDialog
+          program={pointsFor}
+          onClose={() => setPointsFor(null)}
+          onImport={importPoints}
+          importing={Boolean(hub.busyIds?.has('import:program-points'))}
+        />
       )}
       <ProgramDetails
         program={details}

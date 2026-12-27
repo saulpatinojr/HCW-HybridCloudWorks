@@ -10,6 +10,7 @@ import { programGate } from './model.js';
 // callers have always imported from this file.
 import {
   ALL_TIME,
+  calendarYear,
   countsAtAnyDate,
   inPeriod,
   trailingYear,
@@ -17,6 +18,7 @@ import {
 
 export {
   ALL_TIME,
+  calendarYear,
   countsAtAnyDate,
   inPeriod,
   parsePeriod,
@@ -229,7 +231,9 @@ const weightShare = (rows, totalWeight) =>
     : 0;
 
 /** The opening words of the explanation: which dates were scored. */
-function periodWords(scored, rolling) {
+function periodWords(scored, { rolling, year }) {
+  if (year)
+    return `in the calendar year ${year.start.slice(0, 4)} (the default for a program scored in credits)`;
   if (rolling)
     return `in the twelve months from ${rolling.start} to ${rolling.end} (the default when no period is chosen)`;
   if (!scored) return 'with no date bound';
@@ -262,7 +266,8 @@ function unfiledWords(howMany) {
  *
  * `period` is `{ start, end }` for the dates asked for, `'all'` for every
  * date, and null or absent for the default: the twelve months ending on
- * `today` (trailingYear). The answer's `period` says what was scored: the
+ * `today` (trailingYear), or the calendar year (calendarYear) for a program
+ * scored in credits. The answer's `period` says what was scored: the
  * dates, with `default: true` when they are the default window, or null
  * when every date was read. A certification is not held to the period
  * (countsAtAnyDate); the explanation says so when one was counted.
@@ -273,8 +278,10 @@ export function computeReadiness(
   { period = null, today = null, parent = null } = {}
 ) {
   const requirements = Array.isArray(program?.requirements) ? program.requirements : [];
-  const rolling = period ? null : trailingYear(today);
-  const scored = period === ALL_TIME ? null : period || rolling;
+  const unit = readinessUnit(program);
+  const year = !period && unit === 'credits' ? calendarYear(today) : null;
+  const rolling = period || year ? null : trailingYear(today);
+  const scored = period === ALL_TIME ? null : period || year || rolling;
   // Evidence filed under the parent program counts for the child too: the
   // work recorded for the parent membership is the child role's record as well.
   const parentId = program?.parentProgramId || null;
@@ -284,7 +291,6 @@ export function computeReadiness(
       evidenceRelevant(item, program.id, parentId) &&
       (countsAtAnyDate(item) || inPeriod(item.date, scored))
   );
-  const unit = readinessUnit(program);
   const rows = requirements.map((req) => scoreRequirement(req, relevant, unit));
   const totalWeight = rows.reduce((sum, row) => sum + row.weight, 0);
   const metRows = rows.filter((row) => row.met);
@@ -301,7 +307,7 @@ export function computeReadiness(
   const { unfiled, unfiledMore, unfiledTotal } = unfiledRows(relevant, requirements, unit);
 
   const explanation = [
-    `${metRows.length} of ${rows.length} requirements met ${periodWords(scored, rolling)}.`,
+    `${metRows.length} of ${rows.length} requirements met ${periodWords(scored, { rolling, year })}.`,
     ...(scored && relevant.some(countsAtAnyDate)
       ? ['A certification counts whatever its issue date.']
       : []),
@@ -314,7 +320,7 @@ export function computeReadiness(
 
   return {
     programId: program.id,
-    period: rolling ? { ...rolling, default: true } : scored,
+    period: year || rolling ? { ...(year || rolling), default: true } : scored,
     unit,
     gate: programGate(program, parent),
     requirements: rows,

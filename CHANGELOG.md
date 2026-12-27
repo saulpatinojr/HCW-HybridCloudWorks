@@ -19,6 +19,19 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Ambassador: programs with members from day one, tiers that fill up through the year, and a points import.** Not
+  every program decides on an application. A program can now be marked "Member from day one" on
+  [Settings](https://hybridcloudworks.com/admin/ambassador?tab=settings), and its tiers can be edited there. Its card on
+  [Programs](https://hybridcloudworks.com/admin/ambassador?tab=programs) then says "Member", shows this calendar year's
+  points, the tier reached and what is left to the next one, and offers **Add entry** in place of an application. A
+  program with tiers also gets **Import points**: choose the spreadsheet the program gives its members (`.xlsx` or
+  `.csv`), check what was read, and import it. The same sheet can be imported again after an update: an activity is
+  never added twice, changed points are brought up to date, and rows missing from the newer sheet are counted in the
+  message and left alone. Points are now added up over the calendar year and not the last twelve months. The built-in
+  catalogue gains one program that keeps entries only, loses one that was not wanted (a stored copy with an application
+  stays), and one application form follows its published 2027 version. The website works against the older server; how
+  a program is joined, the import and the catalogue changes arrive with the next server deploy.
+
 - **Docs site: Cloud Crawler's App edition is at 0.4.1.** The pages in
   [`docs/apps/cloud-crawler/`](docs/apps/cloud-crawler/index.md) name
   [release 0.4.1](https://github.com/saulpatinojr/HCW-CloudCrawler_App/releases/tag/v0.4.1), and the page about the web

@@ -55,11 +55,8 @@ const seedWith = (label, test) => {
   return found[0];
 };
 const has = (program, requirementId) => program.requirements.some((r) => r.id === requirementId);
-/** The seed additional to another that asks for commitments on a scale, and that other. */
-const CHILD = seedWith(
-  'with a parent and a scale question',
-  (p) => p.parentProgramId && p.applicationQuestions.some((q) => q.kind === 'scale')
-);
+/** The seed additional to another, and that other. */
+const CHILD = seedWith('with a parent', (p) => p.parentProgramId);
 const PARENT = seedWith('that is a parent', (p) => p.id === CHILD.parentProgramId);
 /** Every seed additional to that one, in catalogue order. */
 const CHILDREN = DEFAULT_PROGRAMS.filter((p) => p.parentProgramId === PARENT.id);
@@ -69,7 +66,7 @@ const NOMINATED = seedWith('with a nomination section', (p) =>
 );
 /** The seed with a `reach` requirement and a `labs` one, its hands-on track. */
 const FOUR_TRACKS = seedWith('with reach and labs', (p) => has(p, 'reach') && has(p, 'labs'));
-/** The seed with a frequency grid among its questions (the child has a scale too). */
+/** The seed with a frequency grid among its questions. */
 const GRID = seedWith('with a grid', (p) =>
   !p.parentProgramId && (p.applicationQuestions ?? []).some((q) => q.kind === 'scale')
 );
@@ -571,7 +568,7 @@ describe('programs', () => {
 
   it('ships the seed names exactly as published, in catalogue order', () => {
     expect(SEED_NAMES).toHaveLength(20);
-    expect(digestOf(SEED_NAMES)).toBe('f40a5439fbd067147afbeb1a8291643aad914a5d04f79d241152041d29061cc6');
+    expect(digestOf(SEED_NAMES)).toBe('1b32daa4d28cfaf8e70ba64751271d8880b2f930c661d21c6694b5b5026a98b9');
   });
 
   it('seeds every default on the first read of an empty container, each editable and enabled', async () => {
@@ -766,13 +763,13 @@ describe('programs', () => {
       updatedAt: stamp,
     });
     expect(store.patchDoc).toHaveBeenCalledTimes(1);
-    // The owner edited the requirements, so revisions 2 and 3 of the first
-    // seed (#1302, #1543) replace nothing — but the row takes the stamp, once, as
+    // The owner edited the requirements, so revisions 2 to 4 of the first
+    // seed replace nothing — but the row takes the stamp, once, as
     // SUPERSEDED_SEED_VALUES says every stored seed below its revision does.
     expect(store.patchDoc).toHaveBeenCalledWith(
       'ambassador',
       firstSeed.id,
-      { applicationQuestions: firstSeed.applicationQuestions, seedRevision: 3, updatedAt: stamp },
+      { applicationQuestions: firstSeed.applicationQuestions, seedRevision: 4, updatedAt: stamp },
       { ifMatch: '"etag-first"' }
     );
     expect(log.info).toHaveBeenCalledWith(
@@ -2265,13 +2262,13 @@ describe('additional programs (owner request 2026-10-05): the seeded child under
     expect(DEFAULT_PROGRAMS.find((p) => p.id === PARENT_ID).parentProgramId).toBeUndefined();
     const sections = rl.applicationQuestions.map((q) => q.section);
     expect(sections.filter((s, i) => sections.indexOf(s) === i)).toEqual([
-      'Nomination and eligibility',
-      expect.stringMatching(/community support$/),
-      'Role expectations',
+      'Your information',
+      'Supporting evidence',
+      'Additional information',
     ]);
-    expect(rl.applicationQuestions.find((q) => q.id === 'rl-commitments')).toMatchObject({
-      kind: 'scale',
-      options: ['Yes', 'Partly', 'No'],
+    expect(rl.applicationQuestions.find((q) => q.id === 'cl-summit')).toMatchObject({
+      kind: 'choice',
+      options: ['Yes', 'No', 'Maybe'],
     });
     // One level only, in the seeds as in the validator below.
     for (const program of DEFAULT_PROGRAMS) {
@@ -2369,20 +2366,20 @@ describe('additional programs (owner request 2026-10-05): the seeded child under
       ...extra,
     });
     // Rows entered by hand count once they are filed under a requirement, so
-    // each row here names one: `lounge` is the child's, `teaching` the parent's.
+    // each row here names one: `mentoring` is the child's, `teaching` the parent's.
     const file = (id, programIds, requirementId) =>
       store.data.get('ambassador').set(id, evidence(id, programIds, { requirementId }));
-    file('e-parent', [PARENT_ID], 'lounge');
-    file('e-child', [CHILD_ID], 'lounge');
-    file('e-other', [SEED_A], 'lounge');
-    file('e-any', [], 'lounge');
+    file('e-parent', [PARENT_ID], 'mentoring');
+    file('e-child', [CHILD_ID], 'mentoring');
+    file('e-other', [SEED_A], 'mentoring');
+    file('e-any', [], 'mentoring');
     file('t-parent', [PARENT_ID], 'teaching');
     file('t-child', [CHILD_ID], 'teaching');
     file('t-any', [], 'teaching');
 
     const locked = parse(await h.readiness(makeRequest({ params: { programId: CHILD_ID } }), context));
-    const lounge = locked.readiness.requirements.find((r) => r.id === 'lounge');
-    expect(lounge.items.map((i) => i.id).sort()).toEqual(['e-any', 'e-child', 'e-parent']);
+    const mentoring = locked.readiness.requirements.find((r) => r.id === 'mentoring');
+    expect(mentoring.items.map((i) => i.id).sort()).toEqual(['e-any', 'e-child', 'e-parent']);
     expect(locked.readiness.gate).toEqual({
       gated: true,
       unlocked: false,
@@ -2442,7 +2439,7 @@ describe('additional programs (owner request 2026-10-05): the seeded child under
       context
     );
     expect(res.status).toBe(400);
-    expect(parse(res).error).toMatch(new RegExp(`${CHILD.name}.* are already additional`));
+    expect(parse(res).error).toMatch(new RegExp(`${CHILD.name} is already additional`));
     // A stored child from before it had a parent: backfilled on the same read.
     const rlSeed = DEFAULT_PROGRAMS.find((p) => p.id === CHILD_ID);
     const storedRl = { ...rlSeed, ...base, order: 11 };
@@ -2461,10 +2458,11 @@ describe('additional programs (owner request 2026-10-05): the seeded child under
 
   it('backfills parentProgramId onto a stored child from before it was additional', () => {
     const seed = DEFAULT_PROGRAMS.find((p) => p.id === CHILD_ID);
-    const stored = { ...seed, seeded: true };
+    const stored = { ...seed, seeded: true, seedRevision: currentSeedRevision(CHILD_ID) };
+    const whole = { ...stored };
     delete stored.parentProgramId;
     expect(seedBackfillFor(stored, seed)).toEqual({ parentProgramId: PARENT_ID });
-    expect(seedBackfillFor({ ...seed, seeded: true }, seed)).toBeNull();
+    expect(seedBackfillFor(whole, seed)).toBeNull();
     expect(seedBackfillFor({ ...stored, parentProgramId: 'program-other' }, seed)).toBeNull();
     // An explicit clear (null) is the owner's edit, not a gap: never refilled.
     expect(seedBackfillFor({ ...stored, parentProgramId: null }, seed)).toBeNull();
@@ -2491,7 +2489,7 @@ describe('additional programs (owner request 2026-10-05): the seeded child under
     );
     expect(res.status).toBe(400);
     expect(parse(res).error).toBe(
-      `${CHILDREN.map((p) => p.name).join(', ')} are already additional to this program; one level only`
+      `${CHILDREN.map((p) => p.name).join(', ')} is already additional to this program; one level only`
     );
     expect(store.data.get('ambassador').get(PARENT_ID).parentProgramId).toBeUndefined();
     const detach = (id) =>
@@ -2625,10 +2623,10 @@ describe('membership upkeep, and a seed with a waitlist (2026-10-11)', () => {
     const h = createAmbassadorHandlers({ guard: guardAs('editor'), store, ...fixed });
     await h.listPrograms(makeRequest(), context);
     expect(store.data.get('ambassador').get(QUARTERLY_ID).seedRevision).toBe(revision);
-    // The two seeds with a `reach` requirement (revision 3, #1543 on top of
-    // #1302; revision 4, #1313 on top of #1302 and the 2026-10-20 rules) carry
+    // The two seeds with a `reach` requirement (revision 4, product feedback on top of
+    // #1543 and #1302; revision 4, #1313 on top of #1302 and the 2026-10-20 rules) carry
     // stamps of their own; a seed with no history carries none.
-    expect(store.data.get('ambassador').get(NOMINATED.id).seedRevision).toBe(3);
+    expect(store.data.get('ambassador').get(NOMINATED.id).seedRevision).toBe(4);
     expect(store.data.get('ambassador').get(FOUR_TRACKS.id).seedRevision).toBe(4);
     expect(SUPERSEDED_SEED_VALUES[PARENT.id]).toBeUndefined();
     expect(store.data.get('ambassador').get(PARENT.id).seedRevision).toBeUndefined();
@@ -2637,11 +2635,11 @@ describe('membership upkeep, and a seed with a waitlist (2026-10-11)', () => {
   // #1302, #1313: a stored seed with a `reach` requirement whose requirements
   // are still the previous revision's takes the current list — `manual` under
   // `reach`, and `manual` back on the four-track seed's `labs` — in one patch,
-  // stamped at the seed's current revision (the nominated seed's is 3 since
-  // #1543 added the nomination form); the edited case is proven on the first
+  // stamped at the seed's current revision (the nominated seed's is 4 since
+  // product feedback was added); the edited case is proven on the first
   // seed earlier in this file.
   it.each([
-    ['nominated', NOMINATED.id, 2, 3],
+    ['nominated', NOMINATED.id, 2, 4],
     ['four-track', FOUR_TRACKS.id, 4, 4],
   ])('replaces an unedited requirements list on the %s seed with revision %i', (_label, id, rev, target) => {
     const current = DEFAULT_PROGRAMS.find((p) => p.id === id);
