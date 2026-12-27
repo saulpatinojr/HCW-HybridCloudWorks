@@ -16,7 +16,7 @@
  * If this test names your file, change the class to the nearest step the
  * message gives. Do not add a step to the scale for one page.
  */
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -51,17 +51,20 @@ const ALLOWED_SPACING = {
   'components/home/ProviderStrip.jsx': ['py-[7px]'],
 };
 
-const files = readdirSync(SRC, { recursive: true, withFileTypes: true })
-  .filter((entry) => entry.isFile() && /\.(jsx?|tsx?)$/.test(entry.name))
-  .filter((entry) => !/\.test\.|\.spec\./.test(entry.name))
-  // Exam codes such as MB-230 and PL-300 live in `data`, which draws nothing.
-  .filter((entry) => !entry.parentPath.startsWith(join(SRC, 'data')))
-  .map((entry) => join(entry.parentPath, entry.name))
-  .map((path) => ({
-    name: relative(SRC, path).split(sep).join('/'),
-    // A comment may quote a class it warns about.
-    text: readFileSync(path, 'utf8').replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, '$1'),
-  }));
+/** Every source file under `dir`, tests left out, and `data`, where exam codes such as MB-230 live. */
+function sourceFiles(dir) {
+  return readdirSync(dir).flatMap((entry) => {
+    const path = join(dir, entry);
+    if (statSync(path).isDirectory()) return path === join(SRC, 'data') ? [] : sourceFiles(path);
+    return /\.(jsx?|tsx?)$/.test(entry) && !/\.test\.|\.spec\./.test(entry) ? [path] : [];
+  });
+}
+
+const files = sourceFiles(SRC).map((path) => ({
+  name: relative(SRC, path).split(sep).join('/'),
+  // A comment may quote a class it warns about.
+  text: readFileSync(path, 'utf8').replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, '$1'),
+}));
 
 /** Every match of `pattern` in the source, as "file: match", once each. */
 function find(pattern, keep = () => true) {
@@ -195,35 +198,6 @@ describe('colours a person can see', () => {
         contrast(theme[name], theme.background),
         `--${name} on the page background`
       ).toBeGreaterThanOrEqual(3);
-    }
-  });
-
-  const channels = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
-
-  function hexContrast(hex, rgb) {
-    const light = (values) => {
-      const [r, g, b] = values.map((v) =>
-        v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
-      );
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    };
-    const [hi, lo] = [light(channels(hex)), light(rgb)].sort((x, y) => y - x);
-    return (hi + 0.05) / (lo + 0.05);
-  }
-
-  it('draws every provider’s links at 4.5:1 or more, in both themes', () => {
-    const rules = [
-      ...css.matchAll(/(\.dark )?\.theme-(\w+)\s*\{([^}]*--link:\s*(#[0-9a-f]{6});[^}]*)\}/g),
-    ];
-    expect(rules).toHaveLength(18);
-    for (const [, dark, provider, body, link] of rules) {
-      // The palest tint a page of that provider is painted in, or the dark page.
-      const tint = body.match(/--gradient-start:\s*(#[0-9a-f]{6})/)?.[1] ?? '#ffffff';
-      const page = dark ? channels('#0a0a0c') : channels(tint);
-      expect(
-        hexContrast(link, page),
-        `${dark ? 'dark' : 'light'} ${provider} links`
-      ).toBeGreaterThanOrEqual(4.5);
     }
   });
 });

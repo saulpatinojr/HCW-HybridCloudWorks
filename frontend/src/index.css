@@ -869,8 +869,7 @@
   --primary: 199 100% 36%; /* darker hsl(#007DB7) for better contrast */
   --primary-rgb: 0, 164, 239;
   --primary-foreground: 0 0% 100%;
-  --link: #006cbf;
-  --link-hover: #005494;
+  --link-hover: #006cbf;
   --header-bg: #f0f9ffcc;
   --header-blur: 6px;
 }
@@ -897,8 +896,7 @@
   /* White, not black: on this darkened orange black is 4.31:1, under AA, and
      white is 4.88:1. src/primary-foreground.test.js holds every scope's pair. */
   --primary-foreground: 0 0% 100%;
-  --link: #8f5600;
-  --link-hover: #6b4000;
+  --link-hover: #e68000;
   --header-bg: #fff4e0cc;
   --header-blur: 6px;
 }
@@ -926,8 +924,7 @@
   --primary-foreground: 0 0% 100%;
   --secondary: 4 68% 43%; /* darker red for borders/hover */
   --secondary-foreground: 0 0% 100%;
-  --link: #b92d21;
-  --link-hover: #8f2219;
+  --link-hover: #b92d21;
   --header-bg: #fff1efcc;
   --header-blur: 6px;
 }
@@ -954,8 +951,7 @@
   --primary: 210 6% 12%; /* approx hsl(#101411) */
   --primary-rgb: 110, 118, 129;
   --primary-foreground: 0 0% 100%;
-  --link: #101411;
-  --link-hover: #3d444d;
+  --link-hover: #1c2128;
   --header-bg: #f6f8facc;
   --header-blur: 6px;
 }
@@ -981,7 +977,6 @@
   --primary: 267 46% 34%; /* darker Terraform purple for better contrast */
   --primary-rgb: 123, 66, 188;
   --primary-foreground: 0 0% 100%;
-  --link: #7b42bc;
   --link-hover: #5c2f8f;
   --header-bg: #faf8ffcc;
   --header-blur: 6px;
@@ -1007,8 +1002,7 @@
   /* The site's dark ink, not white: white on this green is 3.02:1, under AA;
      this is 5.67:1. src/primary-foreground.test.js holds every scope's pair. */
   --primary-foreground: 222 20% 12%;
-  --link: #04684d;
-  --link-hover: #064e3b;
+  --link-hover: #047857;
   --header-bg: #ecfdf5cc;
   --header-blur: 6px;
 }
@@ -1032,8 +1026,7 @@
   --primary: 200 100% 34%;
   --primary-rgb: 0, 145, 218;
   --primary-foreground: 0 0% 100%;
-  --link: #00689f;
-  --link-hover: #004f79;
+  --link-hover: #00689f;
   --header-bg: #eef8fecc;
   --header-blur: 6px;
 }
@@ -1057,8 +1050,7 @@
   --primary: 0 100% 36%;
   --primary-rgb: 238, 0, 0;
   --primary-foreground: 0 0% 100%;
-  --link: #b80000;
-  --link-hover: #8a0000;
+  --link-hover: #a00000;
   --header-bg: #fef1f1cc;
   --header-blur: 6px;
 }
@@ -1083,8 +1075,7 @@
   --primary: 220 85% 45%;
   --primary-rgb: 29, 99, 237;
   --primary-foreground: 0 0% 100%;
-  --link: #1450c4;
-  --link-hover: #0f3d96;
+  --link-hover: #1245b0;
   --header-bg: #f1f6fecc;
   --header-blur: 6px;
 }
@@ -1470,7 +1461,7 @@
    Unified provider theming (parameterized).
    Replaces ~530 lines of duplicated per-provider rules with one
    set of rules driven by per-theme CSS variables: --slate-blue,
-   --accent-dark, --link, --link-hover, --header-bg, --header-blur,
+   --accent-dark, --link-hover, --header-bg, --header-blur,
    --light-gray, --border-gray, --gradient-start/end, --primary-rgb.
    Each .theme-{provider} block above defines these variables.
    ============================================================ */
@@ -1653,9 +1644,6 @@
  * text color via Tailwind utilities (e.g. `text-white` on a `bg-primary`
  * button). Without this scope the cascade tinted button text the provider
  * accent color and dropped contrast below WCAG AA. See GH #174.
- * `--link` is the provider's colour taken to at least 4.5:1 on the page tint
- * behind it, in each theme; the brand colour itself (`--slate-blue`) is too
- * light for words. src/design-system.test.js works the ratios out.
  * The exclusion list is the superset of all previous per-provider lists.
  */
 :is(
@@ -1688,7 +1676,7 @@
     .theme-docker
   )
   .link-style {
-  color: var(--link);
+  color: var(--slate-blue);
 }
 
 :is(
@@ -1721,7 +1709,7 @@
     .theme-docker
   )
   .link-style:hover {
-  color: var(--link-hover);
+  color: var(--link-hover, var(--accent-dark));
 }
 
 /* FinOps legacy variable overrides — these values intentionally win over
@@ -2006,72 +1994,54 @@
   --slate-blue: #26baff;
   /* Use lighter accent */
   --accent-color: #26baff;
-  --link: #26baff;
-  --link-hover: #7dd6ff;
 }
 
 /* AWS Dark Accents */
 .dark .theme-aws {
   --slate-blue: #ff9900;
   --accent-color: #ff9900;
-  --link: #ff9900;
-  --link-hover: #ffb84d;
 }
 
 /* GCP Dark Accents */
 .dark .theme-gcp {
   --slate-blue: #e2695e;
   --accent-color: #e2695e;
-  --link: #ea7a70;
-  --link-hover: #f2a49d;
 }
 
 /* GitHub Dark Accents */
 .dark .theme-github {
   --slate-blue: #f0f6fc;
   --accent-color: #f0f6fc;
-  --link: #f0f6fc;
-  --link-hover: #ffffff;
 }
 
 /* Terraform Dark Accents */
 .dark .theme-terraform {
   --slate-blue: #9567c9;
   --accent-color: #9567c9;
-  --link: #b08fdc;
-  --link-hover: #cdb8ea;
 }
 
 /* FinOps Dark Accents */
 .dark .theme-finops {
   --slate-blue: #29d7ab;
   --accent-color: #29d7ab;
-  --link: #29d7ab;
-  --link-hover: #7ee8cd;
 }
 
 /* VMware Dark Accents */
 .dark .theme-vmware {
   --slate-blue: #33a7e1;
   --accent-color: #33a7e1;
-  --link: #33a7e1;
-  --link-hover: #85cbee;
 }
 
 /* Ansible Dark Accents */
 .dark .theme-ansible {
   --slate-blue: #f25c5c;
   --accent-color: #f25c5c;
-  --link: #f47272;
-  --link-hover: #f8a5a5;
 }
 
 /* Docker Dark Accents */
 .dark .theme-docker {
   --slate-blue: #5a8ff2;
   --accent-color: #5a8ff2;
-  --link: #6f9ef5;
-  --link-hover: #a8c5f9;
 }
 
 /* Dark header/footer chrome handled by the --header-bg override above;

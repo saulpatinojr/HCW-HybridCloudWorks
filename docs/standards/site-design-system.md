@@ -174,8 +174,12 @@ numbers.
 ## Accessibility
 
 - **Contrast:** text at least 4.5 to 1, and icons, field edges and the focus
-  ring at least 3 to 1, in both themes. A provider's links use its `--link`
-  colour, which is a darker or lighter form of its brand colour that passes.
+  ring at least 3 to 1, in both themes.
+- **A provider's page keeps that provider's own colours and font.** They are
+  the provider's, so they are not made darker or lighter to pass. Several are
+  too light for small words on a pale page. There, set the words in the page's
+  dark text colour and use the provider's colour for a line, a shape or a
+  background instead.
 - **Focus:** whatever can be pressed shows a ring when it is reached with the
   keyboard. Never remove it without putting another in its place.
 - **Colour is never the only sign.** Add a word or an icon.
@@ -189,7 +193,7 @@ numbers.
 [`design-system.test.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/design-system.test.js)
 reads every source file and the stylesheet and fails on a size off the scale,
 text sized in pixels, a public page with its own width, a second `<main>`, a corner over
-12px, and link, field or focus colours that are too faint. Run it from the
+12px, and field or focus colours that are too faint. Run it from the
 `frontend` folder:
 
 ```powershell
@@ -202,7 +206,7 @@ It cannot see a page. Open what you change in a browser at a phone's width, at
 ## What was found when the rules were first applied
 
 In December 2026 the 1,418 source files of the site were read against these
-rules. The main differences, all changed in the same piece of work:
+rules. The main differences, all but one changed in the same piece of work:
 
 | Found | Now |
 |---|---|
@@ -212,7 +216,7 @@ rules. The main differences, all changed in the same piece of work:
 | About 800 margins, paddings and gaps off any one scale | One scale |
 | About 190 text sizes set in pixels, some as small as 8px | None in pixels, and nothing on a page under 12px |
 | Icon sizes that had no effect, so every such icon was 24px | Sizes that work |
-| Link colours of seven providers too faint on the light theme, the faintest at 1.9 to 1 | At least 4.5 to 1 |
+| Link colours of seven providers too faint on the light theme, the faintest at 1.9 to 1 | Not changed: they are the providers' own colours. Still to be fixed by where they are used |
 | A focus ring on the dark theme at 1.4 to 1, and field edges at about 1.2 to 1 | At least 3 to 1 |
 | 32 pages with a second `<main>` inside the first | One each |
 | Card corners of 8, 12 and 16px | 12px |
