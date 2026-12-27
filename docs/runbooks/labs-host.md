@@ -4109,7 +4109,7 @@ and gets a drift check. The first pull request of
 [#1357](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1357) put
 everything the host needs into this repository: its row in
 `lab-host/ansible/group_vars/all.yml` (the `v0.2.0` image then, `v0.3.0` from
-2026-11-05 and `v0.3.4` on 2026-12-21, the row's `image_tag`, pinned by its
+2026-11-05 and `v0.4.0` on 2026-12-27, the row's `image_tag`, pinned by its
 digest, on port 18084), the vault key `vault_addon_cloud_crawler_turnstile_secret`
 in the documents, and the Function App setting `ADDON_CLOUD_CRAWLER_URL` (the
 address the site's backend reads to find the tool). **Nothing ran until the
