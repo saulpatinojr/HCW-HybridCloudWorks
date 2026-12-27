@@ -1,6 +1,6 @@
 /**
  * The AI cover reads the Image Prompts library (ADR 0033). Before this the
- * change-feed trigger composed every cover from the hardcoded Lego prompt no
+ * change-feed trigger composed every cover from one hardcoded prompt no
  * matter what the admin had assigned, and the lineage fields on every
  * generated row were written empty. These pin the order of precedence
  * (override → library → built-in), the composition (primary prompt, hero
@@ -8,6 +8,7 @@
  * carries.
  */
 import { describe, it, expect, vi } from 'vitest';
+import { buildImageReadinessReport } from '../cms/image-readiness.js';
 import { createReplicateClient } from './ai-cover.js';
 import {
   aiCoverBlobPath,
@@ -102,7 +103,8 @@ describe('resolveCoverPrompt', () => {
     expect(resolved.prompt).toContain('Show a gauge needle swinging upward.');
     expect(resolved.prompt).toContain('Style rules: Soft gradients');
     expect(resolved.prompt).toContain('Avoid: photorealism, text');
-    expect(resolved.prompt).not.toContain('Lego');
+    expect(resolved.prompt).not.toContain('everyday object');
+    expect(resolved.brief).toBeNull();
     expect(resolved.lineage).toMatchObject({
       promptSetId: 'Azure Chibi',
       promptSet: 'Azure Chibi',
@@ -129,11 +131,18 @@ describe('resolveCoverPrompt', () => {
     expect(override).toMatchObject({ prompt: 'Exactly this, verbatim', source: 'override' });
   });
 
-  it('falls back to the built-in prompt when no set applies or the set is archived', async () => {
+  it('falls back to the house style when no set applies or the set is archived', async () => {
     const none = await resolveCoverPrompt({ store: memStore() }, CONTENT);
     expect(none.source).toBe('builtin');
-    expect(none.prompt).toMatch(/Lego minifigure/);
-    expect(none.lineage.promptTemplateVersion).toBe('builtin-lego-v1');
+    expect(none.prompt).toMatch(/one single everyday object[\s\S]*Scaling AKS with KEDA/);
+    expect(none.aspectRatio).toBe('1:1');
+    expect(none.lineage).toMatchObject({
+      promptSet: 'HCW cover',
+      promptName: 'Everyday object',
+      promptTemplateVersion: 'HCW cover@v1',
+      promptSource: 'builtin',
+    });
+    expect(none.brief.titleLines).toEqual(['Scaling AKS with KEDA']);
 
     const archived = memStore({
       image_prompt_sets: [{ ...SET, archivedAt: '2026-09-01T00:00:00Z' }],
@@ -142,14 +151,92 @@ describe('resolveCoverPrompt', () => {
     expect((await resolveCoverPrompt({ store: archived }, CONTENT)).source).toBe('builtin');
   });
 
-  it('falls back to the built-in prompt when the library read throws: a cover is still owed', async () => {
+  it('falls back to the house style when the library read throws: a cover is still owed', async () => {
     const store = memStore();
     store.readDoc = vi.fn(async () => {
       throw new Error('cosmos down');
     });
     const resolved = await resolveCoverPrompt({ store, log: { warn: vi.fn() } }, CONTENT);
     expect(resolved.source).toBe('builtin');
-    expect(resolved.prompt).toMatch(/Lego minifigure/);
+    expect(resolved.prompt).toMatch(/one single everyday object/);
+  });
+
+  it('sets aside the old built-in prompt the review page sends back as if it had been typed', async () => {
+    const old =
+      'Create a professional technical illustration in blue and white color scheme with a modern and corporate aesthetic. The scene features cute Lego minifigure-style characters collaborating to build cloud infrastructure.';
+    const resolved = await resolveCoverPrompt({ store: memStore() }, { ...CONTENT, altCoverImagePrompt: old });
+    expect(resolved.source).toBe('builtin');
+  });
+
+  it('plans the house style from the article and tells the image model about the object only', async () => {
+    const ai = {
+      generateJsonResponse: vi.fn(async () => ({
+        tag: 'Kubernetes',
+        titleLines: ['Scaling AKS', 'with KEDA'],
+        object: 'an accordion',
+        detail: 'Stretched wide open, with golden buttons.',
+      })),
+    };
+    const store = memStore({
+      prompt_keyword_augmentations: [{ id: 'keda', patterns: ['keda'], directive: 'Show something that stretches.' }],
+    });
+    const resolved = await resolveCoverPrompt({ store, ai }, CONTENT);
+    expect(resolved.prompt).toContain('Visual metaphor: The object: an accordion. Stretched wide open, with golden buttons.');
+    expect(resolved.prompt).not.toContain('KEDA');
+    expect(resolved.brief).toMatchObject({ tag: 'KUBERNETES', titleLines: ['Scaling AKS', 'with KEDA'], provider: 'azure' });
+    expect(resolved.lineage.detailsPrompt).toBe(resolved.prompt);
+    // The keyword matrix's notes reach the one who chooses the object.
+    expect(ai.generateJsonResponse.mock.calls[0][0]).toMatchObject({ feature: 'coverBrief' });
+    expect(ai.generateJsonResponse.mock.calls[0][0].prompt).toContain('Show something that stretches.');
+  });
+
+  it('composes a set copied from the house style the same way, and pictures other than the hero not at all', async () => {
+    const copy = { ...SET, id: 'Mine', name: 'Mine', layout: 'hcw-cover', primaryPrompt: 'One object in brass' };
+    const store = memStore({ image_prompt_sets: [copy] });
+    const mine = await resolveCoverPrompt({ store }, { ...CONTENT, imagePromptSet: 'Mine' });
+    expect(mine.source).toBe('library');
+    expect(mine.prompt).toContain('One object in brass');
+    expect(mine.brief).not.toBeNull();
+    expect(mine.lineage.promptName).toBe('');
+    const second = await resolveCoverPrompt({ store }, { ...CONTENT, imagePromptSet: 'Mine' }, { slot: 'secondary1' });
+    expect(second.brief).toBeNull();
+  });
+});
+
+describe('createAiCoverGenerator in the house style', () => {
+  it('draws the words on the hero only, and records what the publish check asks for', async () => {
+    const store = memStore({ content: [{ ...CONTENT, aiImageTargets: ['hero', 'secondary1'], imageLineage: { kept: 1 } }] });
+    const storage = { uploadBlob: vi.fn(async () => 'u') };
+    const replicate = { generate: vi.fn(async () => 'https://img/x.png') };
+    const composeCover = vi.fn(async () => ({ buffer: Buffer.from('cover'), contentType: 'image/png' }));
+    let n = 0;
+    const gen = createAiCoverGenerator({
+      store,
+      storage,
+      replicate,
+      composeCover,
+      fetchImage: vi.fn(async () => ({ buffer: Buffer.from('art'), contentType: 'image/jpeg' })),
+      now,
+      uuid: () => `g${++n}`,
+    });
+    expect(await gen.run('c1', 'ev1')).toMatchObject({ ran: true, promptSource: 'builtin' });
+
+    expect(composeCover).toHaveBeenCalledTimes(1);
+    expect(composeCover.mock.calls[0][0]).toMatchObject({ brief: { titleLines: ['Scaling AKS with KEDA'] } });
+    expect(storage.uploadBlob.mock.calls.map((call) => call[2].toString())).toEqual(['cover', 'art']);
+    // The hero's square is for the object; a picture on its own is the client's wide default.
+    expect(replicate.generate.mock.calls.map((call) => call[1].aspectRatio)).toEqual(['1:1', undefined]);
+    expect(replicate.generate.mock.calls[0][0]).not.toContain('Image slot');
+    expect(replicate.generate.mock.calls[1][0]).toContain('Image slot: secondary1');
+
+    const doc = store.data.content.get('c1');
+    expect(doc.altCoverImagePrompt).toBeNull();
+    expect(doc.imageLineage).toMatchObject({ kept: 1, promptSet: 'HCW cover', promptName: 'Everyday object' });
+    expect(buildImageReadinessReport({ ...doc, altCoverImage: 'https://example.com/c.png' }, 'blog')).toMatchObject({
+      ready: true,
+      issues: [],
+    });
+    expect(store.data.generated_content_images.get('g1').altText).toBe('Cover of the article "Scaling AKS with KEDA".');
   });
 });
 

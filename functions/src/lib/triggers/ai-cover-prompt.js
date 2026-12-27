@@ -1,15 +1,19 @@
 /**
  * ai-cover-prompt.js — the words an AI cover is generated from, and where
- * its file goes: the built-in prompt, the Image Prompts library or the
+ * its file goes: the built-in house style, the Image Prompts library or the
  * editor's own, the per-provider default heroes, and the blob path.
  * ai-cover.js says how a cover is made and exports all of this again.
  */
 import {
+  applyKeywordMatrix,
   composeSetPrompt,
   lineageFor,
   loadKeywordMatrix,
+  providerSlugFor,
   resolvePromptSetForContent,
 } from '../cms/image-prompts.js';
+import { coverArticle, planCover } from '../cover-style/brief.js';
+import { BUILTIN_COVER_PROMPT, BUILTIN_COVER_SET, isHcwCoverSet } from '../cover-style/style.js';
 import { errorFacts } from '../http/error-response.js';
 
 /**
@@ -50,110 +54,112 @@ export const PROVIDER_THEMES = Object.freeze({
   Multi: { color: 'multicolor gradient', vibe: 'versatile and integrated' },
 });
 
-/** The built-in prompt: the ultimate fallback when no set applies. */
-export const BUILTIN_PROMPT_VERSION = 'builtin-lego-v1';
+/**
+ * The prompt every cover was made from until 2026-12-27, when no set applied:
+ * toy-brick figures building cloud parts. The review page fills its override
+ * box with the last prompt a document was generated with, so this text comes
+ * back as if somebody had typed it. It is recognised and set aside, or an
+ * older article would never get the house style.
+ */
+const isOldBuiltinPrompt = (text) =>
+  text.startsWith('Create a professional technical illustration in ') &&
+  /cute Lego minifigure-style characters/.test(text);
 
-export function buildImagePrompt(article) {
-  const provider =
-    [article.cloudProvider, article['Cloud Provider'], article.provider, article.Provider].find(
-      Boolean
-    ) || 'Azure';
-  const theme = PROVIDER_THEMES[provider] || PROVIDER_THEMES.Azure;
-  if (article.keyTopics && article.visualTheme && article.summary) {
-    return `Create a professional technical illustration in ${theme.color} color scheme with a ${theme.vibe} aesthetic.
+/**
+ * What the image model is told about one article in the house style: only the
+ * object, because every other word invites it to write. Without a planned
+ * object it gets the title and summary, and picks one.
+ */
+function objectBrief({ object, detail }, article, sceneNotes) {
+  if (object) return [`The object: ${object}.`, detail].filter(Boolean).join(' ');
+  return [
+    `Choose one everyday object that behaves the way this idea behaves: ${article.title}.`,
+    article.summary.slice(0, 400),
+    ...sceneNotes,
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
 
-Scene: 2-3 cute Lego minifigure-style characters collaborating to build cloud infrastructure.
-
-They are constructing and working on: ${article.keyTopics.join(', ')}
-
-Visual metaphor: ${article.visualTheme}
-
-Context: ${article.summary}
-
-Style requirements:
-- Isometric 3D illustration, clean and modern design
-- Modular building blocks with Lego brick aesthetic
-- Characters actively building/connecting/deploying components
-- Subtle ${provider} branding elements (colors, logo hints)
-- Tech-focused and professional yet playful
-- No text overlays, labels, or written words in the image
-- Focus on the collaborative building activity
-
-The scene should visually represent the article's core concepts through the Lego characters' construction work.`;
+/**
+ * The prompt for one picture from a set, and for a hero in the house style
+ * the brief its words are drawn from afterwards (cover-style/compose.js).
+ *
+ * @param {{ ai?: object|null, log?: object }} deps - `ai` plans the cover; without it the title alone does
+ * @param {{ set: object, prompt?: object|null, slot: string, data: object, keyword: object, source: string }} input
+ * @returns {Promise<{ prompt: string, lineage: object, aspectRatio?: string, brief: object|null }>}
+ */
+export async function promptFromSet({ ai = null, log = {} }, { set, prompt = null, slot, data, keyword, source }) {
+  const aspectRatio = String(set.aspectRatio || '').trim() || undefined;
+  if (slot !== 'hero' || !isHcwCoverSet(set)) {
+    const text = composeSetPrompt({ set, prompt, slot, article: data, keyword });
+    return {
+      prompt: text,
+      aspectRatio,
+      brief: null,
+      lineage: lineageFor({ set, prompt, promptText: text, slot, source }),
+    };
   }
-  const resources =
-    [article.resources, article.Resources, article.title, article.Title].find(Boolean) ||
-    'cloud infrastructure';
-  return `Create a professional technical illustration in ${theme.color} color scheme with a ${theme.vibe} aesthetic. The scene features cute Lego minifigure-style characters collaborating to build cloud infrastructure. Show 2-3 blocky characters working together on: ${resources}. The characters should be constructing these as modular building blocks, similar to Lego bricks. Include subtle ${provider} branding elements. Style: isometric 3D illustration, clean and modern, tech-focused, with a playful builder theme. No text or logos, just the visual scene.`;
+  const article = coverArticle(data);
+  const sceneNotes = applyKeywordMatrix(
+    [article.title, article.summary, article.topics.join(' ')].join(' '),
+    keyword
+  ).directives;
+  // The provider decides the font and the corner icon (cover-style/style.js), never the words.
+  const brief = { ...(await planCover({ ai, log }, article, sceneNotes)), provider: providerSlugFor(data) };
+  const text = composeSetPrompt({ set, prompt, slot, article: { visualTheme: objectBrief(brief, article, sceneNotes) } });
+  return {
+    prompt: text,
+    aspectRatio,
+    brief,
+    lineage: {
+      ...lineageFor({ set, prompt: prompt || (set.builtIn ? BUILTIN_COVER_PROMPT : null), promptText: text, slot, source }),
+      summaryPrompt: brief.summary,
+      detailsPrompt: text,
+    },
+  };
+}
+
+/** The editor's own prompt, sent word for word, with nothing drawn over the picture. */
+function overridePrompt(provided, slot) {
+  return {
+    prompt: provided,
+    source: 'override',
+    aspectRatio: undefined,
+    brief: null,
+    lineage: lineageFor({ set: null, prompt: null, promptText: provided, slot, source: 'override' }),
+  };
 }
 
 /**
  * The prompt a cover generation sends, and where it came from.
  *
- *   override  the editor typed one (`altCoverImagePrompt`) — used verbatim
+ *   override  the editor typed one (`altCoverImagePrompt`), used verbatim
  *   library   the Image Prompts set resolved for this document
- *   builtin   the Lego prompt above
+ *   builtin   the house style, "HCW cover" (cover-style/style.js)
  *
- * Never throws: a library that cannot be read falls through to the built-in
- * prompt with the reason logged, because a cover is still owed.
+ * Never throws: a library that cannot be read falls through to the house
+ * style with the reason logged, because a cover is still owed.
  *
- * @returns {Promise<{ prompt: string, source: 'override'|'library'|'builtin', lineage: object, aspectRatio?: string }>}
+ * @returns {Promise<{ prompt: string, source: 'override'|'library'|'builtin', lineage: object, aspectRatio?: string, brief: object|null }>}
  */
-export async function resolveCoverPrompt({ store, log = {} }, data, { slot = 'hero' } = {}) {
-  const provided = typeof data.altCoverImagePrompt === 'string' && data.altCoverImagePrompt.trim();
-  if (provided) {
-    return {
-      prompt: provided,
-      source: 'override',
-      aspectRatio: undefined,
-      lineage: lineageFor({
-        set: null,
-        prompt: null,
-        promptText: provided,
-        slot,
-        source: 'override',
-      }),
-    };
-  }
+export async function resolveCoverPrompt({ store, ai = null, log = {} }, data, { slot = 'hero' } = {}) {
+  const provided = typeof data.altCoverImagePrompt === 'string' ? data.altCoverImagePrompt.trim() : '';
+  if (provided && !isOldBuiltinPrompt(provided)) return overridePrompt(provided, slot);
+  const keyword = await loadKeywordMatrix(store, log);
   try {
     const resolved = await resolvePromptSetForContent(store, data);
     if (resolved?.set?.primaryPrompt) {
-      const keyword = await loadKeywordMatrix(store, log);
-      const prompt = composeSetPrompt({
-        set: resolved.set,
-        prompt: resolved.prompt,
-        slot,
-        article: data,
-        keyword,
-      });
-      return {
-        prompt,
-        source: 'library',
-        aspectRatio: String(resolved.set.aspectRatio || '').trim() || undefined,
-        lineage: lineageFor({
-          set: resolved.set,
-          prompt: resolved.prompt,
-          promptText: prompt,
-          slot,
-          source: resolved.source,
-        }),
-      };
+      const { set, prompt, source } = resolved;
+      return { source: 'library', ...(await promptFromSet({ ai, log }, { set, prompt, slot, data, keyword, source })) };
     }
   } catch (error) {
     log.warn?.(
-      `[generateAiCover] prompt library unavailable, using built-in prompt: ${errorFacts(error)}`
+      `[generateAiCover] prompt library unavailable, using the house style: ${errorFacts(error)}`
     );
   }
-  const prompt = buildImagePrompt(data);
-  return {
-    prompt,
-    source: 'builtin',
-    aspectRatio: undefined,
-    lineage: {
-      ...lineageFor({ set: null, prompt: null, promptText: prompt, slot, source: 'builtin' }),
-      promptTemplateVersion: BUILTIN_PROMPT_VERSION,
-    },
-  };
+  const house = { set: BUILTIN_COVER_SET, prompt: BUILTIN_COVER_PROMPT, slot, data, keyword, source: 'builtin' };
+  return { source: 'builtin', ...(await promptFromSet({ ai, log }, house)) };
 }
 
 /** Requested image slots, capped at 4; hero-only when none are set. */

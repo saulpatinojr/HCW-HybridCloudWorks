@@ -3,7 +3,8 @@
  * generation (hero/secondary1-3), one slot per call (PR #841 split of
  * manual-images.js).
  */
-import { generatedImageRecordFields, PROVIDER_THEMES } from '../triggers/ai-cover.js';
+import { generatedImageRecordFields, promptFromSet, PROVIDER_THEMES } from '../triggers/ai-cover.js';
+import { isHcwCoverSet } from '../cover-style/style.js';
 import { USAGE_SOURCES } from '../ai/usage.js';
 import {
   applyKeywordMatrix,
@@ -78,10 +79,19 @@ function previewLineage({ set, promptDoc, prompt, slot, body }) {
   };
 }
 
-/** Generate, store and record one preview slot; `{ imageUrl, imageId, prompt }`. */
-async function generatePreviewSlot(ctx, slot, run) {
-  const { store, storage, replicate, fetchImage, uuid } = ctx;
-  const { articleId, body, title, summary, keywordLines, set, promptDoc, stamp } = run;
+/**
+ * What one slot sends. A hero in the house style is planned and finished the
+ * way every other cover is; the rest use the draft's own prompts.
+ */
+async function previewPlan(ctx, slot, run) {
+  const { body, title, summary, keyword, keywordLines, set, promptDoc } = run;
+  if (slot === 'hero' && isHcwCoverSet(set)) {
+    const data = { title, summary, provider: body.provider };
+    return promptFromSet(
+      { ai: ctx.ai, log: ctx.log },
+      { set, prompt: promptDoc, slot, data, keyword, source: 'content' }
+    );
+  }
   const prompt = buildPreviewSlotPrompt({
     slot,
     template: body.slotTemplates?.[slot],
@@ -93,13 +103,27 @@ async function generatePreviewSlot(ctx, slot, run) {
     contentType: body.contentType,
     keywordLines,
   });
+  return {
+    prompt,
+    brief: null,
+    // The house style's square is for the object under its words; a picture on its own is wide.
+    aspectRatio: isHcwCoverSet(set) ? undefined : set?.aspectRatio || undefined,
+    lineage: previewLineage({ set, promptDoc, prompt, slot, body }),
+  };
+}
+
+/** Generate, store and record one preview slot; `{ imageUrl, imageId, prompt }`. */
+async function generatePreviewSlot(ctx, slot, run) {
+  const { store, storage, replicate, fetchImage, composeCover, uuid } = ctx;
+  const { articleId, body, title, stamp } = run;
+  const { prompt, brief, aspectRatio, lineage } = await previewPlan(ctx, slot, run);
   const generated = await replicate.generate(prompt, {
-    aspectRatio: set?.aspectRatio || undefined,
+    aspectRatio,
     source: USAGE_SOURCES.imageManual,
   });
   const fetched = await fetchImage(generated);
   if (fetched.refused) throw new Error(`Generated ${slot} image refused: ${fetched.reason}`);
-  const { buffer, contentType } = fetched;
+  const { buffer, contentType } = brief ? await composeCover({ art: fetched.buffer, brief }) : fetched;
   // Stamped, so re-generating a slot keeps the earlier preview's bytes
   // (ADR 0033 §6.2); old un-stamped paths still resolve.
   const blobPath = `preview-${articleId}-${slot}-${compact(stamp)}.png`;
@@ -108,7 +132,6 @@ async function generatePreviewSlot(ctx, slot, run) {
   });
   const imageUrl = mediaUrlFor('covers', blobPath);
   const imageId = uuid();
-  const lineage = previewLineage({ set, promptDoc, prompt, slot, body });
   await store.upsertDoc('generated_content_images', {
     id: imageId,
     contentId: articleId,
@@ -155,7 +178,7 @@ export async function generatePreviewImages(ctx, request, context) {
     const keyword = await loadKeywordMatrix(store, context);
     const keywordLines = keywordMatrixLines(applyKeywordMatrix(`${title} ${summary}`, keyword));
     const { set, prompt: promptDoc } = await readNamedSet(store, body.promptSet, body.promptName);
-    const run = { articleId, body, title, summary, keywordLines, set, promptDoc, stamp };
+    const run = { articleId, body, title, summary, keyword, keywordLines, set, promptDoc, stamp };
     const imageUrls = {};
     const imageRecords = {};
     const promptLogs = {};

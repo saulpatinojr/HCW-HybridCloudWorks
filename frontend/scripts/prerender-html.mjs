@@ -53,6 +53,28 @@ export function canonicalFor(route) {
   return clean ? `${SITE_ORIGIN}/${clean}` : `${SITE_ORIGIN}/`;
 }
 
+/**
+ * The main address of a page: the one it asks search engines to list.
+ *
+ * Almost always the page's own route. A few pages can be opened at more than
+ * one address, and such a page names its main one in a canonical link of its
+ * own (a lab at `/education/labs/<id>` names its page under the provider:
+ * LabPanePage.jsx). This reads that link. Until it did, every address of a
+ * lab was built claiming to be the main one, and the page then named the
+ * other address once it ran in the browser. Google asks sites not to do that:
+ * https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls
+ *
+ * Only the path is taken, and only from a link to this site, so the origin
+ * and the closing slash are still decided in `canonicalFor` alone. A link to
+ * anywhere else is ignored and the page keeps its own address.
+ */
+export function mainRouteFor(head, route) {
+  const link = /<link\b[^>]*\brel="canonical"[^>]*>/i.exec(head)?.[0] || '';
+  const href = /\bhref="([^"]*)"/i.exec(link)?.[1] || '';
+  if (href !== SITE_ORIGIN && !href.startsWith(`${SITE_ORIGIN}/`)) return route;
+  return `/${href.slice(SITE_ORIGIN.length).replace(/^\/+|\/+$/g, '')}`;
+}
+
 /** The value of a `<meta>` already present in the rendered head, if any. */
 function metaContent(head, attr, name) {
   const match = new RegExp(`<meta[^>]*${attr}="${name}"[^>]*content="([^"]*)"`, 'i').exec(head);
@@ -76,7 +98,7 @@ function metaContent(head, attr, name) {
  * says something about itself keeps saying it.
  */
 export function socialTags(head, route, title) {
-  const canonical = canonicalFor(route);
+  const canonical = canonicalFor(mainRouteFor(head, route));
   const description = metaContent(head, 'name', 'description');
   const ogTitle = metaContent(head, 'property', 'og:title') || title;
   const ogDescription = metaContent(head, 'property', 'og:description') || description;
@@ -238,9 +260,9 @@ export function injectIntoTemplate(template, { head, body }, route = '/', seeded
   const generated = socialTags(head, route, title);
 
   // Detail templates set their own canonical via Helmet, so it arrives in
-  // `head` — correct in spirit, but the route decides the origin and the
-  // trailing-slash form and this step already knows both. Dropping it here and
-  // letting socialTags emit one keeps exactly one per document. Leaving it
+  // `head`. socialTags reads which address it names (`mainRouteFor`) and
+  // writes the link again in the site's one form, so the original is dropped
+  // here and each document keeps exactly one. Leaving it
   // produced TWO on all 24 article pages, which is not a tie a crawler
   // resolves the way anyone hopes.
   const headWithoutCanonical = head.replace(/\s*<link[^>]*rel="canonical"[^>]*>/gi, '');
