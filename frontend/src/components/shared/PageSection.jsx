@@ -25,7 +25,13 @@ export default function PageSection({ title, lead, actions, children, className 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
         {title && <h2 className="type-section-title text-ink">{title}</h2>}
         {actions && <div className="flex max-w-full min-w-0 items-center gap-3">{actions}</div>}
-        {lead && <p className="type-lead m-0 basis-full text-ink-2">{lead}</p>}
+        {/* The line around it is what takes the full width: the sentence itself
+            stops at a readable length, so on its own it could fit beside the link. */}
+        {lead && (
+          <div className="basis-full">
+            <p className="type-lead m-0 text-ink-2">{lead}</p>
+          </div>
+        )}
       </div>
       {children}
     </section>
