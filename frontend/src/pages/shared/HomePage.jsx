@@ -209,7 +209,7 @@ function Designs() {
     <div className="page-aside">
       <Link
         to={first.to}
-        className="group flex flex-col rounded-xl border bg-card p-3 pb-6 text-ink no-underline lg:row-span-2"
+        className="group flex flex-col rounded-xl border bg-card p-3 pb-6 text-ink no-underline lg:row-span-2 [&>svg]:grow"
       >
         <PlanDrawing slug={first.slug} title={first.title} />
         <span className="type-card-title mt-4 px-3 group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">
