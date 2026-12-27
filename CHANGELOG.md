@@ -96,11 +96,17 @@ This project has not cut a tagged release; entries are grouped under
   page audit (`frontend/scripts/audit-published-pages.mjs`) no longer passes over a 404 on these two files, because one
   would now be a real fault.
 
+- **A new look for the site, and a new logo.** The first of several parts: every public page now has a side bar that
+  floats beside it, and the same five places as tabs at the foot of a phone's screen, in place of the menu across the
+  top. The colours are calm neutrals with midnight blue for the main action, the font is Figtree, and the logo is the
+  Raincloud, in the pages, the browser tab, a phone's home screen and the picture shown beside a shared link. The nine
+  providers keep their own colours and fonts, and each now has its own corners and side bar. The rules are in
+  [Site design system](docs/standards/site-design-system.md).
+
 - **One design system for every page, the public site and the admin portal.**
   Spacing, page width, grid, text sizes, icons, corners, buttons and screen sizes now follow one written set of rules,
   [Site design system](docs/standards/site-design-system.md), drawn from Apple's guidelines first and five others. Every
-  page and shared component was changed to match it. The menu bar no longer loses Azure and Search on screens between
-  1024 and 1400px wide: it shows from 1280px, and the menu button takes over below that. Field edges and the
+  page and shared component was changed to match it. Field edges and the
   keyboard focus ring are now dark or light enough to see in both themes, buttons are at least 44px under a finger, and
   the sizes set on Google's icons work. A test, `frontend/src/design-system.test.js`, fails when a file leaves the rules.
 

@@ -232,7 +232,6 @@ export default function ContactSection() {
         {/* Right Column - Form */}
         <div className="lg:col-span-7">
           <div className="glass-panel p-8 md:p-10 rounded-xl relative overflow-hidden">
-            <div className="absolute -top-10 -right-10 w-40 h-40 bg-slate-500/10 blur-[50px] rounded-full"></div>
             <form className="space-y-6 relative z-10" onSubmit={(event) => event.preventDefault()}>
               <div className="grid grid-cols-1 gap-6">
                 <div className="space-y-2">

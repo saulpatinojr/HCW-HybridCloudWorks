@@ -14,7 +14,6 @@ export default function GcpBlogPage() {
       accentColor="bg-green-400"
       accentBorder="border-green-400/60 text-green-200"
       accentHover="group-hover:text-green-300"
-      glowColor="bg-green-500/5"
     />
   );
 }

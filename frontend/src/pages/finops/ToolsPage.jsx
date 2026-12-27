@@ -146,7 +146,6 @@ export default function ToolsPage() {
       </Helmet>
       <div className="flex-1 relative">
         <div className="absolute inset-0 tech-grid pointer-events-none opacity-50"></div>
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-primary/10 rounded-full blur-[100px] pointer-events-none"></div>
         <div className="page-shell">
           <div className="mb-12 flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div>

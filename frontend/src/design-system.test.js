@@ -18,6 +18,7 @@
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
+import postcss from 'postcss';
 import { describe, expect, it } from 'vitest';
 
 const SRC = join(process.cwd(), 'src');
@@ -148,8 +149,18 @@ describe('one page frame', () => {
     ).toEqual([]);
   });
 
-  it('has no corner rounder than a card’s 12px', () => {
+  it('has no corner rounder than a card’s, and on the public site none in pixels: corners belong to the theme', () => {
     expect(find(new RegExp(`${START}rounded(?:-[trbl]{1,2})?-[2-4]xl${END}`, 'g'))).toEqual([]);
+    const inPixels = new RegExp(`${START}rounded(?:-[trbl]{1,2})?-\\[[^\\]]+\\]${END}`, 'g');
+    expect(find(inPixels, (_, name) => !/(^|\/)admin\/|^features\/editor\//.test(name))).toEqual(
+      []
+    );
+  });
+});
+
+describe('the logo', () => {
+  it('is drawn by BrandLogo, and no page shows an older logo file', () => {
+    expect(find(/icons\/hcw-logo\.png|icons\/hcw\/logo_blk/g)).toEqual([]);
   });
 });
 
@@ -186,6 +197,91 @@ describe('colours a person can see', () => {
     const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
     return (hi + 0.05) / (lo + 0.05);
   }
+
+  /** Every rule at the top of the stylesheet, as its selectors and its `--name: #rrggbb` colours. */
+  const roleRules = [];
+  postcss.parse(css).walkRules((rule) => {
+    const named = {};
+    rule.each((decl) => {
+      if (/^--/.test(decl.prop ?? '') && /^#[0-9a-f]{6}$/.test(decl.value)) {
+        named[decl.prop.slice(2)] = decl.value;
+      }
+    });
+    roleRules.push({ selectors: rule.selectors, named });
+  });
+
+  /** The role colours where all of `selectors` apply, the last of them winning. */
+  function roles(selectors) {
+    return Object.assign(
+      {},
+      ...selectors.flatMap((selector) =>
+        roleRules.filter((rule) => rule.selectors.includes(selector)).map((rule) => rule.named)
+      )
+    );
+  }
+
+  /** "#rrggbb" to the hue, saturation and lightness `contrast` takes. */
+  function fromHex(hex) {
+    const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
+    const [max, min] = [Math.max(r, g, b), Math.min(r, g, b)];
+    const l = (max + min) / 2;
+    if (max === min) return [0, 0, l];
+    const d = max - min;
+    const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    const h = { [r]: (g - b) / d + (g < b ? 6 : 0), [g]: (b - r) / d + 2, [b]: (r - g) / d + 4 }[
+      max
+    ];
+    return [h * 60, s, l];
+  }
+
+  const PROVIDERS = [
+    'azure',
+    'aws',
+    'gcp',
+    'vmware',
+    'github',
+    'finops',
+    'terraform',
+    'docker',
+    'ansible',
+  ];
+  const THEMES = [
+    ['HCW, light', [':root'], '#ffffff'],
+    ['HCW, dark', [':root', '.dark'], '#1a1c20'],
+    ...PROVIDERS.flatMap((p) => [
+      [`${p}, light`, [':root', `.theme-${p}`], '#ffffff'],
+      [`${p}, dark`, [':root', '.dark', `.theme-${p}`, `.dark .theme-${p}`], '#1a1c20'],
+    ]),
+  ];
+
+  // Words, on everything they are set on: 4.5:1. `link` is a colour of its own
+  // only on a provider's page; HCW's is its primary, checked with the buttons.
+  const PAIRS = [
+    ['ink', 'page'],
+    ['ink', 'low'],
+    ['ink', 'mid'],
+    ['ink-2', 'page'],
+    ['ink-2', 'low'],
+    ['ink-2', 'mid'],
+    ['on-soft', 'soft'],
+    ['on-rail', 'rail'],
+  ];
+
+  it.each(THEMES)('sets its words at 4.5:1 or more: %s', (name, selectors, card) => {
+    const colours = { ...roles(selectors), card };
+    const link = name.startsWith('HCW') ? [] : ['page', 'card'].map((on) => ['link', on]);
+    const faint = [...PAIRS, ['ink', 'card'], ['ink-2', 'card'], ...link]
+      .map(([words, on]) => [words, on, contrast(fromHex(colours[words]), fromHex(colours[on]))])
+      .filter(([, , ratio]) => ratio < 4.5)
+      .map(([words, on, ratio]) => `${words} on ${on} is ${ratio.toFixed(2)}:1`);
+    expect(faint).toEqual([]);
+  });
+
+  // The mark of the open place holds a drawing, so 3:1.
+  it.each(THEMES)('draws the open place’s mark at 3:1 or more: %s', (_, selectors) => {
+    const colours = roles(selectors);
+    expect(contrast(fromHex(colours['on-pill']), fromHex(colours.pill))).toBeGreaterThanOrEqual(3);
+  });
 
   it.each([
     ['light', ':root'],

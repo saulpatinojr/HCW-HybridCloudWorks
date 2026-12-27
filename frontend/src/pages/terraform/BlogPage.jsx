@@ -14,7 +14,6 @@ export default function TerraformBlogPage() {
       accentColor="bg-violet-400"
       accentBorder="border-violet-400/60 text-violet-200"
       accentHover="group-hover:text-violet-300"
-      glowColor="bg-violet-500/5"
     />
   );
 }

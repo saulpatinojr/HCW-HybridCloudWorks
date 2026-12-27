@@ -107,15 +107,12 @@ describe('index.css keeps element defaults in @layer base (#1020)', () => {
     }
   });
 
-  it('leaves the provider-theme overrides unlayered on purpose, so a themed page still gets them (#174)', () => {
-    const themed = RULES.filter(
-      (rule) =>
-        !inAnyLayer(rule) &&
-        rule.selectors.some((selector) =>
-          /^:is\(\s*\.theme-[^)]*\)\s+(header|footer)$/.test(selector)
-        )
+  it('keeps a provider page’s link colour a default too, so a button or a menu item keeps its own (#174)', () => {
+    const themedLinks = RULES.filter((rule) =>
+      rule.selectors.some((selector) => /^:is\(\s*\.theme-[^)]*\)\s+a$/.test(selector))
     );
-    expect(themed.length).toBeGreaterThan(0);
+    expect(themedLinks.length).toBeGreaterThan(0);
+    expect(themedLinks.filter((rule) => !inBaseLayer(rule))).toEqual([]);
   });
 
   it('would catch the regression it guards: an unlayered paragraph rule', () => {

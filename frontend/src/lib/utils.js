@@ -1,5 +1,9 @@
 import { clsx } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { extendTailwindMerge } from 'tailwind-merge';
+
+// `rounded-btn` is a corner of ours (index.css), so a caller's own `rounded-*`
+// has to be told that it replaces it.
+const twMerge = extendTailwindMerge({ extend: { theme: { radius: ['btn'] } } });
 
 export function cn(...inputs) {
   return twMerge(clsx(inputs));

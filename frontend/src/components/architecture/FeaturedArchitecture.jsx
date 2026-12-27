@@ -106,7 +106,6 @@ export default function FeaturedArchitecture({
           )}
         </div>
         <div className="bg-gradient-to-br from-[hsl(var(--hcw-bg-secondary))] to-[hsl(var(--background))] relative overflow-hidden flex items-center justify-center p-8 border-l border-white/5">
-          <div className="absolute -right-20 -bottom-20 w-64 h-64 bg-primary/10 rounded-full blur-3xl"></div>
           <div className="relative w-full aspect-video rounded-lg overflow-hidden border border-border-dark shadow-2xl transform rotate-1 transition-transform group-hover:rotate-0 duration-500">
             <div className="w-full h-full flex items-center justify-center bg-[hsl(var(--background))]">
               <span className="material-symbols-outlined text-slate-600 icon-48" aria-hidden="true">

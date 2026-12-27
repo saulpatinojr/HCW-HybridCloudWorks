@@ -139,7 +139,6 @@ export default function ArchitecturePage() {
         <div className="xl:col-span-9 flex flex-col gap-8 order-1 xl:order-2">
           {/* Header */}
           <div className="flex flex-col gap-2 relative">
-            <div className="absolute -top-10 -left-10 w-64 h-64 bg-primary/5 rounded-full blur-3xl pointer-events-none"></div>
             <div className="flex flex-wrap items-baseline gap-4 relative z-10">
               <h1 className="type-page-title text-slate-900 dark:text-white">
                 AWS Architectural <span className="text-aws-primary">Patterns</span> & Designs

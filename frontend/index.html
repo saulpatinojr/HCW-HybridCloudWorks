@@ -5,12 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Hybrid Cloud Works</title>
     <!--
-      Declare the brand logo as the favicon so the browser doesn't auto-request
+      The browser tab's icon, declared so the browser doesn't auto-request
       /favicon.ico (which 404s and surfaces as a Lighthouse "errors-in-console"
-      hit). Existing PNG is reused; no separate .ico file needed.
+      hit). The SVG follows the tab's own light or dark colour; the PNG is for
+      browsers that take no SVG here. `npm run logo:generate` draws the PNGs.
     -->
-    <link rel="icon" type="image/png" href="/icons/hcw-logo.png" />
-    <link rel="apple-touch-icon" href="/icons/hcw-logo.png" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/icons/hcw/favicon-48.png" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icons/hcw/apple-touch-icon.png" />
+
+    <!-- The HCW font, asked for before the stylesheet names it, so the first words are drawn in it. -->
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href="/fonts/hcw/figtree/Figtree-Variable.woff2"
+      crossorigin
+    />
     <!--
       Static fallback meta description for crawlers that don't execute JS.
       Per-route descriptions are set dynamically via react-helmet-async; this

@@ -224,7 +224,6 @@ export default function TerraformEducationPage() {
       <div className="page-shell flex-grow">
         {/* ── Hero ─────────────────────────────────────────────────────── */}
         <section className="mb-12 relative">
-          <div className="absolute -top-10 -left-10 w-96 h-96 bg-purple-500/5 blur-3xl rounded-full pointer-events-none" />
           <h1 className="type-page-title mb-4 relative z-10">
             <span className="bg-clip-text text-transparent bg-gradient-to-r from-terraform-primary via-slate-900 to-terraform-primary dark:via-white">
               Terraform &amp; HashiCorp Certifications

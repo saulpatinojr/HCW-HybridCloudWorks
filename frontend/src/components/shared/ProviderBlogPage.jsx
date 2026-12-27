@@ -470,7 +470,6 @@ function ArticleGrid({ state, posts, provider, accentHover, onShowAll }) {
  *  accentColor   – Tailwind bg-* class for active carousel dot (e.g. 'bg-blue-400')
  *  accentBorder  – Tailwind border+text classes for 'Latest' badge
  *  accentHover   – Tailwind group-hover text class for card titles
- *  glowColor     – Tailwind bg-color/opacity class for hero glow blob
  */
 export default function ProviderBlogPage({
   provider,
@@ -483,7 +482,6 @@ export default function ProviderBlogPage({
   accentColor = 'bg-blue-400',
   accentBorder = 'border-blue-400/60 text-blue-200',
   accentHover = 'group-hover:text-primary',
-  glowColor = 'bg-primary/5',
 }) {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const { posts: rawPosts, loading, error } = useBlogData(provider);
@@ -545,9 +543,6 @@ export default function ProviderBlogPage({
       <div className="page-shell flex-grow">
         {/* Hero heading */}
         <section className="mb-12 relative">
-          <div
-            className={`absolute -top-10 -left-10 w-96 h-96 ${glowColor} blur-3xl rounded-full pointer-events-none`}
-          />
           <h1 className="type-page-title text-slate-900 dark:text-white mb-4 relative z-10">
             <span
               className={`bg-clip-text text-transparent bg-gradient-to-r ${gradientFrom} via-slate-900 dark:via-white ${gradientTo}`}

@@ -354,10 +354,6 @@ export default function CertDetailPage() {
         <section
           className={`mb-10 bg-linear-to-br ${meta.accent} to-card/20 backdrop-blur-md border border-card/40 rounded-xl p-8 relative overflow-hidden`}
         >
-          <div
-            className="absolute -top-10 -right-10 w-64 h-64 rounded-full blur-3xl pointer-events-none"
-            style={{ background: `radial-gradient(circle, ${meta.glow} 0%, transparent 70%)` }}
-          />
           {/* Two columns on wide screens: the title block, and the study
               podcast as a single player with its chapters (#498). The
               playlist renders nothing when no episode has approved audio,

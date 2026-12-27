@@ -14,7 +14,6 @@ export default function VMwareBlogPage() {
       accentColor="bg-sky-400"
       accentBorder="border-sky-400/60 text-sky-200"
       accentHover="group-hover:text-sky-300"
-      glowColor="bg-sky-500/5"
     />
   );
 }
