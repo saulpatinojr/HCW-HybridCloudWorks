@@ -34,7 +34,7 @@ import { cn } from '@/lib/utils';
 import { NATIVE_INPUT_CLASS, NATIVE_SELECT_CLASS } from './styles';
 
 const LABEL_CLASS = 'text-sm font-medium';
-const HINT_CLASS = 'text-[11px] text-slate-600 dark:text-slate-400';
+const HINT_CLASS = 'text-xs text-slate-600 dark:text-slate-400';
 
 export function ScenarioSelect({ scenarioId, onChange }) {
   const scenario = scenarioById(scenarioId);
@@ -303,9 +303,9 @@ export function CopyLinkButton() {
     <div className="flex flex-wrap items-center gap-2">
       <Button type="button" variant="outline" size="sm" onClick={copy} data-copy-state={state}>
         {state === 'copied' ? (
-          <Check className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+          <Check className="mr-2 h-4 w-4" aria-hidden="true" />
         ) : (
-          <LinkIcon className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+          <LinkIcon className="mr-2 h-4 w-4" aria-hidden="true" />
         )}
         {state === 'copied' ? 'Copied' : 'Copy link'}
       </Button>

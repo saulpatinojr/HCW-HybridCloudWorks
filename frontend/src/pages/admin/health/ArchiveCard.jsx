@@ -105,9 +105,7 @@ function ArchiveStatus({ status, starting, onDryRun }) {
           onClick={onDryRun}
           disabled={starting || running}
         >
-          {starting ? (
-            <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-          ) : null}
+          {starting ? <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden="true" /> : null}
           Dry run
         </Button>
         <a

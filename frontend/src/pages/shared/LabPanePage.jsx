@@ -309,9 +309,9 @@ function LabPane({ lab, provider, turnstile = DEFAULT_TURNSTILE }) {
         <link rel="canonical" href={canonical} />
       </Helmet>
 
-      <div className="relative z-10 max-w-350 mx-auto w-full px-4 md:px-8 py-8 flex flex-col gap-8">
+      <div className="page-shell relative z-10 flex flex-col gap-8">
         <header className="flex flex-col gap-3">
-          <p className="flex flex-wrap gap-x-1.5 text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <p className="flex flex-wrap gap-x-2 text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
             <Link to={staticRoutes.education} className="underline-offset-4 hover:underline">
               Learn any cloud
             </Link>
@@ -334,9 +334,7 @@ function LabPane({ lab, provider, turnstile = DEFAULT_TURNSTILE }) {
             <span>{lab.title}</span>
           </p>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="display-heading text-2xl sm:text-3xl text-slate-950 dark:text-white">
-              {lab.title}
-            </h1>
+            <h1 className="type-page-title text-slate-950 dark:text-white">{lab.title}</h1>
             <WorkspaceStatusBadge {...badge} />
           </div>
           <p className={`${MUTED} max-w-3xl`}>{lab.summary}</p>
@@ -395,7 +393,7 @@ function LabDetails({ lab }) {
       <section aria-labelledby="lab-steps-heading" className="flex flex-col gap-4 min-w-0">
         <h2
           id="lab-steps-heading"
-          className="text-xl font-bold text-slate-950 dark:text-white flex items-center gap-2"
+          className="type-section-title text-slate-950 dark:text-white flex items-center gap-2"
         >
           <span className="w-1 h-6 bg-primary rounded-full" aria-hidden="true"></span>
           Steps
@@ -407,7 +405,7 @@ function LabDetails({ lab }) {
         <DetailList id="lab-prerequisites" title="Before you start" items={lab.prerequisites} />
         <section
           aria-labelledby="lab-workspace-heading"
-          className="glass rounded-xl p-5 flex flex-col gap-2"
+          className="glass rounded-xl p-6 flex flex-col gap-2"
         >
           <h2
             id="lab-workspace-heading"
@@ -437,7 +435,7 @@ function LabDetails({ lab }) {
         {lab.resources.length > 0 ? (
           <section
             aria-labelledby="lab-resources-heading"
-            className="glass rounded-xl p-5 flex flex-col gap-2"
+            className="glass rounded-xl p-6 flex flex-col gap-2"
           >
             <h2
               id="lab-resources-heading"
@@ -445,7 +443,7 @@ function LabDetails({ lab }) {
             >
               Resources
             </h2>
-            <ul className="flex flex-col gap-1.5 list-none p-0 m-0" data-testid="lab-resources">
+            <ul className="flex flex-col gap-2 list-none p-0 m-0" data-testid="lab-resources">
               {lab.resources.map((entry) => (
                 <li key={entry.url} className="text-sm">
                   {entry.url.startsWith('/') ? (
@@ -466,7 +464,7 @@ function LabDetails({ lab }) {
         {articles.length > 0 ? (
           <section
             aria-labelledby="lab-articles-heading"
-            className="glass rounded-xl p-5 flex flex-col gap-2"
+            className="glass rounded-xl p-6 flex flex-col gap-2"
           >
             <h2
               id="lab-articles-heading"
@@ -485,12 +483,12 @@ function LabDetails({ lab }) {
 
 function DetailList({ id, title, items }) {
   return (
-    <section aria-labelledby={`${id}-heading`} className="glass rounded-xl p-5 flex flex-col gap-2">
+    <section aria-labelledby={`${id}-heading`} className="glass rounded-xl p-6 flex flex-col gap-2">
       <h2 id={`${id}-heading`} className="text-base font-bold text-slate-950 dark:text-white">
         {title}
       </h2>
       <ul
-        className="flex flex-col gap-1.5 list-disc pl-5 m-0 text-sm text-slate-700 dark:text-slate-300"
+        className="flex flex-col gap-2 list-disc pl-6 m-0 text-sm text-slate-700 dark:text-slate-300"
         data-testid={id}
       >
         {items.map((line) => (

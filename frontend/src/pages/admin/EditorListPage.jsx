@@ -60,7 +60,7 @@ function DraftItemRow({ item }) {
         <div className="flex items-center gap-2 mt-0.5 flex-wrap">
           <BrandChip name={provider} className="text-xs" />
           <span
-            className={`inline-flex px-1.5 py-0.5 rounded text-xs font-medium ${TYPE_BADGE[type] || TYPE_BADGE.blog}`}
+            className={`inline-flex px-2 py-0.5 rounded text-xs font-medium ${TYPE_BADGE[type] || TYPE_BADGE.blog}`}
           >
             {getTypeLabel(item)}
           </span>
@@ -83,9 +83,9 @@ function DraftItemRow({ item }) {
 
       <Link
         to={`/admin/editor/${item.id}`}
-        className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary/10 text-primary hover:bg-primary/20 text-xs font-medium transition-colors"
+        className="flex items-center gap-2 px-3 py-2 rounded-md bg-primary/10 text-primary hover:bg-primary/20 text-xs font-medium transition-colors"
       >
-        <PenLine className="h-3.5 w-3.5" />
+        <PenLine className="h-4 w-4" />
         Edit
       </Link>
     </div>
@@ -198,7 +198,7 @@ export default function EditorListPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by title or provider…"
-              className="pl-9"
+              className="pl-10"
             />
           </div>
           <div className="flex gap-1 flex-wrap">
@@ -206,7 +206,7 @@ export default function EditorListPage() {
               <button
                 key={key}
                 onClick={() => setTypeFilter(key)}
-                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                className={`px-3 py-2 rounded-md text-xs font-medium transition-colors ${
                   typeFilter === key
                     ? 'bg-primary text-primary-foreground'
                     : 'bg-muted text-muted-foreground hover:text-foreground'

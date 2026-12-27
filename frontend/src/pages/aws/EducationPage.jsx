@@ -238,16 +238,16 @@ export default function AWSEducationPage() {
         />
       </Helmet>
 
-      <main className="flex-grow pt-28 pb-20 px-4 md:px-8 max-w-[1440px] mx-auto w-full">
+      <div className="page-shell flex-grow">
         {/* ── Hero ─────────────────────────────────────────────────────── */}
         <section className="mb-12 relative">
           <div className="absolute -top-10 -left-10 w-96 h-96 bg-amber-500/5 blur-3xl rounded-full pointer-events-none" />
-          <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold mb-4 relative z-10">
+          <h1 className="type-page-title mb-4 relative z-10">
             <span className="bg-clip-text text-transparent bg-gradient-to-r from-aws-primary via-slate-900 to-aws-primary dark:via-white">
               AWS Education &amp; Certifications
             </span>
           </h1>
-          <p className="text-base sm:text-lg text-foreground max-w-3xl relative z-10">
+          <p className="type-lead text-foreground relative z-10">
             Master Amazon Web Services with structured learning paths and official certifications —
             from Cloud Practitioner through Professional and Specialty levels.
           </p>
@@ -269,7 +269,7 @@ export default function AWSEducationPage() {
         {/* ── Featured Starting Point + Sidebar ───────────────────────── */}
         <section className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-8 mb-12">
           {featuredCert && (
-            <article className="bg-card/40 backdrop-blur-md border border-card/50 rounded-2xl overflow-hidden hover:shadow-[0_0_25px_rgba(245,158,11,0.15)] hover:border-amber-400/50 transition-all duration-300">
+            <article className="bg-card/40 backdrop-blur-md border border-card/50 rounded-xl overflow-hidden hover:shadow-[0_0_25px_rgba(245,158,11,0.15)] hover:border-amber-400/50 transition-all duration-300">
               <div className="grid grid-cols-1 lg:grid-cols-2 h-full">
                 <div className="p-6 flex flex-col justify-between">
                   <div>
@@ -284,7 +284,7 @@ export default function AWSEducationPage() {
                       </span>
                       <CertStatusBadge cert={featuredCert} today={today} />
                     </div>
-                    <h2 className="text-2xl font-bold text-slate-950 dark:text-white mb-1">
+                    <h2 className="type-section-title text-slate-950 dark:text-white mb-1">
                       {featuredCert.title}
                     </h2>
                     <div className="text-sm font-mono text-foreground/50 mb-2">
@@ -338,10 +338,10 @@ export default function AWSEducationPage() {
 
           {/* Sidebar — All Certifications */}
           <aside className="flex flex-col gap-4">
-            <div className="bg-card/40 backdrop-blur-md border border-card/50 rounded-2xl p-5 flex-1">
-              <h3 className="text-lg font-bold text-slate-950 dark:text-white mb-3 flex items-center gap-2">
+            <div className="bg-card/40 backdrop-blur-md border border-card/50 rounded-xl p-6 flex-1">
+              <h3 className="type-card-title text-slate-950 dark:text-white mb-3 flex items-center gap-2">
                 <span
-                  className="text-amber-400 text-[20px] material-symbols-outlined"
+                  className="text-amber-400 icon-20 material-symbols-outlined"
                   aria-hidden="true"
                 >
                   emoji_events
@@ -359,7 +359,7 @@ export default function AWSEducationPage() {
                 {certifications.map((cert) => (
                   <div
                     key={cert.id}
-                    className="flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-card/50 transition-colors"
+                    className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-card/50 transition-colors"
                   >
                     <span
                       className={`w-2 h-2 rounded-full shrink-0 ${LEVEL_META[cert.level].dot}`}
@@ -373,9 +373,9 @@ export default function AWSEducationPage() {
                   </div>
                 ))}
               </div>
-              <div className="mt-3 pt-3 border-t border-slate-700 grid grid-cols-2 gap-1.5">
+              <div className="mt-3 pt-3 border-t border-slate-700 grid grid-cols-2 gap-2">
                 {Object.entries(LEVEL_META).map(([level, meta]) => (
-                  <div key={level} className="flex items-center gap-1.5 text-xs text-foreground/60">
+                  <div key={level} className="flex items-center gap-2 text-xs text-foreground/60">
                     <span className={`w-2 h-2 rounded-full ${meta.dot}`} />
                     {level}
                   </div>
@@ -389,15 +389,15 @@ export default function AWSEducationPage() {
         <section className="mb-12">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
             <div>
-              <h3 className="text-2xl font-bold text-slate-950 dark:text-white flex items-center gap-2">
+              <h2 className="type-section-title text-slate-950 dark:text-white flex items-center gap-2">
                 <span
-                  className="text-amber-400 text-[24px] material-symbols-outlined"
+                  className="text-amber-400 icon-24 material-symbols-outlined"
                   aria-hidden="true"
                 >
                   school
                 </span>
                 Browse Certifications
-              </h3>
+              </h2>
               <CatalogueFreshness asOf={DATA_AS_OF} source={DATA_SOURCE} className="mt-1" />
             </div>
           </div>
@@ -409,7 +409,7 @@ export default function AWSEducationPage() {
                 <button
                   key={level}
                   onClick={() => handleLevelFilter(level)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all duration-200 ${getLevelFilterClass(levelFilter, level)}`}
+                  className={`touch-target px-3 py-2 rounded-full text-xs font-bold border transition-all duration-200 ${getLevelFilterClass(levelFilter, level)}`}
                 >
                   {level}
                 </button>
@@ -418,7 +418,7 @@ export default function AWSEducationPage() {
           </div>
 
           {/* Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 min-h-[220px]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 min-h-[220px]">
             {visibleCerts.length === 0 ? (
               <div className="col-span-4 flex items-center justify-center py-16 text-foreground/50">
                 No certifications match the selected filters.
@@ -429,12 +429,10 @@ export default function AWSEducationPage() {
                 return (
                   <article
                     key={cert.id}
-                    className={`group bg-card/40 backdrop-blur-md border border-card/50 border-l-4 ${meta.accent} rounded-2xl p-6 hover:shadow-[0_0_20px_rgba(245,158,11,0.15)] hover:border-amber-400/40 transition-all duration-300 flex flex-col`}
+                    className={`group bg-card/40 backdrop-blur-md border border-card/50 border-l-4 ${meta.accent} rounded-xl p-6 hover:shadow-[0_0_20px_rgba(245,158,11,0.15)] hover:border-amber-400/40 transition-all duration-300 flex flex-col`}
                   >
                     <div className="flex items-start justify-between mb-2 gap-1 flex-wrap">
-                      <span
-                        className={`px-2.5 py-1 border text-[10px] font-bold rounded ${meta.badge}`}
-                      >
+                      <span className={`px-3 py-1 border text-xs font-bold rounded ${meta.badge}`}>
                         {cert.level}
                       </span>
                       <span className="text-xs text-foreground/50 font-mono">{cert.hours}h</span>
@@ -449,7 +447,7 @@ export default function AWSEducationPage() {
                       {cert.topics.slice(0, 2).map((topic, i) => (
                         <span
                           key={i}
-                          className="px-2 py-0.5 bg-card/50 text-foreground/60 text-[10px] rounded-full"
+                          className="px-2 py-0.5 bg-card/50 text-foreground/60 text-xs rounded-full"
                         >
                           {topic}
                         </span>
@@ -461,7 +459,7 @@ export default function AWSEducationPage() {
                         className="flex-1 h-9 bg-card/50 hover:bg-amber-500/20 hover:text-amber-300 text-foreground rounded text-xs font-semibold transition-colors flex items-center justify-center gap-1"
                       >
                         View Details
-                        <span className="material-symbols-outlined text-[12px]" aria-hidden="true">
+                        <span className="material-symbols-outlined icon-16" aria-hidden="true">
                           arrow_forward
                         </span>
                       </Link>
@@ -489,22 +487,22 @@ export default function AWSEducationPage() {
         <section className="mb-12">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
             <div>
-              <h3 className="text-2xl font-bold text-slate-950 dark:text-white flex items-center gap-2">
+              <h2 className="type-section-title text-slate-950 dark:text-white flex items-center gap-2">
                 <span
-                  className="text-amber-400 text-[24px] material-symbols-outlined"
+                  className="text-amber-400 icon-24 material-symbols-outlined"
                   aria-hidden="true"
                 >
                   verified
                 </span>
                 AWS Microcredentials
-              </h3>
+              </h2>
               <p className="text-sm text-foreground/60 mt-1">
                 Proctored, hands-on assessments in live AWS environments — proof of real-world skill
                 beyond multiple-choice exams.
               </p>
             </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             {[
               {
                 slug: 'aws-serverless-demonstrated',
@@ -554,43 +552,43 @@ export default function AWSEducationPage() {
               <Link
                 key={mc.slug}
                 to={`/aws/education/microcredentials/${mc.slug}`}
-                className={`group bg-card/40 backdrop-blur-md border border-card/50 rounded-2xl p-6 flex flex-col gap-4 hover:shadow-[0_0_20px_rgba(245,158,11,0.12)] ${mc.border} transition-all duration-300`}
+                className={`group bg-card/40 backdrop-blur-md border border-card/50 rounded-xl p-6 flex flex-col gap-4 hover:shadow-[0_0_20px_rgba(245,158,11,0.12)] ${mc.border} transition-all duration-300`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-card/60 flex items-center justify-center shrink-0">
                       <span
-                        className={`material-symbols-outlined text-[22px] ${mc.color}`}
+                        className={`material-symbols-outlined icon-20 ${mc.color}`}
                         aria-hidden="true"
                       >
                         {mc.icon}
                       </span>
                     </div>
                     <div>
-                      <div className="text-[10px] font-black text-foreground/40 tracking-widest uppercase mb-0.5">
+                      <div className="text-xs font-bold text-foreground/40 tracking-widest uppercase mb-0.5">
                         AWS Microcredential
                       </div>
-                      <h4 className="text-sm font-bold text-slate-950 dark:text-white leading-snug group-hover:text-amber-300 transition-colors">
+                      <h3 className="text-sm font-bold text-slate-950 dark:text-white leading-snug group-hover:text-amber-300 transition-colors">
                         {mc.title}
-                      </h4>
+                      </h3>
                     </div>
                   </div>
                   <span
-                    className={`px-2 py-0.5 border text-[10px] font-bold rounded shrink-0 ${mc.badge}`}
+                    className={`px-2 py-0.5 border text-xs font-bold rounded shrink-0 ${mc.badge}`}
                   >
                     {mc.tag}
                   </span>
                 </div>
                 <p className="text-xs text-foreground/70 leading-relaxed">{mc.description}</p>
                 <div className="pt-3 border-t border-card/40 flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 text-xs text-foreground/50">
-                    <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                  <div className="flex items-center gap-2 text-xs text-foreground/50">
+                    <span className="material-symbols-outlined icon-16" aria-hidden="true">
                       timer
                     </span>
                     90 min · Proctored hands-on lab
                   </div>
                   <span
-                    className="material-symbols-outlined text-foreground/40 group-hover:text-amber-400 transition-colors text-[16px]"
+                    className="material-symbols-outlined text-foreground/40 group-hover:text-amber-400 transition-colors icon-16"
                     aria-hidden="true"
                   >
                     arrow_forward
@@ -604,21 +602,18 @@ export default function AWSEducationPage() {
         {/* ── Learning Paths — compact ──────────────────────────────────── */}
         <section className="mb-12">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-            <h3 className="text-2xl font-bold text-slate-950 dark:text-white flex items-center gap-2">
-              <span
-                className="text-amber-400 text-[24px] material-symbols-outlined"
-                aria-hidden="true"
-              >
+            <h2 className="type-section-title text-slate-950 dark:text-white flex items-center gap-2">
+              <span className="text-amber-400 icon-24 material-symbols-outlined" aria-hidden="true">
                 bookmark
               </span>
               Learning Paths
-            </h3>
+            </h2>
             <div className="relative">
               <select
                 aria-label="Learning path"
                 value={selectedPathId}
                 onChange={(e) => setSelectedPathId(Number(e.target.value))}
-                className="appearance-none bg-card/40 backdrop-blur-md border border-card/50 text-foreground text-sm rounded-xl px-4 pr-10 h-10 hover:border-amber-400/50 focus:outline-none focus:border-amber-400 transition-colors cursor-pointer"
+                className="appearance-none bg-card/40 backdrop-blur-md border border-input text-foreground text-sm rounded-xl px-4 pr-10 h-10 hover:border-amber-400/50 focus:outline-none focus:border-amber-400 transition-colors cursor-pointer"
               >
                 {learningPaths.map((p, i) => (
                   <option key={i} value={i} className="bg-slate-900">
@@ -627,7 +622,7 @@ export default function AWSEducationPage() {
                 ))}
               </select>
               <span
-                className="absolute right-3 top-1/2 -translate-y-1/2 material-symbols-outlined text-[16px] text-foreground pointer-events-none"
+                className="absolute right-3 top-1/2 -translate-y-1/2 material-symbols-outlined icon-16 text-foreground pointer-events-none"
                 aria-hidden="true"
               >
                 expand_more
@@ -636,7 +631,7 @@ export default function AWSEducationPage() {
           </div>
 
           {selectedPath && (
-            <article className="bg-card/40 backdrop-blur-md border border-card/50 rounded-2xl p-6 hover:shadow-[0_0_25px_rgba(245,158,11,0.15)] hover:border-amber-400/50 transition-all duration-300">
+            <article className="bg-card/40 backdrop-blur-md border border-card/50 rounded-xl p-6 hover:shadow-[0_0_25px_rgba(245,158,11,0.15)] hover:border-amber-400/50 transition-all duration-300">
               <div className="flex flex-wrap items-center gap-3 mb-3">
                 <span className="px-3 py-1 bg-amber-500/20 border border-amber-500/30 text-amber-300 text-xs font-bold rounded font-mono">
                   {selectedPath.certCode}
@@ -650,17 +645,17 @@ export default function AWSEducationPage() {
                   {selectedPath.modules.length} modules
                 </span>
               </div>
-              <h2 className="text-xl font-bold text-slate-950 dark:text-white mb-2">
+              <h2 className="type-section-title text-slate-950 dark:text-white mb-2">
                 {selectedPath.title}
               </h2>
-              <p className="text-foreground mb-5 text-sm">{selectedPath.description}</p>
-              <div className="flex flex-wrap gap-2 mb-5">
+              <p className="text-foreground mb-6 text-sm">{selectedPath.description}</p>
+              <div className="flex flex-wrap gap-2 mb-6">
                 {selectedPath.modules.map((mod, i) => (
                   <div
                     key={i}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-card/30 rounded-lg border border-card/40"
+                    className="flex items-center gap-2 px-3 py-2 bg-card/30 rounded-lg border border-card/40"
                   >
-                    <span className="w-5 h-5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-bold flex items-center justify-center shrink-0">
+                    <span className="w-5 h-5 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold flex items-center justify-center shrink-0">
                       {i + 1}
                     </span>
                     <span className="text-xs text-foreground">{mod.title}</span>
@@ -671,9 +666,9 @@ export default function AWSEducationPage() {
                 href={selectedPath.certUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 h-10 px-5 bg-amber-700 hover:bg-amber-600 text-white font-bold rounded-lg transition-colors text-sm"
+                className="touch-target inline-flex items-center gap-2 h-10 px-6 bg-amber-700 hover:bg-amber-600 text-white font-bold rounded-lg transition-colors text-sm"
               >
-                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                <span className="material-symbols-outlined icon-16" aria-hidden="true">
                   open_in_new
                 </span>
                 View {selectedPath.certCode} on AWS
@@ -684,7 +679,7 @@ export default function AWSEducationPage() {
 
         {/* ── Learning Resources ───────────────────────────────────────── */}
         <LearningResourcesSection resources={resources} palette="amber" />
-      </main>
+      </div>
     </>
   );
 }

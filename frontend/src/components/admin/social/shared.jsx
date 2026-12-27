@@ -42,7 +42,7 @@ export function AccountToggle({ account, selected, onToggle }) {
     >
       {Icon ? <Icon className={`h-4 w-4 ${isOn ? color : ''}`} /> : null}
       <span className="truncate max-w-30">{account.name || account.provider}</span>
-      {isOn && <CheckCircle className="h-3.5 w-3.5 ml-auto shrink-0" />}
+      {isOn && <CheckCircle className="h-4 w-4 ml-auto shrink-0" />}
     </button>
   );
 }

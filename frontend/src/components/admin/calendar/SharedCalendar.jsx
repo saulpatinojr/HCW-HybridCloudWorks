@@ -108,7 +108,7 @@ function SourceWarning({ warnings }) {
       role="status"
       className="flex items-start gap-2 rounded-md border border-warn-border bg-warn-soft px-3 py-2 text-xs text-warn"
     >
-      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
       <span>Some sources could not be read, so their items are missing: {warnings.join('; ')}</span>
     </p>
   );

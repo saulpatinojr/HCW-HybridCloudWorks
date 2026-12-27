@@ -94,7 +94,7 @@ export default function Packet({ application, program, evidence, library = null,
           <PacketResponses application={application} program={program} attached={attached} />
           <section>
             <h3 className="font-semibold">Evidence ({attached.length})</h3>
-            <ul className="mt-1 list-disc space-y-0.5 pl-5">
+            <ul className="mt-1 list-disc space-y-0.5 pl-4">
               {attached.map((e) => (
                 <li key={e.id}>
                   {e.title} — {e.date || 'undated'} · {sourceLabel(e.sourceModule)}
@@ -106,7 +106,7 @@ export default function Packet({ application, program, evidence, library = null,
           {(application.files || []).length > 0 && (
             <section>
               <h3 className="font-semibold">Documents ({application.files.length})</h3>
-              <ul className="mt-1 list-disc space-y-0.5 pl-5">
+              <ul className="mt-1 list-disc space-y-0.5 pl-4">
                 {groupByType(application.files).flatMap(({ type, files }) =>
                   files.map((file) => (
                     <li key={fileKey(file)}>
@@ -120,7 +120,7 @@ export default function Packet({ application, program, evidence, library = null,
           {(application.links || []).length > 0 && (
             <section>
               <h3 className="font-semibold">Links</h3>
-              <ul className="mt-1 list-disc space-y-0.5 pl-5">
+              <ul className="mt-1 list-disc space-y-0.5 pl-4">
                 {application.links.map((l) => (
                   <li key={l.url}>
                     {l.label} — {l.url}

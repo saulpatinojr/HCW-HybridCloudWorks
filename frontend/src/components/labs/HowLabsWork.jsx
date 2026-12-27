@@ -53,7 +53,7 @@ export default function HowLabsWork({ headingLevel = 'h2', id = 'how-labs-work' 
     <section
       aria-labelledby={`${id}-heading`}
       data-testid="how-labs-work"
-      className="glass rounded-xl p-5 flex flex-col gap-4"
+      className="glass rounded-xl p-6 flex flex-col gap-4"
     >
       <Heading
         id={`${id}-heading`}
@@ -64,7 +64,7 @@ export default function HowLabsWork({ headingLevel = 'h2', id = 'how-labs-work' 
       </Heading>
       <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {LAB_CONCEPTS.map(({ id: conceptId, icon: Icon, title, body }) => (
-          <div key={conceptId} className="flex flex-col gap-1.5" data-concept={conceptId}>
+          <div key={conceptId} className="flex flex-col gap-2" data-concept={conceptId}>
             <dt className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
               <Icon className="h-4 w-4 text-primary" aria-hidden="true" />
               {title}
@@ -78,20 +78,20 @@ export default function HowLabsWork({ headingLevel = 'h2', id = 'how-labs-work' 
         className="mt-2 pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-400"
       >
         <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-300">
+          <span className="inline-flex items-center gap-2 font-medium text-slate-700 dark:text-slate-300">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
             15-Min Scenarios
           </span>
-          <span className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-300">
+          <span className="inline-flex items-center gap-2 font-medium text-slate-700 dark:text-slate-300">
             <span className="w-1.5 h-1.5 rounded-full bg-cyan-500" aria-hidden="true" />
             Browser Terminal
           </span>
-          <span className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-300">
+          <span className="inline-flex items-center gap-2 font-medium text-slate-700 dark:text-slate-300">
             <span className="w-1.5 h-1.5 rounded-full bg-purple-500" aria-hidden="true" />
             Zero Cloud Account Required
           </span>
         </div>
-        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-slate-500 dark:text-slate-400">
           GitHub public identity check only (read:user scope). No repository write access.
         </p>
       </div>

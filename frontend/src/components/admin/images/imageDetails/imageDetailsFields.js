@@ -14,7 +14,7 @@ import {
 } from '@/lib/imageGallery';
 
 export const selectClass =
-  'w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring';
+  'w-full rounded-md border border-input bg-background px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring';
 
 /**
  * The editable fields, in display order. `span` fills both grid columns;

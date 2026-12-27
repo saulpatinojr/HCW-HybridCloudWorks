@@ -251,12 +251,12 @@ function describeRest(counts) {
 function CertChip({ cert, today }) {
   const word = AVAILABLE_STATUS_WORD[deriveStatus(cert, today)];
   return (
-    <li className="flex items-baseline gap-1.5">
+    <li className="flex items-baseline gap-2">
       <span className="font-mono text-xs font-bold text-slate-900 dark:text-slate-100">
         {cert.code}
       </span>
       {word ? (
-        <span className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <span className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
           {word}
         </span>
       ) : null}
@@ -270,7 +270,7 @@ function ProviderTile({ entry }) {
   return (
     <li
       data-provider={entry.provider}
-      className="glass glass-hover rounded-xl p-5 flex flex-col gap-3"
+      className="glass glass-hover rounded-xl p-6 flex flex-col gap-3"
     >
       <h3 className="text-base font-bold text-slate-950 dark:text-white">
         <Link
@@ -284,7 +284,7 @@ function ProviderTile({ entry }) {
       <p className="flex items-baseline gap-2">
         <span
           data-testid="available-count"
-          className="text-3xl font-black text-slate-950 dark:text-white"
+          className="text-3xl font-bold text-slate-950 dark:text-white"
         >
           {entry.available.length}
         </span>
@@ -292,13 +292,13 @@ function ProviderTile({ entry }) {
           certifications you can sit today
         </span>
       </p>
-      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+      <p className="text-xs text-slate-500 dark:text-slate-400">
         {entry.total} in the catalogue{rest ? ` · ${rest}` : ''}
       </p>
 
       {entry.entry ? (
         <p className="text-xs text-slate-700 dark:text-slate-300">
-          <span className="block text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <span className="block text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Start with
           </span>
           <span className="font-mono font-bold">{entry.entry.cert.code}</span>{' '}
@@ -341,7 +341,7 @@ function EquivalenceCell({ cell, today }) {
       </ul>
       {cell.rest.length > 0 ? (
         <details className="mt-1">
-          <summary className="cursor-pointer text-[11px] text-slate-600 dark:text-slate-400 underline decoration-dotted underline-offset-2 hover:text-slate-950 dark:hover:text-white">
+          <summary className="cursor-pointer text-xs text-slate-600 dark:text-slate-400 underline decoration-dotted underline-offset-2 hover:text-slate-950 dark:hover:text-white">
             {cell.rest.length} more
             <span className="sr-only"> {cell.name} certifications at this level</span>
           </summary>
@@ -374,12 +374,10 @@ export default function EducationIndexPage() {
         />
       </Helmet>
 
-      <div className="relative z-10 max-w-300 mx-auto w-full px-4 md:px-8 py-12 flex flex-col gap-12">
+      <div className="page-shell relative z-10 page-sections">
         <header>
-          <h1 className="display-heading text-3xl sm:text-4xl text-slate-950 dark:text-white mb-3">
-            Learn any cloud
-          </h1>
-          <p className="text-slate-600 dark:text-slate-400 max-w-3xl">
+          <h1 className="type-page-title text-slate-950 dark:text-white mb-3">Learn any cloud</h1>
+          <p className="type-lead text-slate-600 dark:text-slate-400">
             Nine certification catalogues, one page. If you have not picked a cloud yet, start with
             a provider tile and take the exam it names. If you already know one and are moving to
             another, the table below lines the nine up level by level, so the exam you already hold
@@ -390,7 +388,7 @@ export default function EducationIndexPage() {
         <section aria-labelledby="providers-heading">
           <h2
             id="providers-heading"
-            className="text-xl font-bold text-slate-950 dark:text-white flex items-center gap-2 mb-6"
+            className="type-section-title text-slate-950 dark:text-white flex items-center gap-2 mb-6"
           >
             <span className="w-1 h-6 bg-primary rounded-full" aria-hidden="true"></span>
             Pick a cloud
@@ -424,7 +422,7 @@ export default function EducationIndexPage() {
               <li key={provider}>
                 <Link
                   to={labsPath(provider)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 dark:border-slate-600 px-3 py-1 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:border-primary hover:text-primary"
+                  className="touch-target inline-flex items-center gap-2 rounded-full border border-slate-300 dark:border-slate-600 px-3 py-1 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:border-primary hover:text-primary"
                 >
                   {providerName(provider)} labs
                   <span className="text-slate-500 dark:text-slate-400 font-normal">
@@ -439,7 +437,7 @@ export default function EducationIndexPage() {
         <section aria-labelledby="equivalence-heading">
           <h2
             id="equivalence-heading"
-            className="text-xl font-bold text-slate-950 dark:text-white flex items-center gap-2 mb-2"
+            className="type-section-title text-slate-950 dark:text-white flex items-center gap-2 mb-2"
           >
             <span className="w-1 h-6 bg-primary rounded-full" aria-hidden="true"></span>
             The same rung on nine ladders
@@ -504,7 +502,7 @@ export default function EducationIndexPage() {
                       <span className="block text-sm font-bold text-slate-950 dark:text-white">
                         {row.tier}
                       </span>
-                      <span className="block text-[11px] font-normal text-slate-600 dark:text-slate-400">
+                      <span className="block text-xs font-normal text-slate-600 dark:text-slate-400">
                         {row.summary}
                       </span>
                     </th>

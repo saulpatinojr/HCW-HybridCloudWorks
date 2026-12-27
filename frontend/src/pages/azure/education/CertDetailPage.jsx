@@ -75,7 +75,7 @@ function getNextCertDotClass(level) {
  * the keys are explained at the top of that file.
  */
 const TONE = Object.freeze({
-  main: 'grow pt-28 pb-20 px-4 md:px-8 max-w-360 mx-auto w-full',
+  main: 'page-shell grow',
   accentText: 'text-primary',
   hoverText: 'hover:text-primary',
   primaryButton: 'bg-primary hover:bg-blue-800 text-primary-foreground',
@@ -127,7 +127,7 @@ function StatusNotice({ status, cert, replacement }) {
       data-status={status}
       className={`mb-6 flex flex-wrap items-center gap-2 rounded-xl border px-4 py-3 text-sm ${styles[status]}`}
     >
-      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+      <span className="material-symbols-outlined icon-20" aria-hidden="true">
         {icons[status]}
       </span>
       <span className="font-semibold capitalize">{status}.</span>
@@ -191,15 +191,15 @@ function SkillsMeasuredOutline({ guideKey }) {
   if (!outline) return null;
   return (
     <section
-      className="bg-card/40 backdrop-blur-md border border-card/50 rounded-2xl p-6"
+      className="bg-card/40 backdrop-blur-md border border-card/50 rounded-xl p-6"
       aria-labelledby="skills-measured-heading"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1">
         <h2
           id="skills-measured-heading"
-          className="text-xl font-bold text-slate-950 dark:text-white flex items-center gap-2"
+          className="type-section-title text-slate-950 dark:text-white flex items-center gap-2"
         >
-          <span className="text-primary material-symbols-outlined text-[20px]" aria-hidden="true">
+          <span className="text-primary material-symbols-outlined icon-20" aria-hidden="true">
             format_list_numbered
           </span>
           Skills measured
@@ -239,14 +239,14 @@ function SkillsMeasuredOutline({ guideKey }) {
                   </span>
                   {area.weightLabel ? (
                     <span
-                      className="shrink-0 px-2 py-0.5 rounded-full border border-primary/30 bg-primary/10 text-[11px] font-semibold text-primary"
+                      className="shrink-0 px-2 py-0.5 rounded-full border border-primary/30 bg-primary/10 text-xs font-semibold text-primary"
                       title="Share of the exam this area is worth"
                     >
                       {area.weightLabel}
                     </span>
                   ) : null}
                   <span
-                    className="material-symbols-outlined text-[18px] text-foreground/50 transition-transform group-open:rotate-180"
+                    className="material-symbols-outlined icon-20 text-foreground/50 transition-transform group-open:rotate-180"
                     aria-hidden="true"
                   >
                     expand_more
@@ -260,7 +260,7 @@ function SkillsMeasuredOutline({ guideKey }) {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-xs text-primary hover:underline underline-offset-2"
                   >
-                    <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                    <span className="material-symbols-outlined icon-16" aria-hidden="true">
                       open_in_new
                     </span>
                     {area.anchor ? 'This area on Microsoft Learn' : 'On Microsoft Learn'}
@@ -269,7 +269,7 @@ function SkillsMeasuredOutline({ guideKey }) {
                   {sections.map((section, s) => (
                     <div key={section.title || `flat-${s}`}>
                       {section.title ? (
-                        <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-1.5">
+                        <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-2">
                           {section.title}
                         </h3>
                       ) : null}
@@ -338,13 +338,13 @@ export default function CertDetailPage() {
         <meta property="og:description" content={cert.longDescription} />
       </Helmet>
 
-      <main className={TONE.main}>
+      <div className={TONE.main}>
         {/* Breadcrumb */}
         <nav className="flex items-center gap-2 text-sm text-foreground/60 mb-8">
           <Link to={routes.education('azure')} className="hover:text-primary transition-colors">
             Azure Education
           </Link>
-          <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+          <span className="material-symbols-outlined icon-16" aria-hidden="true">
             chevron_right
           </span>
           <span className="text-foreground">{cert.code}</span>
@@ -352,7 +352,7 @@ export default function CertDetailPage() {
 
         {/* Hero */}
         <section
-          className={`mb-10 bg-linear-to-br ${meta.accent} to-card/20 backdrop-blur-md border border-card/40 rounded-2xl p-8 relative overflow-hidden`}
+          className={`mb-10 bg-linear-to-br ${meta.accent} to-card/20 backdrop-blur-md border border-card/40 rounded-xl p-8 relative overflow-hidden`}
         >
           <div
             className="absolute -top-10 -right-10 w-64 h-64 rounded-full blur-3xl pointer-events-none"
@@ -370,9 +370,7 @@ export default function CertDetailPage() {
                 </span>
                 <span className="text-sm font-mono text-foreground/60">{cert.code}</span>
               </div>
-              <h1 className="text-3xl sm:text-4xl font-bold text-slate-950 dark:text-white mb-3">
-                {cert.title}
-              </h1>
+              <h1 className="type-page-title text-slate-950 dark:text-white mb-3">{cert.title}</h1>
               <StatusNotice status={status} cert={cert} replacement={replacement} />
               <p className="text-foreground text-lg max-w-3xl mb-6">{cert.longDescription}</p>
               <HeroStats cert={cert} hoursClass="text-primary" passRateClass="text-cyan-400" />
@@ -438,7 +436,7 @@ export default function CertDetailPage() {
                 icon="construction"
                 iconColor="text-cyan-400"
                 title="Associated Applied Skills"
-                className="bg-card/40 backdrop-blur-md border border-cyan-500/20 rounded-2xl p-6"
+                className="bg-card/40 backdrop-blur-md border border-cyan-500/20 rounded-xl p-6"
                 headingGap="mb-2"
               >
                 <p className="text-sm text-foreground/70 mb-4">
@@ -454,7 +452,7 @@ export default function CertDetailPage() {
                       className="flex items-start gap-3 group bg-card/40 hover:bg-cyan-900/20 border border-card/30 hover:border-cyan-500/30 rounded-xl px-4 py-3 transition-all"
                     >
                       <span
-                        className="text-cyan-400 material-symbols-outlined text-[18px] shrink-0 mt-0.5"
+                        className="text-cyan-400 material-symbols-outlined icon-20 shrink-0 mt-0.5"
                         aria-hidden="true"
                       >
                         verified
@@ -468,7 +466,7 @@ export default function CertDetailPage() {
                         </div>
                       </div>
                       <span
-                        className="material-symbols-outlined text-[14px] text-foreground/40 group-hover:text-cyan-300 transition-colors shrink-0 mt-1"
+                        className="material-symbols-outlined icon-16 text-foreground/40 group-hover:text-cyan-300 transition-colors shrink-0 mt-1"
                         aria-hidden="true"
                       >
                         open_in_new
@@ -498,7 +496,7 @@ export default function CertDetailPage() {
           </div>
 
           {/* Sidebar */}
-          <aside className="space-y-6 h-fit sticky top-28">
+          <aside className="space-y-6 h-fit sticky top-24">
             {/* CTA */}
             <CertSidebarLinks cert={cert} tone={TONE} labels={SIDEBAR_LABELS} />
 
@@ -506,7 +504,7 @@ export default function CertDetailPage() {
             <PrerequisitesCard text={cert.prerequisites} iconColor={TONE.accentText} />
 
             {/* Quick Stats */}
-            <div className="bg-card/40 backdrop-blur-md border border-card/50 rounded-2xl p-6 space-y-4">
+            <div className="bg-card/40 backdrop-blur-md border border-card/50 rounded-xl p-6 space-y-4">
               <h3 className="text-base font-bold text-slate-950 dark:text-white">Quick Stats</h3>
               <div className="space-y-3 text-sm">
                 <StatRow label="Exam Code" valueClass="font-mono font-bold text-primary">
@@ -514,7 +512,7 @@ export default function CertDetailPage() {
                 </StatRow>
                 <StatRow
                   label="Level"
-                  valueClass={`px-2 py-0.5 border text-[10px] font-bold rounded ${meta.badge}`}
+                  valueClass={`px-2 py-0.5 border text-xs font-bold rounded ${meta.badge}`}
                 >
                   {cert.level}
                 </StatRow>
@@ -542,7 +540,7 @@ export default function CertDetailPage() {
             />
           </aside>
         </div>
-      </main>
+      </div>
     </>
   );
 }

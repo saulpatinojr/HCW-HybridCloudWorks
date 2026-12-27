@@ -20,10 +20,10 @@ export function EducationHero({ glows, gradient, title, levels, levelMeta, child
       {glows.map((glow) => (
         <div key={glow} className={glow} />
       ))}
-      <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold mb-4 relative z-10">
+      <h1 className="type-page-title mb-4 relative z-10">
         <span className={`bg-clip-text text-transparent ${gradient}`}>{title}</span>
       </h1>
-      <p className="text-base sm:text-lg text-foreground max-w-3xl relative z-10">{children}</p>
+      <p className="type-lead text-foreground relative z-10">{children}</p>
       <div className="flex flex-wrap gap-2 mt-4 relative z-10">
         {levels.map((level) => (
           <span
@@ -38,7 +38,7 @@ export function EducationHero({ glows, gradient, title, levels, levelMeta, child
   );
 }
 
-function OpenInNewIcon({ size = 'text-[16px]' }) {
+function OpenInNewIcon({ size = 'icon-16' }) {
   return (
     <span className={`material-symbols-outlined ${size}`} aria-hidden="true">
       open_in_new
@@ -57,12 +57,12 @@ function OfficialLinkCard({ href, tone, icon, title, badge, address, text }) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className={`group relative ${t.card} transition-all duration-300 flex items-start gap-5`}
+      className={`group relative ${t.card} transition-all duration-300 flex items-start gap-6`}
     >
       <div
         className={`w-14 h-14 shrink-0 ${t.iconBox} rounded-xl flex items-center justify-center`}
       >
-        <span className={`${t.icon} text-[28px] material-symbols-outlined`} aria-hidden="true">
+        <span className={`${t.icon} icon-32 material-symbols-outlined`} aria-hidden="true">
           {icon}
         </span>
       </div>
@@ -74,13 +74,13 @@ function OfficialLinkCard({ href, tone, icon, title, badge, address, text }) {
             {title}
           </h2>
           <span
-            className={`px-2 py-0.5 ${t.badge} text-[10px] font-bold rounded-full uppercase tracking-wider shrink-0`}
+            className={`px-2 py-0.5 ${t.badge} text-xs font-bold rounded-full uppercase tracking-wider shrink-0`}
           >
             {badge}
           </span>
         </div>
         <p className="text-sm text-foreground mb-3">{text}</p>
-        <div className={`flex items-center gap-1.5 ${t.link} text-sm font-semibold`}>
+        <div className={`flex items-center gap-2 ${t.link} text-sm font-semibold`}>
           <OpenInNewIcon />
           {address}
         </div>
@@ -109,21 +109,18 @@ export function OfficialLinksSection({ links }) {
 function PathPicker({ paths, value, onChange, tone }) {
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-      <h3 className="text-2xl font-bold text-slate-950 dark:text-white flex items-center gap-2">
-        <span
-          className={`${tone.heading} text-[24px] material-symbols-outlined`}
-          aria-hidden="true"
-        >
+      <h2 className="type-section-title text-slate-950 dark:text-white flex items-center gap-2">
+        <span className={`${tone.heading} icon-24 material-symbols-outlined`} aria-hidden="true">
           bookmark
         </span>
         Learning Paths
-      </h3>
+      </h2>
       <div className="relative">
         <select
           aria-label="Learning path"
           value={value}
           onChange={(e) => onChange(Number(e.target.value))}
-          className={`appearance-none bg-card/40 backdrop-blur-md border border-card/50 text-foreground text-sm rounded-xl px-4 pr-10 h-10 ${tone.select} transition-colors cursor-pointer`}
+          className={`appearance-none bg-card/40 backdrop-blur-md border border-input text-foreground text-sm rounded-xl px-4 pr-10 h-10 ${tone.select} transition-colors cursor-pointer`}
         >
           {paths.map((p, i) => (
             <option key={i} value={i} className="bg-slate-900">
@@ -132,7 +129,7 @@ function PathPicker({ paths, value, onChange, tone }) {
           ))}
         </select>
         <span
-          className="absolute right-3 top-1/2 -translate-y-1/2 material-symbols-outlined text-[16px] text-foreground pointer-events-none"
+          className="absolute right-3 top-1/2 -translate-y-1/2 material-symbols-outlined icon-16 text-foreground pointer-events-none"
           aria-hidden="true"
         >
           expand_more
@@ -146,7 +143,7 @@ function PathPicker({ paths, value, onChange, tone }) {
 function PathDetail({ path, tone, issuer }) {
   return (
     <article
-      className={`bg-card/40 backdrop-blur-md border border-card/50 rounded-2xl p-8 ${tone.card} transition-all duration-300`}
+      className={`bg-card/40 backdrop-blur-md border border-card/50 rounded-xl p-8 ${tone.card} transition-all duration-300`}
     >
       <div className="flex flex-wrap items-center gap-3 mb-4">
         <span className={`px-3 py-1 ${tone.code} text-xs font-bold rounded font-mono`}>
@@ -157,7 +154,7 @@ function PathDetail({ path, tone, issuer }) {
         </span>
         <span className="text-sm text-foreground/60">{path.hours} hours</span>
       </div>
-      <h2 className="text-3xl font-bold text-slate-950 dark:text-white mb-2">{path.title}</h2>
+      <h2 className="type-section-title text-slate-950 dark:text-white mb-2">{path.title}</h2>
       <p className="text-foreground mb-6 text-lg">{path.description}</p>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-8">
@@ -226,15 +223,12 @@ export function LearningResourcesSection({ resources, palette }) {
   const tone = PATH_TONES[palette];
   return (
     <section className="mb-16">
-      <h3 className="text-2xl font-bold text-slate-950 dark:text-white mb-6 flex items-center gap-2">
-        <span
-          className={`${tone.heading} text-[24px] material-symbols-outlined`}
-          aria-hidden="true"
-        >
+      <h2 className="type-section-title text-slate-950 dark:text-white mb-6 flex items-center gap-2">
+        <span className={`${tone.heading} icon-24 material-symbols-outlined`} aria-hidden="true">
           library_books
         </span>
         Learning Resources
-      </h3>
+      </h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {resources.map((resource) => (
           <a
@@ -242,29 +236,26 @@ export function LearningResourcesSection({ resources, palette }) {
             href={resource.url}
             target="_blank"
             rel="noopener noreferrer"
-            className={`group bg-card/40 backdrop-blur-md border border-card/50 rounded-2xl p-6 flex flex-col ${tone.card} transition-all duration-300`}
+            className={`group bg-card/40 backdrop-blur-md border border-card/50 rounded-xl p-6 flex flex-col ${tone.card} transition-all duration-300`}
           >
             <div
               className={`w-12 h-12 rounded-xl ${tone.iconBox} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}
             >
-              <span
-                className={`material-symbols-outlined ${tone.icon} text-[24px]`}
-                aria-hidden="true"
-              >
+              <span className={`material-symbols-outlined ${tone.icon} icon-24`} aria-hidden="true">
                 {resource.icon}
               </span>
             </div>
             <div className={`text-xs font-bold ${tone.type} uppercase tracking-wider mb-1`}>
               {resource.type}
             </div>
-            <h4
+            <h3
               className={`font-bold text-slate-950 dark:text-white mb-2 ${tone.titleHover} transition-colors`}
             >
               {resource.title}
-            </h4>
+            </h3>
             <p className="text-xs text-foreground flex-1">{resource.description}</p>
             <div className={`mt-4 flex items-center gap-1 ${tone.icon} text-xs font-semibold`}>
-              Explore <OpenInNewIcon size="text-[14px]" />
+              Explore <OpenInNewIcon size="icon-16" />
             </div>
           </a>
         ))}

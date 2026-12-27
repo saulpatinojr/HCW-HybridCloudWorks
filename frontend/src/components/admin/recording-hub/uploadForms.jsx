@@ -70,7 +70,7 @@ export function AudioUploadForm({ onQueued }) {
   return (
     <div className="space-y-3">
       <div>
-        <h3 className="font-semibold text-sm flex items-center gap-1.5">
+        <h3 className="font-semibold text-sm flex items-center gap-2">
           <FileAudio className="h-4 w-4" /> Upload audio
         </h3>
         <p id="audio-upload-hint" className="text-xs text-muted-foreground mt-1">

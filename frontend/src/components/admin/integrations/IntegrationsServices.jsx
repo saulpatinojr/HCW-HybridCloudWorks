@@ -58,7 +58,7 @@ function GroupPicker({ groups, active, onChange }) {
           }`}
         >
           {group.title}
-          <span className="ml-1.5 text-muted-foreground">{group.cards.length}</span>
+          <span className="ml-2 text-muted-foreground">{group.cards.length}</span>
         </button>
       ))}
     </div>

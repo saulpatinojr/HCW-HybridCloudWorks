@@ -28,7 +28,7 @@ export default function ToolsStrip({ tools = assessmentTools }) {
         <div>
           <h2
             id="tools-strip-heading"
-            className="text-xl sm:text-2xl font-display font-bold text-slate-900 dark:text-white"
+            className="type-section-title text-slate-900 dark:text-white"
           >
             {TOOLS_STRIP_HEADING}
           </h2>
@@ -38,7 +38,7 @@ export default function ToolsStrip({ tools = assessmentTools }) {
         </div>
         <Link
           to={TOOLS_INDEX_PATH}
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition-colors"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition-colors"
         >
           All tools
           <ArrowRight className="w-4 h-4" aria-hidden="true" />

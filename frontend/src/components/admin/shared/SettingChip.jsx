@@ -24,7 +24,7 @@ import { toneOf } from '@/lib/status';
 export default function SettingChip({ status, icon: Icon, className = '' }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-border bg-background px-1.5 py-0 text-xs font-medium text-foreground ${className}`}
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-border bg-background px-2 py-0 text-xs font-medium text-foreground ${className}`}
       title={status.help || undefined}
       data-status={status.id}
       data-tone={toneOf(status.tone)}

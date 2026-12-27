@@ -81,7 +81,7 @@ export default function StatusCard({
       className="glass rounded-xl p-6 flex flex-col gap-3"
       data-testid={testId}
     >
-      <h2 id={`${id}-heading`} className="text-xl font-bold text-slate-950 dark:text-white">
+      <h2 id={`${id}-heading`} className="type-section-title text-slate-950 dark:text-white">
         {title}
       </h2>
       <p className={`text-sm ${MUTED}`}>{intro}</p>

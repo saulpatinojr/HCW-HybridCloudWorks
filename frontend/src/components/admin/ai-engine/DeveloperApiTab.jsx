@@ -132,7 +132,7 @@ export function DeveloperSecretReveal({ secret, organizerName, onDismiss }) {
       </code>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" onClick={copy}>
-          <Copy className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+          <Copy className="h-4 w-4 mr-1" aria-hidden="true" />
           {copied ? 'Copied' : 'Copy key'}
         </Button>
         <Button size="sm" variant="outline" onClick={onDismiss}>
@@ -250,9 +250,9 @@ function NewKeyCard({ catalogue, busy, onCreate }) {
           <RoleGate minRole="super_admin" reason={WRITE_REASON}>
             <Button size="sm" disabled={busy} onClick={submit}>
               {busy ? (
-                <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" aria-hidden="true" />
+                <Loader2 className="h-4 w-4 mr-1 animate-spin" aria-hidden="true" />
               ) : (
-                <KeyRound className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+                <KeyRound className="h-4 w-4 mr-1" aria-hidden="true" />
               )}
               Make key
             </Button>
@@ -282,7 +282,7 @@ function DetailsEditor({ keyRecord, busy, onSave }) {
             setEditing(true);
           }}
         >
-          <Pencil className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+          <Pencil className="h-4 w-4 mr-1" aria-hidden="true" />
           Edit name or contact
         </Button>
       </RoleGate>
@@ -400,13 +400,13 @@ function KeyRow({ keyRecord, catalogue, busy, onScopes, onDetails, onRotate, onR
           <>
             <RoleGate minRole="super_admin" reason={WRITE_REASON}>
               <Button size="sm" disabled={busy} onClick={onRotate}>
-                <RefreshCw className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+                <RefreshCw className="h-4 w-4 mr-1" aria-hidden="true" />
                 Rotate key
               </Button>
             </RoleGate>
             <RoleGate minRole="super_admin" reason={WRITE_REASON}>
               <Button size="sm" variant="destructive" disabled={busy} onClick={onRevoke}>
-                <Trash2 className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+                <Trash2 className="h-4 w-4 mr-1" aria-hidden="true" />
                 Revoke key
               </Button>
             </RoleGate>
@@ -414,7 +414,7 @@ function KeyRow({ keyRecord, catalogue, busy, onScopes, onDetails, onRotate, onR
         ) : (
           <RoleGate minRole="super_admin" reason={WRITE_REASON}>
             <Button size="sm" disabled={busy} onClick={onRekey}>
-              <KeyRound className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+              <KeyRound className="h-4 w-4 mr-1" aria-hidden="true" />
               Make a new key
             </Button>
           </RoleGate>

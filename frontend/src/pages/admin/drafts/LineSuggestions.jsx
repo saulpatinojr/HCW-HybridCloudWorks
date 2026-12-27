@@ -38,7 +38,7 @@ function Line({ text, note, picked, onPick }) {
         type="button"
         aria-pressed={picked}
         onClick={onPick}
-        className="flex w-full items-start gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex w-full items-start gap-2 rounded px-2 py-2 text-left text-sm hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Check
           className={`mt-0.5 h-4 w-4 shrink-0 text-primary ${picked ? '' : 'invisible'}`}

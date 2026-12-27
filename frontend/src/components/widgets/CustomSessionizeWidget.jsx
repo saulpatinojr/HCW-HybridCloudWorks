@@ -9,7 +9,7 @@
  * (ADR 0033, Spotlight slice).
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
 import SessionCard from './SessionCard';
 import { groupSessions, sessionView } from './sessionizeEvents';
 import { loadSessions } from './sessionizeFeed';
@@ -84,7 +84,7 @@ function ImageLightbox({ src, onClose }) {
         />
         <button
           onClick={onClose}
-          className="absolute -top-4 -right-4 text-white bg-black/70 hover:bg-black/90 rounded-full p-2 transition-colors"
+          className="touch-target absolute -top-4 -right-4 text-white bg-black/70 hover:bg-black/90 rounded-full p-2 transition-colors"
           aria-label="Close image viewer"
         >
           <span className="material-symbols-outlined">close</span>
@@ -126,7 +126,7 @@ function SessionSection({ title, events, currentYear, expandedCard, setExpandedC
 
 function SkeletonCard() {
   return (
-    <div className="glass-card p-5 rounded-xl animate-pulse flex flex-col gap-4 h-52">
+    <div className="glass-card p-6 rounded-xl animate-pulse flex flex-col gap-4 h-52">
       <div className="flex gap-4">
         <div className="flex-1 space-y-2">
           <div className="h-4 bg-slate-200 dark:bg-slate-700 rounded w-3/4" />
@@ -224,9 +224,11 @@ const CustomSessionizeWidget = ({ speakerId: speakerIdProp = null }) => {
         </>
       )}
 
-      <AnimatePresence>
-        {selectedImage && <ImageLightbox src={selectedImage} onClose={closeImage} />}
-      </AnimatePresence>
+      <MotionConfig reducedMotion="user">
+        <AnimatePresence>
+          {selectedImage && <ImageLightbox src={selectedImage} onClose={closeImage} />}
+        </AnimatePresence>
+      </MotionConfig>
     </div>
   );
 };

@@ -80,7 +80,7 @@ function ReorderControls({ name, index, count, busy, onMove, onDragStart }) {
 /** The status, the kind, and the two badges that only sometimes apply. */
 function ChapterBadges({ chapter }) {
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-2">
       <StatusBadge status={chapterStatus(chapter.status)} />
       <Badge variant="outline" className="text-xs">
         {KIND_LABEL[chapter.kind] || chapter.kind}
@@ -162,8 +162,8 @@ function ChapterAudio({ chapter, name }) {
   }
   if (chapter.audioError) {
     return (
-      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <VolumeX className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <p className="flex items-center gap-2 text-xs text-muted-foreground">
+        <VolumeX className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span>
           No audio — <LinkedSentence>{chapter.audioError}</LinkedSentence>
         </span>
@@ -190,7 +190,7 @@ function ChapterActions({ chapter, noun, busy, progress, renaming, onRenameStart
             disabled={busy || (!chapter.audioUrl && !published)}
             onClick={() => actions.review(chapter, published ? 'draft' : 'published')}
           >
-            {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+            {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
             {published ? 'Withdraw to draft' : 'Approve and publish'}
           </Button>
         </RoleGate>
@@ -200,8 +200,7 @@ function ChapterActions({ chapter, noun, busy, progress, renaming, onRenameStart
       {chapter.kind === 'recording' ? (
         <Button asChild size="sm" variant="outline">
           <AdminLink to={RECORDING_HUB_HREF} className="">
-            <Mic className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> Remake in{' '}
-            {RECORDING_HUB.label}
+            <Mic className="mr-2 h-4 w-4" aria-hidden="true" /> Remake in {RECORDING_HUB.label}
           </AdminLink>
         </Button>
       ) : (
@@ -212,15 +211,15 @@ function ChapterActions({ chapter, noun, busy, progress, renaming, onRenameStart
           onClick={() => actions.regenerate(chapter)}
           title={`Read this ${noun} again as a new take; the current one stays until the new one lands`}
         >
-          <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> Regenerate
+          <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" /> Regenerate
         </Button>
       )}
       <Button size="sm" variant="ghost" disabled={busy} onClick={() => actions.versions(chapter)}>
-        <Layers className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> Versions (
-        {chapter.versionCount || 0})
+        <Layers className="mr-2 h-4 w-4" aria-hidden="true" /> Versions ({chapter.versionCount || 0}
+        )
       </Button>
       <Button size="sm" variant="ghost" disabled={busy || renaming} onClick={onRenameStart}>
-        <Pencil className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> Rename
+        <Pencil className="mr-2 h-4 w-4" aria-hidden="true" /> Rename
       </Button>
       <Button
         size="sm"
@@ -229,9 +228,9 @@ function ChapterActions({ chapter, noun, busy, progress, renaming, onRenameStart
         onClick={() => actions.archive(chapter, !archived)}
       >
         {archived ? (
-          <ArchiveRestore className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+          <ArchiveRestore className="mr-2 h-4 w-4" aria-hidden="true" />
         ) : (
-          <Archive className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+          <Archive className="mr-2 h-4 w-4" aria-hidden="true" />
         )}
         {archived ? 'Restore' : 'Archive'}
       </Button>
@@ -242,7 +241,7 @@ function ChapterActions({ chapter, noun, busy, progress, renaming, onRenameStart
         disabled={busy}
         onClick={() => actions.remove(chapter)}
       >
-        <Trash2 className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> Delete
+        <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" /> Delete
       </Button>
       {published && chapter.approvedAt && (
         <span className="text-xs text-muted-foreground">
@@ -336,11 +335,8 @@ export default function ChapterRow({ chapter, book, index, count, busy, progress
           <ChapterAudio chapter={chapter} name={name} />
 
           {progress && (
-            <p
-              className="flex items-center gap-1.5 text-xs text-muted-foreground"
-              aria-live="polite"
-            >
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            <p className="flex items-center gap-2 text-xs text-muted-foreground" aria-live="polite">
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               {progress}
             </p>
           )}

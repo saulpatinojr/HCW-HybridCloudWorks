@@ -19,6 +19,14 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **One design system for every page, the public site and the admin portal.**
+  Spacing, page width, grid, text sizes, icons, corners, buttons and screen sizes now follow one written set of rules,
+  [Site design system](docs/standards/site-design-system.md), drawn from Apple's guidelines first and five others. Every
+  page and shared component was changed to match it. The menu bar no longer loses Azure and Search on screens between
+  1024 and 1400px wide: it shows from 1280px, and the menu button takes over below that. Provider links, field edges and
+  the keyboard focus ring are now dark or light enough to see in both themes, buttons are at least 44px under a finger, and
+  the sizes set on Google's icons work. A test, `frontend/src/design-system.test.js`, fails when a file leaves the rules.
+
 - **Ambassador: quiet sorting and filtering on the Dashboard, Applications and the Program catalogue.**
   Pressing a column's name on [Applications](https://hybridcloudworks.com/admin/ambassador?tab=applications) or in the
   catalogue on [Settings](https://hybridcloudworks.com/admin/ambassador?tab=settings) sorts by it: once up, again down, a

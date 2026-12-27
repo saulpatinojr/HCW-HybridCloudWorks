@@ -67,16 +67,13 @@ function SourceLink({ url }) {
 function Finding({ finding }) {
   return (
     <li className="space-y-1 rounded-md border border-border p-2 text-xs">
-      <p className="mb-0 flex flex-wrap items-center gap-1.5">
-        <Badge
-          variant={SEVERITY_TONE[finding.severity] || 'outline'}
-          className="px-1.5 py-0 text-xs"
-        >
+      <p className="mb-0 flex flex-wrap items-center gap-2">
+        <Badge variant={SEVERITY_TONE[finding.severity] || 'outline'} className="px-2 py-0 text-xs">
           {finding.severity}
         </Badge>
         <span className="font-medium">{finding.area}</span>
         {finding.blocking && (
-          <Badge variant="bad" className="px-1.5 py-0 text-xs">
+          <Badge variant="bad" className="px-2 py-0 text-xs">
             blocking
           </Badge>
         )}
@@ -100,13 +97,13 @@ function Claims({ claims }) {
   return (
     <details className="text-xs">
       <summary className="cursor-pointer font-medium">Claims ({claims.length})</summary>
-      <ul className="mt-2 space-y-1.5" aria-label="Checked claims">
+      <ul className="mt-2 space-y-2" aria-label="Checked claims">
         {claims.map((claim) => {
           const info = CLAIM_STATUS_INFO[claim.status] || CLAIM_STATUS_INFO.unverified;
           return (
             <li key={claim.id} className="space-y-0.5">
-              <p className="mb-0 flex flex-wrap items-center gap-1.5">
-                <Badge variant={info.tone} className="px-1.5 py-0 text-xs">
+              <p className="mb-0 flex flex-wrap items-center gap-2">
+                <Badge variant={info.tone} className="px-2 py-0 text-xs">
                   {info.label}
                 </Badge>
                 <span>{claim.claim}</span>
@@ -161,8 +158,8 @@ function Result({ review, stale }) {
       </div>
       <p className="mb-0 text-xs">{info.help}</p>
       {stale && (
-        <p className="mb-0 flex items-start gap-1.5 text-xs text-warn">
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+        <p className="mb-0 flex items-start gap-2 text-xs text-warn">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           The draft has changed since this review. Run it again to review what is there now.
         </p>
       )}

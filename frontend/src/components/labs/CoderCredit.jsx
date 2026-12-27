@@ -123,7 +123,7 @@ export default function CoderCredit() {
   return (
     <aside
       aria-label="How we provide these labs"
-      className="coder-credit glass rounded-xl p-5 flex flex-col items-start gap-3 md:flex-row md:items-center md:gap-6 xl:flex-col xl:items-start xl:gap-3"
+      className="coder-credit glass rounded-xl p-6 flex flex-col items-start gap-3 md:flex-row md:items-center md:gap-6 xl:flex-col xl:items-start xl:gap-3"
       data-testid="coder-credit"
     >
       <CoderCreditMedia />

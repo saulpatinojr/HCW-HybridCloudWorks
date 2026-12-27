@@ -539,8 +539,8 @@ describe('the admin rail', () => {
     expect(document.documentElement).not.toHaveAttribute('data-admin');
   });
 
-  // The shared card has a 12px corner and 16px padding inside the shell and
-  // its public size everywhere else (#2054). The sizes are in
+  // The shared card has 16px padding inside the shell and its public size
+  // everywhere else (#2054); the 12px corner is the same in both. The sizes are in
   // components/ui/card.jsx; the shell is the one place that asks for the
   // admin's.
   it('draws the shared card at the admin size on a Page, and at the site size outside the shell', () => {
@@ -563,12 +563,11 @@ describe('the admin rail', () => {
       </AdminRoleProvider>
     );
     expect(screen.getByTestId('page-card')).toHaveClass('rounded-xl');
-    expect(screen.getByTestId('page-card')).not.toHaveClass('rounded-lg');
     expect(screen.getByTestId('page-card-body').className).toBe('p-4 pt-0');
     unmount();
 
     render(<PageCard />);
-    expect(screen.getByTestId('page-card')).toHaveClass('rounded-lg');
+    expect(screen.getByTestId('page-card')).toHaveClass('rounded-xl');
     expect(screen.getByTestId('page-card-body').className).toBe('p-6 pt-0');
   });
 

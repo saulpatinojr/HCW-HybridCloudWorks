@@ -56,9 +56,9 @@ function LogoPictures({ logo, className }) {
  *
  * @param {object} props
  * @param {string} props.name the brand's name, or the id a list gives it
- * @param {string} [props.className] the picture's size (`h-3.5 w-3.5`)
+ * @param {string} [props.className] the picture's size (`h-4 w-4`)
  */
-export function LogoMark({ name, className = 'h-3.5 w-3.5' }) {
+export function LogoMark({ name, className = 'h-4 w-4' }) {
   const logo = organisationLogo(name);
   if (!logo) return null;
   return (

@@ -45,7 +45,7 @@ export function IssueList({ issues }) {
   return (
     <div className="text-sm text-warn">
       <p className="mb-1">Check these before you publish:</p>
-      <ul className="mb-0 list-disc pl-5">
+      <ul className="mb-0 list-disc pl-4">
         {issues.map((issue) => (
           <li key={issue}>{issue}</li>
         ))}

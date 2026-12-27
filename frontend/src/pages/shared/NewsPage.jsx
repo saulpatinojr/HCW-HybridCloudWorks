@@ -128,7 +128,7 @@ export default function NewsPage({ provider: providerProp } = {}) {
         <meta property="og:description" content={meta.subtitle} />
       </Helmet>
 
-      <main className="flex-grow pt-28 pb-20 px-4 md:px-8 max-w-[1600px] mx-auto w-full">
+      <div className="page-shell flex-grow">
         <section className="mb-8 relative">
           <div
             className={`absolute -top-10 -left-10 w-96 h-96 ${meta.bgGlow} blur-3xl rounded-full pointer-events-none`}
@@ -138,11 +138,11 @@ export default function NewsPage({ provider: providerProp } = {}) {
               className="bg-primary p-3 rounded-xl flex items-center justify-center"
               style={{ boxShadow: `0 0 20px ${meta.glowColor}` }}
             >
-              <span className="material-symbols-outlined text-primary-foreground text-2xl font-bold">
+              <span className="material-symbols-outlined text-primary-foreground icon-24 font-bold">
                 newspaper
               </span>
             </div>
-            <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold text-slate-900 dark:text-white">
+            <h1 className="type-page-title text-slate-900 dark:text-white">
               {config?.name}{' '}
               <span
                 className={`bg-clip-text text-transparent bg-gradient-to-r ${meta.gradientFrom} ${meta.gradientTo}`}
@@ -151,9 +151,7 @@ export default function NewsPage({ provider: providerProp } = {}) {
               </span>
             </h1>
           </div>
-          <p className="text-base sm:text-lg text-slate-900 dark:text-white max-w-3xl relative z-10">
-            {meta.subtitle}
-          </p>
+          <p className="type-lead text-slate-900 dark:text-white relative z-10">{meta.subtitle}</p>
         </section>
 
         <ScrollTrigger animation="slideUp" duration={0.5}>
@@ -188,13 +186,13 @@ export default function NewsPage({ provider: providerProp } = {}) {
 
         <div className="mt-12 text-center">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 dark:bg-slate-800/30 border border-slate-200/10 dark:border-slate-700/30 backdrop-blur-sm">
-            <span className="material-symbols-outlined text-primary text-sm">auto_awesome</span>
+            <span className="material-symbols-outlined text-primary icon-16">auto_awesome</span>
             <span className="text-xs text-slate-700 dark:text-slate-200">
               {`Content sourced from official ${config?.displayName || 'provider'} channels`}
             </span>
           </div>
         </div>
-      </main>
+      </div>
     </>
   );
 }
@@ -203,14 +201,14 @@ function StatCard({ label, value, icon, isText = false }) {
   return (
     <div className="bg-gradient-to-br from-white/5 to-white/[0.02] dark:from-slate-800/40 dark:to-slate-900/40 backdrop-blur-md border border-slate-200/20 dark:border-slate-700/50 rounded-xl p-4 flex items-center justify-between hover:border-primary/30 transition-all group">
       <div>
-        <p className="text-[10px] text-foreground uppercase tracking-wider mb-1">{label}</p>
-        <h3
-          className={`font-bold text-slate-900 dark:text-white ${isText ? 'text-sm' : 'text-xl'}`}
+        <p className="text-xs text-foreground uppercase tracking-wider mb-1">{label}</p>
+        <p
+          className={`mb-0 font-bold text-slate-900 dark:text-white ${isText ? 'text-sm' : 'text-xl'}`}
         >
           {value}
-        </h3>
+        </p>
       </div>
-      <span className="material-symbols-outlined text-slate-500 dark:text-slate-300 group-hover:text-primary transition-colors text-2xl">
+      <span className="material-symbols-outlined text-slate-500 dark:text-slate-300 group-hover:text-primary transition-colors icon-24">
         {icon}
       </span>
     </div>

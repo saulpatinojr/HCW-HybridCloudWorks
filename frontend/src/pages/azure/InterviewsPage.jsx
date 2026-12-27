@@ -139,11 +139,7 @@ function ListSkeleton() {
 /** One interview's shape while it loads: the heading and a few lines of article. */
 function DetailSkeleton() {
   return (
-    <div
-      className="flex-grow pt-28 pb-20 px-4 md:px-8 max-w-4xl mx-auto w-full"
-      aria-busy="true"
-      aria-label="Loading interview"
-    >
+    <div className="page-shell-narrow flex-grow" aria-busy="true" aria-label="Loading interview">
       <Skeleton variant="text" className="mb-6 w-32" />
       <Skeleton variant="heading" className="mb-4 w-3/4" />
       <Skeleton variant="text" className="mb-8 w-1/2" />
@@ -166,11 +162,9 @@ function InterviewList() {
         />
         <meta property="og:title" content="Azure Interviews | HCW" />
       </Helmet>
-      <div className="flex-grow pt-28 pb-20 px-4 md:px-8 max-w-5xl mx-auto w-full">
-        <h1 className="text-3xl sm:text-5xl font-bold text-slate-900 dark:text-white mb-4">
-          Interviews
-        </h1>
-        <p className="text-base sm:text-lg text-foreground max-w-3xl mb-10">
+      <div className="page-shell-narrow flex-grow">
+        <h1 className="type-page-title text-slate-900 dark:text-white mb-4">Interviews</h1>
+        <p className="type-lead text-foreground mb-10">
           Conversations with people building and running Microsoft Azure, written up in full.
         </p>
         <ListBody interviews={interviews} loading={loading} />
@@ -189,7 +183,7 @@ function ListBody({ interviews, loading }) {
     <ul className="grid gap-6 md:grid-cols-2">
       {interviews.map((interview) => (
         <li key={interview.slug} className="rounded-xl border border-border bg-card/40 p-6">
-          <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
+          <h2 className="type-section-title text-slate-900 dark:text-white">
             <Link to={interviewPath(interview.slug)} className="hover:underline underline-offset-2">
               {interview.title}
             </Link>
@@ -222,7 +216,7 @@ function InterviewDetail({ interview }) {
         <meta property="og:type" content="article" />
         <script type="application/ld+json">{articleJsonLd(interview)}</script>
       </Helmet>
-      <div className="flex-grow pt-28 pb-20 px-4 md:px-8 max-w-4xl mx-auto w-full">
+      <div className="page-shell-narrow flex-grow">
         <nav aria-label="Breadcrumb" className="mb-6 text-sm">
           <Link to={interviewsPath()} className="text-primary underline underline-offset-2">
             All interviews
@@ -235,7 +229,7 @@ function InterviewDetail({ interview }) {
               type="button"
               onClick={() => setView('article')}
               aria-pressed={!showBook}
-              className="rounded border border-border px-4 py-2 text-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+              className="touch-target rounded border border-border px-4 py-2 text-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
             >
               Read as article
             </button>
@@ -243,7 +237,7 @@ function InterviewDetail({ interview }) {
               type="button"
               onClick={() => setView('book')}
               aria-pressed={showBook}
-              className="rounded border border-border px-4 py-2 text-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+              className="touch-target rounded border border-border px-4 py-2 text-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
             >
               Book view
             </button>

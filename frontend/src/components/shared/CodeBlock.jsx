@@ -98,9 +98,9 @@ export default function CodeBlock({ language, value }) {
         <button
           onClick={handleCopy}
           aria-label={copied ? 'Copied' : 'Copy code'}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold text-slate-300 hover:text-white bg-slate-700/60 hover:bg-slate-600/80 transition-colors"
+          className="touch-target flex items-center gap-2 px-3 py-1 rounded-md text-xs font-semibold text-slate-300 hover:text-white bg-slate-700/60 hover:bg-slate-600/80 transition-colors"
         >
-          <span className="material-symbols-outlined text-[14px]">
+          <span className="material-symbols-outlined icon-16">
             {copied ? 'check' : 'content_copy'}
           </span>
           {copied ? 'Copied' : 'Copy'}

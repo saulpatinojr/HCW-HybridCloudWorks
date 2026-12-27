@@ -88,7 +88,7 @@ export default function ArchitectureDetailTemplate({ provider = 'aws' }) {
 
   if (loading && !staticData && !architecture) {
     return (
-      <div className="container mx-auto px-4 py-20 flex justify-center">
+      <div className="page-shell flex justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
@@ -109,7 +109,7 @@ export default function ArchitectureDetailTemplate({ provider = 'aws' }) {
   const panes = landingPanes(architecture, sections.specComponents, sections.specPatterns);
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-6xl">
+    <div className="page-shell">
       <ArchitectureHelmet
         architecture={architecture}
         canonicalUrl={`https://hybridcloudworks.com/${provider}/architecture-designs/${slug}`}
@@ -162,7 +162,7 @@ export default function ArchitectureDetailTemplate({ provider = 'aws' }) {
           <Separator className="my-8" />
 
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-xl font-bold tracking-tight">Architecture Deep Dive</h2>
+            <h2 className="type-section-title">Architecture Deep Dive</h2>
             <span className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
               Select a section or click any pane above
             </span>

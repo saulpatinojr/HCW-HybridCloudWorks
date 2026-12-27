@@ -12,9 +12,9 @@ import { resolveMediaUrl } from '../../lib/functionsBase';
 
 export function BlogDetailSkeleton() {
   return (
-    <div className="pt-28 pb-20 px-4 md:px-8 max-w-[1200px] mx-auto w-full">
+    <div className="page-shell-narrow">
       <Skeleton variant="button" className="mb-8 w-32" />
-      <Skeleton variant="rect" className="mb-8 h-64 rounded-2xl" />
+      <Skeleton variant="rect" className="mb-8 h-64 rounded-xl" />
       <Skeleton variant="heading" className="mb-4 w-3/4" />
       <Skeleton variant="heading" className="mb-8 w-1/2" />
       <div className="flex gap-6 mb-8">
@@ -37,15 +37,15 @@ export function BlogDetailSkeleton() {
 
 export function ArticleNotFound({ backPath, backLabel }) {
   return (
-    <div className="max-w-4xl mx-auto px-4 py-20 text-center">
-      <span className="text-6xl material-symbols-outlined text-slate-600 block mb-4">article</span>
-      <h1 className="text-3xl font-bold mb-4 text-slate-900 dark:text-white">Article Not Found</h1>
+    <div className="page-shell-narrow text-center">
+      <span className="icon-48 material-symbols-outlined text-slate-600 block mb-4">article</span>
+      <h1 className="type-page-title mb-4 text-slate-900 dark:text-white">Article Not Found</h1>
       <p className="text-slate-700 dark:text-slate-400 mb-6">
         This article doesn&apos;t exist or hasn&apos;t been published yet.
       </p>
       <Link
         to={backPath}
-        className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary hover:bg-primary/80 text-primary-foreground font-bold rounded-lg transition-colors"
+        className="touch-target inline-flex items-center gap-2 px-6 py-3 bg-primary hover:bg-primary/80 text-primary-foreground font-bold rounded-lg transition-colors"
       >
         <ArrowLeft className="h-4 w-4" />
         {backLabel}
@@ -101,7 +101,7 @@ function ForgeGradeLine({ forgeGrade }) {
 export function PreviewBanner({ article }) {
   const findings = article.forgeGrade?.seo?.findings;
   return (
-    <div className="mb-8 rounded-xl border border-amber-400/50 bg-amber-500/10 px-5 py-4">
+    <div className="mb-8 rounded-xl border border-amber-400/50 bg-amber-500/10 px-6 py-4">
       <p className="eyebrow-label text-amber-700 dark:text-amber-300">Preview — not live</p>
       <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">
         Status: <span className="font-medium">{article.contentStatus || 'unknown'}</span>
@@ -109,7 +109,7 @@ export function PreviewBanner({ article }) {
       </p>
       {/* SEO advisories: informational only — they never gate approval */}
       {Array.isArray(findings) && findings.length > 0 && (
-        <ul className="mt-2 list-disc pl-5 text-sm text-slate-700 dark:text-slate-300">
+        <ul className="mt-2 list-disc pl-6 text-sm text-slate-700 dark:text-slate-300">
           {findings.map((finding) => (
             <li key={finding.key}>{finding.message}</li>
           ))}
@@ -124,7 +124,7 @@ export function HeroImage({ post }) {
   const [failedUrl, setFailedUrl] = useState(null);
   if (!post.imageUrl || failedUrl === post.imageUrl) return null;
   return (
-    <div className="relative w-full h-72 sm:h-96 rounded-2xl overflow-hidden mb-8 bg-card/40">
+    <div className="relative w-full h-72 sm:h-96 rounded-xl overflow-hidden mb-8 bg-card/40">
       <ResponsiveCoverImage
         src={resolveMediaUrl(post.imageUrl)}
         variants={post.imageVariants}
@@ -134,7 +134,7 @@ export function HeroImage({ post }) {
         fetchPriority="high"
         loading="eager"
         decoding="async"
-        sizes="(max-width: 768px) 100vw, 1200px"
+        sizes="(max-width: 768px) 100vw, 736px"
         className="absolute inset-0 w-full h-full object-cover"
         onError={() => setFailedUrl(post.imageUrl)}
       />
@@ -146,7 +146,7 @@ export function HeroImage({ post }) {
 function MetaItem({ Icon, text }) {
   if (!text) return null;
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex items-center gap-2">
       <Icon className="h-4 w-4 text-primary" />
       <span>{text}</span>
     </div>
@@ -161,9 +161,7 @@ export function ArticleHeader({ post }) {
       </div>
 
       {/* Title */}
-      <h1 className="text-5xl md:text-6xl font-bold text-slate-900 dark:text-white mb-8 leading-tight">
-        {post.title}
-      </h1>
+      <h1 className="type-page-title text-slate-900 dark:text-white mb-8">{post.title}</h1>
 
       {/* Metadata Row: Author (left) + Date/ReadTime (right) */}
       <div className="blog-detail-meta flex items-baseline justify-between gap-6 mb-8 text-sm">
@@ -188,7 +186,7 @@ export function ArticleHeader({ post }) {
 export function BodyMissing() {
   return (
     <div className="mb-12 py-10 text-center border border-dashed border-slate-700 rounded-xl">
-      <span className="text-4xl material-symbols-outlined text-slate-600 block mb-3">draft</span>
+      <span className="icon-32 material-symbols-outlined text-slate-600 block mb-3">draft</span>
       <p className="text-slate-700 dark:text-slate-400">
         The full article is not available yet. Check back soon.
       </p>

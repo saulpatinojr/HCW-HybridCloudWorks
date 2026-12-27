@@ -127,7 +127,7 @@ function CoderCornerPanel() {
                 <span className="text-sm font-semibold text-foreground line-clamp-1">
                   {item.title}
                 </span>
-                {item.date && <span className="text-[10px] text-slate-500">{item.date}</span>}
+                {item.date && <span className="text-xs text-slate-500">{item.date}</span>}
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2">
                 {item.description}
@@ -141,7 +141,7 @@ function CoderCornerPanel() {
         className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline w-fit"
       >
         All code tutorials
-        <span className="material-symbols-outlined text-xs" aria-hidden="true">
+        <span className="material-symbols-outlined icon-16" aria-hidden="true">
           arrow_forward
         </span>
       </Link>

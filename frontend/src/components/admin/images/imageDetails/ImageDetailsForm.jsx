@@ -89,8 +89,8 @@ export function ImageDetailsActions({
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button type="button" size="sm" onClick={onSave} disabled={busy}>
-        {busy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : null}{' '}
-        Save changes
+        {busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden="true" /> : null} Save
+        changes
       </Button>
       <StateActions
         state={state}

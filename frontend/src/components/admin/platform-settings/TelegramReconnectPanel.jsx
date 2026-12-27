@@ -97,7 +97,7 @@ export default function TelegramReconnectPanel({ children = null }) {
             title="Open full size"
             className="absolute right-3 top-3 rounded bg-background/90 p-1 text-muted-foreground shadow-sm hover:bg-background hover:text-foreground"
           >
-            <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <Maximize2 className="h-4 w-4" aria-hidden="true" />
           </a>
         </div>
         <figcaption className="mt-2 text-center text-xs">
@@ -134,7 +134,7 @@ export default function TelegramReconnectPanel({ children = null }) {
             .
           </InfoCard>
         </div>
-        <ol aria-label="Reconnect steps" className="list-decimal space-y-1.5 pl-5 text-sm">
+        <ol aria-label="Reconnect steps" className="list-decimal space-y-2 pl-4 text-sm">
           <li>
             Scan the code with the phone&apos;s camera, or open{' '}
             <span className="font-medium text-foreground">{BOT_HANDLE}</span> by searching for it in

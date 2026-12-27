@@ -90,7 +90,7 @@ export default function SandboxSection() {
         with <code className="font-mono text-xs">sbx secret set anthropic</code>, then:
       </p>
 
-      <ol className="list-decimal pl-5 flex flex-col gap-2 text-sm text-slate-700 dark:text-slate-300 max-w-3xl">
+      <ol className="list-decimal pl-6 flex flex-col gap-2 text-sm text-slate-700 dark:text-slate-300 max-w-3xl">
         <li data-testid="sandbox-step">
           Build a landing zone in the{' '}
           <Link to={staticRoutes.landingZone} className="underline underline-offset-4">
@@ -310,7 +310,7 @@ export const SANDBOX_LANDING_FRAME = Object.freeze({
 
 export function CloudSandboxSection() {
   return (
-    <div className="flex flex-col gap-5" data-testid="cloud-sandbox-section">
+    <div className="flex flex-col gap-6" data-testid="cloud-sandbox-section">
       <p className={`text-sm ${MUTED} max-w-3xl`}>
         When you want to run the same workflow without local microVM virtualization, pass{' '}
         <code className="font-mono text-xs">--cloud</code> to run inside Docker’s remote Agentic
@@ -320,7 +320,7 @@ export function CloudSandboxSection() {
         remote sandbox and validate there.
       </p>
 
-      <ol className="flex flex-col gap-5 max-w-3xl">
+      <ol className="flex flex-col gap-6 max-w-3xl">
         {CLOUD_SANDBOX_STEPS.map((step) => (
           <li
             key={step.id}

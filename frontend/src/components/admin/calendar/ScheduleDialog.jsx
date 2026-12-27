@@ -47,7 +47,7 @@ export function sameSlotItems(items, when, excludeId) {
 
 function ContentSelect({ picked, choices, onPick }) {
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <Label htmlFor="cal-content">Content</Label>
       <select
         id="cal-content"
@@ -79,7 +79,7 @@ function SlotWarning({ items }) {
       role="status"
       className="flex items-start gap-2 rounded-md border border-warn-border bg-warn-soft px-3 py-2 text-xs text-warn"
     >
-      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
       <span>
         {items.length === 1 ? 'Another item lands' : `${items.length} other items land`} in the same
         15-minute slot: {items.map((item) => item.title).join(', ')}. You can still schedule it.
@@ -107,7 +107,7 @@ function ScheduleHeading({ moving, chosen }) {
 function WhenFields({ day, time, onDay, onTime }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor="cal-day">Day</Label>
         <Input
           id="cal-day"
@@ -117,7 +117,7 @@ function WhenFields({ day, time, onDay, onTime }) {
           required
         />
       </div>
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor="cal-time">Time</Label>
         <Input
           id="cal-time"

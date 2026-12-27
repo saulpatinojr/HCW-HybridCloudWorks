@@ -12,7 +12,7 @@ import { Switch } from '@/components/ui/switch';
 import { selectableModelsFor } from '@/lib/aiEngine/catalog';
 import { MAX_CHAIN, PROVIDER_DEFAULT, providerLabel } from './selectionModel';
 
-const SELECT_CLASS = 'h-7 min-w-36 rounded-md border border-border bg-transparent px-2 text-xs';
+const SELECT_CLASS = 'h-7 min-w-36 rounded-md border border-input bg-transparent px-2 text-xs';
 
 function ChainRow({ task, label, index, step, choices, models, providers, disabled, onChange }) {
   const providerId = `chain-${task}-${index}-provider`;
@@ -64,7 +64,7 @@ function ChainRow({ task, label, index, step, choices, models, providers, disabl
         aria-label={`Remove step ${index + 1} for ${label}`}
         onClick={() => onChange({ type: 'remove', index })}
       >
-        <Trash2 className="h-3.5 w-3.5 text-destructive" />
+        <Trash2 className="h-4 w-4 text-destructive" />
       </Button>
     </div>
   );

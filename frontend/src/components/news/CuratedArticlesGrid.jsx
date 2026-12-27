@@ -107,7 +107,7 @@ function ArticleImageSection({ imageUrl, imageVariants, title, category }) {
         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
         loading="lazy"
         fallback={
-          <span className="material-symbols-outlined text-slate-500/50 group-hover:text-primary/30 transition-colors text-6xl">
+          <span className="material-symbols-outlined text-slate-500/50 group-hover:text-primary/30 transition-colors icon-48">
             article
           </span>
         }
@@ -115,7 +115,7 @@ function ArticleImageSection({ imageUrl, imageVariants, title, category }) {
       <div className="absolute inset-0 bg-linear-to-t from-black/60 via-transparent to-transparent" />
 
       <span
-        className={`absolute top-3 right-3 px-2.5 py-1 border rounded text-[9px] font-bold uppercase tracking-wider backdrop-blur-sm ${getCategoryColor(category)}`}
+        className={`absolute top-3 right-3 px-3 py-1 border rounded text-xs font-bold uppercase tracking-wider backdrop-blur-sm ${getCategoryColor(category)}`}
       >
         {category}
       </span>
@@ -125,7 +125,7 @@ function ArticleImageSection({ imageUrl, imageVariants, title, category }) {
 
 function ArticleContentSection({ title, summary, tags, sourceFeed, date }) {
   return (
-    <div className="flex-1 flex flex-col p-3.5">
+    <div className="flex-1 flex flex-col p-4">
       <h3 className="font-bold text-slate-900 dark:text-white group-hover:text-primary transition-colors line-clamp-2 mb-1 text-sm leading-tight">
         {title}
       </h3>
@@ -139,7 +139,7 @@ function ArticleContentSection({ title, summary, tags, sourceFeed, date }) {
           {tags.slice(0, 2).map((tag, i) => (
             <span
               key={i}
-              className="px-1.5 py-0.5 bg-slate-700/30 dark:bg-slate-700/50 text-slate-700 dark:text-slate-300 text-[8px] rounded-full whitespace-nowrap"
+              className="px-2 py-0.5 bg-slate-700/30 dark:bg-slate-700/50 text-slate-700 dark:text-slate-300 text-xs rounded-full whitespace-nowrap"
             >
               {tag}
             </span>
@@ -147,7 +147,7 @@ function ArticleContentSection({ title, summary, tags, sourceFeed, date }) {
         </div>
       )}
 
-      <div className="flex items-center justify-between pt-2 mt-auto border-t border-slate-200/10 dark:border-slate-700/50 text-[10px] text-slate-700 dark:text-slate-300">
+      <div className="flex items-center justify-between pt-2 mt-auto border-t border-slate-200/10 dark:border-slate-700/50 text-xs text-slate-700 dark:text-slate-300">
         <span className="truncate max-w-25">{sourceFeed}</span>
         <span>{date ? date.split(',')[0] : ''}</span>
       </div>
@@ -173,7 +173,7 @@ const CuratedArticleCard = React.memo(({ article, index, generatedImageUrl }) =>
         href={safeUrl(externalUrl)}
         target="_blank"
         rel="noopener noreferrer"
-        className="group flex h-full flex-col rounded-2xl overflow-hidden transition-all duration-300 border
+        className="group flex h-full flex-col rounded-xl overflow-hidden transition-all duration-300 border
           bg-white/5 dark:bg-slate-800/40 backdrop-blur-md
           border-slate-200/20 dark:border-slate-700/50
           hover:border-primary/50 hover:shadow-[0_0_25px_rgba(var(--primary-rgb,59,130,246),0.15)]
@@ -201,9 +201,9 @@ CuratedArticleCard.displayName = 'CuratedArticleCard';
 
 function CuratedArticleSkeleton() {
   return (
-    <div className="rounded-2xl overflow-hidden border bg-white/5 dark:bg-slate-800/40 backdrop-blur-md border-slate-700/50 animate-pulse h-full flex flex-col">
+    <div className="rounded-xl overflow-hidden border bg-white/5 dark:bg-slate-800/40 backdrop-blur-md border-slate-700/50 animate-pulse h-full flex flex-col">
       <div className="h-48 bg-slate-700/30" />
-      <div className="flex-1 p-3.5 space-y-3">
+      <div className="flex-1 p-4 space-y-3">
         <div className="h-3 bg-slate-700/30 rounded w-3/4" />
         <div className="h-2.5 bg-slate-700/20 rounded w-full" />
         <div className="h-2.5 bg-slate-700/20 rounded w-2/3" />
@@ -249,14 +249,14 @@ export default function CuratedArticlesGrid({
     <section className="space-y-4">
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
-          <span className="material-symbols-outlined text-black dark:text-amber-300 text-lg">
+          <span className="material-symbols-outlined text-black dark:text-amber-300 icon-20">
             star
           </span>
           <h2 className="font-bold text-black dark:text-white text-sm uppercase tracking-wide">
             Curated Articles
           </h2>
         </div>
-        <span className="text-[11px] text-slate-900 dark:text-slate-300">
+        <span className="text-xs text-slate-900 dark:text-slate-300">
           {displayArticles.length} / 12
         </span>
       </div>
@@ -281,8 +281,8 @@ export default function CuratedArticlesGrid({
           ))}
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center h-40 text-slate-700 dark:text-slate-300 rounded-2xl border border-slate-200/20 dark:border-slate-700/50 bg-white/5 dark:bg-slate-800/20 backdrop-blur-sm">
-          <span className="material-symbols-outlined text-4xl mb-2 text-slate-600 dark:text-slate-400">
+        <div className="flex flex-col items-center justify-center h-40 text-slate-700 dark:text-slate-300 rounded-xl border border-slate-200/20 dark:border-slate-700/50 bg-white/5 dark:bg-slate-800/20 backdrop-blur-sm">
+          <span className="material-symbols-outlined icon-32 mb-2 text-slate-600 dark:text-slate-400">
             article
           </span>
           <p className="text-sm">No curated articles available yet</p>

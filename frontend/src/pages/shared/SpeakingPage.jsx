@@ -75,9 +75,9 @@ function Talk({ talk }) {
   return (
     <li>
       <Card className="glass-panel">
-        <CardContent className="p-5 space-y-3">
+        <CardContent className="p-6 space-y-3">
           <div className="space-y-1">
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
+            <h3 className="type-card-title text-slate-900 dark:text-white">
               {talk.eventUrl ? (
                 <OutsideLink href={talk.eventUrl}>{talk.name}</OutsideLink>
               ) : (
@@ -90,7 +90,7 @@ function Talk({ talk }) {
             </p>
           </div>
           {talk.sessions.length > 0 && (
-            <ul className="space-y-1.5">
+            <ul className="space-y-2">
               {talk.sessions.map((session, index) => (
                 <li
                   key={`${index}-${session.title}`}
@@ -113,7 +113,7 @@ function TalkList({ id, title, note, talks }) {
   return (
     <section aria-labelledby={id} className="space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id={id} className="text-2xl font-bold text-slate-900 dark:text-white font-display">
+        <h2 id={id} className="type-section-title text-slate-900 dark:text-white">
           {title}
         </h2>
         {note && <p className="text-sm font-mono text-slate-600 dark:text-slate-400">{note}</p>}
@@ -168,12 +168,10 @@ export default function SpeakingPage() {
         </script>
       </Helmet>
 
-      <div className="relative w-full max-w-5xl mx-auto px-4 md:px-8 py-10 space-y-12 bg-background text-foreground">
-        <header className="space-y-5">
-          <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-slate-900 dark:text-white font-display">
-            Speaking
-          </h1>
-          <p className="text-base sm:text-lg text-slate-700 dark:text-slate-300 leading-relaxed max-w-2xl">
+      <div className="page-shell-narrow relative page-sections bg-background text-foreground">
+        <header className="space-y-6">
+          <h1 className="type-page-title text-slate-900 dark:text-white">Speaking</h1>
+          <p className="type-lead text-slate-700 dark:text-slate-300">
             Talks I have given, what is coming up, and how to invite me to speak.
           </p>
           <Link to={INVITE_PATH} className={buttonVariants({ size: 'lg' })}>
@@ -184,7 +182,7 @@ export default function SpeakingPage() {
         {line && (
           <p
             role="status"
-            className="glass-panel rounded-2xl p-6 text-slate-700 dark:text-slate-300"
+            className="glass-panel rounded-xl p-6 text-slate-700 dark:text-slate-300"
           >
             {line}
           </p>
@@ -207,10 +205,7 @@ export default function SpeakingPage() {
             They load in the browser, and only once the visitor has scrolled
             near them, so the lists above are on screen first. */}
         <section aria-labelledby="speaking-sessions" className="space-y-6">
-          <h2
-            id="speaking-sessions"
-            className="text-2xl font-bold text-slate-900 dark:text-white font-display"
-          >
+          <h2 id="speaking-sessions" className="type-section-title text-slate-900 dark:text-white">
             Sessions
           </h2>
           <p className="text-slate-700 dark:text-slate-300 max-w-2xl">

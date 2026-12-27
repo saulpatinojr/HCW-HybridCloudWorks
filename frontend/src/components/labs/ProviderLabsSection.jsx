@@ -26,9 +26,9 @@ export default function ProviderLabsSection({ provider, className = '' }) {
         <div>
           <h2
             id="provider-labs-heading"
-            className="text-2xl font-bold text-slate-950 dark:text-white flex items-center gap-2"
+            className="type-section-title text-slate-950 dark:text-white flex items-center gap-2"
           >
-            <span className="text-primary text-[24px] material-symbols-outlined" aria-hidden="true">
+            <span className="text-primary icon-24 material-symbols-outlined" aria-hidden="true">
               science
             </span>
             Labs in your browser
@@ -51,7 +51,7 @@ export default function ProviderLabsSection({ provider, className = '' }) {
           <li key={lab.id} data-lab={lab.id}>
             <Link
               to={labPanePath(provider, lab.id)}
-              className="group glass glass-hover rounded-xl p-5 flex flex-col gap-2 h-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="group glass glass-hover rounded-xl p-6 flex flex-col gap-2 h-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <span className="text-base font-bold text-slate-950 dark:text-white group-hover:text-primary transition-colors">
                 {lab.title}

@@ -14,7 +14,7 @@
  */
 export const OFFICIAL_CARD_TONES = {
   amber: {
-    card: 'bg-gradient-to-br from-amber-900/40 to-card/40 backdrop-blur-md border border-amber-500/30 rounded-2xl p-6 hover:shadow-[0_0_30px_rgba(245,158,11,0.2)] hover:border-amber-400/60',
+    card: 'bg-gradient-to-br from-amber-900/40 to-card/40 backdrop-blur-md border border-amber-500/30 rounded-xl p-6 hover:shadow-[0_0_30px_rgba(245,158,11,0.2)] hover:border-amber-400/60',
     iconBox: 'bg-amber-500/20',
     icon: 'text-amber-400',
     titleHover: 'group-hover:text-amber-300',
@@ -22,7 +22,7 @@ export const OFFICIAL_CARD_TONES = {
     link: 'text-amber-400',
   },
   orange: {
-    card: 'bg-gradient-to-br from-orange-900/40 to-card/40 backdrop-blur-md border border-orange-500/30 rounded-2xl p-6 hover:shadow-[0_0_30px_rgba(249,115,22,0.2)] hover:border-orange-400/60',
+    card: 'bg-gradient-to-br from-orange-900/40 to-card/40 backdrop-blur-md border border-orange-500/30 rounded-xl p-6 hover:shadow-[0_0_30px_rgba(249,115,22,0.2)] hover:border-orange-400/60',
     iconBox: 'bg-orange-500/20',
     icon: 'text-orange-400',
     titleHover: 'group-hover:text-orange-300',
@@ -30,7 +30,7 @@ export const OFFICIAL_CARD_TONES = {
     link: 'text-orange-400',
   },
   blue: {
-    card: 'bg-linear-to-br from-blue-900/40 to-card/40 backdrop-blur-md border border-blue-500/30 rounded-2xl p-6 hover:shadow-[0_0_30px_rgba(59,130,246,0.2)] hover:border-blue-400/60',
+    card: 'bg-linear-to-br from-blue-900/40 to-card/40 backdrop-blur-md border border-blue-500/30 rounded-xl p-6 hover:shadow-[0_0_30px_rgba(59,130,246,0.2)] hover:border-blue-400/60',
     iconBox: 'bg-blue-500/20',
     icon: 'text-blue-400',
     titleHover: 'group-hover:text-blue-300',
@@ -38,7 +38,7 @@ export const OFFICIAL_CARD_TONES = {
     link: 'text-blue-400',
   },
   cyan: {
-    card: 'bg-linear-to-br from-cyan-900/40 to-card/40 backdrop-blur-md border border-cyan-500/30 rounded-2xl p-6 hover:shadow-[0_0_30px_rgba(6,182,212,0.2)] hover:border-cyan-400/60',
+    card: 'bg-linear-to-br from-cyan-900/40 to-card/40 backdrop-blur-md border border-cyan-500/30 rounded-xl p-6 hover:shadow-[0_0_30px_rgba(6,182,212,0.2)] hover:border-cyan-400/60',
     iconBox: 'bg-cyan-500/20',
     icon: 'text-cyan-400',
     titleHover: 'group-hover:text-cyan-300',
@@ -46,7 +46,7 @@ export const OFFICIAL_CARD_TONES = {
     link: 'text-cyan-400',
   },
   azure: {
-    card: 'bg-linear-to-br from-blue-900/40 to-card/40 backdrop-blur-md border border-blue-500/30 rounded-2xl p-6 hover:shadow-[0_0_30px_rgba(0,120,212,0.2)] hover:border-primary/60',
+    card: 'bg-linear-to-br from-blue-900/40 to-card/40 backdrop-blur-md border border-blue-500/30 rounded-xl p-6 hover:shadow-[0_0_30px_rgba(0,120,212,0.2)] hover:border-primary/60',
     iconBox: 'bg-primary/20',
     icon: 'text-primary',
     titleHover: 'group-hover:text-primary',
@@ -54,7 +54,7 @@ export const OFFICIAL_CARD_TONES = {
     link: 'text-primary',
   },
   azureCyan: {
-    card: 'bg-linear-to-br from-cyan-900/40 to-card/40 backdrop-blur-md border border-cyan-500/30 rounded-2xl p-6 hover:shadow-[0_0_30px_rgba(0,188,212,0.2)] hover:border-cyan-400/60',
+    card: 'bg-linear-to-br from-cyan-900/40 to-card/40 backdrop-blur-md border border-cyan-500/30 rounded-xl p-6 hover:shadow-[0_0_30px_rgba(0,188,212,0.2)] hover:border-cyan-400/60',
     iconBox: 'bg-cyan-500/20',
     icon: 'text-cyan-400',
     titleHover: 'group-hover:text-cyan-300',
@@ -62,7 +62,7 @@ export const OFFICIAL_CARD_TONES = {
     link: 'text-cyan-400',
   },
   slate: {
-    card: 'bg-gradient-to-br from-slate-800/60 to-card/40 backdrop-blur-md border border-slate-500/30 rounded-2xl p-6 hover:shadow-[0_0_30px_rgba(148,163,184,0.15)] hover:border-slate-400/60',
+    card: 'bg-gradient-to-br from-slate-800/60 to-card/40 backdrop-blur-md border border-slate-500/30 rounded-xl p-6 hover:shadow-[0_0_30px_rgba(148,163,184,0.15)] hover:border-slate-400/60',
     iconBox: 'bg-slate-500/20',
     icon: 'text-slate-300',
     titleHover: 'group-hover:text-slate-300',
@@ -70,7 +70,7 @@ export const OFFICIAL_CARD_TONES = {
     link: 'text-slate-300',
   },
   purple: {
-    card: 'bg-gradient-to-br from-purple-900/40 to-card/40 backdrop-blur-md border border-purple-500/30 rounded-2xl p-6 hover:shadow-[0_0_30px_rgba(168,85,247,0.2)] hover:border-purple-400/60',
+    card: 'bg-gradient-to-br from-purple-900/40 to-card/40 backdrop-blur-md border border-purple-500/30 rounded-xl p-6 hover:shadow-[0_0_30px_rgba(168,85,247,0.2)] hover:border-purple-400/60',
     iconBox: 'bg-purple-500/20',
     icon: 'text-purple-400',
     titleHover: 'group-hover:text-purple-300',
@@ -78,7 +78,7 @@ export const OFFICIAL_CARD_TONES = {
     link: 'text-purple-400',
   },
   violet: {
-    card: 'bg-gradient-to-br from-violet-900/40 to-card/40 backdrop-blur-md border border-violet-500/30 rounded-2xl p-6 hover:shadow-[0_0_30px_rgba(139,92,246,0.2)] hover:border-violet-400/60',
+    card: 'bg-gradient-to-br from-violet-900/40 to-card/40 backdrop-blur-md border border-violet-500/30 rounded-xl p-6 hover:shadow-[0_0_30px_rgba(139,92,246,0.2)] hover:border-violet-400/60',
     iconBox: 'bg-violet-500/20',
     icon: 'text-violet-400',
     titleHover: 'group-hover:text-violet-300',
@@ -86,7 +86,7 @@ export const OFFICIAL_CARD_TONES = {
     link: 'text-violet-400',
   },
   emerald: {
-    card: 'bg-gradient-to-br from-emerald-900/40 to-card/40 backdrop-blur-md border border-emerald-500/30 rounded-2xl p-6 hover:shadow-[0_0_30px_rgba(16,185,129,0.2)] hover:border-emerald-400/60',
+    card: 'bg-gradient-to-br from-emerald-900/40 to-card/40 backdrop-blur-md border border-emerald-500/30 rounded-xl p-6 hover:shadow-[0_0_30px_rgba(16,185,129,0.2)] hover:border-emerald-400/60',
     iconBox: 'bg-emerald-500/20',
     icon: 'text-emerald-400',
     titleHover: 'group-hover:text-emerald-300',
@@ -94,7 +94,7 @@ export const OFFICIAL_CARD_TONES = {
     link: 'text-emerald-400',
   },
   teal: {
-    card: 'bg-gradient-to-br from-teal-900/40 to-card/40 backdrop-blur-md border border-teal-500/30 rounded-2xl p-6 hover:shadow-[0_0_30px_rgba(20,184,166,0.2)] hover:border-teal-400/60',
+    card: 'bg-gradient-to-br from-teal-900/40 to-card/40 backdrop-blur-md border border-teal-500/30 rounded-xl p-6 hover:shadow-[0_0_30px_rgba(20,184,166,0.2)] hover:border-teal-400/60',
     iconBox: 'bg-teal-500/20',
     icon: 'text-teal-400',
     titleHover: 'group-hover:text-teal-300',

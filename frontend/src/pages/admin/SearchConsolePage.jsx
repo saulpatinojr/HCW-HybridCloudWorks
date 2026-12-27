@@ -97,9 +97,9 @@ function RunNowButton({ runNow, starting, waiting }) {
     <RoleGate minRole="editor" reason="Starting a run needs the editor role.">
       <Button type="button" size="sm" onClick={runNow} disabled={starting || waiting}>
         {starting || waiting ? (
-          <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
         ) : (
-          <Play className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+          <Play className="mr-2 h-4 w-4" aria-hidden="true" />
         )}
         {waiting ? 'Run in progress' : 'Run now'}
       </Button>
@@ -169,7 +169,7 @@ function NotAvailableNote({ items }) {
         cannot be shown on this Page. Each line below says which.
       </CardHeading>
       <CardContent className="space-y-2 pt-0 text-sm">
-        <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
+        <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
           {items.map((item) => (
             <li key={item}>
               <span className="font-medium text-foreground">{item}.</span>{' '}
@@ -241,7 +241,7 @@ export default function SearchConsolePage() {
             className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
           >
             Open the Search Insights runbook
-            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            <ExternalLink className="h-4 w-4" aria-hidden="true" />
           </a>
         }
       />

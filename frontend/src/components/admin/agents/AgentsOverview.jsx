@@ -131,7 +131,7 @@ function AgentKeyExplanation() {
         What an agent key is
       </p>
       <p className="mb-2">The long password the site makes for one agent to sign in with.</p>
-      <ul className="mb-2 list-disc space-y-1.5 pl-5">
+      <ul className="mb-2 list-disc space-y-2 pl-4">
         <li>
           A switch opens one group of the site’s routes. A key reaches nothing that is switched off.
         </li>

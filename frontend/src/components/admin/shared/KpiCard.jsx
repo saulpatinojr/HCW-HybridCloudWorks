@@ -88,7 +88,7 @@ export default function KpiCard({ label, value, total, unit = 'pieces', to = nul
         </span>
         <span className="truncate font-mono text-xl font-semibold leading-7 text-foreground">
           {value}
-          <span className="ml-1.5 text-xs font-normal text-muted-foreground">/ {total}</span>
+          <span className="ml-2 text-xs font-normal text-muted-foreground">/ {total}</span>
         </span>
       </span>
     </>

@@ -256,7 +256,7 @@ export function SubmittedCard({ title, children, onAnother }) {
     <Card className="border-green-500/30 bg-card/40">
       <CardContent className="pt-8 pb-8 text-center space-y-3">
         <CheckCircle className="h-12 w-12 text-green-500 mx-auto" />
-        <h2 className="text-xl font-semibold">{title}</h2>
+        <h2 className="type-section-title">{title}</h2>
         <p className="text-muted-foreground text-sm">{children}</p>
         <Button onClick={onAnother}>Submit another</Button>
       </CardContent>

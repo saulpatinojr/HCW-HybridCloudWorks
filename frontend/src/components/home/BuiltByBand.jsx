@@ -16,12 +16,12 @@ export default function BuiltByBand() {
     <section
       aria-label="Who builds this site"
       data-testid="built-by-band"
-      className="glass-panel rounded-xl px-5 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-x-6 gap-y-2 text-sm"
+      className="glass-panel rounded-xl px-6 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-x-6 gap-y-2 text-sm"
     >
       <p className="text-slate-700 dark:text-(--subtitle-gray)">
         {`Hybrid Cloud Works is built and written by ${OWNER_NAME}, ${OWNER_ROLE}.`}
       </p>
-      <p className="flex gap-5">
+      <p className="flex gap-6">
         <Link to="/about" className={BAND_LINK}>
           About me
         </Link>

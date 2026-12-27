@@ -29,7 +29,7 @@ export {
 
 export const TABLE_CLASS = 'w-full text-xs';
 export const TH_CLASS = 'pb-1 pr-3 text-left font-medium text-muted-foreground';
-export const TD_CLASS = 'py-1.5 pr-3 align-top border-b border-border/60';
+export const TD_CLASS = 'py-2 pr-3 align-top border-b border-border/60';
 /**
  * A cell holding long text: a page or sitemap address, or a search query in
  * the same breakdown table. It wraps at a space, hyphen or (with Breakable)
@@ -129,7 +129,7 @@ export function Section({ title, about, info = null, children }) {
 /** A row of toggle chips: one pressed at a time, "All" first. */
 export function ChipRow({ label, options, value, onChange }) {
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-1.5">
+    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-2">
       <span className="mr-1 text-xs text-muted-foreground">{label}:</span>
       {options.map((option) => {
         const pressed = value === option.value;
@@ -139,7 +139,7 @@ export function ChipRow({ label, options, value, onChange }) {
             type="button"
             aria-pressed={pressed}
             onClick={() => onChange(option.value)}
-            className={`rounded-full border px-2.5 py-0.5 text-xs transition-colors ${
+            className={`rounded-full border px-3 py-0.5 text-xs transition-colors ${
               pressed
                 ? 'border-primary bg-primary text-primary-foreground'
                 : 'border-border text-muted-foreground hover:text-foreground'

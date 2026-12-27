@@ -27,7 +27,7 @@ export default function WorkbenchShowcase() {
     >
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200/60 dark:border-slate-800 pb-4">
         <div>
-          <div className="flex items-center gap-2 mb-1.5">
+          <div className="flex items-center gap-2 mb-2">
             <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" aria-hidden="true" />
             <span className="text-xs font-mono font-bold uppercase tracking-widest text-cyan-700 dark:text-cyan-400">
               Interactive Architecture Workbenches
@@ -35,7 +35,7 @@ export default function WorkbenchShowcase() {
           </div>
           <h2
             id="workbench-showcase-heading"
-            className="text-2xl sm:text-3xl font-display font-bold text-slate-900 dark:text-white"
+            className="type-section-title text-slate-900 dark:text-white"
           >
             Engineered Workbenches. Zero Local Setup.
           </h2>
@@ -50,7 +50,7 @@ export default function WorkbenchShowcase() {
         {/* Card 1: Landing Zone Builder */}
         <div
           data-testid="workbench-card-landing-zone"
-          className="group relative rounded-2xl glass-panel p-6 sm:p-7 border border-slate-200 dark:border-slate-800 hover:border-azure/70 dark:hover:border-azure/70 transition-all duration-300 hover:shadow-xl hover:shadow-azure/5 flex flex-col justify-between overflow-hidden"
+          className="group relative rounded-xl glass-panel p-6 sm:p-8 border border-slate-200 dark:border-slate-800 hover:border-azure/70 dark:hover:border-azure/70 transition-all duration-300 hover:shadow-xl hover:shadow-azure/5 flex flex-col justify-between overflow-hidden"
         >
           {/* Subtle decorative glow */}
           <div
@@ -60,15 +60,15 @@ export default function WorkbenchShowcase() {
 
           <div className="relative z-10 flex flex-col gap-4">
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono font-bold uppercase tracking-wider bg-azure/10 text-sky-700 dark:text-sky-300 border border-azure/30">
-                <Layers className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold uppercase tracking-wider bg-azure/10 text-sky-700 dark:text-sky-300 border border-azure/30">
+                <Layers className="w-4 h-4" aria-hidden="true" />
                 Terraform AVM Generator
               </span>
               <span className="text-xs font-mono text-muted-foreground">L300 · Azure</span>
             </div>
 
             <div>
-              <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mb-2 group-hover:text-azure transition-colors">
+              <h3 className="type-card-title text-slate-900 dark:text-white mb-2 group-hover:text-azure transition-colors">
                 Landing Zone Builder
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -79,9 +79,9 @@ export default function WorkbenchShowcase() {
             </div>
 
             {/* Visual Topology Simulator Preview */}
-            <div className="my-2 rounded-xl bg-slate-950 border border-slate-800 p-4 font-mono text-xs text-slate-300 flex flex-col gap-2.5 shadow-inner">
+            <div className="my-2 rounded-xl bg-slate-950 border border-slate-800 p-4 font-mono text-xs text-slate-300 flex flex-col gap-3 shadow-inner">
               <div className="flex items-center justify-between pb-2 border-b border-slate-800 text-xs">
-                <span className="text-cyan-400 font-semibold flex items-center gap-1.5">
+                <span className="text-cyan-400 font-semibold flex items-center gap-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
                   Topology Canvas: Hub &amp; Spoke
                 </span>
@@ -107,7 +107,7 @@ export default function WorkbenchShowcase() {
 
               <div className="flex items-center justify-between pt-1 text-xs text-slate-300">
                 <span className="flex items-center gap-1 text-purple-300">
-                  <DollarSign className="w-3.5 h-3.5 text-purple-300" />
+                  <DollarSign className="w-4 h-4 text-purple-300" />
                   Standing cost floor, default build: {formatUsd(DEFAULT_BUILD_FLOOR_USD)}/mo
                 </span>
                 <span className="text-slate-300 text-xs">main.tf ready</span>
@@ -134,7 +134,7 @@ export default function WorkbenchShowcase() {
           <div className="relative z-10 mt-6 pt-4 border-t border-slate-200/60 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
             <Link
               to="/tools/landing-zone"
-              className="inline-flex items-center gap-2 rounded-xl bg-azure text-slate-950 font-bold px-5 py-2.5 text-xs tracking-wide hover:opacity-90 transition-all shadow-md shadow-azure/20"
+              className="touch-target inline-flex items-center gap-2 rounded-xl bg-azure text-slate-950 font-bold px-6 py-3 text-xs tracking-wide hover:opacity-90 transition-all shadow-md shadow-azure/20"
             >
               Launch Landing Zone Builder
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -151,7 +151,7 @@ export default function WorkbenchShowcase() {
         {/* Card 2: Ephemeral Container Browser Labs */}
         <div
           data-testid="workbench-card-labs"
-          className="group relative rounded-2xl glass-panel p-6 sm:p-7 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/70 dark:hover:border-emerald-500/70 transition-all duration-300 hover:shadow-xl hover:shadow-emerald-500/5 flex flex-col justify-between overflow-hidden"
+          className="group relative rounded-xl glass-panel p-6 sm:p-8 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/70 dark:hover:border-emerald-500/70 transition-all duration-300 hover:shadow-xl hover:shadow-emerald-500/5 flex flex-col justify-between overflow-hidden"
         >
           {/* Subtle decorative glow */}
           <div
@@ -161,8 +161,8 @@ export default function WorkbenchShowcase() {
 
           <div className="relative z-10 flex flex-col gap-4">
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
-                <Terminal className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
+                <Terminal className="w-4 h-4" aria-hidden="true" />
                 Browser Sandbox
               </span>
               <span className="text-xs font-mono text-muted-foreground">
@@ -171,7 +171,7 @@ export default function WorkbenchShowcase() {
             </div>
 
             <div>
-              <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mb-2 group-hover:text-emerald-500 dark:group-hover:text-emerald-400 transition-colors">
+              <h3 className="type-card-title text-slate-900 dark:text-white mb-2 group-hover:text-emerald-500 dark:group-hover:text-emerald-400 transition-colors">
                 Ephemeral Container Browser Labs
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -185,7 +185,7 @@ export default function WorkbenchShowcase() {
             <div className="my-2 rounded-xl bg-slate-950/90 border border-slate-800 p-4 font-mono text-xs text-slate-300 flex flex-col gap-2 shadow-inner">
               <div className="flex items-center justify-between pb-2 border-b border-slate-800 text-xs">
                 <div className="flex items-center gap-2">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-2">
                     <span className="w-2.5 h-2.5 rounded-full bg-red-500/80" />
                     <span className="w-2.5 h-2.5 rounded-full bg-yellow-500/80" />
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/80" />
@@ -221,7 +221,7 @@ export default function WorkbenchShowcase() {
           <div className="relative z-10 mt-6 pt-4 border-t border-slate-200/60 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
             <Link
               to="/education/labs"
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 text-white px-5 py-2.5 text-xs font-semibold tracking-wide hover:opacity-90 transition-all shadow-md shadow-emerald-700/20"
+              className="touch-target inline-flex items-center gap-2 rounded-xl bg-emerald-700 text-white px-6 py-3 text-xs font-semibold tracking-wide hover:opacity-90 transition-all shadow-md shadow-emerald-700/20"
             >
               Launch Browser Labs
               <ArrowRight className="w-4 h-4" aria-hidden="true" />

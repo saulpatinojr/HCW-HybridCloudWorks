@@ -91,7 +91,7 @@ export default function CalendarItemChip({
       data-kind={item.kind}
       data-status={item.status}
       data-color={item.meta?.color || undefined}
-      className={`flex w-full items-center gap-1 rounded border px-1.5 py-0.5 text-left text-xs leading-tight hover:ring-2 hover:ring-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${chipLook(item)} ${colorEdge(item)} ${draggable ? 'cursor-grab' : ''}`}
+      className={`flex w-full items-center gap-1 rounded border px-2 py-0.5 text-left text-xs leading-tight hover:ring-2 hover:ring-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${chipLook(item)} ${colorEdge(item)} ${draggable ? 'cursor-grab' : ''}`}
     >
       <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
       {showKind && <span className="shrink-0 font-medium">{meta.label}</span>}

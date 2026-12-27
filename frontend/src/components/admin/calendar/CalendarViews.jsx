@@ -65,7 +65,7 @@ function dropProps(day, onDrop) {
 // that would also fade a failed item sitting in it.
 function dayNumberLook(day, today, outside) {
   if (dayKeyOf(day) === dayKeyOf(today))
-    return 'rounded-full bg-primary px-1.5 text-primary-foreground';
+    return 'rounded-full bg-primary px-2 text-primary-foreground';
   return outside ? 'text-muted-foreground' : '';
 }
 
@@ -184,7 +184,7 @@ export function WeekView({ cursor, days, conflicts, today, onSelect, onAdd, onDr
               key={key}
               role="cell"
               {...dropProps(day, onDrop)}
-              className="group min-h-[28rem] rounded-md border border-border p-1.5"
+              className="group min-h-[28rem] rounded-md border border-border p-2"
             >
               <p className="text-xs font-semibold text-muted-foreground">
                 {WEEKDAYS[day.getDay()]}

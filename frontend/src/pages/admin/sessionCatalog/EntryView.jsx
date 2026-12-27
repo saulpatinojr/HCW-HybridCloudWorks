@@ -22,7 +22,7 @@ function CopyButton({ label, text }) {
       onClick={run}
       aria-label={`Copy ${label}`}
     >
-      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+      <Copy className="h-4 w-4" aria-hidden="true" />
       <span aria-live="polite">{state || 'Copy'}</span>
     </Button>
   );
@@ -54,7 +54,7 @@ export default function EntryView({ item, onEdit, onDelete, busy }) {
   const speaker = item.speaker || {};
   return (
     <article
-      className="space-y-5 rounded-xl border border-border bg-card p-4"
+      className="space-y-4 rounded-xl border border-border bg-card p-4"
       aria-label={item.title}
     >
       <header className="flex flex-wrap items-start justify-between gap-3">

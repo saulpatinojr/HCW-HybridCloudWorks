@@ -18,7 +18,7 @@ function PresetBar({ presets, activePreset, onSelectPreset, shortLabel }) {
   if (!presets || presets.length === 0) return null;
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-background/80 p-3">
-      <div className="text-[10px] font-mono font-bold uppercase text-slate-500 tracking-wider">
+      <div className="text-xs font-mono font-bold uppercase text-slate-500 tracking-wider">
         Architecture Presets ({shortLabel})
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -31,14 +31,14 @@ function PresetBar({ presets, activePreset, onSelectPreset, shortLabel }) {
               data-testid={`lz-preset-${preset.id}`}
               onClick={() => onSelectPreset(preset)}
               aria-pressed={isActive}
-              className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-all ${
+              className={`touch-target inline-flex items-center gap-2 rounded-md border px-3 py-1 text-xs font-medium transition-all ${
                 isActive
                   ? 'border-sky-500 bg-sky-500/15 text-sky-700 dark:text-sky-300 ring-1 ring-sky-500 font-semibold'
                   : 'border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:border-sky-500 hover:text-sky-600 dark:hover:text-sky-400'
               }`}
             >
               <span>{preset.label}</span>
-              <span className="text-[10px] opacity-75 font-mono">({preset.badge})</span>
+              <span className="text-xs opacity-75 font-mono">({preset.badge})</span>
             </button>
           );
         })}
@@ -58,7 +58,7 @@ function FinopsCard({ finops, selectedCount }) {
     <div className="flex flex-col gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <span className="rounded bg-emerald-600 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-white">
+          <span className="rounded bg-emerald-600 px-2 py-0.5 font-mono text-xs font-bold uppercase text-white">
             FOCUS 1.4 Floor
           </span>
           <span className="font-semibold text-slate-900 dark:text-white">
@@ -68,7 +68,7 @@ function FinopsCard({ finops, selectedCount }) {
             ${finops.totalMonthlyUsd.toLocaleString()}/mo
           </span>
         </div>
-        <div className="text-[11px] text-slate-600 dark:text-slate-300">
+        <div className="text-xs text-slate-600 dark:text-slate-300">
           {finops.totalSpokes} Connected Spoke{finops.totalSpokes === 1 ? '' : 's'} ·{' '}
           {selectedCount} Platform Components Active
         </div>
@@ -79,20 +79,18 @@ function FinopsCard({ finops, selectedCount }) {
           className="rounded-lg border border-slate-200/80 dark:border-slate-800 bg-background/80 p-3 mt-1"
           data-testid="lz-finops-bom"
         >
-          <div className="text-[10px] font-mono font-bold uppercase text-slate-500 dark:text-slate-400 mb-2">
+          <div className="text-xs font-mono font-bold uppercase text-slate-500 dark:text-slate-400 mb-2">
             Itemized Baseline Breakdown (FOCUS 1.4 Specification)
           </div>
           <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
             {finops.items.map((item, idx) => (
-              <div key={idx} className="py-1.5 flex items-start justify-between gap-3">
+              <div key={idx} className="py-2 flex items-start justify-between gap-3">
                 <div className="flex flex-col">
                   <span className="font-medium text-slate-900 dark:text-slate-100">
                     {item.label}
                   </span>
                   {item.note && (
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                      {item.note}
-                    </span>
+                    <span className="text-xs text-slate-500 dark:text-slate-400">{item.note}</span>
                   )}
                 </div>
                 <span className="font-mono font-semibold text-slate-800 dark:text-slate-200 shrink-0">
@@ -103,13 +101,13 @@ function FinopsCard({ finops, selectedCount }) {
           </div>
           {hasAdvisories && (
             <div
-              className="mt-2.5 pt-2 border-t border-slate-200 dark:border-slate-800 flex flex-col gap-1.5"
+              className="mt-3 pt-2 border-t border-slate-200 dark:border-slate-800 flex flex-col gap-2"
               data-testid="lz-finops-advisories"
             >
               {finops.finopsAdvisories.map((adv, idx) => (
                 <p
                   key={idx}
-                  className="text-[11px] text-amber-700 dark:text-amber-300 bg-amber-500/10 px-2.5 py-1 rounded border border-amber-500/20"
+                  className="text-xs text-amber-700 dark:text-amber-300 bg-amber-500/10 px-3 py-1 rounded border border-amber-500/20"
                 >
                   {adv}
                 </p>
@@ -128,7 +126,7 @@ function FinopsCard({ finops, selectedCount }) {
  */
 function SpokeCountField({ id, label, optionKey, state, onSpokeCountChange, description }) {
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-2">
       <label htmlFor={id} className="font-medium text-slate-700 dark:text-slate-300">
         {label}
       </label>
@@ -140,9 +138,9 @@ function SpokeCountField({ id, label, optionKey, state, onSpokeCountChange, desc
           max="5"
           value={state.options?.[optionKey] ?? 1}
           onChange={(e) => onSpokeCountChange(optionKey, e.target.value)}
-          className="w-20 rounded-md border border-slate-300 dark:border-slate-700 bg-background px-2.5 py-1 text-xs font-mono font-bold text-slate-900 dark:text-slate-100"
+          className="w-20 rounded-md border border-input bg-background px-3 py-1 text-xs font-mono font-bold text-slate-900 dark:text-slate-100"
         />
-        <span className="text-[11px] text-slate-500 dark:text-slate-400">{description}</span>
+        <span className="text-xs text-slate-500 dark:text-slate-400">{description}</span>
       </div>
     </div>
   );
@@ -181,14 +179,14 @@ function SpokeKnobs({ state, cloudId, onSpokeCountChange }) {
           description={onlineDesc}
         />
 
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <label
             htmlFor="lz-multi-region"
             className="font-medium text-slate-700 dark:text-slate-300"
           >
             Primary Cloud Region:
           </label>
-          <div className="font-mono text-xs font-semibold px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+          <div className="font-mono text-xs font-semibold px-3 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
             {region}
           </div>
         </div>
@@ -214,7 +212,7 @@ function ComponentsGrid({ pack, state, onToggleComponent }) {
               key={comp.id}
               type="button"
               onClick={() => onToggleComponent(comp.id)}
-              className={`text-left w-full cursor-pointer rounded-xl border p-3 flex flex-col justify-between transition-all ${
+              className={`touch-target text-left w-full cursor-pointer rounded-xl border p-3 flex flex-col justify-between transition-all ${
                 isTicked
                   ? 'border-sky-500/50 bg-sky-50/50 dark:bg-sky-950/20 shadow-sm'
                   : 'border-slate-200 dark:border-slate-800 bg-background/80 opacity-60 hover:opacity-100'
@@ -222,11 +220,11 @@ function ComponentsGrid({ pack, state, onToggleComponent }) {
             >
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <div className="text-[10px] font-mono uppercase text-sky-600 dark:text-sky-400 font-semibold">
+                  <div className="text-xs font-mono uppercase text-sky-600 dark:text-sky-400 font-semibold">
                     {comp.id}
                   </div>
                   <span
-                    className={`text-[9px] font-mono font-bold px-1.5 py-0.2 rounded ${
+                    className={`text-xs font-mono font-bold px-2 py-0.5 rounded ${
                       isTicked
                         ? 'bg-sky-600 text-white'
                         : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
@@ -238,7 +236,7 @@ function ComponentsGrid({ pack, state, onToggleComponent }) {
                 <div className="text-xs font-bold text-slate-900 dark:text-white mb-1">
                   {comp.name}
                 </div>
-                <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">
+                <p className="text-xs text-slate-600 dark:text-slate-400 leading-snug">
                   {comp.desc}
                 </p>
               </div>
@@ -312,21 +310,21 @@ export function MultiCloudPreview({
 
   return (
     <div
-      className="rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 p-6 flex flex-col gap-6"
+      className="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 p-6 flex flex-col gap-6"
       data-testid="lz-cloud-preview"
     >
       {/* Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="rounded bg-amber-500/20 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-amber-700 dark:text-amber-300">
+            <span className="rounded bg-amber-500/20 px-2 py-0.5 font-mono text-xs font-bold uppercase text-amber-700 dark:text-amber-300">
               Multi-Cloud Architecture Workbench
             </span>
             <span className="text-xs text-slate-500 dark:text-slate-400">
               Universal 8-Component Mapping
             </span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+          <h2 className="type-section-title text-slate-900 dark:text-white">
             {pack.label} Landing Zone Architecture
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">{pack.description}</p>
@@ -334,14 +332,14 @@ export function MultiCloudPreview({
         <div className="flex items-center gap-3 shrink-0">
           <Link
             to={pack.blueprintSlug}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground shadow hover:bg-primary/90 transition-colors"
+            className="touch-target inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow hover:bg-primary/90 transition-colors"
           >
             Explore Blueprints →
           </Link>
           <button
             type="button"
             onClick={onReturn}
-            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-background px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="touch-target rounded-lg border border-slate-300 dark:border-slate-700 bg-background px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
           >
             Return to Azure Workbench
           </button>
@@ -386,20 +384,20 @@ export function MultiCloudPreview({
         <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-background/50">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800 text-[10px] uppercase font-mono text-slate-500">
-                <th className="p-2.5">Module Source</th>
-                <th className="p-2.5">Pinned Version</th>
-                <th className="p-2.5">Platform Role</th>
+              <tr className="border-b border-slate-200 dark:border-slate-800 text-xs uppercase font-mono text-slate-500">
+                <th className="p-3">Module Source</th>
+                <th className="p-3">Pinned Version</th>
+                <th className="p-3">Platform Role</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800 font-mono text-[11px]">
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-800 font-mono text-xs">
               {pack.pinnedModules?.map((mod) => (
                 <tr key={mod.name}>
-                  <td className="p-2.5 font-semibold text-slate-900 dark:text-slate-100">
+                  <td className="p-3 font-semibold text-slate-900 dark:text-slate-100">
                     {mod.name}
                   </td>
-                  <td className="p-2.5 text-sky-600 dark:text-sky-400">{mod.version}</td>
-                  <td className="p-2.5 font-sans text-slate-600 dark:text-slate-400">{mod.role}</td>
+                  <td className="p-3 text-sky-600 dark:text-sky-400">{mod.version}</td>
+                  <td className="p-3 font-sans text-slate-600 dark:text-slate-400">{mod.role}</td>
                 </tr>
               ))}
             </tbody>

@@ -197,7 +197,7 @@ export function describeError(err) {
 // `block`, so the pull-down starts a line of its own under its label at every
 // width, the way the search box sits under "Search titles".
 const SELECT =
-  'block h-8 min-w-0 w-full rounded-md border border-border bg-background px-2 text-xs sm:w-48';
+  'block h-8 min-w-0 w-full rounded-md border border-input bg-background px-2 text-xs sm:w-48';
 const FOCUS =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
 
@@ -721,7 +721,7 @@ function PickerBody({
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <p role="status" className="mb-0 flex min-h-4 items-center gap-2">
           {read.reading && rows.length === 0 && (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
           )}
           {status}
         </p>

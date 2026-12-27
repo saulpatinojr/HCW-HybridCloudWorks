@@ -108,7 +108,7 @@ export default function ClaudeBalanceForm({ credit, today, onSaved, save = saveC
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" size="sm" disabled={saving || !ready}>
-          {saving ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : null}
+          {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : null}
           Save balance
         </Button>
         {typed ? (

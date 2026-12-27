@@ -120,7 +120,7 @@ export default function ImageDetailsPreview({
             disabled={!item.imageUrl || Boolean(editBlocked)}
             aria-describedby={editBlocked ? editBlockedId : undefined}
           >
-            <Crop className="h-3.5 w-3.5" aria-hidden="true" /> Edit / Crop
+            <Crop className="h-4 w-4" aria-hidden="true" /> Edit / Crop
           </Button>
         )}
         {onReplaceFile && (
@@ -146,9 +146,9 @@ export default function ImageDetailsPreview({
               disabled={replacing}
             >
               {replacing ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               ) : (
-                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
               )}
               {replacing ? 'Replacing…' : 'Replace file'}
             </Button>
@@ -162,7 +162,7 @@ export default function ImageDetailsPreview({
           onClick={() => onCopy(item.imageUrl, urlKey)}
           disabled={!item.imageUrl}
         >
-          <Copy className="h-3.5 w-3.5" aria-hidden="true" />{' '}
+          <Copy className="h-4 w-4" aria-hidden="true" />{' '}
           {copied === urlKey ? 'Copied' : 'Copy URL'}
         </Button>
         <Button
@@ -173,13 +173,13 @@ export default function ImageDetailsPreview({
           onClick={() => onCopy(`![${altText || item.title}](${item.imageUrl})`, markdownKey)}
           disabled={!item.imageUrl}
         >
-          <Copy className="h-3.5 w-3.5" aria-hidden="true" />{' '}
+          <Copy className="h-4 w-4" aria-hidden="true" />{' '}
           {copied === markdownKey ? 'Copied' : 'Copy Markdown'}
         </Button>
         {item.imageUrl && (
           <Button asChild type="button" size="sm" variant="outline" className="gap-1">
             <a href={safeUrl(resolved)} target="_blank" rel="noreferrer">
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /> Open file
+              <ExternalLink className="h-4 w-4" aria-hidden="true" /> Open file
             </a>
           </Button>
         )}
@@ -191,7 +191,7 @@ export default function ImageDetailsPreview({
             onClick={() => onReuse(item)}
             disabled={!item.imageUrl}
           >
-            <Wand2 className="h-3.5 w-3.5" aria-hidden="true" /> Use in new content
+            <Wand2 className="h-4 w-4" aria-hidden="true" /> Use in new content
           </Button>
         )}
       </div>

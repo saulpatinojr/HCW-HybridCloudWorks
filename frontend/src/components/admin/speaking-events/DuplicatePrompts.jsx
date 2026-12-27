@@ -43,7 +43,7 @@ function Prompt({ pair, disabled, onMerge, onDrop, onKeepBoth }) {
       className="space-y-2 rounded-xl border border-warn-border bg-warn-soft p-4 text-sm"
       data-pair={pair.key}
     >
-      <p className="mb-0 flex items-center gap-1.5 font-semibold">
+      <p className="mb-0 flex items-center gap-2 font-semibold">
         <Copy className="h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
         {declined ? 'Delete one of them?' : 'Are these the same event?'}
       </p>

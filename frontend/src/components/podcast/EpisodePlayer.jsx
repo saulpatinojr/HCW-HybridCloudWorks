@@ -56,7 +56,7 @@ function EpisodeArtwork({ image, episode, meta }) {
     <div
       className={`w-full aspect-square max-w-50 rounded-lg bg-linear-to-br ${meta.placeholder} flex items-center justify-center shrink-0`}
     >
-      <span className={`material-symbols-outlined ${meta.placeholderIcon} text-3xl`}>podcasts</span>
+      <span className={`material-symbols-outlined ${meta.placeholderIcon} icon-32`}>podcasts</span>
     </div>
   );
 }
@@ -74,9 +74,9 @@ function EpisodeLinks({ episode, mediaUrl, link }) {
           href={mediaUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-2 px-4 py-2 bg-card/50 hover:bg-card/70 text-foreground rounded-lg transition-colors text-sm font-semibold"
+          className="touch-target flex items-center gap-2 px-4 py-2 bg-card/50 hover:bg-card/70 text-foreground rounded-lg transition-colors text-sm font-semibold"
         >
-          <span className="material-symbols-outlined text-[16px]">download</span>
+          <span className="material-symbols-outlined icon-16">download</span>
           Download
         </a>
       )}
@@ -89,9 +89,9 @@ function EpisodeLinks({ episode, mediaUrl, link }) {
         <a
           href={link}
           {...(internalLink ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
-          className="flex items-center gap-2 px-4 py-2 bg-card/50 hover:bg-card/70 text-foreground rounded-lg transition-colors text-sm font-semibold"
+          className="touch-target flex items-center gap-2 px-4 py-2 bg-card/50 hover:bg-card/70 text-foreground rounded-lg transition-colors text-sm font-semibold"
         >
-          <span className="material-symbols-outlined text-[16px]">
+          <span className="material-symbols-outlined icon-16">
             {internalLink ? 'school' : 'open_in_new'}
           </span>
           {internalLink ? 'Certification' : 'Open'}
@@ -250,7 +250,7 @@ export default function EpisodePlayer({ episode, meta, onPlayingChange }) {
 
   return (
     <article
-      className={`bg-card/40 backdrop-blur-md border ${meta.border} rounded-2xl overflow-hidden`}
+      className={`bg-card/40 backdrop-blur-md border ${meta.border} rounded-xl overflow-hidden`}
       data-testid="episode-player"
     >
       {mediaUrl && (
@@ -278,7 +278,7 @@ export default function EpisodePlayer({ episode, meta, onPlayingChange }) {
         <div className="flex gap-6 items-start mb-6">
           <EpisodeArtwork image={image} episode={episode} meta={meta} />
           <div className="flex-1 min-w-0">
-            <h2 className="text-xl sm:text-2xl font-bold mb-2 leading-tight">{episode.title}</h2>
+            <h2 className="type-section-title mb-2">{episode.title}</h2>
             <p className="text-sm text-foreground line-clamp-3">
               {stripHtml(episode.longDescription || episode.description)}
             </p>
@@ -292,7 +292,7 @@ export default function EpisodePlayer({ episode, meta, onPlayingChange }) {
           mediaUrl={mediaUrl}
           onSeek={handleSeek}
         />
-        <div className="flex justify-between text-xs text-foreground mb-5">
+        <div className="flex justify-between text-xs text-foreground mb-6">
           <span>{formatSeconds(currentTime)}</span>
           <span>{formatSeconds(known)}</span>
         </div>
@@ -305,7 +305,7 @@ export default function EpisodePlayer({ episode, meta, onPlayingChange }) {
             aria-label={isPlaying ? 'Pause' : 'Play'}
             className={`w-12 h-12 bg-linear-to-br ${meta.playBtn} rounded-full flex items-center justify-center transition-all shadow-lg disabled:opacity-40`}
           >
-            <span className="material-symbols-outlined text-white text-2xl">
+            <span className="material-symbols-outlined text-white icon-24">
               {isPlaying ? 'pause' : 'play_arrow'}
             </span>
           </button>

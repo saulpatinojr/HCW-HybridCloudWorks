@@ -38,7 +38,7 @@ function headerActions({ set, onArchiveSet, onRestoreSet, openDialog }) {
 
 function HeaderActions({ set, busy, onArchiveSet, onRestoreSet, openDialog }) {
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap gap-2">
       {headerActions({ set, onArchiveSet, onRestoreSet, openDialog }).map((action) => (
         <Button
           key={action.key}
@@ -50,7 +50,7 @@ function HeaderActions({ set, busy, onArchiveSet, onRestoreSet, openDialog }) {
           disabled={busy}
           title={action.title}
         >
-          <action.Icon className="h-3.5 w-3.5" aria-hidden="true" /> {action.label}
+          <action.Icon className="h-4 w-4" aria-hidden="true" /> {action.label}
         </Button>
       ))}
     </div>

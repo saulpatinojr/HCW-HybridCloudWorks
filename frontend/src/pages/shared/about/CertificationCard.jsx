@@ -29,7 +29,7 @@ function ViewLink({ cert, view, icon, label, count }) {
       aria-label={`${label} for ${cert.name}`}
       title={label}
     >
-      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+      <span className="material-symbols-outlined icon-16" aria-hidden="true">
         {icon}
       </span>
     </Link>
@@ -47,7 +47,7 @@ const CertificationCard = ({ cert, onOpen }) => {
   return (
     <motion.div
       whileHover={{ y: -5, scale: 1.02 }}
-      className={`certification-technical-card p-4 rounded-2xl flex flex-col group relative overflow-hidden h-full ${statusClass}`}
+      className={`certification-technical-card p-4 rounded-xl flex flex-col group relative overflow-hidden h-full ${statusClass}`}
     >
       {(isRetired || isExpired) && (
         <div className="cert-watermark text-slate-500 dark:text-slate-400">
@@ -57,7 +57,7 @@ const CertificationCard = ({ cert, onOpen }) => {
 
       {!isRetired && !isExpired && (
         <div className="absolute -right-4 -top-4 opacity-[0.03] dark:opacity-[0.05] group-hover:opacity-[0.08] transition-opacity pointer-events-none">
-          <span className="material-symbols-outlined text-[100px] rotate-12">verified</span>
+          <span className="material-symbols-outlined icon-96 rotate-12">verified</span>
         </div>
       )}
 
@@ -68,7 +68,7 @@ const CertificationCard = ({ cert, onOpen }) => {
             <button
               type="button"
               onClick={() => onOpen(cert, 'badge')}
-              className="cert-badge-container relative shrink-0 w-20 h-20 flex items-center justify-center p-2 rounded-xl border border-white/40 dark:border-white/10 hover:scale-110 transition-transform cursor-pointer overflow-hidden"
+              className="touch-target cert-badge-container relative shrink-0 w-20 h-20 flex items-center justify-center p-2 rounded-xl border border-white/40 dark:border-white/10 hover:scale-110 transition-transform cursor-pointer overflow-hidden"
               aria-label={`View badge for ${cert.name}`}
             >
               <img
@@ -90,39 +90,39 @@ const CertificationCard = ({ cert, onOpen }) => {
             <span className="material-symbols-outlined text-slate-400">image_not_supported</span>
           </div>
         )}
-        <div className="flex flex-col items-end gap-1.5" />
+        <div className="flex flex-col items-end gap-2" />
       </div>
 
       <div className="space-y-2 relative z-10 grow">
         <h4 className="text-slate-900 dark:text-white font-bold text-xs tracking-tight leading-snug group-hover:text-accent-blue transition-colors line-clamp-2 min-h-[2.5em]">
           {cert.name}
         </h4>
-        <div className="flex items-center gap-1.5 text-[10px] font-medium text-slate-500 dark:text-slate-400">
-          <span className="material-symbols-outlined text-[12px]">calendar_today</span>
+        <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+          <span className="material-symbols-outlined icon-16">calendar_today</span>
           <span className="font-mono">
             {dateLabel}: {dateValue}
           </span>
         </div>
       </div>
 
-      <div className="mt-3 pt-2.5 flex items-center justify-between border-t border-slate-300/70 dark:border-slate-700/50 relative z-10">
+      <div className="mt-3 pt-3 flex items-center justify-between border-t border-slate-300/70 dark:border-slate-700/50 relative z-10">
         <div className="flex items-center gap-1">
           {cert.verify_url ? (
             <a
               href={cert.verify_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors"
+              className="flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors"
               aria-label={`Verify ${cert.name}`}
             >
-              <span className="material-symbols-outlined text-[16px]">check_box</span>
+              <span className="material-symbols-outlined icon-16">check_box</span>
             </a>
           ) : (
             <span
-              className="flex items-center gap-1 text-[10px] font-bold text-slate-400 dark:text-slate-400"
+              className="flex items-center gap-1 text-xs font-bold text-slate-400 dark:text-slate-400"
               aria-label={`Verification unavailable for ${cert.name}`}
             >
-              <span className="material-symbols-outlined text-[16px]">check_box</span>
+              <span className="material-symbols-outlined icon-16">check_box</span>
             </span>
           )}
           <ViewLink
@@ -142,7 +142,7 @@ const CertificationCard = ({ cert, onOpen }) => {
         </div>
 
         {cert.code && (
-          <div className="text-[10px] font-mono font-bold text-slate-400 dark:text-slate-400 bg-slate-100 dark:bg-slate-800/50 px-1.5 py-0.5 rounded">
+          <div className="text-xs font-mono font-bold text-slate-400 dark:text-slate-400 bg-slate-100 dark:bg-slate-800/50 px-2 py-0.5 rounded">
             {cert.code}
           </div>
         )}

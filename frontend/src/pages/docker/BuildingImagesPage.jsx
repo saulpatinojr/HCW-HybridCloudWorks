@@ -193,7 +193,7 @@ export default function DockerBuildingImagesPage() {
           download, verify, compile and prepare, and nothing from them ships except what a later
           stage copies out. The other two are the images people use:
         </p>
-        <ul className={`${PROSE} list-disc space-y-2 pl-5`}>
+        <ul className={`${PROSE} list-disc space-y-2 pl-6`}>
           <li>
             <Code>runner</Code> carries terraform, kubeconform, helm and ansible-core, the Terraform
             provider mirror and the vendored modules. It starts from the base image again and copies
@@ -277,7 +277,7 @@ export default function DockerBuildingImagesPage() {
           The lab’s own checks run with no network, so <Code>terraform init</Code> has to work
           without one. Two things make that possible.
         </p>
-        <ul className={`${PROSE} list-disc space-y-2 pl-5`}>
+        <ul className={`${PROSE} list-disc space-y-2 pl-6`}>
           <li>
             <strong>A provider mirror.</strong> The <Code>mirror</Code> stage runs{' '}
             <Code>terraform providers mirror</Code> for azurerm (at a 5.x and a 4.x version), azapi,
@@ -381,7 +381,7 @@ export default function DockerBuildingImagesPage() {
           The first two keep validation and publishing apart, so the code a pull request can change
           never runs with a token that can publish.
         </p>
-        <ul className={`${PROSE} list-disc space-y-2 pl-5`}>
+        <ul className={`${PROSE} list-disc space-y-2 pl-6`}>
           <li>
             <strong>build</strong> runs on every pull request that touches the image, with a
             read-only token. It checks the <Code>FROM</Code> lines, builds both targets, and

@@ -86,7 +86,7 @@ export default function AlertPreviewBody({ item, onDone, onClose }) {
             aria-label={`Reopen “${alert.title}”`}
             onClick={() => run(() => updateCalendarAlert(alert.id, { done: false }), 'Reopened')}
           >
-            <RotateCcw className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+            <RotateCcw className="mr-1 h-4 w-4" aria-hidden="true" />
             Reopen
           </Button>
         ) : (
@@ -97,7 +97,7 @@ export default function AlertPreviewBody({ item, onDone, onClose }) {
             aria-label={`Mark “${alert.title}” done`}
             onClick={() => run(() => updateCalendarAlert(alert.id, { done: true }), 'Marked done')}
           >
-            <CheckCircle2 className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+            <CheckCircle2 className="mr-1 h-4 w-4" aria-hidden="true" />
             Done
           </Button>
         )}
@@ -116,7 +116,7 @@ export default function AlertPreviewBody({ item, onDone, onClose }) {
           aria-label={`Edit “${alert.title}”`}
           onClick={() => setEditing(true)}
         >
-          <Pencil className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+          <Pencil className="mr-1 h-4 w-4" aria-hidden="true" />
           Edit
         </Button>
         <Button
@@ -128,7 +128,7 @@ export default function AlertPreviewBody({ item, onDone, onClose }) {
           aria-label={`Delete “${alert.title}”`}
           onClick={() => setConfirmDelete(true)}
         >
-          <Trash2 className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+          <Trash2 className="mr-1 h-4 w-4" aria-hidden="true" />
           Delete
         </Button>
       </div>

@@ -123,7 +123,7 @@ function StoreStatus({ certs }) {
   }
   const pulse = certs.loading ? ' animate-pulse' : '';
   return (
-    <span className="flex items-center gap-1.5 text-muted-foreground" data-tone={tone}>
+    <span className="flex items-center gap-2 text-muted-foreground" data-tone={tone}>
       <span
         className={`inline-block h-2 w-2 rounded-full ${toneClasses(tone).dot}${pulse}`}
         aria-hidden="true"

@@ -21,7 +21,7 @@ export default function SubmissionReceived({ title, message, onAnother }) {
     <Card className="bg-card/40 border-green-500/30 max-w-lg">
       <CardContent className="pt-8 pb-8 text-center space-y-4">
         <CheckCircle className="h-12 w-12 text-green-500 mx-auto" />
-        <h3 className="text-xl font-bold">{title}</h3>
+        <h3 className="type-card-title">{title}</h3>
         <p className="text-muted-foreground text-sm">{message}</p>
         <div className="flex gap-3 justify-center pt-2">
           <Button onClick={onAnother} variant="outline">

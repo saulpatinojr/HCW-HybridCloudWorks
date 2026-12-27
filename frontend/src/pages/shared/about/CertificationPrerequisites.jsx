@@ -64,10 +64,7 @@ export default function CertificationPrerequisites({ cert, certs }) {
                     .join(' · ')}
                 </span>
               </span>
-              <span
-                className="material-symbols-outlined text-[20px] text-slate-400"
-                aria-hidden="true"
-              >
+              <span className="material-symbols-outlined icon-20 text-slate-400" aria-hidden="true">
                 chevron_right
               </span>
             </Link>

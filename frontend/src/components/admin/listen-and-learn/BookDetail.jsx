@@ -39,7 +39,7 @@ import {
 function PublishedList({ items }) {
   if (!items?.length) return null;
   return (
-    <ul className="mt-2 max-h-40 list-disc space-y-0.5 overflow-y-auto pl-5 text-xs">
+    <ul className="mt-2 max-h-40 list-disc space-y-0.5 overflow-y-auto pl-4 text-xs">
       {items.map((item) => (
         <li key={item.id} className="break-words">
           {item.title}
@@ -72,7 +72,7 @@ function BookHeader({ book, catalog, onAdd, onEdit, onArchive, onDelete }) {
         </div>
       )}
       <div className="min-w-0 flex-1 space-y-2">
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           <Badge variant="outline" className="text-xs">
             {BOOK_KIND_LABEL[book.kind] || book.kind}
           </Badge>
@@ -122,16 +122,16 @@ function BookHeader({ book, catalog, onAdd, onEdit, onArchive, onDelete }) {
         </p>
         <div className="flex flex-wrap gap-2 pt-1">
           <Button size="sm" onClick={onAdd}>
-            <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" /> Add {chapterNoun(book)}
+            <Plus className="mr-2 h-4 w-4" aria-hidden="true" /> Add {chapterNoun(book)}
           </Button>
           <Button size="sm" variant="outline" onClick={onEdit}>
-            <Pencil className="mr-1.5 h-4 w-4" aria-hidden="true" /> Edit book
+            <Pencil className="mr-2 h-4 w-4" aria-hidden="true" /> Edit book
           </Button>
           <Button size="sm" variant="outline" onClick={onArchive}>
             {book.archivedAt ? (
-              <ArchiveRestore className="mr-1.5 h-4 w-4" aria-hidden="true" />
+              <ArchiveRestore className="mr-2 h-4 w-4" aria-hidden="true" />
             ) : (
-              <Archive className="mr-1.5 h-4 w-4" aria-hidden="true" />
+              <Archive className="mr-2 h-4 w-4" aria-hidden="true" />
             )}
             {book.archivedAt ? 'Restore book' : 'Archive book'}
           </Button>
@@ -141,7 +141,7 @@ function BookHeader({ book, catalog, onAdd, onEdit, onArchive, onDelete }) {
             className="text-destructive hover:text-destructive"
             onClick={onDelete}
           >
-            <Trash2 className="mr-1.5 h-4 w-4" aria-hidden="true" /> Delete book
+            <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" /> Delete book
           </Button>
         </div>
       </div>
@@ -170,7 +170,7 @@ function ChapterList({ hub, book, chapters, actions, dragIndex, setDragIndex, ap
         }
         action={
           <Button size="sm" onClick={onAdd}>
-            <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" /> Add {chapterNoun(book)}
+            <Plus className="mr-2 h-4 w-4" aria-hidden="true" /> Add {chapterNoun(book)}
           </Button>
         }
       />
@@ -252,7 +252,7 @@ function BookUnavailable({ hub }) {
   return (
     <div className="space-y-4">
       <Button variant="ghost" size="sm" onClick={hub.closeBook}>
-        <ArrowLeft className="mr-1.5 h-4 w-4" aria-hidden="true" /> Back to the Library
+        <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" /> Back to the Library
       </Button>
       <EmptyState
         variant="error"
@@ -322,7 +322,7 @@ function OpenBook({ hub }) {
   return (
     <div className="space-y-4">
       <Button variant="ghost" size="sm" onClick={hub.closeBook}>
-        <ArrowLeft className="mr-1.5 h-4 w-4" aria-hidden="true" /> Back to the Library
+        <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" /> Back to the Library
       </Button>
 
       <BookHeader

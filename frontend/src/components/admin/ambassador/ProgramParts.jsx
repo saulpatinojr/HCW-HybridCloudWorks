@@ -56,7 +56,7 @@ function Bullets({ title, items }) {
       <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
         {title}
       </h4>
-      <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm">
+      <ul className="mt-1 list-disc space-y-0.5 pl-4 text-sm">
         {items.map((item) => (
           <li key={item}>{item}</li>
         ))}
@@ -247,11 +247,11 @@ export function ApplicationButton({
       disabled={starting || (!application && (program.enabled === false || locked))}
       {...props}
     >
-      {starting && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
-      {!starting && !application && <Play className="mr-1 h-3.5 w-3.5" />}
+      {starting && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
+      {!starting && !application && <Play className="mr-1 h-4 w-4" />}
       {!application && 'Start application'}
       {application && (isProfile(application) ? 'Open profile' : 'Open application')}
-      {application && <ArrowRight className="ml-1 h-3.5 w-3.5" />}
+      {application && <ArrowRight className="ml-1 h-4 w-4" />}
     </Button>
   );
 }

@@ -74,7 +74,7 @@ function EditRow({ value, onChange, onSave, onCancel, busy }) {
         aria-label="Post URL"
       />
       <Button size="sm" disabled={busy} onClick={onSave}>
-        {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Save'}
+        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save'}
       </Button>
       <Button size="sm" variant="outline" onClick={onCancel}>
         Cancel
@@ -132,7 +132,7 @@ function PostRow({ post, busy, onEdit, onDelete }) {
           title="Edit URL — the only field Linkie lets you change"
           onClick={onEdit}
         >
-          <Pencil className="h-3.5 w-3.5" />
+          <Pencil className="h-4 w-4" />
         </Button>
         <Button
           variant="ghost"
@@ -142,11 +142,7 @@ function PostRow({ post, busy, onEdit, onDelete }) {
           title="Delete"
           onClick={onDelete}
         >
-          {busy ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <Trash2 className="h-3.5 w-3.5" />
-          )}
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
         </Button>
       </div>
     </div>
@@ -187,9 +183,9 @@ export default function PostList({
           size="sm"
           onClick={onReload}
           disabled={!canWrite}
-          className="gap-1.5 h-7"
+          className="gap-2 h-7"
         >
-          <RefreshCw className="h-3.5 w-3.5" /> Refresh
+          <RefreshCw className="h-4 w-4" /> Refresh
         </Button>
       </div>
 

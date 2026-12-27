@@ -231,7 +231,7 @@ describe('a probe card', () => {
 describe('the Overview and Alerts cards', () => {
   // No check has answered: these tests are about the corner, not the "How to resolve" box.
   const unread = () => null;
-  const card = (title) => screen.getByRole('heading', { name: title }).closest('.rounded-lg');
+  const card = (title) => screen.getByRole('heading', { name: title }).closest('.rounded-xl');
 
   it('show their status in the same top-right slot as the probe cards', () => {
     const readiness = {

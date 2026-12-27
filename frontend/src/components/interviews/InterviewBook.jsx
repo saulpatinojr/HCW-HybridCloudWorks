@@ -91,7 +91,7 @@ function Related({ heading, items }) {
   return (
     <div className="mt-4">
       <h4 className="font-semibold text-slate-900">{heading}</h4>
-      <ul className="mt-1 list-disc pl-5 space-y-1">
+      <ul className="mt-1 list-disc pl-6 space-y-1">
         {items.map((item) => (
           <li key={item.url}>
             <BookLink to={item.url}>{item.title}</BookLink>
@@ -128,7 +128,7 @@ function BioPage({ page }) {
   const { interview } = page;
   return (
     <div className="p-6">
-      <h3 className="text-xl font-semibold text-slate-900">About the guest</h3>
+      <h3 className="type-card-title text-slate-900">About the guest</h3>
       <p className="mt-2 font-medium text-slate-900">
         {interview.guest.name}
         {interview.guest.role ? `, ${interview.guest.role}` : ''}
@@ -153,7 +153,7 @@ function QaPage({ page }) {
       <p className="text-sm font-bold text-blue-700">
         Question {page.number} of {page.total}
       </p>
-      <h3 className="mt-1 text-lg font-semibold text-slate-900">{page.q}</h3>
+      <h3 className="type-card-title mt-1 text-slate-900">{page.q}</h3>
       <p className="mt-3 whitespace-pre-line leading-relaxed">{page.a}</p>
       {page.pullQuote && (
         <blockquote className="mt-4 border-l-4 border-blue-700 pl-3 text-base italic text-slate-800">
@@ -167,7 +167,7 @@ function QaPage({ page }) {
 function RelatedPage({ page }) {
   return (
     <div className="p-6">
-      <h3 className="text-xl font-semibold text-slate-900">Keep learning</h3>
+      <h3 className="type-card-title text-slate-900">Keep learning</h3>
       <Related heading="Labs" items={page.labs} />
       <Related heading="Microsoft Learn" items={page.learn} />
     </div>
@@ -305,7 +305,7 @@ export default function InterviewBook({ interview }) {
           onClick={() => goTo(spread - 1)}
           onKeyDown={onKeyDown}
           aria-disabled={spread === 0}
-          className="rounded border border-border bg-card/50 px-4 py-2 text-foreground aria-disabled:opacity-40"
+          className="touch-target rounded border border-border bg-card/50 px-4 py-2 text-foreground aria-disabled:opacity-40"
         >
           Previous page
         </button>
@@ -321,7 +321,7 @@ export default function InterviewBook({ interview }) {
           onClick={() => goTo(spread + 1)}
           onKeyDown={onKeyDown}
           aria-disabled={spread === last}
-          className="rounded border border-border bg-card/50 px-4 py-2 text-foreground aria-disabled:opacity-40"
+          className="touch-target rounded border border-border bg-card/50 px-4 py-2 text-foreground aria-disabled:opacity-40"
         >
           Next page
         </button>

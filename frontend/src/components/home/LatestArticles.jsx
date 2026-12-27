@@ -73,10 +73,10 @@ function LatestCard({ item }) {
         </div>
         <div className="flex flex-col justify-between flex-1 py-1 min-w-0">
           <div>
-            <div className="mb-1.5 text-[10px] font-mono text-slate-700 dark:text-white uppercase font-bold">
+            <div className="mb-2 text-xs font-mono text-slate-700 dark:text-white uppercase font-bold">
               {providerLabel ? `${providerLabel} :: ${item.typeLabel}` : item.typeLabel}
             </div>
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white leading-tight mb-2 group-hover:translate-x-1 transition-transform">
+            <h3 className="type-card-title text-slate-900 dark:text-white mb-2 group-hover:translate-x-1 transition-transform">
               {item.title}
             </h3>
             {item.summary && (
@@ -88,7 +88,7 @@ function LatestCard({ item }) {
           {item.publishedLabel && (
             <div className="flex items-center gap-4 mt-3 pt-3 border-t border-slate-900/10">
               <span className="text-xs text-slate-600 dark:text-white font-mono flex items-center gap-1 font-bold">
-                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                <span className="material-symbols-outlined icon-16" aria-hidden="true">
                   calendar_today
                 </span>{' '}
                 <time dateTime={item.publishedIso}>{item.publishedLabel}</time>
@@ -141,7 +141,7 @@ export default function LatestArticles({ items, loading, error }) {
     <section aria-labelledby="latest-articles-heading" className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4 p-4 glass-panel rounded-lg border border-slate-200/60 dark:border-slate-800/80">
         <div className="flex items-center gap-3">
-          <span className="material-symbols-outlined text-primary text-xl" aria-hidden="true">
+          <span className="material-symbols-outlined text-primary icon-20" aria-hidden="true">
             auto_stories
           </span>
           <div>
@@ -156,7 +156,7 @@ export default function LatestArticles({ items, loading, error }) {
             </p>
           </div>
         </div>
-        <span className="text-[11px] font-mono font-medium px-2.5 py-1 rounded-full bg-primary/10 text-primary border border-primary/20">
+        <span className="text-xs font-mono font-medium px-3 py-1 rounded-full bg-primary/10 text-primary border border-primary/20">
           From the blog
         </span>
       </div>

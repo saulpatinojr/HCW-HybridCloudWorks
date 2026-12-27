@@ -90,22 +90,15 @@ export default function DockerGuide({
         <link rel="canonical" href={canonical} />
       </Helmet>
 
-      <main
-        data-page={pageId}
-        className="relative z-10 mx-auto flex w-full max-w-[1100px] flex-col gap-10 px-4 py-12 text-foreground md:px-8"
-      >
+      <div data-page={pageId} className="page-shell relative z-10 page-sections text-foreground">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
           <div className="absolute inset-x-0 top-0 h-[40vh] ambient-glow" />
         </div>
 
-        <div className="relative flex flex-col gap-5">
+        <div className="relative flex flex-col gap-6">
           <Eyebrow>{eyebrow}</Eyebrow>
-          <h1 className="display-heading text-4xl text-slate-900 dark:text-white sm:text-5xl">
-            {title}
-          </h1>
-          <p className="max-w-2xl text-base leading-relaxed text-slate-700 dark:text-(--subtitle-gray) sm:text-lg">
-            {intro}
-          </p>
+          <h1 className="type-page-title text-slate-900 dark:text-white">{title}</h1>
+          <p className="type-lead text-slate-700 dark:text-(--subtitle-gray)">{intro}</p>
         </div>
 
         {children}
@@ -119,7 +112,7 @@ export default function DockerGuide({
             <PlaceholderLink key={link.label} link={link} />
           ))}
         </nav>
-      </main>
+      </div>
     </>
   );
 }

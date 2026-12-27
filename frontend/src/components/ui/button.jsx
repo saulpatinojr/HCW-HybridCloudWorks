@@ -3,6 +3,9 @@ import { Slot } from '@radix-ui/react-slot';
 import { cva } from 'class-variance-authority';
 import React from 'react';
 
+// Under a finger (`pointer-coarse`) every size is at least 44px tall, and an
+// icon button 44px wide too. A mouse keeps the smaller sizes. See
+// docs/standards/site-design-system.md, "Controls".
 const buttonVariants = cva(
   'inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
   {
@@ -16,10 +19,10 @@ const buttonVariants = cva(
         link: 'text-primary underline-offset-4 hover:underline',
       },
       size: {
-        default: 'h-10 px-4 py-2',
-        sm: 'h-9 rounded-md px-3',
+        default: 'h-10 px-4 py-2 pointer-coarse:min-h-11',
+        sm: 'pointer-coarse:min-h-11 h-9 rounded-md px-3',
         lg: 'h-11 rounded-md px-8',
-        icon: 'h-10 w-10',
+        icon: 'h-10 w-10 pointer-coarse:min-h-11 pointer-coarse:min-w-11',
       },
     },
     defaultVariants: {

@@ -80,15 +80,15 @@ export default function DockerSandboxesPage() {
         <link rel="canonical" href={CANONICAL} />
       </Helmet>
 
-      <main
+      <div
         data-page="docker-sandboxes"
-        className="relative z-10 mx-auto flex w-full max-w-[1100px] flex-col gap-10 px-4 py-12 text-foreground md:px-8"
+        className="page-shell relative z-10 page-sections text-foreground"
       >
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
           <div className="absolute inset-x-0 top-0 h-[40vh] ambient-glow" />
         </div>
 
-        <div className="relative flex flex-col gap-5">
+        <div className="relative flex flex-col gap-6">
           <Eyebrow>Docker · Sandboxes</Eyebrow>
           <p className="max-w-2xl text-base leading-relaxed text-slate-700 dark:text-(--subtitle-gray) sm:text-lg">
             A coding agent that runs commands needs somewhere safe to run them. Docker Sandboxes
@@ -147,7 +147,7 @@ export default function DockerSandboxesPage() {
             link={{ label: 'Back to the Docker hub', to: routes.landing('docker') }}
           />
         </nav>
-      </main>
+      </div>
     </>
   );
 }

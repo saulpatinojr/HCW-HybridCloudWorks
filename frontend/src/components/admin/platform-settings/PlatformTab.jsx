@@ -83,11 +83,11 @@ function AdminTableRow({ admin, onRoleSelect, onStatusClick }) {
           </Badge>
           {admin.active ? (
             <span className="inline-flex items-center gap-1 text-xs font-medium text-ok">
-              <UserCheck className="h-3.5 w-3.5" /> Active
+              <UserCheck className="h-4 w-4" /> Active
             </span>
           ) : (
             <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
-              <UserX className="h-3.5 w-3.5" /> Inactive
+              <UserX className="h-4 w-4" /> Inactive
             </span>
           )}
         </div>
@@ -260,7 +260,7 @@ export default function PlatformTab() {
               onClick={fetchAdmins}
               disabled={loading}
               aria-label="Refresh administrators"
-              className="flex items-center gap-1.5"
+              className="flex items-center gap-2"
             >
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
               Refresh

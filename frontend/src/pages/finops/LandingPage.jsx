@@ -80,7 +80,7 @@ function FocusPanel() {
           className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline w-fit"
         >
           View Specs
-          <span className="material-symbols-outlined text-xs" aria-hidden="true">
+          <span className="material-symbols-outlined icon-16" aria-hidden="true">
             arrow_forward
           </span>
         </Link>
@@ -92,7 +92,7 @@ function FocusPanel() {
               key={item}
               className="flex items-center gap-3 text-sm text-slate-700 dark:text-slate-300"
             >
-              <span className="material-symbols-outlined text-primary text-lg" aria-hidden="true">
+              <span className="material-symbols-outlined text-primary icon-20" aria-hidden="true">
                 check_circle
               </span>
               {item}
@@ -114,18 +114,18 @@ function LearningPanel() {
           className="glass glass-hover rounded-xl flex items-start gap-3 p-4"
         >
           <div className="size-10 shrink-0 rounded-full bg-primary/10 flex items-center justify-center">
-            <span className="material-symbols-outlined text-primary text-base" aria-hidden="true">
+            <span className="material-symbols-outlined text-primary icon-16" aria-hidden="true">
               workspace_premium
             </span>
           </div>
           <div className="flex-1 min-w-0">
-            <span className="text-[10px] text-slate-500">{duration}</span>
+            <span className="text-xs text-slate-500">{duration}</span>
             <h3 className="text-sm font-bold text-foreground leading-snug">{title}</h3>
             <div className="flex gap-1 flex-wrap mt-1">
               {skills.map((s) => (
                 <span
                   key={s}
-                  className="text-[10px] bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 px-1.5 py-0.5 rounded"
+                  className="text-xs bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 px-2 py-0.5 rounded"
                 >
                   {s}
                 </span>
@@ -139,7 +139,7 @@ function LearningPanel() {
         className="glass glass-hover rounded-xl flex items-start gap-3 p-4 sm:col-span-2"
       >
         <div className="size-10 shrink-0 rounded-full bg-primary/10 flex items-center justify-center">
-          <span className="material-symbols-outlined text-primary text-base" aria-hidden="true">
+          <span className="material-symbols-outlined text-primary icon-16" aria-hidden="true">
             construction
           </span>
         </div>

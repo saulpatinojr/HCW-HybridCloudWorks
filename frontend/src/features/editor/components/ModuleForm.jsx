@@ -65,7 +65,7 @@ export function ModuleFields({ form, onField, onType, imageCandidates = [] }) {
             className="h-10 flex-col gap-0.5 text-xs px-1"
             onClick={() => onType(key)}
           >
-            <Icon className="h-3.5 w-3.5" />
+            <Icon className="h-4 w-4" />
             {label}
           </Button>
         ))}

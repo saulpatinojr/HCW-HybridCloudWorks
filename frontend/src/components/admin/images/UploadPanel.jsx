@@ -100,13 +100,13 @@ function FileCanvasThumb({ file }) {
 
 function QueuedFileRow({ file, onEdit, onRemove }) {
   return (
-    <div className="flex items-center gap-2 rounded-md border border-border bg-background/70 p-1.5 text-xs">
+    <div className="flex items-center gap-2 rounded-md border border-border bg-background/70 p-2 text-xs">
       <FileCanvasThumb file={file} />
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium" title={file.name}>
           {file.name}
         </p>
-        <p className="text-[11px] text-muted-foreground">{formatBytes(file.size) || '0 B'}</p>
+        <p className="text-xs text-muted-foreground">{formatBytes(file.size) || '0 B'}</p>
       </div>
       <Button
         type="button"
@@ -124,7 +124,7 @@ function QueuedFileRow({ file, onEdit, onRemove }) {
         className="p-1 text-destructive hover:opacity-80"
         aria-label={`Remove ${file.name} from queue`}
       >
-        <X className="h-3.5 w-3.5" aria-hidden="true" />
+        <X className="h-4 w-4" aria-hidden="true" />
       </button>
     </div>
   );
@@ -132,7 +132,7 @@ function QueuedFileRow({ file, onEdit, onRemove }) {
 
 function QueuedFiles({ files, onEdit, onRemove }) {
   return (
-    <div className="max-h-48 space-y-1.5 overflow-y-auto rounded-md border border-border p-2">
+    <div className="max-h-48 space-y-2 overflow-y-auto rounded-md border border-border p-2">
       {files.map((file, idx) => (
         <QueuedFileRow
           key={`${file.name}-${file.size}-${idx}`}
@@ -174,7 +174,7 @@ function FileDropZone({ inputRef, onFiles }) {
         onChange={(e) => onFiles(e.target.files)}
         className="cursor-pointer"
       />
-      <p id="gallery-files-hint" className="mt-1.5 text-xs text-muted-foreground">
+      <p id="gallery-files-hint" className="mt-2 text-xs text-muted-foreground">
         Drop images here or browse. PNG, JPEG, WebP, GIF or AVIF, up to 15 MB each. Camera details
         (location, device, time) are removed before upload; a file they cannot be removed from is
         not uploaded. An AVIF is stored as a JPEG, and a GIF is uploaded as it is.
@@ -501,7 +501,7 @@ function UploadOptionsRow({ options, folders, onChange }) {
             type="checkbox"
             checked={options.pullTags}
             onChange={(e) => onChange('pullTags', e.target.checked)}
-            className="h-3.5 w-3.5"
+            className="h-4 w-4"
           />
           Pull tags from hyphenated filenames
         </label>

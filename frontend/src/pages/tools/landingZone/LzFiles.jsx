@@ -65,7 +65,7 @@ function saveBlob(bytes, name) {
 }
 
 const TAB_CLASS =
-  'rounded-t-md border border-b-0 px-3 py-1.5 font-mono text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  'rounded-t-md border border-b-0 px-3 py-2 font-mono text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 const TAB_ACTIVE =
   'border-slate-300 bg-background text-slate-950 dark:border-slate-600 dark:text-white';
 const TAB_IDLE =
@@ -104,7 +104,7 @@ export function LzFiles({ state }) {
   return (
     <Card data-testid="lz-files">
       <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <CardTitle className="text-xl">Generated Terraform</CardTitle>
           <CardDescription>
             The files this build becomes, in the shape of the examples the Azure Verified Modules
@@ -121,9 +121,9 @@ export function LzFiles({ state }) {
           className="shrink-0"
         >
           {download === 'busy' ? (
-            <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
           ) : (
-            <Download className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+            <Download className="mr-2 h-4 w-4" aria-hidden="true" />
           )}
           Download zip
         </Button>
@@ -152,7 +152,7 @@ export function LzFiles({ state }) {
                 tabIndex={isActive ? 0 : -1}
                 onClick={() => setActivePath(f.path)}
                 onKeyDown={(event) => onTabKey(event, index)}
-                className={`${TAB_CLASS} ${isActive ? TAB_ACTIVE : TAB_IDLE}`}
+                className={`touch-target ${TAB_CLASS} ${isActive ? TAB_ACTIVE : TAB_IDLE}`}
               >
                 {f.path}
               </button>

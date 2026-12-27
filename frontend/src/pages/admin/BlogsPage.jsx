@@ -106,7 +106,7 @@ function SourceEditor({ source, onSaved, onCancel }) {
           <label className="space-y-2 text-sm">
             Provider
             <select
-              className="w-full rounded-md border bg-background p-2"
+              className="w-full rounded-md border border-input bg-background p-2"
               value={form.provider}
               disabled={source?.builtIn}
               onChange={(event) => field('provider', event.target.value)}
@@ -121,7 +121,7 @@ function SourceEditor({ source, onSaved, onCancel }) {
           <label className="space-y-2 text-sm">
             Intake type
             <select
-              className="w-full rounded-md border bg-background p-2"
+              className="w-full rounded-md border border-input bg-background p-2"
               value={form.kind}
               disabled={source?.builtIn}
               onChange={(event) => field('kind', event.target.value)}
@@ -367,7 +367,7 @@ function Sources() {
         <label className="space-y-2 text-sm">
           Provider
           <select
-            className="block rounded-md border p-2 bg-background"
+            className="block rounded-md border border-input p-2 bg-background"
             value={provider}
             onChange={(event) => setProvider(event.target.value)}
           >
@@ -469,7 +469,7 @@ export default function BlogsPage() {
             is already here is changed in the editor.
           </CardHeading>
           <CardContent className="space-y-4">
-            <ol className="list-decimal pl-5 space-y-3">
+            <ol className="list-decimal pl-4 space-y-3">
               <li>
                 Discover articles from enabled RSS feeds and blog listings. Intake skips duplicates
                 and creates drafts.

@@ -162,12 +162,18 @@ function LegacyModuleActions({ onEdit, onDelete, className = 'flex gap-1' }) {
   return (
     <div className={className}>
       {onEdit && (
-        <button onClick={onEdit} className="text-xs text-slate-400 hover:text-primary p-1">
+        <button
+          onClick={onEdit}
+          className="touch-target text-xs text-slate-400 hover:text-primary p-1"
+        >
           ✎
         </button>
       )}
       {onDelete && (
-        <button onClick={onDelete} className="text-xs text-slate-400 hover:text-red-400 p-1">
+        <button
+          onClick={onDelete}
+          className="touch-target text-xs text-slate-400 hover:text-red-400 p-1"
+        >
           <X className="h-3 w-3" />
         </button>
       )}
@@ -431,7 +437,7 @@ export function VideoModule({
               ) : (
                 <button
                   type="button"
-                  className="relative h-full w-full cursor-pointer"
+                  className="touch-target relative h-full w-full cursor-pointer"
                   onClick={() => setIsPlaying(true)}
                   onDoubleClick={() => {
                     setIsPlaying(true);
@@ -457,9 +463,7 @@ export function VideoModule({
                 Invalid YouTube URL. Use `youtube.com/watch?v=...` or `youtu.be/...`.
               </p>
             )}
-            <p className="text-[11px] text-slate-400">
-              Double-click video to toggle 50% screen mode.
-            </p>
+            <p className="text-xs text-slate-400">Double-click video to toggle 50% screen mode.</p>
             <LegacyModuleActions onEdit={onEdit} onDelete={onDelete} />
           </div>
         </div>

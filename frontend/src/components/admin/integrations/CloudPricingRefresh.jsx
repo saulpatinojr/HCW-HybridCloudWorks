@@ -89,7 +89,7 @@ export default function CloudPricingRefresh({ onRefreshed }) {
         variant="outline"
         onClick={onRefresh}
         disabled={running}
-        className="shrink-0 gap-1.5"
+        className="shrink-0 gap-2"
       >
         {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
         {running ? status || 'Refreshing…' : 'Refresh now'}

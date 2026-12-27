@@ -61,21 +61,19 @@ function LandingHero({ hero, displayName, cta }) {
     <section className="relative grid lg:grid-cols-2 gap-10 items-center pt-8">
       <div className="flex flex-col gap-6">
         {hero?.eyebrow && <Eyebrow>{hero.eyebrow}</Eyebrow>}
-        <h1 className="display-heading text-4xl sm:text-5xl lg:text-6xl text-slate-900 dark:text-white max-w-2xl">
+        <h1 className="display-heading type-display text-slate-900 dark:text-white max-w-2xl">
           {hero?.title || displayName}
         </h1>
         {hero?.description && (
-          <p className="text-base sm:text-lg text-slate-700 dark:text-(--subtitle-gray) max-w-xl leading-relaxed">
-            {hero.description}
-          </p>
+          <p className="type-lead text-slate-700 dark:text-(--subtitle-gray)">{hero.description}</p>
         )}
         <div className="flex flex-wrap items-center gap-4 mt-2">
           <Link
             to={cta.to}
-            className="inline-flex items-center gap-2 rounded-full bg-primary text-primary-foreground px-7 py-3 text-[11px] font-semibold uppercase tracking-[0.24em] transition-opacity hover:opacity-90"
+            className="touch-target inline-flex items-center gap-2 rounded-full bg-primary text-primary-foreground px-6 py-3 text-base font-semibold transition-opacity hover:opacity-90"
           >
             {cta.label}
-            <span className="material-symbols-outlined text-sm" aria-hidden="true">
+            <span className="material-symbols-outlined icon-16" aria-hidden="true">
               arrow_forward
             </span>
           </Link>
@@ -94,7 +92,7 @@ function LandingHero({ hero, displayName, cta }) {
         )}
       </div>
       {hero?.media && (
-        <div className="relative rounded-2xl overflow-hidden border border-glass-border min-h-64">
+        <div className="relative rounded-xl overflow-hidden border border-glass-border min-h-64">
           {hero.media}
         </div>
       )}
@@ -124,7 +122,7 @@ export default function ProviderLandingTemplate({
         )}
       </Helmet>
 
-      <main className="relative z-10 max-w-[1400px] mx-auto w-full px-4 md:px-8 py-10 flex flex-col gap-20 text-foreground">
+      <div className="page-shell relative z-10 page-sections text-foreground">
         {/* Warm ambient glow wash + provider glow (decorative) */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
           <div className="absolute inset-x-0 top-0 h-[60vh] ambient-glow" />
@@ -147,7 +145,7 @@ export default function ProviderLandingTemplate({
                   className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
                 >
                   {section.action.label}
-                  <span className="material-symbols-outlined text-xs" aria-hidden="true">
+                  <span className="material-symbols-outlined icon-16" aria-hidden="true">
                     arrow_forward
                   </span>
                 </Link>
@@ -168,7 +166,7 @@ export default function ProviderLandingTemplate({
             <ProviderLatestContentPanel provider={provider} title="Latest Published Content" />
           </NumberedSection>
         )}
-      </main>
+      </div>
     </>
   );
 }

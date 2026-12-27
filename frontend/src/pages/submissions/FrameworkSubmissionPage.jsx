@@ -137,7 +137,7 @@ export default function FrameworkSubmissionPage() {
     }
   };
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="page-shell">
       <Helmet>
         <title>Framework Templates | HCW</title>
         <meta
@@ -151,10 +151,10 @@ export default function FrameworkSubmissionPage() {
 
       {/* PAGE HEADER */}
       <div className="mb-12">
-        <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-foreground mb-4">
+        <h1 className="type-page-title bg-clip-text text-transparent bg-gradient-to-r from-primary to-foreground mb-4">
           Framework Template Patterns
         </h1>
-        <p className="text-muted-foreground text-base sm:text-lg max-w-3xl">
+        <p className="type-lead text-muted-foreground">
           Reusable framework structures for assessing, designing, and optimizing cloud
           architectures. Browse examples below, then submit your own via the form.
         </p>
@@ -162,7 +162,7 @@ export default function FrameworkSubmissionPage() {
 
       {/* REFERENCE GALLERY */}
       <section className="mb-16">
-        <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
+        <h2 className="type-section-title mb-6 flex items-center gap-2">
           <span className="w-1 h-5 rounded-full bg-primary inline-block" />
           Browse Framework Patterns
         </h2>
@@ -247,7 +247,7 @@ export default function FrameworkSubmissionPage() {
       {/* SUBMISSION FORM */}
       <section>
         <div className="mb-8">
-          <h2 className="text-2xl font-bold mb-2 flex items-center gap-2">
+          <h2 className="type-section-title mb-2 flex items-center gap-2">
             <Send className="h-5 w-5 text-primary" />
             Submit a Framework Blueprint
           </h2>

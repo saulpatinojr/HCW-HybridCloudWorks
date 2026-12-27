@@ -62,7 +62,7 @@ export default function NewsletterSignupFields({ value, onChange }) {
       <p id="nl-signup-hint" className="text-sm text-muted-foreground">
         Changes reach visitors within about five minutes of saving.
       </p>
-      <div className="space-y-1.5 md:w-1/2">
+      <div className="space-y-2 md:w-1/2">
         <Label htmlFor="nl-signup-placement">Where it appears</Label>
         <select
           id="nl-signup-placement"
@@ -79,7 +79,7 @@ export default function NewsletterSignupFields({ value, onChange }) {
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="space-y-4">
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="nl-signup-heading">Heading</Label>
             <Input
               id="nl-signup-heading"
@@ -94,7 +94,7 @@ export default function NewsletterSignupFields({ value, onChange }) {
               max={MAX_SIGNUP_HEADING_LENGTH}
             />
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="nl-signup-blurb">Blurb</Label>
             <Textarea
               id="nl-signup-blurb"
@@ -111,7 +111,7 @@ export default function NewsletterSignupFields({ value, onChange }) {
             />
           </div>
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <p className="text-sm font-medium">Preview</p>
           {hidden && (
             <p className="text-xs text-muted-foreground">

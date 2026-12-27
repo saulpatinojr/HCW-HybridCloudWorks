@@ -23,7 +23,7 @@ const spoken = (label, count) =>
 
 export const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 export const SMALL_BUTTON = `rounded-md border px-2 py-1 text-xs ${FOCUS} disabled:opacity-50`;
-const ICON_BUTTON = `shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-muted/60 hover:text-foreground ${FOCUS} disabled:opacity-50`;
+const ICON_BUTTON = `shrink-0 rounded-md p-2 text-muted-foreground hover:bg-muted/60 hover:text-foreground ${FOCUS} disabled:opacity-50`;
 
 /**
  * A place on the rail: a button with an icon, a name and a count. `folder`
@@ -104,7 +104,7 @@ export function RenameFolderButton({ name, busy, onPress }) {
       title="Rename this folder"
       className={ICON_BUTTON}
     >
-      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+      <Pencil className="h-4 w-4" aria-hidden="true" />
     </button>
   );
 }
@@ -121,7 +121,7 @@ export function RemoveFolderButton({ name, busy, onRemove }) {
       title="Remove this empty folder"
       className={ICON_BUTTON}
     >
-      <X className="h-3.5 w-3.5" aria-hidden="true" />
+      <X className="h-4 w-4" aria-hidden="true" />
     </button>
   );
 }

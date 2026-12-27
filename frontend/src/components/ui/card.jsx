@@ -3,12 +3,11 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 
 /**
- * A card's corner and padding depend on where it is drawn.
+ * Every card has the same corner; its padding depends on where it is drawn.
  *
- *   site   the public site: an 8px corner and 24px padding, as it has always
- *          been. This is what a card gets when nothing says otherwise, so no
- *          public page changes.
- *   admin  the admin portal: a 12px corner and 16px padding, the sizes its
+ *   site   the public site: a 12px corner and 24px padding. This is what a
+ *          card gets when nothing says otherwise.
+ *   admin  the admin portal: the same corner and 16px padding, the size its
  *          written rules ask for (docs/standards/admin-design-system.md,
  *          "Spacing and cards"). The admin shell (pages/admin/AdminLayout.jsx)
  *          asks for it once, with <CardSize>, for every Page inside it.
@@ -22,7 +21,7 @@ import { cn } from '@/lib/utils';
  * either size, and nothing is ever added twice.
  */
 const CARD_SIZES = Object.freeze({
-  site: { card: 'rounded-lg', header: 'p-6', content: 'p-6 pt-0', footer: 'p-6 pt-0' },
+  site: { card: 'rounded-xl', header: 'p-6', content: 'p-6 pt-0', footer: 'p-6 pt-0' },
   admin: { card: 'rounded-xl', header: 'p-4', content: 'p-4 pt-0', footer: 'p-4 pt-0' },
 });
 
@@ -58,7 +57,7 @@ Card.displayName = 'Card';
 const CardHeader = React.forwardRef(({ className, ...props }, ref) => {
   const size = useCardSize();
   return (
-    <div ref={ref} className={cn('flex flex-col space-y-1.5', size.header, className)} {...props} />
+    <div ref={ref} className={cn('flex flex-col space-y-2', size.header, className)} {...props} />
   );
 });
 CardHeader.displayName = 'CardHeader';

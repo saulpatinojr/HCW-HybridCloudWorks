@@ -93,7 +93,7 @@ export default function SessionizeSetting({ speakerId, setSpeakerId, loading }) 
           size="sm"
           onClick={onSave}
           disabled={saving || loading || !speakerId.trim()}
-          className="shrink-0 gap-1.5"
+          className="shrink-0 gap-2"
         >
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
           Save

@@ -28,7 +28,7 @@ export default function NumberedSection({
   return (
     <section id={id} className={cn('relative', className)}>
       <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8">
-        <div className="flex items-start gap-5">
+        <div className="flex items-start gap-6">
           <span
             aria-hidden="true"
             className="section-number text-3xl md:text-4xl text-slate-500 dark:text-slate-400 leading-none pt-1 select-none"
@@ -38,9 +38,7 @@ export default function NumberedSection({
           <div>
             {eyebrow && <Eyebrow className="mb-2">{eyebrow}</Eyebrow>}
             {title && (
-              <h2 className="display-heading text-2xl md:text-3xl text-slate-900 dark:text-white">
-                {title}
-              </h2>
+              <h2 className="type-section-title text-slate-900 dark:text-white">{title}</h2>
             )}
           </div>
         </div>

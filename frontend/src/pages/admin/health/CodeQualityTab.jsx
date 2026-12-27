@@ -73,7 +73,7 @@ function Header({ code }) {
         minutes. Counts, rules and paths only; the findings themselves live on Qlty.
       </SectionHeading>
       <Button variant="outline" size="sm" onClick={code.refresh} disabled={busy}>
-        <RefreshCw className={`mr-2 h-3.5 w-3.5 ${busy ? 'animate-spin' : ''}`} /> Refresh
+        <RefreshCw className={`mr-2 h-4 w-4 ${busy ? 'animate-spin' : ''}`} /> Refresh
       </Button>
     </div>
   );
@@ -151,7 +151,7 @@ function LevelCounts({ byLevel, label }) {
   return (
     <ul aria-label={label} className="flex flex-wrap gap-2">
       {LEVELS.map((level) => (
-        <li key={level} className="flex items-center gap-1.5 text-sm">
+        <li key={level} className="flex items-center gap-2 text-sm">
           <LevelBadge level={level} />
           <span className="font-mono tabular-nums">{byLevel?.[level] ?? 0}</span>
         </li>
@@ -259,15 +259,15 @@ function TopRules({ rows, href }) {
     >
       {rowsOf(rows).map((row) => (
         <tr key={`${row.tool}:${row.rule}`}>
-          <td className="py-1.5 pr-3 text-muted-foreground">{row.tool}</td>
-          <td className="py-1.5 pr-3 font-mono text-xs">
+          <td className="py-2 pr-3 text-muted-foreground">{row.tool}</td>
+          <td className="py-2 pr-3 font-mono text-xs">
             <ExternalAnchor href={href}>{row.rule}</ExternalAnchor>
           </td>
-          <td className="py-1.5 pr-3">{row.category}</td>
-          <td className="py-1.5 pr-3">
+          <td className="py-2 pr-3">{row.category}</td>
+          <td className="py-2 pr-3">
             <LevelBadge level={row.level} />
           </td>
-          <td className="py-1.5 font-mono tabular-nums">{row.count}</td>
+          <td className="py-2 font-mono tabular-nums">{row.count}</td>
         </tr>
       ))}
     </TableCard>
@@ -279,13 +279,13 @@ function TopFiles({ rows, href }) {
     <TableCard title="Top files" label="Top files" headings={['Path', 'Worst level', 'Count']}>
       {rowsOf(rows).map((row) => (
         <tr key={row.path}>
-          <td className="max-w-[28rem] break-all py-1.5 pr-3 font-mono text-xs">
+          <td className="max-w-[28rem] break-all py-2 pr-3 font-mono text-xs">
             <ExternalAnchor href={href}>{row.path}</ExternalAnchor>
           </td>
-          <td className="py-1.5 pr-3">
+          <td className="py-2 pr-3">
             <LevelBadge level={row.level} />
           </td>
-          <td className="py-1.5 font-mono tabular-nums">{row.count}</td>
+          <td className="py-2 font-mono tabular-nums">{row.count}</td>
         </tr>
       ))}
     </TableCard>

@@ -42,14 +42,14 @@ export default function ShareVia({ title = '', summary = '' }) {
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
       <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
-        <Share2 className="h-3.5 w-3.5" />
+        <Share2 className="h-4 w-4" />
         Share via
       </span>
       <a
         href={links.linkedin}
         target="_blank"
         rel="noreferrer"
-        className="inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-900/70 px-3 py-2 text-sm font-medium text-slate-100 transition-colors hover:border-sky-500 hover:text-sky-300"
+        className="touch-target inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-900/70 px-3 py-2 text-sm font-medium text-slate-100 transition-colors hover:border-sky-500 hover:text-sky-300"
       >
         <LinkedInIcon className="h-4 w-4" />
         LinkedIn
@@ -58,7 +58,7 @@ export default function ShareVia({ title = '', summary = '' }) {
         href={links.x}
         target="_blank"
         rel="noreferrer"
-        className="inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-900/70 px-3 py-2 text-sm font-medium text-slate-100 transition-colors hover:border-slate-400 hover:text-white"
+        className="touch-target inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-900/70 px-3 py-2 text-sm font-medium text-slate-100 transition-colors hover:border-slate-400 hover:text-white"
       >
         <span className="text-sm font-bold">X</span>
       </a>

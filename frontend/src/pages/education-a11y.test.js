@@ -183,7 +183,7 @@ describe('education carousels are usable with a screen reader', () => {
     });
 
     it(`${rel} gives the dots a 24px target without growing the dot`, () => {
-      // WCAG 2.5.8: the hit area, not the ink. The dot stays 10px and the
+      // WCAG 2.5.8: the hit area, not the ink. The dot stays 8px and the
       // button around it is 24px.
       expect(source).toMatch(/className="group flex h-6 min-w-6 items-center justify-center/);
     });

@@ -7,7 +7,7 @@
  * Each page passes a `tone`: the Tailwind class strings for its accent colour
  * and layout, written out in full so Tailwind can find them. The keys are:
  *
- *   main            the <main> element's classes
+ *   main            the <div> element's classes
  *   accentText      the accent text colour (icons, exam code, study hours)
  *   hoverText       the accent colour on hover (breadcrumb and back links)
  *   primaryButton   the filled button's colours
@@ -21,20 +21,20 @@ import React from 'react';
 import { Link } from 'react-router';
 import { sourcedPassRate } from '@/lib/certPassRate';
 
-const CARD = 'bg-card/40 backdrop-blur-md border border-card/50 rounded-2xl p-6';
+const CARD = 'bg-card/40 backdrop-blur-md border border-card/50 rounded-xl p-6';
 
 /** The page shown when the slug in the address matches no entry. */
 export function DetailNotFound({ tone, heading, noun, slug, backTo, backLabel }) {
   return (
-    <main className={tone.main}>
+    <div className={tone.main}>
       <div className="text-center py-20">
         <span
-          className={`${tone.accentText} text-[64px] material-symbols-outlined mb-4 block`}
+          className={`${tone.accentText} icon-48 material-symbols-outlined mb-4 block`}
           aria-hidden="true"
         >
           search_off
         </span>
-        <h1 className="text-3xl font-bold text-slate-950 dark:text-white mb-4">{heading}</h1>
+        <h1 className="type-page-title text-slate-950 dark:text-white mb-4">{heading}</h1>
         <p className="text-foreground mb-8">
           {`The ${noun} `}
           <code className={`font-mono ${tone.accentText}`}>{slug}</code>
@@ -44,13 +44,13 @@ export function DetailNotFound({ tone, heading, noun, slug, backTo, backLabel })
           to={backTo}
           className={`px-6 h-11 ${tone.primaryButton} font-bold rounded-lg transition-colors inline-flex items-center gap-2`}
         >
-          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+          <span className="material-symbols-outlined icon-16" aria-hidden="true">
             arrow_back
           </span>
           {backLabel}
         </Link>
       </div>
-    </main>
+    </div>
   );
 }
 
@@ -123,7 +123,7 @@ export function DetailSection({
       <h2
         className={`text-xl font-bold text-slate-950 dark:text-white ${headingGap} flex items-center gap-2`}
       >
-        <span className={`${iconColor} material-symbols-outlined text-[20px]`} aria-hidden="true">
+        <span className={`${iconColor} material-symbols-outlined icon-20`} aria-hidden="true">
           {icon}
         </span>
         {title}
@@ -138,8 +138,8 @@ export function TopicGrid({ topics, iconColor, icon, columns }) {
   return (
     <div className={`grid ${columns} gap-3`}>
       {topics.map((topic, i) => (
-        <div key={i} className="flex items-center gap-2 bg-card/50 rounded-xl px-3 py-2.5">
-          <span className={`${iconColor} material-symbols-outlined text-[16px]`} aria-hidden="true">
+        <div key={i} className="flex items-center gap-2 bg-card/50 rounded-xl px-3 py-3">
+          <span className={`${iconColor} material-symbols-outlined icon-16`} aria-hidden="true">
             {icon}
           </span>
           <span className="text-foreground text-sm">{topic}</span>
@@ -168,7 +168,7 @@ export function NumberedModuleLinks({ modules, tone }) {
             {mod.title}
           </span>
           <span
-            className={`material-symbols-outlined text-[14px] text-foreground/40 ${tone.groupHoverIcon} transition-colors shrink-0`}
+            className={`material-symbols-outlined icon-16 text-foreground/40 ${tone.groupHoverIcon} transition-colors shrink-0`}
             aria-hidden="true"
           >
             open_in_new
@@ -202,7 +202,7 @@ export function NextCertLinks({ certs, tone, hrefFor, dotClassFor, stripTitle })
             </div>
           </div>
           <span
-            className={`material-symbols-outlined text-[16px] text-foreground/40 ${tone.groupHoverIcon} transition-colors ml-auto shrink-0`}
+            className={`material-symbols-outlined icon-16 text-foreground/40 ${tone.groupHoverIcon} transition-colors ml-auto shrink-0`}
             aria-hidden="true"
           >
             arrow_forward
@@ -222,7 +222,7 @@ function SideButton({ href, icon, label, layout, look }) {
       rel="noopener noreferrer"
       className={`${layout} w-full h-11 ${look} rounded-lg transition-colors`}
     >
-      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+      <span className="material-symbols-outlined icon-16" aria-hidden="true">
         {icon}
       </span>
       {label}
@@ -273,7 +273,7 @@ export function PrerequisitesCard({ text, iconColor }) {
   return (
     <div className={CARD}>
       <h3 className="text-base font-bold text-slate-950 dark:text-white mb-3 flex items-center gap-2">
-        <span className={`${iconColor} material-symbols-outlined text-[18px]`} aria-hidden="true">
+        <span className={`${iconColor} material-symbols-outlined icon-20`} aria-hidden="true">
           info
         </span>
         Prerequisites
@@ -304,7 +304,7 @@ export function BackLink({ to, hoverText, label }) {
       to={to}
       className={`flex items-center gap-2 text-sm text-foreground/60 ${hoverText} transition-colors`}
     >
-      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+      <span className="material-symbols-outlined icon-16" aria-hidden="true">
         arrow_back
       </span>
       {label}

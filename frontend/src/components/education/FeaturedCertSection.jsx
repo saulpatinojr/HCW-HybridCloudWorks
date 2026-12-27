@@ -34,7 +34,7 @@ export default function FeaturedCertSection({
     <section className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-8 mb-16">
       {featuredCert && (
         <article
-          className={`bg-card/40 backdrop-blur-md border border-card/50 rounded-2xl overflow-hidden ${tone.articleHover} transition-all duration-300`}
+          className={`bg-card/40 backdrop-blur-md border border-card/50 rounded-xl overflow-hidden ${tone.articleHover} transition-all duration-300`}
         >
           <div className="grid grid-cols-1 lg:grid-cols-2">
             <div className="p-8 flex flex-col justify-between">
@@ -49,7 +49,7 @@ export default function FeaturedCertSection({
                     {featuredCert.level}
                   </span>
                 </div>
-                <h2 className="text-2xl sm:text-3xl font-bold text-slate-950 dark:text-white mb-1">
+                <h2 className="type-section-title text-slate-950 dark:text-white mb-1">
                   {featuredCert.title}
                 </h2>
                 <div className="text-sm font-mono text-foreground/50 mb-3">{featuredCert.code}</div>
@@ -63,7 +63,7 @@ export default function FeaturedCertSection({
                   {featuredCert.topics.map((topic, i) => (
                     <div key={i} className="flex items-center gap-2">
                       <span
-                        className={`${tone.accentText} material-symbols-outlined text-[16px]`}
+                        className={`${tone.accentText} material-symbols-outlined icon-16`}
                         aria-hidden="true"
                       >
                         check_circle
@@ -113,11 +113,11 @@ export default function FeaturedCertSection({
       )}
 
       {/* Sidebar */}
-      <aside className="h-fit sticky top-28 space-y-6">
-        <div className="bg-card/40 backdrop-blur-md border border-card/50 rounded-2xl p-6">
-          <h3 className="text-lg font-bold text-slate-950 dark:text-white mb-4 flex items-center gap-2">
+      <aside className="h-fit sticky top-24 space-y-6">
+        <div className="bg-card/40 backdrop-blur-md border border-card/50 rounded-xl p-6">
+          <h3 className="type-card-title text-slate-950 dark:text-white mb-4 flex items-center gap-2">
             <span
-              className={`${tone.accentText} text-[20px] material-symbols-outlined`}
+              className={`${tone.accentText} icon-20 material-symbols-outlined`}
               aria-hidden="true"
             >
               emoji_events
@@ -136,9 +136,9 @@ export default function FeaturedCertSection({
               <CatalogueRow key={cert.id} cert={cert} dot={levelMeta[cert.level].dot} />
             ))}
           </div>
-          <div className="mt-4 pt-4 border-t border-slate-700 grid grid-cols-2 gap-1.5">
+          <div className="mt-4 pt-4 border-t border-slate-700 grid grid-cols-2 gap-2">
             {Object.entries(levelMeta).map(([level, meta]) => (
-              <div key={level} className="flex items-center gap-1.5 text-xs text-foreground/60">
+              <div key={level} className="flex items-center gap-2 text-xs text-foreground/60">
                 <span className={`w-2 h-2 rounded-full ${meta.dot}`} />
                 {level}
               </div>
@@ -146,10 +146,10 @@ export default function FeaturedCertSection({
           </div>
         </div>
 
-        <div className={`${tone.gettingStartedCard} rounded-2xl p-6`}>
-          <h3 className="text-lg font-bold text-slate-950 dark:text-white mb-2 flex items-center gap-2">
+        <div className={`${tone.gettingStartedCard} rounded-xl p-6`}>
+          <h3 className="type-card-title text-slate-950 dark:text-white mb-2 flex items-center gap-2">
             <span
-              className={`${tone.accentText} text-[20px] material-symbols-outlined`}
+              className={`${tone.accentText} icon-20 material-symbols-outlined`}
               aria-hidden="true"
             >
               rocket_launch

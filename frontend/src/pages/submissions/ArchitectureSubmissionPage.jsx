@@ -164,7 +164,7 @@ export default function ArchitectureSubmissionPage() {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="page-shell">
       <Helmet>
         <title>Architecture Templates | HCW</title>
         <meta
@@ -178,10 +178,10 @@ export default function ArchitectureSubmissionPage() {
 
       {/* PAGE HEADER */}
       <div className="mb-12">
-        <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-foreground mb-4">
+        <h1 className="type-page-title bg-clip-text text-transparent bg-gradient-to-r from-primary to-foreground mb-4">
           Architecture Template Patterns
         </h1>
-        <p className="text-muted-foreground text-base sm:text-lg max-w-3xl">
+        <p className="type-lead text-muted-foreground">
           Reference architectures and design patterns for common cloud scenarios. Browse blueprints
           below, then submit your own via the form.
         </p>
@@ -189,7 +189,7 @@ export default function ArchitectureSubmissionPage() {
 
       {/* REFERENCE GALLERY */}
       <section className="mb-16">
-        <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
+        <h2 className="type-section-title mb-6 flex items-center gap-2">
           <span className="w-1 h-5 rounded-full bg-primary inline-block" />
           Reference Architecture Blueprints
         </h2>
@@ -296,7 +296,7 @@ export default function ArchitectureSubmissionPage() {
       {/* SUBMISSION FORM */}
       <section>
         <div className="mb-8">
-          <h2 className="text-2xl font-bold mb-2 flex items-center gap-2">
+          <h2 className="type-section-title mb-2 flex items-center gap-2">
             <Send className="h-5 w-5 text-primary" />
             Submit an Architecture Blueprint
           </h2>

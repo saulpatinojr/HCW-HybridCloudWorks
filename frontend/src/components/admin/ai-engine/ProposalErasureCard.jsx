@@ -124,9 +124,9 @@ export default function ProposalErasureCard() {
           <RoleGate minRole="super_admin" reason={ERASE_REASON}>
             <Button size="sm" disabled={searching} onClick={search}>
               {searching ? (
-                <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" aria-hidden="true" />
+                <Loader2 className="h-4 w-4 mr-1 animate-spin" aria-hidden="true" />
               ) : (
-                <Search className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+                <Search className="h-4 w-4 mr-1" aria-hidden="true" />
               )}
               Find proposals
             </Button>
@@ -166,9 +166,9 @@ export default function ProposalErasureCard() {
                     onClick={() => setConfirm(proposal)}
                   >
                     {deleting === proposal.id ? (
-                      <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" aria-hidden="true" />
+                      <Loader2 className="h-4 w-4 mr-1 animate-spin" aria-hidden="true" />
                     ) : (
-                      <Trash2 className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+                      <Trash2 className="h-4 w-4 mr-1" aria-hidden="true" />
                     )}
                     Delete
                   </Button>

@@ -57,7 +57,7 @@ export default function RosettaStoneSubmissionPage() {
   ];
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="page-shell">
       <Helmet>
         <title>Cloud Rosetta Stone | HCW</title>
         <meta name="description" content="Multi-cloud service mapping and terminology guide" />
@@ -67,10 +67,10 @@ export default function RosettaStoneSubmissionPage() {
       <NoIndex />
 
       <div className="mb-12">
-        <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-foreground mb-4">
+        <h1 className="type-page-title bg-clip-text text-transparent bg-gradient-to-r from-primary to-foreground mb-4">
           Cloud Rosetta Stone
         </h1>
-        <p className="text-muted-foreground text-base sm:text-lg max-w-3xl">
+        <p className="type-lead text-muted-foreground">
           Multi-cloud service mappings to understand equivalent capabilities across AWS, Azure, and
           GCP.
         </p>

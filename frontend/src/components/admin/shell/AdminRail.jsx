@@ -32,7 +32,7 @@ import { isPlainClick } from './clicks';
 // One control: the icon in its own rounded box, the label under it. The box
 // is what fills when the control is the current one, as on the reference.
 const CONTROL =
-  'group flex w-full flex-col items-center gap-1 rounded-lg px-0.5 py-1.5 text-center text-xs leading-tight font-medium transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rail-foreground';
+  'group flex w-full flex-col items-center gap-1 rounded-lg px-0.5 py-2 text-center text-xs leading-tight font-medium transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rail-foreground';
 // A solid grey for the idle label, not the foreground faded with alpha (#933).
 const IDLE = 'text-rail-muted hover:text-rail-foreground';
 const ACTIVE = 'text-rail-foreground';

@@ -107,7 +107,7 @@ function PlanFigures({ subscription }) {
 function FreePlanNote() {
   return (
     <p className="flex items-start gap-2 rounded-md border border-warn-border bg-warn-soft px-3 py-2 text-xs">
-      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warn" />
+      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" />
       <span>
         Free plan: no commercial licence. Episodes voiced on it are for testing and are never
         published to Podbean; approval refuses them, and Learning episodes the same way. Upgrade,
@@ -249,7 +249,7 @@ function AccountState({ eleven }) {
       >
         <span>ElevenLabs: {eleven.error}</span>
         <Button type="button" size="sm" variant="outline" onClick={eleven.reload}>
-          <RefreshCw className="mr-2 h-3.5 w-3.5" /> Retry
+          <RefreshCw className="mr-2 h-4 w-4" /> Retry
         </Button>
       </div>
     );

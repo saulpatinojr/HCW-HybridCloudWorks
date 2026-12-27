@@ -77,7 +77,7 @@ export function describeLastTest(provider, now = Date.now()) {
   return `Tested ${timeAgo(provider.lastTested, now)}${by}`;
 }
 
-const MODEL_BADGE = 'text-xs uppercase tracking-wide px-1.5 py-0.5 rounded border';
+const MODEL_BADGE = 'text-xs uppercase tracking-wide px-2 py-0.5 rounded border';
 const MODEL_BADGES = {
   retired: { label: 'retired', cls: 'bg-muted text-muted-foreground border-border' },
   unknown: { label: 'unconfirmed', cls: 'bg-warn-soft text-warn border-warn-border' },
@@ -126,10 +126,7 @@ function ModelList({ provider, entry, onHideModel }) {
             <p className="text-xs text-muted-foreground italic">No models listed yet.</p>
           )}
           {rows.map((m) => (
-            <div
-              key={m.id}
-              className="flex items-center gap-1.5 px-2 py-1 bg-muted rounded text-xs"
-            >
+            <div key={m.id} className="flex items-center gap-2 px-2 py-1 bg-muted rounded text-xs">
               <span
                 className={`font-mono truncate ${
                   m.hidden || m.status === 'retired' ? 'text-muted-foreground line-through' : ''
@@ -244,7 +241,7 @@ export function ProviderCard({ provider, catalogEntry = null, onToggle, onTest, 
                 title="View setup instructions"
                 aria-label={`View docs for ${provider.name}`}
               >
-                <BookOpen className="h-3.5 w-3.5" />
+                <BookOpen className="h-4 w-4" />
               </Button>
             </div>
           </div>
@@ -368,7 +365,7 @@ export function FeatureSwitches() {
           names.map((name) => (
             <div
               key={name}
-              className="flex items-start justify-between gap-4 py-2.5 border-b last:border-b-0 border-border"
+              className="flex items-start justify-between gap-4 py-3 border-b last:border-b-0 border-border"
             >
               <div className="min-w-0">
                 <div className="font-medium text-sm">{catalogue[name]?.label || name}</div>
@@ -487,9 +484,9 @@ export default function ServicesTab({
             title="List every provider's models now; the weekly check does this on Mondays"
           >
             {refreshing ? (
-              <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
+              <Loader2 className="h-4 w-4 mr-1 animate-spin" />
             ) : (
-              <RefreshCw className="h-3.5 w-3.5 mr-1" />
+              <RefreshCw className="h-4 w-4 mr-1" />
             )}
             Refresh model lists
           </Button>

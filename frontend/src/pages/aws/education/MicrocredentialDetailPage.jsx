@@ -197,17 +197,17 @@ export default function MicrocredentialDetailPage() {
         <meta property="og:description" content={mc.longDescription} />
       </Helmet>
 
-      <main className="flex-grow pt-28 pb-20 px-4 md:px-8 max-w-[1440px] mx-auto w-full">
+      <div className="page-shell flex-grow">
         {/* Breadcrumb */}
         <nav className="flex items-center gap-2 text-sm text-foreground/60 mb-8">
           <Link to={routes.education('aws')} className="hover:text-amber-400 transition-colors">
             AWS Education
           </Link>
-          <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+          <span className="material-symbols-outlined icon-16" aria-hidden="true">
             chevron_right
           </span>
           <span className="text-foreground/60">Microcredentials</span>
-          <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+          <span className="material-symbols-outlined icon-16" aria-hidden="true">
             chevron_right
           </span>
           <span className="text-foreground">{mc.code}</span>
@@ -215,7 +215,7 @@ export default function MicrocredentialDetailPage() {
 
         {/* Hero */}
         <section
-          className={`mb-10 bg-gradient-to-br ${c.accent} to-card/20 backdrop-blur-md border border-card/40 rounded-2xl p-8 relative overflow-hidden`}
+          className={`mb-10 bg-gradient-to-br ${c.accent} to-card/20 backdrop-blur-md border border-card/40 rounded-xl p-8 relative overflow-hidden`}
         >
           <div
             className="absolute -top-10 -right-10 w-64 h-64 rounded-full blur-3xl pointer-events-none"
@@ -232,18 +232,13 @@ export default function MicrocredentialDetailPage() {
             </div>
             <div className="flex items-center gap-4 mb-3">
               <div
-                className={`w-14 h-14 rounded-2xl bg-card/40 flex items-center justify-center shrink-0`}
+                className={`w-14 h-14 rounded-xl bg-card/40 flex items-center justify-center shrink-0`}
               >
-                <span
-                  className={`material-symbols-outlined text-[32px] ${c.icon}`}
-                  aria-hidden="true"
-                >
+                <span className={`material-symbols-outlined icon-32 ${c.icon}`} aria-hidden="true">
                   {mc.icon}
                 </span>
               </div>
-              <h1 className="text-3xl sm:text-4xl font-bold text-slate-950 dark:text-white">
-                {mc.title}
-              </h1>
+              <h1 className="type-page-title text-slate-950 dark:text-white">{mc.title}</h1>
             </div>
             <p className="text-foreground text-lg max-w-3xl mb-6">{mc.longDescription}</p>
             <div className="flex flex-wrap gap-6 text-sm">
@@ -274,12 +269,9 @@ export default function MicrocredentialDetailPage() {
             </DetailSection>
 
             {/* What to Expect */}
-            <section className="bg-card/40 backdrop-blur-md border border-card/50 rounded-2xl p-6">
-              <h2 className="text-xl font-bold text-slate-950 dark:text-white mb-4 flex items-center gap-2">
-                <span
-                  className={`material-symbols-outlined text-[20px] ${c.icon}`}
-                  aria-hidden="true"
-                >
+            <section className="bg-card/40 backdrop-blur-md border border-card/50 rounded-xl p-6">
+              <h2 className="type-section-title text-slate-950 dark:text-white mb-4 flex items-center gap-2">
+                <span className={`material-symbols-outlined icon-20 ${c.icon}`} aria-hidden="true">
                   menu_book
                 </span>
                 What to Expect
@@ -329,10 +321,10 @@ export default function MicrocredentialDetailPage() {
 
             {/* Related Certifications */}
             {relatedCerts.length > 0 && (
-              <section className="bg-card/40 backdrop-blur-md border border-card/50 rounded-2xl p-6">
-                <h2 className="text-xl font-bold text-slate-950 dark:text-white mb-4 flex items-center gap-2">
+              <section className="bg-card/40 backdrop-blur-md border border-card/50 rounded-xl p-6">
+                <h2 className="type-section-title text-slate-950 dark:text-white mb-4 flex items-center gap-2">
                   <span
-                    className={`material-symbols-outlined text-[20px] ${c.icon}`}
+                    className={`material-symbols-outlined icon-20 ${c.icon}`}
                     aria-hidden="true"
                   >
                     trending_up
@@ -361,7 +353,7 @@ export default function MicrocredentialDetailPage() {
                         </div>
                       </div>
                       <span
-                        className="material-symbols-outlined text-[16px] text-foreground/40 ml-auto shrink-0"
+                        className="material-symbols-outlined icon-16 text-foreground/40 ml-auto shrink-0"
                         aria-hidden="true"
                       >
                         arrow_forward
@@ -374,16 +366,16 @@ export default function MicrocredentialDetailPage() {
           </div>
 
           {/* Sidebar */}
-          <aside className="space-y-6 h-fit sticky top-28">
+          <aside className="space-y-6 h-fit sticky top-24">
             {/* CTA */}
-            <div className="bg-card/40 backdrop-blur-md border border-card/50 rounded-2xl p-6 space-y-3">
+            <div className="bg-card/40 backdrop-blur-md border border-card/50 rounded-xl p-6 space-y-3">
               <a
                 href={mc.skillBuilderUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={`flex items-center justify-center gap-2 w-full h-11 ${c.btn} font-bold rounded-lg transition-colors`}
               >
-                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                <span className="material-symbols-outlined icon-16" aria-hidden="true">
                   open_in_new
                 </span>
                 Earn on AWS Skill Builder
@@ -394,7 +386,7 @@ export default function MicrocredentialDetailPage() {
                 rel="noopener noreferrer"
                 className="flex items-center justify-center gap-2 w-full h-11 bg-card/50 hover:bg-card/70 text-foreground font-semibold rounded-lg transition-colors text-sm"
               >
-                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                <span className="material-symbols-outlined icon-16" aria-hidden="true">
                   grid_view
                 </span>
                 Browse All Microcredentials
@@ -402,7 +394,7 @@ export default function MicrocredentialDetailPage() {
             </div>
 
             {/* Quick Facts */}
-            <div className="bg-card/40 backdrop-blur-md border border-card/50 rounded-2xl p-6 space-y-4">
+            <div className="bg-card/40 backdrop-blur-md border border-card/50 rounded-xl p-6 space-y-4">
               <h3 className="text-base font-bold text-slate-950 dark:text-white">Quick Facts</h3>
               <div className="space-y-3 text-sm">
                 <div className="flex justify-between">
@@ -443,7 +435,7 @@ export default function MicrocredentialDetailPage() {
             />
           </aside>
         </div>
-      </main>
+      </div>
     </>
   );
 }

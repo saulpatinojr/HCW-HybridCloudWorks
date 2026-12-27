@@ -233,7 +233,7 @@ export function ContentListingTemplate({
   const readAndEmpty = wasRead && items.length === 0;
 
   return (
-    <main className="flex-grow pt-28 pb-20 px-4 md:px-8 max-w-[1600px] mx-auto w-full">
+    <div className="page-shell flex-grow">
       <Helmet>
         <title>{`${title} | HCW`}</title>
         <meta name="description" content={description} />
@@ -246,16 +246,14 @@ export function ContentListingTemplate({
       <div className="flex items-center gap-4 mb-4">
         {icon && (
           <div className="bg-primary p-3 rounded-xl flex items-center justify-center shadow-[0_0_15px_rgba(var(--primary-rgb),0.3)]">
-            <span className="material-symbols-outlined text-primary-foreground text-2xl font-bold">
+            <span className="material-symbols-outlined text-primary-foreground icon-24 font-bold">
               {icon}
             </span>
           </div>
         )}
-        <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold text-slate-900 dark:text-white">
-          {title}
-        </h1>
+        <h1 className="type-page-title text-slate-900 dark:text-white">{title}</h1>
       </div>
-      <p className="text-muted-foreground text-base sm:text-lg max-w-3xl mb-12">{description}</p>
+      <p className="type-lead text-muted-foreground mb-12">{description}</p>
 
       {/* Filters */}
       <div className="flex flex-col md:flex-row gap-4 mb-8 items-start md:items-center justify-between">
@@ -308,7 +306,7 @@ export function ContentListingTemplate({
           setSelectedCategory('all');
         }}
       />
-    </main>
+    </div>
   );
 }
 

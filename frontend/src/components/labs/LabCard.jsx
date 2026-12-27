@@ -42,7 +42,7 @@ export default function LabCard({ lab, provider = null, headingLevel = 'h3' }) {
   return (
     <li
       data-lab={lab.id}
-      className="glass glass-hover rounded-xl p-5 flex flex-col gap-3"
+      className="glass glass-hover rounded-xl p-6 flex flex-col gap-3"
       aria-labelledby={titleId}
     >
       <Heading id={titleId} className="text-base font-bold text-slate-950 dark:text-white">
@@ -55,7 +55,7 @@ export default function LabCard({ lab, provider = null, headingLevel = 'h3' }) {
       <Link
         to={labPanePath(paneProvider, lab.id)}
         data-testid="open-lab-workspace"
-        className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary self-start"
+        className="touch-target inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary self-start"
       >
         Open lab{' '}
         <span className="sr-only">

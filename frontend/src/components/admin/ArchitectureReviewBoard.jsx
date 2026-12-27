@@ -238,7 +238,7 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
               className="p-3 bg-background/50 rounded border border-border space-y-2"
             >
               <div className="flex justify-between items-center">
-                <span className="text-xs font-bold bg-muted text-muted-foreground px-1.5 rounded">
+                <span className="text-xs font-bold bg-muted text-muted-foreground px-2 rounded">
                   #{index + 1}
                 </span>
                 <Button

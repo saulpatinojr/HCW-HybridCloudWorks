@@ -117,7 +117,7 @@ function VoicesInUse({ report }) {
   return (
     <>
       <p className="last:mb-0">{VOICE_SOURCE[report.source] || VOICE_SOURCE.learning}</p>
-      <ul className="flex flex-wrap gap-1.5" aria-label="Voices in use">
+      <ul className="flex flex-wrap gap-2" aria-label="Voices in use">
         {SPEAKERS.filter((name) => report.voices[name]).map((name) => (
           <li key={name}>
             <Badge variant="outline" className="text-xs">
@@ -260,7 +260,7 @@ export default function SettingsTab({ hub }) {
                     {speech.pinError}
                   </p>
                 )}
-                <ul className="space-y-1.5">
+                <ul className="space-y-2">
                   {speech.providers.map((provider) => (
                     <ProviderRow key={provider.id} provider={provider} wouldRun={speech.wouldRun} />
                   ))}

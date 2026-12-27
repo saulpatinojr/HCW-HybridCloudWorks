@@ -112,16 +112,13 @@ export default function ContactSection() {
         {/* Left Column */}
         <div className="lg:col-span-5 space-y-12">
           <div className="space-y-6">
-            <div className="inline-flex items-center gap-3 px-4 py-1.5 rounded-full bg-secondary/15 border border-secondary/40 w-fit">
+            <div className="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-secondary/15 border border-secondary/40 w-fit">
               <span className="w-1.5 h-1.5 rounded-full bg-muted"></span>
-              <span className="text-[10px] uppercase font-bold tracking-[0.28em] text-[color:var(--dark-gray)] dark:text-[color:var(--light-gray)] font-mono">
+              <span className="text-xs uppercase font-bold tracking-[0.28em] text-[color:var(--dark-gray)] dark:text-[color:var(--light-gray)] font-mono">
                 Contact Signals
               </span>
             </div>
-            <h2
-              id="contact-heading"
-              className="text-3xl sm:text-5xl md:text-6xl font-bold leading-[1.1] tracking-tight text-slate-900 dark:text-white font-display"
-            >
+            <h2 id="contact-heading" className="type-section-title text-slate-900 dark:text-white">
               Let&apos;s{' '}
               <span className="text-accent-foreground dark:text-[color:var(--popover-foreground)]">
                 Connect
@@ -234,7 +231,7 @@ export default function ContactSection() {
 
         {/* Right Column - Form */}
         <div className="lg:col-span-7">
-          <div className="glass-panel p-8 md:p-10 rounded-2xl relative overflow-hidden">
+          <div className="glass-panel p-8 md:p-10 rounded-xl relative overflow-hidden">
             <div className="absolute -top-10 -right-10 w-40 h-40 bg-slate-500/10 blur-[50px] rounded-full"></div>
             <form className="space-y-6 relative z-10" onSubmit={(event) => event.preventDefault()}>
               <div className="grid grid-cols-1 gap-6">
@@ -246,7 +243,7 @@ export default function ContactSection() {
                     Full Name
                   </label>
                   <input
-                    className="w-full bg-white/80 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-600/30 focus:border-slate-500 dark:focus:border-slate-400 focus:ring-4 focus:ring-slate-400/20 dark:focus:ring-slate-500/10 rounded-xl px-5 py-4 text-slate-900 dark:text-white placeholder:text-slate-500 outline-none transition-all"
+                    className="w-full bg-white/80 dark:bg-slate-800/50 border border-input focus:border-slate-500 dark:focus:border-slate-400 focus:ring-4 focus:ring-slate-400/20 dark:focus:ring-slate-500/10 rounded-xl px-6 py-4 text-slate-900 dark:text-white placeholder:text-slate-500 outline-none transition-all"
                     id="contact-full-name"
                     name="name"
                     placeholder="e.g. Alex Rivera"
@@ -262,7 +259,7 @@ export default function ContactSection() {
                   Inquiry Topic
                 </label>
                 <select
-                  className="w-full bg-white/80 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-600/30 focus:border-slate-500 dark:focus:border-slate-400 focus:ring-4 focus:ring-slate-400/20 dark:focus:ring-slate-500/10 rounded-xl px-5 py-4 text-slate-900 dark:text-white outline-none transition-all appearance-none cursor-pointer"
+                  className="w-full bg-white/80 dark:bg-slate-800/50 border border-input focus:border-slate-500 dark:focus:border-slate-400 focus:ring-4 focus:ring-slate-400/20 dark:focus:ring-slate-500/10 rounded-xl px-6 py-4 text-slate-900 dark:text-white outline-none transition-all appearance-none cursor-pointer"
                   id="contact-topic"
                   name="topic"
                   ref={topicRef}
@@ -282,7 +279,7 @@ export default function ContactSection() {
                   Your Message
                 </label>
                 <textarea
-                  className="w-full bg-white/80 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-600/30 focus:border-slate-500 dark:focus:border-slate-400 focus:ring-4 focus:ring-slate-400/20 dark:focus:ring-slate-500/10 rounded-xl px-5 py-4 text-slate-900 dark:text-white placeholder:text-slate-500 outline-none transition-all resize-none"
+                  className="w-full bg-white/80 dark:bg-slate-800/50 border border-input focus:border-slate-500 dark:focus:border-slate-400 focus:ring-4 focus:ring-slate-400/20 dark:focus:ring-slate-500/10 rounded-xl px-6 py-4 text-slate-900 dark:text-white placeholder:text-slate-500 outline-none transition-all resize-none"
                   id="contact-message"
                   name="message"
                   required
@@ -292,7 +289,7 @@ export default function ContactSection() {
                 ></textarea>
               </div>
               <button
-                className="w-full bg-slate-900 hover:bg-slate-800 text-white dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-white font-bold py-4 rounded-xl shadow-xl shadow-slate-900/20 transition-all transform active:scale-[0.98] flex items-center justify-center gap-2 border border-slate-900/80 dark:border-slate-600/50"
+                className="touch-target w-full bg-slate-900 hover:bg-slate-800 text-white dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-white font-bold py-4 rounded-xl shadow-xl shadow-slate-900/20 transition-all transform active:scale-[0.98] flex items-center justify-center gap-2 border border-slate-900/80 dark:border-slate-600/50"
                 type="button"
                 onClick={openEmailApp}
                 aria-describedby="contact-how-it-sends"
@@ -323,7 +320,7 @@ export default function ContactSection() {
                   <button
                     type="button"
                     onClick={copyMessage}
-                    className="px-4 py-2 rounded-lg border border-slate-400 dark:border-slate-500 font-semibold"
+                    className="touch-target px-4 py-2 rounded-lg border border-slate-400 dark:border-slate-500 font-semibold"
                   >
                     Copy my message
                   </button>

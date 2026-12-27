@@ -11,7 +11,7 @@ import React from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-const HEAD_CELL = 'px-4 py-2.5 text-left font-medium text-muted-foreground';
+const HEAD_CELL = 'px-4 py-3 text-left font-medium text-muted-foreground';
 const ARIA_SORT = { asc: 'ascending', desc: 'descending' };
 
 /** One column's name as a button, with a faint arrow on hover or focus and a plain one in use. */
@@ -41,7 +41,7 @@ function SortableHead({ column, sort, onSort }) {
 }
 
 function HeadCell({ column, sort, onSort }) {
-  if (!column) return <th className="px-4 py-2.5" />;
+  if (!column) return <th className="px-4 py-3" />;
   if (typeof column === 'string') return <th className={HEAD_CELL}>{column}</th>;
   return <SortableHead column={column} sort={sort} onSort={onSort} />;
 }

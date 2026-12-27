@@ -399,7 +399,7 @@ export function LzLabValidate({
           data-testid="lz-lab-validate"
           className="shrink-0"
         >
-          <Icon className={`mr-2 h-3.5 w-3.5${busy ? ' animate-spin' : ''}`} aria-hidden="true" />
+          <Icon className={`mr-2 h-4 w-4${busy ? ' animate-spin' : ''}`} aria-hidden="true" />
           {buttonLabel(current)}
         </Button>
         <p

@@ -34,7 +34,7 @@ function cloudHubLinks(provider) {
     },
     { label: 'Podcast', path: routes.audioArchitecture(provider), section: 'podcast' },
     // Exactly nine links on every hub, Azure included: the toolbar is a fixed grid
-    // of nine 100 px slots and its divider must sit in the same place everywhere.
+    // of nine equal slots and its divider must sit in the same place everywhere.
     // Azure's interviews are linked from its landing page, not from here: a tenth
     // link overflowed the toolbar at desktop widths (CodeRabbit, #1337).
     { label: 'Frameworks', path: routes.frameworks(provider), section: 'frameworks' },
@@ -96,8 +96,8 @@ const HUB_MIDDLE_LINKS = {
  * Symmetrical 9-slot primary navigation builder.
  *
  * Both the main landing page and every provider hub render exactly 9 columns
- * (`repeat(9, 100px)`) inside `<nav aria-label="Primary">`, followed by the
- * divider, `About` / `Speaking` / `Certifications`, and `Search... ⌘K`. Switching between the main
+ * of one width inside `<nav aria-label="Primary">`, followed by the
+ * divider, `About` / `Speaking` / `Certifications`, and the search button. Switching between the main
  * landing page and any provider—or from one provider to another—keeps every
  * pill in the exact same pixel position; only the theme color and labels change.
  */
@@ -173,6 +173,19 @@ function isNavItemActive(item, pathname, currentProvider) {
   return matcher ? matcher() : matchesPrefix(pathname, item.path);
 }
 
+// The toolbar fits from 1280px, and nothing narrower: below that the menu
+// button takes over. The columns are fixed so that every link keeps its place
+// from page to page. At 1280px they hold 12px labels, and from 1440px, where
+// the page is at its full width, 14px ones. If you add a link or lengthen a
+// label, add the widths up again: until December 2026 the bar needed 1376px but
+// was shown from 1024px, so Azure and Search were cut off on most laptops.
+const PRIMARY_GRID_CLASS =
+  'grid gap-1 items-center grid-cols-[repeat(9,90px)] min-[90rem]:grid-cols-[repeat(9,102px)]';
+const SECONDARY_GRID_CLASS =
+  'grid gap-1 items-center grid-cols-[52px_70px_94px] min-[90rem]:grid-cols-[60px_80px_110px]';
+const NAV_LINK_CLASS =
+  'touch-target text-xs min-[90rem]:text-sm font-medium transition-colors px-1 py-2 rounded-full border whitespace-nowrap inline-flex items-center justify-center w-full text-center';
+
 export default function Header() {
   const location = useLocation();
   const contextProvider = useProvider();
@@ -216,16 +229,10 @@ export default function Header() {
       )}
     >
       <SkipToMainContent href="#main-content" />
-      <div className="max-w-[1400px] mx-auto h-full px-4 md:px-8 flex items-center justify-between lg:justify-center">
+      <div className="page-width h-full flex items-center justify-between xl:justify-center">
         {/* Symmetrical Centered Desktop Toolbar */}
-        <div className="hidden lg:flex items-center justify-center gap-3">
-          <nav
-            aria-label="Primary"
-            className="grid gap-1.5 items-center"
-            style={{
-              gridTemplateColumns: 'repeat(9, 100px)',
-            }}
-          >
+        <div className="hidden xl:flex items-center justify-center gap-3">
+          <nav aria-label="Primary" className={PRIMARY_GRID_CLASS}>
             {hubLinks.map((item, index) => {
               const active = isNavItemActive(item, location.pathname, currentProvider);
               return (
@@ -235,7 +242,7 @@ export default function Header() {
                   style={{ gridColumn: index + 1 }}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'text-[11px] font-semibold uppercase tracking-wide transition-colors px-2.5 py-2 rounded-full border whitespace-nowrap inline-flex items-center justify-center w-full text-center',
+                    NAV_LINK_CLASS,
                     active
                       ? 'text-(--dark-gray) dark:text-(--light-gray) bg-secondary/15 border-secondary/40 shadow-2xs'
                       : 'text-slate-600 dark:text-slate-400 border-transparent hover:text-(--dark-gray) dark:hover:text-(--light-gray) hover:bg-secondary/15 hover:border-secondary/40'
@@ -251,15 +258,7 @@ export default function Header() {
           <div className="h-6 w-px bg-slate-300 dark:bg-slate-800 shrink-0" />
 
           {/* Secondary Nav (About / Speaking / Certifications) - fixed 3-column grid */}
-          <nav
-            aria-label="Secondary"
-            className="grid gap-1.5 items-center"
-            style={{
-              // Each as wide as its label needs, so three entries cost the bar as
-              // little room as they can.
-              gridTemplateColumns: '60px 80px 122px',
-            }}
-          >
+          <nav aria-label="Secondary" className={SECONDARY_GRID_CLASS}>
             {sharedLinks.map((item, index) => (
               <Link
                 key={item.path}
@@ -267,7 +266,7 @@ export default function Header() {
                 style={{ gridColumn: index + 1 }}
                 aria-current={location.pathname === item.path ? 'page' : undefined}
                 className={cn(
-                  'text-[11px] font-semibold uppercase tracking-wide transition-colors px-2 py-2 rounded-full border whitespace-nowrap inline-flex items-center justify-center w-full text-center',
+                  NAV_LINK_CLASS,
                   location.pathname === item.path
                     ? 'text-(--dark-gray) dark:text-(--light-gray) bg-secondary/15 border-secondary/40 shadow-2xs'
                     : 'text-slate-600 dark:text-slate-400 border-transparent hover:text-(--dark-gray) dark:hover:text-(--light-gray) hover:bg-secondary/15 hover:border-secondary/40'
@@ -286,29 +285,24 @@ export default function Header() {
             type="button"
             onClick={() => setCommandPaletteOpen(true)}
             aria-label="Search site (Cmd+K)"
-            className="inline-flex items-center justify-between gap-2 2xl:w-36 px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-800/60 text-muted-foreground hover:text-foreground transition-all text-xs cursor-pointer hover:border-slate-300 dark:hover:border-slate-700 shrink-0"
+            className="touch-target inline-flex items-center justify-between gap-2 px-3 py-2 rounded-full border border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-800/60 text-muted-foreground hover:text-foreground transition-all text-xs cursor-pointer hover:border-slate-300 dark:hover:border-slate-700 shrink-0"
           >
-            <span className="inline-flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                search
-              </span>
-              {/* The word is shown only on a wide screen (1536px and up).
-                  Below that the bar has no room for it since the menu
-                  gained a third entry (2026-12-26); the icon, the ⌘K hint
-                  and the button's name still say what it is. */}
-              <span className="hidden 2xl:inline font-medium">Search...</span>
+            {/* No word here: the bar has no room for it. The icon, the ⌘K hint
+                and the button's name say what it is. */}
+            <span className="material-symbols-outlined icon-16" aria-hidden="true">
+              search
             </span>
-            <kbd className="inline-flex items-center px-1.5 py-0.5 text-xs font-mono rounded bg-muted border border-border text-muted-foreground">
+            <kbd className="inline-flex items-center px-2 py-0.5 text-xs font-mono rounded bg-muted border border-border text-muted-foreground">
               ⌘K
             </kbd>
           </button>
         </div>
 
-        {/* Tablet & Mobile Controls (< lg) */}
-        <div className="flex lg:hidden items-center justify-between w-full gap-2">
+        {/* Tablet & Mobile Controls (below 1280px) */}
+        <div className="flex xl:hidden items-center justify-between w-full gap-2">
           <Link
             to={staticRoutes.home}
-            className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-800"
+            className="touch-target inline-flex items-center text-sm font-semibold text-slate-700 dark:text-slate-200 px-3 py-2 rounded-full border border-slate-200 dark:border-slate-800"
           >
             HybridCloudWorks
           </Link>
@@ -318,9 +312,9 @@ export default function Header() {
               type="button"
               onClick={() => setCommandPaletteOpen(true)}
               aria-label="Search"
-              className="text-slate-700 dark:text-slate-300 h-10 w-10 inline-flex items-center justify-center rounded-lg hover:bg-slate-200/60 dark:hover:bg-slate-800/60 transition-colors"
+              className="text-slate-700 dark:text-slate-300 h-11 w-11 inline-flex items-center justify-center rounded-lg hover:bg-slate-200/60 dark:hover:bg-slate-800/60 transition-colors"
             >
-              <span className="material-symbols-outlined text-lg">search</span>
+              <span className="material-symbols-outlined icon-20">search</span>
             </button>
 
             <button
@@ -341,7 +335,7 @@ export default function Header() {
         <nav
           id="mobile-nav"
           aria-label="Mobile"
-          className="lg:hidden absolute left-0 right-0 top-16 max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain bg-background/98 backdrop-blur-xl border-b border-glass-border z-50 px-4 py-4 flex flex-col gap-1 *:shrink-0 shadow-xl"
+          className="xl:hidden absolute left-0 right-0 top-16 max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain bg-background/98 backdrop-blur-xl border-b border-glass-border z-50 px-4 py-4 flex flex-col gap-1 *:shrink-0 shadow-xl"
         >
           {/* Mobile search trigger */}
           <button
@@ -352,9 +346,9 @@ export default function Header() {
             }}
             className="flex items-center gap-2 h-11 px-4 mb-1 rounded-lg text-sm font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-base">search</span>
+            <span className="material-symbols-outlined icon-16">search</span>
             <span>Search blueprints, labs, certs...</span>
-            <kbd className="ml-auto px-1.5 py-0.5 text-xs font-mono rounded bg-muted border border-border text-muted-foreground">
+            <kbd className="ml-auto px-2 py-0.5 text-xs font-mono rounded bg-muted border border-border text-muted-foreground">
               ⌘K
             </kbd>
           </button>
@@ -366,7 +360,7 @@ export default function Header() {
                 key={item.path}
                 to={item.path}
                 className={cn(
-                  'flex items-center h-11 px-4 rounded-lg text-sm font-bold uppercase tracking-wide',
+                  'flex items-center h-11 px-4 rounded-lg text-sm font-semibold',
                   active
                     ? 'bg-slate-200/70 dark:bg-slate-700/60 text-slate-900 dark:text-white'
                     : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-white'

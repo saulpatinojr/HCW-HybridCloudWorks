@@ -48,11 +48,11 @@ export default function PreviewPage() {
 
   if (loading) {
     return (
-      <div className="pt-28 pb-20 px-4 md:px-8 max-w-[1200px] mx-auto w-full">
+      <div className="page-shell-narrow">
         <Helmet>
           <meta name="robots" content="noindex, nofollow" />
         </Helmet>
-        <Skeleton variant="rect" className="mb-8 h-64 rounded-2xl" />
+        <Skeleton variant="rect" className="mb-8 h-64 rounded-xl" />
         <Skeleton variant="heading" className="mb-4 w-3/4" />
         <div className="space-y-3">
           <Skeleton variant="text" />
@@ -65,14 +65,12 @@ export default function PreviewPage() {
 
   if (!item) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-20 text-center">
+      <div className="page-shell-narrow text-center">
         <Helmet>
           <title>Preview unavailable | HCW</title>
           <meta name="robots" content="noindex, nofollow" />
         </Helmet>
-        <h1 className="text-3xl font-bold mb-4 text-slate-900 dark:text-white">
-          Preview unavailable
-        </h1>
+        <h1 className="type-page-title mb-4 text-slate-900 dark:text-white">Preview unavailable</h1>
         <p className="text-slate-700 dark:text-slate-400">
           This preview link is invalid, has expired, or the draft is no longer at a previewable
           stage. Ask for a fresh link.

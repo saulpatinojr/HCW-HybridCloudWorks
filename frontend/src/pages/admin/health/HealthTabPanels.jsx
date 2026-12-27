@@ -362,7 +362,7 @@ export function ReportTab({ report, settling, copyReport }) {
               disabled={settling}
               title={settling ? 'Checks still running' : 'Copy the Markdown report'}
             >
-              <ClipboardCopy className="mr-2 h-3.5 w-3.5" aria-hidden="true" /> Copy report
+              <ClipboardCopy className="mr-2 h-4 w-4" aria-hidden="true" /> Copy report
             </Button>
             {settling ? (
               <p className="flex items-center gap-1 text-xs text-muted-foreground" role="status">

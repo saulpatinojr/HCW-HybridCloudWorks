@@ -8,7 +8,7 @@ import React from 'react';
 import { resolveMediaUrl } from '../../lib/functionsBase';
 
 const TOGGLE =
-  'text-accent-foreground hover:text-slate-900 dark:hover:text-white text-sm mt-1 transition-colors';
+  'touch-target text-accent-foreground hover:text-slate-900 dark:hover:text-white text-sm mt-1 transition-colors';
 
 /** The primary image failed: try the external copy once, then hide the button. */
 function swapToFallback(event, fallback) {
@@ -25,7 +25,7 @@ function swapToFallback(event, fallback) {
 function IconLink({ href, title, icon, className }) {
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className={className} title={title}>
-      <span className="material-symbols-outlined text-[18px]">{icon}</span>
+      <span className="material-symbols-outlined icon-20">{icon}</span>
     </a>
   );
 }
@@ -34,7 +34,7 @@ function IconLink({ href, title, icon, className }) {
 function CardImage({ view, onOpen }) {
   if (!view.imageUrl) {
     return (
-      <span className="material-symbols-outlined text-slate-300 dark:text-slate-600 text-2xl select-none">
+      <span className="material-symbols-outlined text-slate-300 dark:text-slate-600 icon-24 select-none">
         image
       </span>
     );
@@ -42,7 +42,7 @@ function CardImage({ view, onOpen }) {
   return (
     <button
       type="button"
-      className="w-full h-full p-1 border-0 bg-transparent flex items-center justify-center cursor-pointer"
+      className="touch-target w-full h-full p-1 border-0 bg-transparent flex items-center justify-center cursor-pointer"
       onClick={onOpen}
       aria-label={`View image for ${view.name}`}
     >
@@ -95,7 +95,7 @@ function CardFooter({ view }) {
         <div className="flex items-center gap-1">
           {location ? (
             <>
-              <span className="material-symbols-outlined text-[16px]">location_on</span>
+              <span className="material-symbols-outlined icon-16">location_on</span>
               {link ? (
                 <a
                   href={link}
@@ -119,7 +119,7 @@ function CardFooter({ view }) {
 
         {date && (
           <div className="flex items-center gap-1 whitespace-nowrap">
-            <span className="material-symbols-outlined text-[16px]">calendar_month</span>
+            <span className="material-symbols-outlined icon-16">calendar_month</span>
             <span className="font-[Aptos]" style={{ fontFamily: 'Aptos, Inter, sans-serif' }}>
               {dateLabel}
             </span>
@@ -132,11 +132,11 @@ function CardFooter({ view }) {
 
 export default function SessionCard({ view, isExpanded, onToggle, onImage }) {
   return (
-    <div className="glass-card p-5 rounded-xl flex flex-col gap-4 h-full">
+    <div className="glass-card p-6 rounded-xl flex flex-col gap-4 h-full">
       <div className="flex gap-4">
         {/* Left: title (two lines at most), then the event and presentation links. */}
         <div className="grow flex flex-col">
-          <h4 className="text-slate-900 dark:text-white font-semibold text-lg leading-tight line-clamp-2 mb-1">
+          <h4 className="type-card-title text-slate-900 dark:text-white line-clamp-2 mb-1">
             {view.name}
           </h4>
           <div className="flex gap-2">

@@ -127,7 +127,7 @@ function AddSubscriberDialog({ onClose, onAdded }) {
               confirmed when consent was recorded elsewhere.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="audience-add-email">Email</Label>
             <Input
               id="audience-add-email"
@@ -168,7 +168,7 @@ function AddSubscriberDialog({ onClose, onAdded }) {
             </label>
           </fieldset>
           {mode === 'confirmed' && (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="audience-add-consent">Consent recorded on</Label>
               <Input
                 id="audience-add-consent"
@@ -358,7 +358,7 @@ function AudienceToolbar({
         <label className="flex items-center gap-2 text-xs text-muted-foreground">
           <input
             type="checkbox"
-            className="h-3.5 w-3.5"
+            className="h-4 w-4"
             checked={wholeList}
             onChange={(event) => onWholeList(event.target.checked)}
           />

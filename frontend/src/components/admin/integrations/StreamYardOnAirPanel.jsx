@@ -38,7 +38,7 @@ function EndpointRow({ label, value }) {
   };
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/60 bg-muted/30 px-2.5 py-1.5 text-xs">
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/60 bg-muted/30 px-3 py-2 text-xs">
       <div className="min-w-0">
         <span className="font-medium text-foreground">{label}: </span>
         <code className="break-all font-mono text-xs text-muted-foreground">{value}</code>
@@ -50,7 +50,7 @@ function EndpointRow({ label, value }) {
         onClick={handleCopy}
         className="h-6 px-2 text-xs"
       >
-        {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+        {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
         <span className="ml-1">{copied ? 'Copied' : 'Copy'}</span>
       </Button>
     </div>
@@ -66,21 +66,21 @@ function RecentRegistrantsList({ items }) {
     );
   }
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <p className="text-xs font-medium text-foreground">Recent webinar activity</p>
       <ul className="divide-y divide-border/50 rounded-md border border-border/60 text-xs">
         {items.slice(0, 5).map((item, idx) => (
           <li
             key={`${item.maskedEmail}-${item.recordedAt || idx}`}
-            className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5"
+            className="flex flex-wrap items-center justify-between gap-2 px-3 py-2"
           >
             <div className="min-w-0">
               <span className="font-mono font-medium text-foreground">{item.maskedEmail}</span>
-              <span className="mx-1.5 text-muted-foreground">·</span>
+              <span className="mx-2 text-muted-foreground">·</span>
               <span className="text-muted-foreground">{item.webinarTitle}</span>
             </div>
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <span className="rounded bg-primary/10 px-1.5 py-0.5 font-medium text-primary">
+              <span className="rounded bg-primary/10 px-2 py-0.5 font-medium text-primary">
                 {formatStatusLabel(item.status)}
               </span>
               {item.newsletterInvited ? <span>Newsletter invited</span> : null}
@@ -170,7 +170,7 @@ export default function StreamYardOnAirPanel({ onTested }) {
             variant="outline"
             onClick={handleSendTest}
             disabled={sending}
-            className="shrink-0 gap-1.5"
+            className="shrink-0 gap-2"
           >
             {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
             {sending ? 'Sending test…' : 'Send test registration'}

@@ -58,14 +58,14 @@ export default function ApprovalBox({ detail, dirty, busy, onApprove }) {
         <div className="flex flex-wrap gap-2">
           <Button
             size="sm"
-            className="gap-1.5"
+            className="gap-2"
             onClick={() => onApprove().finally(() => setConfirming(false))}
             disabled={dirty || Boolean(busy)}
           >
             {busy === 'approve' ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <Send className="h-3.5 w-3.5" />
+              <Send className="h-4 w-4" />
             )}
             Yes, send it {planText}
           </Button>
@@ -85,11 +85,11 @@ export default function ApprovalBox({ detail, dirty, busy, onApprove }) {
         <RoleGate minRole="publisher" reason="Approving a send needs the publisher role.">
           <Button
             size="sm"
-            className="gap-1.5"
+            className="gap-2"
             onClick={() => setConfirming(true)}
             disabled={dirty || Boolean(busy)}
           >
-            <Send className="h-3.5 w-3.5" /> Approve and schedule
+            <Send className="h-4 w-4" /> Approve and schedule
           </Button>
         </RoleGate>
       )}

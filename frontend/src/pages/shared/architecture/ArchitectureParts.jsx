@@ -76,13 +76,13 @@ export function BlueprintCategoryCost({ blueprint }) {
   return (
     <div className="flex justify-between items-start mb-2">
       <div
-        className={`px-2 py-0.5 rounded bg-${blueprint.categoryColor}-500/10 border border-${blueprint.categoryColor}-500/20 text-${blueprint.categoryColor}-400 text-[10px] font-bold uppercase tracking-wide`}
+        className={`px-2 py-0.5 rounded bg-${blueprint.categoryColor}-500/10 border border-${blueprint.categoryColor}-500/20 text-${blueprint.categoryColor}-400 text-xs font-bold uppercase tracking-wide`}
       >
         {blueprint.category}
       </div>
-      <div className="flex items-center gap-1 text-[10px] text-slate-400">
+      <div className="flex items-center gap-1 text-xs text-slate-400">
         <span
-          className={`material-symbols-outlined text-[12px] text-${blueprint.costColor || 'primary'}`}
+          className={`material-symbols-outlined icon-16 text-${blueprint.costColor || 'primary'}`}
         >
           attach_money
         </span>
@@ -95,7 +95,7 @@ export function BlueprintCategoryCost({ blueprint }) {
 function StatColumn({ label, value }) {
   return (
     <div className="flex flex-col">
-      <span className="text-slate-500 text-[10px]">{label}</span>
+      <span className="text-slate-500 text-xs">{label}</span>
       <span>{value}</span>
     </div>
   );
@@ -117,7 +117,7 @@ export function BlueprintStats({ blueprint }) {
 function FeaturedMetric({ label, value }) {
   return (
     <div className="bg-slate-900/50 rounded-lg p-3">
-      <span className="text-[10px] text-foreground uppercase font-bold">{label}</span>
+      <span className="text-xs text-foreground uppercase font-bold">{label}</span>
       <p className="text-xl font-bold text-white">{value}</p>
     </div>
   );
@@ -149,8 +149,8 @@ export function CategoryFilterPanel({
   return (
     <div className={panelClass}>
       <div className="flex items-center justify-between mb-6">
-        <h3 className="text-lg font-bold flex items-center gap-2">
-          <span className="text-primary text-[20px] material-symbols-outlined">filter_alt</span>
+        <h3 className="type-card-title flex items-center gap-2">
+          <span className="text-primary icon-20 material-symbols-outlined">filter_alt</span>
           Filters
         </h3>
       </div>
@@ -175,7 +175,7 @@ export function CategoryFilterPanel({
       {/* Reset Button */}
       {selected.length > 0 && (
         <button onClick={onReset} className={resetClass}>
-          <span className="text-[18px] material-symbols-outlined">restart_alt</span>
+          <span className="icon-20 material-symbols-outlined">restart_alt</span>
           Reset Filters
         </button>
       )}

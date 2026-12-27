@@ -79,7 +79,7 @@ export default function CoderCornerSubmissionPage() {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-4xl">
+    <div className="page-shell-narrow">
       <Helmet>
         <title>Coder Corner Templates | HCW</title>
         <meta
@@ -92,7 +92,7 @@ export default function CoderCornerSubmissionPage() {
       <NoIndex />
 
       <div className="mb-8">
-        <h1 className="text-3xl sm:text-4xl font-bold mb-2">Coder Corner Template Submission</h1>
+        <h1 className="type-page-title mb-2">Coder Corner Template Submission</h1>
         <p className="text-muted-foreground mb-3">
           Submit practical implementation notes, snippets, and patterns for engineering workflows.
         </p>

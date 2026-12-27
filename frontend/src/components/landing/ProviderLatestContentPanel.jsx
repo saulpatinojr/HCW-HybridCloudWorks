@@ -33,7 +33,7 @@ export default function ProviderLatestContentPanel({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className={`material-symbols-outlined ${accentClassName}`}>article</span>
-          <h3 className="text-lg sm:text-xl font-bold text-foreground">{title}</h3>
+          <h3 className="type-card-title text-foreground">{title}</h3>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {SECTION_LINKS.map((item) => {
@@ -45,7 +45,7 @@ export default function ProviderLatestContentPanel({
                 className={`inline-flex items-center gap-1 text-sm font-semibold hover:underline ${accentClassName}`}
               >
                 {item.label}
-                <span className="material-symbols-outlined text-xs">open_in_new</span>
+                <span className="material-symbols-outlined icon-16">open_in_new</span>
               </Link>
             );
           })}
@@ -71,11 +71,11 @@ export default function ProviderLatestContentPanel({
         >
           <div className="flex items-center justify-between gap-3">
             <span
-              className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase tracking-wide ${badgeClassName}`}
+              className={`text-xs px-2 py-0.5 rounded font-bold uppercase tracking-wide ${badgeClassName}`}
             >
               {currentItem.contentTypeLabel}
             </span>
-            <span className="text-[10px] text-slate-500">{currentItem.dateLabel}</span>
+            <span className="text-xs text-slate-500">{currentItem.dateLabel}</span>
           </div>
           <h4 className="text-base font-bold leading-snug text-foreground">{currentItem.title}</h4>
           <p className="flex-1 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
@@ -85,12 +85,12 @@ export default function ProviderLatestContentPanel({
             <div className="flex gap-1 flex-wrap">
               {currentItem.tags.length > 0 ? (
                 currentItem.tags.map((tag) => (
-                  <span key={tag} className={`text-[10px] px-1.5 py-0.5 rounded ${tagClassName}`}>
+                  <span key={tag} className={`text-xs px-2 py-0.5 rounded ${tagClassName}`}>
                     {tag}
                   </span>
                 ))
               ) : (
-                <span className={`text-[10px] px-1.5 py-0.5 rounded ${tagClassName}`}>
+                <span className={`text-xs px-2 py-0.5 rounded ${tagClassName}`}>
                   {currentItem.contentTypeLabel}
                 </span>
               )}
@@ -102,7 +102,7 @@ export default function ProviderLatestContentPanel({
 
       {items.length > 1 && (
         <div
-          className="flex items-center justify-center gap-2"
+          className="flex flex-wrap items-center justify-center"
           role="tablist"
           aria-label="Live content carousel"
         >
@@ -114,12 +114,17 @@ export default function ProviderLatestContentPanel({
               aria-selected={index === safeActiveIndex}
               aria-label={`Show content item ${index + 1}`}
               onClick={() => setActiveIndex(index)}
-              className={`h-1.5 rounded-full transition-all ${
-                index === safeActiveIndex
-                  ? 'w-5 bg-primary'
-                  : 'w-1.5 bg-slate-400 dark:bg-slate-600'
-              }`}
-            />
+              className="flex h-6 min-w-6 items-center justify-center rounded-full pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+            >
+              <span
+                aria-hidden="true"
+                className={`block h-2 rounded-full transition-all ${
+                  index === safeActiveIndex
+                    ? 'w-6 bg-primary'
+                    : 'w-2 bg-slate-500 dark:bg-slate-400'
+                }`}
+              />
+            </button>
           ))}
         </div>
       )}

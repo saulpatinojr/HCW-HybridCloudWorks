@@ -81,7 +81,7 @@ function ProgramReadiness({ program, application, hidden, onLoaded, onOpen }) {
           </CardDescription>
         </div>
         <Button size="sm" variant="outline" onClick={() => onOpen(application.id)}>
-          Open application <ArrowRight className="ml-1 h-3.5 w-3.5" />
+          Open application <ArrowRight className="ml-1 h-4 w-4" />
         </Button>
       </CardHeader>
       <CardContent>
@@ -182,7 +182,7 @@ function DatedList({ title, items, empty, render }) {
         {items.length === 0 ? (
           <p className="mb-0 text-sm text-muted-foreground">{empty}</p>
         ) : (
-          <ul className="space-y-1.5 text-sm">{items.map(render)}</ul>
+          <ul className="space-y-2 text-sm">{items.map(render)}</ul>
         )}
       </CardContent>
     </Card>

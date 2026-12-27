@@ -70,11 +70,11 @@ export default function MapAppearance({ value, palette: drawn, onChange }) {
           <legend className="mb-2 text-xs font-medium">Colors by type</legend>
           <div className="flex flex-wrap gap-3">
             {Object.entries(NODE_TYPES).map(([type, info]) => (
-              <label key={type} className="flex flex-col items-center gap-1 text-[10px]">
+              <label key={type} className="flex flex-col items-center gap-1 text-xs">
                 <input
                   type="color"
                   aria-label={`${info.label} color`}
-                  className="h-7 w-8 cursor-pointer rounded border p-0.5"
+                  className="h-7 w-8 cursor-pointer rounded border border-input p-0.5"
                   value={value.colors[type] || palette.nodes[type]}
                   onChange={(e) =>
                     // Shown at once: these colours are only drawn by type.

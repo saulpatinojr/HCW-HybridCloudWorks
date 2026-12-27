@@ -31,7 +31,7 @@ function Legend({ layout }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs" aria-label="Legend">
       {KINDS.filter((kind) => present.has(kind)).map((kind) => (
-        <li key={kind} className="flex items-center gap-1.5">
+        <li key={kind} className="flex items-center gap-2">
           <span
             aria-hidden="true"
             className={`inline-block h-3 w-4 rounded-sm border ${SWATCH_CLASS[kind]}`}
@@ -40,7 +40,7 @@ function Legend({ layout }) {
         </li>
       ))}
       {hasPeering ? (
-        <li className="flex items-center gap-1.5">
+        <li className="flex items-center gap-2">
           <span
             aria-hidden="true"
             className="inline-block w-4 border-t-2 border-dashed border-sky-500 dark:border-sky-400"

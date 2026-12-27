@@ -92,7 +92,7 @@ export default function CoderTab() {
           new tab, then Reload.
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <div role="group" aria-label="Coder page" className="flex flex-wrap gap-1.5">
+          <div role="group" aria-label="Coder page" className="flex flex-wrap gap-2">
             {CODER_PAGES.map((candidate) => (
               <button
                 key={candidate.id}
@@ -100,7 +100,7 @@ export default function CoderTab() {
                 aria-pressed={candidate.id === page.id}
                 title={candidate.why}
                 onClick={() => setPageId(candidate.id)}
-                className={`rounded-full border px-2.5 py-1 text-xs ${
+                className={`rounded-full border px-3 py-1 text-xs ${
                   candidate.id === page.id
                     ? 'border-foreground bg-foreground text-background'
                     : 'border-border text-muted-foreground hover:text-foreground'
@@ -114,8 +114,7 @@ export default function CoderTab() {
             {signInHref ? (
               <Button asChild size="sm" variant="outline">
                 <a href={signInHref} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> Sign in with
-                  GitHub
+                  <ExternalLink className="mr-2 h-4 w-4" aria-hidden="true" /> Sign in with GitHub
                 </a>
               </Button>
             ) : null}
@@ -125,7 +124,7 @@ export default function CoderTab() {
               variant="outline"
               onClick={() => setGeneration((n) => n + 1)}
             >
-              <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> Reload
+              <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" /> Reload
             </Button>
           </span>
         </div>

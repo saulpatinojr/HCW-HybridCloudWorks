@@ -135,7 +135,7 @@ export default function NewsletterTemplateFields({ value, onChange }) {
         Open Resend templates <ExternalLink className="h-3 w-3" aria-hidden="true" />
       </a>
       <div className="flex flex-wrap items-end gap-2">
-        <div className="min-w-0 flex-1 space-y-1.5 md:max-w-md">
+        <div className="min-w-0 flex-1 space-y-2 md:max-w-md">
           <Label htmlFor="nl-template">Email design</Label>
           {/* The pull-down names the line about unpublished templates when
               it is drawn, so a screen reader reads it with the pull-down. */}
@@ -150,11 +150,11 @@ export default function NewsletterTemplateFields({ value, onChange }) {
           type="button"
           variant="outline"
           size="sm"
-          className="h-9 gap-1.5"
+          className="h-9 gap-2"
           onClick={list.reload}
           disabled={list.loading}
         >
-          <RefreshCw className="h-3.5 w-3.5" /> Reload templates
+          <RefreshCw className="h-4 w-4" /> Reload templates
         </Button>
       </div>
       {list.loading && (

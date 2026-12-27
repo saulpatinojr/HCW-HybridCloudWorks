@@ -5,7 +5,7 @@
  * Tailwind finds them.
  */
 export const AWS_DETAIL_TONE = Object.freeze({
-  main: 'flex-grow pt-28 pb-20 px-4 md:px-8 max-w-[1440px] mx-auto w-full',
+  main: 'page-shell flex-grow',
   accentText: 'text-amber-400',
   hoverText: 'hover:text-amber-400',
   primaryButton: 'bg-amber-500 hover:bg-amber-400 text-slate-950',

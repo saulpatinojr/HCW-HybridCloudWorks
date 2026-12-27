@@ -321,7 +321,7 @@ export function StoredState({ meta }) {
   if (meta.stored === 'invalid') {
     return (
       <p className="flex items-start gap-2 rounded-md border border-warn-border bg-warn-soft px-3 py-2 text-xs">
-        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warn" />
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" />
         <span>
           The stored document does not match the shape the code reads
           {meta.problem ? ` (${meta.problem})` : ''}. What is shown is empty; saving replaces it.
@@ -351,9 +351,9 @@ export function SaveRow({ saving, disabled = false, describedBy, children }) {
       <div className="flex flex-wrap items-center gap-2">{children}</div>
       <Button type="submit" size="sm" disabled={saving || disabled} aria-describedby={describedBy}>
         {saving ? (
-          <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
         ) : (
-          <Save className="mr-2 h-3.5 w-3.5" />
+          <Save className="mr-2 h-4 w-4" />
         )}
         Save
       </Button>
@@ -385,7 +385,7 @@ export function SettingSection({ setting, label, render }) {
           {setting.error}
         </span>
         <Button type="button" variant="outline" size="sm" onClick={setting.reload}>
-          <RefreshCw className="mr-2 h-3.5 w-3.5" /> Retry
+          <RefreshCw className="mr-2 h-4 w-4" /> Retry
         </Button>
       </div>
     );

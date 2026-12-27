@@ -21,7 +21,7 @@ import CatalogueFreshness from '@/components/education/CatalogueFreshness';
 import CertificationBrowser from '@/components/education/CertificationBrowser';
 
 const PAGE_BUTTON_CLASS =
-  'h-9 w-9 bg-card/40 hover:bg-card/60 disabled:opacity-30 border border-card/50 rounded-lg flex items-center justify-center transition-colors';
+  'touch-target h-8 w-8 bg-card/40 hover:bg-card/60 disabled:opacity-30 border border-card/50 rounded-lg flex items-center justify-center transition-colors';
 
 /**
  * Previous, one dot per page, Next, and "n–m of total". Rendered only when
@@ -44,7 +44,7 @@ export function CarouselPagination({
         aria-label="Previous page"
         className={PAGE_BUTTON_CLASS}
       >
-        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+        <span className="material-symbols-outlined icon-20" aria-hidden="true">
           chevron_left
         </span>
       </button>
@@ -54,11 +54,11 @@ export function CarouselPagination({
           onClick={() => onPageChange(i)}
           aria-label={`Page ${i + 1} of ${totalPages}`}
           aria-current={i === carouselPage ? 'true' : undefined}
-          className="group flex h-6 min-w-6 items-center justify-center rounded-full"
+          className="group flex h-6 min-w-6 items-center justify-center rounded-full pointer-coarse:min-h-11 pointer-coarse:min-w-11"
         >
           <span
             aria-hidden="true"
-            className={`block h-2.5 rounded-full transition-all ${i === carouselPage ? `${tone.activeDot} w-5` : 'w-2.5 bg-card/60 group-hover:bg-card/80'}`}
+            className={`block h-2 rounded-full transition-all ${i === carouselPage ? `${tone.activeDot} w-6` : 'w-2 bg-card/60 group-hover:bg-card/80'}`}
           />
         </button>
       ))}
@@ -68,7 +68,7 @@ export function CarouselPagination({
         aria-label="Next page"
         className={PAGE_BUTTON_CLASS}
       >
-        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+        <span className="material-symbols-outlined icon-20" aria-hidden="true">
           chevron_right
         </span>
       </button>
@@ -107,15 +107,15 @@ export default function CertificationCarouselSection({
     <section className="mb-16">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
-          <h3 className="text-2xl font-bold text-slate-950 dark:text-white flex items-center gap-2">
+          <h2 className="type-section-title text-slate-950 dark:text-white flex items-center gap-2">
             <span
-              className={`${tone.headingIcon} text-[24px] material-symbols-outlined`}
+              className={`${tone.headingIcon} icon-24 material-symbols-outlined`}
               aria-hidden="true"
             >
               school
             </span>
             Browse Certifications
-          </h3>
+          </h2>
           <CatalogueFreshness asOf={asOf} source={source} className="mt-1" />
         </div>
       </div>

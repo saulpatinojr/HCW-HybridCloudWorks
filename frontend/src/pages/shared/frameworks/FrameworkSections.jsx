@@ -19,7 +19,7 @@ function SourceLinks({ urls }) {
       rel="noreferrer"
       className="text-xs text-primary hover:underline flex items-center gap-1"
     >
-      <ExternalLink className="h-3.5 w-3.5" />
+      <ExternalLink className="h-4 w-4" />
       <span className="truncate">{sourceUrl}</span>
     </a>
   ));
@@ -31,7 +31,7 @@ function ConceptButton({ concept, selected, onToggle }) {
     <button
       type="button"
       onClick={() => onToggle(concept.id)}
-      className={`text-left rounded-xl border p-4 transition-all ${
+      className={`touch-target text-left rounded-xl border p-4 transition-all ${
         selected
           ? 'border-primary/70 bg-primary/10 shadow-[0_0_20px_rgba(var(--primary-rgb),0.18)]'
           : 'border-slate-700 bg-slate-800/40 hover:border-slate-500'

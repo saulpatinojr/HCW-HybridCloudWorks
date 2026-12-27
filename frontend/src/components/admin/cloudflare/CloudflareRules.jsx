@@ -118,7 +118,7 @@ function RulesEditor({ phase, draft, setDraft, problem, busy, onReplace }) {
       <div className="flex flex-wrap gap-2">
         <RoleGate minRole="super_admin" reason={WRITE_REASON}>
           <Button size="sm" disabled={busy || Boolean(problem)} onClick={onReplace}>
-            {busy && <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" aria-hidden="true" />}
+            {busy && <Loader2 className="h-4 w-4 mr-1 animate-spin" aria-hidden="true" />}
             Replace the rules
           </Button>
         </RoleGate>
@@ -143,7 +143,7 @@ function RulesView({ ruleset, lock, onEdit }) {
       {!lock && !hidden && (
         <RoleGate minRole="super_admin" reason={WRITE_REASON}>
           <Button size="sm" onClick={() => onEdit(JSON.stringify(editableRules(ruleset), null, 2))}>
-            <Pencil className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+            <Pencil className="h-4 w-4 mr-1" aria-hidden="true" />
             Edit these rules
           </Button>
         </RoleGate>
@@ -193,7 +193,7 @@ function PhasePanel({ phase, lock, onClose, onReplaced }) {
     <Card data-testid={`phase-${phase}`}>
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <CardTitle className="text-lg">
               <code>{phase}</code>
             </CardTitle>
@@ -278,7 +278,7 @@ function EditableCard({ status, onOpen }) {
                 onClick={() => onOpen(item.phase)}
                 aria-label={`Open ${item.phase} from the list of what can be changed`}
               >
-                <Eye className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+                <Eye className="h-4 w-4 mr-1" aria-hidden="true" />
                 Open
               </Button>
             </li>
@@ -309,7 +309,7 @@ function RulesetRow({ ruleset, status, onOpen }) {
           onClick={() => onOpen(ruleset.phase)}
           aria-label={`Open ${ruleset.phase}`}
         >
-          <Eye className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+          <Eye className="h-4 w-4 mr-1" aria-hidden="true" />
           {lock ? 'View' : 'Open'}
         </Button>
       </td>

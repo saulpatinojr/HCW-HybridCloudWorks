@@ -170,7 +170,7 @@ function ProviderRow({ p, cheapest, maxGross, compare }) {
 function Legend({ extras }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs" aria-label="Legend">
-      <li className="flex items-center gap-1.5">
+      <li className="flex items-center gap-2">
         <span
           className={`inline-block h-3 w-3 rounded-sm ${SEGMENT_CLASS.base}`}
           aria-hidden="true"
@@ -178,7 +178,7 @@ function Legend({ extras }) {
         Base
       </li>
       {extras.map((id) => (
-        <li key={id} className="flex items-center gap-1.5">
+        <li key={id} className="flex items-center gap-2">
           <span
             className={`inline-block h-3 w-3 rounded-sm ${segmentClass(id)}`}
             aria-hidden="true"

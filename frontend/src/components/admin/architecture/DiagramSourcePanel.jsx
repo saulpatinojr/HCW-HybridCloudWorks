@@ -101,9 +101,9 @@ export default function DiagramSourcePanel({
             aria-describedby={!diagramXml && !error ? 'diagram-source-hint' : undefined}
           >
             {parsing ? (
-              <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
             ) : (
-              <Upload className="h-3.5 w-3.5 mr-1.5" />
+              <Upload className="h-4 w-4 mr-2" />
             )}
             {diagramXml ? 'Replace file' : 'Upload .drawio'}
           </Button>
@@ -115,8 +115,8 @@ export default function DiagramSourcePanel({
         </div>
 
         {error && (
-          <p className="last:mb-0 text-xs text-destructive flex items-start gap-1.5">
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+          <p className="last:mb-0 text-xs text-destructive flex items-start gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
             {error}
           </p>
         )}
@@ -152,7 +152,7 @@ export default function DiagramSourcePanel({
                 return (
                   <div
                     key={shape.id}
-                    className="flex items-center gap-2 rounded border border-border px-2 py-1.5"
+                    className="flex items-center gap-2 rounded border border-border px-2 py-2"
                   >
                     <span className="text-xs flex-1 truncate" title={shape.label}>
                       {shape.label}

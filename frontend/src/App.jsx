@@ -288,7 +288,7 @@ export class RouteErrorBoundary extends React.Component {
           className="w-full max-w-lg rounded-lg border bg-card p-6 text-card-foreground shadow-sm"
           role="alert"
         >
-          <h2 className="text-xl font-semibold">
+          <h2 className="type-section-title">
             {chunk ? 'Page load failed' : 'This page hit an error'}
           </h2>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -309,7 +309,7 @@ export class RouteErrorBoundary extends React.Component {
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 sm:w-auto"
+                className="touch-target w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 sm:w-auto"
               >
                 {chunk ? 'Hard Refresh Admin' : 'Reload this page'}
               </button>
@@ -677,7 +677,7 @@ function DeferredChrome({ immediate }) {
           size="icon"
           // Hidden while the admin shell is on screen: its top bar has the switch
           // (the shell marks <html> with `data-admin`, pages/admin/AdminLayout.jsx).
-          className="fixed bottom-5 right-5 z-70 h-11 w-11 rounded-full [:root[data-admin]_&]:hidden border-border bg-background/90 text-foreground shadow-lg backdrop-blur supports-backdrop-filter:bg-background/75"
+          className="fixed bottom-4 right-4 z-70 h-11 w-11 rounded-full [:root[data-admin]_&]:hidden border-border bg-background/90 text-foreground shadow-lg backdrop-blur supports-backdrop-filter:bg-background/75"
         />
       </Suspense>
     </>

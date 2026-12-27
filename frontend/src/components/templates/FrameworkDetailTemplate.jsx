@@ -37,7 +37,7 @@ export default function FrameworkDetailTemplate({ provider = 'aws' }) {
 
   if (loading && !framework) {
     return (
-      <div className="container mx-auto px-4 py-20 flex justify-center">
+      <div className="page-shell flex justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
@@ -45,8 +45,8 @@ export default function FrameworkDetailTemplate({ provider = 'aws' }) {
 
   if (!framework || !isFrameworkLive) {
     return (
-      <div className="container mx-auto px-4 py-20 text-center">
-        <h1 className="text-3xl font-bold mb-4">Framework Not Found</h1>
+      <div className="page-shell text-center">
+        <h1 className="type-page-title mb-4">Framework Not Found</h1>
         <p className="text-muted-foreground mb-6">
           The framework you&apos;re looking for doesn&apos;t exist or hasn&apos;t been published
           yet.
@@ -84,7 +84,7 @@ export default function FrameworkDetailTemplate({ provider = 'aws' }) {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-6xl">
+    <div className="page-shell">
       <Helmet>
         <title>{`${framework.title} | HCW`}</title>
         <meta name="description" content={framework.summary || framework.description} />
@@ -120,11 +120,9 @@ export default function FrameworkDetailTemplate({ provider = 'aws' }) {
           ))}
         </div>
 
-        <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold mb-4 leading-tight">
-          {framework.title}
-        </h1>
+        <h1 className="type-page-title mb-4">{framework.title}</h1>
 
-        <p className="text-base sm:text-lg text-muted-foreground leading-relaxed mb-6">
+        <p className="type-lead text-muted-foreground mb-6">
           {framework.summary || framework.description}
         </p>
 
@@ -171,7 +169,7 @@ export default function FrameworkDetailTemplate({ provider = 'aws' }) {
                 />
               ) : (
                 <div className="space-y-4">
-                  <h2 className="text-2xl font-bold">Framework Overview</h2>
+                  <h2 className="type-section-title">Framework Overview</h2>
                   <p className="text-muted-foreground">
                     {framework.summary || framework.description}
                   </p>
@@ -209,7 +207,7 @@ export default function FrameworkDetailTemplate({ provider = 'aws' }) {
 
             {/* Dynamic Widget */}
             <div className="md:col-span-1">
-              <div className="sticky top-28">
+              <div className="sticky top-24">
                 <Suspense
                   fallback={
                     <div className="h-64 flex items-center justify-center text-muted-foreground text-sm">
@@ -250,7 +248,7 @@ export default function FrameworkDetailTemplate({ provider = 'aws' }) {
 
             {framework.patterns && framework.patterns.length > 0 && (
               <>
-                <h3 className="text-xl font-bold mt-8 mb-4">Architecture Patterns</h3>
+                <h3 className="type-card-title mt-8 mb-4">Architecture Patterns</h3>
                 <div className="grid md:grid-cols-3 gap-4">
                   {framework.patterns.map((pattern, i) => (
                     <Card key={i} className="bg-card/40">

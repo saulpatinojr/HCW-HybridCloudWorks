@@ -78,7 +78,7 @@ const PICK_NOTE_ID = 'nl-block-pick-note';
  */
 function ImageField({ imageUrl, onChange }) {
   return (
-    <div className="space-y-1.5" role="group" aria-labelledby="nl-block-image-label">
+    <div className="space-y-2" role="group" aria-labelledby="nl-block-image-label">
       <Label id="nl-block-image-label">Image (optional)</Label>
       <div className="flex flex-wrap items-center gap-2">
         {imageUrl && (
@@ -105,7 +105,7 @@ function ImageField({ imageUrl, onChange }) {
 /** Link, with the button that fills the block from a live piece, and the line that says what it filled. */
 function LinkField({ form, onChange, onPick }) {
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <Label htmlFor="nl-block-url">Link</Label>
       <PickRow
         action={
@@ -156,7 +156,7 @@ function BlockForm({ onUse }) {
 
   return (
     <form onSubmit={submit} className="space-y-3">
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor="nl-block-title">Title</Label>
         <Input
           id="nl-block-title"
@@ -174,7 +174,7 @@ function BlockForm({ onUse }) {
           setForm((was) => blockFormWithPickedPiece(was, row));
         }}
       />
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor="nl-block-summary">Summary (optional)</Label>
         <Textarea
           id="nl-block-summary"
@@ -220,7 +220,7 @@ export default function ManualBlockDialog({ sections, onAdd, onClose }) {
             save the issue afterwards.
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="nl-block-section">Section</Label>
           <select
             id="nl-block-section"

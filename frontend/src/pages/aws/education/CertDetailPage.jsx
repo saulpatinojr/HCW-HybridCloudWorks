@@ -100,13 +100,13 @@ export default function AWSCertDetailPage() {
         <meta property="og:description" content={cert.longDescription} />
       </Helmet>
 
-      <main className={TONE.main}>
+      <div className={TONE.main}>
         {/* Breadcrumb */}
         <nav className="flex items-center gap-2 text-sm text-foreground/60 mb-8">
           <Link to={routes.education('aws')} className="hover:text-amber-400 transition-colors">
             AWS Education
           </Link>
-          <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+          <span className="material-symbols-outlined icon-16" aria-hidden="true">
             chevron_right
           </span>
           <span className="text-foreground">{cert.code}</span>
@@ -114,7 +114,7 @@ export default function AWSCertDetailPage() {
 
         {/* Hero */}
         <section
-          className={`mb-10 bg-gradient-to-br ${meta.accent} to-card/20 backdrop-blur-md border border-card/40 rounded-2xl p-8 relative overflow-hidden`}
+          className={`mb-10 bg-gradient-to-br ${meta.accent} to-card/20 backdrop-blur-md border border-card/40 rounded-xl p-8 relative overflow-hidden`}
         >
           <div
             className="absolute -top-10 -right-10 w-64 h-64 rounded-full blur-3xl pointer-events-none"
@@ -128,10 +128,8 @@ export default function AWSCertDetailPage() {
               <span className="text-sm font-mono text-foreground/60">{cert.code}</span>
               <CertStatusBadge cert={cert} today={today} />
             </div>
-            <h1 className="text-3xl sm:text-4xl font-bold text-slate-950 dark:text-white mb-3">
-              {cert.title}
-            </h1>
-            <p className="text-foreground text-lg max-w-3xl mb-6">{cert.longDescription}</p>
+            <h1 className="type-page-title text-slate-950 dark:text-white mb-3">{cert.title}</h1>
+            <p className="type-lead text-foreground mb-6">{cert.longDescription}</p>
             <HeroStats cert={cert} hoursClass="text-amber-400" passRateClass="text-amber-300" />
           </div>
         </section>
@@ -173,7 +171,7 @@ export default function AWSCertDetailPage() {
                 icon="verified"
                 iconColor={TONE.accentText}
                 title="AWS Microcredentials"
-                className="bg-card/40 backdrop-blur-md border border-amber-500/20 rounded-2xl p-6"
+                className="bg-card/40 backdrop-blur-md border border-amber-500/20 rounded-xl p-6"
                 headingGap="mb-2"
               >
                 <p className="text-sm text-foreground/70 mb-4">
@@ -184,9 +182,9 @@ export default function AWSCertDetailPage() {
                   href={cert.microcredentialUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 h-10 px-5 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/30 text-amber-300 font-semibold rounded-lg transition-colors text-sm"
+                  className="touch-target inline-flex items-center gap-2 h-10 px-6 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/30 text-amber-300 font-semibold rounded-lg transition-colors text-sm"
                 >
-                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                  <span className="material-symbols-outlined icon-16" aria-hidden="true">
                     open_in_new
                   </span>
                   Browse Related Microcredentials
@@ -213,7 +211,7 @@ export default function AWSCertDetailPage() {
           </div>
 
           {/* Sidebar */}
-          <aside className="space-y-6 h-fit sticky top-28">
+          <aside className="space-y-6 h-fit sticky top-24">
             {/* CTA */}
             <CertSidebarLinks cert={cert} tone={TONE} labels={SIDEBAR_LABELS} />
 
@@ -221,7 +219,7 @@ export default function AWSCertDetailPage() {
             <PrerequisitesCard text={cert.prerequisites} iconColor={TONE.accentText} />
 
             {/* Quick Stats */}
-            <div className="bg-card/40 backdrop-blur-md border border-card/50 rounded-2xl p-6 space-y-4">
+            <div className="bg-card/40 backdrop-blur-md border border-card/50 rounded-xl p-6 space-y-4">
               <h3 className="text-base font-bold text-slate-950 dark:text-white">Quick Stats</h3>
               <div className="space-y-3 text-sm">
                 <StatRow label="Exam Code" valueClass="font-mono font-bold text-amber-400">
@@ -229,7 +227,7 @@ export default function AWSCertDetailPage() {
                 </StatRow>
                 <StatRow
                   label="Level"
-                  valueClass={`px-2 py-0.5 border text-[10px] font-bold rounded ${meta.badge}`}
+                  valueClass={`px-2 py-0.5 border text-xs font-bold rounded ${meta.badge}`}
                 >
                   {cert.level}
                 </StatRow>
@@ -253,7 +251,7 @@ export default function AWSCertDetailPage() {
             />
           </aside>
         </div>
-      </main>
+      </div>
     </>
   );
 }

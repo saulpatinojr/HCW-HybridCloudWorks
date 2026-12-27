@@ -204,7 +204,7 @@ export function HistoryList({
                   aria-label={`View version ${entry.version}`}
                 >
                   {previewVersion === entry.version && (
-                    <Check className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                    <Check className="mr-1 h-4 w-4" aria-hidden="true" />
                   )}
                   View
                 </Button>
@@ -283,7 +283,7 @@ export default function DocViewer({
               {shown.category}
             </span>
             {(shown.tags ?? []).map((tag) => (
-              <span key={tag} className="rounded bg-muted px-1.5 py-0.5 text-xs">
+              <span key={tag} className="rounded bg-muted px-2 py-0.5 text-xs">
                 {tag}
               </span>
             ))}

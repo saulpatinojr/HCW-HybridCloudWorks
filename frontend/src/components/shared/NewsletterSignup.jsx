@@ -80,24 +80,22 @@ export default function NewsletterSignup({
 
   return (
     <section
-      className={`glass rounded-2xl p-6 sm:p-8 ${className}`}
+      className={`glass rounded-xl p-6 sm:p-8 ${className}`}
       aria-label={preview ? 'Newsletter signup preview' : 'Newsletter signup'}
     >
       <Eyebrow>Newsletter</Eyebrow>
-      <h2 className="mt-3 text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-        {heading}
-      </h2>
+      <h2 className="type-section-title mt-3 text-foreground">{heading}</h2>
       {blurb ? <p className="mt-2 text-sm text-muted-foreground max-w-md">{blurb}</p> : null}
 
       {status === STATUS.SUCCESS ? (
         <p
-          className="mt-5 text-sm font-medium text-emerald-600 dark:text-emerald-400"
+          className="mt-6 text-sm font-medium text-emerald-600 dark:text-emerald-400"
           role="status"
         >
           Almost there — check your inbox and confirm your subscription within 48 hours.
         </p>
       ) : (
-        <form onSubmit={handleSubmit} className="mt-5">
+        <form onSubmit={handleSubmit} className="mt-6">
           {/* Honeypot — visually hidden; bots fill it, humans never see it. */}
           <input
             type="text"
@@ -110,7 +108,7 @@ export default function NewsletterSignup({
             className="absolute -left-[9999px] h-px w-px opacity-0"
           />
 
-          <div className="flex w-full max-w-md items-center gap-2 rounded-full border border-border bg-background/70 p-1.5 backdrop-blur">
+          <div className="flex w-full max-w-md items-center gap-2 rounded-full border border-input bg-background/70 p-2 backdrop-blur">
             <label htmlFor={inputId} className="sr-only">
               Email address
             </label>
@@ -127,7 +125,7 @@ export default function NewsletterSignup({
             <button
               type={preview ? 'button' : 'submit'}
               disabled={preview || status === STATUS.LOADING}
-              className="shrink-0 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+              className="touch-target shrink-0 rounded-full bg-primary px-6 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
             >
               {status === STATUS.LOADING ? 'Subscribing…' : 'Subscribe'}
             </button>

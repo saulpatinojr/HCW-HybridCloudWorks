@@ -236,7 +236,7 @@ export default function SetSlugPanel({ item, onApplied }) {
           onChange={(e) => setValue(e.target.value)}
           disabled={saving}
           placeholder="article-url-slug"
-          className="flex-1 min-w-[16rem] rounded-md border bg-background px-2 py-1 font-mono text-xs"
+          className="flex-1 min-w-[16rem] rounded-md border border-input bg-background px-2 py-1 font-mono text-xs"
         />
         {/* The route republishes, so it is publisher (lib/cms/set-slug.js). */}
         <RoleGate

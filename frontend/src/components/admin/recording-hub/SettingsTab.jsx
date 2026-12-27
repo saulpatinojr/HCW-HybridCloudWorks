@@ -83,7 +83,7 @@ function RotationRecord({ refreshState, hasRefreshToken, isConnected }) {
       ) : null}
       {refreshState.error ? (
         <p
-          className={`flex items-start gap-1.5 ${isConnected ? 'text-warn' : 'text-bad'}`}
+          className={`flex items-start gap-2 ${isConnected ? 'text-warn' : 'text-bad'}`}
           data-testid="plaud-refresh-failed"
         >
           <FailedIcon className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />

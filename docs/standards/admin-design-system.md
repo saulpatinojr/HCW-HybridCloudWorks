@@ -5,8 +5,9 @@ site) looks and how its menu works. It covers the colours, the spacing, the
 wording rules and the three levels of navigation. It is for anyone adding or
 changing an admin screen.
 
-The public site is not covered here. It keeps its own colours, and nothing on
-this page changes them.
+The public site's colours are not covered here, and nothing on this page
+changes them. Spacing, text sizes, corners and controls follow the rules the
+whole site shares, in the [Site design system](site-design-system.md).
 
 ## The three levels
 
@@ -103,7 +104,8 @@ no change to pick them up.
 | Card and panel surface | `card`, `popover` | `#FFFFFF` | `#18181B` |
 | Main text | `foreground` | `#09090B` | `#FAFAFA` |
 | Secondary text | `muted-foreground` | `#52525B` | `#A1A1AA` |
-| Border, 1px | `border`, `input` | `#E4E4E7` | `#27272A` |
+| Border of a card, 1px | `border` | `#E4E4E7` | `#27272A` |
+| Edge of a field, 1px | `input` | a mid grey, at least 3 to 1 | a mid grey, at least 3 to 1 |
 | Hover and selected fill | `muted`, `accent`, `secondary` | `#F4F4F5` | `#27272A` |
 | Main button | `primary` / `primary-foreground` | `#18181B` / `#FFFFFF` | `#FAFAFA` / `#09090B` |
 | Rail | `rail` / `rail-foreground` | `#18181B` / `#FAFAFA` | `#111113` / `#E4E4E7` |
@@ -810,8 +812,10 @@ both themes.
 
 ## Spacing and cards
 
-- **An 8px grid.** Card padding is `p-4` (16px) or `p-5`; gaps between cards
-  are `gap-4`; the Page's own padding is `p-6` on a desktop.
+- **The site's one spacing scale**, from the
+  [Site design system](site-design-system.md#spacing). In the portal, card
+  padding is `p-4` (16px), gaps between cards are `gap-4`, and the Page's own
+  padding is `p-6` on a desktop.
 - **A paragraph adds no space of its own, on a Page that has had the spacing
   pass.** The site's base style gives every paragraph (a `<p>`) 16px of space
   underneath, which the public pages rely on. In the portal the gap between
@@ -875,7 +879,7 @@ both themes.
   line (`truncate`) or two (`line-clamp-2`), with the whole text in its
   `title`.
 - **Borders are 1px**, in the `border` token, with rounded corners
-  (`rounded-xl` on cards).
+  (`rounded-xl` on cards). A field's edge uses the darker `input` token.
 - **The shared card follows these rules by itself.** Inside the admin, the
   shared card
   ([`card.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/ui/card.jsx):
@@ -908,7 +912,7 @@ both themes.
     clipped (`overflow-hidden`) to do this, because that would cut off
     the box's keyboard focus ring.
   - **The public site is not touched.** It never goes through the admin
-    shell, so its cards keep their own 8px corner and 24px padding. A test
+    shell, so its cards keep their own 24px padding. A test
     ([`card.test.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/ui/card.test.jsx))
     holds the public classes letter for letter. It also reads the source
     and fails when a file other than the admin shell does anything with

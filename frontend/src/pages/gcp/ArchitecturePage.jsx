@@ -83,25 +83,29 @@ export default function ArchitecturePage() {
           content="Explore production-ready reference architectures for Google Cloud Platform"
         />
       </Helmet>
-      <main className="flex-grow max-w-[1440px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 xl:grid-cols-12 gap-8">
+      <div className="page-shell flex-grow grid grid-cols-1 xl:grid-cols-12 gap-8">
         {/* Left Sidebar - Filters (Mobile: Bottom) */}
-        <aside className="xl:col-span-3 order-2 xl:order-1 h-fit xl:sticky xl:top-28">
+        <aside className="xl:col-span-3 order-2 xl:order-1 h-fit xl:sticky xl:top-24">
           <CategoryFilterPanel
             categories={categories}
             selected={selectedCategories}
             onToggle={toggleCategory}
             onReset={resetFilters}
-            panelClass="bg-slate-800/40 backdrop-blur-md border border-slate-700 rounded-2xl p-6 hover:shadow-[0_0_25px_rgba(var(--primary-rgb,234,67,53),0.15)] hover:border-primary/50 transition-all duration-300"
+            panelClass="bg-slate-800/40 backdrop-blur-md border border-slate-700 rounded-xl p-6 hover:shadow-[0_0_25px_rgba(var(--primary-rgb,234,67,53),0.15)] hover:border-primary/50 transition-all duration-300"
             resetClass="w-full h-11 px-4 bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 hover:text-white rounded-lg text-sm font-medium transition-colors border border-slate-600 flex items-center justify-center gap-2"
           />
         </aside>
 
         {/* Right Content - Featured + Gallery (Mobile: Top) */}
         <div className="xl:col-span-9 order-1 xl:order-2">
+          <h1 className="type-page-title text-slate-900 dark:text-white mb-8">
+            Google Cloud Reference Architectures
+          </h1>
+
           {/* Featured Architecture */}
           {featuredArch && (
             <article
-              className={`group mb-12 ${categoryGradients[featuredArch.category]} backdrop-blur-md border rounded-2xl overflow-hidden hover:shadow-[0_0_25px_rgba(var(--primary-rgb,234,67,53),0.15)] hover:border-primary/50 transition-all duration-300`}
+              className={`group mb-12 ${categoryGradients[featuredArch.category]} backdrop-blur-md border rounded-xl overflow-hidden hover:shadow-[0_0_25px_rgba(var(--primary-rgb,234,67,53),0.15)] hover:border-primary/50 transition-all duration-300`}
             >
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 p-8">
                 {/* Left: Text Content */}
@@ -113,7 +117,7 @@ export default function ArchitecturePage() {
                       {featuredArch.category} • Featured
                     </span>
                   </div>
-                  <h2 className="text-3xl font-bold mb-4">{featuredArch.title}</h2>
+                  <h2 className="type-section-title mb-4">{featuredArch.title}</h2>
                   <p className="text-slate-300 mb-6">{featuredArch.description}</p>
                   <FeaturedMetrics arch={featuredArch} />
 
@@ -122,12 +126,12 @@ export default function ArchitecturePage() {
                       onClick={() => navigate(`/gcp/architecture-designs/${featuredArch.slug}`)}
                       className="inline-flex items-center gap-2 px-6 h-11 bg-primary hover:bg-[hsl(var(--secondary))] text-primary-foreground font-bold rounded-lg transition-colors w-fit"
                     >
-                      <span className="text-[18px] material-symbols-outlined">arrow_forward</span>
+                      <span className="icon-20 material-symbols-outlined">arrow_forward</span>
                       Read Full Blueprint
                     </button>
                   ) : (
                     <button className="inline-flex items-center gap-2 px-6 h-11 bg-primary hover:bg-[hsl(var(--secondary))] text-primary-foreground font-bold rounded-lg transition-colors w-fit">
-                      <span className="text-[18px] material-symbols-outlined">arrow_forward</span>
+                      <span className="icon-20 material-symbols-outlined">arrow_forward</span>
                       Read Full Blueprint
                     </button>
                   )}
@@ -137,15 +141,13 @@ export default function ArchitecturePage() {
                 <div className="flex flex-col items-center justify-center">
                   <div className="w-full h-64 rounded-xl bg-gradient-to-br from-slate-700 to-slate-900 border border-slate-600 flex items-center justify-center overflow-hidden group-hover:scale-105 transition-transform duration-300">
                     <span
-                      className={`text-6xl material-symbols-outlined ${categoryColors[featuredArch.category]}/40`}
+                      className={`icon-48 material-symbols-outlined ${categoryColors[featuredArch.category]}/40`}
                     >
                       hub
                     </span>
                   </div>
                   <div className="mt-6 w-full flex items-center gap-2 text-sm text-slate-400">
-                    <span className="text-primary text-[16px] material-symbols-outlined">
-                      verified
-                    </span>
+                    <span className="text-primary icon-16 material-symbols-outlined">verified</span>
                     <span>Well-Architected Review: {featuredArch.waf}% Baseline</span>
                   </div>
                 </div>
@@ -155,25 +157,25 @@ export default function ArchitecturePage() {
 
           {/* Architecture Gallery Grid */}
           <section>
-            <h3 className="text-2xl font-bold mb-6 flex items-center gap-2">
-              <span className="text-primary text-[24px] material-symbols-outlined">
+            <h2 className="type-section-title mb-6 flex items-center gap-2">
+              <span className="text-primary icon-24 material-symbols-outlined">
                 dashboard_customize
               </span>
               More Architectures
-            </h3>
+            </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredArchitectures
                 .filter((arch) => !arch.featured)
                 .map((arch) => (
                   <article
                     key={arch.id}
-                    className={`group ${categoryGradients[arch.category]} backdrop-blur-md border rounded-2xl overflow-hidden hover:shadow-[0_0_25px_rgba(var(--primary-rgb,234,67,53),0.15)] hover:border-primary/50 transition-all duration-300 flex flex-col`}
+                    className={`group ${categoryGradients[arch.category]} backdrop-blur-md border rounded-xl overflow-hidden hover:shadow-[0_0_25px_rgba(var(--primary-rgb,234,67,53),0.15)] hover:border-primary/50 transition-all duration-300 flex flex-col`}
                   >
                     {/* Image Section */}
                     <div className="relative h-48 overflow-hidden bg-gradient-to-br from-slate-700 to-slate-900">
                       <div className="absolute inset-0 flex items-center justify-center opacity-50 group-hover:opacity-75 transition-opacity duration-300">
                         <span
-                          className={`text-5xl material-symbols-outlined ${categoryColors[arch.category]}`}
+                          className={`icon-48 material-symbols-outlined ${categoryColors[arch.category]}`}
                         >
                           {arch.icon}
                         </span>
@@ -190,7 +192,7 @@ export default function ArchitecturePage() {
                           {arch.category}
                         </span>
                       </div>
-                      <h3 className="text-lg font-bold mb-2 line-clamp-2 group-hover:text-primary transition-colors">
+                      <h3 className="type-card-title mb-2 line-clamp-2 group-hover:text-primary transition-colors">
                         {arch.title}
                       </h3>
                       <p className="text-sm text-slate-400 mb-4 line-clamp-2 flex-grow">
@@ -200,13 +202,11 @@ export default function ArchitecturePage() {
                       {/* Metrics */}
                       <div className="border-t border-slate-700/50 pt-4 mb-4 flex items-center justify-between text-xs">
                         <div className="flex items-center gap-1 text-slate-400">
-                          <span className="text-[14px] material-symbols-outlined">
-                            check_circle
-                          </span>
+                          <span className="icon-16 material-symbols-outlined">check_circle</span>
                           <span>WAF: {arch.waf}%</span>
                         </div>
                         <div className="flex items-center gap-1 text-slate-400">
-                          <span className="text-[14px] material-symbols-outlined">schedule</span>
+                          <span className="icon-16 material-symbols-outlined">schedule</span>
                           <span>RTO: {arch.rto}</span>
                         </div>
                       </div>
@@ -217,16 +217,12 @@ export default function ArchitecturePage() {
                           onClick={() => navigate(`/gcp/architecture-designs/${arch.slug}`)}
                           className="w-full h-11 px-4 bg-slate-700/50 hover:bg-primary hover:text-primary-foreground text-slate-300 rounded-lg text-sm font-medium transition-colors border border-slate-600 flex items-center justify-center gap-2 group/btn"
                         >
-                          <span className="text-[16px] material-symbols-outlined">
-                            arrow_forward
-                          </span>
+                          <span className="icon-16 material-symbols-outlined">arrow_forward</span>
                           View Details
                         </button>
                       ) : (
                         <button className="w-full h-11 px-4 bg-slate-700/50 hover:bg-primary hover:text-primary-foreground text-slate-300 rounded-lg text-sm font-medium transition-colors border border-slate-600 flex items-center justify-center gap-2 group/btn">
-                          <span className="text-[16px] material-symbols-outlined">
-                            arrow_forward
-                          </span>
+                          <span className="icon-16 material-symbols-outlined">arrow_forward</span>
                           View Details
                         </button>
                       )}
@@ -236,7 +232,7 @@ export default function ArchitecturePage() {
             </div>
           </section>
         </div>
-      </main>
+      </div>
     </>
   );
 }

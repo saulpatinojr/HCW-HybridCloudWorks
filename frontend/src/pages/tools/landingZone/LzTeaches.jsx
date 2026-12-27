@@ -56,7 +56,7 @@ export function LzTeaches({ state, componentId, explain = null }) {
         <CardTitle className="text-xl">{component.label}</CardTitle>
         <CardDescription>{component.summary}</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-5">
+      <CardContent className="flex flex-col gap-6">
         <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
           {component.teaches}
         </p>

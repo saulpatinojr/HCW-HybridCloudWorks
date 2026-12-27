@@ -11,7 +11,7 @@
 export { NATIVE_INPUT_CLASS, NATIVE_SELECT_CLASS } from '../scenario/styles';
 
 export const LABEL_CLASS = 'text-sm font-medium';
-export const HINT_CLASS = 'text-[11px] text-slate-600 dark:text-slate-400';
+export const HINT_CLASS = 'text-xs text-slate-600 dark:text-slate-400';
 
 /** Rect classes by diagram node kind (lib/landingZone/diagram.js). */
 export const NODE_CLASS = Object.freeze({

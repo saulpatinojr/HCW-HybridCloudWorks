@@ -9,11 +9,11 @@ import { Link } from 'react-router';
 export function PresetBanner({ preset }) {
   return (
     <div
-      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-2.5 text-xs"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-3 text-xs"
       data-testid="lz-preset-banner"
     >
       <div className="flex items-center gap-2 text-slate-800 dark:text-slate-200">
-        <span className="rounded bg-sky-600 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-white">
+        <span className="rounded bg-sky-600 px-2 py-0.5 font-mono text-xs font-bold uppercase text-white">
           {preset.badge}
         </span>
         <span className="font-semibold">{preset.label}:</span>

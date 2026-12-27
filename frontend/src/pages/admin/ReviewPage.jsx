@@ -120,7 +120,7 @@ function TaxonomyEditor({ blog, blogId, onSaved }) {
         )}
         <div className="flex gap-2">
           <Button size="sm" onClick={save} disabled={saving}>
-            {saving && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+            {saving && <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden="true" />}
             Save classification
           </Button>
           <Button size="sm" variant="ghost" onClick={() => setOpen(false)} disabled={saving}>

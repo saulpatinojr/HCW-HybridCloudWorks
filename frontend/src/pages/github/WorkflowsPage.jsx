@@ -44,13 +44,13 @@ function SnippetCard({ snippet }) {
   return (
     <div className="bento-card col-span-1">
       <div className={`flex items-center gap-2 mb-3 ${snippet.color}`}>
-        <span className="material-symbols-outlined text-[24px]">{snippet.icon}</span>
+        <span className="material-symbols-outlined icon-24">{snippet.icon}</span>
         <span className="font-bold uppercase tracking-widest text-xs">{snippet.kind}</span>
       </div>
-      <h3 className="text-lg font-bold mb-2">{snippet.title}</h3>
+      <h2 className="type-card-title mb-2">{snippet.title}</h2>
       <p className="text-xs text-gh-text-gray mb-4">{snippet.text}</p>
       <div className="bg-gh-code-bg border border-gh-border rounded p-2 mb-4">
-        <pre className="font-mono text-[10px] text-gh-text-gray overflow-hidden whitespace-nowrap">
+        <pre className="font-mono text-xs text-gh-text-gray overflow-hidden whitespace-nowrap">
           <code>
             <span className="token-key">uses:</span>{' '}
             <span className="token-val">{snippet.uses}</span>
@@ -60,7 +60,7 @@ function SnippetCard({ snippet }) {
           </code>
         </pre>
       </div>
-      <button className="w-full py-1.5 bg-gh-border/50 hover:bg-gh-border text-white rounded text-xs font-bold transition-colors">
+      <button className="touch-target w-full py-2 bg-gh-border/50 hover:bg-gh-border text-white rounded text-xs font-bold transition-colors">
         Copy YAML
       </button>
     </div>
@@ -73,33 +73,31 @@ export default function GitHubWorkflowsPage() {
       <Helmet>
         <title>GitHub Actions Catalog Hub - Hybrid Cloud Works</title>
       </Helmet>
-      <main className="flex-1 pb-20">
-        <section className="relative px-6 py-16 overflow-hidden bg-gh-black border-b border-gh-border">
+      <div className="flex-1">
+        <section className="relative py-16 overflow-hidden bg-gh-black border-b border-gh-border">
           <div className="absolute inset-0 octo-mesh opacity-40 pointer-events-none"></div>
-          <div className="max-w-6xl mx-auto text-center relative z-10">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gh-border/30 border border-gh-border text-gh-text-gray text-[11px] font-bold mb-6 tracking-widest uppercase">
+          <div className="page-width text-center relative z-10">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gh-border/30 border border-gh-border text-gh-text-gray text-xs font-bold mb-6 tracking-widest uppercase">
               Hybrid Cloud Works • Internal Catalog
             </div>
-            <h1 className="text-3xl sm:text-5xl md:text-6xl font-black leading-tight tracking-tight mb-6 text-gradient">
+            <h1 className="type-page-title mb-6 text-gradient">
               GitHub Actions <br /> Workflow Catalog
             </h1>
-            <p className="max-w-2xl mx-auto text-gh-text-gray text-base sm:text-lg leading-relaxed mb-8">
+            <p className="type-lead mx-auto text-gh-text-gray mb-8">
               A centralized repository of proven CI/CD patterns, security scans, and automation
               workflows. Copy, paste, and ship faster.
             </p>
           </div>
         </section>
-        <section className="px-6 py-12 max-w-[1400px] mx-auto">
+        <section className="page-shell">
           <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
             <div className="hidden lg:flex flex-col gap-4 col-span-1">
               <div className="bento-card h-full !p-0 overflow-hidden">
                 <div className="p-4 border-b border-gh-border bg-gh-dark">
-                  <h3 className="font-bold text-sm flex items-center gap-2">
-                    <span className="material-symbols-outlined text-gh-blue text-[18px]">
-                      category
-                    </span>{' '}
+                  <h2 className="font-bold text-sm flex items-center gap-2">
+                    <span className="material-symbols-outlined text-gh-blue icon-20">category</span>{' '}
                     Categories
-                  </h3>
+                  </h2>
                 </div>
                 <div className="p-2 space-y-1">
                   <button className="w-full text-left px-3 h-11 rounded-md bg-gh-blue/10 text-gh-blue text-sm font-medium flex items-center justify-between">
@@ -121,8 +119,8 @@ export default function GitHubWorkflowsPage() {
               </div>
               <div className="bento-card !bg-gradient-to-br from-gh-card to-gh-black border-l-4 !border-l-yellow-500">
                 <div className="flex items-center gap-2 text-yellow-500 mb-2">
-                  <span className="material-symbols-outlined text-[20px]">lightbulb</span>
-                  <span className="font-bold uppercase tracking-widest text-[10px]">
+                  <span className="material-symbols-outlined icon-20">lightbulb</span>
+                  <span className="font-bold uppercase tracking-widest text-xs">
                     DevOps Security Tip
                   </span>
                 </div>
@@ -139,42 +137,42 @@ export default function GitHubWorkflowsPage() {
                 <div className="flex justify-between items-start mb-4">
                   <div className="flex items-center gap-2">
                     <span className="w-8 h-8 rounded-md bg-blue-500/20 flex items-center justify-center text-blue-400">
-                      <span className="material-symbols-outlined text-[20px]">build</span>
+                      <span className="material-symbols-outlined icon-20">build</span>
                     </span>
                     <div>
-                      <h3 className="text-lg font-bold ">Node.js CI Matrix</h3>
+                      <h2 className="type-card-title">Node.js CI Matrix</h2>
                       <span className="text-xs text-gh-text-gray">CI • Testing</span>
                     </div>
                   </div>
-                  <span className="px-2 py-0.5 rounded-full border border-green-500/30 bg-green-500/10 text-green-400 text-[10px] font-bold uppercase">
+                  <span className="px-2 py-0.5 rounded-full border border-green-500/30 bg-green-500/10 text-green-400 text-xs font-bold uppercase">
                     Verified
                   </span>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 h-full">
                   <div className="flex flex-col justify-between">
                     <div>
-                      <h4 className="text-xs font-bold text-gh-text-gray uppercase tracking-wider mb-2">
+                      <h3 className="text-xs font-bold text-gh-text-gray uppercase tracking-wider mb-2">
                         Why use this?
-                      </h4>
+                      </h3>
                       <p className="text-sm text-gray-300 leading-relaxed mb-4">
                         Standardized parallel testing across multiple Node.js versions (16, 18, 20)
                         and OS environments. Includes caching for npm modules to speed up builds.
                       </p>
                       <div className="flex flex-wrap gap-2 mb-4">
-                        <span className="text-[10px] px-2 py-1 rounded bg-gh-border text-gh-text-gray">
+                        <span className="text-xs px-2 py-1 rounded bg-gh-border text-gh-text-gray">
                           npm
                         </span>
-                        <span className="text-[10px] px-2 py-1 rounded bg-gh-border text-gh-text-gray">
+                        <span className="text-xs px-2 py-1 rounded bg-gh-border text-gh-text-gray">
                           matrix
                         </span>
-                        <span className="text-[10px] px-2 py-1 rounded bg-gh-border text-gh-text-gray">
+                        <span className="text-xs px-2 py-1 rounded bg-gh-border text-gh-text-gray">
                           caching
                         </span>
                       </div>
                     </div>
                     <button className="mt-auto w-full h-11 bg-gh-dark border border-gh-border hover:border-gh-blue hover:text-gh-blue text-white rounded-md text-sm font-bold transition-all flex items-center justify-center gap-2">
-                      <span className="material-symbols-outlined text-[16px]">content_copy</span>{' '}
-                      Copy YAML
+                      <span className="material-symbols-outlined icon-16">content_copy</span> Copy
+                      YAML
                     </button>
                   </div>
                   <div className="bg-gh-code-bg border border-gh-border rounded-lg p-3 overflow-hidden relative group-hover:border-gh-blue/30 transition-colors">
@@ -183,7 +181,7 @@ export default function GitHubWorkflowsPage() {
                       role="region"
                       aria-label="Example workflow file"
                       tabIndex={0}
-                      className="font-mono text-[11px] leading-5 overflow-x-auto"
+                      className="font-mono text-xs leading-5 overflow-x-auto"
                     >
                       <code>
                         <span className="token-key">name:</span>{' '}
@@ -212,12 +210,10 @@ export default function GitHubWorkflowsPage() {
               </div>
               <div className="bento-card col-span-1 row-span-1">
                 <div className="flex items-center justify-between mb-4 border-b border-gh-border pb-2">
-                  <h3 className="text-sm font-bold flex items-center gap-2">
-                    <span className="material-symbols-outlined text-gh-blue text-[18px]">
-                      rss_feed
-                    </span>{' '}
+                  <h2 className="text-sm font-bold flex items-center gap-2">
+                    <span className="material-symbols-outlined text-gh-blue icon-20">rss_feed</span>{' '}
                     Latest Updates
-                  </h3>
+                  </h2>
                   <a
                     className="inline-flex items-center h-8 px-2 text-xs text-gh-blue hover:underline"
                     href={routes.rss('github')}
@@ -228,34 +224,34 @@ export default function GitHubWorkflowsPage() {
                 <ul className="space-y-3">
                   <li className="group/item">
                     <div className="flex justify-between items-start">
-                      <h4 className="text-xs font-medium group-hover/item:text-gh-blue transition-colors cursor-pointer">
+                      <h3 className="text-xs font-medium group-hover/item:text-gh-blue transition-colors cursor-pointer">
                         actions/checkout v4.1.2
-                      </h4>
-                      <span className="text-[10px] text-gh-text-gray">2h ago</span>
+                      </h3>
+                      <span className="text-xs text-gh-text-gray">2h ago</span>
                     </div>
-                    <p className="text-[11px] text-gh-text-gray mt-0.5">
+                    <p className="text-xs text-gh-text-gray mt-0.5">
                       Performance improvements for sparse checkouts.
                     </p>
                   </li>
                   <li className="group/item">
                     <div className="flex justify-between items-start">
-                      <h4 className="text-xs font-medium group-hover/item:text-gh-blue transition-colors cursor-pointer">
+                      <h3 className="text-xs font-medium group-hover/item:text-gh-blue transition-colors cursor-pointer">
                         docker/build-push v5.3
-                      </h4>
-                      <span className="text-[10px] text-gh-text-gray">1d ago</span>
+                      </h3>
+                      <span className="text-xs text-gh-text-gray">1d ago</span>
                     </div>
-                    <p className="text-[11px] text-gh-text-gray mt-0.5">
+                    <p className="text-xs text-gh-text-gray mt-0.5">
                       Added provenance generation support.
                     </p>
                   </li>
                   <li className="group/item">
                     <div className="flex justify-between items-start">
-                      <h4 className="text-xs font-medium group-hover/item:text-gh-blue transition-colors cursor-pointer">
+                      <h3 className="text-xs font-medium group-hover/item:text-gh-blue transition-colors cursor-pointer">
                         aws-actions/configure v4
-                      </h4>
-                      <span className="text-[10px] text-gh-text-gray">2d ago</span>
+                      </h3>
+                      <span className="text-xs text-gh-text-gray">2d ago</span>
                     </div>
-                    <p className="text-[11px] text-gh-text-gray mt-0.5">Node 20 runtime update.</p>
+                    <p className="text-xs text-gh-text-gray mt-0.5">Node 20 runtime update.</p>
                   </li>
                 </ul>
               </div>
@@ -265,12 +261,12 @@ export default function GitHubWorkflowsPage() {
               <div className="bento-card md:col-span-2 lg:col-span-3 flex flex-row items-center justify-between gap-6">
                 <div>
                   <div className="flex items-center gap-2 text-gh-blue mb-2">
-                    <span className="material-symbols-outlined text-[20px]">architecture</span>
-                    <span className="font-bold uppercase tracking-widest text-[11px]">
+                    <span className="material-symbols-outlined icon-20">architecture</span>
+                    <span className="font-bold uppercase tracking-widest text-xs">
                       Related Architecture
                     </span>
                   </div>
-                  <h3 className="text-xl font-bold mb-2">Need a full architecture?</h3>
+                  <h2 className="type-card-title mb-2">Need a full architecture?</h2>
                   <p className="text-sm text-gh-text-gray max-w-xl">
                     Check out the Architecture Blueprints for complete reference implementations
                     combining Terraform, Kubernetes manifests, and these GitHub Actions.
@@ -284,7 +280,7 @@ export default function GitHubWorkflowsPage() {
                     <span className="material-symbols-outlined text-gh-text-gray group-hover:text-white mb-1">
                       cloud
                     </span>
-                    <span className="text-[10px] font-bold text-gh-text-gray group-hover:text-white">
+                    <span className="text-xs font-bold text-gh-text-gray group-hover:text-white">
                       AWS EKS
                     </span>
                   </a>
@@ -295,7 +291,7 @@ export default function GitHubWorkflowsPage() {
                     <span className="material-symbols-outlined text-gh-text-gray group-hover:text-white mb-1">
                       dns
                     </span>
-                    <span className="text-[10px] font-bold text-gh-text-gray group-hover:text-white">
+                    <span className="text-xs font-bold text-gh-text-gray group-hover:text-white">
                       Azure
                     </span>
                   </a>
@@ -306,7 +302,7 @@ export default function GitHubWorkflowsPage() {
                     <span className="material-symbols-outlined text-gh-text-gray group-hover:text-white mb-1">
                       deployed_code
                     </span>
-                    <span className="text-[10px] font-bold text-gh-text-gray group-hover:text-white">
+                    <span className="text-xs font-bold text-gh-text-gray group-hover:text-white">
                       GCP Cloud Run
                     </span>
                   </a>
@@ -315,7 +311,7 @@ export default function GitHubWorkflowsPage() {
             </div>
           </div>
         </section>
-      </main>
+      </div>
     </>
   );
 }

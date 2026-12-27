@@ -24,7 +24,7 @@ export const SIGN_IN_PENDING_SENTENCE =
 
 export const MUTED = 'text-slate-600 dark:text-slate-400';
 export const BUTTON =
-  'inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
+  'touch-target inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
 export const PRIMARY = `${BUTTON} bg-primary text-primary-foreground hover:opacity-90`;
 export const SECONDARY = `${BUTTON} border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800`;
 export const LINK =

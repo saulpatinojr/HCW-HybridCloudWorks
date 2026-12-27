@@ -96,7 +96,7 @@ function CodeBlock({ lang = 'bash', label, content }) {
 
   return (
     <div className="rounded-lg overflow-hidden border border-border my-3">
-      <div className="flex items-center justify-between px-3 py-1.5 bg-muted border-b border-border">
+      <div className="flex items-center justify-between px-3 py-2 bg-muted border-b border-border">
         <div className="flex items-center gap-2">
           <span className="text-xs font-mono text-muted-foreground uppercase tracking-wide">
             {lang}
@@ -105,7 +105,7 @@ function CodeBlock({ lang = 'bash', label, content }) {
         </div>
         <button
           onClick={handleCopy}
-          className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors px-1.5 py-0.5 rounded hover:bg-background"
+          className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors px-2 py-0.5 rounded hover:bg-background"
           aria-label="Copy code"
         >
           {copied ? (
@@ -131,11 +131,11 @@ function DocSection({ id, title, icon: Icon, children, defaultOpen = true }) {
   return (
     <section id={id} className="border border-border rounded-xl overflow-hidden">
       <button
-        className="w-full flex items-center justify-between px-5 py-4 bg-muted/50 hover:bg-muted transition-colors"
+        className="w-full flex items-center justify-between px-4 py-4 bg-muted/50 hover:bg-muted transition-colors"
         onClick={() => setOpen((p) => !p)}
         aria-expanded={open}
       >
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-3">
           {Icon && <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
           <span className="font-semibold text-sm">{title}</span>
         </div>
@@ -145,7 +145,7 @@ function DocSection({ id, title, icon: Icon, children, defaultOpen = true }) {
           <ChevronRight className="h-4 w-4 text-muted-foreground" />
         )}
       </button>
-      {open && <div className="px-5 py-5 space-y-6 bg-card">{children}</div>}
+      {open && <div className="px-4 py-4 space-y-6 bg-card">{children}</div>}
     </section>
   );
 }
@@ -184,16 +184,14 @@ function UsesMatrix({ uses }) {
       <table className="w-full text-xs">
         <thead>
           <tr className="bg-muted border-b border-border">
-            <th className="text-left px-4 py-2.5 font-semibold text-muted-foreground">
-              HCW Feature
-            </th>
-            <th className="text-left px-4 py-2.5 font-semibold text-muted-foreground">
+            <th className="text-left px-4 py-3 font-semibold text-muted-foreground">HCW Feature</th>
+            <th className="text-left px-4 py-3 font-semibold text-muted-foreground">
               How It&apos;s Used
             </th>
-            <th className="text-left px-4 py-2.5 font-semibold text-muted-foreground hidden sm:table-cell">
+            <th className="text-left px-4 py-3 font-semibold text-muted-foreground hidden sm:table-cell">
               Files
             </th>
-            <th className="text-left px-4 py-2.5 font-semibold text-muted-foreground">Status</th>
+            <th className="text-left px-4 py-3 font-semibold text-muted-foreground">Status</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
@@ -238,7 +236,7 @@ function RequirementsList({ requirements }) {
       {requirements.map((req, i) => (
         <div
           key={i}
-          className={`flex items-start gap-2.5 p-3 rounded-lg border ${
+          className={`flex items-start gap-3 p-3 rounded-lg border ${
             req.required ? 'border-border bg-card' : 'border-dashed border-border bg-muted'
           }`}
         >
@@ -250,11 +248,9 @@ function RequirementsList({ requirements }) {
           <div>
             <span className="font-semibold text-sm text-foreground">{req.label}</span>
             {req.required && (
-              <span className="ml-1.5 text-xs text-foreground font-semibold">required</span>
+              <span className="ml-2 text-xs text-foreground font-semibold">required</span>
             )}
-            {!req.required && (
-              <span className="ml-1.5 text-xs text-muted-foreground">optional</span>
-            )}
+            {!req.required && <span className="ml-2 text-xs text-muted-foreground">optional</span>}
             <p className="text-xs text-muted-foreground mt-0.5">{req.detail}</p>
           </div>
         </div>
@@ -318,9 +314,9 @@ function buildReferencesSection(doc) {
               href={ref.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground underline underline-offset-2"
+              className="inline-flex items-center gap-2 text-sm font-medium text-foreground underline underline-offset-2"
             >
-              <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+              <ExternalLink className="h-4 w-4 shrink-0" />
               {ref.label}
             </a>
             <span className="ml-2 text-xs text-muted-foreground font-mono">{ref.url}</span>
@@ -423,9 +419,9 @@ function ServiceDocsContent({ doc, onBack }) {
           <p className="text-muted-foreground mt-1">{doc.tagline}</p>
           <button
             onClick={onBack}
-            className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-foreground underline underline-offset-2"
+            className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-foreground underline underline-offset-2"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to AI Engine
+            <ArrowLeft className="h-4 w-4" /> Back to AI Engine
           </button>
         </div>
       </div>

@@ -39,8 +39,8 @@ const classOf = (id) => screen.getByTestId(id).className;
 describe('the shared card on the public site (no size asked for)', () => {
   it('draws the classes it always has, letter for letter', () => {
     render(<Parts />);
-    expect(classOf('card')).toBe('rounded-lg border bg-card text-card-foreground shadow-sm');
-    expect(classOf('header')).toBe('flex flex-col space-y-1.5 p-6');
+    expect(classOf('card')).toBe('rounded-xl border bg-card text-card-foreground shadow-sm');
+    expect(classOf('header')).toBe('flex flex-col space-y-2 p-6');
     expect(classOf('content')).toBe('p-6 pt-0');
     expect(classOf('footer')).toBe('flex items-center p-6 pt-0');
   });
@@ -53,9 +53,9 @@ describe('the shared card on the public site (no size asked for)', () => {
         </CardSize>
       );
       expect(classOf('card'), size).toBe(
-        'rounded-lg border bg-card text-card-foreground shadow-sm'
+        'rounded-xl border bg-card text-card-foreground shadow-sm'
       );
-      expect(classOf('header'), size).toBe('flex flex-col space-y-1.5 p-6');
+      expect(classOf('header'), size).toBe('flex flex-col space-y-2 p-6');
       expect(classOf('content'), size).toBe('p-6 pt-0');
       expect(classOf('footer'), size).toBe('flex items-center p-6 pt-0');
       unmount();
@@ -74,7 +74,7 @@ describe('the shared card in the admin size', () => {
   it('has a 12px corner and 16px padding, the sizes the admin design system asks for', () => {
     renderAdmin();
     expect(classOf('card')).toBe('rounded-xl border bg-card text-card-foreground shadow-sm');
-    expect(classOf('header')).toBe('flex flex-col space-y-1.5 p-4');
+    expect(classOf('header')).toBe('flex flex-col space-y-2 p-4');
     expect(classOf('content')).toBe('p-4 pt-0');
     expect(classOf('footer')).toBe('flex items-center p-4 pt-0');
   });
@@ -89,9 +89,9 @@ describe('the shared card in the admin size', () => {
     ['content', { content: 'p-0' }, 'p-0'],
     ['content', { content: 'p-4' }, 'p-4'],
     ['content', { content: 'p-6' }, 'p-6'],
-    ['header', { header: 'pb-3' }, 'flex flex-col space-y-1.5 p-4 pb-3'],
-    ['header', { header: 'pb-2' }, 'flex flex-col space-y-1.5 p-4 pb-2'],
-    ['header', { header: 'py-2' }, 'flex flex-col space-y-1.5 p-4 py-2'],
+    ['header', { header: 'pb-3' }, 'flex flex-col space-y-2 p-4 pb-3'],
+    ['header', { header: 'pb-2' }, 'flex flex-col space-y-2 p-4 pb-2'],
+    ['header', { header: 'py-2' }, 'flex flex-col space-y-2 p-4 py-2'],
     ['footer', { footer: 'pt-4' }, 'flex items-center p-4 pt-4'],
     ['card', { card: 'p-4' }, 'rounded-xl border bg-card text-card-foreground shadow-sm p-4'],
     [
@@ -137,7 +137,7 @@ describe('a preview inside the admin', () => {
     );
     expect(classOf('admin-card')).toBe('rounded-xl border bg-card text-card-foreground shadow-sm');
     expect(classOf('previewed-card')).toBe(
-      'rounded-lg border bg-card text-card-foreground shadow-sm'
+      'rounded-xl border bg-card text-card-foreground shadow-sm'
     );
     expect(classOf('previewed-body')).toBe('p-6 pt-0');
   });

@@ -127,7 +127,7 @@ function ErrorPanel({ onRetry }) {
       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
       <p className="min-w-0 flex-1 break-words">Prices could not be loaded. Please try again.</p>
       <Button variant="outline" size="sm" onClick={onRetry}>
-        <RefreshCw className="mr-2 h-3.5 w-3.5" /> Try again
+        <RefreshCw className="mr-2 h-4 w-4" /> Try again
       </Button>
     </div>
   );
@@ -169,9 +169,7 @@ function PriceCell({ provider, service, row, cheapest }) {
         <span className="block text-base font-semibold tabular-nums text-slate-950 dark:text-white">
           {price}
         </span>
-        <span className="block text-[11px] text-slate-600 dark:text-slate-400">
-          {row.sku || '—'}
-        </span>
+        <span className="block text-xs text-slate-600 dark:text-slate-400">{row.sku || '—'}</span>
         {row.source === 'baseline' ? (
           <Badge variant="outline" title={CATALOGUE_TITLE} className="mt-1 font-medium">
             catalogue price
@@ -209,7 +207,7 @@ function ServiceRow({ service }) {
         <span className="block text-sm font-bold text-slate-950 dark:text-white">
           {service.label}
         </span>
-        <span className="block text-[11px] font-normal text-slate-600 dark:text-slate-400">
+        <span className="block text-xs font-normal text-slate-600 dark:text-slate-400">
           per {service.unit}
           {service.sku ? ` · ${service.sku}` : ''}
         </span>
@@ -310,15 +308,12 @@ export default function ComparisonPage() {
         <meta name="description" content={DESCRIPTION} />
       </Helmet>
 
-      <div className="relative z-10 max-w-[1200px] mx-auto w-full px-4 md:px-8 py-12 flex flex-col gap-8">
+      <div className="page-shell relative z-10 flex flex-col gap-8">
         <header>
-          <h1
-            id="pricing-heading"
-            className="display-heading text-3xl sm:text-4xl text-slate-950 dark:text-white mb-3"
-          >
+          <h1 id="pricing-heading" className="type-page-title text-slate-950 dark:text-white mb-3">
             {PAGE_TITLE}
           </h1>
-          <p className="text-slate-600 dark:text-slate-400 max-w-3xl">
+          <p className="type-lead text-slate-600 dark:text-slate-400">
             The list price of one like-for-like service shape on AWS, Azure and Google Cloud, read
             from each provider&rsquo;s public price list and refreshed daily. It is a price, not a
             bill: no reservations, no committed-use discounts, no free tier. Each cell links to the

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ChevronRight, Lightbulb, X } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import * as Widgets from '@/components/widgets/PowerWidgets'; // Import all widgets
@@ -58,7 +58,7 @@ export default function ContextSidebar({ content }) {
   // conventions (blockquotes, bold headers) the styles already cover.
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       {/* Toggle Button (Visible when closed) */}
       {!isOpen && (
         <motion.div initial={{ x: -100 }} animate={{ x: 0 }} className="fixed left-0 top-32 z-40">
@@ -97,7 +97,7 @@ export default function ContextSidebar({ content }) {
               className="fixed left-0 top-0 bottom-0 w-80 bg-background/95 backdrop-blur border-r border-border shadow-2xl z-50 overflow-y-auto pt-20 px-6 pb-10"
             >
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-lg font-bold flex items-center gap-2">
+                <h3 className="type-card-title flex items-center gap-2">
                   <Lightbulb className="h-5 w-5 text-yellow-500" />
                   Context & Extras
                 </h3>
@@ -128,6 +128,6 @@ export default function ContextSidebar({ content }) {
           </>
         )}
       </AnimatePresence>
-    </>
+    </MotionConfig>
   );
 }

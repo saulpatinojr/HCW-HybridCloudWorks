@@ -78,7 +78,7 @@ export function ModulesTab() {
               : `No modules in ${sectionLabel}. Add one below or switch to "Show all".`}
           </div>
         ) : (
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             {visibleItems.map((module, localIndex) => {
               const globalIndex = visibleOffset + localIndex;
               return (

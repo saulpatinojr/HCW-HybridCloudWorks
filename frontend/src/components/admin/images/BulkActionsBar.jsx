@@ -15,7 +15,7 @@ import { COMMON_PROVIDERS, SLOT_OPTIONS, tagToggleIntent, uniqueTags } from '@/l
 import { bulkUsageWords } from './imageDetails/imageDetailsFields';
 
 const selectClass =
-  'rounded-md border border-input bg-background px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring';
+  'rounded-md border border-input bg-background px-2 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-ring';
 
 /** Filled when every selected image has the tag, tinted when some do, plain otherwise. */
 function tagChipClass(onAll, onSome) {
@@ -102,7 +102,7 @@ export default function BulkActionsBar({
               disabled={busy}
               onClick={() => onBulk('restore')}
             >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Restore {count}
+              <RotateCcw className="h-4 w-4" aria-hidden="true" /> Restore {count}
             </Button>
           )}
           {!allHidden && (
@@ -114,7 +114,7 @@ export default function BulkActionsBar({
               disabled={busy}
               onClick={() => onBulk('archive')}
             >
-              <Archive className="h-3.5 w-3.5" aria-hidden="true" /> Archive {count}
+              <Archive className="h-4 w-4" aria-hidden="true" /> Archive {count}
             </Button>
           )}
           {!anyTrashed && (
@@ -126,7 +126,7 @@ export default function BulkActionsBar({
               disabled={busy}
               onClick={() => setConfirm('trash')}
             >
-              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Trash {count}
+              <Trash2 className="h-4 w-4" aria-hidden="true" /> Trash {count}
             </Button>
           )}
           <Button
@@ -137,13 +137,13 @@ export default function BulkActionsBar({
             disabled={busy}
             onClick={() => setConfirm('delete')}
           >
-            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Delete permanently
+            <Trash2 className="h-4 w-4" aria-hidden="true" /> Delete permanently
           </Button>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <p className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
             <Tag className="h-3 w-3" aria-hidden="true" /> Tags — click to add to every selected
             image; click again when all have it to remove
@@ -197,7 +197,7 @@ export default function BulkActionsBar({
           </div>
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <label
             htmlFor="bulk-folder"
             className="flex items-center gap-1 text-xs font-medium text-muted-foreground"
@@ -230,7 +230,7 @@ export default function BulkActionsBar({
           </div>
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <p className="text-xs font-medium text-muted-foreground">Set provider / slot</p>
           <div className="flex flex-wrap gap-1">
             <select

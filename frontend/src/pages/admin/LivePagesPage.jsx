@@ -94,7 +94,7 @@ export default function LivePagesPage() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search by title, provider, type, or live URL"
-            className="pl-9"
+            className="pl-10"
           />
         </div>
         {/* What the box does is behind the question mark beside it (#1951).
@@ -106,7 +106,7 @@ export default function LivePagesPage() {
               type="checkbox"
               checked={includeLegacyPages}
               onChange={(event) => setIncludeLegacyPages(event.target.checked)}
-              className="h-4 w-4 rounded border-border"
+              className="h-4 w-4 rounded border-input"
             />
             Include legacy `blogs` pages
           </label>

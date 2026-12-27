@@ -56,10 +56,10 @@ export function ModuleCard({
           off the side of the row. */}
       <div className="flex flex-wrap items-center gap-2">
         {/* Drag handle */}
-        <GripVertical className="h-3.5 w-3.5 text-muted-foreground shrink-0 cursor-grab" />
+        <GripVertical className="h-4 w-4 text-muted-foreground shrink-0 cursor-grab" />
 
         {/* Active indicator */}
-        {isEditing && <ChevronRight className="h-3.5 w-3.5 text-primary shrink-0" />}
+        {isEditing && <ChevronRight className="h-4 w-4 text-primary shrink-0" />}
 
         {/* Type badge */}
         <Badge variant="outline" className="capitalize shrink-0">

@@ -188,8 +188,8 @@ export function brandFor(id) {
 }
 
 const SIZES = {
-  xs: { pill: 'gap-1 px-1.5 py-0 text-xs', medallion: 'h-3 w-3 text-xs', logo: 'h-3 w-3' },
-  sm: { pill: 'gap-1.5 px-2 py-0.5 text-xs', medallion: 'h-4 w-4 text-xs', logo: 'h-4 w-4' },
+  xs: { pill: 'gap-1 px-2 py-0 text-xs', medallion: 'h-3 w-3 text-xs', logo: 'h-3 w-3' },
+  sm: { pill: 'gap-2 px-2 py-0.5 text-xs', medallion: 'h-4 w-4 text-xs', logo: 'h-4 w-4' },
 };
 
 /**

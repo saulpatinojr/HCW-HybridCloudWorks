@@ -12,7 +12,7 @@ import { plural, providerName } from './labsWords';
 
 const MUTED = 'text-slate-600 dark:text-slate-400';
 const CHIP =
-  'inline-flex items-center rounded-full border border-slate-300 dark:border-slate-600 px-2 py-px text-[11px] font-semibold text-slate-800 dark:text-slate-200';
+  'inline-flex items-center rounded-full border border-slate-300 dark:border-slate-600 px-2 py-px text-xs font-semibold text-slate-800 dark:text-slate-200';
 
 /**
  * @param {object} props
@@ -48,7 +48,7 @@ export default function LabFacts({ lab, showTools = true }) {
           </>
         ) : null}
       </p>
-      <ul className="flex flex-wrap gap-1.5 list-none p-0 m-0" aria-label="Listed under">
+      <ul className="flex flex-wrap gap-2 list-none p-0 m-0" aria-label="Listed under">
         {lab.providers.map((provider) => (
           <li key={provider}>
             <Link

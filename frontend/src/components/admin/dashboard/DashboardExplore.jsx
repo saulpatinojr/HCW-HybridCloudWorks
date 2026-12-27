@@ -49,10 +49,10 @@ function ExploreBlade({ group, onChosen }) {
                 onClick={(event) => {
                   if (isPlainClick(event)) onChosen();
                 }}
-                className="flex items-start gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-muted motion-reduce:transition-none"
+                className="flex items-start gap-2 rounded-md px-2 py-2 text-sm transition-colors hover:bg-muted motion-reduce:transition-none"
               >
                 <Icon
-                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                  className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
                   aria-hidden="true"
                 />
                 <span className="min-w-0">
@@ -81,7 +81,7 @@ export default function DashboardExplore({ role }) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm">
-          <Compass className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+          <Compass className="mr-2 h-4 w-4" aria-hidden="true" />
           Explore
         </Button>
       </DialogTrigger>

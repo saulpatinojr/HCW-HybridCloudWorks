@@ -23,7 +23,7 @@ export function TabError({ message, onRetry }) {
       <p className="min-w-0 flex-1 break-words">{message}</p>
       {onRetry ? (
         <Button variant="outline" size="sm" onClick={onRetry}>
-          <RefreshCw className="mr-2 h-3.5 w-3.5" /> Try again
+          <RefreshCw className="mr-2 h-4 w-4" /> Try again
         </Button>
       ) : null}
     </div>

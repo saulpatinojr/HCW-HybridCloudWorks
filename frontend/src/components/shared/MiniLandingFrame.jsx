@@ -85,7 +85,7 @@ export function TopologyDiagram({ topology, hotspots = [], onHotspotClick }) {
               {topology.surrounding.map((item) => (
                 <span
                   key={item}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-900 px-2.5 py-0.5 text-xs text-slate-300"
+                  className="inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-900 px-3 py-0.5 text-xs text-slate-300"
                 >
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
                   {item}
@@ -102,7 +102,7 @@ export function TopologyDiagram({ topology, hotspots = [], onHotspotClick }) {
             key={stage.id || stage.title || idx}
             type="button"
             onClick={() => handleSelect(stage, idx)}
-            className="group relative flex flex-col justify-between rounded-lg border border-slate-800 bg-slate-900/90 p-3.5 text-left transition-colors hover:border-primary/60 focus:outline-none focus:ring-2 focus:ring-primary"
+            className="touch-target group relative flex flex-col justify-between rounded-xl border border-slate-800 bg-slate-900/90 p-4 text-left transition-colors hover:border-primary/60 focus:outline-none focus:ring-2 focus:ring-primary"
             data-testid="topology-stage"
           >
             <div>
@@ -111,7 +111,7 @@ export function TopologyDiagram({ topology, hotspots = [], onHotspotClick }) {
                   {idx + 1}
                 </span>
                 {stage.boundary && (
-                  <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
+                  <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-xs text-slate-300">
                     {stage.boundary}
                   </span>
                 )}
@@ -123,11 +123,11 @@ export function TopologyDiagram({ topology, hotspots = [], onHotspotClick }) {
                 <p className="mt-1 text-xs text-slate-300 leading-snug">{stage.subtitle}</p>
               )}
               {stage.description && (
-                <p className="mt-1.5 text-xs text-slate-400 leading-snug">{stage.description}</p>
+                <p className="mt-2 text-xs text-slate-400 leading-snug">{stage.description}</p>
               )}
             </div>
             {stage.guardrail && (
-              <p className="mt-3 border-t border-slate-800/80 pt-2 font-mono text-[11px] text-emerald-300">
+              <p className="mt-3 border-t border-slate-800/80 pt-2 font-mono text-xs text-emerald-300">
                 {stage.guardrail}
               </p>
             )}
@@ -142,7 +142,7 @@ export function TopologyDiagram({ topology, hotspots = [], onHotspotClick }) {
               key={spot.id || spot.label || index}
               type="button"
               onClick={() => handleSelect(spot, index)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-200 hover:border-primary"
+              className="touch-target inline-flex items-center gap-2 rounded-md border border-slate-700 bg-slate-900 px-3 py-1 text-xs text-slate-200 hover:border-primary"
             >
               <span className="font-mono text-primary">#{index + 1}</span>
               <span>{spot.label}</span>
@@ -179,7 +179,7 @@ function buildPanes({ steps, services, checklist, outcomeLines, deepDiveLabels }
       cta: deepDiveLabels['how-it-works'] || 'Walk the flow',
       target: '#deep-dive-how-it-works',
       body: (
-        <ol className="list-decimal pl-4 space-y-1.5 text-xs sm:text-sm text-muted-foreground">
+        <ol className="list-decimal pl-4 space-y-2 text-xs sm:text-sm text-muted-foreground">
           {steps.map((step, i) => (
             <li key={i} className="leading-snug">
               {step}
@@ -199,7 +199,7 @@ function buildPanes({ steps, services, checklist, outcomeLines, deepDiveLabels }
           {services.map((svc) => (
             <li key={svc.name} className="flex items-start gap-2">
               <span
-                className="material-symbols-outlined text-primary text-[16px] mt-0.5 shrink-0"
+                className="material-symbols-outlined text-primary icon-16 mt-0.5 shrink-0"
                 aria-hidden="true"
               >
                 {svc.icon}
@@ -220,7 +220,7 @@ function buildPanes({ steps, services, checklist, outcomeLines, deepDiveLabels }
       cta: deepDiveLabels.security || 'Open security deep dive',
       target: '#deep-dive-security',
       body: (
-        <ul className="space-y-1.5 text-xs sm:text-sm text-muted-foreground">
+        <ul className="space-y-2 text-xs sm:text-sm text-muted-foreground">
           {checklist.map((item, i) => (
             <li key={i} className="flex items-start gap-2">
               <CheckCircle2
@@ -280,17 +280,10 @@ function MiniLandingHero({ HeadingTag, title, promise, eyebrow, badges, tags, ac
         </div>
       )}
 
-      {title && (
-        <HeadingTag className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight leading-tight">
-          {title}
-        </HeadingTag>
-      )}
+      {title && <HeadingTag className="type-page-title">{title}</HeadingTag>}
 
       {promise && (
-        <p
-          className="text-base sm:text-lg text-muted-foreground max-w-4xl leading-relaxed"
-          data-testid="mini-landing-promise"
-        >
+        <p className="type-lead text-muted-foreground" data-testid="mini-landing-promise">
           {promise}
         </p>
       )}
@@ -329,7 +322,7 @@ function DoorwayPane({ pane, isSelected, onOpen }) {
   return (
     <div
       data-testid={`landing-pane-${pane.id}`}
-      className={`flex flex-col justify-between rounded-xl border p-5 transition-all ${
+      className={`flex flex-col justify-between rounded-xl border p-6 transition-all ${
         isSelected
           ? 'border-primary bg-primary/5 shadow-sm'
           : 'border-border bg-card/50 hover:border-primary/50'
@@ -353,10 +346,10 @@ function DoorwayPane({ pane, isSelected, onOpen }) {
             }
           }}
           data-testid={`landing-pane-door-${pane.id}`}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline underline-offset-4"
+          className="inline-flex items-center gap-2 text-xs font-semibold text-primary hover:underline underline-offset-4"
         >
           <span>{pane.cta}</span>
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </a>
       </div>
     </div>

@@ -80,9 +80,9 @@ export function StatusBadge({
   if (status === 'retired') {
     return (
       <span
-        className={`inline-flex items-center gap-1 px-2.5 py-1 bg-slate-500/20 border border-slate-500/40 text-slate-300 text-[10px] font-bold rounded-full ${className}`}
+        className={`inline-flex items-center gap-1 px-3 py-1 bg-slate-500/20 border border-slate-500/40 text-slate-300 text-xs font-bold rounded-full ${className}`}
       >
-        <span className="material-symbols-outlined text-[12px]" aria-hidden="true">
+        <span className="material-symbols-outlined icon-16" aria-hidden="true">
           block
         </span>
         Retired
@@ -94,7 +94,7 @@ export function StatusBadge({
   if (status === 'beta') {
     return (
       <span
-        className={`inline-flex items-center gap-1 px-2.5 py-1 bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-bold rounded-full ${className}`}
+        className={`inline-flex items-center gap-1 px-3 py-1 bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold rounded-full ${className}`}
       >
         <span className="w-1.5 h-1.5 bg-amber-400 rounded-full animate-pulse" />
         BETA
@@ -106,9 +106,9 @@ export function StatusBadge({
     const days = expiryDate ? daysUntil(expiryDate, today) : null;
     return (
       <span
-        className={`inline-flex items-center gap-1 px-2.5 py-1 bg-rose-500/20 border border-rose-500/40 text-rose-300 text-[10px] font-bold rounded-full ${className}`}
+        className={`inline-flex items-center gap-1 px-3 py-1 bg-rose-500/20 border border-rose-500/40 text-rose-300 text-xs font-bold rounded-full ${className}`}
       >
-        <span className="material-symbols-outlined text-[12px]" aria-hidden="true">
+        <span className="material-symbols-outlined icon-16" aria-hidden="true">
           schedule
         </span>
         Expiring Soon
@@ -142,7 +142,7 @@ export function TimelineCredentialTypeIcon({ credentialType, className = 'h-4 w-
     return <img src={meta.iconSrc} alt="" aria-hidden="true" className={className} />;
   }
   return (
-    <span className={`material-symbols-outlined text-[16px] ${meta.color}`} aria-hidden="true">
+    <span className={`material-symbols-outlined icon-16 ${meta.color}`} aria-hidden="true">
       {meta.icon}
     </span>
   );
@@ -271,12 +271,12 @@ export function HorizontalTimeline({ events }) {
 
   return (
     <section className="mb-16">
-      <h3 className="text-2xl font-bold text-slate-950 dark:text-white mb-2 flex items-center gap-2">
-        <span className="text-primary text-[24px] material-symbols-outlined" aria-hidden="true">
+      <h2 className="type-section-title text-slate-950 dark:text-white mb-2 flex items-center gap-2">
+        <span className="text-primary icon-24 material-symbols-outlined" aria-hidden="true">
           timeline
         </span>
         Certification &amp; Applied Skills Lifecycle
-      </h3>
+      </h2>
       <p className="text-sm text-foreground mb-4 max-w-2xl">
         Beta launches, GA dates, and retirement deadlines, checked against{' '}
         <a
@@ -310,9 +310,9 @@ export function HorizontalTimeline({ events }) {
         {TIMELINE_STATUS_ORDER.map((type) => {
           const meta = TIMELINE_TYPE_META[type];
           return (
-            <div key={type} className="flex items-center gap-1.5">
+            <div key={type} className="flex items-center gap-2">
               <span
-                className={`material-symbols-outlined text-[14px] ${meta.color}`}
+                className={`material-symbols-outlined icon-16 ${meta.color}`}
                 aria-hidden="true"
               >
                 {meta.icon}
@@ -323,7 +323,7 @@ export function HorizontalTimeline({ events }) {
         })}
         <div className="w-6" aria-hidden="true" />
         {Object.entries(TIMELINE_CREDENTIAL_TYPE_META).map(([credentialType, meta]) => (
-          <div key={credentialType} className="flex items-center gap-1.5">
+          <div key={credentialType} className="flex items-center gap-2">
             <TimelineCredentialTypeIcon credentialType={credentialType} />
             <span className="text-xs text-foreground/70">{meta.label}</span>
           </div>
@@ -331,15 +331,15 @@ export function HorizontalTimeline({ events }) {
       </div>
 
       {/* Scrollable timeline container */}
-      <div className="relative bg-card/20 backdrop-blur-md border border-card/40 rounded-2xl overflow-hidden">
+      <div className="relative bg-card/20 backdrop-blur-md border border-card/40 rounded-xl overflow-hidden">
         {/* Left scroll button */}
         {canScrollLeft && (
           <button
             onClick={scrollLeft}
-            className="absolute left-2 top-1/2 -translate-y-1/2 z-30 bg-primary/90 hover:bg-primary text-primary-foreground rounded-full p-2 shadow-lg transition-all duration-200 hover:scale-110"
+            className="touch-target absolute left-2 top-1/2 -translate-y-1/2 z-30 bg-primary/90 hover:bg-primary text-primary-foreground rounded-full p-2 shadow-lg transition-all duration-200 hover:scale-110"
             aria-label="Scroll left"
           >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+            <span className="material-symbols-outlined icon-20" aria-hidden="true">
               chevron_left
             </span>
           </button>
@@ -349,10 +349,10 @@ export function HorizontalTimeline({ events }) {
         {canScrollRight && (
           <button
             onClick={scrollRight}
-            className="absolute right-2 top-1/2 -translate-y-1/2 z-30 bg-primary/90 hover:bg-primary text-primary-foreground rounded-full p-2 shadow-lg transition-all duration-200 hover:scale-110"
+            className="touch-target absolute right-2 top-1/2 -translate-y-1/2 z-30 bg-primary/90 hover:bg-primary text-primary-foreground rounded-full p-2 shadow-lg transition-all duration-200 hover:scale-110"
             aria-label="Scroll right"
           >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+            <span className="material-symbols-outlined icon-20" aria-hidden="true">
               chevron_right
             </span>
           </button>
@@ -550,29 +550,29 @@ export function HorizontalTimeline({ events }) {
               <div className="absolute bottom-3 right-3 max-w-xs bg-background/95 backdrop-blur-md border border-card/60 rounded-xl px-4 py-3 shadow-2xl z-20 pointer-events-none">
                 <div className="flex flex-wrap items-center gap-2 mb-1">
                   <span
-                    className={`material-symbols-outlined text-[14px] ${meta.color}`}
+                    className={`material-symbols-outlined icon-16 ${meta.color}`}
                     aria-hidden="true"
                   >
                     {meta.icon}
                   </span>
-                  <span className={`text-[10px] font-bold ${meta.color}`}>{meta.label}</span>
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-foreground/70">
+                  <span className={`text-xs font-bold ${meta.color}`}>{meta.label}</span>
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-foreground/70">
                     <TimelineCredentialTypeIcon
                       credentialType={credentialType}
-                      className="h-3.5 w-3.5"
+                      className="h-4 w-4"
                     />
                     {credentialMeta?.label}
                   </span>
                   {ev.certCode && (
-                    <span className="font-mono text-[10px] text-foreground/50">{ev.certCode}</span>
+                    <span className="font-mono text-xs text-foreground/50">{ev.certCode}</span>
                   )}
-                  {isPast && <span className="text-[10px] text-foreground/40 italic">past</span>}
+                  {isPast && <span className="text-xs text-foreground/40 italic">past</span>}
                 </div>
                 <div className="font-semibold text-slate-950 dark:text-white text-sm mb-0.5">
                   {ev.title}
                 </div>
-                <div className="text-[11px] text-foreground/70 mb-1.5">{ev.description}</div>
-                <div className="text-[10px] text-foreground/50 flex items-center justify-between">
+                <div className="text-xs text-foreground/70 mb-2">{ev.description}</div>
+                <div className="text-xs text-foreground/50 flex items-center justify-between">
                   <span>{formatDate(ev.date)}</span>
                   {!isPast && (
                     <span className="text-primary font-semibold">

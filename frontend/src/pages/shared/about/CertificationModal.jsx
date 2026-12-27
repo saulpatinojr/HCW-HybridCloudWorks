@@ -90,7 +90,7 @@ function Badge({ cert }) {
 const BADGE_TAB = { view: 'badge', icon: 'verified', label: 'Badge' };
 
 const TAB_CLASS =
-  'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-blue';
+  'inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-blue';
 const TAB_CURRENT = 'border-accent-blue bg-accent-blue/10 text-slate-900 dark:text-white';
 const TAB_OTHER =
   'border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:border-accent-blue';
@@ -114,7 +114,7 @@ function Tabs({ cert, view, views }) {
             aria-current={current ? 'page' : undefined}
             className={`${TAB_CLASS} ${current ? TAB_CURRENT : TAB_OTHER}`}
           >
-            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+            <span className="material-symbols-outlined icon-16" aria-hidden="true">
               {tab.icon}
             </span>
             {tab.label}
@@ -182,12 +182,12 @@ export default function CertificationModal({ link, certs, loading, onClose }) {
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.95, opacity: 0 }}
         transition={{ type: 'spring', damping: 24, stiffness: 300 }}
-        className={`relative flex max-h-[92vh] w-full cursor-default flex-col overflow-hidden rounded-t-2xl bg-white text-slate-900 shadow-2xl dark:bg-slate-900 dark:text-white sm:rounded-2xl ${
+        className={`relative flex max-h-[92vh] w-full cursor-default flex-col overflow-hidden rounded-t-xl bg-white text-slate-900 shadow-2xl dark:bg-slate-900 dark:text-white sm:rounded-xl ${
           badgeOnly ? 'sm:max-w-md' : 'sm:max-w-3xl'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        <header className="space-y-3 border-b border-slate-200 p-4 pr-14 dark:border-slate-700">
+        <header className="space-y-3 border-b border-slate-200 p-4 pr-16 dark:border-slate-700">
           <div>
             <h2
               id="certification-window-title"
@@ -227,7 +227,7 @@ export default function CertificationModal({ link, certs, loading, onClose }) {
         <button
           type="button"
           onClick={onClose}
-          className="absolute right-3 top-3 rounded-full bg-black/70 p-2 text-white transition-colors hover:bg-black/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-blue"
+          className="touch-target absolute right-3 top-3 rounded-full bg-black/70 p-2 text-white transition-colors hover:bg-black/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-blue"
           aria-label="Close"
         >
           <span className="material-symbols-outlined block" aria-hidden="true">

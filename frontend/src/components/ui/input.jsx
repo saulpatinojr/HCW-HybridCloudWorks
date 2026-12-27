@@ -6,6 +6,9 @@ import { cn } from '@/lib/utils';
 // makes one from the placeholder: an aria-label outranks a visible label, so
 // the grey example text would be read out in place of the label (#1958).
 // inputs-have-names.test.js holds every <Input> under src to having a name.
+//
+// Under a finger a field is 44px tall with 16px text: index.css says so for
+// every field at once ("Fields under a finger").
 const Input = React.forwardRef(({ className, type, ...props }, ref) => {
   return (
     <input

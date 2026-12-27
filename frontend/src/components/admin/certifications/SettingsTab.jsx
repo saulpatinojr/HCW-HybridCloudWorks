@@ -16,7 +16,7 @@ function ImageRulesCard() {
     <Card>
       <CardHeading title="Image rules">What the editor&apos;s badge upload accepts.</CardHeading>
       <CardContent>
-        <ul className="list-disc space-y-1 pl-5 text-sm">
+        <ul className="list-disc space-y-1 pl-4 text-sm">
           <li>
             {IMAGE_RULES.formats} (any image type), at most {IMAGE_RULES.maxLabel};{' '}
             {IMAGE_RULES.stored}.

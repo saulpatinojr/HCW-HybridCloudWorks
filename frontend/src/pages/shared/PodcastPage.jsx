@@ -248,17 +248,15 @@ function detectProvider(pathname) {
 function SubscribeSidebar({ meta, platforms, urlFor }) {
   if (platforms.length === 0) return null;
   return (
-    <aside className="h-fit sticky top-28">
+    <aside className="h-fit sticky top-24">
       <div
-        className={`bg-gradient-to-br ${meta.subscribeBg} backdrop-blur-md border ${meta.subscribeBorder} rounded-2xl p-6`}
+        className={`bg-gradient-to-br ${meta.subscribeBg} backdrop-blur-md border ${meta.subscribeBorder} rounded-xl p-6`}
       >
-        <h3 className="text-lg font-bold mb-2 flex items-center gap-2">
-          <span className={`material-symbols-outlined ${meta.subscribeIcon} text-[20px]`}>
-            podcast
-          </span>
+        <h2 className="type-card-title mb-2 flex items-center gap-2">
+          <span className={`material-symbols-outlined ${meta.subscribeIcon} icon-20`}>podcast</span>
           Subscribe Now
-        </h3>
-        <p className="text-sm text-foreground mb-5">
+        </h2>
+        <p className="text-sm text-foreground mb-6">
           Get new episodes delivered to your favorite podcast app.
         </p>
         <div className="space-y-2">
@@ -268,7 +266,7 @@ function SubscribeSidebar({ meta, platforms, urlFor }) {
               href={urlFor(platform)}
               target="_blank"
               rel="noopener noreferrer"
-              className={`w-full py-2.5 px-3 bg-card/50 ${meta.subscribeHover} border border-card/60 text-foreground rounded-lg transition-all text-sm font-semibold flex items-center gap-3`}
+              className={`w-full py-3 px-3 bg-card/50 ${meta.subscribeHover} border border-card/60 text-foreground rounded-lg transition-all text-sm font-semibold flex items-center gap-3`}
             >
               <img
                 src={PLATFORM_LOGOS[platform.key]}
@@ -308,7 +306,7 @@ function EpisodeImage({ image, title, size = 'md', meta }) {
     <div
       className={`${sizeClass} rounded-lg bg-gradient-to-br ${meta.placeholder} flex items-center justify-center flex-shrink-0`}
     >
-      <span className={`material-symbols-outlined ${meta.placeholderIcon} text-3xl`}>podcasts</span>
+      <span className={`material-symbols-outlined ${meta.placeholderIcon} icon-32`}>podcasts</span>
     </div>
   );
 }
@@ -384,7 +382,7 @@ export function heroBlurb(episodes, providerName) {
  */
 function SourceChip({ episode }) {
   return (
-    <span className="px-2 py-0.5 rounded bg-card/60 border border-card/80 text-[11px] font-semibold text-foreground/80 whitespace-nowrap">
+    <span className="px-2 py-0.5 rounded bg-card/60 border border-card/80 text-xs font-semibold text-foreground/80 whitespace-nowrap">
       {episode.sourceLabel}
     </span>
   );
@@ -500,18 +498,18 @@ export default function SharedPodcastPage({ provider: providerProp } = {}) {
         />
       </Helmet>
 
-      <main className="flex-grow pt-28 pb-20 px-4 md:px-8 max-w-[1440px] mx-auto w-full">
+      <div className="page-shell flex-grow">
         {/* Hero */}
         <section className="mb-10 relative">
           <div
             className={`absolute -top-10 -left-10 w-96 h-96 ${meta.glow} blur-3xl rounded-full pointer-events-none`}
           />
-          <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold mb-4 relative z-10">
+          <h1 className="type-page-title mb-4 relative z-10">
             <span className={`bg-clip-text text-transparent bg-gradient-to-r ${meta.gradient}`}>
               {meta.name} Podcast
             </span>
           </h1>
-          <p className="text-base sm:text-lg text-foreground max-w-3xl relative z-10">
+          <p className="type-lead text-foreground relative z-10">
             {heroBlurb(episodes, meta.name)}
           </p>
         </section>
@@ -521,7 +519,7 @@ export default function SharedPodcastPage({ provider: providerProp } = {}) {
           <div className="space-y-8">
             {loading && !featured && (
               <div
-                className={`bg-card/40 ${meta.border} border rounded-2xl p-8 text-foreground animate-pulse h-64`}
+                className={`bg-card/40 ${meta.border} border rounded-xl p-8 text-foreground animate-pulse h-64`}
               />
             )}
 
@@ -536,7 +534,7 @@ export default function SharedPodcastPage({ provider: providerProp } = {}) {
 
             {!loading && !featured && (
               <div
-                className={`bg-card/40 border ${meta.border} rounded-2xl p-8 text-foreground text-sm`}
+                className={`bg-card/40 border ${meta.border} rounded-xl p-8 text-foreground text-sm`}
               >
                 No episodes available yet.
               </div>
@@ -545,12 +543,12 @@ export default function SharedPodcastPage({ provider: providerProp } = {}) {
             {/* Episode List */}
             <section>
               <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-                <h3 className="text-xl font-bold flex items-center gap-2">
-                  <span className={`material-symbols-outlined ${meta.sectionIcon} text-[22px]`}>
+                <h2 className="type-card-title flex items-center gap-2">
+                  <span className={`material-symbols-outlined ${meta.sectionIcon} icon-20`}>
                     library_music
                   </span>
                   All Episodes
-                </h3>
+                </h2>
                 {filters.length > 0 && (
                   <div role="group" aria-label="Filter episodes by source" className="flex gap-1">
                     {filters.map((option) => (
@@ -559,7 +557,7 @@ export default function SharedPodcastPage({ provider: providerProp } = {}) {
                         type="button"
                         aria-pressed={filter === option.key}
                         onClick={() => selectFilter(option.key)}
-                        className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${
+                        className={`touch-target px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${
                           filter === option.key
                             ? meta.selectedBg
                             : `bg-card/30 border-card/50 hover:bg-card/50 ${meta.hoverBorder}`
@@ -590,7 +588,7 @@ export default function SharedPodcastPage({ provider: providerProp } = {}) {
                       type="button"
                       onClick={() => selectEpisode(ep.id)}
                       aria-current={isSelected ? 'true' : undefined}
-                      className={`w-full text-left flex items-center gap-4 p-3 rounded-xl border transition-all duration-200
+                      className={`touch-target w-full text-left flex items-center gap-4 p-3 rounded-xl border transition-all duration-200
                         ${
                           isSelected
                             ? meta.selectedBg
@@ -613,7 +611,7 @@ export default function SharedPodcastPage({ provider: providerProp } = {}) {
                       </div>
                       <div className="flex-shrink-0 text-right space-y-1">
                         <p className="text-xs text-foreground flex items-center gap-1 justify-end">
-                          <span className="material-symbols-outlined text-[13px]">schedule</span>
+                          <span className="material-symbols-outlined icon-16">schedule</span>
                           {formatSeconds(ep.durationSeconds)}
                         </p>
                         {ep.publishedAtString && (
@@ -622,7 +620,7 @@ export default function SharedPodcastPage({ provider: providerProp } = {}) {
                       </div>
                       {isSelected && isPlaying && (
                         <span
-                          className={`material-symbols-outlined ${meta.accent} text-[18px] flex-shrink-0`}
+                          className={`material-symbols-outlined ${meta.accent} icon-20 flex-shrink-0`}
                         >
                           graphic_eq
                         </span>
@@ -637,7 +635,7 @@ export default function SharedPodcastPage({ provider: providerProp } = {}) {
           {/* Right Sidebar: Subscribe */}
           <SubscribeSidebar meta={meta} platforms={availablePlatforms} urlFor={subscribeUrlFor} />
         </div>
-      </main>
+      </div>
     </>
   );
 }

@@ -100,7 +100,7 @@ export default function PricingScenarioCard({ query }) {
             className="inline-flex items-center gap-1 font-medium underline decoration-dotted underline-offset-2 hover:text-slate-950 dark:hover:text-white"
           >
             Open in the comparison tool
-            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
           </a>
         </p>
       </CardContent>

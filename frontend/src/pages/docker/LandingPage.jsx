@@ -68,7 +68,7 @@ export const FOCUS_AREAS = [
 function AvailableNow() {
   return (
     <p className="mb-0 inline-flex w-fit items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary dark:text-(--slate-blue)">
-      <span className="material-symbols-outlined text-sm" aria-hidden="true">
+      <span className="material-symbols-outlined icon-16" aria-hidden="true">
         check_circle
       </span>
       Available now
@@ -83,7 +83,7 @@ function FocusArea({ area }) {
       <div className="p-6 flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="size-10 shrink-0 rounded-full bg-primary/10 flex items-center justify-center text-primary dark:text-(--slate-blue)">
-            <span className="material-symbols-outlined text-xl" aria-hidden="true">
+            <span className="material-symbols-outlined icon-20" aria-hidden="true">
               {area.icon}
             </span>
           </div>
@@ -92,11 +92,11 @@ function FocusArea({ area }) {
         <p className="max-w-3xl text-sm leading-relaxed text-slate-700 dark:text-slate-300">
           {area.text}
         </p>
-        <ul className="flex flex-wrap gap-1.5" aria-label="Topics">
+        <ul className="flex flex-wrap gap-2" aria-label="Topics">
           {area.tags.map((tag) => (
             <li
               key={tag}
-              className="text-[11px] bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-200 px-2 py-0.5 rounded"
+              className="text-xs bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-200 px-2 py-0.5 rounded"
             >
               {tag}
             </li>

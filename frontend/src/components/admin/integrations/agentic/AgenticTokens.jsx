@@ -61,7 +61,7 @@ export function TokenReveal({ reveal, onDismiss, toast }) {
       </code>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" onClick={copy}>
-          <Copy className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+          <Copy className="mr-1 h-4 w-4" aria-hidden="true" />
           Copy token
         </Button>
         <Button size="sm" variant="outline" onClick={onDismiss}>

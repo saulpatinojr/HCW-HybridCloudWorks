@@ -11,13 +11,13 @@ import useAudioEpisodes from '@/hooks/useAudioEpisodes';
 import HeroImageCarousel from '@/components/landing/HeroImageCarousel';
 
 const SKILL_CHIP =
-  'text-[10px] bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 px-1.5 py-0.5 rounded';
+  'text-xs bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 px-2 py-0.5 rounded';
 
 /** The round icon chip at the start of a card. */
 function IconChip({ icon }) {
   return (
     <div className="size-10 shrink-0 rounded-full bg-primary/10 flex items-center justify-center">
-      <span className="material-symbols-outlined text-primary text-base" aria-hidden="true">
+      <span className="material-symbols-outlined text-primary icon-16" aria-hidden="true">
         {icon}
       </span>
     </div>
@@ -38,12 +38,12 @@ export function FeatureCardGrid({ cards, to }) {
           className="glass glass-hover rounded-xl overflow-hidden flex flex-col"
         >
           <div className="h-2 w-full bg-primary/60" aria-hidden="true" />
-          <div className="p-5 flex flex-col gap-2 flex-1">
+          <div className="p-6 flex flex-col gap-2 flex-1">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] bg-primary/15 text-primary px-2 py-0.5 rounded font-bold uppercase tracking-wide">
+              <span className="text-xs bg-primary/15 text-primary px-2 py-0.5 rounded font-bold uppercase tracking-wide">
                 {card.label}
               </span>
-              <span className="text-[10px] text-slate-500">{card.meta}</span>
+              <span className="text-xs text-slate-500">{card.meta}</span>
             </div>
             <h3 className="font-bold text-foreground">{card.title}</h3>
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
@@ -51,10 +51,7 @@ export function FeatureCardGrid({ cards, to }) {
             </p>
             <div className="flex gap-1 flex-wrap mt-auto pt-2">
               {card.tags.map((tag) => (
-                <span
-                  key={tag}
-                  className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded"
-                >
+                <span key={tag} className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded">
                   {tag}
                 </span>
               ))}
@@ -72,9 +69,7 @@ function FrameworkCardBody({ abbr, name, description }) {
       <div className="flex items-center gap-3">
         <IconChip icon="account_tree" />
         <div>
-          <div className="text-[10px] font-black text-primary/80 tracking-widest uppercase">
-            {abbr}
-          </div>
+          <div className="text-xs font-bold text-primary/80 tracking-widest uppercase">{abbr}</div>
           <h3 className="text-sm font-bold text-foreground leading-snug">{name}</h3>
         </div>
       </div>
@@ -95,12 +90,12 @@ export function FrameworkCardGrid({ frameworks }) {
           <Link
             key={framework.abbr}
             to={framework.to}
-            className="glass glass-hover rounded-xl p-5 flex flex-col gap-3"
+            className="glass glass-hover rounded-xl p-6 flex flex-col gap-3"
           >
             <FrameworkCardBody {...framework} />
           </Link>
         ) : (
-          <div key={framework.abbr} className="glass rounded-xl p-5 flex flex-col gap-3">
+          <div key={framework.abbr} className="glass rounded-xl p-6 flex flex-col gap-3">
             <FrameworkCardBody {...framework} />
           </div>
         )
@@ -139,22 +134,22 @@ export function EpisodeList({ provider }) {
             className="glass glass-hover rounded-xl flex items-start gap-3 p-4"
           >
             <div className="size-9 shrink-0 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-              <span className="material-symbols-outlined text-base" aria-hidden="true">
+              <span className="material-symbols-outlined icon-16" aria-hidden="true">
                 play_circle
               </span>
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-0.5">
-                <span className="text-[10px] bg-primary/15 text-primary px-1.5 py-0.5 rounded font-bold">
+                <span className="text-xs bg-primary/15 text-primary px-2 py-0.5 rounded font-bold">
                   EP {i + 1}
                 </span>
-                {mins ? <span className="text-[10px] text-slate-500">{mins} min</span> : null}
+                {mins ? <span className="text-xs text-slate-500">{mins} min</span> : null}
               </div>
               <h3 className="text-sm font-semibold text-foreground leading-snug line-clamp-2">
                 {ep.title}
               </h3>
               {ep.publishedAtString && (
-                <p className="text-[10px] text-slate-500 mt-0.5">{ep.publishedAtString}</p>
+                <p className="text-xs text-slate-500 mt-0.5">{ep.publishedAtString}</p>
               )}
             </div>
           </Link>
@@ -182,13 +177,13 @@ export function CertTrackGrid({ certs, linkFor, columns = 2 }) {
           <IconChip icon="workspace_premium" />
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-0.5 flex-wrap">
-              <span className="text-[10px] font-black text-primary">{cert.code}</span>
+              <span className="text-xs font-bold text-primary">{cert.code}</span>
               {cert.isBeta && (
-                <span className="text-[9px] font-bold px-1.5 py-0.5 bg-amber-500/20 text-amber-600 dark:text-amber-400 rounded">
+                <span className="text-xs font-bold px-2 py-0.5 bg-amber-500/20 text-amber-600 dark:text-amber-400 rounded">
                   BETA
                 </span>
               )}
-              <span className="text-[10px] text-slate-500">
+              <span className="text-xs text-slate-500">
                 {cert.difficulty} · {cert.duration}
               </span>
             </div>
@@ -218,16 +213,16 @@ export function QuickLinkGrid({ links }) {
           className="glass glass-hover rounded-xl flex items-center gap-3 p-4 group/item"
         >
           <div className="size-9 shrink-0 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-            <span className="material-symbols-outlined text-base" aria-hidden="true">
+            <span className="material-symbols-outlined icon-16" aria-hidden="true">
               {icon}
             </span>
           </div>
           <div className="flex-1 min-w-0">
             <h3 className="text-sm font-semibold text-foreground leading-snug">{title}</h3>
-            <p className="text-[11px] text-slate-500 leading-snug">{desc}</p>
+            <p className="text-xs text-slate-500 leading-snug">{desc}</p>
           </div>
           <span
-            className="material-symbols-outlined text-slate-400 group-hover/item:text-primary transition-colors text-base shrink-0"
+            className="material-symbols-outlined text-slate-400 group-hover/item:text-primary transition-colors icon-16 shrink-0"
             aria-hidden="true"
           >
             chevron_right

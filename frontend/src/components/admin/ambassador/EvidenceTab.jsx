@@ -156,7 +156,7 @@ function EvidenceGroups({ groups, groupBy, collapsed, onToggle, gridProps }) {
             <h3 id={`${bodyId}-heading`} className="text-sm font-semibold">
               <button
                 type="button"
-                className="flex w-full items-center gap-1.5 rounded-md px-1 py-1 text-left hover:bg-accent"
+                className="flex w-full items-center gap-2 rounded-md px-1 py-1 text-left hover:bg-accent"
                 aria-expanded={open}
                 aria-controls={bodyId}
                 onClick={() => onToggle(key)}
@@ -261,7 +261,7 @@ function NeedsGuide({ programs, refreshKey, onAdd, onOpenProgram }) {
       <h3 id="evidence-guide-heading" className="text-sm font-semibold">
         <button
           type="button"
-          className="flex items-center gap-1.5"
+          className="flex items-center gap-2"
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
         >
@@ -391,7 +391,7 @@ export default function EvidenceTab({ hub, nav }) {
             <div className="flex flex-wrap gap-2">
               {IMPORT_SOURCES.map((s) => (
                 <Button key={s} size="sm" variant="outline" onClick={() => setImporting(s)}>
-                  <Download className="mr-1 h-3.5 w-3.5" /> Import from {sourceLabel(s)}
+                  <Download className="mr-1 h-4 w-4" /> Import from {sourceLabel(s)}
                 </Button>
               ))}
               {CSV_IMPORTS.map((source) => (
@@ -401,11 +401,11 @@ export default function EvidenceTab({ hub, nav }) {
                   variant="outline"
                   onClick={() => setImportingCsv(source)}
                 >
-                  <FileUp className="mr-1 h-3.5 w-3.5" /> Import {source.label}
+                  <FileUp className="mr-1 h-4 w-4" /> Import {source.label}
                 </Button>
               ))}
               <Button size="sm" onClick={() => setEditing({})}>
-                <Plus className="mr-1 h-3.5 w-3.5" /> Add evidence
+                <Plus className="mr-1 h-4 w-4" /> Add evidence
               </Button>
             </div>
           </div>

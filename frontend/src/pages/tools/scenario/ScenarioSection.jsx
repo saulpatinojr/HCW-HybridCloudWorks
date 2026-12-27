@@ -93,7 +93,7 @@ export function ScenarioSection({ pricing, loading, error, region, regions = [] 
           bar, so the increase is itemised rather than hidden in a total.
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-5">
+      <CardContent className="flex flex-col gap-6">
         <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
           <ScenarioSelect
             scenarioId={scenarioId}

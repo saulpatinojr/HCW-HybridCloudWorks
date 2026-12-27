@@ -201,7 +201,7 @@ export default function NewsletterSettingsCard({ onSaved }) {
         )}
         {!loading && !loadError && (
           <form onSubmit={handleSave} className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="md:col-span-2 space-y-1.5">
+            <div className="md:col-span-2 space-y-2">
               <Label htmlFor="nl-postal">Postal address</Label>
               <Textarea
                 id="nl-postal"
@@ -217,7 +217,7 @@ export default function NewsletterSettingsCard({ onSaved }) {
                 empty, no address is shown.
               </p>
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="nl-reply">Reply-to address</Label>
               <Input
                 id="nl-reply"
@@ -227,11 +227,11 @@ export default function NewsletterSettingsCard({ onSaved }) {
                 placeholder="an inbox you read"
               />
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="nl-zone">Time zone</Label>
               <Input id="nl-zone" value={value.timeZone} onChange={set('timeZone')} />
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="nl-day">Send day</Label>
               <select
                 id="nl-day"
@@ -246,7 +246,7 @@ export default function NewsletterSettingsCard({ onSaved }) {
                 ))}
               </select>
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="nl-time">Send time</Label>
               <Input id="nl-time" type="time" value={value.sendTime} onChange={set('sendTime')} />
             </div>

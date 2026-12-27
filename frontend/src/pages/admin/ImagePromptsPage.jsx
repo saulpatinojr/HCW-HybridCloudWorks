@@ -147,7 +147,7 @@ function LibraryFilters({ query, onQuery, showArchived, onShowArchived, archived
     <div className="flex flex-wrap items-center gap-3">
       <div className="relative min-w-[16rem] flex-1">
         <Search
-          className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground"
+          className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
           aria-hidden="true"
         />
         <Input
@@ -163,7 +163,7 @@ function LibraryFilters({ query, onQuery, showArchived, onShowArchived, archived
           type="checkbox"
           checked={showArchived}
           onChange={(e) => onShowArchived(e.target.checked)}
-          className="h-3.5 w-3.5"
+          className="h-4 w-4"
         />
         Show archived ({archivedCount})
       </label>

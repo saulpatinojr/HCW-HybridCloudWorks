@@ -37,7 +37,7 @@ export default function TaxonomyChips({
   const kind = resolveKind(item);
   const origin = resolveIdeaOrigin(item);
   return (
-    <span className={`inline-flex flex-wrap items-center gap-1.5 ${className}`}>
+    <span className={`inline-flex flex-wrap items-center gap-2 ${className}`}>
       {showKind && (
         <span className={CHIP} title={`Kind: ${labelFor(taxonomy.kinds, kind)}`} data-kind={kind}>
           <Shapes className="h-3 w-3 shrink-0" aria-hidden="true" />

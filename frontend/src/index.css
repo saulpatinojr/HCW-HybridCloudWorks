@@ -253,10 +253,116 @@
      `index-css-container.test.js` keeps them out. */
 }
 
-/* Container plugin replacement (v4 dropped the `container` core plugin). */
-@utility container {
+/*
+ * The site design system (docs/standards/site-design-system.md).
+ *
+ * One spacing scale, for padding, margins and gaps:
+ *   0 2 4 8 12 16 24 32 40 48 64 80 96 px
+ *   (classes 0, 0.5, 1, 2, 3, 4, 6, 8, 10, 12, 16, 20, 24)
+ * src/design-system.test.js fails when a file uses a step that is not on it.
+ *
+ * Sizes are in rem, so they grow when a reader asks the browser for larger
+ * text.
+ */
+
+/* The width and side margins every page, the header and the footer share, so
+   their edges line up. 16px margins on a phone, 32px from 768px. */
+@utility page-width {
+  width: 100%;
+  max-width: 90rem;
   margin-inline: auto;
-  padding-inline: 2rem;
+  padding-inline: 1rem;
+  @media (width >= 48rem) {
+    padding-inline: 2rem;
+  }
+}
+
+/* A page's outer box: page-width plus the space above and below. */
+@utility page-shell {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  padding: 2rem 1rem 4rem;
+  @media (width >= 48rem) {
+    padding: 3rem 2rem 5rem;
+  }
+}
+
+/* The same for one column of reading or a form: about 80 letters a line. */
+@utility page-shell-narrow {
+  width: 100%;
+  max-width: 50rem;
+  margin-inline: auto;
+  padding: 2rem 1rem 4rem;
+  @media (width >= 48rem) {
+    padding: 3rem 2rem 5rem;
+  }
+}
+
+/* The space between the sections of a page: 48px, 64px from 768px. */
+@utility page-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 3rem;
+  @media (width >= 48rem) {
+    gap: 4rem;
+  }
+}
+
+/* Heading roles. The colour stays with the page. */
+@utility type-display {
+  font-size: 2.25rem;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  @media (width >= 40rem) {
+    font-size: 3rem;
+  }
+  @media (width >= 64rem) {
+    font-size: 3.75rem;
+  }
+}
+
+@utility type-page-title {
+  font-size: 1.875rem;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  @media (width >= 40rem) {
+    font-size: 2.25rem;
+  }
+}
+
+/* The one paragraph under a page title. 45rem is about 85 characters. */
+@utility type-lead {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  max-width: 45rem;
+  @media (width >= 40rem) {
+    font-size: 1.125rem;
+    line-height: 1.75rem;
+  }
+}
+
+@utility type-section-title {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+@utility type-card-title {
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+}
+
+/* A control that is at least 44px each way under a finger, and keeps its own
+   size under a mouse. */
+@utility touch-target {
+  @media (pointer: coarse) {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
 }
 
 /* Accordion animation keyframes (used by Radix tabs/accordion). */
@@ -314,7 +420,9 @@
     --destructive-foreground: 0 0% 100%;
 
     --border: 220 14% 95%;
-    --input: 220 14% 95%;
+    /* The edge of a field or an outlined button: 3.3:1 on white. WCAG asks for
+       3:1 on a line that shows where a control is. */
+    --input: 220 9% 56%;
     --ring: 222 20% 18%;
 
     --radius: 0.5rem;
@@ -366,8 +474,9 @@
     --destructive-foreground: 0 0% 100%;
 
     --border: 240 6% 15%;
-    --input: 240 6% 15%;
-    --ring: 240 6% 18%;
+    --input: 240 5% 45%; /* 3.9:1 on the page, 3.7:1 on a card */
+    /* The focus ring was 1.4:1 on this background, so it could not be seen. */
+    --ring: 240 5% 84%;
   }
 }
 
@@ -484,7 +593,7 @@
   --accent-foreground: 240 10% 4%;
 
   --border: 240 6% 90%; /* #E4E4E7 */
-  --input: 240 6% 90%;
+  --input: 240 4% 55%; /* 3.5:1 on the card, 3.4:1 on the canvas */
   --ring: 240 6% 10%;
 
   /* The delete button and error text are the "bad" status colour, so there
@@ -524,7 +633,7 @@
   --accent-foreground: 0 0% 98%;
 
   --border: 240 4% 16%; /* #27272A */
-  --input: 240 4% 16%;
+  --input: 240 4% 46%; /* 3.6:1 on the card */
   --ring: 0 0% 98%;
 
   /* The site-wide dark red (#7F1D1D) is 1.8:1 as text on this card, so the
@@ -637,6 +746,19 @@
     @apply border-border;
   }
 
+  /* A focus ring for every control that does not draw its own. */
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  /* A box that only code can focus (`tabindex="-1"`: the page's main area
+     after a link, a panel after a save) is not a control, so it gets no ring.
+     Without this the browser drew a black frame round the whole page. */
+  [tabindex='-1']:focus-visible {
+    outline: none;
+  }
+
   body {
     @apply bg-background text-foreground;
     /* `clip`, not `hidden` (#580). `html` has `overflow-y: scroll`, so body's
@@ -747,7 +869,8 @@
   --primary: 199 100% 36%; /* darker hsl(#007DB7) for better contrast */
   --primary-rgb: 0, 164, 239;
   --primary-foreground: 0 0% 100%;
-  --link-hover: #006cbf;
+  --link: #006cbf;
+  --link-hover: #005494;
   --header-bg: #f0f9ffcc;
   --header-blur: 6px;
 }
@@ -774,7 +897,8 @@
   /* White, not black: on this darkened orange black is 4.31:1, under AA, and
      white is 4.88:1. src/primary-foreground.test.js holds every scope's pair. */
   --primary-foreground: 0 0% 100%;
-  --link-hover: #e68000;
+  --link: #8f5600;
+  --link-hover: #6b4000;
   --header-bg: #fff4e0cc;
   --header-blur: 6px;
 }
@@ -802,7 +926,8 @@
   --primary-foreground: 0 0% 100%;
   --secondary: 4 68% 43%; /* darker red for borders/hover */
   --secondary-foreground: 0 0% 100%;
-  --link-hover: #b92d21;
+  --link: #b92d21;
+  --link-hover: #8f2219;
   --header-bg: #fff1efcc;
   --header-blur: 6px;
 }
@@ -829,7 +954,8 @@
   --primary: 210 6% 12%; /* approx hsl(#101411) */
   --primary-rgb: 110, 118, 129;
   --primary-foreground: 0 0% 100%;
-  --link-hover: #1c2128;
+  --link: #101411;
+  --link-hover: #3d444d;
   --header-bg: #f6f8facc;
   --header-blur: 6px;
 }
@@ -855,6 +981,7 @@
   --primary: 267 46% 34%; /* darker Terraform purple for better contrast */
   --primary-rgb: 123, 66, 188;
   --primary-foreground: 0 0% 100%;
+  --link: #7b42bc;
   --link-hover: #5c2f8f;
   --header-bg: #faf8ffcc;
   --header-blur: 6px;
@@ -880,7 +1007,8 @@
   /* The site's dark ink, not white: white on this green is 3.02:1, under AA;
      this is 5.67:1. src/primary-foreground.test.js holds every scope's pair. */
   --primary-foreground: 222 20% 12%;
-  --link-hover: #047857;
+  --link: #04684d;
+  --link-hover: #064e3b;
   --header-bg: #ecfdf5cc;
   --header-blur: 6px;
 }
@@ -904,7 +1032,8 @@
   --primary: 200 100% 34%;
   --primary-rgb: 0, 145, 218;
   --primary-foreground: 0 0% 100%;
-  --link-hover: #00689f;
+  --link: #00689f;
+  --link-hover: #004f79;
   --header-bg: #eef8fecc;
   --header-blur: 6px;
 }
@@ -928,7 +1057,8 @@
   --primary: 0 100% 36%;
   --primary-rgb: 238, 0, 0;
   --primary-foreground: 0 0% 100%;
-  --link-hover: #a00000;
+  --link: #b80000;
+  --link-hover: #8a0000;
   --header-bg: #fef1f1cc;
   --header-blur: 6px;
 }
@@ -953,7 +1083,8 @@
   --primary: 220 85% 45%;
   --primary-rgb: 29, 99, 237;
   --primary-foreground: 0 0% 100%;
-  --link-hover: #1245b0;
+  --link: #1450c4;
+  --link-hover: #0f3d96;
   --header-bg: #f1f6fecc;
   --header-blur: 6px;
 }
@@ -1062,7 +1193,7 @@
 
 .glass-button {
   border-radius: 9999px;
-  padding: 0.65rem 1.5rem;
+  padding: 0.75rem 1.5rem;
   font-weight: 500;
   transition: all 0.3s ease;
   cursor: pointer;
@@ -1240,6 +1371,32 @@
   vertical-align: middle;
 }
 
+/*
+ * Icon sizes: 16, 20, 24, 32 and 48px, and 96px for a watermark.
+ *
+ * Google's stylesheet for these icons sets 24px on the class itself, outside
+ * any layer, so it beats every Tailwind `text-*` size and each icon was drawn
+ * at 24px whatever its class said. Two classes in one selector beat it.
+ */
+.material-symbols-outlined.icon-16 {
+  font-size: 1rem;
+}
+.material-symbols-outlined.icon-20 {
+  font-size: 1.25rem;
+}
+.material-symbols-outlined.icon-24 {
+  font-size: 1.5rem;
+}
+.material-symbols-outlined.icon-32 {
+  font-size: 2rem;
+}
+.material-symbols-outlined.icon-48 {
+  font-size: 3rem;
+}
+.material-symbols-outlined.icon-96 {
+  font-size: 6rem;
+}
+
 /* Code block dark background */
 .code-bg {
   background: #010409;
@@ -1313,7 +1470,7 @@
    Unified provider theming (parameterized).
    Replaces ~530 lines of duplicated per-provider rules with one
    set of rules driven by per-theme CSS variables: --slate-blue,
-   --accent-dark, --link-hover, --header-bg, --header-blur,
+   --accent-dark, --link, --link-hover, --header-bg, --header-blur,
    --light-gray, --border-gray, --gradient-start/end, --primary-rgb.
    Each .theme-{provider} block above defines these variables.
    ============================================================ */
@@ -1496,6 +1653,9 @@
  * text color via Tailwind utilities (e.g. `text-white` on a `bg-primary`
  * button). Without this scope the cascade tinted button text the provider
  * accent color and dropped contrast below WCAG AA. See GH #174.
+ * `--link` is the provider's colour taken to at least 4.5:1 on the page tint
+ * behind it, in each theme; the brand colour itself (`--slate-blue`) is too
+ * light for words. src/design-system.test.js works the ratios out.
  * The exclusion list is the superset of all previous per-provider lists.
  */
 :is(
@@ -1528,7 +1688,7 @@
     .theme-docker
   )
   .link-style {
-  color: var(--slate-blue);
+  color: var(--link);
 }
 
 :is(
@@ -1561,7 +1721,7 @@
     .theme-docker
   )
   .link-style:hover {
-  color: var(--link-hover, var(--accent-dark));
+  color: var(--link-hover);
 }
 
 /* FinOps legacy variable overrides — these values intentionally win over
@@ -1757,8 +1917,6 @@
 /* Large light-weight two-line display headline */
 .display-heading {
   font-weight: 300;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
   color: var(--dark-gray);
 }
 
@@ -1774,7 +1932,7 @@
 
 /* Small uppercase eyebrow label (see Eyebrow.jsx) */
 .eyebrow-label {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.28em;
@@ -1848,54 +2006,72 @@
   --slate-blue: #26baff;
   /* Use lighter accent */
   --accent-color: #26baff;
+  --link: #26baff;
+  --link-hover: #7dd6ff;
 }
 
 /* AWS Dark Accents */
 .dark .theme-aws {
   --slate-blue: #ff9900;
   --accent-color: #ff9900;
+  --link: #ff9900;
+  --link-hover: #ffb84d;
 }
 
 /* GCP Dark Accents */
 .dark .theme-gcp {
   --slate-blue: #e2695e;
   --accent-color: #e2695e;
+  --link: #ea7a70;
+  --link-hover: #f2a49d;
 }
 
 /* GitHub Dark Accents */
 .dark .theme-github {
   --slate-blue: #f0f6fc;
   --accent-color: #f0f6fc;
+  --link: #f0f6fc;
+  --link-hover: #ffffff;
 }
 
 /* Terraform Dark Accents */
 .dark .theme-terraform {
   --slate-blue: #9567c9;
   --accent-color: #9567c9;
+  --link: #b08fdc;
+  --link-hover: #cdb8ea;
 }
 
 /* FinOps Dark Accents */
 .dark .theme-finops {
   --slate-blue: #29d7ab;
   --accent-color: #29d7ab;
+  --link: #29d7ab;
+  --link-hover: #7ee8cd;
 }
 
 /* VMware Dark Accents */
 .dark .theme-vmware {
   --slate-blue: #33a7e1;
   --accent-color: #33a7e1;
+  --link: #33a7e1;
+  --link-hover: #85cbee;
 }
 
 /* Ansible Dark Accents */
 .dark .theme-ansible {
   --slate-blue: #f25c5c;
   --accent-color: #f25c5c;
+  --link: #f47272;
+  --link-hover: #f8a5a5;
 }
 
 /* Docker Dark Accents */
 .dark .theme-docker {
   --slate-blue: #5a8ff2;
   --accent-color: #5a8ff2;
+  --link: #6f9ef5;
+  --link-hover: #a8c5f9;
 }
 
 /* Dark header/footer chrome handled by the --header-bg override above;
@@ -2007,5 +2183,37 @@ html[data-theme='light'] .blog-detail-article .prose blockquote {
 @media (prefers-reduced-motion: reduce) {
   .brain-flow {
     animation: none;
+  }
+}
+
+/* ============================================================
+   Fields under a finger. 44px tall, so a thumb can hit them, and
+   16px text, because a phone zooms the page in when a field with
+   smaller text takes focus. Outside any layer on purpose: it has
+   to win over the `h-8` and `text-xs` that dense admin forms use
+   for a mouse.
+   ============================================================ */
+@media (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']),
+  select,
+  textarea {
+    min-height: 2.75rem;
+    font-size: 1rem;
+  }
+}
+
+/* ============================================================
+   Reduced motion. Someone who asks their system for less motion
+   gets the end state at once. A loading spinner keeps turning:
+   it is the only sign that something is happening.
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin),
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

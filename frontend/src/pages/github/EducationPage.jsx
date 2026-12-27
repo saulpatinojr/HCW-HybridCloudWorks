@@ -234,16 +234,16 @@ export default function GitHubEducationPage() {
         />
       </Helmet>
 
-      <main className="flex-grow pt-28 pb-20 px-4 md:px-8 max-w-[1440px] mx-auto w-full">
+      <div className="page-shell flex-grow">
         {/* ── Hero ─────────────────────────────────────────────────────── */}
         <section className="mb-12 relative">
           <div className="absolute -top-10 -left-10 w-96 h-96 bg-slate-500/5 blur-3xl rounded-full pointer-events-none" />
-          <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold mb-4 relative z-10">
+          <h1 className="type-page-title mb-4 relative z-10">
             <span className="bg-clip-text text-transparent bg-gradient-to-r from-slate-700 via-slate-900 to-slate-700 dark:from-slate-300 dark:via-white dark:to-slate-300">
               GitHub Skills &amp; Certifications
             </span>
           </h1>
-          <p className="text-base sm:text-lg text-foreground max-w-3xl relative z-10">
+          <p className="type-lead text-foreground relative z-10">
             Validate your GitHub expertise with official certifications covering foundations, CI/CD
             automation, GitHub Copilot, advanced security, and enterprise administration.
           </p>
@@ -289,7 +289,7 @@ export default function GitHubEducationPage() {
 
         {/* ── Learning Resources ───────────────────────────────────────── */}
         <LearningResourcesSection resources={resources} palette="slate" />
-      </main>
+      </div>
     </>
   );
 }

@@ -30,7 +30,7 @@ export default function CertStatusBadge({ cert, today, className = '' }) {
   return (
     <span
       data-cert-status={status}
-      className={`inline-flex items-center gap-1 px-2 py-0.5 border text-[10px] font-bold rounded uppercase tracking-wider ${STATUS_CLASS[status] ?? STATUS_CLASS.retired} ${className}`}
+      className={`inline-flex items-center gap-1 px-2 py-0.5 border text-xs font-bold rounded uppercase tracking-wider ${STATUS_CLASS[status] ?? STATUS_CLASS.retired} ${className}`}
     >
       {label}
       {detail ? <span className="normal-case font-semibold opacity-80">· {detail}</span> : null}

@@ -8,7 +8,7 @@ export function PaletteResults({ items, activeIndex, onSelect, onHover }) {
   if (items.length === 0) {
     return (
       <div className="py-12 text-center" data-testid="command-palette-empty">
-        <span className="material-symbols-outlined text-3xl text-slate-400 mb-2" aria-hidden="true">
+        <span className="material-symbols-outlined icon-32 text-slate-400 mb-2" aria-hidden="true">
           find_in_page
         </span>
         <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
@@ -54,12 +54,12 @@ export function PaletteResults({ items, activeIndex, onSelect, onHover }) {
                 )}
                 aria-hidden="true"
               >
-                <span className="material-symbols-outlined text-lg">{item.icon}</span>
+                <span className="material-symbols-outlined icon-20">{item.icon}</span>
               </div>
               <div className="min-w-0 flex flex-col">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-bold truncate">{item.title}</span>
-                  <span className="text-xs font-mono uppercase px-1.5 py-0.5 rounded bg-slate-200/60 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-300/40 dark:border-slate-700/60 shrink-0">
+                  <span className="text-xs font-mono uppercase px-2 py-0.5 rounded bg-slate-200/60 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-300/40 dark:border-slate-700/60 shrink-0">
                     {item.category}
                   </span>
                 </div>
@@ -75,10 +75,7 @@ export function PaletteResults({ items, activeIndex, onSelect, onHover }) {
                   {item.badge}
                 </span>
               )}
-              <span
-                className="material-symbols-outlined text-slate-400 text-base"
-                aria-hidden="true"
-              >
+              <span className="material-symbols-outlined text-slate-400 icon-16" aria-hidden="true">
                 chevron_right
               </span>
             </div>
@@ -92,25 +89,25 @@ export function PaletteResults({ items, activeIndex, onSelect, onHover }) {
 /** Keyboard hints and the number of results. */
 export function PaletteFooter({ count }) {
   return (
-    <div className="flex items-center justify-between px-4 py-2.5 bg-slate-50 dark:bg-slate-900/60 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 font-mono">
+    <div className="flex items-center justify-between px-4 py-3 bg-slate-50 dark:bg-slate-900/60 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 font-mono">
       <div className="flex items-center gap-3">
         <span className="flex items-center gap-1">
-          <kbd className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
+          <kbd className="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
             ↑
           </kbd>
-          <kbd className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
+          <kbd className="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
             ↓
           </kbd>
           Navigate
         </span>
         <span className="flex items-center gap-1">
-          <kbd className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
+          <kbd className="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
             ↵
           </kbd>
           Select
         </span>
         <span className="flex items-center gap-1">
-          <kbd className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
+          <kbd className="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
             ESC
           </kbd>
           Close

@@ -59,7 +59,7 @@ const HUB_LINK =
   'hub-icon-btn glass-panel rounded-lg p-3 flex items-center gap-3 group border-l-4 border-l-transparent';
 const HUB_ICON = 'p-2 rounded bg-white/70 dark:bg-slate-800/50 text-slate-700 transition-colors';
 const HUB_LABEL = 'text-sm font-bold text-slate-900 dark:text-(--popover-foreground)';
-const HUB_NOTE = 'text-[10px] text-slate-600 dark:text-white font-mono';
+const HUB_NOTE = 'text-xs text-slate-600 dark:text-white font-mono';
 const NEUTRAL_ICON =
   'dark:text-white group-hover:text-slate-900 dark:group-hover:text-(--popover-foreground)';
 const NEUTRAL_LABEL = 'group-hover:text-slate-900 dark:group-hover:text-white';
@@ -181,7 +181,7 @@ const statusesAll = (status) =>
   Object.fromEntries(STATUS_SOURCES.map((source) => [source.key, status]));
 
 /** The small timestamp under "Platform Health". A token, so it holds contrast in both themes. */
-export const HEALTH_TIMESTAMP_CLASS = 'text-[8px] text-muted-foreground font-mono mt-0.5';
+export const HEALTH_TIMESTAMP_CLASS = 'text-xs text-muted-foreground font-mono mt-0.5';
 
 /*
  * Light-mode badge text is the -800 shade, the same pairing the site's other
@@ -325,7 +325,7 @@ export default function HomePage() {
   // without a number is better than a number nobody measured.
   const showArticleTile = articleTotal !== null || (latestLoading && !latestError);
   return (
-    <main className="relative z-10 max-w-[1400px] mx-auto w-full px-4 md:px-8 py-8 flex flex-col gap-16 bg-background text-foreground">
+    <div className="page-shell relative z-10 page-sections bg-background text-foreground">
       <Helmet>
         <title>Hybrid Cloud Works | Multi-Cloud Architecture Command Center</title>
       </Helmet>
@@ -341,12 +341,12 @@ export default function HomePage() {
       <section className="relative w-full grid lg:grid-cols-2 gap-10 items-center pt-6">
         <div className="flex flex-col gap-6">
           <Eyebrow>Build. Document. Operationalize.</Eyebrow>
-          <h1 className="display-heading text-4xl sm:text-5xl lg:text-6xl text-slate-900 dark:text-white max-w-2xl">
+          <h1 className="display-heading type-display text-slate-900 dark:text-white max-w-2xl">
             Multi-cloud architecture,
             <br />
             <span className="display-accent">engineered to ship.</span>
           </h1>
-          <p className="text-base sm:text-lg text-slate-700 dark:text-(--subtitle-gray) max-w-xl leading-relaxed">
+          <p className="type-lead text-slate-700 dark:text-(--subtitle-gray)">
             Hybrid Cloud Works is a centralized platform for designing, documenting, and
             operationalizing multi-cloud architectures, frameworks, and implementation patterns
             across AWS, Azure, GCP, and FinOps — curated reference designs, deployment blueprints,
@@ -355,10 +355,10 @@ export default function HomePage() {
           <div className="flex flex-wrap gap-4 mt-2">
             <a
               href="#hubs"
-              className="inline-flex items-center gap-2 rounded-full bg-primary text-primary-foreground px-7 py-3 text-[11px] uppercase tracking-[0.24em] font-semibold font-sans transition-opacity hover:opacity-90"
+              className="touch-target inline-flex items-center gap-2 rounded-full bg-primary text-primary-foreground px-6 py-3 text-base font-semibold transition-opacity hover:opacity-90"
             >
               Browse All Hubs
-              <span className="material-symbols-outlined text-sm">arrow_forward</span>
+              <span className="material-symbols-outlined icon-16">arrow_forward</span>
             </a>
           </div>
 
@@ -375,26 +375,26 @@ export default function HomePage() {
           {/* Audit P0-5: Capability Badges merchandising technical differentiators */}
           <div
             data-testid="capability-badges"
-            className="flex flex-wrap items-center gap-2 mt-3.5 max-w-xl"
+            className="flex flex-wrap items-center gap-2 mt-4 max-w-xl"
           >
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono tracking-tight bg-slate-900 dark:bg-slate-800/80 text-cyan-400 dark:text-cyan-300 border border-cyan-500/30">
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono tracking-tight bg-slate-900 dark:bg-slate-800/80 text-cyan-400 dark:text-cyan-300 border border-cyan-500/30">
               <span
                 className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"
                 aria-hidden="true"
               />
               Terraform AVM Generator
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono tracking-tight bg-slate-900 dark:bg-slate-800/80 text-emerald-400 dark:text-emerald-300 border border-emerald-500/30">
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono tracking-tight bg-slate-900 dark:bg-slate-800/80 text-emerald-400 dark:text-emerald-300 border border-emerald-500/30">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
               Ephemeral Container Labs
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono tracking-tight bg-slate-900 dark:bg-slate-800/80 text-purple-300 dark:text-purple-300 border border-purple-500/30">
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono tracking-tight bg-slate-900 dark:bg-slate-800/80 text-purple-300 dark:text-purple-300 border border-purple-500/30">
               <span className="w-1.5 h-1.5 rounded-full bg-purple-400" aria-hidden="true" />
               FOCUS 1.4 FinOps
             </span>
           </div>
         </div>
-        <div className="relative h-100 lg:h-130 w-full flex items-center justify-center hero-mesh rounded-2xl border border-glass-border overflow-hidden group">
+        <div className="relative h-100 lg:h-130 w-full flex items-center justify-center hero-mesh rounded-xl border border-glass-border overflow-hidden group">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(172,183,174,0.2),transparent_55%),radial-gradient(circle_at_80%_80%,rgba(194,180,144,0.14),transparent_50%)] opacity-90"></div>
           <div
             className="absolute inset-0 pointer-events-none"
@@ -417,20 +417,20 @@ export default function HomePage() {
                 className="w-full h-full object-contain"
               />
             </div>
-            <div className="absolute -top-5 -right-5 w-24 h-24 border border-slate-500/30 rounded-lg transform -rotate-12 bg-slate-700/60 backdrop-blur-md flex items-center justify-center animate-[bounce_5s_infinite]">
-              <span className="material-symbols-outlined text-4xl text-(--popover-foreground)">
+            <div className="absolute -top-4 -right-4 w-24 h-24 border border-slate-500/30 rounded-lg transform -rotate-12 bg-slate-700/60 backdrop-blur-md flex items-center justify-center animate-[bounce_5s_infinite]">
+              <span className="material-symbols-outlined icon-32 text-(--popover-foreground)">
                 cloud
               </span>
             </div>
             <div
-              className="absolute -left-2.5 w-32 h-16 border border-slate-500/30 rounded-lg bg-slate-700/60 backdrop-blur-md flex items-center justify-center gap-2"
+              className="absolute -left-2 w-32 h-16 border border-slate-500/30 rounded-lg bg-slate-700/60 backdrop-blur-md flex items-center justify-center gap-2"
               style={{ bottom: '-35px', transform: 'rotate(7deg)' }}
             >
               <div className="w-2 h-2 rounded-full bg-muted"></div>
               <span className="text-xs font-mono text-(--popover-foreground)">Online</span>
             </div>
-            <div className="absolute -top-5 -left-5 w-20 h-20 border border-slate-500/30 rounded-lg transform rotate-0 bg-slate-700/60 backdrop-blur-md flex items-center justify-center">
-              <span className="material-symbols-outlined text-3xl text-(--popover-foreground)">
+            <div className="absolute -top-4 -left-4 w-20 h-20 border border-slate-500/30 rounded-lg transform rotate-0 bg-slate-700/60 backdrop-blur-md flex items-center justify-center">
+              <span className="material-symbols-outlined icon-32 text-(--popover-foreground)">
                 shield
               </span>
             </div>
@@ -458,7 +458,7 @@ export default function HomePage() {
                 build
               </span>
             </div>
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2 font-display transition-opacity group-hover:opacity-0 delay-75 duration-300">
+            <h3 className="type-card-title text-slate-900 dark:text-white mb-2 transition-opacity group-hover:opacity-0 delay-75 duration-300">
               Build and Test
             </h3>
             <p className="text-sm text-slate-700 dark:text-(--subtitle-gray) leading-relaxed transition-opacity group-hover:opacity-0 delay-75 duration-300">
@@ -471,7 +471,7 @@ export default function HomePage() {
               <h4 className="text-xs uppercase tracking-widest text-slate-500 dark:text-slate-400 font-bold mb-3">
                 Architectures
               </h4>
-              <div className="flex flex-col gap-2.5 flex-1 justify-center">
+              <div className="flex flex-col gap-3 flex-1 justify-center">
                 <Link
                   to={routes.architectureDesigns('azure')}
                   className="flex items-center gap-3 group/link hover:pl-2 transition-all"
@@ -504,7 +504,7 @@ export default function HomePage() {
                   className="flex items-center gap-3 group/link hover:pl-2 transition-all"
                 >
                   <span className="w-2 h-2 rounded-full bg-finops shadow-[0_0_6px_hsl(var(--finops-green))]"></span>
-                  <span className="font-display font-semibold text-lg tracking-tight text-finops">
+                  <span className="font-semibold text-lg tracking-tight text-finops">
                     FinOps Architectures
                   </span>
                 </Link>
@@ -519,7 +519,7 @@ export default function HomePage() {
                 school
               </span>
             </div>
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2 font-display transition-opacity group-hover:opacity-0 delay-75 duration-300">
+            <h3 className="type-card-title text-slate-900 dark:text-white mb-2 transition-opacity group-hover:opacity-0 delay-75 duration-300">
               Learnings and Certifications
             </h3>
             <p className="text-sm text-slate-700 dark:text-(--subtitle-gray) leading-relaxed transition-opacity group-hover:opacity-0 delay-75 duration-300">
@@ -591,7 +591,7 @@ export default function HomePage() {
                   className="flex items-center gap-3 group/link hover:pl-2 transition-all"
                 >
                   <span className="w-2 h-2 rounded-full bg-finops shadow-[0_0_6px_hsl(var(--finops-green))]"></span>
-                  <span className="font-display font-semibold text-base tracking-tight text-finops">
+                  <span className="font-semibold text-base tracking-tight text-finops">
                     FinOps (FOCUS 1.4) Learning
                   </span>
                 </Link>
@@ -606,7 +606,7 @@ export default function HomePage() {
                 share
               </span>
             </div>
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2 font-display transition-opacity group-hover:opacity-0 delay-75 duration-300">
+            <h3 className="type-card-title text-slate-900 dark:text-white mb-2 transition-opacity group-hover:opacity-0 delay-75 duration-300">
               Frameworks and Practices
             </h3>
             <p className="text-sm text-slate-700 dark:text-(--subtitle-gray) leading-relaxed transition-opacity group-hover:opacity-0 delay-75 duration-300">
@@ -652,7 +652,7 @@ export default function HomePage() {
                   className="flex items-center gap-3 group/link hover:pl-1 transition-all"
                 >
                   <span className="w-2 h-2 rounded-full bg-finops shadow-[0_0_6px_hsl(var(--finops-green))]"></span>
-                  <span className="font-display font-semibold text-lg tracking-tight text-finops">
+                  <span className="font-semibold text-lg tracking-tight text-finops">
                     FinOps Frameworks
                   </span>
                 </Link>
@@ -685,7 +685,7 @@ export default function HomePage() {
         number={2}
         eyebrow="Reference Blueprints"
         title="Architecture Designs by Provider"
-        className="glass-panel rounded-2xl p-6 md:p-8 overflow-hidden"
+        className="glass-panel rounded-xl p-6 md:p-8 overflow-hidden"
       >
         <div className="relative">
           <div
@@ -707,7 +707,7 @@ export default function HomePage() {
                     }}
                   ></div>
                   <span
-                    className="material-symbols-outlined text-4xl dark:text-white/30 text-slate-400 z-10"
+                    className="material-symbols-outlined icon-32 dark:text-white/30 text-slate-400 z-10"
                     aria-hidden="true"
                   >
                     {design.icon}
@@ -719,7 +719,7 @@ export default function HomePage() {
                   className="p-4 pt-3 pb-1 h-22.5 flex flex-col relative"
                   style={{ backgroundColor: CARD_TINTS[design.provider] || NEUTRAL_TINT }}
                 >
-                  <h3 className="text-sm font-extrabold text-slate-900 dark:text-white leading-tight line-clamp-2">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-tight line-clamp-2">
                     {design.title}
                   </h3>
                   <div className="absolute bottom-0 left-2 h-6 w-6 flex items-center">
@@ -744,7 +744,7 @@ export default function HomePage() {
                       />
                     )}
                   </div>
-                  <p className="text-[9px] uppercase font-black text-slate-800 dark:text-slate-300 tracking-wider absolute bottom-0 right-3">
+                  <p className="text-xs uppercase font-bold text-slate-800 dark:text-slate-300 tracking-wider absolute bottom-0 right-3">
                     {design.category}
                   </p>
                 </div>
@@ -769,7 +769,7 @@ export default function HomePage() {
 
           {/* Sidebar */}
           <aside className="lg:col-span-4 flex flex-col gap-6">
-            <div className="glass-panel rounded-lg p-4 flex flex-col gap-4">
+            <div className="glass-panel rounded-xl p-4 flex flex-col gap-4">
               <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/50 pb-2">
                 <div className="flex flex-col">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-400">
@@ -780,7 +780,7 @@ export default function HomePage() {
                   </span>
                 </div>
                 <span
-                  className={`material-symbols-outlined text-sm animate-pulse ${getOverallHealthIconClass(overallHealth)}`}
+                  className={`material-symbols-outlined icon-16 animate-pulse ${getOverallHealthIconClass(overallHealth)}`}
                   aria-hidden="true"
                 >
                   {getOverallHealthIcon(overallHealth)}
@@ -798,14 +798,14 @@ export default function HomePage() {
                     <span className="text-xs text-slate-700 dark:text-slate-300 group-hover/status:text-slate-900 dark:group-hover/status:text-white flex items-center gap-1">
                       {source.label}
                       <span
-                        className="material-symbols-outlined text-[10px] opacity-0 group-hover/status:opacity-100 transition-opacity"
+                        className="material-symbols-outlined icon-16 opacity-0 group-hover/status:opacity-100 transition-opacity"
                         aria-hidden="true"
                       >
                         open_in_new
                       </span>
                     </span>
                     <span
-                      className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${getHealthBadgeClass(healthStatuses[source.key])}`}
+                      className={`text-xs font-mono font-bold px-2 py-0.5 rounded ${getHealthBadgeClass(healthStatuses[source.key])}`}
                     >
                       {healthStatuses[source.key]}
                     </span>
@@ -815,7 +815,7 @@ export default function HomePage() {
             </div>
 
             {/* Multi-Cloud Release Wire (Quick Access Hubs) */}
-            <div className="glass-panel rounded-lg p-4 flex flex-col gap-3">
+            <div className="glass-panel rounded-xl p-4 flex flex-col gap-3">
               <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/50 pb-2">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-400">
                   Quick Access Hubs
@@ -824,7 +824,7 @@ export default function HomePage() {
                   Release Wire
                 </span>
               </div>
-              <div className="grid grid-cols-1 gap-2.5">
+              <div className="grid grid-cols-1 gap-3">
                 {QUICK_ACCESS_HUBS.map((hub) => (
                   <Link
                     key={hub.provider}
@@ -833,7 +833,7 @@ export default function HomePage() {
                     style={{ '--glow-color': hub.glow }}
                   >
                     <div className={`${HUB_ICON} ${hub.iconTone}`}>
-                      <span className="material-symbols-outlined text-xl">{hub.icon}</span>
+                      <span className="material-symbols-outlined icon-20">{hub.icon}</span>
                     </div>
                     <div className="flex flex-col flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-1">
@@ -841,7 +841,7 @@ export default function HomePage() {
                           {hub.label}
                         </span>
                         {hub.tag && (
-                          <span className="text-xs font-mono font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-200/60 dark:bg-slate-800/80 text-muted-foreground border border-slate-300/40 dark:border-slate-700/50 shrink-0">
+                          <span className="text-xs font-mono font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-200/60 dark:bg-slate-800/80 text-muted-foreground border border-slate-300/40 dark:border-slate-700/50 shrink-0">
                             {hub.tag}
                           </span>
                         )}
@@ -857,6 +857,6 @@ export default function HomePage() {
           </aside>
         </div>
       </NumberedSection>
-    </main>
+    </div>
   );
 }

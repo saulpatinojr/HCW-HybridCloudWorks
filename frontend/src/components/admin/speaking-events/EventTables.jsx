@@ -37,7 +37,7 @@ import { separateFrom } from './eventMerge';
 import { QuickDisplay, QuickStatus } from './TalkQuickEdit';
 import { hasHiddenSession, sessionIsListed } from '@/lib/speakingPage';
 
-const TH = 'text-left px-4 py-2.5 font-medium text-muted-foreground';
+const TH = 'text-left px-4 py-3 font-medium text-muted-foreground';
 
 // A plain heading over a table of events. Named apart from the shared
 // SectionHeading (shared/CardHeading.jsx), which draws a question mark, so an
@@ -131,7 +131,7 @@ export function OverrideCell({ fd }) {
       <Badge variant="outline" className="text-xs text-foreground w-fit gap-1">
         <Check className="h-3 w-3" aria-hidden="true" /> Enriched
       </Badge>
-      <div className="flex gap-1.5">
+      <div className="flex gap-2">
         {/* "No image" is a different icon, not the same one drawn faintly. */}
         {fd.eventImageUrl ? (
           <ImageIcon className="h-3 w-3 text-muted-foreground" title="Has image" />
@@ -212,7 +212,7 @@ function SessionizeRow({ ev, editor, showLinks }) {
           <Button
             size="sm"
             variant={fd ? 'ghost' : 'outline'}
-            className="h-7 px-2.5 text-xs"
+            className="h-7 px-3 text-xs"
             onClick={() => editor.openEnrich(ev)}
             disabled={isEditing}
           >
@@ -245,7 +245,7 @@ export function SessionizeEventsTable({ rows, editor, showLinks = false }) {
             <th className={`${TH} hidden lg:table-cell w-44`}>Location</th>
             <th className={`${TH} w-28`}>Stored override</th>
             {showLinks && <th className={`${TH} w-28`}>Links</th>}
-            <th className="px-4 py-2.5 w-24" />
+            <th className="px-4 py-3 w-24" />
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
@@ -363,7 +363,7 @@ function ManualRow({ fd, editor, showLinks }) {
           <Button
             size="sm"
             variant="ghost"
-            className="h-7 px-2.5 text-xs"
+            className="h-7 px-3 text-xs"
             onClick={() => editor.openEditManual(fd)}
           >
             <Pencil className="h-3 w-3 mr-1" /> Edit
@@ -390,7 +390,7 @@ export function ManualEntriesTable({ rows, editor, showLinks = false }) {
             <th className={`${TH} w-28`}>Status</th>
             <th className={TH}>Display</th>
             {showLinks && <th className={TH}>Links</th>}
-            <th className="px-4 py-2.5" />
+            <th className="px-4 py-3" />
           </tr>
         </thead>
         <tbody className="divide-y divide-border">

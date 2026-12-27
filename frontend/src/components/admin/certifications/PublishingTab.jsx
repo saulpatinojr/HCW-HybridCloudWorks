@@ -137,7 +137,7 @@ function ChangesUnavailable({ published }) {
           Can&apos;t compare until the public snapshot is read: {published.error}
         </p>
         <Button variant="outline" size="sm" onClick={published.refresh}>
-          <RefreshCw className="mr-2 h-3.5 w-3.5" /> Try again
+          <RefreshCw className="mr-2 h-4 w-4" /> Try again
         </Button>
       </div>
     );

@@ -101,7 +101,7 @@ export function Failure({ error, onRetry }) {
       <p className="min-w-0 flex-1 break-words">{text}</p>
       {retry ? (
         <Button variant="outline" size="sm" onClick={onRetry}>
-          <RefreshCw className="mr-2 h-3.5 w-3.5" /> Retry
+          <RefreshCw className="mr-2 h-4 w-4" /> Retry
         </Button>
       ) : null}
     </div>
@@ -146,9 +146,9 @@ export function ExplainControl({ body, request, labels, title, disabled = false,
         data-testid={testIds.button}
       >
         {loading ? (
-          <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
         ) : (
-          <Sparkles className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+          <Sparkles className="mr-2 h-4 w-4" aria-hidden="true" />
         )}
         {loading ? labels.busy : labels.idle}
       </Button>

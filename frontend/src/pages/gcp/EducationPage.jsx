@@ -233,12 +233,12 @@ export default function GCPEducationPage() {
         />
       </Helmet>
 
-      <main className="grow pt-28 pb-20 px-4 md:px-8 max-w-360 mx-auto w-full">
+      <div className="page-shell grow">
         {/* ── Hero ─────────────────────────────────────────────────────── */}
         <EducationHero
           glows={[
             'absolute -top-10 -left-10 w-96 h-96 bg-blue-500/5 blur-3xl rounded-full pointer-events-none',
-            'absolute -top-5 right-0 w-72 h-72 bg-cyan-500/5 blur-3xl rounded-full pointer-events-none',
+            'absolute -top-4 right-0 w-72 h-72 bg-cyan-500/5 blur-3xl rounded-full pointer-events-none',
           ]}
           gradient="bg-linear-to-r from-gcp-primary via-slate-900 to-gcp-primary dark:via-white"
           title="Google Cloud Education & Certifications"
@@ -279,7 +279,7 @@ export default function GCPEducationPage() {
 
         {/* ── Learning Resources ───────────────────────────────────────── */}
         <LearningResourcesSection resources={resources} palette="primary" />
-      </main>
+      </div>
     </>
   );
 }

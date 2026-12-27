@@ -34,7 +34,7 @@ function FrameworkTabs({ frameworks, activeId, onSelect }) {
           key={framework.id}
           type="button"
           onClick={() => onSelect(framework.id)}
-          className={`px-3 py-2 rounded-lg border text-sm transition-colors ${
+          className={`touch-target px-3 py-2 rounded-lg border text-sm transition-colors ${
             framework.id === activeId
               ? 'bg-primary/20 border-primary/60 text-primary'
               : 'bg-slate-800/40 border-slate-700 text-slate-300 hover:border-slate-500'
@@ -78,14 +78,14 @@ export default function FrameworksPage({ provider = 'aws' }) {
       {/* An empty list is not worth finding in a search. */}
       {noneAtAll && <NoIndex />}
 
-      <main className="flex-grow pt-28 pb-20 px-4 md:px-8 max-w-[1600px] mx-auto w-full space-y-8">
+      <div className="page-shell flex-grow page-sections">
         <section className="flex flex-col gap-4">
           <div className="flex items-start justify-between gap-4 flex-wrap">
             <div>
-              <h1 className="text-3xl sm:text-5xl font-black text-slate-900 dark:text-white tracking-tight">
+              <h1 className="type-page-title text-slate-900 dark:text-white">
                 {providerLabel} Frameworks
               </h1>
-              <p className="text-slate-700 dark:text-slate-400 mt-2 max-w-3xl">
+              <p className="type-lead text-slate-700 dark:text-slate-400 mt-2">
                 Select one or two framework concepts to compare implementation guidance and
                 architecture recommendations.
               </p>
@@ -139,7 +139,7 @@ export default function FrameworksPage({ provider = 'aws' }) {
             </section>
           </>
         )}
-      </main>
+      </div>
     </>
   );
 }

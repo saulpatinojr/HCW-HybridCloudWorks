@@ -83,7 +83,7 @@ function Tags({ tags = [] }) {
   return (
     <span className="mt-1 flex flex-wrap gap-1">
       {tags.slice(0, SHOWN_TAGS).map((tag) => (
-        <span key={tag} className="rounded bg-muted px-1.5 py-0.5 text-xs">
+        <span key={tag} className="rounded bg-muted px-2 py-0.5 text-xs">
           {tag}
         </span>
       ))}

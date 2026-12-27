@@ -22,11 +22,8 @@ export default function ProgramChecklist({ program }) {
         {items.map((item) => {
           const Mark = item.done ? CircleCheck : Circle;
           return (
-            <li key={item.id} className="flex min-w-0 items-start gap-1.5">
-              <Mark
-                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground"
-                aria-hidden="true"
-              />
+            <li key={item.id} className="flex min-w-0 items-start gap-2">
+              <Mark className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <span className={`min-w-0 break-words ${item.done ? 'text-muted-foreground' : ''}`}>
                 <span className="sr-only">{item.done ? 'Done: ' : 'To do: '}</span>
                 {item.label}
@@ -52,7 +49,7 @@ export function ChecklistEditor({ rows, onChange }) {
       </p>
       {rows.map((item, index) => (
         <div key={index} className="flex items-end gap-3">
-          <label className="flex h-10 shrink-0 items-center gap-1.5 text-xs">
+          <label className="flex h-10 shrink-0 items-center gap-2 text-xs">
             <input
               type="checkbox"
               className="h-4 w-4"
@@ -77,7 +74,7 @@ export function ChecklistEditor({ rows, onChange }) {
             aria-label={`Remove checklist item ${index + 1}`}
             onClick={() => onChange(rows.filter((_, i) => i !== index))}
           >
-            <Trash2 className="h-3.5 w-3.5" />
+            <Trash2 className="h-4 w-4" />
           </Button>
         </div>
       ))}
@@ -87,7 +84,7 @@ export function ChecklistEditor({ rows, onChange }) {
         variant="outline"
         onClick={() => onChange([...rows, { id: '', label: '', done: false }])}
       >
-        <Plus className="mr-1 h-3.5 w-3.5" /> Add item
+        <Plus className="mr-1 h-4 w-4" /> Add item
       </Button>
     </fieldset>
   );

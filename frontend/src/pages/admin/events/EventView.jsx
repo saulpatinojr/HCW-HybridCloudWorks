@@ -419,7 +419,7 @@ function SpeakingBox({ event, choices, data }) {
 
 export default function EventView({ event, events, data, choices, onEdit, onDelete }) {
   return (
-    <article className="space-y-5" aria-label={event.name}>
+    <article className="space-y-4" aria-label={event.name}>
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="flex items-center gap-2 text-lg font-semibold">

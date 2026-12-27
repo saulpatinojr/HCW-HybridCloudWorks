@@ -17,12 +17,8 @@ export default function Footer() {
     // Background comes from the tokenized footer chrome (--header-bg) in index.css
     <footer className="mt-8 py-6 border-t border-glass-border">
       {/* Shown only when the owner's signup placement includes the footer (#557). */}
-      <PlacedNewsletterSignup
-        where="footer"
-        source="footer"
-        className="max-w-[1400px] mx-auto px-4 md:px-6 w-full mb-6"
-      />
-      <div className="max-w-[1400px] mx-auto px-4 md:px-6 w-full flex flex-col lg:flex-row items-center justify-between gap-5 lg:gap-6">
+      <PlacedNewsletterSignup where="footer" source="footer" className="page-width mb-6" />
+      <div className="page-width flex flex-col lg:flex-row items-center justify-between gap-6">
         {/* Left: Copyright. No "All rights reserved": the site's code is
             Apache-2.0 (LICENSE, #780), and the Terms page covers content. */}
         <div className="flex-1 flex flex-col md:flex-row items-center md:items-start md:justify-start">
@@ -35,53 +31,53 @@ export default function Footer() {
         <div className="min-w-0 flex items-center justify-center">
           <nav
             aria-label="Footer"
-            className="flex flex-wrap items-center justify-center gap-x-5 gap-y-3 text-xs [&>a]:whitespace-nowrap"
+            className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm [&>a]:whitespace-nowrap"
           >
             <Link
               to="/about"
-              className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-300 font-mono uppercase tracking-wide transition-colors"
+              className="touch-target inline-flex items-center text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-300 transition-colors"
             >
               About
             </Link>
             <Link
               to="/speaking"
-              className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-300 font-mono uppercase tracking-wide transition-colors"
+              className="touch-target inline-flex items-center text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-300 transition-colors"
             >
               Speaking
             </Link>
             <Link
               to="/certifications"
-              className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-300 font-mono uppercase tracking-wide transition-colors"
+              className="touch-target inline-flex items-center text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-300 transition-colors"
             >
               Certifications
             </Link>
             <Link
               to="/about#contact"
-              className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-300 font-mono uppercase tracking-wide transition-colors"
+              className="touch-target inline-flex items-center text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-300 transition-colors"
             >
               Contact
             </Link>
             <Link
               to="/tools"
-              className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-300 font-mono uppercase tracking-wide transition-colors"
+              className="touch-target inline-flex items-center text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-300 transition-colors"
             >
               Tools
             </Link>
             <a
               href="/privacy-policy"
-              className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-300 font-mono uppercase tracking-wide transition-colors"
+              className="touch-target inline-flex items-center text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-300 transition-colors"
             >
               Privacy Policy
             </a>
             <a
               href="/terms-of-service"
-              className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-300 font-mono uppercase tracking-wide transition-colors"
+              className="touch-target inline-flex items-center text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-300 transition-colors"
             >
               Terms
             </a>
             <Link
               to="/admin"
-              className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-300 font-mono uppercase tracking-wide transition-colors"
+              className="touch-target inline-flex items-center text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-300 transition-colors"
             >
               Admin
             </Link>
@@ -89,10 +85,10 @@ export default function Footer() {
         </div>
 
         {/* Right: Social Icons — shown only when profile URLs are configured */}
-        <div className="flex-1 flex flex-row items-center justify-end gap-4">
+        <div className="flex-1 flex flex-row items-center justify-end gap-2">
           {SOCIAL_X_URL && (
             <a
-              className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+              className="touch-target inline-flex items-center justify-center p-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
               href={SOCIAL_X_URL}
               aria-label="X (Twitter)"
               target="_blank"
@@ -106,7 +102,7 @@ export default function Footer() {
           )}
           {SOCIAL_LINKEDIN_URL && (
             <a
-              className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+              className="touch-target inline-flex items-center justify-center p-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
               href={SOCIAL_LINKEDIN_URL}
               aria-label="LinkedIn"
               target="_blank"
@@ -120,7 +116,7 @@ export default function Footer() {
           )}
           {SOCIAL_GITHUB_URL && (
             <a
-              className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+              className="touch-target inline-flex items-center justify-center p-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
               href={SOCIAL_GITHUB_URL}
               aria-label="GitHub"
               target="_blank"

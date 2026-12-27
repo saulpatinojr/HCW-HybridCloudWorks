@@ -64,12 +64,12 @@ export function EducationHero() {
     <>
       <section className="mb-12 relative">
         <div className="absolute -top-10 -left-10 w-96 h-96 bg-primary/5 blur-3xl rounded-full pointer-events-none" />
-        <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold mb-4 relative z-10">
+        <h1 className="type-page-title mb-4 relative z-10">
           <span className="bg-clip-text text-transparent bg-linear-to-r from-azure-primary via-slate-900 to-azure-primary dark:via-white">
             Azure Education &amp; Certifications
           </span>
         </h1>
-        <p className="text-base sm:text-lg text-foreground max-w-3xl relative z-10">
+        <p className="type-lead text-foreground relative z-10">
           Master Azure with structured learning paths, official certifications, and applied skills.
           Beta, retirement and replacement dates come from Microsoft Learn; this catalogue was last
           checked on{' '}
@@ -127,12 +127,12 @@ export function CertificationCarousel({
     <>
       <section className="mb-16">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-          <h3 className="text-2xl font-bold text-slate-950 dark:text-white flex items-center gap-2">
-            <span className="text-primary text-[24px] material-symbols-outlined" aria-hidden="true">
+          <h2 className="type-section-title text-slate-950 dark:text-white flex items-center gap-2">
+            <span className="text-primary icon-24 material-symbols-outlined" aria-hidden="true">
               school
             </span>
             Browse Certifications
-          </h3>
+          </h2>
         </div>
 
         {/* Filters */}
@@ -142,7 +142,7 @@ export function CertificationCarousel({
               <button
                 key={level}
                 onClick={() => handleLevelFilter(level)}
-                className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all duration-200 ${getLevelFilterClass(levelFilter, level)}`}
+                className={`touch-target px-3 py-2 rounded-full text-xs font-bold border transition-all duration-200 ${getLevelFilterClass(levelFilter, level)}`}
               >
                 {level}
               </button>
@@ -154,7 +154,7 @@ export function CertificationCarousel({
               <button
                 key={s}
                 onClick={() => handleStatusFilter(s)}
-                className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all duration-200 ${getStatusFilterClass(statusFilter, s)}`}
+                className={`touch-target px-3 py-2 rounded-full text-xs font-bold border transition-all duration-200 ${getStatusFilterClass(statusFilter, s)}`}
               >
                 {s}
               </button>
@@ -163,7 +163,7 @@ export function CertificationCarousel({
         </div>
 
         {/* Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 min-h-55">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 min-h-55">
           {visibleCerts.length === 0 ? (
             <div className="col-span-4 flex items-center justify-center py-16 text-foreground/50">
               No certifications match the selected filters.
@@ -174,13 +174,11 @@ export function CertificationCarousel({
               return (
                 <article
                   key={cert.id}
-                  className={`group bg-card/40 backdrop-blur-md border border-card/50 border-l-4 ${meta.accent} rounded-2xl p-6 hover:shadow-[0_0_20px_rgba(var(--primary-rgb,0,120,212),0.15)] hover:border-primary/40 transition-all duration-300 flex flex-col ${cert.status === 'expiring' ? 'opacity-80' : ''} ${cert.status === 'retired' ? 'opacity-60' : ''}`}
+                  className={`group bg-card/40 backdrop-blur-md border border-card/50 border-l-4 ${meta.accent} rounded-xl p-6 hover:shadow-[0_0_20px_rgba(var(--primary-rgb,0,120,212),0.15)] hover:border-primary/40 transition-all duration-300 flex flex-col ${cert.status === 'expiring' ? 'opacity-80' : ''} ${cert.status === 'retired' ? 'opacity-60' : ''}`}
                   data-status={cert.status}
                 >
                   <div className="flex items-start justify-between mb-2 gap-1 flex-wrap">
-                    <span
-                      className={`px-2.5 py-1 border text-[10px] font-bold rounded ${meta.badge}`}
-                    >
+                    <span className={`px-3 py-1 border text-xs font-bold rounded ${meta.badge}`}>
                       {cert.level}
                     </span>
                     <span className="text-xs text-foreground/50 font-mono">
@@ -207,7 +205,7 @@ export function CertificationCarousel({
                     {cert.topics.slice(0, 2).map((topic, i) => (
                       <span
                         key={i}
-                        className="px-2 py-0.5 bg-card/50 text-foreground/60 text-[10px] rounded-full"
+                        className="px-2 py-0.5 bg-card/50 text-foreground/60 text-xs rounded-full"
                       >
                         {topic}
                       </span>
@@ -229,7 +227,7 @@ export function CertificationCarousel({
                       title="Open on Microsoft Learn"
                       aria-label={`Open ${cert.code} on Microsoft Learn`}
                     >
-                      <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                      <span className="material-symbols-outlined icon-16" aria-hidden="true">
                         open_in_new
                       </span>
                     </a>
@@ -262,7 +260,7 @@ export function FeaturedCertSection({ certs, featuredCert }) {
     <>
       <section className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-8 mb-16">
         {featuredCert && (
-          <article className="bg-card/40 backdrop-blur-md border border-card/50 rounded-2xl overflow-hidden hover:shadow-[0_0_25px_rgba(var(--primary-rgb,0,120,212),0.15)] hover:border-primary/50 transition-all duration-300">
+          <article className="bg-card/40 backdrop-blur-md border border-card/50 rounded-xl overflow-hidden hover:shadow-[0_0_25px_rgba(var(--primary-rgb,0,120,212),0.15)] hover:border-primary/50 transition-all duration-300">
             <div className="grid grid-cols-1 lg:grid-cols-2">
               <div className="p-8 flex flex-col justify-between">
                 <div>
@@ -276,7 +274,7 @@ export function FeaturedCertSection({ certs, featuredCert }) {
                       {featuredCert.level}
                     </span>
                   </div>
-                  <h2 className="text-2xl sm:text-3xl font-bold text-slate-950 dark:text-white mb-1">
+                  <h2 className="type-section-title text-slate-950 dark:text-white mb-1">
                     {featuredCert.title}
                   </h2>
                   <div className="text-sm font-mono text-foreground/50 mb-3">
@@ -335,13 +333,10 @@ export function FeaturedCertSection({ certs, featuredCert }) {
         )}
 
         {/* Sidebar */}
-        <aside className="h-fit sticky top-28 space-y-6">
-          <div className="bg-card/40 backdrop-blur-md border border-card/50 rounded-2xl p-6">
-            <h3 className="text-lg font-bold text-slate-950 dark:text-white mb-4 flex items-center gap-2">
-              <span
-                className="text-primary text-[20px] material-symbols-outlined"
-                aria-hidden="true"
-              >
+        <aside className="h-fit sticky top-24 space-y-6">
+          <div className="bg-card/40 backdrop-blur-md border border-card/50 rounded-xl p-6">
+            <h3 className="type-card-title text-slate-950 dark:text-white mb-4 flex items-center gap-2">
+              <span className="text-primary icon-20 material-symbols-outlined" aria-hidden="true">
                 emoji_events
               </span>
               All Certifications
@@ -363,17 +358,17 @@ export function FeaturedCertSection({ certs, featuredCert }) {
                     </div>
                   </div>
                   {cert.status === 'beta' && (
-                    <span className="text-[9px] font-bold px-1.5 py-0.5 bg-amber-500/20 text-amber-300 rounded shrink-0">
+                    <span className="text-xs font-bold px-2 py-0.5 bg-amber-500/20 text-amber-300 rounded shrink-0">
                       BETA
                     </span>
                   )}
                   {cert.status === 'expiring' && (
-                    <span className="text-[9px] font-bold px-1.5 py-0.5 bg-rose-500/20 text-rose-300 rounded shrink-0">
+                    <span className="text-xs font-bold px-2 py-0.5 bg-rose-500/20 text-rose-300 rounded shrink-0">
                       EXPIRING
                     </span>
                   )}
                   {cert.status === 'retired' && (
-                    <span className="text-[9px] font-bold px-1.5 py-0.5 bg-slate-500/20 text-slate-300 rounded shrink-0">
+                    <span className="text-xs font-bold px-2 py-0.5 bg-slate-500/20 text-slate-300 rounded shrink-0">
                       RETIRED
                     </span>
                   )}
@@ -381,9 +376,9 @@ export function FeaturedCertSection({ certs, featuredCert }) {
               ))}
             </div>
             {/* Level legend */}
-            <div className="mt-4 pt-4 border-t border-slate-700 grid grid-cols-2 gap-1.5">
+            <div className="mt-4 pt-4 border-t border-slate-700 grid grid-cols-2 gap-2">
               {Object.entries(LEVEL_META).map(([level, meta]) => (
-                <div key={level} className="flex items-center gap-1.5 text-xs text-foreground/60">
+                <div key={level} className="flex items-center gap-2 text-xs text-foreground/60">
                   <span className={`w-2 h-2 rounded-full ${meta.dot}`} />
                   {level}
                 </div>
@@ -391,12 +386,9 @@ export function FeaturedCertSection({ certs, featuredCert }) {
             </div>
           </div>
 
-          <div className="bg-linear-to-br from-primary/20 to-blue-900/20 backdrop-blur-md border border-primary/30 rounded-2xl p-6">
-            <h3 className="text-lg font-bold text-slate-950 dark:text-white mb-2 flex items-center gap-2">
-              <span
-                className="text-primary text-[20px] material-symbols-outlined"
-                aria-hidden="true"
-              >
+          <div className="bg-linear-to-br from-primary/20 to-blue-900/20 backdrop-blur-md border border-primary/30 rounded-xl p-6">
+            <h3 className="type-card-title text-slate-950 dark:text-white mb-2 flex items-center gap-2">
+              <span className="text-primary icon-20 material-symbols-outlined" aria-hidden="true">
                 rocket_launch
               </span>
               Getting Started
@@ -428,18 +420,18 @@ export function AzureLearningPaths({
     <>
       <section className="mb-16">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-          <h3 className="text-2xl font-bold text-slate-950 dark:text-white flex items-center gap-2">
-            <span className="text-primary text-[24px] material-symbols-outlined" aria-hidden="true">
+          <h2 className="type-section-title text-slate-950 dark:text-white flex items-center gap-2">
+            <span className="text-primary icon-24 material-symbols-outlined" aria-hidden="true">
               bookmark
             </span>
             Learning Paths
-          </h3>
+          </h2>
           <div className="relative">
             <select
               aria-label="Learning path"
               value={selectedPathId}
               onChange={(e) => setSelectedPathId(Number(e.target.value))}
-              className="appearance-none bg-card/40 backdrop-blur-md border border-card/50 text-foreground text-sm rounded-xl px-4 pr-10 h-10 hover:border-primary/50 focus:outline-none focus:border-primary transition-colors cursor-pointer"
+              className="appearance-none bg-card/40 backdrop-blur-md border border-input text-foreground text-sm rounded-xl px-4 pr-10 h-10 hover:border-primary/50 focus:outline-none focus:border-primary transition-colors cursor-pointer"
             >
               {learningPaths.map((p) => (
                 <option key={p.id} value={p.id} className="bg-slate-900">
@@ -448,7 +440,7 @@ export function AzureLearningPaths({
               ))}
             </select>
             <span
-              className="absolute right-3 top-1/2 -translate-y-1/2 material-symbols-outlined text-[16px] text-foreground pointer-events-none"
+              className="absolute right-3 top-1/2 -translate-y-1/2 material-symbols-outlined icon-16 text-foreground pointer-events-none"
               aria-hidden="true"
             >
               expand_more
@@ -457,7 +449,7 @@ export function AzureLearningPaths({
         </div>
 
         {selectedPath && (
-          <article className="bg-card/40 backdrop-blur-md border border-card/50 rounded-2xl p-8 hover:shadow-[0_0_25px_rgba(var(--primary-rgb,0,120,212),0.15)] hover:border-primary/50 transition-all duration-300">
+          <article className="bg-card/40 backdrop-blur-md border border-card/50 rounded-xl p-8 hover:shadow-[0_0_25px_rgba(var(--primary-rgb,0,120,212),0.15)] hover:border-primary/50 transition-all duration-300">
             <div className="flex flex-wrap items-center gap-3 mb-4">
               <span className="px-3 py-1 bg-primary/20 border border-primary/30 text-primary text-xs font-bold rounded">
                 {selectedPath.certCode}
@@ -466,7 +458,7 @@ export function AzureLearningPaths({
                 {selectedPath.level}
               </span>
             </div>
-            <h2 className="text-3xl font-bold text-slate-950 dark:text-white mb-2">
+            <h2 className="type-section-title text-slate-950 dark:text-white mb-2">
               {selectedPath.title}
             </h2>
             <p className="text-foreground mb-6 text-lg">{selectedPath.description}</p>
@@ -507,7 +499,7 @@ export function AzureLearningPaths({
                       className="flex items-center gap-2 group/mod hover:text-primary transition-colors"
                     >
                       <span
-                        className="text-primary material-symbols-outlined text-[16px] shrink-0"
+                        className="text-primary material-symbols-outlined icon-16 shrink-0"
                         aria-hidden="true"
                       >
                         check_circle
@@ -516,7 +508,7 @@ export function AzureLearningPaths({
                         {mod.title}
                       </span>
                       <span
-                        className="material-symbols-outlined text-[12px] text-foreground/40 group-hover/mod:text-primary transition-colors ml-auto shrink-0"
+                        className="material-symbols-outlined icon-16 text-foreground/40 group-hover/mod:text-primary transition-colors ml-auto shrink-0"
                         aria-hidden="true"
                       >
                         open_in_new
@@ -526,11 +518,11 @@ export function AzureLearningPaths({
                 </div>
               </div>
 
-              <aside className="bg-card/50 border border-card/60 rounded-2xl p-5">
+              <aside className="bg-card/50 border border-card/60 rounded-xl p-6">
                 <h3 className="text-sm font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-4">
                   Path Snapshot
                 </h3>
-                <div className="grid grid-cols-2 gap-3 mb-5">
+                <div className="grid grid-cols-2 gap-3 mb-6">
                   <div className="rounded-xl bg-background/50 border border-card/60 p-3">
                     <div className="text-xs text-foreground/60 mb-1">Level</div>
                     <div className="text-sm font-bold text-slate-950 dark:text-white">
@@ -550,7 +542,7 @@ export function AzureLearningPaths({
                     <h3 className="text-sm font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-3">
                       Associated Applied Skills
                     </h3>
-                    <div className="space-y-3 mb-5">
+                    <div className="space-y-3 mb-6">
                       {selectedPath.relatedAppliedSkills.map((code) => {
                         const skill = appliedSkills.find((s) => s.code === code);
                         if (!skill) return null;
@@ -563,7 +555,7 @@ export function AzureLearningPaths({
                             className="group/skill flex items-start gap-3 bg-card/50 rounded-xl p-3 hover:bg-card/70 hover:border-cyan-500/30 border border-transparent transition-all"
                           >
                             <span
-                              className="text-cyan-400 material-symbols-outlined text-[18px] shrink-0 mt-0.5"
+                              className="text-cyan-400 material-symbols-outlined icon-20 shrink-0 mt-0.5"
                               aria-hidden="true"
                             >
                               construction
@@ -577,7 +569,7 @@ export function AzureLearningPaths({
                               </div>
                             </div>
                             <span
-                              className="material-symbols-outlined text-[12px] text-foreground/40 shrink-0 mt-1"
+                              className="material-symbols-outlined icon-16 text-foreground/40 shrink-0 mt-1"
                               aria-hidden="true"
                             >
                               open_in_new
@@ -596,7 +588,7 @@ export function AzureLearningPaths({
                     rel="noopener noreferrer"
                     className="w-full h-11 px-4 bg-primary hover:bg-blue-800 text-primary-foreground font-bold rounded-lg transition-colors flex items-center justify-center gap-2"
                   >
-                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                    <span className="material-symbols-outlined icon-16" aria-hidden="true">
                       open_in_new
                     </span>
                     Microsoft Learn
@@ -606,7 +598,7 @@ export function AzureLearningPaths({
                       to={`/azure/education/${certifications.find((c) => c.code === selectedPath.certCode)?.slug}`}
                       className="w-full h-11 px-4 bg-background/50 hover:bg-card/70 border border-card/60 text-foreground font-semibold rounded-lg transition-colors flex items-center justify-center gap-2"
                     >
-                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                      <span className="material-symbols-outlined icon-16" aria-hidden="true">
                         article
                       </span>
                       View Cert Detail
@@ -637,15 +629,12 @@ export function AppliedSkillsLibrary({
       <section className="mb-16">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
           <div>
-            <h3 className="text-2xl font-bold text-slate-950 dark:text-white flex items-center gap-2">
-              <span
-                className="text-cyan-400 text-[24px] material-symbols-outlined"
-                aria-hidden="true"
-              >
+            <h2 className="type-section-title text-slate-950 dark:text-white flex items-center gap-2">
+              <span className="text-cyan-400 icon-24 material-symbols-outlined" aria-hidden="true">
                 construction
               </span>
               Applied Skills Reference Library
-            </h3>
+            </h2>
             <p className="text-sm text-foreground mt-1 max-w-2xl">
               Scenario-based assessments validating hands-on ability with specific Azure tasks.
               Complements certifications with practical proof.
@@ -662,7 +651,7 @@ export function AppliedSkillsLibrary({
                 setAppliedSkillArea(area);
                 setAppliedSkillsExpanded(false);
               }}
-              className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all duration-200 ${
+              className={`touch-target px-3 py-2 rounded-full text-xs font-bold border transition-all duration-200 ${
                 appliedSkillArea === area
                   ? 'bg-cyan-500/25 border-cyan-400 text-cyan-300'
                   : 'bg-card/30 border-card/50 text-foreground/60 hover:text-foreground hover:border-foreground/40'
@@ -680,21 +669,21 @@ export function AppliedSkillsLibrary({
               href={skill.learnUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="group bg-card/40 backdrop-blur-md border border-card/50 border-l-4 border-l-cyan-500 rounded-2xl p-5 hover:shadow-[0_0_20px_rgba(0,188,212,0.15)] hover:border-cyan-500/50 transition-all duration-300 flex flex-col"
+              className="group bg-card/40 backdrop-blur-md border border-card/50 border-l-4 border-l-cyan-500 rounded-xl p-6 hover:shadow-[0_0_20px_rgba(0,188,212,0.15)] hover:border-cyan-500/50 transition-all duration-300 flex flex-col"
             >
               <div className="flex items-center justify-between mb-3">
-                <span className="px-2.5 py-1 bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-[10px] font-bold rounded">
+                <span className="px-3 py-1 bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-xs font-bold rounded">
                   {skill.area}
                 </span>
-                <span className="text-foreground/40 text-[10px] font-mono">{skill.code}</span>
+                <span className="text-foreground/40 text-xs font-mono">{skill.code}</span>
               </div>
               {skill.expiryDate && skill.status === 'retired' && (
-                <span className="self-start mb-3 px-2 py-0.5 bg-slate-500/15 border border-slate-500/30 text-slate-300 text-[10px] font-bold rounded">
+                <span className="self-start mb-3 px-2 py-0.5 bg-slate-500/15 border border-slate-500/30 text-slate-300 text-xs font-bold rounded">
                   Retired {formatDate(skill.expiryDate)}
                 </span>
               )}
               {skill.expiryDate && skill.status !== 'retired' && (
-                <span className="self-start mb-3 px-2 py-0.5 bg-rose-500/15 border border-rose-500/30 text-rose-300 text-[10px] font-bold rounded">
+                <span className="self-start mb-3 px-2 py-0.5 bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-bold rounded">
                   Retires {formatDate(skill.expiryDate)}
                 </span>
               )}
@@ -702,7 +691,7 @@ export function AppliedSkillsLibrary({
                 {skill.title}
               </p>
               <div className="flex items-center gap-1 text-cyan-400 text-xs font-semibold mt-auto">
-                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                <span className="material-symbols-outlined icon-16" aria-hidden="true">
                   open_in_new
                 </span>
                 Microsoft Learn
@@ -716,9 +705,9 @@ export function AppliedSkillsLibrary({
             <button
               type="button"
               onClick={() => setAppliedSkillsExpanded((expanded) => !expanded)}
-              className="h-10 px-4 bg-card/50 hover:bg-card/70 border border-card/60 hover:border-cyan-400/50 text-foreground hover:text-cyan-300 rounded-lg text-sm font-semibold transition-colors flex items-center gap-2"
+              className="touch-target h-10 px-4 bg-card/50 hover:bg-card/70 border border-card/60 hover:border-cyan-400/50 text-foreground hover:text-cyan-300 rounded-lg text-sm font-semibold transition-colors flex items-center gap-2"
             >
-              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+              <span className="material-symbols-outlined icon-16" aria-hidden="true">
                 {appliedSkillsExpanded ? 'unfold_less' : 'unfold_more'}
               </span>
               {appliedSkillsExpanded
@@ -737,18 +726,18 @@ export function AzureLearningResources({ resources }) {
   return (
     <>
       <section>
-        <h3 className="text-2xl font-bold text-slate-950 dark:text-white mb-6 flex items-center gap-2">
-          <span className="text-primary text-[24px] material-symbols-outlined" aria-hidden="true">
+        <h2 className="type-section-title text-slate-950 dark:text-white mb-6 flex items-center gap-2">
+          <span className="text-primary icon-24 material-symbols-outlined" aria-hidden="true">
             library_books
           </span>
           Learning Resources
-        </h3>
+        </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {resources.map((resource) => (
             <ResourceLink
               key={resource.id}
               resource={resource}
-              className={`group backdrop-blur-md rounded-2xl p-6 transition-all duration-300 flex flex-col ${
+              className={`group backdrop-blur-md rounded-xl p-6 transition-all duration-300 flex flex-col ${
                 resource.highlight
                   ? 'bg-linear-to-br from-primary/20 to-blue-900/20 border border-primary/40 hover:shadow-[0_0_30px_rgba(0,120,212,0.25)] hover:border-primary/70'
                   : 'bg-card/40 border border-card/50 hover:shadow-[0_0_25px_rgba(var(--primary-rgb,0,120,212),0.15)] hover:border-primary/50'
@@ -757,27 +746,24 @@ export function AzureLearningResources({ resources }) {
               <div
                 className={`mb-4 w-12 h-12 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform ${resource.highlight ? 'bg-primary/30' : 'bg-primary/20'}`}
               >
-                <span
-                  className="text-2xl material-symbols-outlined text-primary"
-                  aria-hidden="true"
-                >
+                <span className="icon-24 material-symbols-outlined text-primary" aria-hidden="true">
                   {resource.icon}
                 </span>
               </div>
               {resource.highlight && (
-                <span className="self-start mb-2 px-2 py-0.5 bg-primary/25 border border-primary/40 text-primary text-[10px] font-bold rounded-full uppercase tracking-wider">
+                <span className="self-start mb-2 px-2 py-0.5 bg-primary/25 border border-primary/40 text-primary text-xs font-bold rounded-full uppercase tracking-wider">
                   New
                 </span>
               )}
-              <h3 className="text-lg font-bold text-slate-950 dark:text-white mb-2 group-hover:text-primary transition-colors">
+              <h3 className="type-card-title text-slate-950 dark:text-white mb-2 group-hover:text-primary transition-colors">
                 {resource.title}
               </h3>
               <p className="text-foreground text-sm mb-4 grow">{resource.description}</p>
               <div className="flex items-center justify-between pt-4 border-t border-slate-700">
                 <span className="text-sm font-bold text-primary">{resource.count}</span>
-                <span className="flex items-center gap-1.5 text-foreground text-sm font-semibold group-hover:text-primary transition-colors">
+                <span className="flex items-center gap-2 text-foreground text-sm font-semibold group-hover:text-primary transition-colors">
                   {resourceCta(resource).label}
-                  <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                  <span className="material-symbols-outlined icon-16" aria-hidden="true">
                     {resourceCta(resource).icon}
                   </span>
                 </span>

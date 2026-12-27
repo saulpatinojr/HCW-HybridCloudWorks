@@ -82,7 +82,7 @@ export default function NewsletterConfirmPage() {
     case STATE.CONFIRMED:
       body = (
         <>
-          <h1 className="text-3xl font-bold mb-4 text-slate-900 dark:text-white">
+          <h1 className="type-page-title mb-4 text-slate-900 dark:text-white">
             You&apos;re subscribed
           </h1>
           <p className="text-slate-700 dark:text-slate-400" role="status">
@@ -96,7 +96,7 @@ export default function NewsletterConfirmPage() {
     case STATE.MISSING:
       body = (
         <>
-          <h1 className="text-3xl font-bold mb-4 text-slate-900 dark:text-white">
+          <h1 className="type-page-title mb-4 text-slate-900 dark:text-white">
             This link has expired
           </h1>
           <p className="text-slate-700 dark:text-slate-400" role="alert">
@@ -109,7 +109,7 @@ export default function NewsletterConfirmPage() {
     default:
       body = (
         <>
-          <h1 className="text-3xl font-bold mb-4 text-slate-900 dark:text-white">
+          <h1 className="type-page-title mb-4 text-slate-900 dark:text-white">
             Confirm your subscription
           </h1>
           <p className="text-slate-700 dark:text-slate-400 mb-8">
@@ -119,7 +119,7 @@ export default function NewsletterConfirmPage() {
             type="button"
             onClick={handleConfirm}
             disabled={state === STATE.CONFIRMING}
-            className="rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+            className="touch-target rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
           >
             {state === STATE.CONFIRMING ? 'Confirming…' : 'Confirm subscription'}
           </button>
@@ -133,7 +133,7 @@ export default function NewsletterConfirmPage() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-4 pt-28 pb-20 text-center">
+    <div className="page-shell-narrow text-center">
       <Helmet>
         <title>Newsletter | Hybrid Cloud Works</title>
         <meta name="robots" content="noindex, nofollow" />

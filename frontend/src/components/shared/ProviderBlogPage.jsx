@@ -231,30 +231,38 @@ function HeroCarousel({ posts, provider, accentColor, accentBorder }) {
 
   return (
     <section className="mb-12">
-      <div className="relative group bg-card/40 backdrop-blur-md border border-card/50 rounded-2xl overflow-hidden transition-all duration-300 hover:shadow-[0_0_30px_rgba(var(--primary-rgb),0.15)]">
+      <div className="relative group bg-card/40 backdrop-blur-md border border-card/50 rounded-xl overflow-hidden transition-all duration-300 hover:shadow-[0_0_30px_rgba(var(--primary-rgb),0.15)]">
         {/* Image strip */}
         <div className="relative h-64 bg-gradient-to-br from-slate-800 to-slate-900 overflow-hidden flex items-center justify-center">
           <MediaImage
             src={post.imageUrl}
             className="absolute inset-0 h-full w-full object-cover transition-all duration-700"
             fallback={
-              <span className="text-7xl material-symbols-outlined text-slate-600">article</span>
+              <span className="material-symbols-outlined icon-96 text-slate-600">article</span>
             }
           />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 to-transparent" />
 
           {/* Dot nav */}
           {posts.length > 1 && (
-            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 z-10">
+            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex z-10">
               {posts.map((_, i) => (
                 <button
                   key={i}
                   onClick={() => goTo(i)}
                   aria-label={`Go to article ${i + 1}`}
-                  className={`w-2.5 h-2.5 rounded-full transition-all ${
-                    i === active ? `${accentColor} scale-125` : 'bg-white/30 hover:bg-white/60'
-                  }`}
-                />
+                  aria-current={i === active ? 'true' : undefined}
+                  className="group/dot flex h-6 min-w-6 items-center justify-center rounded-full pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`block h-2 w-2 rounded-full transition-all ${
+                      i === active
+                        ? `${accentColor} scale-125`
+                        : 'bg-white/60 group-hover/dot:bg-white/80'
+                    }`}
+                  />
+                </button>
               ))}
             </div>
           )}
@@ -277,9 +285,7 @@ function HeroCarousel({ posts, provider, accentColor, accentBorder }) {
               Featured
             </span>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-3 leading-snug">
-            {post.title}
-          </h2>
+          <h2 className="type-section-title text-slate-900 dark:text-white mb-3">{post.title}</h2>
           <p className="text-foreground mb-6 line-clamp-2">{post.description}</p>
           <div className="flex flex-wrap gap-2 mb-6">
             {(post.tags || []).slice(0, 4).map((tag, i) => (
@@ -288,7 +294,7 @@ function HeroCarousel({ posts, provider, accentColor, accentBorder }) {
               </span>
             ))}
           </div>
-          <div className="flex items-center justify-between pt-5 border-t border-slate-700 flex-wrap gap-3">
+          <div className="flex items-center justify-between pt-6 border-t border-slate-700 flex-wrap gap-3">
             <div className="flex items-center gap-3 text-sm text-foreground flex-wrap">
               <span>{post.author}</span>
               <span>•</span>
@@ -297,7 +303,7 @@ function HeroCarousel({ posts, provider, accentColor, accentBorder }) {
                 <>
                   <span>•</span>
                   <span className="flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[14px]">schedule</span>
+                    <span className="material-symbols-outlined icon-16">schedule</span>
                     {post.readTime}
                   </span>
                 </>
@@ -305,10 +311,10 @@ function HeroCarousel({ posts, provider, accentColor, accentBorder }) {
             </div>
             <Link
               to={`/${provider}/blog/${post.slug}`}
-              className="px-5 h-11 bg-primary hover:bg-primary/80 text-primary-foreground font-bold rounded-lg transition-colors text-sm flex items-center gap-2"
+              className="px-6 h-11 bg-primary hover:bg-primary/80 text-primary-foreground font-bold rounded-lg transition-colors text-sm flex items-center gap-2"
             >
               Read Article
-              <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+              <span className="material-symbols-outlined icon-16">arrow_forward</span>
             </Link>
           </div>
         </div>
@@ -321,7 +327,7 @@ function BlogCard({ post, provider, accentHover }) {
   const cardStyle = CATEGORY_STYLES[post.classifiedCategory] || CATEGORY_STYLES.General;
   return (
     <article
-      className={`group bg-card/40 backdrop-blur-md border border-card/50 rounded-2xl overflow-hidden transition-all duration-300 flex flex-col ${cardStyle.card} hover:shadow-[0_0_20px_rgba(var(--primary-rgb),0.12)]`}
+      className={`group bg-card/40 backdrop-blur-md border border-card/50 rounded-xl overflow-hidden transition-all duration-300 flex flex-col ${cardStyle.card} hover:shadow-[0_0_20px_rgba(var(--primary-rgb),0.12)]`}
     >
       <div className="relative h-44 bg-gradient-to-br from-slate-800 to-slate-900 overflow-hidden flex items-center justify-center">
         <MediaImage
@@ -329,14 +335,14 @@ function BlogCard({ post, provider, accentHover }) {
           loading="lazy"
           className="absolute inset-0 h-full w-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-80"
           fallback={
-            <span className="text-4xl material-symbols-outlined text-slate-600 group-hover:scale-110 transition-transform duration-300">
+            <span className="icon-32 material-symbols-outlined text-slate-600 group-hover:scale-110 transition-transform duration-300">
               article
             </span>
           }
         />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 to-transparent" />
       </div>
-      <div className="p-5 flex flex-col flex-grow">
+      <div className="p-6 flex flex-col flex-grow">
         <div className="mb-3">
           <CategoryBadge category={post.classifiedCategory} />
         </div>
@@ -360,10 +366,10 @@ function BlogCard({ post, provider, accentHover }) {
           </div>
           <Link
             to={`/${provider}/blog/${post.slug}`}
-            className="px-3 py-1.5 bg-card/60 hover:bg-primary hover:text-primary-foreground text-foreground rounded text-xs font-semibold transition-colors flex items-center gap-1"
+            className="touch-target px-3 py-2 bg-card/60 hover:bg-primary hover:text-primary-foreground text-foreground rounded text-xs font-semibold transition-colors flex items-center gap-1"
           >
             Read
-            <span className="material-symbols-outlined text-[12px]">arrow_forward</span>
+            <span className="material-symbols-outlined icon-16">arrow_forward</span>
           </Link>
         </div>
       </div>
@@ -380,7 +386,7 @@ function NoArticlesYet({ provider }) {
   const name = PROVIDER_DISPLAY_NAMES[provider] || provider;
   return (
     <section className="mb-16 text-center py-16" data-testid="no-articles-yet">
-      <span className="text-5xl material-symbols-outlined text-slate-600 block mb-4">article</span>
+      <span className="icon-48 material-symbols-outlined text-slate-600 block mb-4">article</span>
       <p className="text-slate-700 dark:text-slate-400 text-lg max-w-2xl mx-auto">
         I have not published {name} articles here yet. They are coming, and each one will be
         specific to {name}.
@@ -388,10 +394,10 @@ function NoArticlesYet({ provider }) {
       {provider !== 'azure' && (
         <Link
           to={routes.blog('azure')}
-          className="mt-6 inline-flex items-center gap-2 px-5 h-11 bg-primary hover:bg-primary/80 text-primary-foreground font-bold rounded-lg transition-colors text-sm"
+          className="mt-6 inline-flex items-center gap-2 px-6 h-11 bg-primary hover:bg-primary/80 text-primary-foreground font-bold rounded-lg transition-colors text-sm"
         >
           Read the Azure articles
-          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+          <span className="material-symbols-outlined icon-16" aria-hidden="true">
             arrow_forward
           </span>
         </Link>
@@ -434,13 +440,13 @@ function ArticleGrid({ state, posts, provider, accentHover, onShowAll }) {
   }
   return (
     <div className="text-center py-16">
-      <span className="text-5xl material-symbols-outlined text-slate-600 block mb-4">article</span>
+      <span className="icon-48 material-symbols-outlined text-slate-600 block mb-4">article</span>
       <p className="text-slate-700 dark:text-slate-400 text-lg">
         No articles in this category yet.
       </p>
       <button
         onClick={onShowAll}
-        className="mt-4 px-4 py-2 bg-primary/20 hover:bg-primary/30 text-primary rounded-lg text-sm font-semibold transition-colors"
+        className="touch-target mt-4 px-4 py-2 bg-primary/20 hover:bg-primary/30 text-primary rounded-lg text-sm font-semibold transition-colors"
       >
         View all articles
       </button>
@@ -536,26 +542,26 @@ export default function ProviderBlogPage({
           itself once the provider has an article. */}
       {noArticlesAtAll && <NoIndex />}
 
-      <main className="flex-grow pt-28 pb-20 px-4 md:px-8 max-w-[1440px] mx-auto w-full">
+      <div className="page-shell flex-grow">
         {/* Hero heading */}
         <section className="mb-12 relative">
           <div
             className={`absolute -top-10 -left-10 w-96 h-96 ${glowColor} blur-3xl rounded-full pointer-events-none`}
           />
-          <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold text-slate-900 dark:text-white mb-4 relative z-10">
+          <h1 className="type-page-title text-slate-900 dark:text-white mb-4 relative z-10">
             <span
               className={`bg-clip-text text-transparent bg-gradient-to-r ${gradientFrom} via-slate-900 dark:via-white ${gradientTo}`}
             >
               {title}
             </span>
           </h1>
-          <p className="text-base sm:text-lg text-foreground max-w-3xl relative z-10">{subtitle}</p>
+          <p className="type-lead text-foreground relative z-10">{subtitle}</p>
         </section>
 
         {/* Hero carousel — newest 5, cycles every 5s */}
         {loading && rawPosts.length === 0 ? (
           <div className="mb-12">
-            <div className="bg-card/40 border border-border rounded-2xl overflow-hidden">
+            <div className="bg-card/40 border border-border rounded-xl overflow-hidden">
               <Skeleton variant="rect" className="h-64 w-full rounded-none" />
               <div className="p-8 space-y-4">
                 <Skeleton variant="heading" className="w-3/4" />
@@ -591,7 +597,7 @@ export default function ProviderBlogPage({
             />
           </ArticleFilterAndGrid>
         )}
-      </main>
+      </div>
     </>
   );
 }
@@ -608,9 +614,9 @@ function ArticleFilterAndGrid({
     <>
       {/* Category filter bar */}
       <section className="mb-8">
-        <h3 className="text-sm font-bold text-foreground uppercase tracking-wider mb-4">
+        <h2 className="text-sm font-bold text-foreground uppercase tracking-wider mb-4">
           Filter by Category
-        </h3>
+        </h2>
         <div className="flex flex-wrap gap-3">
           {CATEGORIES.map((cat) => (
             <button
@@ -630,11 +636,11 @@ function ArticleFilterAndGrid({
 
       {/* Grid — 3 per row, last 20 (filtered) */}
       <section className="mb-16">
-        <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-2">
-          <span className="material-symbols-outlined text-primary text-[20px]">article</span>
+        <h2 className="type-card-title text-slate-900 dark:text-white mb-6 flex items-center gap-2">
+          <span className="material-symbols-outlined text-primary icon-20">article</span>
           {gridTitle}
           <span className="text-sm font-normal text-foreground ml-1">({gridCount})</span>
-        </h3>
+        </h2>
 
         {children}
       </section>

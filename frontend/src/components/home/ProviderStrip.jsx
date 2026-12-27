@@ -100,8 +100,8 @@ export default function ProviderStrip() {
             key={row[0].provider}
             data-testid={`provider-row-${rowIndex + 1}`}
             className={cn(
-              'grid items-start gap-y-5',
-              rowIndex === 0 ? 'grid-cols-4' : 'mt-5 grid-cols-6 sm:grid-cols-5'
+              'grid items-start gap-y-6',
+              rowIndex === 0 ? 'grid-cols-4' : 'mt-6 grid-cols-6 sm:grid-cols-5'
             )}
           >
             {row.map((entry, index) => {
@@ -175,7 +175,7 @@ function ProviderGuideFrame({ active }) {
     // index.css, which sits in @layer base so a plain utility wins over it.
     <div
       data-testid="provider-guide"
-      className="glass-panel mx-auto mt-6 flex w-full max-w-[42rem] items-end gap-4 rounded-xl px-5 py-4"
+      className="glass-panel mx-auto mt-6 flex w-full max-w-[42rem] items-end gap-4 rounded-xl px-6 py-4"
     >
       <div className="grid min-h-24 flex-1 text-sm leading-6">
         {FRAME_TEXTS.map((text) => (
@@ -206,7 +206,7 @@ function ProviderGuideFrame({ active }) {
             title={label}
             className="flex size-10 items-center justify-center rounded-full border border-slate-300 text-slate-700 transition-colors hover:border-slate-500 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500 dark:border-slate-600 dark:text-slate-200 dark:hover:border-slate-400 dark:hover:text-white"
           >
-            <span className="material-symbols-outlined text-lg" aria-hidden="true">
+            <span className="material-symbols-outlined icon-20" aria-hidden="true">
               open_in_new
             </span>
           </a>

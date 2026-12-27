@@ -82,22 +82,22 @@ export default function ArchitecturePage() {
         />
       </Helmet>
 
-      <main className="flex-grow max-w-[1440px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 xl:grid-cols-12 gap-8">
+      <div className="page-shell flex-grow grid grid-cols-1 xl:grid-cols-12 gap-8">
         {/* Sidebar */}
         <aside className="xl:col-span-3 flex flex-col gap-6 order-2 xl:order-1">
-          <div className="glass-panel rounded-xl p-5 sticky top-24">
-            <h3 className="text-sm font-bold uppercase tracking-wider mb-4 flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary text-[18px]">search</span>
+          <div className="glass-panel rounded-xl p-6 sticky top-24">
+            <h2 className="text-sm font-bold uppercase tracking-wider mb-4 flex items-center gap-2">
+              <span className="material-symbols-outlined text-primary icon-20">search</span>
               Find Blueprints
-            </h3>
+            </h2>
             <div className="relative mb-6">
               <input
-                className="w-full bg-[hsl(var(--background))] border border-border-dark rounded-lg px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:ring-1 focus:ring-primary focus:border-primary transition-all"
+                className="w-full bg-[hsl(var(--background))] border border-input rounded-lg px-3 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:ring-1 focus:ring-primary focus:border-primary transition-all"
                 placeholder="E.g., Event-driven, Landing zone..."
                 aria-label="E.g., Event-driven, Landing zone..."
                 type="text"
               />
-              <span className="absolute right-3 top-2.5 text-slate-500 material-symbols-outlined text-[18px]">
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 material-symbols-outlined icon-20">
                 manage_search
               </span>
             </div>
@@ -129,11 +129,11 @@ export default function ArchitecturePage() {
           <div className="flex flex-col gap-2 relative">
             <div className="absolute -top-10 -left-10 w-64 h-64 bg-primary/5 rounded-full blur-3xl pointer-events-none"></div>
             <div className="flex flex-wrap items-baseline gap-4 relative z-10">
-              <h1 className="text-2xl sm:text-4xl md:text-5xl font-black tracking-tight ">
+              <h1 className="type-page-title">
                 Architectural <span className="text-primary">Patterns</span> & Designs
               </h1>
             </div>
-            <p className="text-slate-400 text-base sm:text-lg max-w-3xl relative z-10">
+            <p className="type-lead text-slate-400 relative z-10">
               Explore a curated library of battle-tested solutions. From serverless event-driven
               architectures to multi-region active-active deployments.
             </p>
@@ -151,23 +151,23 @@ export default function ArchitecturePage() {
           {/* Blueprint Gallery */}
           <div>
             <div className="flex items-center justify-between mb-6">
-              <h3 className="text-xl font-bold flex items-center gap-2">
+              <h2 className="type-card-title flex items-center gap-2">
                 <span className="w-1 h-6 bg-primary rounded-full"></span>
                 Blueprint Gallery
-              </h3>
+              </h2>
               <div
                 className="flex items-center gap-2 text-sm text-slate-400 bg-card-dark rounded-lg p-1 border border-border-dark"
                 role="group"
                 aria-label="View mode"
               >
                 <button
-                  className="px-3 py-1 bg-slate-700 text-white rounded shadow-sm transition-colors"
+                  className="touch-target px-3 py-1 bg-slate-700 text-white rounded shadow-sm transition-colors"
                   aria-pressed="true"
                 >
                   Grid
                 </button>
                 <button
-                  className="px-3 py-1 hover:text-white transition-colors"
+                  className="touch-target px-3 py-1 hover:text-white transition-colors"
                   aria-pressed="false"
                 >
                   List
@@ -181,16 +181,16 @@ export default function ArchitecturePage() {
                   className="bg-card-dark rounded-xl border border-border-dark overflow-hidden hover:border-primary/50 transition-all hover:shadow-[0_0_20px_-10px_rgba(0,0,0,0.2)] group flex flex-col h-full"
                 >
                   <div className="aspect-[16/9] bg-[hsl(var(--background))] relative border-b border-border-dark p-4 group-hover:bg-[hsl(var(--hcw-bg-secondary))] transition-colors flex items-center justify-center">
-                    <span className="material-symbols-outlined text-slate-600 text-[48px] group-hover:text-primary transition-colors duration-300">
+                    <span className="material-symbols-outlined text-slate-600 icon-48 group-hover:text-primary transition-colors duration-300">
                       {blueprint.icon}
                     </span>
-                    <div className="absolute bottom-2 right-2 bg-black/60 backdrop-blur px-2 py-0.5 rounded text-[10px] text-white border border-slate-700">
+                    <div className="absolute bottom-2 right-2 bg-black/60 backdrop-blur px-2 py-0.5 rounded text-xs text-white border border-slate-700">
                       SVG View
                     </div>
                   </div>
-                  <div className="p-5 flex flex-col flex-grow">
+                  <div className="p-6 flex flex-col flex-grow">
                     <BlueprintCategoryCost blueprint={blueprint} />
-                    <h3 className="font-bold text-lg mb-2 group-hover:text-primary transition-colors">
+                    <h3 className="type-card-title mb-2 group-hover:text-primary transition-colors">
                       {blueprint.title}
                     </h3>
                     <p className="text-slate-400 text-sm mb-4">{blueprint.description}</p>
@@ -205,7 +205,7 @@ export default function ArchitecturePage() {
                     >
                       Start Deep Dive
                       <span
-                        className="material-symbols-outlined text-[16px] group-hover/btn:translate-x-1 transition-transform"
+                        className="material-symbols-outlined icon-16 group-hover/btn:translate-x-1 transition-transform"
                         aria-hidden="true"
                       >
                         arrow_forward
@@ -217,7 +217,7 @@ export default function ArchitecturePage() {
             </div>
           </div>
         </div>
-      </main>
+      </div>
     </>
   );
 }

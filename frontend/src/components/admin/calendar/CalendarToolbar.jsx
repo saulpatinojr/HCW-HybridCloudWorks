@@ -100,7 +100,7 @@ export default function CalendarToolbar({
                 type="button"
                 onClick={() => onView(id)}
                 aria-pressed={view === id}
-                className={`rounded px-2.5 py-1 text-xs font-medium ${
+                className={`rounded px-3 py-1 text-xs font-medium ${
                   view === id
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground'
@@ -113,14 +113,14 @@ export default function CalendarToolbar({
           <Button
             variant="ghost"
             size="sm"
-            className="gap-1.5"
+            className="gap-2"
             onClick={onRefresh}
             disabled={pending}
           >
             {pending ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <RefreshCw className="h-3.5 w-3.5" />
+              <RefreshCw className="h-4 w-4" />
             )}
             Refresh
           </Button>
@@ -169,7 +169,7 @@ export default function CalendarToolbar({
           <select
             value={filters.status}
             onChange={(event) => onFilters({ ...filters, status: event.target.value })}
-            className="h-7 rounded-md border border-input bg-background px-1.5 text-xs"
+            className="h-7 rounded-md border border-input bg-background px-2 text-xs"
           >
             <option value="">Any</option>
             {statusOptions(kinds).map((status) => (
@@ -184,7 +184,7 @@ export default function CalendarToolbar({
           <select
             value={filters.channel}
             onChange={(event) => onFilters({ ...filters, channel: event.target.value })}
-            className="h-7 rounded-md border border-input bg-background px-1.5 text-xs"
+            className="h-7 rounded-md border border-input bg-background px-2 text-xs"
           >
             <option value="">Any</option>
             {channels.map((channel) => (

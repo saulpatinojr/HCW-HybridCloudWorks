@@ -116,7 +116,7 @@ const FeedTimelineItem = React.memo(({ item, index }) => {
         <div className="flex items-start gap-3">
           <div className="flex-shrink-0 mt-0.5">
             <span
-              className={`material-symbols-outlined text-lg ${iconColor} group-hover:scale-110 transition-transform`}
+              className={`material-symbols-outlined icon-20 ${iconColor} group-hover:scale-110 transition-transform`}
             >
               {icon}
             </span>
@@ -124,10 +124,10 @@ const FeedTimelineItem = React.memo(({ item, index }) => {
 
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between gap-2 mb-2">
-              <span className="text-[10px] text-slate-900 dark:text-slate-300 font-medium truncate max-w-[140px]">
+              <span className="text-xs text-slate-900 dark:text-slate-300 font-medium truncate max-w-[140px]">
                 {feedName}
               </span>
-              <span className="text-[10px] text-slate-900 dark:text-slate-400 flex-shrink-0">
+              <span className="text-xs text-slate-900 dark:text-slate-400 flex-shrink-0">
                 {relativeTime}
               </span>
             </div>
@@ -144,13 +144,13 @@ const FeedTimelineItem = React.memo(({ item, index }) => {
 
             <div className="flex items-center justify-between">
               <span
-                className={`px-2 py-0.5 rounded-md border text-[9px] font-medium ${categoryStyle}`}
+                className={`px-2 py-0.5 rounded-md border text-xs font-medium ${categoryStyle}`}
               >
                 {category}
               </span>
-              <span className="text-[10px] text-primary opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1">
+              <span className="text-xs text-primary opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1">
                 Read
-                <span className="material-symbols-outlined text-xs">arrow_outward</span>
+                <span className="material-symbols-outlined icon-16">arrow_outward</span>
               </span>
             </div>
           </div>
@@ -194,7 +194,7 @@ export default function RssFeedTimeline({ items = [], loading = false }) {
   if (displayItems.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center h-48 text-slate-700 dark:text-slate-300 rounded-xl border border-slate-200/20 dark:border-slate-700/50 bg-white/5 dark:bg-slate-800/20 backdrop-blur-sm">
-        <span className="material-symbols-outlined text-4xl mb-2 text-slate-500">rss_feed</span>
+        <span className="material-symbols-outlined icon-32 mb-2 text-slate-500">rss_feed</span>
         <p className="text-sm">No RSS feed items available</p>
       </div>
     );

@@ -12,7 +12,7 @@ export default function AboutHero() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 lg:gap-16 items-start">
         {/* Left: Profile Section - centered within left column */}
         <div className="flex flex-col items-center gap-8">
-          <div className="inline-flex items-center gap-3 px-4 py-1.5 rounded-full bg-secondary/15 border border-secondary/40">
+          <div className="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-secondary/15 border border-secondary/40">
             <span className="w-1.5 h-1.5 rounded-full bg-muted"></span>
             <span className="text-xs uppercase font-bold tracking-[0.28em] text-(--dark-gray) dark:text-(--light-gray) font-mono">
               About the Architect
@@ -33,7 +33,7 @@ export default function AboutHero() {
             </div>
           </div>
           <div className="text-center space-y-2">
-            <h1 className="text-xl md:text-2xl lg:text-3xl font-black text-slate-900 dark:text-white tracking-tight font-display">
+            <h1 className="type-page-title text-slate-900 dark:text-white">
               <span className="text-muted-foreground">{OWNER_NAME}</span>
             </h1>
             <p className="text-slate-700 dark:text-muted-foreground font-medium text-lg">
@@ -43,7 +43,7 @@ export default function AboutHero() {
         </div>
 
         {/* Right: Experience Section */}
-        <div className="glass-panel p-6 md:p-8 rounded-2xl space-y-4 lg:col-span-2">
+        <div className="glass-panel p-6 md:p-8 rounded-xl space-y-4 lg:col-span-2">
           <div className="text-slate-700 dark:text-slate-300 leading-relaxed space-y-4">
             <p>
               With many years of experience spanning key areas of cloud computing, I have built a

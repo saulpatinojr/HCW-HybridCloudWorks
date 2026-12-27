@@ -107,7 +107,7 @@ function ChoiceAnswer({ id, question, text, onChange, error, mark }) {
     onChange(value);
   };
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <select
         id={id}
         className={cn(INPUT, mark && NEEDED_BOX)}
@@ -149,7 +149,7 @@ function YesNoAnswer({ id, question, text, onChange, error, mark }) {
       aria-describedby={describedBy(id, question, error, mark)}
     >
       {YES_NO.map((option) => (
-        <label key={option} className="flex items-center gap-1.5 text-sm">
+        <label key={option} className="flex items-center gap-2 text-sm">
           <input
             type="radio"
             name={id}
@@ -170,7 +170,7 @@ function ScaleAnswer({ id, question, text, onChange, error, mark }) {
   const setRow = (row, option) => onChange(serialiseAnswer('scale', { ...value, [row]: option }));
   return (
     <div
-      className="grid gap-1.5"
+      className="grid gap-2"
       role="group"
       aria-labelledby={`${id}-label`}
       aria-describedby={describedBy(id, question, error, mark)}
@@ -246,7 +246,7 @@ function LinksAnswer({ id, question, text, onChange, error, mark }) {
             aria-label={`Remove link ${index + 1}`}
             onClick={() => set(rows.filter((_, i) => i !== index))}
           >
-            <Trash2 className="h-3.5 w-3.5" />
+            <Trash2 className="h-4 w-4" />
           </Button>
         </div>
       ))}
@@ -257,7 +257,7 @@ function LinksAnswer({ id, question, text, onChange, error, mark }) {
         disabled={rows.length >= max}
         onClick={() => set([...rows, { network: '', url: '' }])}
       >
-        <Plus className="mr-1 h-3.5 w-3.5" /> Add link
+        <Plus className="mr-1 h-4 w-4" /> Add link
       </Button>
     </div>
   );
@@ -288,7 +288,7 @@ function ActivitiesAnswer({ id, question, text, onChange, evidence, error, mark 
   const howId = `${id}-how-hint`;
   return (
     <div
-      className="space-y-1.5"
+      className="space-y-2"
       role="group"
       aria-labelledby={`${id}-label`}
       aria-describedby={[describedBy(id, question, error, mark), howId].filter(Boolean).join(' ')}
@@ -491,7 +491,7 @@ export default function GuidedResponses({
                 aria-label={`Remove response ${r.questionId}`}
                 onClick={() => onChange(responses.filter((x) => x.questionId !== r.questionId))}
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2 className="h-4 w-4" />
               </Button>
             </div>
           ))}

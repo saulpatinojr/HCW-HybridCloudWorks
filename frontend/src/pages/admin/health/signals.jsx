@@ -379,7 +379,7 @@ function JobsStrip({ jobs }) {
     ['Failed', jobs.failed, countStatus(jobs.failed)],
   ];
   return (
-    <div className="space-y-1.5" data-testid="jobs-24h">
+    <div className="space-y-2" data-testid="jobs-24h">
       <div className="flex items-center justify-between">
         <span className="font-medium">Platform jobs, last 24 h</span>
         <Badge variant="outline">{jobs.total || 0} total</Badge>
@@ -548,7 +548,7 @@ export function OperationalSignalsCard({ signals, backups = null, judge }) {
               <span className="font-medium text-destructive">Failed Platform Jobs</span>
               <Badge variant="destructive">{signals.failedJobs.length}</Badge>
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               {signals.failedJobs.map((job) => (
                 <div
                   key={job.id}

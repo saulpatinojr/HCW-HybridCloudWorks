@@ -18,7 +18,7 @@ function ModuleActions({ onEdit = null, onDelete = null, className = '' }) {
           type="button"
           aria-label="Edit module"
           onClick={onEdit}
-          className="text-xs text-slate-400 hover:text-primary p-1"
+          className="touch-target text-xs text-slate-400 hover:text-primary p-1"
         >
           ✎
         </button>
@@ -28,7 +28,7 @@ function ModuleActions({ onEdit = null, onDelete = null, className = '' }) {
           type="button"
           aria-label="Delete module"
           onClick={onDelete}
-          className="text-xs text-slate-400 hover:text-red-400 p-1"
+          className="touch-target text-xs text-slate-400 hover:text-red-400 p-1"
         >
           <X className="h-3 w-3" />
         </button>
@@ -52,7 +52,7 @@ export function PullQuoteModule({
   return (
     <div className="my-6 w-full transition-all duration-200">
       <div className={getModuleLayoutClass(align, paired)}>
-        <figure className="relative pl-5">
+        <figure className="relative pl-6">
           <span
             aria-hidden="true"
             className="absolute left-0 top-1 bottom-1 w-[3px] rounded-full bg-gradient-to-b from-primary to-transparent"
@@ -200,7 +200,7 @@ export function CalloutModule({
   return (
     <div className="my-6 w-full transition-all duration-200">
       <div className={getModuleLayoutClass(align, paired)}>
-        <div className="glass relative rounded-xl border-l-4 border-l-primary p-5">
+        <div className="glass relative rounded-xl border-l-4 border-l-primary p-6">
           <ModuleActions onEdit={onEdit} onDelete={onDelete} className="absolute right-2 top-2" />
           <Eyebrow>{eyebrow || 'Note'}</Eyebrow>
           <p className="mt-2 font-medium text-slate-900 dark:text-white">{title}</p>

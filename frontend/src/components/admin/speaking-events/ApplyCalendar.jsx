@@ -54,7 +54,7 @@ export const SHAPES = {
 
 export function CalendarLegend() {
   const item = (shape, label) => (
-    <li className="flex items-center gap-1.5">
+    <li className="flex items-center gap-2">
       <span className={shape} aria-hidden="true" /> {label}
     </li>
   );
@@ -67,7 +67,7 @@ export function CalendarLegend() {
       {item(SHAPES.unmarked, 'Listed events you have not marked (small dot)')}
       {item(SHAPES.talk, 'Your talk, sent or accepted (diamond)')}
       {item(SHAPES.deadline, 'A call closes (ring)')}
-      <li className="flex items-center gap-1.5">
+      <li className="flex items-center gap-2">
         <AlertTriangle className="h-3 w-3 text-warn" aria-hidden="true" /> Clash (warning sign)
       </li>
     </ul>

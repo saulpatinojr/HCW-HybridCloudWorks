@@ -20,7 +20,7 @@ function BulletListCard({ title, items }) {
         <CardTitle className="text-lg">{title}</CardTitle>
       </CardHeader>
       <CardContent>
-        <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1.5">
+        <ul className="list-disc list-inside text-sm text-muted-foreground space-y-2">
           {items.map((entry, idx) => (
             <li key={idx}>{entry}</li>
           ))}
@@ -111,7 +111,7 @@ function LabVerificationCard({ architecture }) {
             <FlaskConical className="h-5 w-5 text-primary" />
             Verify Topology in Ephemeral Browser Lab
           </CardTitle>
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
+          <span className="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
             ~15 Min • Zero Local Setup
           </span>
         </div>
@@ -186,7 +186,7 @@ function breakdownValue(row) {
 
 function CostTrapCard({ trap }) {
   return (
-    <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-background/80 p-3.5 flex flex-col gap-1.5">
+    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-background/80 p-4 flex flex-col gap-2">
       <div className="text-xs font-mono font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
         {trap.service}
       </div>

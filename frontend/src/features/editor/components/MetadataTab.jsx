@@ -32,9 +32,9 @@ function CollapsibleSection({ title, defaultOpen = false, children }) {
         onClick={() => setOpen((v) => !v)}
       >
         {open ? (
-          <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+          <ChevronDown className="h-4 w-4 text-muted-foreground" />
         ) : (
-          <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
+          <ChevronRight className="h-4 w-4 text-muted-foreground" />
         )}
         {title}
       </button>
@@ -141,7 +141,7 @@ export function MetadataTab() {
       </div>
 
       {/* Title */}
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <div className="flex items-center justify-between">
           <label htmlFor="metadata-title" className="text-xs font-medium">
             Title
@@ -172,7 +172,7 @@ export function MetadataTab() {
 
       {/* Author + Date */}
       <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <label htmlFor="metadata-author" className="text-xs font-medium">
             Author
           </label>
@@ -184,7 +184,7 @@ export function MetadataTab() {
             className="text-sm"
           />
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <label htmlFor="metadata-published-date" className="text-xs font-medium">
             Published Date
           </label>
@@ -199,7 +199,7 @@ export function MetadataTab() {
       </div>
 
       {/* Tags */}
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <label htmlFor="metadata-tags" className="text-xs font-medium">
           Tags
         </label>
@@ -218,7 +218,7 @@ export function MetadataTab() {
 
       {/* Summary — collapsible with AI button */}
       <CollapsibleSection title="Summary" defaultOpen>
-        <div className="flex items-center justify-between mb-1.5">
+        <div className="flex items-center justify-between mb-2">
           <span id={summaryHintId} className="text-xs text-muted-foreground">
             Used in article previews and cards
           </span>
@@ -270,7 +270,7 @@ export function MetadataTab() {
           </p>
           <Button asChild variant="outline" size="sm" className="h-7 shrink-0 text-xs">
             <a href="/admin/image-gallery" target="_blank" rel="noreferrer">
-              <Images className="h-3.5 w-3.5 mr-1" />
+              <Images className="h-4 w-4 mr-1" />
               Open Gallery
             </a>
           </Button>
@@ -294,10 +294,10 @@ export function MetadataTab() {
 
       {scrapedImages.length > 0 && (
         <CollapsibleSection title={`Scraped images (${scrapedImages.length})`}>
-          <p className="text-xs text-muted-foreground mb-1.5">
+          <p className="text-xs text-muted-foreground mb-2">
             Click an image to copy its URL for use in a picture module.
           </p>
-          <div className="grid grid-cols-4 gap-1.5">
+          <div className="grid grid-cols-4 gap-2">
             {scrapedImages.map((img) => (
               <button
                 key={img.id}

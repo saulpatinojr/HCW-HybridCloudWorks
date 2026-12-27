@@ -18,9 +18,9 @@ export default function Transcript({ transcript }) {
         className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
       >
         {open ? (
-          <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+          <ChevronUp className="h-4 w-4" aria-hidden="true" />
         ) : (
-          <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+          <ChevronDown className="h-4 w-4" aria-hidden="true" />
         )}
         {open ? 'Hide transcript' : `Read transcript (${transcript.length} turns)`}
       </button>

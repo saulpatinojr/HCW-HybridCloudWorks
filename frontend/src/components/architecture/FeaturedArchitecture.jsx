@@ -40,10 +40,10 @@ export default function FeaturedArchitecture({
     'FEATURED DESIGN';
 
   return (
-    <div className="glass-panel rounded-2xl overflow-hidden relative group">
+    <div className="glass-panel rounded-xl overflow-hidden relative group">
       <div className="absolute top-0 right-0 p-4 z-20">
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary text-primary-foreground text-xs font-bold uppercase tracking-wide shadow-lg shadow-primary/20">
-          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+        <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary text-primary-foreground text-xs font-bold uppercase tracking-wide shadow-lg shadow-primary/20">
+          <span className="material-symbols-outlined icon-16" aria-hidden="true">
             star
           </span>
           Featured Design
@@ -53,13 +53,13 @@ export default function FeaturedArchitecture({
         <div className="p-8 md:p-10 flex flex-col justify-center relative z-10">
           <div className="flex items-center gap-2 mb-4 text-primary font-mono text-xs uppercase">
             {design.icon && (
-              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+              <span className="material-symbols-outlined icon-16" aria-hidden="true">
                 {design.icon}
               </span>
             )}
             {eyebrowText}
           </div>
-          <h2 className="text-3xl font-bold mb-4 leading-tight">{design.title}</h2>
+          <h2 className="type-section-title mb-4">{design.title}</h2>
           <p className="text-slate-300 text-sm leading-relaxed mb-6">{design.description}</p>
 
           {badges.length > 0 && (
@@ -67,10 +67,10 @@ export default function FeaturedArchitecture({
               {badges.map((badge) => (
                 <div
                   key={badge.label}
-                  className="flex items-center gap-2 text-xs text-slate-400 bg-black/20 px-3 py-1.5 rounded-lg border border-white/5"
+                  className="flex items-center gap-2 text-xs text-slate-400 bg-black/20 px-3 py-2 rounded-lg border border-white/5"
                 >
                   <span
-                    className={`material-symbols-outlined text-[16px] ${colorClasses(badge.tone).text}`}
+                    className={`material-symbols-outlined icon-16 ${colorClasses(badge.tone).text}`}
                     aria-hidden="true"
                   >
                     {badge.icon}
@@ -85,7 +85,7 @@ export default function FeaturedArchitecture({
             <div className="grid grid-cols-3 gap-4 mb-8">
               {tiles.map(([key, label, value]) => (
                 <div key={key} className="bg-slate-900/50 rounded-lg p-3">
-                  <span className="text-[10px] text-slate-400 uppercase font-bold">{label}</span>
+                  <span className="text-xs text-slate-400 uppercase font-bold">{label}</span>
                   <p className="text-xl font-bold text-white">{value}</p>
                 </div>
               ))}
@@ -99,7 +99,7 @@ export default function FeaturedArchitecture({
               onClick={() => onOpen(design)}
             >
               {actionLabel}
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+              <span className="material-symbols-outlined icon-20" aria-hidden="true">
                 arrow_forward
               </span>
             </button>
@@ -109,10 +109,7 @@ export default function FeaturedArchitecture({
           <div className="absolute -right-20 -bottom-20 w-64 h-64 bg-primary/10 rounded-full blur-3xl"></div>
           <div className="relative w-full aspect-video rounded-lg overflow-hidden border border-border-dark shadow-2xl transform rotate-1 transition-transform group-hover:rotate-0 duration-500">
             <div className="w-full h-full flex items-center justify-center bg-[hsl(var(--background))]">
-              <span
-                className="material-symbols-outlined text-slate-600 text-[64px]"
-                aria-hidden="true"
-              >
+              <span className="material-symbols-outlined text-slate-600 icon-48" aria-hidden="true">
                 {design.icon || 'architecture'}
               </span>
             </div>

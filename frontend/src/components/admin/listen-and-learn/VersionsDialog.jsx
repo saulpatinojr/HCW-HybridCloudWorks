@@ -81,10 +81,7 @@ export default function VersionsDialog({ open, chapter, busy, onActivate, onDele
                           onClick={() => onActivate(version.id)}
                         >
                           {busy && (
-                            <Loader2
-                              className="mr-1.5 h-3.5 w-3.5 animate-spin"
-                              aria-hidden="true"
-                            />
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
                           )}
                           Make active
                         </Button>
@@ -101,7 +98,7 @@ export default function VersionsDialog({ open, chapter, busy, onActivate, onDele
                         aria-label={`Delete take ${index + 1}`}
                         onClick={() => setConfirm(version)}
                       >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     </div>
                   </div>

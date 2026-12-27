@@ -97,14 +97,14 @@ export default function PostImageField({ imageUrl, onImageChange, uploading, onU
           type="button"
           size="sm"
           variant="outline"
-          className="gap-1.5"
+          className="gap-2"
           disabled={uploading}
           onClick={() => fileInputRef.current?.click()}
         >
           {uploading ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
-            <Upload className="h-3.5 w-3.5" />
+            <Upload className="h-4 w-4" />
           )}
           Upload from computer
         </Button>
@@ -112,11 +112,11 @@ export default function PostImageField({ imageUrl, onImageChange, uploading, onU
           type="button"
           size="sm"
           variant="outline"
-          className="gap-1.5"
+          className="gap-2"
           disabled={uploading}
           onClick={() => setGalleryOpen(true)}
         >
-          <Images className="h-3.5 w-3.5" />
+          <Images className="h-4 w-4" />
           Choose from gallery
         </Button>
       </div>
@@ -136,7 +136,7 @@ export default function PostImageField({ imageUrl, onImageChange, uploading, onU
             title="Remove image"
             onClick={() => onImageChange('')}
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="h-4 w-4" />
           </Button>
         </div>
       )}

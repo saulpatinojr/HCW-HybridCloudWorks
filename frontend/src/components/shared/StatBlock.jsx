@@ -14,10 +14,10 @@ import { cn } from '@/lib/utils';
  */
 export default function StatBlock({ value, suffix, label, className = '' }) {
   return (
-    <div className={cn('glass rounded-xl px-5 py-4 flex flex-col gap-1', className)}>
-      <span className="text-2xl md:text-3xl font-light tracking-tight text-primary dark:text-(--slate-blue)">
+    <div className={cn('glass rounded-xl px-6 py-4 flex flex-col gap-1', className)}>
+      <span className="text-2xl md:text-3xl font-semibold tracking-tight text-primary dark:text-(--slate-blue)">
         {value}
-        {suffix && <span className="font-light">{suffix}</span>}
+        {suffix && <span>{suffix}</span>}
       </span>
       <span className="eyebrow-label text-slate-600 dark:text-slate-400">{label}</span>
     </div>

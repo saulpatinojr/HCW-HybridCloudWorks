@@ -186,8 +186,8 @@ function WhereTheMoneyGoes({ summary }) {
             </tr>
           ))}
           <tr className="font-semibold">
-            <td className="py-1.5">Total so far</td>
-            <td className="py-1.5 pl-4 text-right">
+            <td className="py-2">Total so far</td>
+            <td className="py-2 pl-4 text-right">
               <Money value={total} />
             </td>
             <td />
@@ -257,8 +257,8 @@ export function SourcesLine({ summary, pending, onRefresh }) {
           . Azure cost figures lag by up to a day.
         </p>
         {failed.map((source) => (
-          <p key={source.id} className="flex items-start gap-1.5 text-warn">
-            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <p key={source.id} className="flex items-start gap-2 text-warn">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
               {sourceName(source.id).replace(/^the /, 'The ')} could not be read: {source.error}
             </span>
@@ -274,9 +274,9 @@ export function SourcesLine({ summary, pending, onRefresh }) {
         title="Ask the server to read Azure, the AI ledger and ElevenLabs again now"
       >
         {pending ? (
-          <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
         ) : (
-          <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+          <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />
         )}
         Refresh
       </Button>

@@ -20,7 +20,7 @@ import { aiEngine } from '@/lib/aiEngine';
 import { catalogEntries, describeRefresh } from '@/lib/aiEngine/catalog';
 import { providerLabel, retiredInUse } from './selectionModel';
 
-const BADGE = 'rounded border px-1.5 py-0.5 text-xs uppercase tracking-wide';
+const BADGE = 'rounded border px-2 py-0.5 text-xs uppercase tracking-wide';
 const STATUS_TONE = {
   live: 'border-ok-border bg-ok-soft text-ok',
   retired: 'border-border bg-muted text-muted-foreground',
@@ -185,9 +185,9 @@ export default function CatalogDrawer({
         <div className="flex flex-wrap items-center justify-end gap-2">
           <Button size="sm" variant="outline" onClick={onRefresh} disabled={refreshing}>
             {refreshing ? (
-              <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+              <Loader2 className="mr-1 h-4 w-4 animate-spin" />
             ) : (
-              <RefreshCw className="mr-1 h-3.5 w-3.5" />
+              <RefreshCw className="mr-1 h-4 w-4" />
             )}
             Refresh now
           </Button>

@@ -150,7 +150,7 @@ export default function RegisterAgentForm({ jobTypes, onRegistered }) {
               {problem}
             </p>
           )}
-          <Button type="submit" disabled={submitting} className="gap-1.5">
+          <Button type="submit" disabled={submitting} className="gap-2">
             {submitting ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (

@@ -29,7 +29,7 @@ function SecretStateLine({ item, busy }) {
   const presentation = STATE_PRESENTATION[item.state] ?? STATE_PRESENTATION.never;
   if (busy) {
     return (
-      <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground">
+      <span className="inline-flex items-center gap-2 font-medium text-muted-foreground">
         <Loader2 className="h-3 w-3 animate-spin" />
         Saving…
       </span>
@@ -90,7 +90,7 @@ export function SecretRow({ item, onSubmit, busy }) {
   return (
     <div className="flex flex-col gap-2 border-b border-border/60 py-3 last:border-0 sm:flex-row sm:items-start sm:gap-4">
       <div className="flex min-w-0 flex-1 items-start gap-3">
-        <span className="mt-1.5">
+        <span className="mt-2">
           <StateDot state={item.state} />
         </span>
         <div className="min-w-0">
@@ -181,7 +181,7 @@ export function SecretRow({ item, onSubmit, busy }) {
             onClick={() => submit({ generate: true })}
             title="Generate a random value — this one is invented here, not issued by anyone"
           >
-            <Wand2 className="h-3.5 w-3.5" />
+            <Wand2 className="h-4 w-4" />
           </Button>
         ) : null}
       </form>

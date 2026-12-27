@@ -170,10 +170,10 @@ const BAR_SAMPLES = Object.freeze({
  */
 export function BarKey() {
   return (
-    <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11px] text-foreground">
+    <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-foreground">
       {['indexed', 'notIndexed'].map((part) => (
-        <li key={part} className="flex items-center gap-1.5">
-          <span aria-hidden="true" className={`h-2.5 w-3.5 ${BAR_SAMPLES[part]}`} />
+        <li key={part} className="flex items-center gap-2">
+          <span aria-hidden="true" className={`h-2.5 w-4 ${BAR_SAMPLES[part]}`} />
           {BAR_LOOKS[part].name}
         </li>
       ))}
@@ -261,7 +261,7 @@ function StaleMarker({ page }) {
   return (
     <span
       data-testid="stale-marker"
-      className="ml-1.5 inline-block rounded border border-warn-border px-1 text-[10px] font-medium uppercase tracking-wide text-warn"
+      className="ml-2 inline-block rounded border border-warn-border px-1 text-xs font-medium uppercase tracking-wide text-warn"
       title={
         when
           ? `This answer is from an earlier run (${when}); the last run could not ask Google again.`
@@ -391,7 +391,7 @@ function PagesTable({ pages }) {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search by address, Google status, fetch result or source"
-          className="pl-9"
+          className="pl-10"
         />
       </div>
       <ChipRow label="Verdict" options={VERDICT_OPTIONS} value={verdict} onChange={setVerdict} />

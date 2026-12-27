@@ -10,8 +10,8 @@
 import React from 'react';
 
 const SIZES = {
-  sm: { heading: 'text-xs mb-2', grid: 'gap-2 mb-5', icon: 'text-[14px]', text: 'text-xs' },
-  md: { heading: 'text-sm mb-3', grid: 'gap-3 mb-8', icon: 'text-[16px]', text: 'text-sm' },
+  sm: { heading: 'text-xs mb-2', grid: 'gap-2 mb-6', icon: 'icon-16', text: 'text-xs' },
+  md: { heading: 'text-sm mb-3', grid: 'gap-3 mb-8', icon: 'icon-16', text: 'text-sm' },
 };
 
 export default function FeaturedTopicList({ topics, size, iconColor }) {

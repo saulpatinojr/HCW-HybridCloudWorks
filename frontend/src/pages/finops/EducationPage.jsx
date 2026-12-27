@@ -257,12 +257,12 @@ export default function FinOpsEducationPage() {
         />
       </Helmet>
 
-      <main className="flex-grow pt-28 pb-20 px-4 md:px-8 max-w-[1440px] mx-auto w-full">
+      <div className="page-shell flex-grow">
         {/* ── Hero ─────────────────────────────────────────────────────── */}
         <EducationHero
           glows={[
             'absolute -top-10 -left-10 w-96 h-96 bg-emerald-500/5 blur-3xl rounded-full pointer-events-none',
-            'absolute -top-5 right-0 w-72 h-72 bg-teal-500/5 blur-3xl rounded-full pointer-events-none',
+            'absolute -top-4 right-0 w-72 h-72 bg-teal-500/5 blur-3xl rounded-full pointer-events-none',
           ]}
           gradient="bg-gradient-to-r from-finops-primary via-slate-900 to-finops-primary dark:via-white"
           title="FinOps Education & Certifications"
@@ -280,15 +280,15 @@ export default function FinOpsEducationPage() {
         <section className="mb-16">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
             <div>
-              <h3 className="text-2xl font-bold text-slate-950 dark:text-white flex items-center gap-2">
+              <h2 className="type-section-title text-slate-950 dark:text-white flex items-center gap-2">
                 <span
-                  className="text-emerald-400 text-[24px] material-symbols-outlined"
+                  className="text-emerald-400 icon-24 material-symbols-outlined"
                   aria-hidden="true"
                 >
                   school
                 </span>
                 Browse Certifications
-              </h3>
+              </h2>
               <CatalogueFreshness asOf={DATA_AS_OF} source={DATA_SOURCE} className="mt-1" />
             </div>
           </div>
@@ -300,7 +300,7 @@ export default function FinOpsEducationPage() {
                 <button
                   key={level}
                   onClick={() => handleLevelFilter(level)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all duration-200 ${getLevelFilterClass(levelFilter, level)}`}
+                  className={`touch-target px-3 py-2 rounded-full text-xs font-bold border transition-all duration-200 ${getLevelFilterClass(levelFilter, level)}`}
                 >
                   {level}
                 </button>
@@ -312,7 +312,7 @@ export default function FinOpsEducationPage() {
                 <button
                   key={s}
                   onClick={() => handleStatusFilter(s)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all duration-200 ${
+                  className={`touch-target px-3 py-2 rounded-full text-xs font-bold border transition-all duration-200 ${
                     statusFilter === s
                       ? 'bg-emerald-500/25 border-emerald-400 text-emerald-300'
                       : 'bg-card/30 border-card/50 text-foreground/60 hover:text-foreground hover:border-foreground/40'
@@ -325,7 +325,7 @@ export default function FinOpsEducationPage() {
           </div>
 
           {/* Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 min-h-[220px]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 min-h-[220px]">
             {visibleCerts.length === 0 ? (
               <div className="col-span-4 flex items-center justify-center py-16 text-foreground/50">
                 No certifications match the selected filters.
@@ -336,12 +336,10 @@ export default function FinOpsEducationPage() {
                 return (
                   <article
                     key={cert.id}
-                    className={`group bg-card/40 backdrop-blur-md border border-card/50 border-l-4 ${meta.accent} rounded-2xl p-6 hover:shadow-[0_0_20px_rgba(16,185,129,0.15)] hover:border-emerald-400/40 transition-all duration-300 flex flex-col`}
+                    className={`group bg-card/40 backdrop-blur-md border border-card/50 border-l-4 ${meta.accent} rounded-xl p-6 hover:shadow-[0_0_20px_rgba(16,185,129,0.15)] hover:border-emerald-400/40 transition-all duration-300 flex flex-col`}
                   >
                     <div className="flex items-start justify-between mb-2 gap-1 flex-wrap">
-                      <span
-                        className={`px-2.5 py-1 border text-[10px] font-bold rounded ${meta.badge}`}
-                      >
+                      <span className={`px-3 py-1 border text-xs font-bold rounded ${meta.badge}`}>
                         {cert.level}
                       </span>
                       {cert.hours ? (
@@ -361,7 +359,7 @@ export default function FinOpsEducationPage() {
                       {cert.topics.slice(0, 2).map((topic, i) => (
                         <span
                           key={i}
-                          className="px-2 py-0.5 bg-card/50 text-foreground/60 text-[10px] rounded-full"
+                          className="px-2 py-0.5 bg-card/50 text-foreground/60 text-xs rounded-full"
                         >
                           {topic}
                         </span>
@@ -375,7 +373,7 @@ export default function FinOpsEducationPage() {
                         className="flex-1 h-9 bg-card/50 hover:bg-emerald-500/20 hover:text-emerald-300 text-foreground rounded text-xs font-semibold transition-colors flex items-center justify-center gap-1"
                       >
                         View Details
-                        <span className="material-symbols-outlined text-[12px]" aria-hidden="true">
+                        <span className="material-symbols-outlined icon-16" aria-hidden="true">
                           open_in_new
                         </span>
                       </a>
@@ -414,7 +412,7 @@ export default function FinOpsEducationPage() {
 
         {/* ── Learning Resources ───────────────────────────────────────── */}
         <LearningResourcesSection resources={resources} palette="emerald" />
-      </main>
+      </div>
     </>
   );
 }

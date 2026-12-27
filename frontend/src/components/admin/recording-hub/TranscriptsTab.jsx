@@ -68,7 +68,7 @@ export function TranscriptRow({ item, onOpen, onReview, onRetry, busy }) {
             )}
             <HostLine item={item} onRetry={onRetry} retrying={busy === `retry:${item.id}`} />
           </div>
-          <div className="flex w-full flex-wrap gap-1.5 lg:w-auto lg:shrink-0">
+          <div className="flex w-full flex-wrap gap-2 lg:w-auto lg:shrink-0">
             {audio && (
               <Button size="sm" variant="outline" className="h-7 text-xs px-2" asChild>
                 <a href={audio} download={`${item.id}.mp3`}>
@@ -195,7 +195,7 @@ export function TranscriptDetail({ item, onBack }) {
                 {Array.isArray(item.keyTakeaways) && item.keyTakeaways.length > 0 && (
                   <div>
                     <p className="text-muted-foreground">Key takeaways</p>
-                    <ul className="list-disc pl-5 space-y-1">
+                    <ul className="list-disc pl-4 space-y-1">
                       {item.keyTakeaways.map((t, i) => (
                         <li key={i}>{t}</li>
                       ))}
@@ -236,7 +236,7 @@ export function TranscriptDetail({ item, onBack }) {
                       retelling and must not name or quote anyone who was in the room; fix the lines
                       before approving.
                     </p>
-                    <ul className="list-disc pl-5">
+                    <ul className="list-disc pl-4">
                       {leaks.map((l, i) => (
                         <li key={i}>
                           <code>{typeof l === 'string' ? l : JSON.stringify(l)}</code>

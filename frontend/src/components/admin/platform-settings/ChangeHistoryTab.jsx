@@ -126,7 +126,7 @@ function SummaryChips({ summary }) {
   const pairs = Object.entries(summary ?? {});
   if (pairs.length === 0) return <span className="text-xs text-muted-foreground">—</span>;
   return (
-    <ul className="flex flex-wrap gap-1.5" aria-label="Summary">
+    <ul className="flex flex-wrap gap-2" aria-label="Summary">
       {pairs.map(([key, value]) => (
         <li
           key={key}
@@ -214,7 +214,7 @@ function HistoryBody({ history, filtered }) {
           disabled={history.loadingMore}
           onClick={history.loadMore}
         >
-          {history.loadingMore ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : null}
+          {history.loadingMore ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
           Load more
         </Button>
       ) : null}
@@ -258,7 +258,7 @@ export default function ChangeHistoryTab() {
             disabled={history.loading}
             onClick={history.reload}
           >
-            <RefreshCw className="mr-2 h-3.5 w-3.5" /> Refresh
+            <RefreshCw className="mr-2 h-4 w-4" /> Refresh
           </Button>
         </div>
         <HistoryBody history={history} filtered={Boolean(setting)} />

@@ -3,7 +3,7 @@
  * - Main landing page shows only the 9 provider links in `<nav aria-label="Primary">`,
  *   with no top-left logo image, no `Learn` or `Tools` caret dropdowns, no `9/9 Live`
  *   pill, and no `Providers` mega-menu pulldown.
- * - Every provider page uses the exact same `repeat(9, 100px)` 9-column grid:
+ * - Every provider page uses the exact same grid of nine equal columns:
  *   `Home`, `<Provider>`, `News`, `Blogs`, `<Architecture|Code>`,
  *   `<Podcast|FOCUS|Workflows|Modules|Sandboxes>`, `<Frameworks|Tools>`, `Learn`, `Labs`.
  *   `Labs` is left out, its slot empty, for a provider with no lab (#1613).
@@ -78,10 +78,13 @@ describe('Header symmetrical layout & decluttered chrome', () => {
     '/docker',
     '/ansible',
   ])(
-    'uses an identical repeat(9, 100px) primary grid on %s so every navbar lines up pixel-for-pixel',
+    'uses an identical nine-column primary grid on %s so every navbar lines up pixel-for-pixel',
     (pathname) => {
       renderAt(pathname);
-      expect(primaryNav().style.gridTemplateColumns).toBe('repeat(9, 100px)');
+      expect(primaryNav()).toHaveClass(
+        'grid-cols-[repeat(9,90px)]',
+        'min-[90rem]:grid-cols-[repeat(9,102px)]'
+      );
       // Nine links, except on a hub with no lab, whose Labs slot is empty (#1613).
       const provider = pathname.slice(1);
       const expected = provider && !providersWithLabs().includes(provider) ? 8 : 9;

@@ -16,9 +16,9 @@ import { getLiveUrl, isPosted, pushBlocker } from './linkieView';
 
 /** The Push button's icon: in flight, already linked, or ready to send. */
 function PushIcon({ pushing, alreadyLinked }) {
-  if (pushing) return <Loader2 className="h-3.5 w-3.5 animate-spin" />;
-  if (alreadyLinked) return <CheckCircle className="h-3.5 w-3.5" />;
-  return <Send className="h-3.5 w-3.5" />;
+  if (pushing) return <Loader2 className="h-4 w-4 animate-spin" />;
+  if (alreadyLinked) return <CheckCircle className="h-4 w-4" />;
+  return <Send className="h-4 w-4" />;
 }
 
 function PushRow({ item, canWrite, posts, loading, error, profileNotice, pushingId, onPush }) {
@@ -42,7 +42,7 @@ function PushRow({ item, canWrite, posts, loading, error, profileNotice, pushing
   });
 
   return (
-    <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl border hover:bg-muted/50">
+    <div className="flex items-center gap-3 px-3 py-3 rounded-xl border hover:bg-muted/50">
       <div className="flex-1 min-w-0">
         <p className="mb-0 text-sm font-medium truncate" title={title}>
           {/* The title opens the piece in the Editor. */}
@@ -63,14 +63,14 @@ function PushRow({ item, canWrite, posts, loading, error, profileNotice, pushing
       {url && (
         <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" asChild>
           <a href={url} target="_blank" rel="noopener noreferrer">
-            <ExternalLink className="h-3.5 w-3.5" />
+            <ExternalLink className="h-4 w-4" />
           </a>
         </Button>
       )}
       <Button
         size="sm"
         variant={alreadyLinked ? 'outline' : 'default'}
-        className="gap-1.5 shrink-0"
+        className="gap-2 shrink-0"
         disabled={Boolean(blocked)}
         title={blocked || undefined}
         onClick={() => onPush(item)}
@@ -103,7 +103,7 @@ export default function PushContent({
           No published content found.
         </p>
       )}
-      <div className="space-y-1.5 max-h-[32rem] overflow-y-auto pr-1">
+      <div className="space-y-2 max-h-[32rem] overflow-y-auto pr-1">
         {recentContent.map((item) => (
           <PushRow
             key={item.id}

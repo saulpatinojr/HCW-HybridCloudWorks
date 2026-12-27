@@ -67,9 +67,9 @@ function ProbeActions({ probe, running, onRun }) {
           aria-describedby={costNote ? costNoteId : undefined}
         >
           {running ? (
-            <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
           ) : (
-            <FlaskConical className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+            <FlaskConical className="mr-2 h-4 w-4" aria-hidden="true" />
           )}
           {probe.kind === 'snapshot' ? 'Re-read' : 'Test'}
         </Button>
@@ -207,9 +207,9 @@ export default function ProbeGrid({ probes, resolve, running, runningAll, onRun,
         </div>
         <Button size="sm" onClick={onRunAll} disabled={runningAll}>
           {runningAll ? (
-            <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
           ) : (
-            <FlaskConical className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+            <FlaskConical className="mr-2 h-4 w-4" aria-hidden="true" />
           )}
           {runningAll ? 'Testing…' : 'Test all'}
         </Button>

@@ -69,7 +69,7 @@ function NavItem({ to, icon: Icon, label, description, end, badgeKey, counts, on
       aria-label={name}
       onClick={onNavigate}
       className={({ isActive }) =>
-        `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors motion-reduce:transition-none ${
+        `flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-colors motion-reduce:transition-none ${
           isActive
             ? 'bg-muted text-foreground'
             : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -80,7 +80,7 @@ function NavItem({ to, icon: Icon, label, description, end, badgeKey, counts, on
       <span className="flex-1 truncate">{label}</span>
       {count > 0 && (
         <span
-          className="ml-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 font-mono text-xs font-semibold text-primary-foreground"
+          className="ml-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-2 font-mono text-xs font-semibold text-primary-foreground"
           aria-hidden="true"
         >
           {shown}

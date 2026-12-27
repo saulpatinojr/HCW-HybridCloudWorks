@@ -4,7 +4,7 @@
  * Two things, both found by looking at the page (CodeRabbit on #1337, and a
  * browser run), and neither visible to a test that only counts links:
  *
- * - The toolbar is a fixed grid of nine 100 px slots and its divider sits in the
+ * - The toolbar is a fixed grid of nine equal slots and its divider sits in the
  *   same place on every hub. A tenth link for Azure overflowed it at desktop
  *   widths, so Azure's interviews are linked from its landing page and the
  *   header stays at nine links whether or not an interview exists.

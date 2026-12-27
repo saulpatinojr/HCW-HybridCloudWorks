@@ -48,7 +48,7 @@ function Code({ className, children }) {
     );
   }
   return (
-    <code className="rounded bg-slate-200/70 dark:bg-slate-800 px-1 py-px font-mono text-[0.85em] text-slate-900 dark:text-slate-100">
+    <code className="rounded bg-slate-200/70 dark:bg-slate-800 px-1 py-px font-mono text-[0.875em] text-slate-900 dark:text-slate-100">
       {children}
     </code>
   );
@@ -79,7 +79,7 @@ export default function LabSteps({ steps }) {
       {steps.map((entry, index) => (
         <li
           key={entry.title}
-          className="glass rounded-xl p-5 flex gap-4"
+          className="glass rounded-xl p-6 flex gap-4"
           data-testid="lab-step"
           aria-labelledby={`lab-step-${index + 1}-title`}
         >

@@ -58,7 +58,7 @@ export default function BlogDetailTemplate({
   }
 
   return (
-    <div className="pt-28 pb-20 px-4 md:px-8 max-w-[1200px] mx-auto w-full">
+    <div className="page-shell-narrow">
       <ArticleHelmet
         post={post}
         previewMode={previewMode}

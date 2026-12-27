@@ -91,17 +91,17 @@ function SectionBlock({ section, index, count, totalItems, disabled, onChange })
 
   return (
     <li className="rounded-xl border">
-      <div className="flex items-center gap-1 px-2 py-1.5">
+      <div className="flex items-center gap-1 px-2 py-2">
         <button
           type="button"
-          className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-sm font-medium"
+          className="flex min-w-0 flex-1 items-center gap-2 text-left text-sm font-medium"
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >
           {open ? (
-            <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+            <ChevronDown className="h-4 w-4 shrink-0" />
           ) : (
-            <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+            <ChevronRight className="h-4 w-4 shrink-0" />
           )}
           <span className="truncate" title={name}>
             {name}
@@ -113,14 +113,14 @@ function SectionBlock({ section, index, count, totalItems, disabled, onChange })
           disabled={disabled || index === 0}
           onClick={() => onChange({ type: 'move', index, delta: -1 })}
         >
-          <ArrowUp className="h-3.5 w-3.5" />
+          <ArrowUp className="h-4 w-4" />
         </IconButton>
         <IconButton
           label={`Move section ${name} down`}
           disabled={disabled || index === count - 1}
           onClick={() => onChange({ type: 'move', index, delta: 1 })}
         >
-          <ArrowDown className="h-3.5 w-3.5" />
+          <ArrowDown className="h-4 w-4" />
         </IconButton>
         <IconButton
           label={`Remove section ${name}`}
@@ -128,11 +128,11 @@ function SectionBlock({ section, index, count, totalItems, disabled, onChange })
           disabled={disabled || holdsEveryItem}
           onClick={() => onChange({ type: 'remove', index })}
         >
-          <Trash2 className="h-3.5 w-3.5" />
+          <Trash2 className="h-4 w-4" />
         </IconButton>
       </div>
       {open && (
-        <ul className="space-y-1 border-t px-2 py-1.5">
+        <ul className="space-y-1 border-t px-2 py-2">
           {items.map((item, itemIndex) => {
             const label = item.title || item.url;
             return (
@@ -159,14 +159,14 @@ function SectionBlock({ section, index, count, totalItems, disabled, onChange })
                   disabled={disabled || itemIndex === 0}
                   onClick={() => setItems(move(items, itemIndex, -1))}
                 >
-                  <ArrowUp className="h-3.5 w-3.5" />
+                  <ArrowUp className="h-4 w-4" />
                 </IconButton>
                 <IconButton
                   label={`Move item ${label} down`}
                   disabled={disabled || itemIndex === items.length - 1}
                   onClick={() => setItems(move(items, itemIndex, 1))}
                 >
-                  <ArrowDown className="h-3.5 w-3.5" />
+                  <ArrowDown className="h-4 w-4" />
                 </IconButton>
                 <IconButton
                   label={`Remove item ${label}`}
@@ -174,7 +174,7 @@ function SectionBlock({ section, index, count, totalItems, disabled, onChange })
                   disabled={disabled || totalItems === 1}
                   onClick={() => setItems(items.filter((_, i) => i !== itemIndex))}
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="h-4 w-4" />
                 </IconButton>
               </li>
             );

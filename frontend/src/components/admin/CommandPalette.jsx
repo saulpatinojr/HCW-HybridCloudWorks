@@ -382,9 +382,9 @@ export default function CommandPalette({ debounceMs = 250 }) {
           onClick={() => setOpen(true)}
           aria-label="Search pages and content"
           aria-keyshortcuts="Control+K Meta+K"
-          className="inline-flex h-8 items-center gap-2 rounded-md border border-border bg-card px-2.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="inline-flex h-8 items-center gap-2 rounded-md border border-border bg-card px-3 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
-          <Search className="h-3.5 w-3.5" aria-hidden="true" />
+          <Search className="h-4 w-4" aria-hidden="true" />
           <span>Search…</span>
           <kbd className="rounded border border-border bg-muted px-1 font-mono text-xs">Ctrl K</kbd>
         </button>

@@ -154,9 +154,9 @@ export default function LabsLearnPage() {
         <link rel="canonical" href={canonical} />
       </Helmet>
 
-      <div className="relative z-10 max-w-300 mx-auto w-full px-4 md:px-8 py-12 flex flex-col gap-12">
+      <div className="page-shell relative z-10 page-sections">
         <header>
-          <p className="flex flex-wrap gap-x-1.5 text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+          <p className="flex flex-wrap gap-x-2 text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
             <Link to={staticRoutes.education} className="underline-offset-4 hover:underline">
               Learn any cloud
             </Link>
@@ -175,9 +175,7 @@ export default function LabsLearnPage() {
             <span>Labs</span>
           </p>
           <div className="flex flex-wrap items-center gap-3 mb-3">
-            <h1 className="display-heading text-3xl sm:text-4xl text-slate-950 dark:text-white">
-              {heading}
-            </h1>
+            <h1 className="type-page-title text-slate-950 dark:text-white">{heading}</h1>
             <WorkspaceStatusBadge {...coderStatus} />
           </div>
           {/* The intro keeps its width (max-w-3xl, 48rem) at every size. From
@@ -306,7 +304,7 @@ function IndexLabs() {
         >
           <h3
             id={`labs-${group.provider}-heading`}
-            className="text-lg font-bold text-slate-950 dark:text-white flex flex-wrap items-baseline gap-x-3"
+            className="type-card-title text-slate-950 dark:text-white flex flex-wrap items-baseline gap-x-3"
           >
             {providerName(group.provider)}
             <Link to={labsPath(group.provider)} className={`text-sm ${LINK}`}>

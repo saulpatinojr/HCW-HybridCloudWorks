@@ -127,7 +127,7 @@ export default function DefenderWslSimulator() {
     <section
       data-testid="defender-wsl-simulator"
       aria-label="Defender for Endpoint WSL2 Portal & Hunting Simulator"
-      className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 space-y-5"
+      className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 space-y-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
@@ -137,7 +137,7 @@ export default function DefenderWslSimulator() {
               Interactive Defender Portal &amp; Hunting Simulator
             </span>
           </div>
-          <h2 className="text-lg font-semibold text-white">
+          <h2 className="type-card-title text-white">
             Inspect WSL2 Plug-in Health, Device Inventory, and KQL Telemetry
           </h2>
           <p className="text-sm text-slate-300">
@@ -172,7 +172,7 @@ export default function DefenderWslSimulator() {
               aria-selected={isSelected}
               data-testid={`defender-sim-tab-${tab.id}`}
               onClick={() => setActivePanel(tab.id)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`touch-target rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
                 isSelected
                   ? 'bg-cyan-500 text-slate-950 font-semibold'
                   : 'bg-slate-950/80 text-slate-300 border border-slate-800 hover:border-slate-700'
@@ -250,7 +250,7 @@ export default function DefenderWslSimulator() {
                     <span className="text-slate-200">{device.onboardingStatus}</span>
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-1.5 pt-1">
+                <div className="flex flex-wrap gap-2 pt-1">
                   {device.tags.map((tag) => (
                     <Badge
                       key={tag}
@@ -290,7 +290,7 @@ export default function DefenderWslSimulator() {
               onClick={() => setEdrTriggered(true)}
               className="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold"
             >
-              <Play className="h-3.5 w-3.5 mr-1.5" />
+              <Play className="h-4 w-4 mr-2" />
               Run DIY Linux EDR Test
             </Button>
           </div>
@@ -340,7 +340,7 @@ export default function DefenderWslSimulator() {
                 type="button"
                 data-testid={`kql-preset-${preset.id}`}
                 onClick={() => setSelectedQueryId(preset.id)}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`touch-target rounded-md px-3 py-2 text-xs font-medium transition-colors ${
                   selectedPreset.id === preset.id
                     ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
                     : 'bg-slate-950 text-slate-400 border border-slate-800 hover:text-slate-200'

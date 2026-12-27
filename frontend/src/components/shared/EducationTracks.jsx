@@ -24,7 +24,7 @@ function LevelBadge({ level, levelMeta }) {
   const meta = levelMeta?.[level];
   return (
     <span
-      className={`inline-flex px-2 py-0.5 rounded-full border text-[10px] font-bold uppercase tracking-wider ${
+      className={`inline-flex px-2 py-0.5 rounded-full border text-xs font-bold uppercase tracking-wider ${
         meta?.badge || 'bg-slate-500/20 border-slate-500/40 text-slate-300'
       }`}
     >
@@ -70,7 +70,7 @@ export default function EducationTracks({
       <section aria-label="Certification tracks">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
           <div>
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <h2 className="type-section-title text-slate-900 dark:text-white flex items-center gap-2">
               <span className="w-1 h-6 bg-primary rounded-full" aria-hidden="true"></span>
               Certification Tracks
             </h2>
@@ -83,7 +83,7 @@ export default function EducationTracks({
                 type="button"
                 onClick={() => setLevel(option)}
                 aria-pressed={level === option}
-                className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${
+                className={`touch-target px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${
                   level === option
                     ? 'bg-primary text-primary-foreground border-primary'
                     : 'border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-primary/60'
@@ -101,12 +101,12 @@ export default function EducationTracks({
               href={cert.learnUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className={`glass glass-hover rounded-xl p-5 flex flex-col gap-3 border-l-4 ${
+              className={`glass glass-hover rounded-xl p-6 flex flex-col gap-3 border-l-4 ${
                 levelMeta?.[cert.level]?.accent || 'border-l-slate-500'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-black text-primary tracking-widest uppercase">
+                <span className="text-xs font-bold text-primary tracking-widest uppercase">
                   {cert.code}
                 </span>
                 <LevelBadge level={cert.level} levelMeta={levelMeta} />
@@ -114,7 +114,7 @@ export default function EducationTracks({
               <CertStatusBadge cert={cert} today={today} className="self-start" />
               <h3 className="text-sm font-bold text-foreground leading-snug">{cert.title}</h3>
               {cert.issuer ? (
-                <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">
                   Issued by {cert.issuer}
                 </p>
               ) : null}
@@ -126,14 +126,14 @@ export default function EducationTracks({
                   {cert.topics.map((topic) => (
                     <span
                       key={topic}
-                      className="text-[10px] bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 px-1.5 py-0.5 rounded"
+                      className="text-xs bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 px-2 py-0.5 rounded"
                     >
                       {topic}
                     </span>
                   ))}
                 </div>
               )}
-              <div className="mt-auto flex items-center gap-3 text-[10px] text-slate-500">
+              <div className="mt-auto flex items-center gap-3 text-xs text-slate-500">
                 {cert.examCode ? <span className="font-mono">{cert.examCode}</span> : null}
                 {cert.hours ? <span>{cert.hours} h</span> : null}
                 {cert.prepTime ? <span>{cert.prepTime}</span> : null}
@@ -148,18 +148,18 @@ export default function EducationTracks({
 
       {learningPaths.length > 0 && (
         <section aria-label="Learning paths">
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-6">
+          <h2 className="type-section-title text-slate-900 dark:text-white flex items-center gap-2 mb-6">
             <span className="w-1 h-6 bg-primary rounded-full" aria-hidden="true"></span>
             Learning Paths
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {learningPaths.map((path) => (
-              <div key={path.id} className="glass rounded-xl p-5 flex flex-col gap-3">
+              <div key={path.id} className="glass rounded-xl p-6 flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-black text-primary tracking-widest uppercase">
+                  <span className="text-xs font-bold text-primary tracking-widest uppercase">
                     {path.certCode}
                   </span>
-                  <span className="text-[10px] text-slate-500">{pathMeta(path)}</span>
+                  <span className="text-xs text-slate-500">{pathMeta(path)}</span>
                 </div>
                 <h3 className="text-sm font-bold text-foreground">{path.title}</h3>
                 <p className="text-xs text-slate-600 dark:text-slate-400">{path.description}</p>
@@ -188,7 +188,7 @@ export default function EducationTracks({
 
       {resources.length > 0 && (
         <section aria-label="Resources">
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-6">
+          <h2 className="type-section-title text-slate-900 dark:text-white flex items-center gap-2 mb-6">
             <span className="w-1 h-6 bg-primary rounded-full" aria-hidden="true"></span>
             Resources
           </h2>
@@ -199,18 +199,18 @@ export default function EducationTracks({
                 href={resource.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="glass glass-hover rounded-xl p-5 flex gap-3"
+                className="glass glass-hover rounded-xl p-6 flex gap-3"
               >
                 <div className="size-10 shrink-0 rounded-full bg-primary/10 flex items-center justify-center">
                   <span
-                    className="material-symbols-outlined text-primary text-base"
+                    className="material-symbols-outlined text-primary icon-16"
                     aria-hidden="true"
                   >
                     {resource.icon || 'link'}
                   </span>
                 </div>
                 <div className="min-w-0">
-                  <div className="text-[10px] text-slate-500 uppercase tracking-wider">
+                  <div className="text-xs text-slate-500 uppercase tracking-wider">
                     {resource.type}
                   </div>
                   <h3 className="text-sm font-bold text-foreground leading-snug">

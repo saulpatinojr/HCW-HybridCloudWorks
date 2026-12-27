@@ -154,7 +154,7 @@ function LocalRecordCard({ post, deleting, onDelete, onEdit }) {
               title="Edit the caption or move the time"
               onClick={() => onEdit(post)}
             >
-              <Pencil className="h-3.5 w-3.5" />
+              <Pencil className="h-4 w-4" />
             </Button>
           )}
           <DeleteButton
@@ -179,7 +179,7 @@ function DeleteButton({ label, busy, disabled = false, onClick }) {
       aria-label={label}
       onClick={onClick}
     >
-      {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
     </Button>
   );
 }
@@ -241,7 +241,7 @@ function EditRecordDialog({ post, onClose, onSaved }) {
               The change is pushed to Publer for every account this post went to.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="social-edit-caption">Caption</Label>
             <Textarea
               id="social-edit-caption"
@@ -252,7 +252,7 @@ function EditRecordDialog({ post, onClose, onSaved }) {
             />
           </div>
           {canMove && (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="social-edit-when">
                 Posts at ({Intl.DateTimeFormat().resolvedOptions().timeZone})
               </Label>
@@ -333,14 +333,14 @@ function QueueLists({
               </Badge>
             )}
           </h3>
-          <Button variant="ghost" size="sm" onClick={refresh} className="gap-1.5 h-7">
-            <RefreshCw className="h-3.5 w-3.5" /> Refresh
+          <Button variant="ghost" size="sm" onClick={refresh} className="gap-2 h-7">
+            <RefreshCw className="h-4 w-4" /> Refresh
           </Button>
         </div>
 
         {publerNotice && (
           <p className="flex items-center gap-2 text-xs text-muted-foreground" role="status">
-            <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+            <AlertCircle className="h-4 w-4 shrink-0" />
             {publerNotice}
           </p>
         )}

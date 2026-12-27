@@ -114,7 +114,7 @@ export default function LiveItemRow({ item, onArchive, onUnpublish, actionId }) 
             <StatusBadge content={item} size="xs" />
             <BrandChip name={provider} className="text-xs" />
             <span
-              className={`inline-flex px-1.5 py-0.5 rounded text-xs font-medium ${TYPE_BADGE[type] || TYPE_BADGE.blog}`}
+              className={`inline-flex px-2 py-0.5 rounded text-xs font-medium ${TYPE_BADGE[type] || TYPE_BADGE.blog}`}
             >
               {getTypeLabel(item)}
             </span>
@@ -126,13 +126,13 @@ export default function LiveItemRow({ item, onArchive, onUnpublish, actionId }) 
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5 lg:shrink-0 lg:flex-nowrap">
+      <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap">
         {publicUrl && (
           <a
             href={safeUrl(publicUrl)}
             target="_blank"
             rel="noopener noreferrer"
-            className="p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+            className="p-2 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
             title="View live page"
           >
             <ExternalLink className="h-4 w-4" />
@@ -140,9 +140,9 @@ export default function LiveItemRow({ item, onArchive, onUnpublish, actionId }) 
         )}
         <Link
           to={`/admin/editor/${item.id}`}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary/10 text-primary hover:bg-primary/20 text-xs font-medium transition-colors"
+          className="flex items-center gap-2 px-3 py-2 rounded-md bg-primary/10 text-primary hover:bg-primary/20 text-xs font-medium transition-colors"
         >
-          <PenLine className="h-3.5 w-3.5" />
+          <PenLine className="h-4 w-4" />
           Edit
         </Link>
         {/* Both buttons take a page off the site, which the server allows
@@ -163,9 +163,9 @@ export default function LiveItemRow({ item, onArchive, onUnpublish, actionId }) 
             title={unpublishBlocked ? blockedReason : UNPUBLISH_HINT}
           >
             {isActing ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <EyeOff className="h-3.5 w-3.5" />
+              <EyeOff className="h-4 w-4" />
             )}
             Unpublish
           </Button>
@@ -179,9 +179,9 @@ export default function LiveItemRow({ item, onArchive, onUnpublish, actionId }) 
             title={archiveBlocked ? blockedReason : 'Archive — move to archive board'}
           >
             {isActing ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <Archive className="h-3.5 w-3.5" />
+              <Archive className="h-4 w-4" />
             )}
             Archive
           </Button>

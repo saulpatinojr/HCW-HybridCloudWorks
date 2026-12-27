@@ -86,7 +86,7 @@ function PublishedPost({ post, fromHub, index }) {
           {permalink && (
             <Button variant="ghost" size="icon" className="h-7 w-7" asChild>
               <a href={permalink} target="_blank" rel="noopener noreferrer">
-                <ExternalLink className="h-3.5 w-3.5" />
+                <ExternalLink className="h-4 w-4" />
               </a>
             </Button>
           )}
@@ -129,7 +129,7 @@ function LivePageCard({ item }) {
         {url && (
           <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" asChild>
             <a href={url} target="_blank" rel="noopener noreferrer">
-              <ExternalLink className="h-3.5 w-3.5" />
+              <ExternalLink className="h-4 w-4" />
             </a>
           </Button>
         )}
@@ -244,8 +244,8 @@ export default function PublishedTab({ ready = true }) {
             Social posts Publer has already sent to LinkedIn, X, Facebook, Instagram and YouTube,
             newest day first, with each account&apos;s outcome as Publer reported it.
           </SectionHeading>
-          <Button variant="ghost" size="sm" onClick={refresh} className="gap-1.5 h-7">
-            <RefreshCw className="h-3.5 w-3.5" /> Refresh
+          <Button variant="ghost" size="sm" onClick={refresh} className="gap-2 h-7">
+            <RefreshCw className="h-4 w-4" /> Refresh
           </Button>
         </div>
 

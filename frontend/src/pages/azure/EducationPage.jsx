@@ -368,7 +368,7 @@ export default function AzureEducationPage() {
         />
       </Helmet>
 
-      <main className="grow pt-28 pb-20 px-4 md:px-8 max-w-360 mx-auto w-full">
+      <div className="page-shell grow">
         {/* ── Hero ─────────────────────────────────────────────────────── */}
         <EducationHero />
 
@@ -418,7 +418,7 @@ export default function AzureEducationPage() {
         <AzureLearningResources resources={resources} />
 
         <ProviderLabsSection provider="azure" className="mt-16" />
-      </main>
+      </div>
     </>
   );
 }

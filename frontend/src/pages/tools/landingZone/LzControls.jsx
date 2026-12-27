@@ -329,8 +329,8 @@ export function LzControls({ state, write, focusedId, onFocus }) {
               onClick={() => commit(DEFAULT_STATE)}
               data-testid="lz-reset"
             >
-              <RotateCcw className="mr-2 h-3.5 w-3.5" aria-hidden="true" /> Reset to the full
-              landing zone
+              <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" /> Reset to the full landing
+              zone
             </Button>
           )}
         </div>

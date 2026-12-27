@@ -10,7 +10,7 @@ import IssuerSection from './IssuerSection';
 function Loading() {
   return (
     <div className="flex justify-center items-center py-20">
-      <span className="material-symbols-outlined animate-spin text-[32px] text-slate-400 dark:text-slate-600">
+      <span className="material-symbols-outlined animate-spin icon-32 text-slate-400 dark:text-slate-600">
         hourglass_bottom
       </span>
     </div>
@@ -20,10 +20,8 @@ function Loading() {
 function LoadError({ error }) {
   return (
     <div className="text-center p-10 border-2 border-dashed rounded-lg bg-red-50/80 dark:bg-red-950/20 text-red-700 dark:text-red-400">
-      <span className="material-symbols-outlined text-[48px] block mb-4 mx-auto">
-        error_outline
-      </span>
-      <h3 className="text-xl font-semibold">Error Loading Certifications</h3>
+      <span className="material-symbols-outlined icon-48 block mb-4 mx-auto">error_outline</span>
+      <h3 className="type-card-title">Error Loading Certifications</h3>
       <p className="mt-2 text-sm">{error}</p>
     </div>
   );
@@ -32,12 +30,10 @@ function LoadError({ error }) {
 function Empty() {
   return (
     <div className="text-center p-10 border-2 border-dashed rounded-lg bg-slate-50/80 dark:bg-slate-900/20">
-      <span className="material-symbols-outlined text-[48px] block mb-4 mx-auto text-slate-400">
+      <span className="material-symbols-outlined icon-48 block mb-4 mx-auto text-slate-400">
         verified
       </span>
-      <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
-        No Certifications Found
-      </h3>
+      <h3 className="type-card-title text-slate-900 dark:text-white">No Certifications Found</h3>
       <p className="text-slate-600 dark:text-slate-400 mt-2 text-sm">
         Certifications data is currently being updated. Please check back soon!
       </p>
@@ -75,9 +71,9 @@ export default function CertificationRegistry({ registry, sectionRef, onOpen }) 
   return (
     <section ref={sectionRef} className="space-y-6">
       <div className="flex justify-center">
-        <div className="inline-flex items-center gap-3 px-4 py-1.5 rounded-full bg-secondary/15 border border-secondary/40 mb-4">
+        <div className="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-secondary/15 border border-secondary/40 mb-4">
           <h2
-            className="text-2xl text-slate-900 dark:text-white flex items-center gap-2"
+            className="type-section-title text-slate-900 dark:text-white flex items-center gap-2"
             style={{ fontFamily: 'Mona Sans, Inter, sans-serif' }}
           >
             <span className="material-symbols-outlined text-accent-blue">verified</span>

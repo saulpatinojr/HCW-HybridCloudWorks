@@ -83,7 +83,7 @@ export default function AskPanel({ enabled, onSaveNote, context }) {
         <label className="block text-sm">
           Action
           <select
-            className="ml-3 rounded-md border bg-background p-2"
+            className="ml-3 rounded-md border border-input bg-background p-2"
             value={mode}
             onChange={(e) => setMode(e.target.value)}
           >
@@ -104,7 +104,7 @@ export default function AskPanel({ enabled, onSaveNote, context }) {
         <label className="block text-sm">
           Your question
           <textarea
-            className="mt-1 min-h-28 w-full rounded-lg border bg-background p-3"
+            className="mt-1 min-h-28 w-full rounded-lg border border-input bg-background p-3"
             maxLength={2000}
             aria-describedby={whereHintId}
             value={question}

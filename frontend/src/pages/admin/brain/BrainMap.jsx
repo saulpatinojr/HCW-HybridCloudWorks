@@ -106,10 +106,13 @@ function MapToolbar({ view, onTidy, fullscreen, expanded, onExpand, onFullScreen
   return (
     <div className="flex flex-wrap items-center gap-2 border-b p-3">
       <label className="relative min-w-48 flex-1">
-        <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" aria-hidden />
+        <Search
+          className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
+          aria-hidden
+        />
         <span className="sr-only">Find in map</span>
         <input
-          className="h-9 w-full rounded-md border bg-background pl-9 pr-3 text-sm"
+          className="h-9 w-full rounded-md border border-input bg-background pl-10 pr-3 text-sm"
           value={view.query}
           onChange={(e) => view.setQuery(e.target.value)}
           placeholder="Find an idea, title, or tag…"

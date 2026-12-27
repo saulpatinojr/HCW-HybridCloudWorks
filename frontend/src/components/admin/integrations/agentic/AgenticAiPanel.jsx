@@ -51,7 +51,7 @@ export default function AgenticAiPanel() {
 
   const shared = { status: agentic.status, busyIds, run };
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex items-start justify-between gap-2">
         <AgenticStatusSummary status={agentic.status} now={agentic.readAt ?? undefined} />
         <Button
@@ -60,7 +60,7 @@ export default function AgenticAiPanel() {
           onClick={agentic.refresh}
           aria-label="Read Agentic AI again"
         >
-          <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+          <RefreshCw className="h-4 w-4" aria-hidden="true" />
         </Button>
       </div>
       <AgenticEnginePicker {...shared} showEngines={agentic.showEngines} />

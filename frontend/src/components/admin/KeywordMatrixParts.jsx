@@ -41,7 +41,7 @@ export function LiveTester({ testInput, setTestInput, testResult }) {
         value={testInput}
         onChange={(e) => setTestInput(e.target.value)}
         placeholder="Paste an article title, summary, or comma-separated tags here to see what the matrix would do."
-        className="w-full h-20 px-3 py-2 rounded-lg border border-border bg-card text-sm"
+        className="w-full h-20 px-3 py-2 rounded-lg border border-input bg-card text-sm"
       />
       {testInput && (
         <div className="mt-3 space-y-2 text-xs">

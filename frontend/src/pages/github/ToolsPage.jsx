@@ -19,7 +19,7 @@ function ToolCardHeader({ iconBox, icon, titleHover, title, subtitle, badge }) {
       </div>
       {badge && (
         <span
-          className={`px-2 py-0.5 rounded-full ${badge.className} text-[10px] font-bold uppercase tracking-wider`}
+          className={`px-2 py-0.5 rounded-full ${badge.className} text-xs font-bold uppercase tracking-wider`}
         >
           {badge.label}
         </span>
@@ -34,29 +34,29 @@ export default function GitHubToolsPage() {
       <Helmet>
         <title>GitHub Developer Tools Suite - Hybrid Cloud Works</title>
       </Helmet>
-      <main className="flex-1 pb-20 relative z-10">
-        <section className="relative px-6 py-16 md:py-24 overflow-hidden border-b border-gh-border bg-gradient-to-b from-gh-black to-[hsl(var(--background))]">
+      <div className="flex-1 relative z-10">
+        <section className="relative py-16 overflow-hidden border-b border-gh-border bg-gradient-to-b from-gh-black to-[hsl(var(--background))]">
           <div className="absolute inset-0 octo-mesh opacity-60 pointer-events-none"></div>
-          <div className="max-w-6xl mx-auto text-center relative z-10">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gh-blue/10 border border-gh-blue/30 text-gh-blue text-[11px] font-bold mb-6 tracking-widest uppercase shadow-[0_0_10px_rgba(88,166,255,0.2)]">
+          <div className="page-width text-center relative z-10">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gh-blue/10 border border-gh-blue/30 text-gh-blue text-xs font-bold mb-6 tracking-widest uppercase shadow-[0_0_10px_rgba(88,166,255,0.2)]">
               Hybrid Cloud Works • Utilities v2.1
             </div>
-            <h1 className="text-3xl sm:text-5xl md:text-6xl font-black leading-tight tracking-tight mb-6 text-gradient">
+            <h1 className="type-page-title mb-6 text-gradient">
               GitHub Developer
               <br /> Tools Suite
             </h1>
-            <p className="max-w-2xl mx-auto text-gh-text-gray text-base sm:text-lg leading-relaxed mb-8">
+            <p className="type-lead mx-auto text-gh-text-gray mb-8">
               A centralized dashboard of interactive utilities for modern DevOps. Validate
               workflows, scan for secrets, and visualize dependencies in real-time.
             </p>
           </div>
         </section>
-        <section className="px-6 py-12 max-w-7xl mx-auto">
+        <section className="page-shell">
           <div className="flex items-center justify-between mb-8">
-            <h3 className="text-xl font-bold flex items-center gap-2">
+            <h2 className="type-card-title flex items-center gap-2">
               <span className="material-symbols-outlined text-gh-blue">dashboard_customize</span>
               Available Tools
-            </h3>
+            </h2>
             <div className="flex gap-2">
               <button className="px-4 h-11 text-sm font-medium bg-gh-blue text-white rounded-md">
                 All
@@ -102,7 +102,7 @@ export default function GitHubToolsPage() {
                   <div className="text-blue-400">runs-on:</div>{' '}
                   <span className="text-white">ubuntu-latest</span>
                   <div className="mt-2 text-xs text-gh-text-gray italic border-t border-gh-border pt-2 flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[14px] text-green-500">
+                    <span className="material-symbols-outlined icon-16 text-green-500">
                       check_circle
                     </span>{' '}
                     Syntax Validated
@@ -144,7 +144,7 @@ export default function GitHubToolsPage() {
                   <div className="w-full bg-gh-border h-1.5 rounded-full overflow-hidden">
                     <div className="bg-red-500 h-full w-[78%]"></div>
                   </div>
-                  <div className="mt-2 text-[10px] text-red-300 font-mono">
+                  <div className="mt-2 text-xs text-red-300 font-mono">
                     &gt; Potential AWS Key found in line 42...
                   </div>
                 </div>
@@ -168,7 +168,7 @@ export default function GitHubToolsPage() {
               />
               <div className="mb-6 flex-grow grid grid-cols-2 gap-3">
                 <div className="bg-gh-black/50 p-3 rounded border border-gh-border flex flex-col items-center justify-center text-center">
-                  <span className="text-[10px] uppercase text-gh-text-gray tracking-wider mb-1">
+                  <span className="text-xs uppercase text-gh-text-gray tracking-wider mb-1">
                     Estimated Cost
                   </span>
                   <span className="text-2xl font-bold text-white">
@@ -177,7 +177,7 @@ export default function GitHubToolsPage() {
                   </span>
                 </div>
                 <div className="bg-gh-black/50 p-3 rounded border border-gh-border flex flex-col items-center justify-center text-center">
-                  <span className="text-[10px] uppercase text-gh-text-gray tracking-wider mb-1">
+                  <span className="text-xs uppercase text-gh-text-gray tracking-wider mb-1">
                     Build Time
                   </span>
                   <span className="text-2xl font-bold text-white">4m 12s</span>
@@ -226,7 +226,7 @@ export default function GitHubToolsPage() {
             </div>
           </div>
         </section>
-      </main>
+      </div>
     </>
   );
 }

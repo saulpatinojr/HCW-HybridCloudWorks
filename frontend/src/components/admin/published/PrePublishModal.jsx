@@ -28,7 +28,7 @@ export default function PrePublishModal({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="max-w-md rounded-2xl border bg-background shadow-2xl p-6 space-y-4">
+      <DialogContent className="max-w-md rounded-xl border bg-background shadow-2xl p-6 space-y-4">
         {/* `min-w-0` lets the header be narrower than its longest line. The
             dialog lays its parts out in a grid, and a grid cell is never
             narrower than its content unless told it may be: without this, a
@@ -56,7 +56,7 @@ export default function PrePublishModal({
             <p className="text-sm font-medium text-destructive mb-2">
               Fix these before publishing:
             </p>
-            <ul className="list-disc pl-5 space-y-1 text-sm text-destructive">
+            <ul className="list-disc pl-4 space-y-1 text-sm text-destructive">
               {failures.map((failure) => (
                 <li key={failure}>{failure}</li>
               ))}
@@ -70,7 +70,7 @@ export default function PrePublishModal({
               type="checkbox"
               checked={autoPostSocial}
               onChange={(e) => onAutoPostSocialChange(e.target.checked)}
-              className="h-4 w-4 rounded border-border"
+              className="h-4 w-4 rounded border-input"
             />
             Auto-post to Social — open Social Hub compose after publish
           </label>

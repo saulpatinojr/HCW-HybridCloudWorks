@@ -24,7 +24,7 @@ function renderDialog(contentClass) {
 describe('the shared dialog', () => {
   it('keeps a gutter on each side of a phone screen', () => {
     const dialog = renderDialog();
-    expect(dialog).toHaveClass('w-[calc(100%-2rem)]', 'max-w-lg', 'rounded-lg');
+    expect(dialog).toHaveClass('w-[calc(100%-2rem)]', 'max-w-lg', 'rounded-xl');
     expect(dialog).not.toHaveClass('w-full');
   });
 
@@ -35,9 +35,9 @@ describe('the shared dialog', () => {
   it('keeps the title clear of the close button, with room between wrapped lines', () => {
     renderDialog();
     const title = screen.getByRole('heading');
-    expect(title).toHaveClass('pr-6', 'leading-snug', 'break-words');
+    expect(title).toHaveClass('pr-8', 'leading-snug', 'break-words');
     expect(title).not.toHaveClass('leading-none');
-    expect(screen.getByRole('button', { name: 'Close' })).toHaveClass('right-4', 'top-4');
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveClass('right-2', 'top-2');
   });
 });
 

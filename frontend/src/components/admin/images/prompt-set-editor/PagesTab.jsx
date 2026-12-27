@@ -10,14 +10,14 @@ import { pageRowState, promptOptions } from './promptSetEditorModel';
 
 function PageRow({ page, groupLabel, row, options, locked, busy, onChoose, onAssign, onUnassign }) {
   return (
-    <li className="flex flex-wrap items-center gap-2 px-3 py-1.5 text-xs">
+    <li className="flex flex-wrap items-center gap-2 px-3 py-2 text-xs">
       <span className="min-w-[9rem] font-medium">{page.label}</span>
       <span className="text-muted-foreground">{row.label}</span>
       <div className="ml-auto flex items-center gap-1">
         <select
           value={row.choice}
           onChange={(e) => onChoose(page.path, e.target.value)}
-          className="rounded border border-input bg-background px-1.5 py-0.5 text-xs"
+          className="rounded border border-input bg-background px-2 py-0.5 text-xs"
           aria-label={`Prompt for ${groupLabel} ${page.label}`}
           disabled={locked}
         >
@@ -83,9 +83,7 @@ export default function PagesTab({
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">
         {groups.map((group) => (
           <div key={group.provider} className="rounded-xl border border-border">
-            <p className="border-b border-border px-3 py-1.5 text-xs font-semibold">
-              {group.label}
-            </p>
+            <p className="border-b border-border px-3 py-2 text-xs font-semibold">{group.label}</p>
             <ul className="divide-y divide-border/60">
               {group.pages.map((page) => (
                 <PageRow

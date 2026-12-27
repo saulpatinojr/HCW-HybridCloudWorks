@@ -103,7 +103,7 @@ const CERTS = [
 // Saying it to everyone would promise a phone something it does not get.
 function InterviewsCard() {
   return (
-    <div className="glass rounded-xl p-5 max-w-2xl">
+    <div className="glass rounded-xl p-6 max-w-2xl">
       <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
         Conversations with people building and running Microsoft Azure, written up in full to read
         as an article. On a wide screen there is also a book view that turns the pages.

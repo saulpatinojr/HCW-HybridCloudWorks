@@ -43,7 +43,7 @@ function VisitorAccess({ status, containerRef, checkReady, starting, error, onSt
             onClick={onStart}
             disabled={starting || !checkReady}
             data-testid="start-visitor-session-button"
-            className={`${PRIMARY} self-start`}
+            className={`touch-target ${PRIMARY} self-start`}
           >
             {starting ? 'Starting session…' : VISITOR_START_BUTTON}
           </button>
@@ -158,8 +158,8 @@ export default function SignInStep({
       data-testid="lab-sign-in"
       className="glass rounded-xl p-6 flex flex-col gap-4 max-w-2xl"
     >
-      <div className="flex flex-col gap-1.5">
-        <h2 id="lab-sign-in-heading" className="text-lg font-bold text-slate-950 dark:text-white">
+      <div className="flex flex-col gap-2">
+        <h2 id="lab-sign-in-heading" className="type-card-title text-slate-950 dark:text-white">
           {SIGN_IN_HEADING}
         </h2>
         <p className="text-sm text-slate-700 dark:text-slate-300">

@@ -327,11 +327,7 @@ export function ProbeButton({ busy, icon: Icon, onClick, describedBy, children }
       disabled={busy}
       aria-describedby={describedBy}
     >
-      {busy ? (
-        <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
-      ) : (
-        <Icon className="mr-2 h-3.5 w-3.5" />
-      )}
+      {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Icon className="mr-2 h-4 w-4" />}
       {children}
     </Button>
   );

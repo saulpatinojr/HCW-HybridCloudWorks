@@ -99,7 +99,7 @@ function ScheduleInputs({ state, disabled, patch }) {
             value={state[id]}
             onChange={(e) => patch({ [id]: e.target.value })}
             disabled={disabled}
-            className="w-full px-3 py-2 text-sm border rounded-md bg-background"
+            className="w-full px-3 py-2 text-sm border border-input rounded-md bg-background"
           />
         </div>
       ))}
