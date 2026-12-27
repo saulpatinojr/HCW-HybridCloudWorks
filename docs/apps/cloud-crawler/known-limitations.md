@@ -120,8 +120,10 @@ have them kept ([Configuration](configuration.md#keep-the-records-across-a-resta
 - **The recorded results are hand-written.** They were written from the 3.0.0 source with fictional values and have not
   been compared with a live capture.
 - **The lab edition can be behind the newest engine.** The App has published six engine releases (the latest is
-  `v0.4.0`) and three images (`v0.2.1`, `v0.3.0` and `v0.4.0`). On 2026-12-26 the lab edition still installed the `v0.2.0`
-  engine; its [`UPSTREAM.md`](https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn/blob/main/UPSTREAM.md) says what it has now.
+  `v0.4.0`) and three images (`v0.2.1`, `v0.3.0` and `v0.4.0`). The lab edition's
+  code moves to the `v0.4.0` engine with its pull request
+  [164](https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn/pull/164), but its newest published image, `v0.3.4`, still
+  carries `0.1.1`; its [`UPSTREAM.md`](https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn/blob/main/UPSTREAM.md) says what it has now.
 
 ## Sign-in gaps
 
