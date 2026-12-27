@@ -237,7 +237,6 @@ export default function GitHubEducationPage() {
       <div className="page-shell flex-grow">
         {/* ── Hero ─────────────────────────────────────────────────────── */}
         <section className="mb-12 relative">
-          <div className="absolute -top-10 -left-10 w-96 h-96 bg-slate-500/5 blur-3xl rounded-full pointer-events-none" />
           <h1 className="type-page-title mb-4 relative z-10">
             <span className="bg-clip-text text-transparent bg-gradient-to-r from-slate-700 via-slate-900 to-slate-700 dark:from-slate-300 dark:via-white dark:to-slate-300">
               GitHub Skills &amp; Certifications

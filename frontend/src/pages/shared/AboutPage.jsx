@@ -74,10 +74,7 @@ export default function AboutPage() {
       </Helmet>
 
       <div className="page-shell relative grow page-sections bg-background text-foreground">
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute -top-32 right-0 h-80 w-80 rounded-full bg-[radial-gradient(circle_at_center,rgba(172,183,174,0.14),transparent_70%)] blur-2xl"></div>
-          <div className="absolute bottom-0 left-10 h-65 w-65 rounded-full bg-[radial-gradient(circle_at_center,rgba(194,180,144,0.12),transparent_70%)] blur-2xl"></div>
-        </div>
+        <div className="pointer-events-none absolute inset-0 overflow-hidden"></div>
 
         <AboutHero />
 

@@ -126,7 +126,6 @@ export default function ProviderLandingTemplate({
         {/* Warm ambient glow wash + provider glow (decorative) */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
           <div className="absolute inset-x-0 top-0 h-[60vh] ambient-glow" />
-          <div className="absolute -top-32 left-1/2 h-[28rem] w-[28rem] -translate-x-1/2 rounded-full glow-primary blur-2xl" />
         </div>
 
         <LandingHero hero={hero} displayName={displayName} cta={cta} />

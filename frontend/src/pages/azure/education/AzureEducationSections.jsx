@@ -63,7 +63,6 @@ export function EducationHero() {
   return (
     <>
       <section className="mb-12 relative">
-        <div className="absolute -top-10 -left-10 w-96 h-96 bg-primary/5 blur-3xl rounded-full pointer-events-none" />
         <h1 className="type-page-title mb-4 relative z-10">
           <span className="bg-clip-text text-transparent bg-linear-to-r from-azure-primary via-slate-900 to-azure-primary dark:via-white">
             Azure Education &amp; Certifications

@@ -260,10 +260,6 @@ export default function FinOpsEducationPage() {
       <div className="page-shell flex-grow">
         {/* ── Hero ─────────────────────────────────────────────────────── */}
         <EducationHero
-          glows={[
-            'absolute -top-10 -left-10 w-96 h-96 bg-emerald-500/5 blur-3xl rounded-full pointer-events-none',
-            'absolute -top-4 right-0 w-72 h-72 bg-teal-500/5 blur-3xl rounded-full pointer-events-none',
-          ]}
           gradient="bg-gradient-to-r from-finops-primary via-slate-900 to-finops-primary dark:via-white"
           title="FinOps Education & Certifications"
           levels={['Practitioner', 'Professional', 'Expert']}

@@ -88,7 +88,7 @@ export function SiteBar({ onSearch }) {
   return (
     <div className="site-bar">
       <Link to={staticRoutes.home} className="site-bar-home">
-        <BrandLogo small className="size-9" />
+        <BrandLogo small className="size-9 shrink-0" />
         Hybrid Cloud Works
       </Link>
       {theme && (

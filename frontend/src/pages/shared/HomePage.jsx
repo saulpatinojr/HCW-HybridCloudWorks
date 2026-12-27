@@ -333,9 +333,6 @@ export default function HomePage() {
 
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
         <div className="absolute inset-x-0 top-0 h-[60vh] ambient-glow"></div>
-        <div className="absolute -top-40 left-1/2 h-130 w-130 -translate-x-1/2 rounded-full bg-[radial-gradient(circle_at_center,rgba(214,178,120,0.1),transparent_65%)] blur-2xl"></div>
-        <div className="absolute top-40 -right-24 h-90 w-90 rounded-full bg-[radial-gradient(circle_at_center,rgba(194,180,144,0.12),transparent_70%)] blur-2xl"></div>
-        <div className="absolute bottom-0 left-10 h-70 w-70 rounded-full bg-[radial-gradient(circle_at_center,rgba(130,113,110,0.1),transparent_70%)] blur-2xl"></div>
       </div>
 
       {/* Hero Section */}

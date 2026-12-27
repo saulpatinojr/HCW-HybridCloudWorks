@@ -14,7 +14,6 @@ export default function AWSBlogPage() {
       accentColor="bg-amber-400"
       accentBorder="border-amber-400/60 text-amber-200"
       accentHover="group-hover:text-amber-300"
-      glowColor="bg-amber-500/5"
     />
   );
 }

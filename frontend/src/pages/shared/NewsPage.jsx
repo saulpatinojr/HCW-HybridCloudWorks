@@ -13,7 +13,6 @@ const NEWS_META = {
     gradientFrom: 'from-azure-primary',
     gradientTo: 'to-azure-primary',
     glowColor: 'rgba(var(--primary-rgb,0,120,212),0.3)',
-    bgGlow: 'bg-blue-500/10',
   },
   aws: {
     title: 'AWS Cloud News',
@@ -21,7 +20,6 @@ const NEWS_META = {
     gradientFrom: 'from-aws-primary',
     gradientTo: 'to-aws-primary',
     glowColor: 'rgba(var(--primary-rgb,255,153,0),0.3)',
-    bgGlow: 'bg-orange-500/10',
   },
   gcp: {
     title: 'Google Cloud News',
@@ -30,7 +28,6 @@ const NEWS_META = {
     gradientFrom: 'from-gcp-primary',
     gradientTo: 'to-gcp-primary',
     glowColor: 'rgba(var(--primary-rgb,66,133,244),0.3)',
-    bgGlow: 'bg-blue-500/10',
   },
   github: {
     title: 'GitHub News',
@@ -38,7 +35,6 @@ const NEWS_META = {
     gradientFrom: 'from-slate-700 dark:from-slate-300',
     gradientTo: 'to-slate-700 dark:to-slate-100',
     glowColor: 'rgba(var(--primary-rgb,110,118,129),0.3)',
-    bgGlow: 'bg-slate-400/10',
   },
   terraform: {
     title: 'Terraform News',
@@ -47,7 +43,6 @@ const NEWS_META = {
     gradientFrom: 'from-terraform-primary',
     gradientTo: 'to-terraform-primary',
     glowColor: 'rgba(var(--primary-rgb,123,66,188),0.3)',
-    bgGlow: 'bg-purple-500/10',
   },
   finops: {
     title: 'FinOps News',
@@ -56,7 +51,6 @@ const NEWS_META = {
     gradientFrom: 'from-finops-primary',
     gradientTo: 'to-finops-primary',
     glowColor: 'rgba(var(--primary-rgb,30,164,130),0.3)',
-    bgGlow: 'bg-emerald-500/10',
   },
   vmware: {
     title: 'VMware News',
@@ -65,7 +59,6 @@ const NEWS_META = {
     gradientFrom: 'from-vmware-primary',
     gradientTo: 'to-vmware-primary',
     glowColor: 'rgba(var(--primary-rgb,96,124,143),0.3)',
-    bgGlow: 'bg-slate-500/10',
   },
   ansible: {
     title: 'Ansible News',
@@ -74,7 +67,6 @@ const NEWS_META = {
     gradientFrom: 'from-ansible-primary',
     gradientTo: 'to-ansible-primary',
     glowColor: 'rgba(var(--primary-rgb,238,0,0),0.3)',
-    bgGlow: 'bg-red-500/10',
   },
   docker: {
     title: 'Docker News',
@@ -82,7 +74,6 @@ const NEWS_META = {
     gradientFrom: 'from-docker-primary',
     gradientTo: 'to-docker-primary',
     glowColor: 'rgba(var(--primary-rgb,29,99,237),0.3)',
-    bgGlow: 'bg-blue-500/10',
   },
 };
 
@@ -93,7 +84,6 @@ const FALLBACK_META = {
   gradientFrom: 'from-slate-700 dark:from-slate-300',
   gradientTo: 'to-slate-700 dark:to-slate-100',
   glowColor: 'rgba(var(--primary-rgb,110,118,129),0.3)',
-  bgGlow: 'bg-slate-400/10',
 };
 
 export default function NewsPage({ provider: providerProp } = {}) {
@@ -130,9 +120,6 @@ export default function NewsPage({ provider: providerProp } = {}) {
 
       <div className="page-shell flex-grow">
         <section className="mb-8 relative">
-          <div
-            className={`absolute -top-10 -left-10 w-96 h-96 ${meta.bgGlow} blur-3xl rounded-full pointer-events-none`}
-          />
           <div className="flex items-center gap-4 mb-4 relative z-10">
             <div
               className="bg-primary p-3 rounded-xl flex items-center justify-center"

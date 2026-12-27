@@ -9,17 +9,14 @@ import React, { useState } from 'react';
 import { OFFICIAL_CARD_TONES, PATH_TONES } from './educationTones';
 
 /**
- * The page's opening section: soft background glows, the title in a
+ * The page's opening section: the title in a
  * gradient, a sentence about the hub, and one badge per certification level.
- * `glows` and `gradient` are full Tailwind class strings; `levelMeta[level]`
+ * `gradient` is a full Tailwind class string; `levelMeta[level]`
  * gives each badge its `badge` classes.
  */
-export function EducationHero({ glows, gradient, title, levels, levelMeta, children }) {
+export function EducationHero({ gradient, title, levels, levelMeta, children }) {
   return (
     <section className="mb-12 relative">
-      {glows.map((glow) => (
-        <div key={glow} className={glow} />
-      ))}
       <h1 className="type-page-title mb-4 relative z-10">
         <span className={`bg-clip-text text-transparent ${gradient}`}>{title}</span>
       </h1>

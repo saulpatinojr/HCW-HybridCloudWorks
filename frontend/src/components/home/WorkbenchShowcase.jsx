@@ -53,10 +53,6 @@ export default function WorkbenchShowcase() {
           className="group relative rounded-xl glass-panel p-6 sm:p-8 border border-slate-200 dark:border-slate-800 hover:border-azure/70 dark:hover:border-azure/70 transition-all duration-300 hover:shadow-xl hover:shadow-azure/5 flex flex-col justify-between overflow-hidden"
         >
           {/* Subtle decorative glow */}
-          <div
-            className="pointer-events-none absolute -top-24 -right-24 w-64 h-64 rounded-full bg-azure/10 blur-3xl group-hover:bg-azure/20 transition-all duration-500"
-            aria-hidden="true"
-          />
 
           <div className="relative z-10 flex flex-col gap-4">
             <div className="flex items-center justify-between gap-2">
@@ -154,10 +150,6 @@ export default function WorkbenchShowcase() {
           className="group relative rounded-xl glass-panel p-6 sm:p-8 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/70 dark:hover:border-emerald-500/70 transition-all duration-300 hover:shadow-xl hover:shadow-emerald-500/5 flex flex-col justify-between overflow-hidden"
         >
           {/* Subtle decorative glow */}
-          <div
-            className="pointer-events-none absolute -top-24 -right-24 w-64 h-64 rounded-full bg-emerald-500/10 blur-3xl group-hover:bg-emerald-500/20 transition-all duration-500"
-            aria-hidden="true"
-          />
 
           <div className="relative z-10 flex flex-col gap-4">
             <div className="flex items-center justify-between gap-2">

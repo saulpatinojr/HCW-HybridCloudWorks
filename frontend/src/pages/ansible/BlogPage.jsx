@@ -14,7 +14,6 @@ export default function AnsibleBlogPage() {
       accentColor="bg-red-400"
       accentBorder="border-red-400/60 text-red-200"
       accentHover="group-hover:text-red-300"
-      glowColor="bg-red-500/5"
     />
   );
 }

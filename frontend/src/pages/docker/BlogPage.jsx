@@ -16,7 +16,6 @@ export default function DockerBlogPage() {
       accentColor="bg-blue-400"
       accentBorder="border-blue-400/60 text-blue-200"
       accentHover="group-hover:text-blue-300"
-      glowColor="bg-blue-500/5"
     />
   );
 }

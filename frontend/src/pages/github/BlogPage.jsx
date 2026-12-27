@@ -14,7 +14,6 @@ export default function GitHubBlogPage() {
       accentColor="bg-slate-300"
       accentBorder="border-slate-300/60 text-slate-200"
       accentHover="group-hover:text-slate-200"
-      glowColor="bg-slate-500/5"
     />
   );
 }

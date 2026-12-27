@@ -272,7 +272,7 @@ export default function GitHubWorkflowsPage() {
                     combining Terraform, Kubernetes manifests, and these GitHub Actions.
                   </p>
                 </div>
-                <div className="flex gap-3">
+                <div className="flex flex-wrap gap-3">
                   <a
                     className="flex flex-col items-center justify-center w-24 h-20 bg-gh-black border border-gh-border rounded-lg hover:border-gh-blue hover:bg-gh-dark transition-all group cursor-pointer"
                     href={routes.landing('aws')}

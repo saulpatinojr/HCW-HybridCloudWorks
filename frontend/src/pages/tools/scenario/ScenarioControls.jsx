@@ -211,7 +211,7 @@ export function ExtrasMenu({ extras, onChange }) {
           {extras.length}
         </span>
       </summary>
-      <div className="absolute left-0 z-20 mt-2 flex w-72 flex-col gap-4 rounded-md border border-slate-200 bg-background p-4 shadow-md dark:border-slate-700">
+      <div className="absolute left-0 z-20 mt-2 flex w-72 max-w-[calc(100vw-4rem)] flex-col gap-4 rounded-md border border-slate-200 bg-background p-4 shadow-md dark:border-slate-700">
         <fieldset className="flex flex-col gap-1">
           <legend className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
             Protection

@@ -25,7 +25,6 @@ const PROVIDER_META = {
     accent: 'text-amber-400',
     border: 'border-amber-500/30',
     badge: 'bg-amber-500/20 border-amber-500/30 text-amber-400',
-    glow: 'bg-amber-500/5',
     selectedBg: 'bg-amber-500/10 border-amber-500/40',
     hoverBorder: 'hover:border-amber-500/20',
     playBtn:
@@ -46,7 +45,6 @@ const PROVIDER_META = {
     accent: 'text-primary',
     border: 'border-primary/30',
     badge: 'bg-primary/20 border-primary/30 text-primary',
-    glow: 'bg-primary/5',
     selectedBg: 'bg-primary/10 border-primary/40',
     hoverBorder: 'hover:border-primary/20',
     playBtn: 'from-primary to-blue-700 hover:from-blue-500 hover:to-blue-800 shadow-primary/25',
@@ -66,7 +64,6 @@ const PROVIDER_META = {
     accent: 'text-red-400',
     border: 'border-red-500/30',
     badge: 'bg-red-500/20 border-red-500/30 text-red-400',
-    glow: 'bg-red-500/5',
     selectedBg: 'bg-red-500/10 border-red-500/40',
     hoverBorder: 'hover:border-red-500/20',
     playBtn: 'from-red-500 to-blue-600 hover:from-red-400 hover:to-blue-700 shadow-red-500/25',
@@ -86,7 +83,6 @@ const PROVIDER_META = {
     accent: 'text-slate-400',
     border: 'border-slate-500/30',
     badge: 'bg-slate-500/20 border-slate-500/30 text-slate-400',
-    glow: 'bg-slate-500/5',
     selectedBg: 'bg-slate-500/10 border-slate-500/40',
     hoverBorder: 'hover:border-slate-500/20',
     playBtn:
@@ -106,7 +102,6 @@ const PROVIDER_META = {
     accent: 'text-purple-400',
     border: 'border-purple-500/30',
     badge: 'bg-purple-500/20 border-purple-500/30 text-purple-400',
-    glow: 'bg-purple-500/5',
     selectedBg: 'bg-purple-500/10 border-purple-500/40',
     hoverBorder: 'hover:border-purple-500/20',
     playBtn:
@@ -126,7 +121,6 @@ const PROVIDER_META = {
     accent: 'text-emerald-400',
     border: 'border-emerald-500/30',
     badge: 'bg-emerald-500/20 border-emerald-500/30 text-emerald-400',
-    glow: 'bg-emerald-500/5',
     selectedBg: 'bg-emerald-500/10 border-emerald-500/40',
     hoverBorder: 'hover:border-emerald-500/20',
     playBtn:
@@ -147,7 +141,6 @@ const PROVIDER_META = {
     accent: 'text-sky-400',
     border: 'border-sky-500/30',
     badge: 'bg-sky-500/20 border-sky-500/30 text-sky-400',
-    glow: 'bg-sky-500/5',
     selectedBg: 'bg-sky-500/10 border-sky-500/40',
     hoverBorder: 'hover:border-sky-500/20',
     playBtn: 'from-sky-500 to-sky-700 hover:from-sky-400 hover:to-sky-800 shadow-sky-500/25',
@@ -167,7 +160,6 @@ const PROVIDER_META = {
     accent: 'text-red-400',
     border: 'border-red-500/30',
     badge: 'bg-red-500/20 border-red-500/30 text-red-400',
-    glow: 'bg-red-500/5',
     selectedBg: 'bg-red-500/10 border-red-500/40',
     hoverBorder: 'hover:border-red-500/20',
     playBtn: 'from-red-500 to-red-700 hover:from-red-400 hover:to-red-800 shadow-red-500/25',
@@ -188,7 +180,6 @@ const PROVIDER_META = {
     accent: 'text-blue-400',
     border: 'border-blue-500/30',
     badge: 'bg-blue-500/20 border-blue-500/30 text-blue-400',
-    glow: 'bg-blue-500/5',
     selectedBg: 'bg-blue-500/10 border-blue-500/40',
     hoverBorder: 'hover:border-blue-500/20',
     playBtn: 'from-blue-500 to-blue-700 hover:from-blue-400 hover:to-blue-800 shadow-blue-500/25',
@@ -211,7 +202,6 @@ const FALLBACK_META = {
   accent: 'text-slate-400',
   border: 'border-slate-500/30',
   badge: 'bg-slate-500/20 border-slate-500/30 text-slate-400',
-  glow: 'bg-slate-500/5',
   selectedBg: 'bg-slate-500/10 border-slate-500/40',
   hoverBorder: 'hover:border-slate-500/20',
   playBtn:
@@ -501,9 +491,6 @@ export default function SharedPodcastPage({ provider: providerProp } = {}) {
       <div className="page-shell flex-grow">
         {/* Hero */}
         <section className="mb-10 relative">
-          <div
-            className={`absolute -top-10 -left-10 w-96 h-96 ${meta.glow} blur-3xl rounded-full pointer-events-none`}
-          />
           <h1 className="type-page-title mb-4 relative z-10">
             <span className={`bg-clip-text text-transparent bg-gradient-to-r ${meta.gradient}`}>
               {meta.name} Podcast

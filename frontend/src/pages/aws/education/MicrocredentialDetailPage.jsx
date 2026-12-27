@@ -217,10 +217,6 @@ export default function MicrocredentialDetailPage() {
         <section
           className={`mb-10 bg-gradient-to-br ${c.accent} to-card/20 backdrop-blur-md border border-card/40 rounded-xl p-8 relative overflow-hidden`}
         >
-          <div
-            className="absolute -top-10 -right-10 w-64 h-64 rounded-full blur-3xl pointer-events-none"
-            style={{ background: `radial-gradient(circle, ${c.glow} 0%, transparent 70%)` }}
-          />
           <div className="relative z-10">
             <div className="flex flex-wrap items-center gap-3 mb-4">
               <span className={`px-3 py-1 border text-xs font-bold rounded ${c.badge}`}>
