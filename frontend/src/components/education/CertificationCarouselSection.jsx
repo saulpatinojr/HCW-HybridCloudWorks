@@ -35,7 +35,6 @@ export function CarouselPagination({
   filteredCount,
   onPageChange,
 }) {
-  const dot = totalPages > DOTS_THAT_FIT ? 'hidden lg:flex' : 'flex';
   return (
     <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
       <button
@@ -48,20 +47,22 @@ export function CarouselPagination({
           chevron_left
         </span>
       </button>
-      {Array.from({ length: totalPages }).map((_, i) => (
-        <button
-          key={i}
-          onClick={() => onPageChange(i)}
-          aria-label={`Page ${i + 1} of ${totalPages}`}
-          aria-current={i === carouselPage ? 'true' : undefined}
-          className={`group ${dot} h-6 min-w-6 items-center justify-center rounded-full pointer-coarse:min-h-11 pointer-coarse:min-w-11`}
-        >
-          <span
-            aria-hidden="true"
-            className={`block h-2 rounded-full transition-all ${i === carouselPage ? 'w-6 bg-tone' : 'w-2 bg-high group-hover:bg-tone'}`}
-          />
-        </button>
-      ))}
+      <div className={totalPages > DOTS_THAT_FIT ? 'hidden gap-3 lg:flex' : 'flex gap-3'}>
+        {Array.from({ length: totalPages }).map((_, i) => (
+          <button
+            key={i}
+            onClick={() => onPageChange(i)}
+            aria-label={`Page ${i + 1} of ${totalPages}`}
+            aria-current={i === carouselPage ? 'true' : undefined}
+            className="group flex h-6 min-w-6 items-center justify-center rounded-full pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+          >
+            <span
+              aria-hidden="true"
+              className={`block h-2 rounded-full transition-all ${i === carouselPage ? 'w-6 bg-tone' : 'w-2 bg-high group-hover:bg-tone'}`}
+            />
+          </button>
+        ))}
+      </div>
       <button
         onClick={() => onPageChange((p) => Math.min(totalPages - 1, p + 1))}
         disabled={carouselPage === totalPages - 1}
