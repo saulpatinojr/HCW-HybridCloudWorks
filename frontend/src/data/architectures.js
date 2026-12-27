@@ -94,14 +94,14 @@ export const azureArchitectures = {
           'web-subnet',
           'Web Tier Subnet',
           'App Service / compute instances isolated behind a dedicated Web NSG.',
-          'VNet · Web NSG',
+          'VNet, Web NSG',
           'Allow 443 from AppGW only'
         ),
         stage(
           'db-subnet',
           'Database Tier Subnet',
           'Dedicated data subnet locked down with a strict Database NSG.',
-          'VNet · DB NSG',
+          'VNet, DB NSG',
           'Allow 1433 from Web Subnet'
         ),
         stage(

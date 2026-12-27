@@ -16,8 +16,6 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { CheckCircle2 } from 'lucide-react';
 
-const MUTED = 'text-slate-600 dark:text-slate-400';
-
 /** In-site paths stay in the router; anything else opens in a new tab. */
 function MarkdownLink({ href, children }) {
   if (href && href.startsWith('/')) {
@@ -43,20 +41,14 @@ function MarkdownLink({ href, children }) {
 function Code({ className, children }) {
   // react-markdown gives a fenced block a `language-*` class and inline code none.
   if (className) {
-    return (
-      <code className={`${className} block font-mono text-xs leading-relaxed`}>{children}</code>
-    );
+    return <code className={`${className} block font-mono text-sm`}>{children}</code>;
   }
-  return (
-    <code className="rounded bg-slate-200/70 dark:bg-slate-800 px-1 py-px font-mono text-[0.875em] text-slate-900 dark:text-slate-100">
-      {children}
-    </code>
-  );
+  return <code className="rounded-sm bg-mid px-1 font-mono text-sm text-ink">{children}</code>;
 }
 
 function Pre({ children }) {
   return (
-    <pre className="my-2 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 p-3">
+    <pre className="my-3 overflow-x-auto rounded-lg bg-slate-950 p-4 text-slate-100">
       {children}
     </pre>
   );
@@ -84,38 +76,30 @@ export default function LabSteps({ steps }) {
           aria-labelledby={`lab-step-${index + 1}-title`}
         >
           <span
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-bold"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-soft font-semibold text-on-soft"
             aria-hidden="true"
           >
             {index + 1}
           </span>
           <div className="min-w-0 flex-1 flex flex-col gap-2">
-            <h3
-              id={`lab-step-${index + 1}-title`}
-              className="text-base font-bold text-slate-950 dark:text-white"
-            >
+            <h3 id={`lab-step-${index + 1}-title`} className="type-card-title text-ink">
               <span className="sr-only">Step {index + 1}: </span>
               {entry.title}
             </h3>
-            <div className="text-sm text-slate-700 dark:text-slate-300">
+            <div className="text-ink-2">
               <ReactMarkdown remarkPlugins={[remarkGfm]} components={COMPONENTS}>
                 {entry.body}
               </ReactMarkdown>
             </div>
             {entry.validation ? (
               <p
-                className={`flex gap-2 rounded-lg border border-emerald-300/60 dark:border-emerald-800 bg-emerald-50/60 dark:bg-emerald-950/30 px-3 py-2 text-xs ${MUTED}`}
+                className={`flex gap-2 rounded-lg border border-transparent bg-ok-soft text-ok p-4`}
                 data-testid="lab-step-validation"
               >
-                <CheckCircle2
-                  className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400"
-                  aria-hidden="true"
-                />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-ok" aria-hidden="true" />
                 <span>
-                  <span className="font-semibold text-slate-900 dark:text-slate-100">
-                    Checked by the agent
-                  </span>{' '}
-                  (<span className="font-mono">{entry.validation.jobType}</span>):{' '}
+                  <span className="font-semibold text-ink">Checked by the agent</span> (
+                  <span className="font-mono">{entry.validation.jobType}</span>):{' '}
                   {entry.validation.hint}
                 </span>
               </p>

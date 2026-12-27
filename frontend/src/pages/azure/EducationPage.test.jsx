@@ -74,9 +74,8 @@ function renderPage() {
 const visibleCards = () => Array.from(document.querySelectorAll('article[data-status]'));
 
 /**
- * The carousel's own "next" control, by its label — the timeline has a
- * chevron_right icon of its own ("Scroll right"), so the icon text is not a
- * unique handle. Null when the filter fits on one page (no paginator).
+ * The carousel's own "next" control, by its label. Null when the filter fits
+ * on one page (no paginator).
  */
 const nextPageButton = () => screen.queryByRole('button', { name: 'Next page' });
 
@@ -122,10 +121,12 @@ describe('AzureEducationPage', () => {
     for (const card of cards) {
       expect(card.dataset.status).toBe('retired');
       expect(card.textContent).toMatch(/Retired/);
-      expect(card.textContent).not.toMatch(/Expiring Soon|BETA/);
+      expect(card.textContent).not.toMatch(/Ends in|Ending soon|In beta/);
     }
-    // The side list carries every certification at once, one RETIRED chip each.
-    expect(screen.getAllByText('RETIRED').length).toBe(retired.length);
+    // The side list carries every certification at once and says which are retired.
+    const listed = document.querySelectorAll('[data-list-status="retired"]');
+    expect(listed.length).toBe(retired.length);
+    for (const row of listed) expect(row.textContent).toMatch(/retired$/);
   });
 
   it('shows the replacement on a retired card (AI-102 → AI-103)', () => {
@@ -260,8 +261,7 @@ describe('AzureEducationPage', () => {
       expect(container.querySelector('[data-event-id="live-az-305"]')).not.toBeNull()
     );
     expect(container.querySelectorAll('[data-event-id="ms-102-retire"]')).toHaveLength(1);
-    // The track label is truncated at 17 characters; the live title replaced
-    // the static "MS-102 Retires".
+    // The live title replaced the static "MS-102 Retires".
     expect(container.textContent).toMatch(/MS-102 retirement/);
     expect(container.textContent).not.toMatch(/MS-102 Retires/);
     expect(container.textContent).toMatch(/Plus 2 from the/);

@@ -798,7 +798,7 @@ describe('LabPanePage, the lab itself (ADR 0033 §4)', () => {
 
       const pane = await screen.findByTestId('visitor-lab-pane');
       expect(pane).toHaveTextContent(`${LAB.title} (Visitor Session)`);
-      expect(pane).toHaveTextContent('Ephemeral workspace · 60m duration limit');
+      expect(pane).toHaveTextContent('Ephemeral workspace, 60m duration limit');
       expect(container.querySelector('iframe')).toHaveAttribute(
         'src',
         'https://v-101.lab.hybridcloudworks.com'

@@ -7,21 +7,17 @@
  * holds the state through useCertificationCarousel and hands it here as
  * `carousel`.
  *
- * `tone` carries the hub's colour classes (the TONE constant in each page),
- * so the markup here names no colour: `tone.headingIcon` colours the
- * `school` icon and `tone.activeDot` the current pagination dot. Full class
- * strings, so Tailwind sees them.
- *
  * The pagination keeps the variable names `i`, `carouselPage` and
  * `totalPages` on purpose: education-a11y.test.js reads this source for the
  * exact `aria-label` and `aria-current` expressions.
  */
 import React from 'react';
 import CatalogueFreshness from '@/components/education/CatalogueFreshness';
+import PageSection from '@/components/shared/PageSection';
 import CertificationBrowser from '@/components/education/CertificationBrowser';
 
 const PAGE_BUTTON_CLASS =
-  'touch-target h-8 w-8 bg-card/40 hover:bg-card/60 disabled:opacity-30 border border-card/50 rounded-lg flex items-center justify-center transition-colors';
+  'flex h-11 w-11 items-center justify-center rounded-btn bg-mid text-ink transition-colors hover:bg-high disabled:opacity-40';
 
 /**
  * Previous, one dot per page, Next, and "n–m of total". Rendered only when
@@ -34,7 +30,6 @@ export function CarouselPagination({
   visibleCount,
   filteredCount,
   onPageChange,
-  tone,
 }) {
   return (
     <div className="flex items-center justify-center gap-3 mt-6">
@@ -58,7 +53,7 @@ export function CarouselPagination({
         >
           <span
             aria-hidden="true"
-            className={`block h-2 rounded-full transition-all ${i === carouselPage ? `${tone.activeDot} w-6` : 'w-2 bg-card/60 group-hover:bg-card/80'}`}
+            className={`block h-2 rounded-full transition-all ${i === carouselPage ? 'w-6 bg-tone' : 'w-2 bg-high group-hover:bg-tone'}`}
           />
         </button>
       ))}
@@ -72,7 +67,7 @@ export function CarouselPagination({
           chevron_right
         </span>
       </button>
-      <span className="text-xs text-muted-foreground ml-2">
+      <span className="ml-2 text-sm text-ink-2">
         {carouselPage * visibleCount + 1}–
         {Math.min((carouselPage + 1) * visibleCount, filteredCount)} of {filteredCount}
       </span>
@@ -85,10 +80,8 @@ export default function CertificationCarouselSection({
   source,
   filterLevels,
   statusFilters,
-  levelMeta,
-  getLevelFilterClass,
-  tone,
   carousel,
+  hrefFor,
 }) {
   const {
     levelFilter,
@@ -104,21 +97,8 @@ export default function CertificationCarouselSection({
     handleStatusFilter,
   } = carousel;
   return (
-    <section className="mb-16">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        <div>
-          <h2 className="type-section-title text-slate-950 dark:text-white flex items-center gap-2">
-            <span
-              className={`${tone.headingIcon} icon-24 material-symbols-outlined`}
-              aria-hidden="true"
-            >
-              school
-            </span>
-            Browse Certifications
-          </h2>
-          <CatalogueFreshness asOf={asOf} source={source} className="mt-1" />
-        </div>
-      </div>
+    <PageSection title="Browse certifications" className="mb-16">
+      <CatalogueFreshness asOf={asOf} source={source} className="mb-6" />
 
       <CertificationBrowser
         filterLevels={filterLevels}
@@ -127,11 +107,9 @@ export default function CertificationCarouselSection({
         statusFilter={statusFilter}
         onLevelFilter={handleLevelFilter}
         onStatusFilter={handleStatusFilter}
-        getLevelFilterClass={getLevelFilterClass}
-        levelMeta={levelMeta}
         certs={visibleCerts}
         today={today}
-        tone={tone}
+        hrefFor={hrefFor}
       />
 
       {totalPages > 1 && (
@@ -141,9 +119,8 @@ export default function CertificationCarouselSection({
           visibleCount={visibleCount}
           filteredCount={filteredCerts.length}
           onPageChange={setCarouselPage}
-          tone={tone}
         />
       )}
-    </section>
+    </PageSection>
   );
 }

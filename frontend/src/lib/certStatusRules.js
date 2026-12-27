@@ -125,9 +125,9 @@ export function describeCertStatus(cert, today = todayIso()) {
     : { status, label: null, detail: null };
 }
 
-/** ` · replaced by CODE`, or '' for a row that names no replacement. */
+/** `, replaced by CODE`, or '' for a row that names no replacement. */
 const replacedBy = (cert) =>
-  cert?.replacement?.code ? ` · replaced by ${cert.replacement.code}` : '';
+  cert?.replacement?.code ? `, replaced by ${cert.replacement.code}` : '';
 
 /**
  * The badge word and date phrase for each status that has one. `active` has
@@ -144,7 +144,7 @@ const BADGES = Object.freeze({
     detail: (cert) => {
       const on = cert.retiredDate ?? cert.expiryDate;
       const text = `${isIsoDate(on) ? formatIsoDate(on) : ''}${replacedBy(cert)}`;
-      return text.replace(/^ · /, '') || null;
+      return text.replace(/^, /, '') || null;
     },
   },
   beta: { label: 'Beta', detail: betaDetail },
@@ -168,6 +168,6 @@ function upcomingDetail(cert) {
   if (isIsoDate(cert.availableDate)) return `available ${formatIsoDate(cert.availableDate)}`;
   if (cert.status !== 'beta') return null;
   return isIsoDate(cert.gaDate)
-    ? `beta closed · GA ${formatIsoDate(cert.gaDate)}`
-    : 'beta closed · GA date not announced';
+    ? `beta closed, GA ${formatIsoDate(cert.gaDate)}`
+    : 'beta closed, GA date not announced';
 }
