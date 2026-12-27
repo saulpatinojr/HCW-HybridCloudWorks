@@ -44,18 +44,19 @@ The steps work in PowerShell 7 and in Git Bash. Where a command differs, both ar
 
     You should see a list of package names, each starting with `+`, and no error.
 
-4. **Start the program with the recorded Azure data.** The window stays busy while it runs. Leave it open.
+4. **Start the program with the recorded Azure data.** The second setting names the made-up subscription, so that the web
+   page has something to read. The window stays busy while it runs. Leave it open.
 
     PowerShell:
 
     ```powershell
-    $env:CC_AZMCP_MODE = "recorded"; uv run python -m cloud_crawler_appliance
+    $env:CC_AZMCP_MODE = "recorded"; $env:CC_WEB_SUBSCRIPTION_IDS = "00000000-0000-0000-0000-000000000001"; uv run python -m cloud_crawler_appliance
     ```
 
     Git Bash:
 
     ```bash
-    CC_AZMCP_MODE=recorded uv run python -m cloud_crawler_appliance
+    CC_AZMCP_MODE=recorded CC_WEB_SUBSCRIPTION_IDS=00000000-0000-0000-0000-000000000001 uv run python -m cloud_crawler_appliance
     ```
 
     You should see one line that starts `{"ts":` and contains `"event":"startup"`, `"azmcp":"recorded"` and
@@ -79,11 +80,20 @@ The steps work in PowerShell 7 and in Git Bash. Where a command differs, both ar
     `"azureConnectivity": "recorded"`, `"auth": "off"` and `"production": false`. The last one is the program telling
     you it is not production software.
 
-6. **Stop the program.** Click the first window and press Ctrl+C. You should get your prompt back. In PowerShell, also run
-   `Remove-Item Env:CC_AZMCP_MODE`, because step 4 left that setting in the window.
+6. **Open the web page.** In your browser, go to `http://127.0.0.1:8080/`. You should see the headline "No rules to check
+   yet".
+
+7. **Read the made-up Azure.** Press **Read Azure now**. You should see "Azure was read" and, below it, a row of numbers,
+   such as how many recommendations and retirements there are. [Using the web page](using-the-web-page.md) goes on from here.
+
+8. **Stop the program.** Click the first window and press Ctrl+C. You should get your prompt back. In PowerShell, also run
+   `Remove-Item Env:CC_AZMCP_MODE, Env:CC_WEB_SUBSCRIPTION_IDS`, because step 4 left those settings in the window. What you
+   did on the page is gone: by default the program keeps nothing.
 
 ## What next
 
+- To make a decision and answer a review, see [Using the web page](using-the-web-page.md).
+- To keep your work across a restart, see [Configuration](configuration.md#keep-the-records-across-a-restart).
 - The tools other programs call are served at `http://127.0.0.1:8080/mcp`; [Product overview](product-overview.md) lists
   them.
 - To use real Azure data or turn on sign-in, see [Configuration](configuration.md).

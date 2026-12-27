@@ -17,7 +17,7 @@ public issue. This is a one-maintainer project, so no response time is promised.
 
 | Setting | What happens |
 | --- | --- |
-| `CC_AUTH_MODE=off` (the default) | `/api` and `/mcp` answer without any sign-in. The tools meant for a person (`adr_accept`, `review_decide`) only require that a non-empty `actorId` is supplied, so a caller can claim to be anyone. |
+| `CC_AUTH_MODE=off` (the default) | `/api` and `/mcp` answer without any sign-in. The tools meant for a person (`adr_accept`, `review_decide`, and `adr_retire` from the first release after 0.3.0) only require that a non-empty `actorId` is supplied, so a caller can claim to be anyone. |
 | `CC_AUTH_MODE=entra` | Every route except `GET /api/health` and the web page's own files needs a Microsoft Entra access token. A missing or invalid token gets `401`. The person's identity comes from the validated token, never from the request body. |
 
 What sign-in with `entra` checks: the token's signature against your tenant's published signing keys (RS256 only), its
@@ -52,11 +52,15 @@ sign-in does not cover yet is on [Known limitations](known-limitations.md).
 - **It holds no Azure secret.** It refuses to start when any of `AZURE_CLIENT_SECRET`,
   `AZURE_CLIENT_CERTIFICATE_PATH`, `AZURE_CLIENT_CERTIFICATE_PASSWORD`, `AZURE_USERNAME` or `AZURE_PASSWORD` is set.
   Identity is meant to be a managed identity or a person's delegated token forwarded per request, never a stored secret.
-- **In hosted mode it holds one token, in memory only.** With `CC_AZMCP_MODE=http` it asks its own managed identity for
-  a token that only the Azure MCP Server accepts. That token cannot be used against Azure itself, is asked for with a
+- **In hosted mode it holds a token for one program, in memory only.** With `CC_AZMCP_MODE=http` it asks its own managed
+  identity for a token that only the Azure MCP Server accepts. That token cannot be used against Azure itself, is asked for with a
   plain HTTP request and no Azure SDK, is never sent through a proxy or along a redirect, and is never written to a
-  log, a file, the ledger, an error message or a response. This has been tested against fakes only, not against real
-  Azure ([Known limitations](known-limitations.md)).
+  log, a file, the ledger, an error message or a response. The connection has worked on real Azure, in one development deployment on
+  2026-12-26; that the token is never written anywhere was tested against fakes only
+  ([Known limitations](known-limitations.md)).
+- **With the records in Azure Storage it holds a second token,** for storage, asked for and handled the same way (first
+  release after 0.3.0; tested against stand-ins only). It goes to Microsoft's storage address and nowhere else: the
+  program refuses any other address, an account key and an access link (SAS).
 - **Its logs hold no content.** Log lines carry counts, durations, flags and hashed identifiers. A rejected token is
   logged as a status and a fixed reason word.
 - **It redacts what it ingests.** Payloads are redacted when they arrive, and the raw payload's hash is taken before
@@ -67,6 +71,22 @@ sign-in does not cover yet is on [Known limitations](known-limitations.md).
 - **Only read-only Azure calls are allowed.** The Azure MCP host has an allow-list of read-only tools, and a contract
   test checks it against the pinned 3.0.0 server's tool list.
 - **The AddOn cannot reach Azure at all** ([ADR 0003](decisions/0003-the-addon-never-calls-azure.md)).
+
+## The kept records
+
+*From the first release after 0.3.0, and only if you turn it on
+([Configuration](configuration.md#keep-the-records-across-a-restart)).*
+
+- **What is in them:** decisions and their texts, answers and reasons, results, and what was read or uploaded after
+  redaction. People are there as a hash of their object id, never by name. No token is ever in them. They name your
+  resources, so treat them as confidential.
+- **Who can reach them in Azure:** the deployment switches account keys, access links and anonymous access off, and
+  gives the appliance's identity one role, **Storage Blob Data Contributor**, on the one container they are in. That
+  identity still cannot read Azure. The storage account has a public network address; a request without the right
+  identity is refused ([decision record 0011](decisions/0011-the-records-can-be-kept-and-azure-read-on-a-timer.md)).
+- **On your own computer** the file is protected by your computer's own file permissions and nothing else.
+- **They are not signed.** Whoever can write to the place they are in can change a decision or an answer, and the program
+  would not notice. It checks only that the records have the right form.
 
 ## How the build is protected
 
@@ -86,17 +106,18 @@ sign-in does not cover yet is on [Known limitations](known-limitations.md).
   the owner has switched it on. It signs in to Docker Hub with a short-lived proof of which repository and tag is
   asking, so no password or access token is stored anywhere. The image is pushed by its checksum with no tag,
   proved and scanned, signed without any stored key, verified, and only then tagged. A manual run builds, proves and
-  scans and can publish nothing. **It has published once:** `v0.2.1`, on 2026-12-26
+  scans and can publish nothing. **It has published twice:** `v0.2.1` and `v0.3.0`, both on 2026-12-26
   ([repository README](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/README.md#releasing-the-image)).
-- The deployment code gives the program no permission on Azure at all. Only the separate Azure MCP container's
+- The deployment code gives the program no permission to read or change your Azure. Its one possible role is on its own
+  records, with `keep_records`. Only the separate Azure MCP container's
   identity can read Azure, with the built-in Reader role on the subscriptions the owner lists, and the Azure MCP
   container can never be reached from outside their shared environment. The appliance can be opened to listed addresses,
   with sign-in still required
   ([decision record 0009](decisions/0009-the-appliance-may-be-opened-to-listed-addresses.md)). It creates no password, certificate or stored secret. It was
-  applied once, to a development environment, on 2026-12-26 ([Deploy to Azure](deploy-to-azure.md)).
+  applied to one development environment on 2026-12-26, and updated there to `v0.3.0` the same day ([Deploy to Azure](deploy-to-azure.md)).
 - The engine release workflow (`publish-core.yml`) attaches a software bill of materials (SBOM, the list of what is
   inside the engine) to each release, and since `v0.2.0` a signed provenance file too, and it refuses to replace a
-  published file. It has run for three real releases: `v0.1.0`, `v0.1.1` and `v0.2.0` (2026-12-18, the latest).
+  published file. It has run for five real releases, from `v0.1.0` to `v0.3.0` (2026-12-26, the latest).
 
 ## What has not been tested
 

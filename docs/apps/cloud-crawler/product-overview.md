@@ -10,7 +10,8 @@ Azure reports and says whether the claim still holds.
 
 1. **Collect evidence.** Azure facts come in as evidence records: from an Azure Resource Graph export, a Terraform state or a Terraform
    plan you hand in, or from Azure MCP Server 3.0.0 through the standard collection sequence. Each record keeps where it came from, a hash of
-   the original, and an expiry time. Secrets and personal values are redacted as the record arrives.
+   the original, and an expiry time. Azure MCP Server's own list gives each resource's name, type and region only, so checks
+   of settings need one of the files. Secrets and personal values are redacted as the record arrives.
 2. **Write decisions with claims.** A decision record (an ADR, a short written design decision) lists its claims. A claim
    names a detector (a fixed, rule-based check), the kind of resources it covers, and the expectation, such as "equals
    `true`" or "is one of these regions".
@@ -18,7 +19,10 @@ Azure reports and says whether the claim still holds.
    claim and resource: `supported`, `contradicted`, `unknown` or `not-applicable`. The decision gets a score and a
    coverage figure.
 4. **Review what changed.** A contradiction opens a review proposal. A person decides it. The decision and its approval
-   trail are kept.
+   trail are kept, in memory unless you choose a place that survives a restart
+   ([Configuration](configuration.md#keep-the-records-across-a-restart)).
+
+All four can be done on the web page: [Using the web page](using-the-web-page.md).
 
 ## How to read a verdict
 
@@ -36,6 +40,8 @@ gives the same answer.
 
 ## The detectors
 
+There are fifteen. The last five are new in the first release after 0.3.0.
+
 | Detector | What it checks |
 | --- | --- |
 | `zone-redundancy` | Whether SQL databases, storage accounts, App Service plans, PostgreSQL flexible servers, Cosmos DB accounts, AKS clusters, virtual machine scale sets and public IP addresses spread across zones. A single virtual machine answers `unknown`. |
@@ -46,21 +52,34 @@ gives the same answer.
 | `advisor-findings` | An Azure Advisor recommendation that is `New` is a contradiction; `Dismissed` and `Postponed` are accepted risk. |
 | `retirement-exposure` | Opens a retirement review with the date and Advisor's remediation. |
 | `policy-assignment-present` | Whether the Azure Policy definition or initiative the claim names is assigned at the scope. |
+| `type-allowed` | Whether only certain resource types exist, or one never does. |
+| `name-pattern` | Whether names follow a pattern, such as `app-*`. |
+| `tls-minimum` | The oldest TLS version (TLS encrypts a connection) that storage accounts, SQL servers, Cosmos DB accounts, Event Hubs and Service Bus namespaces accept. |
+| `https-only` | Whether storage accounts and web apps refuse connections that are not encrypted. |
+| `customer-managed-key` | Whether storage accounts, Azure AI services accounts and Cosmos DB accounts are encrypted with a key of your own. |
+
+`region-allowed`, `type-allowed`, `name-pattern` and the three that read Advisor and Azure Policy can be answered from a
+reading of Azure. The other nine need a Resource Graph export or a Terraform file, and what the file does not say is
+`unknown`. The three new encryption checks cannot be answered from a Terraform file yet.
 
 Detector ids are only ever added, never renamed, so a claim written today keeps its meaning.
 
 ## The tools other programs call
 
-The appliance serves 14 MCP tools (15 when an Azure host is configured). Names follow `namespace_action`. Each tool
+The appliance serves 18 MCP tools (19 when an Azure host is configured); version 0.3.0 has 14 (15), without `adr_retire`,
+`detector_list`, `drift_history` and `report_bundle`. Names follow `namespace_action`. Each tool
 declares whether it only reads, and whether it needs a person.
 
 | Tools | Who may call | What they do |
 | --- | --- | --- |
 | `adr_create`, `adr_get`, `adr_list` | model | Create a draft or proposed decision with its claims, read it, list decisions. |
+| `detector_list` | model | List the kinds of rule, what each asks, and whether a reading of Azure can answer it. |
 | `evidence_ingest`, `evidence_list`, `evidence_get` | model | Hand in an Azure Resource Graph export, a Terraform state or a Terraform plan, list and read evidence. |
 | `drift_evaluate`, `drift_list`, `contradiction_list` | model | Run the detectors, read verdicts and open contradictions. |
+| `drift_history` | model | List past checks of a decision with their scores. |
+| `report_bundle` | model | Write the last check of a decision as four files: `report.md`, `report.json`, `findings.csv` and `NOT-AN-AUDIT.md`. |
 | `review_propose`, `review_list`, `review_get` | model | Open and read review proposals. |
-| `adr_accept`, `review_decide` | **human** | Accept a decision, decide a review. These record only a hash of the person's object id. |
+| `adr_accept`, `adr_retire`, `review_decide` | **human** | Accept a decision, take one out of use, decide a review. Accepting and deciding record only a hash of the person's object id. |
 | `collection_run_azure` | **human** | Run the standard collection sequence through Azure MCP. The one tool that calls Azure, so it exists only when a host is configured. |
 
 "Model" means an AI assistant may call it. "Human" means a person must be behind it: with sign-in on, the appliance
@@ -70,10 +89,10 @@ checks that the token is a person's delegated token. See [Security](security.md)
 
 - **Not an audit.** Every report bundle carries a `NOT-AN-AUDIT.md` note saying so.
 - **Not a scanner.** It checks the claims you wrote, not everything that could be wrong.
-- **Not a chat.** It has a small web page for reading Azure, making decisions and answering reviews
-  ([decision record 0010](decisions/0010-the-appliance-serves-its-own-web-page.md)); questions in your own words need an AI assistant connected to its tools.
+- **Not a chat.** It has a [web page](using-the-web-page.md) for reading Azure, making decisions and answering reviews;
+  questions in your own words need an AI assistant connected to its tools.
 
 ## Where to go next
 
-[Architecture](architecture.md) shows how the pieces fit, and [Known limitations](known-limitations.md) lists what is
+[Using the web page](using-the-web-page.md) is the place to start working with it. [Architecture](architecture.md) shows how the pieces fit, and [Known limitations](known-limitations.md) lists what is
 not built or not tested yet.

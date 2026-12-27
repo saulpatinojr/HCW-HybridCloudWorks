@@ -19,6 +19,9 @@ PowerShell 7 and Git Bash. If you run from source, the program's window is the l
     | `auth` | `entra` on a server; `off` is for a lab or your own machine only |
     | `azureConnectivity` | `not-configured` on a server, or `http-managed-identity` once a hosted Azure MCP Server is configured (it says what is configured, not that the server answers). `recorded`, `stdio-developer-credential` and `http-local-test-no-identity` are for development |
     | `ledger` | counts of decisions, evidence, open contradictions and open proposals |
+    | `ledger.kept` | `memory`, `file` or `azure-storage`: where the records are. From the first release after 0.3.0, like the next two |
+    | `ledger.saveFailed` | `false`. `true` means the last change is in memory only and a restart would lose it: [Troubleshooting](troubleshooting.md#the-records-are-not-saved) |
+    | `ledger.changesOverruled` | `0`. More means two copies ran at once and people changed the same thing in both; the change stored first counts. Look your decisions and reviews over |
 
     If the command cannot connect, the program is not running: see [Troubleshooting](troubleshooting.md).
 
@@ -42,17 +45,21 @@ PowerShell 7 and Git Bash. If you run from source, the program's window is the l
     | `request_error` with `"status":503` | The directory's signing keys could not be fetched. | Check the server can reach the internet. |
     | `azure_mcp_call` with a `status` other than `ok` | Hosted mode: a call to Azure MCP Server failed. The line holds the code, the tool's name and a duration, never the address or a token. | Look the code up in [Troubleshooting](troubleshooting.md). |
     | `collection_run` with a `status` | A run could not start, and wrote no evidence. | The same table. |
+    | `scheduled_read` with a `status`, or `errors` above 0 | A reading on the timer failed, or did not get everything. | Look at the lines before it. The next reading comes at its usual time; press **Read Azure now** on the web page if you do not want to wait. |
+    | `records_saved` with `"error":true` | A save did not work, or two copies changed the same record (`records_conflict`). | [Troubleshooting](troubleshooting.md#the-records-are-not-saved) |
+    | `startup_refused` with a `status` starting `records_` | The kept records cannot be used, so the program did not start over them. | [Troubleshooting](troubleshooting.md#the-program-does-not-start-because-of-its-records) |
 
 ## Restart it
 
-1. **Restart the container.** This empties the ledger, because nothing is saved. Export what you need first.
+1. **Restart the container.** If `ledger.kept` is `memory`, this empties the ledger: save your decisions to files on the web
+   page first (**Decisions**, **Save to a file**). If it is `file` or `azure-storage`, check that `saveFailed` is `false`.
 
     ```text
     docker restart hcw-cloud-crawler
     ```
 
     You should see `hcw-cloud-crawler`. The log then shows a `shutdown` line and a new `startup` line. Run the health command
-    again: the `ledger` counts are back to `0`.
+    again: the `ledger` counts are back to `0`, or, when the records are kept, as they were.
 
 ## Update the program
 
@@ -86,7 +93,19 @@ PowerShell 7 and Git Bash. If you run from source, the program's window is the l
 
 5. **To roll back,** repeat step 3, run `docker stop hcw-cloud-crawler`, then run the same `docker run` command from
    Deployment step 4 with `hcw-cloud-crawler-appliance:previous` at the end. You should see the older `version` in the
-   health document.
+   health document. If the records are kept, the older version may refuse them, when the newer one stores them in another
+   form. It then does not start, and changes nothing: go back to the newer version.
+
+## Back up the records
+
+1. **Look where they are.** In the health document, read `ledger.kept`.
+2. **`memory`:** save each decision to a file on the web page (**Decisions**, **Save to a file**). There is nothing else to
+   back up.
+3. **`file`:** copy the file named in `CC_RECORDS_FILE` to a safe place. It is replaced in one step, so a copy is always
+   whole. To put it back, stop the program, copy it back and start again.
+4. **`azure-storage`:** Azure keeps older versions for seven days
+   ([blob versioning](https://learn.microsoft.com/azure/storage/blobs/versioning-overview)). There is no other copy, and
+   removing the deployment removes them too. Save decisions you cannot lose to files as well.
 
 ## What the project checks for you
 
@@ -99,7 +118,7 @@ pull request needs no hand-run `make lock` (once the App is set up: ADR 0006). N
 
 ## What is not supported yet
 
-- **Backups.** Nothing is saved to disk, so there is nothing to back up and a restart loses the ledger.
+- **Automatic backups.** The program makes none; see "Back up the records" above.
 - **Metrics and alerts.** There is no metrics endpoint and no built-in alerting; watch the log and the health document
   yourself.
 - **Sign-in proven beyond one demo directory.** The README's sandbox runbook,
@@ -110,4 +129,5 @@ pull request needs no hand-run `make lock` (once the App is set up: ADR 0006). N
   expired token, a token from another tenant and signing-key rotation ([Known limitations](known-limitations.md)).
 - **Fine-grained access.** The role check is one gate for the whole service, and there is no list of allowed client
   applications ([Known limitations](known-limitations.md)).
-- **More than one copy.** Each copy would hold its own, different ledger.
+- **More than one copy.** Each copy works on a ledger of its own in memory. Two copies on the same kept records are
+  handled for the moment an update takes, not for everyday use.

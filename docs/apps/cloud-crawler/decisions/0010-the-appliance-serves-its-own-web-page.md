@@ -51,8 +51,14 @@ screens to the website, but the website does not use this edition, so its operat
 ## Validation
 
 On 2026-12-26 the whole journey was driven in a real browser (Microsoft Edge) with made-up data, once with sign-in off
-and once against a stand-in for Microsoft Entra. **Not verified:** a sign-in to the page with the real Microsoft Entra,
-and the page on a deployment. The App's
+and once against a stand-in for Microsoft Entra.
+
+Later that day version 0.3.0 was released and put on the development deployment. The page loaded in Edge and reached
+Microsoft's sign-in screen without an error, and `/api/page` and `/mcp` answered 401 without a sign-in. The owner then
+signed in with the real Microsoft Entra and said it works; that is the owner's statement, with no further detail.
+
+**Not verified:** making a decision or answering a review on the deployment, browsers other than Edge, and a person who
+is not listed being refused. The App's
 [validation record](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/VALIDATION.md) holds the details.
 
 ## Rollback or revisit trigger

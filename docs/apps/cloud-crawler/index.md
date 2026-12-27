@@ -11,14 +11,22 @@ claim a program can check. Cloud Crawler compares each claim with the
 evidence (a Resource Graph export, a Terraform state or plan, or what Azure
 MCP Server reports) and says whether the claim is `supported`,
 `contradicted` or `unknown`. For an Azure architect that turns decision
-records from documents into checks: ten fixed detectors (zone redundancy,
+records from documents into checks: fifteen fixed detectors (zone redundancy,
 public access, private endpoints, managed identity, tags, SKUs, regions,
-Advisor findings, retirements and policy assignments) decide every verdict,
-never a language model, and a contradiction opens a review proposal for a
+Advisor findings, retirements, policy assignments, and from the first release
+after 0.3.0 also resource types, names, TLS versions, encrypted connections
+and encryption keys) decide every verdict, never a language model, and a contradiction opens a review proposal for a
 person to decide. This section is the long-form documentation for the
 **App**, the repository
 [saulpatinojr/HCW-CloudCrawler_App](https://github.com/saulpatinojr/HCW-CloudCrawler_App).
-The latest release is `v0.2.0` (2026-12-18).
+The latest release is
+[`v0.3.0`](https://github.com/saulpatinojr/HCW-CloudCrawler_App/releases/tag/v0.3.0)
+(2026-12-26).
+
+!!! note "These pages are a step ahead of the release"
+    What is marked "first release after 0.3.0" is built but not published
+    yet: the larger web page, keeping the records across a restart, and
+    reading Azure on a timer.
 
 !!! tip "Try it without an Azure subscription"
     The [lab edition](lab-edition.md) runs the same engine on the website:
@@ -38,7 +46,8 @@ The latest release is `v0.2.0` (2026-12-18).
 
 !!! warning "Not production"
     The program reports `"production": false` on `GET /api/health`, sign-in
-    is off by default, and its records are lost when it restarts. Read [Known limitations](known-limitations.md)
+    is off by default, and its records are lost when it restarts unless you
+    choose where to keep them. Read [Known limitations](known-limitations.md)
     before relying on any answer.
 
 ## Two editions, one engine
@@ -52,7 +61,7 @@ holds the evidence, the decision records and the rule-based checks (the
 | Repository | [HCW-CloudCrawler_App](https://github.com/saulpatinojr/HCW-CloudCrawler_App) | [HCW-CloudCrawler_AddOn](https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn) |
 | What it is | The upstream product, the reference implementation and the proving ground | The edition the website frames at `/tools/cloud-crawler` |
 | How it sees Azure | Through Microsoft's Azure MCP Server 3.0.0 (a separate program that answers questions about Azure), either started on a developer's computer or, hosted, over HTTP under a managed identity (an Azure identity with no password to keep) | Never: evidence is handed to it, and it cannot even build an Azure credential |
-| Where evidence lives | In memory, lost on restart | In memory, for at most two hours |
+| Where evidence lives | In memory, lost on restart; from the first release after 0.3.0 also in a file or in Azure Storage, if you choose so | In memory, for at most two hours |
 
 The engine (`cloud-crawler-core`) is written and released in the App
 repository. Each release attaches the engine as a wheel (a ready-to-install
@@ -63,9 +72,11 @@ adopted by the lab edition, never the other way round
 lab edition keeps a running note of what reached it,
 [`UPSTREAM.md`](https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn/blob/main/UPSTREAM.md).
 
-The App has no screens of its own: it is an HTTP API and an MCP server (a
-service AI assistants and other programs call through the Model Context
-Protocol). The App's
+The App is an HTTP API and an MCP server (a service AI assistants and other
+programs call through the Model Context Protocol). Since version 0.3.0 it
+also serves a web page of its own
+([decision 0010](decisions/0010-the-appliance-serves-its-own-web-page.md)); [Using the web page](using-the-web-page.md)
+is its guide. The App's
 [README](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/README.md)
 is the full reference for releasing, signing in with Microsoft Entra and the
 repository's checks; its
@@ -94,6 +105,8 @@ pages is a folder in the App repository.
 
 - [Quick start](quick-start.md): run it on your own computer in about five
   minutes, with made-up Azure data.
+- [Using the web page](using-the-web-page.md): read Azure, make decisions,
+  answer reviews and get a report, step by step.
 - [Installation](installation.md): from the source code or as a container
   image you build yourself.
 - [Configuration](configuration.md): every setting, real Azure data, the
@@ -114,7 +127,7 @@ pages is a folder in the App repository.
 - [Decision log](decision-log.md): the owner's decisions, newest first, and
   the list of decision records.
 - [Decision record template](decisions/template.md): how to write the next
-  one (number 0011).
+  one (number 0012).
 
 ## Related pages on this site
 
