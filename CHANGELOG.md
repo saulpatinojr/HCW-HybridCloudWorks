@@ -19,13 +19,12 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
-- **One design system for every page, the public site and the admin portal.**
-  Spacing, page width, grid, text sizes, icons, corners, buttons and screen sizes now follow one written set of rules,
-  [Site design system](docs/standards/site-design-system.md), drawn from Apple's guidelines first and five others. Every
-  page and shared component was changed to match it. The menu bar no longer loses Azure and Search on screens between
-  1024 and 1400px wide: it shows from 1280px, and the menu button takes over below that. Field edges and the
-  keyboard focus ring are now dark or light enough to see in both themes, buttons are at least 44px under a finger, and
-  the sizes set on Google's icons work. A test, `frontend/src/design-system.test.js`, fails when a file leaves the rules.
+- **The lab host's Cloud Crawler pin moves to `v0.4.0`** (`lab-host/ansible/group_vars/all.yml`). The tool gets a
+  spreadsheet download of its findings, five more rules a decision can use, and engine 0.4.0. The digest is
+  `sha256:661fd29491a293822fc10d6abef49ad82b042f1b86eb0d26098330e38351a233`, from
+  [run 52077867268](https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn/actions/runs/52077867268). The
+  tool changes when the owner next runs the lab-host playbook. To go back, put `v0.3.4` and its digest (in the comment
+  above the row) back and run the playbook again.
 
 - **Docs site: how to build NetworkEyes on Azure, and remove it again.** A new page,
   [`docs/apps/networkeyes/deploy-on-azure.md`](docs/apps/networkeyes/deploy-on-azure.md), gives the steps, what gets
@@ -96,6 +95,14 @@ This project has not cut a tagged release; entries are grouped under
   further change. A test looks through the source for any other line that builds a `/data/....json` address, and the
   page audit (`frontend/scripts/audit-published-pages.mjs`) no longer passes over a 404 on these two files, because one
   would now be a real fault.
+
+- **One design system for every page, the public site and the admin portal.**
+  Spacing, page width, grid, text sizes, icons, corners, buttons and screen sizes now follow one written set of rules,
+  [Site design system](docs/standards/site-design-system.md), drawn from Apple's guidelines first and five others. Every
+  page and shared component was changed to match it. The menu bar no longer loses Azure and Search on screens between
+  1024 and 1400px wide: it shows from 1280px, and the menu button takes over below that. Field edges and the
+  keyboard focus ring are now dark or light enough to see in both themes, buttons are at least 44px under a finger, and
+  the sizes set on Google's icons work. A test, `frontend/src/design-system.test.js`, fails when a file leaves the rules.
 
 - **The Learning voices can be cleared again.** Once voices were chosen for Learning under Platform Settings → Audio,
   nothing could undo it, because the server refused an empty choice. A **Use the podcast voices** button now does.
