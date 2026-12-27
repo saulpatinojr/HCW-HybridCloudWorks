@@ -69,6 +69,11 @@
   text-decoration: none;
 }
 
+.hub-button-quiet {
+  background: var(--soft);
+  color: var(--on-soft);
+}
+
 .hub-button:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -127,7 +132,7 @@
   .hub-hero-in {
     display: grid;
     min-height: 27.5rem;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: center;
   }
 
@@ -483,8 +488,39 @@ a.hub-card:hover h3 {
   color: #0c2d44;
 }
 
-.theme-vmware .hub-card-designs {
+/* The two blueprints, joined by the tool that moves machines between them. */
+.vmware-bridge {
+  display: grid;
+}
+
+.vmware-bridge .hub-card {
   border-top: 6px solid var(--slate-blue);
+}
+
+.vmware-bridge ul {
+  margin-top: 1rem;
+}
+
+.vmware-bridge li {
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+}
+
+.vmware-link {
+  align-self: center;
+  margin: 0;
+  padding: 1rem;
+  background: #006da3;
+  color: #ffffff;
+  font-weight: 600;
+  text-align: center;
+}
+
+.vmware-link b {
+  display: block;
+  font-size: 1.5rem;
+  line-height: 2rem;
 }
 
 .theme-vmware .hub-card-guide {
@@ -492,24 +528,16 @@ a.hub-card:hover h3 {
 }
 
 @media (width >= 48rem) {
-  .theme-vmware .hub-cards-designs {
-    position: relative;
-    gap: 6rem;
+  .vmware-bridge {
+    grid-template-columns: minmax(0, 1fr) 12.5rem minmax(0, 1fr);
   }
 
-  .theme-vmware .hub-cards-designs::before {
-    position: absolute;
-    top: 50%;
-    left: calc(50% - 3rem);
-    width: 6rem;
-    height: 2rem;
-    background: var(--slate-blue);
-    content: '';
-    transform: translateY(-50%);
-  }
-
-  .theme-vmware .hub-card-designs {
+  .vmware-bridge .hub-card {
     padding: 2rem;
+  }
+
+  .vmware-link {
+    padding: 2rem 1rem;
   }
 }
 
@@ -721,6 +749,11 @@ a.hub-card:hover h3 {
   color: #2d1e3d;
 }
 
+.theme-terraform .hub-hero .hub-button-quiet {
+  background: #532f7f;
+  color: #ffffff;
+}
+
 .terraform-code {
   position: relative;
   overflow-x: auto;
@@ -846,6 +879,41 @@ a.hub-card:hover h3 {
   .docker-container {
     padding: 2rem;
   }
+}
+
+/* The lab image, last layer on top, as an image is built. */
+.docker-layers {
+  display: grid;
+  max-width: 60rem;
+  gap: 0.25rem;
+}
+
+.docker-layers li {
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-left: 12px solid #1d63ed;
+  border-radius: 0.5rem;
+  background: hsl(var(--card));
+}
+
+.docker-layers code {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.docker-layers li:nth-child(2) {
+  margin-left: 1rem;
+  border-left-color: #4a82f1;
+}
+
+.docker-layers li:nth-child(3) {
+  margin-left: 2rem;
+  border-left-color: #b9cff9;
+}
+
+.docker-layers li:nth-child(4) {
+  margin-left: 3rem;
+  border-left-color: var(--box-1, #12306a);
 }
 
 /* ---------- Ansible: one red disc, and a playbook running ---------- */

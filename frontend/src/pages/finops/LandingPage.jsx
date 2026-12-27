@@ -170,6 +170,7 @@ export default function FinOpsLandingPage() {
           'The central hub for FinOps standards, open-source cost specifications, and architectural best practices for the modern enterprise.',
         art: <FinopsArt />,
         cta: { label: 'Browse Architectures', to: routes.architectureDesigns('finops') },
+        also: { label: 'Read about FOCUS 1.4', to: routes.focus('finops') },
         stats: [
           { value: '6', label: 'Framework Domains' },
           { value: '1.4', label: 'FOCUS Schema' },

@@ -1,25 +1,52 @@
 import React from 'react';
+import { Link } from 'react-router';
 import { routes } from '@/lib/routeFactory';
 import VmwareArt from '@/components/landing/art/VmwareArt';
 import ProviderLandingTemplate from '@/components/shared/ProviderLandingTemplate';
-import {
-  certTracksSection,
-  designsSection,
-  frameworksSection,
-} from '@/pages/shared/landing/LandingSections';
+import { certTracksSection, frameworksSection } from '@/pages/shared/landing/LandingSections';
 
 const ARCHITECTURE_CARDS = [
   {
     title: 'VMware Cloud Foundation',
     text: 'Full-stack SDDC blueprint — vSphere, vSAN, NSX, and Aria automation for a consistent private-cloud platform.',
-    tags: ['vSphere', 'vSAN', 'NSX'],
+    parts: ['vSphere', 'vSAN', 'NSX', 'Aria'],
   },
   {
     title: 'Hybrid Cloud Extension',
     text: 'HCX-based workload mobility between on-premises vSphere and hyperscaler-hosted VMware SDDCs with zero-downtime migration.',
-    tags: ['HCX', 'AVS', 'VMC'],
+    parts: ['Azure VMware Solution', 'VMware Cloud on AWS'],
   },
 ];
+
+const DESIGNS_PATH = routes.architectureDesigns('vmware');
+
+function Blueprint({ title, text, parts }) {
+  return (
+    <Link to={DESIGNS_PATH} className="hub-card">
+      <h3 className="type-section-title">{title}</h3>
+      <p>{text}</p>
+      <ul>
+        {parts.map((part) => (
+          <li key={part}>{part}</li>
+        ))}
+      </ul>
+    </Link>
+  );
+}
+
+/** The data center and the cloud, with HCX as the bridge a machine crosses. */
+function Bridge() {
+  const [dataCenter, cloud] = ARCHITECTURE_CARDS;
+  return (
+    <div className="vmware-bridge">
+      <Blueprint {...dataCenter} />
+      <p className="vmware-link">
+        <b>HCX</b> moves workloads with no downtime
+      </p>
+      <Blueprint {...cloud} />
+    </div>
+  );
+}
 
 const FRAMEWORKS = [
   {
@@ -73,7 +100,11 @@ export default function VMwareLandingPage() {
         ],
       }}
       sections={[
-        designsSection('vmware', 'VMware reference architectures', ARCHITECTURE_CARDS),
+        {
+          title: 'VMware reference architectures',
+          action: { label: 'All designs', to: DESIGNS_PATH },
+          content: <Bridge />,
+        },
         frameworksSection('vmware', FRAMEWORKS),
         certTracksSection('vmware', {
           certs: CERTS,
