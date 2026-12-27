@@ -28,7 +28,8 @@ Terraform is a tool that reads files describing cloud resources and creates them
 | One app registration, its service principal, its address and one role assignment in your directory | How the appliance proves to the Azure MCP container who it is. It has one application role, given to the appliance's identity only, and **no password and no certificate**. |
 | A second app registration, with the same parts | How people sign in to the appliance. Only the people you list can be given a token. Also no password and no certificate. |
 
-Neither container can be reached from outside the environment. No secret is created or stored anywhere; the file
+Neither container can be reached from outside the environment, unless you open the appliance to your own address
+("Use it from your computer" below). No secret is created or stored anywhere; the file
 Terraform keeps about what it created (its state) holds identifiers only.
 
 Both containers run one copy each, all the time, so they cost money while they exist. This page puts no amount on
@@ -194,9 +195,8 @@ Azure MCP container answers `200` on `/health`; a call to it without a token ans
 `/api/health` reports `azureConnectivity: http-managed-identity`; one collection run returns evidence read through
 the managed identity; and the same run with Reader removed records error codes and writes no evidence.
 
-The deployment of 2026-12-26 showed the first four, from a script run inside the appliance's container, because nothing
-outside the environment can reach either container. The fifth, the run with Reader removed, has not been done. Neither
-has a signed-in person's call to the deployed appliance.
+The deployment of 2026-12-26 showed the first four, and a signed-in person then used it from their
+own computer. The fifth, the run with Reader removed, has not been done.
 
 Two worries from before the first deployment did not come true: the Azure MCP container honoured its arguments, and it
 did not redirect its callers to HTTPS. Two things to know:
@@ -206,6 +206,30 @@ did not redirect its callers to HTTPS. Two things to know:
   record it as an amendment to the decision record.
 - **Docker Hub limits pulls made without signing in**, and Azure pulls the appliance image that way. One copy that
   rarely restarts makes a refusal unlikely, not impossible.
+
+## Use it from your computer
+
+The appliance starts closed. This opens it to your own public address and to nobody else; you still sign in
+([decision record 0009](decisions/0009-the-appliance-may-be-opened-to-listed-addresses.md)). PowerShell 7, from the same folder:
+
+1. **Add your address.** This looks it up and adds one line to `terraform.tfvars`:
+
+    ```powershell
+    Add-Content terraform.tfvars "`nappliance_allowed_ip_ranges = [`"$(Invoke-RestMethod https://api.ipify.org)/32`"]"
+    ```
+
+2. **Plan and apply**, as in steps 7 and 8 above. The plan should say `3 to add, 1 to change, 0 to destroy`.
+3. **Ask it to read your subscription.** You need [uv](https://docs.astral.sh/uv/), a program that runs Python scripts:
+
+    ```powershell
+    uv run ../../../scripts/cloud_crawler.py read
+    ```
+
+    Your browser opens once: choose your account. You should see your resource groups, Azure Advisor's recommendations
+    and the policies that apply. Use `tools` instead of `read` to list everything else it can be asked.
+
+If it later says `Refused (403)`, your internet address changed: put the new one in that line, then plan and apply again.
+To close the appliance, remove the line, then plan and apply.
 
 ## Change or roll back
 
@@ -230,7 +254,7 @@ did not redirect its callers to HTTPS. Two things to know:
 
     It asks you to type the resource group's name. It also empties the app registrations out of the directory's recycle
     bin, where they would otherwise stay for 30 days, and asks Azure and Microsoft Entra whether each item is gone. You
-    should see `All 16 items are gone.` If it stops part-way, run it again: it finishes the rest. The published image is
+    should see `All 16 items are gone.` (19 if you opened it to your computer). If it stops part-way, run it again: it finishes the rest. The published image is
     not affected: it stays on Docker Hub.
 
 See also [Deployment](deployment.md) for a lab server, [Configuration](configuration.md) for every setting, and

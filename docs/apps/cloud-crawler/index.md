@@ -38,8 +38,7 @@ The latest release is `v0.2.0` (2026-12-18).
 
 !!! warning "Not production"
     The program reports `"production": false` on `GET /api/health`, sign-in
-    is off by default, and a copy deployed to Azure cannot be reached from
-    outside its own environment yet. Read [Known limitations](known-limitations.md)
+    is off by default, and its records are lost when it restarts. Read [Known limitations](known-limitations.md)
     before relying on any answer.
 
 ## Two editions, one engine

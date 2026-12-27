@@ -27,10 +27,10 @@ answers `403` to a valid token that lacks the role. Both came with
   rotation ([Known limitations](known-limitations.md)).
 - **Fine-grained access.** The role check is one gate for the whole service, and there is no list of allowed client
   applications ([Known limitations](known-limitations.md)).
-- **A deployment people can reach.** The code that deploys the program to Azure Container Apps
+- **A deployment open to everyone.** The code that deploys the program to Azure Container Apps
   (Terraform, in `infrastructure/terraform/appliance-azure/`) was applied once, to a development environment, on
-  2026-12-26, with the published image; [Deploy to Azure](deploy-to-azure.md) is its runbook. Nothing outside the
-  deployment's own environment can call it yet.
+  2026-12-26; [Deploy to Azure](deploy-to-azure.md) is its runbook. It can be opened to listed addresses only
+  ([decision record 0009](decisions/0009-the-appliance-may-be-opened-to-listed-addresses.md)).
 - **A saved ledger, or more than one copy.** The ledger lives in the program's memory. Run exactly one copy, and expect a
   restart to empty it.
 

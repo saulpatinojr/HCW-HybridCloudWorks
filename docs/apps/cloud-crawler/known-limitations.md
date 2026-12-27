@@ -15,8 +15,9 @@ check that was run and every check that was not.
   ([decision record 0008](decisions/0008-hosted-run-on-container-apps-with-azure-mcp-over-http.md), decision 2.7).
 - **A read-only file system in Azure.** The image is proved to start on a read-only file system, but the deployment
   code cannot ask Azure Container Apps for one: the Terraform provider it uses has no setting for it.
-- **The appliance reachable from outside.** The deployment code refuses to plan an appliance that anything outside
-  its own environment can call. Who may call it from outside, and how they sign in, is a later decision.
+- **The appliance reachable from anywhere.** It can be opened to listed public addresses only, by design
+  ([decision record 0009](decisions/0009-the-appliance-may-be-opened-to-listed-addresses.md)). When your address changes, the list has to be
+  updated.
 - **A private certificate authority for the hosted connection.** In the `http` mode the program ignores every proxy
   and certificate setting in its environment (`HTTPS_PROXY`, `SSL_CERT_FILE` and the like), so that its token can never
   be handed to a proxy. The price is that it trusts only the public certificate authorities it ships with: an Azure MCP
@@ -39,12 +40,11 @@ check that was run and every check that was not.
 
 ## Not tested yet
 
-- **The hosted run has been tried once, by a script and not by a person.** On 2026-12-26 a development deployment
-  read a real subscription with a managed identity (an identity Azure gives to a running resource, with no password or
-  key): five tools answered, 18 rows, no errors. The run was started by a script inside the appliance's container that
-  used the appliance's own settings and code ([validation record](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/VALIDATION.md)).
-  **Not verified:** a signed-in person calling the deployed appliance, because nothing outside its environment can
-  reach it, and what the same run records when the Reader role is removed.
+- **The hosted run has been tried in one deployment.** On 2026-12-26 it read a real subscription with a managed
+  identity (an identity Azure gives to a running resource, with no password or key), first from a script inside the
+  container and then for the owner, signed in from their own computer: five tools answered, 18 rows, no errors
+  ([validation record](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/VALIDATION.md)). **Not verified:**
+  what the same run records when the Reader role is removed, and that a person who is not listed is refused a token.
 - **Removing a deployment has only been previewed.** `cleanup.ps1` listed exactly what a live deployment had created
   and changed nothing; its behaviour is tested against stand-ins. It has not removed a real one. An app registration
   that takes longer than a minute to appear in the directory's recycle bin would be reported gone and stay there for

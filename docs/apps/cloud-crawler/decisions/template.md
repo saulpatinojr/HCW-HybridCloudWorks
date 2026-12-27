@@ -2,7 +2,7 @@
 
 Copy this page to start a new decision record for the Cloud Crawler App. Save it in this
 folder, `docs/apps/cloud-crawler/decisions/` in the website repository, as `NNNN-short-title.md`, where `NNNN` is
-the next number in the [decision log](../decision-log.md) (next number: **0009**). Add it to the decision log and to
+the next number in the [decision log](../decision-log.md) (next number: **0010**). Add it to the decision log and to
 the site menu in the same pull request. A decision that replaces an earlier one sets the earlier record's status to
 **Superseded by NNNN** rather than editing its content.
 
