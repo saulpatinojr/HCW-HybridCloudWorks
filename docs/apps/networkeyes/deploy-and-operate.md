@@ -1,12 +1,16 @@
 # Deploy and operate
 
-!!! important "Deployment is not this repository's job"
-    The App repository builds, scans, signs and publishes container images, and stops there. It has no Terraform and
-    no deploy workflow, calls no other repository and notifies no one when a new image appears. Whoever runs the images
-    (a person or a separate project) pulls them, verifies them and supplies the settings. A deployment fix belongs to
-    that deployer, never to the App repository.
+!!! tip "Deploying to Azure? There is a ready-made way"
+    [Deploy on Azure](deploy-on-azure.md) builds everything in one resource group with one script, and removes it with
+    another. It picks the digests, checks the signatures (not the provenance attestation, the second half of step 2)
+    and supplies the settings.
 
-This page is for that deployer: where the images are, how to check them before running them, which settings they read,
+This page is for running the images any other way. The App repository's workflows build, scan, sign and publish the
+images and deploy nothing: no workflow signs in to a cloud, calls another repository or tells anyone that a new image
+exists. Whoever runs the images (a person or a separate project, called the deployer here) pulls them, verifies them
+and supplies the settings, and looks after that deployment.
+
+It covers where the images are, how to check them before running them, which settings they read,
 and how a running deployment learns that a newer build exists.
 
 ## 1. Pick a digest
@@ -16,7 +20,7 @@ people; a digest (the `sha256:` fingerprint of the exact image) is what you depl
 
 - For a **release**, the GitHub Release notes list the four version tags (`X.Y.Z` for the CLI image,
   `api-X.Y.Z`, `web-X.Y.Z` and `migrator-X.Y.Z`) with the digest of each. The current release is
-  [`v0.9.0`](https://github.com/saulpatinojr/HCW-NetworkEyes_App/releases/tag/v0.9.0).
+  [`v0.9.2`](https://github.com/saulpatinojr/HCW-NetworkEyes_App/releases/tag/v0.9.2).
 - For a **build between releases**, the step summary of each
   [`200-build-images.yml` run](https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/workflows/200-build-images.yml)
   has one row per component with its tags, its digest and whether it is signed.
@@ -82,7 +86,13 @@ committed file. The settings that shape a deployment most:
     an older image reads only the old names. While old and new images run side by side, or when rolling back, set both
     names to the same value.
 
-The Azure identity is a managed identity, never a secret. In appliance mode the startup refuses to run when any of
+Microsoft sign-in for people needs an Entra app registration: set `AZURE_AD_TENANT_ID` and `AZURE_AD_CLIENT_ID`. From
+0.9.2, a deployment on Azure can leave out `AZURE_AD_CLIENT_SECRET`: when the web container has a user-assigned managed
+identity (`AZURE_CLIENT_ID`) that the registration trusts through a
+[federated credential](https://learn.microsoft.com/entra/workload-id/workload-identity-federation-config-app-trust-managed-identity),
+the app signs in with that identity. When a secret is set, the secret is used. Earlier versions always need it.
+
+The identity that reads Azure is a managed identity, never a secret. In appliance mode the startup refuses to run when any of
 `AZURE_CLIENT_SECRET`, `AZURE_CLIENT_CERTIFICATE_PATH`, `AZURE_USERNAME`, `AZURE_PASSWORD`, `AZURE_FEDERATED_TOKEN_FILE`
 or `AZURE_AUTHORITY_HOST` is set. Give that identity `Reader` on each scope to assess, plus any of the optional reader
 roles listed in `.env.example`. The custom BGP reader role is the data file
