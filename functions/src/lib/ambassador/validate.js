@@ -33,6 +33,7 @@ import {
   toCalendarDate,
 } from './model.js';
 import { checkChecklist } from './checklist-rule.js';
+import { checkJoining } from './joining-rule.js';
 import { checkProgramTechnologies } from './program-technologies.js';
 import { checkedBy, withoutUnsent } from './rule-helpers.js';
 import { checkScoring } from './scoring-rule.js';
@@ -121,6 +122,8 @@ function cleanRequirements(value) {
       evidenceTypes: stringList(item.evidenceTypes).filter((t) => EVIDENCE_SOURCES.includes(t)),
       minCount: wholeNumber(item.minCount),
       weight: Math.max(0, Number(item.weight) || 0),
+      // Counts only rows filed under it by name (readiness.js evidenceCountsToward).
+      ...(item.filedOnly === true ? { filedOnly: true } : {}),
     };
   });
 }
@@ -241,6 +244,8 @@ const PROGRAM = {
     applicationQuestions: field(cleanApplicationQuestions),
     scoring: field(checkedBy(checkScoring, refuse)),
     upkeep: field(cleanUpkeep),
+    // Whether the membership is decided by an application or held from the first day (joining-rule.js).
+    joining: field(checkedBy(checkJoining, refuse)),
     // Where the program wants contributions logged (a shared sheet, a form).
     // The owner's to set: such a link is often private to the program's
     // members, so no seed carries one (programs.js).

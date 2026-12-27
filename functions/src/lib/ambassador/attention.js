@@ -32,6 +32,7 @@ import {
   storedState,
 } from "./lifecycle.js";
 import { effectiveDeadline } from "./deadline.js";
+import { isMemberFromStart } from "./joining-rule.js";
 import { MAX_LEAD_DAYS } from "../reminders/settings.js";
 import {
   ambassadorHref,
@@ -81,6 +82,8 @@ const leadDays = (program, kind) => {
 
 /** The dated items of one application: one per date that still matters today. */
 function applicationItems(application, program, today) {
+  // Nothing is submitted or renewed where the membership is held from the first day.
+  if (isMemberFromStart(program)) return [];
   const name =
     program?.name ||
     application.title ||

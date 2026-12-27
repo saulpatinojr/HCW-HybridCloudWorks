@@ -133,7 +133,7 @@ describe('the check on a program’s technologies', () => {
 describe('a stored program as a route answers it', () => {
   it('reads a program stored without the field as an empty list, and changes nothing else', () => {
     const stored = storedProgram();
-    expect(programAnswer(stored)).toEqual({ ...stored, technologies: [] });
+    expect(programAnswer(stored)).toEqual({ ...stored, technologies: [], joining: null });
     expect(Object.hasOwn(stored, 'technologies')).toBe(false);
   });
 

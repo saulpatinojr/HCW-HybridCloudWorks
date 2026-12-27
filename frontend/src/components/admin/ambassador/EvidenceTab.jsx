@@ -394,7 +394,7 @@ export default function EvidenceTab({ hub, nav }) {
                   <Download className="mr-1 h-3.5 w-3.5" /> Import from {sourceLabel(s)}
                 </Button>
               ))}
-              {CSV_IMPORTS.map((source) => (
+              {CSV_IMPORTS.filter((source) => !source.fromCard).map((source) => (
                 <Button
                   key={source.reader}
                   size="sm"

@@ -45,4 +45,6 @@ export function checkProgramTechnologies(sent) {
 export const programAnswer = (program) => ({
   ...program,
   technologies: namedTechnologies(program),
+  // Always named, so the website can tell a server that keeps the field from one that does not.
+  joining: program.joining ?? null,
 });

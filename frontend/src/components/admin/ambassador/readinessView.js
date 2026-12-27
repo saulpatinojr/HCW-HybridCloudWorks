@@ -65,7 +65,12 @@ export function defaultScoredPeriod(readiness, askedPeriod) {
 /** "Scored on the last twelve months, 2025-12-18 to 2026-12-17", or '' when there is nothing to say. */
 export function scoredPeriodText(readiness, askedPeriod) {
   const period = defaultScoredPeriod(readiness, askedPeriod);
-  return period ? `Scored on the last twelve months, ${period.start} to ${period.end}` : '';
+  if (!period) return '';
+  const year = period.start.slice(0, 4);
+  if (period.start === `${year}-01-01` && period.end === `${year}-12-31`) {
+    return `Scored on the calendar year ${year}`;
+  }
+  return `Scored on the last twelve months, ${period.start} to ${period.end}`;
 }
 
 /** The score on verified evidence only, or null when the server did not send one. */
