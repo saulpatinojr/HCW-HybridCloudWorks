@@ -355,7 +355,7 @@ export default function HomePage() {
           <ul className="flex flex-wrap gap-2" data-testid="capability-badges">
             {['Terraform AVM Generator', 'Ephemeral Container Labs', 'FOCUS 1.4 FinOps'].map(
               (name) => (
-                <li key={name} className="rounded-small bg-soft px-3 py-1 text-sm text-on-soft">
+                <li key={name} className="rounded-full bg-soft px-3 py-1 text-sm text-on-soft">
                   {name}
                 </li>
               )
