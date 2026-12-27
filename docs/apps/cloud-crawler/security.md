@@ -18,14 +18,18 @@ public issue. This is a one-maintainer project, so no response time is promised.
 | Setting | What happens |
 | --- | --- |
 | `CC_AUTH_MODE=off` (the default) | `/api` and `/mcp` answer without any sign-in. The tools meant for a person (`adr_accept`, `review_decide`) only require that a non-empty `actorId` is supplied, so a caller can claim to be anyone. |
-| `CC_AUTH_MODE=entra` | Every route except `GET /api/health` needs a Microsoft Entra access token. A missing or invalid token gets `401`. The person's identity comes from the validated token, never from the request body. |
+| `CC_AUTH_MODE=entra` | Every route except `GET /api/health` and the web page's own files needs a Microsoft Entra access token. A missing or invalid token gets `401`. The person's identity comes from the validated token, never from the request body. |
 
 What sign-in with `entra` checks: the token's signature against your tenant's published signing keys (RS256 only), its
 issuer, audience, expiry and not-before time, and that your tenant issued it. If the signing keys cannot be fetched the
 answer is `503`, never a pass. The token and its claims are never logged. The design and the decisions behind it are in
 [ADR 0004](decisions/0004-entra-token-validation-on-api-and-mcp.md).
 
-Three things make the default less exposed:
+The web page ([decision record 0010](decisions/0010-the-appliance-serves-its-own-web-page.md)) has to load before a person can sign in, so its files answer without a token. They
+hold no Azure data: only the directory id, the client id and the scope, which every Microsoft sign-in address shows.
+The token stays in the browser tab's memory and is never stored.
+
+Four things make the default less exposed:
 
 - The server listens on `127.0.0.1` (this machine only) unless `CC_BIND_HOST` says otherwise. With sign-in off it
   refuses to start on any other address unless `CC_ALLOW_UNAUTHENTICATED_NON_LOOPBACK=true` is set on purpose (lab

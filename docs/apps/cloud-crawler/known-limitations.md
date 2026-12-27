@@ -28,8 +28,10 @@ check that was run and every check that was not.
 - **A saved ledger.** The ledger lives in memory and is lost when the program stops. It is not separated by tenant,
   user or session, so a second tenant must not share one appliance.
 - **The cost-ceiling detector** and the `cost_estimate_attach` tool.
-- **Live collectors** beyond the standard collection sequence and the operator pane (a screen).
-- **A user interface.** There is none; see the [repository README](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/README.md).
+- **Live collectors** beyond the standard collection sequence.
+- **More on the web page.** It makes decisions from three ready-made rules (no open recommendations, nothing
+  retiring soon, a policy is in place), each limited to one subscription. Other rules, files as evidence and the report bundle
+  still need a tool call. It has no chat.
 
 ## Known rough edges
 
@@ -38,8 +40,16 @@ check that was run and every check that was not.
   not really an observation. The `http` mode refuses it (`tool_error`); the other two were left as they are so that
   existing behaviour did not change unannounced, and should follow.
 
+- **Retirements are read 180 days ahead.** A decision that asks for a longer window is `unknown` unless something is already
+  broken: nothing has looked that far.
+- **A decision that stays broken asks again.** After a person answers a review, the next check that is still broken opens
+  a new one.
+- **A reason typed on the web page can be lost.** If your sign-in runs out before you send it, type it again.
+
 ## Not tested yet
 
+- **The web page on a deployment.** It was driven in a real browser with made-up data, and signed in against a stand-in
+  for Microsoft Entra, not the real one.
 - **The hosted run has been tried in one deployment.** On 2026-12-26 it read a real subscription with a managed
   identity (an identity Azure gives to a running resource, with no password or key), first from a script inside the
   container and then for the owner, signed in from their own computer: five tools answered, 18 rows, no errors

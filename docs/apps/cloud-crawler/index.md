@@ -114,7 +114,7 @@ pages is a folder in the App repository.
 - [Decision log](decision-log.md): the owner's decisions, newest first, and
   the list of decision records.
 - [Decision record template](decisions/template.md): how to write the next
-  one (number 0009).
+  one (number 0011).
 
 ## Related pages on this site
 

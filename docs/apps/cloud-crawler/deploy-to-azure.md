@@ -219,7 +219,16 @@ The appliance starts closed. This opens it to your own public address and to nob
     ```
 
 2. **Plan and apply**, as in steps 7 and 8 above. The plan should say `3 to add, 1 to change, 0 to destroy`.
-3. **Ask it to read your subscription.** You need [uv](https://docs.astral.sh/uv/), a program that runs Python scripts:
+3. **Open the web page** (from the first release after 0.2.1). This prints its address:
+
+    ```powershell
+    terraform output -raw web_page
+    ```
+
+    Open it in your browser, choose **Sign in with Microsoft**, then **Read Azure now**. You should see how many
+    recommendations, policies and retirements Azure reported.
+4. **Or use the command** to read your subscription. You need [uv](https://docs.astral.sh/uv/), a program that runs
+   Python scripts:
 
     ```powershell
     uv run ../../../scripts/cloud_crawler.py read

@@ -29,7 +29,7 @@ wins.
 
 One page per decision, numbered in order. Copy the
 [template](decisions/template.md) to write a new one; the **next number is
-0009**. Propose a decision with the **Architecture decision record** issue
+0011**. Propose a decision with the **Architecture decision record** issue
 form in the App repository
 ([new issue](https://github.com/saulpatinojr/HCW-CloudCrawler_App/issues/new/choose));
 once accepted, write it here and link the issue. A decision that replaces an
@@ -47,6 +47,7 @@ rather than editing its content.
 | [0007](decisions/0007-the-repository-is-mit-licensed.md) | The repository and the cloud-crawler-core engine are MIT-licensed | Accepted (2026-11-14) |
 | [0008](decisions/0008-hosted-run-on-container-apps-with-azure-mcp-over-http.md) | The App runs hosted on Azure Container Apps beside its own Azure MCP Server 3.0.0, under managed identities | Accepted (2026-12-18), amended 2026-12-26 |
 | [0009](decisions/0009-the-appliance-may-be-opened-to-listed-addresses.md) | The appliance may be opened to listed public addresses, and people sign in with a client of its own | Accepted (2026-12-26) |
+| [0010](decisions/0010-the-appliance-serves-its-own-web-page.md) | The appliance serves its own web page | Accepted (2026-12-26) |
 
 !!! note "Two statuses that did not agree in the App repository"
     Before the move, the App's own index listed 0006 as **Proposed**, while
