@@ -47,6 +47,27 @@ export const FOCUS_AREAS = [
   },
 ];
 
+/** What the lab image is made of, last layer first. Each line is from lab-image/Dockerfile. */
+const LAB_IMAGE_LAYERS = [
+  { code: 'COPY --from=toolbuild', text: 'git and curl, built in a stage of their own' },
+  { code: 'COPY --from=fetch', text: 'terraform, helm and kubeconform' },
+  { code: 'sha256sum -c', text: 'Each download is checked against its pinned checksum' },
+  { code: 'FROM python:slim-trixie', text: 'The base image, pinned by its digest' },
+];
+
+function LabImage() {
+  return (
+    <ol className="docker-layers">
+      {LAB_IMAGE_LAYERS.map((layer) => (
+        <li key={layer.code}>
+          <code className="font-mono text-ink">{layer.code}</code>
+          <span className="text-ink-2">{layer.text}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function FocusArea({ area }) {
   return (
     <li className="docker-container" data-testid={area.id}>
@@ -87,6 +108,7 @@ export default function DockerLandingPage() {
             </ol>
           ),
         },
+        { title: 'What is inside the lab image', content: <LabImage /> },
       ]}
       latestContent={false}
     />

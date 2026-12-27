@@ -1,5 +1,5 @@
 import React from 'react';
-import { routes } from '@/lib/routeFactory';
+import { routes, staticRoutes } from '@/lib/routeFactory';
 import AzureArt from '@/components/landing/art/AzureArt';
 import DesignExplorer from '@/components/landing/DesignExplorer';
 import ProviderLandingTemplate from '@/components/shared/ProviderLandingTemplate';
@@ -114,6 +114,7 @@ export default function LandingPage() {
           'Deploy enterprise-grade Azure landing zones with Bicep-driven infrastructure as code, hub-spoke networks with ExpressRoute connectivity, private AKS clusters, and battle-tested security patterns.',
         art: <AzureArt />,
         cta: { label: 'Explore Architectures', to: routes.architectureDesigns('azure') },
+        also: { label: 'Build a landing zone', to: staticRoutes.landingZone },
         stats: [
           { value: '5', label: 'WAF Pillars' },
           { value: '2', suffix: '+', label: 'Reference Designs' },

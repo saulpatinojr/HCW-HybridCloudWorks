@@ -116,6 +116,7 @@ export default function GitHubLandingPage() {
         art: <GithubArt />,
         under: <GithubSquares />,
         cta: { label: 'Browse Workflows', to: routes.workflows('github') },
+        also: { label: 'Open the code', to: routes.code('github') },
         stats: [
           { value: '50', suffix: '+', label: 'Template Workflows' },
           { value: '5', label: 'Languages Covered' },

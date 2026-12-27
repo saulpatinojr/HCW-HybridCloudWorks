@@ -220,6 +220,27 @@
   font-weight: 700;
 }
 
+/* Azure and GitHub mark the open page with a line, as their own sites do. */
+.theme-azure .site-subnav a,
+.theme-github .site-subnav a {
+  border-radius: 0;
+}
+
+.theme-azure .site-subnav a[aria-current],
+.theme-github .site-subnav a[aria-current] {
+  background: transparent;
+  box-shadow: inset 0 -3px 0 var(--slate-blue);
+  color: var(--ink);
+}
+
+.theme-github .site-subnav {
+  border-bottom: 1px solid var(--line);
+}
+
+.theme-github .site-subnav a[aria-current] {
+  box-shadow: inset 0 -3px 0 var(--ink);
+}
+
 /* A focus ring inside a box that scrolls would be cut off by its edge. */
 .site-nav :focus-visible {
   outline-offset: -1px;

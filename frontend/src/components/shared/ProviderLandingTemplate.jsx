@@ -25,6 +25,7 @@ import PageSection from '@/components/shared/PageSection';
  * @param {React.ReactNode} [props.hero.art] - The picture beside the words. It decorates; it says nothing the words do not.
  * @param {React.ReactNode} [props.hero.under] - A band across the foot of the opening.
  * @param {{label: string, to: string}} [props.hero.cta] - The main button; the provider's blog by default.
+ * @param {{label: string, to: string}} [props.hero.also] - A second, quieter button beside it.
  * @param {Array<{value: React.ReactNode, suffix?: string, label: string}>} [props.hero.stats] - A few figures under the button.
  * @param {Array<{title: React.ReactNode, action?: {label: string, to: string}, content: React.ReactNode}>} [props.sections]
  * @param {boolean} [props.latestContent=true] - End with the latest published content.
@@ -40,6 +41,11 @@ function LandingHero({ hero, displayName, cta }) {
             <Link to={cta.to} className="hub-button">
               {cta.label}
             </Link>
+            {hero?.also && (
+              <Link to={hero.also.to} className="hub-button hub-button-quiet">
+                {hero.also.label}
+              </Link>
+            )}
           </div>
           {Array.isArray(hero?.stats) && hero.stats.length > 0 && (
             <dl className="hub-facts">

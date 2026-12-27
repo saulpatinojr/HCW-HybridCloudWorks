@@ -1,5 +1,5 @@
 import React from 'react';
-import { routes } from '@/lib/routeFactory';
+import { routes, staticRoutes } from '@/lib/routeFactory';
 import TerraformArt from '@/components/landing/art/TerraformArt';
 import ProviderLandingTemplate from '@/components/shared/ProviderLandingTemplate';
 import {
@@ -89,6 +89,7 @@ export default function TerraformLandingPage() {
           'Master Terraform with battle-tested modules, multi-cloud patterns, and enterprise-grade IaC workflows.',
         art: <TerraformArt />,
         cta: { label: 'Browse Modules', to: routes.modules('terraform') },
+        also: { label: 'Build a landing zone', to: staticRoutes.landingZone },
         stats: [
           { value: '12', label: 'Module Collections' },
           { value: '3', label: 'Cloud Providers' },
