@@ -4297,7 +4297,7 @@ sentence.
 **4. Check it from three places.** Each is read-only.
 
    1. From the host (PowerShell). You should see JSON containing `"ok":true`,
-      `"id":"cloud-crawler"`, `"version":"0.3.1"` (the version in the row's `image_tag`; `0.3.0` from 2026-11-05 to 2026-11-09, `0.2.0` before), `"edition":"lab"` and
+      `"id":"cloud-crawler"`, `"version":"0.4.0"` (the version in the row's `image_tag`), `"edition":"lab"` and
       `"azureConnectivity":"disabled-by-design"`:
 
       ```powershell
@@ -4331,7 +4331,7 @@ sentence.
       curl.exe -s https://api-azure.hybridcloudworks.com/api/public/addons/cloud-crawler/status
       ```
 
-      Success is `{"configured":true,"reachable":true,"version":"0.3.1",
+      Success is `{"configured":true,"reachable":true,"version":"0.4.0",
       "edition":"lab",…}` with a list of capabilities that includes
       `upload-evidence`. If you still see `{"configured":false}`, the
       Terraform run (the first step) has not applied, or the Function App has
