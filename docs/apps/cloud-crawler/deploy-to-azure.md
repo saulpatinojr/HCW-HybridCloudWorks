@@ -24,13 +24,15 @@ Terraform is a tool that reads files describing cloud resources and creates them
 | The container app `ca-cc-azmcp-…` | Microsoft's Azure MCP Server 3.0.0 image, unchanged, pinned by its checksum. It reads Azure. |
 | The container app `ca-cc-appliance-…` | This repository's image, by its checksum. It asks the first one for readings. |
 | Two managed identities | A managed identity is an identity Azure gives to a running resource, with no password or key. One per container. |
-| One role assignment per subscription you list | The built-in **Reader** role for the Azure MCP identity: it can read how resources are configured, and nothing else. The appliance's identity gets no Azure role at all. |
+| One role assignment per subscription you list | The built-in **Reader** role for the Azure MCP identity: it can read how resources are configured, and nothing else. The appliance's identity cannot read Azure. It gets no Azure role at all, or, with `keep_records`, one: read and write in the one storage container its records are in. |
 | One app registration, its service principal, its address and one role assignment in your directory | How the appliance proves to the Azure MCP container who it is. It has one application role, given to the appliance's identity only, and **no password and no certificate**. |
+| Only with `keep_records = true`: one storage account, one container in it, a clean-up rule and one role assignment | Where the appliance keeps its records across a restart. Off unless you ask for it: see [Keep the records, and read on a timer](#keep-the-records-and-read-on-a-timer). |
 | A second app registration, with the same parts | How people sign in to the appliance. Only the people you list can be given a token. Also no password and no certificate. |
 
 Neither container can be reached from outside the environment, unless you open the appliance to your own address
 ("Use it from your computer" below). No secret is created or stored anywhere; the file
-Terraform keeps about what it created (its state) holds identifiers only.
+Terraform keeps about what it created (its state) holds identifiers only. With `keep_records` there is one exception to
+know about, described [there](#keep-the-records-and-read-on-a-timer).
 
 Both containers run one copy each, all the time, so they cost money while they exist. This page puts no amount on
 that.
@@ -146,7 +148,8 @@ on. To turn it off, add the line `azure_mcp_telemetry_enabled = false` to the fi
     - **The images are the ones you expect**: the appliance's `image` is the line you pasted, and the other is
       `mcr.microsoft.com/azure-sdk/azure-mcp@sha256:7928ff3246da45d07b241c66e4631dd409e60fe898e215c20af58b56730be2fa`.
     - **One kind of Azure role**: every `azurerm_role_assignment` says `role_definition_name = "Reader"`, and its
-      `scope` is a subscription you listed.
+      `scope` is a subscription you listed. With `keep_records` there is one more, `Storage Blob Data Contributor`, whose
+      `scope` ends in `/containers/records`.
     - **No password**: nothing in the list is named `password`, `secret` or `certificate`.
 
     If the command stops with an error that names one of your values (for example `image_ref must be ...`), the
@@ -226,7 +229,8 @@ The appliance starts closed. This opens it to your own public address and to nob
     ```
 
     Open it in your browser, choose **Sign in with Microsoft**, then **Read Azure now**. You should see how many
-    recommendations, policies and retirements Azure reported.
+    recommendations, policies and retirements Azure reported; from the first release after 0.3.0, also what is in your
+    resource groups.
 4. **Or use the command** to read your subscription. You need [uv](https://docs.astral.sh/uv/), a program that runs
    Python scripts:
 
@@ -242,12 +246,67 @@ This needs the sign-in registration this page creates; it does not combine with 
 If it later says `Refused (403)`, your internet address changed: put the new one in that line, then plan and apply again.
 To close the appliance, remove the line, then plan and apply.
 
+## Keep the records, and read on a timer
+
+*From the first release after 0.3.0. Both are off until you turn them on. They were tested with stand-ins for Azure only;
+nobody has used them on a real deployment yet.*
+
+- **`keep_records`** keeps decisions, answers, results and readings across restarts and updates, in a storage account of the
+  deployment's own.
+- **`read_every_hours`** reads your subscriptions by itself every so many hours and checks every accepted decision.
+
+> **Know these before you start.**
+>
+> - Turning `keep_records` on restarts the appliance, and it **starts with no records**: what it had was in memory only.
+> - Turning it off again **deletes the storage account and the records in it**. So does changing `environment`,
+>   `location`, `location_short` or `tenant_id`, because the account is named after them.
+> - Before any of these, save your decisions to files on the web page: **Decisions**, **Save to a file**
+>   ([Using the web page](using-the-web-page.md#look-after-your-decisions)).
+
+PowerShell 7, from the same folder:
+
+1. **Check your version.** The `image_ref` line in `terraform.tfvars` must name a release after 0.3.0, and the code in
+   this folder must be that new too (step 1 of "Steps"). An older image ignores both settings and keeps nothing.
+2. **Save your decisions to files** on the web page, if there are any.
+3. **Add the lines you want** to `terraform.tfvars`:
+
+    ```powershell
+    Add-Content terraform.tfvars "`nkeep_records = true`nread_every_hours = 12"
+    ```
+
+    Choose less than 24 hours: a reading counts for 24 hours, so with more in between the rules say "Not known" until the
+    next one. The most Terraform accepts is 168, a week.
+
+4. **Plan and apply,** as in steps 7 and 8 above. On a running deployment the plan should say
+   `4 to add, 1 to change, 0 to destroy`, or `1 to change` when you add only the timer. Stop if it destroys anything.
+5. **Wait a few minutes.** Azure can take some minutes to let the appliance's identity into the new storage account. The
+   appliance keeps trying for a minute and a half, and is then started again by Azure, so a few restarts right after this
+   change are normal.
+6. **Check it.** Open `/api/health` on the appliance's address. Under `ledger` you should see `"kept": "azure-storage"` and
+   `"saveFailed": false`. On the web page, **Settings** shows both.
+7. **Open your decisions from the files again:** **Decisions**, **Add a decision**, **Or open a decision saved as a file**.
+
+About the storage account:
+
+- **Nobody opens it with a key.** Keys and access links (SAS) are switched off. Every request needs the identity of someone
+  with a role on it; the deployment gives that to the appliance only. People who already have a data role higher up, for
+  example on the subscription, can read it too.
+- **It has a public network address.** This kind of Container Apps environment has no private network of its own, so the
+  appliance reaches it that way. The identity is what protects it
+  ([decision record 0011](decisions/0011-the-records-can-be-kept-and-azure-read-on-a-timer.md)).
+- **Older versions of the records stay for a week,** in case something has to be undone.
+- **Keep `terraform.tfstate` private.** Going by its source code, Terraform's Azure provider (4.81.0) asks for the account's
+  keys when it reads the account, and would write them into that file. They are switched off, so they open nothing while
+  the setting stays as it is.
+- It costs money while it exists, like the rest. This page puts no amount on that.
+
 ## Change or roll back
 
 - **A new version of the image.** Change the `image_ref` line in `terraform.tfvars` to the new release's line, then
   run steps 7 and 8. The plan should say `1 to change`, or `2 to change` when
   you move an opened appliance from before 0.3.0 with the current deployment code: that also adds the web page's address
-  to the sign-in registration. The ledger lives in memory, so it is emptied.
+  to the sign-in registration. The records are emptied, unless you keep them (`keep_records`). An older version refuses to
+  start on records written by a newer one that stores them in another form; then go back to the newer version.
 - **Switch the hosted connection off without removing anything.** That is one setting on the appliance,
   `CC_AZMCP_MODE=off`. The deployment code always sets `http`, so this is a manual change in the portal that the
   next apply would put back; use it to stop collection quickly, not as a lasting state.
@@ -267,7 +326,8 @@ To close the appliance, remove the line, then plan and apply.
 
     It asks you to type the resource group's name. It also empties the app registrations out of the directory's recycle
     bin, where they would otherwise stay for 30 days, and asks Azure and Microsoft Entra whether each item is gone. You
-    should see `All 16 items are gone.` (19 if you opened it to your computer). If it stops part-way, run it again: it finishes the rest. The published image is
+    should see `All 16 items are gone.` (19 if you opened it to your computer; 4 more with `keep_records`). The kept
+    records are deleted with the rest. If it stops part-way, run it again: it finishes the rest. The published image is
     not affected: it stays on Docker Hub.
 
 See also [Deployment](deployment.md) for a lab server, [Configuration](configuration.md) for every setting, and

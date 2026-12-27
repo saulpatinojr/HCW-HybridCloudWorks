@@ -31,8 +31,9 @@ answers `403` to a valid token that lacks the role. Both came with
   (Terraform, in `infrastructure/terraform/appliance-azure/`) was applied once, to a development environment, on
   2026-12-26; [Deploy to Azure](deploy-to-azure.md) is its runbook. It can be opened to listed addresses only
   ([decision record 0009](decisions/0009-the-appliance-may-be-opened-to-listed-addresses.md)).
-- **A saved ledger, or more than one copy.** The ledger lives in the program's memory. Run exactly one copy, and expect a
-  restart to empty it.
+- **More than one copy, or records kept without asking.** Run exactly one copy. The steps below keep the ledger in the
+  program's memory, so a restart empties it. From the first release after 0.3.0 you can have it kept in a file
+  ([Configuration](configuration.md#keep-the-records-across-a-restart)).
 
 ## Run it on a lab server
 
@@ -84,6 +85,6 @@ Windows) and a Microsoft Entra directory you administer. The steps work in Power
 ## Roll back
 
 Keep the previous image under a second tag before you build a new one; [Operations](operations.md), "Update the
-program", shows how. There is nothing to migrate, but the ledger is lost on any restart.
+program", shows how. There is nothing to migrate. The ledger is lost on any restart, unless you have it kept.
 
 See also [Operations](operations.md) and [Security overview](security.md).

@@ -120,7 +120,7 @@ installed.
     terraform -chdir=infrastructure/terraform/appliance-azure test
     ```
 
-    You should see a last line `Success! 19 passed, 0 failed.` Never run `terraform apply` as part of testing;
+    You should see a last line that starts `Success!` and ends `0 failed.` Never run `terraform apply` as part of testing;
     [Deploy to Azure](deploy-to-azure.md) says who applies and when.
 
 10. **Prove a built image** (build it first: [Installation](installation.md), Route 2, step 3). This starts the image

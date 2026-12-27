@@ -23,15 +23,36 @@ check that was run and every check that was not.
   be handed to a proxy. The price is that it trusts only the public certificate authorities it ships with: an Azure MCP
   Server behind a certificate from a company's own authority cannot be connected to yet. Azure Container Apps' own
   addresses use public certificates, so the planned deployment is not affected.
-- **One collection run at a time in the `http` mode.** A second run that starts while the first is still going waits
-  five seconds and then answers `overloaded`.
-- **A saved ledger.** The ledger lives in memory and is lost when the program stops. It is not separated by tenant,
-  user or session, so a second tenant must not share one appliance.
+- **One reading of Azure at a time.** From the first release after 0.3.0, a second reading that starts while one is still
+  going, started by a person or by the timer, answers `overloaded` at once, in every mode. (Version 0.3.0 waited five
+  seconds, in the `http` mode only.)
+- **Separate records for each tenant, user or session.** Everyone who can use an appliance shares one set of records, so a
+  second tenant must not share it.
 - **The cost-ceiling detector** and the `cost_estimate_attach` tool.
 - **Live collectors** beyond the standard collection sequence.
-- **More on the web page.** It makes decisions from three ready-made rules (no open recommendations, nothing
-  retiring soon, a policy is in place), each limited to one subscription. Other rules, files as evidence and the report bundle
-  still need a tool call. It has no chat.
+- **A chat on the web page.** The page has none. In version 0.3.0 it also has only three ready-made rules; from the first
+  release after it, the page has all fifteen rules, takes inventory files and saves reports
+  ([Using the web page](using-the-web-page.md)).
+
+## Kept records
+
+*From the first release after 0.3.0. By default the records are still in memory only, and a restart empties them. You can
+have them kept ([Configuration](configuration.md#keep-the-records-across-a-restart)). When you do:*
+
+- **At most 32 MB.** Records that would be larger are not saved, and the page and `/api/health` say so. Records that are
+  larger already stop the start-up. Large inventory files are what fills them.
+- **An older version may refuse newer records.** When a newer version stores the records in another form, the older one
+  does not start on them. It changes nothing; go back to the newer version.
+- **Two copies at once during an update.** For a moment the old and the new program both run. Their records are put
+  together, but when people changed the same decision or review in both, the change that was stored first stands and the
+  other is dropped. The page says that it happened, not which change it was.
+- **One file for one appliance.** Do not give two running programs the same `CC_RECORDS_FILE`. A change by another program
+  is noticed by the file's time and size only.
+- **No signature.** Whoever can write to the file or the storage container can change the records, and the program would
+  not notice.
+- **Turning them on or off starts again.** Turning `keep_records` on restarts the appliance with no records. Turning it
+  off, or changing `environment`, `location`, `location_short` or `tenant_id`, deletes them
+  ([Deploy to Azure](deploy-to-azure.md#keep-the-records-and-read-on-a-timer)).
 
 ## Known rough edges
 
@@ -40,14 +61,29 @@ check that was run and every check that was not.
   not really an observation. The `http` mode refuses it (`tool_error`); the other two were left as they are so that
   existing behaviour did not change unannounced, and should follow.
 
-- **Retirements are read 180 days ahead.** A decision that asks for a longer window is `unknown` unless something is already
-  broken: nothing has looked that far.
-- **A decision that stays broken asks again.** After a person answers a review, the next check that is still broken opens
-  a new one.
+- **Retirements are read 730 days ahead** (180 days in version 0.3.0). A decision that asks for a longer window is
+  `unknown` unless something is already broken: nothing has looked that far.
+- **An approved decision that stays broken asks again.** After a person approves a review, the next check that is still
+  broken opens a new one. A declined one is asked again only when something new breaks the rule. (In version 0.3.0 both
+  ask again.)
+- **A contradiction can stay open for a resource that is gone.** When a resource that broke a rule is deleted, the rule
+  no longer counts it, but the contradiction already in the record stays open: nothing can show that it was put right.
+- **A deleted resource is still listed after it is gone.** The rows of an uploaded file stay under **What it found** until
+  the file runs out (seven days unless set otherwise). The rules stop counting them once a newer, complete list lacks
+  them.
+- **A rule accepts one-day-old information unless you say otherwise.** A rule that rests on an uploaded file is therefore
+  "Not known" again after a day, until you set **A reading counts for** to a longer time or add a new file.
+- **Long lists are cut.** A reading takes the first 100 open Advisor recommendations in each category, and stops asking for
+  what is in the resource groups after 100 seconds. A list that was cut is marked incomplete, and a rule that would need
+  the rest says "Not known".
 - **A reason typed on the web page can be lost.** If your sign-in runs out before you send it, type it again.
 
 ## Not tested yet
 
+- **Everything that is new after version 0.3.0, on a deployment.** That is the fuller web page, records kept in Azure
+  Storage, the timed reading, and the Terraform settings `keep_records` and `read_every_hours`. They ran on one computer
+  only: with recorded answers instead of Azure, a stand-in for the storage service, and Terraform's own tests with a
+  stand-in for Azure. Records kept in a file did survive a restart of the real container image there.
 - **Parts of the web page on a deployment.** Since 2026-12-26 the page runs on one deployment (version 0.3.0). The owner
   signed in there with the real Microsoft Entra and said it works
   ([validation record](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/VALIDATION.md)).
@@ -146,8 +182,16 @@ evidence ([ADR 0005](decisions/0005-terraform-evidence-is-read-through-a-provide
   Terraform kinds. For the other kinds the HTTP door's JSON parser stops a document nested more than about 200 levels
   (`recursion limit exceeded`), but a caller of the engine that builds its own objects does not pass through it.
 
+- **A rule can hold on a Terraform state file alone, and that says little.** The file lists what Terraform manages, not
+  everything you have. A resource it does not list cannot break the rule. When Azure was read as well, a
+  resource that only Azure lists makes the answer `unknown` where the rule needs its settings.
+
 ## What the detectors can see
 
+- **Azure's own list gives only a name, a type and a region.** That is what a reading of Azure brings back for each
+  resource. Rules about where things are, which types are allowed and how they are named work with it. A rule about a
+  setting (tags, public access, private endpoints, zones, encryption and so on) needs an inventory file:
+  [Add an inventory file](using-the-web-page.md#add-an-inventory-file).
 - The detectors read what an Azure Resource Graph export carries. A property an export leaves out answers `unknown` with
   the property named, never a guessed verdict. Diagnostic settings, locks and sub-resource encryption state are not in
   an export, so claims about them stay `unknown`.

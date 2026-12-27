@@ -48,13 +48,108 @@ You should see nothing. The next start listens on port 8090. To undo it, run `Re
 | `CC_ENTRA_HUMAN_SCOPE` | `access_as_user` | The scope a person's token needs for the human-only tools. |
 | `CC_WEB_CLIENT_ID` | empty | With `entra`: the client id of the app registration people sign in with on the [web page](decisions/0010-the-appliance-serves-its-own-web-page.md). Empty means no page. It also needs an `api://` value in `CC_ENTRA_AUDIENCE`. Refused with sign-in off, where the page is always there. An identifier, not a secret. |
 | `CC_WEB_SUBSCRIPTION_IDS` | empty | The subscriptions the web page offers to read, separated by spaces or commas (at most 50). Shown only to someone signed in. It gives no access: what can be read is decided by the Azure roles. |
+| `CC_RECORDS_FILE` | empty | First release after 0.3.0. A file on this computer that keeps the records across a restart; its folder must exist. See [Keep the records across a restart](#keep-the-records-across-a-restart). Not together with the next one. |
+| `CC_RECORDS_BLOB_URL`, `CC_RECORDS_IDENTITY_CLIENT_ID` | empty | First release after 0.3.0. The same, in Azure Storage: the address of one file there, and the client id of the managed identity that may read and write it. They need each other. An address and an identifier, not secrets. |
+| `CC_READ_EVERY_HOURS` | `0` | First release after 0.3.0. Read Azure by itself every so many hours (1 to 168) and check every accepted decision. `0` means only when a person asks. See [Read Azure on a timer](#read-azure-on-a-timer). |
 | `CC_ENTRA_CLOCK_SKEW_SECONDS`, `CC_ENTRA_JWKS_CACHE_SECONDS` | `60`, `900` | Token time tolerance (0 to 300) and signing-key cache time (60 to 86400). |
 | `CC_MAX_UPLOAD_BYTES`, `CC_MAX_ROWS` | `5242880`, `5000` | Largest request body, and the most rows one Resource Graph export may give. For a Terraform state or plan the limit is on mapped resource rows (the resources of the types the engine reads) and the node pools folded into their clusters, added together; resources of other types and data sources are not counted against it. |
-| `CC_EVIDENCE_TTL_HOURS` | `24` | How long evidence counts as fresh. |
+| `CC_EVIDENCE_TTL_HOURS` | `24` | How long a reading of Azure counts. An uploaded file counts for seven days whatever this says. A rule can ask for something fresher (24 hours unless the decision says otherwise). |
 
 Entra settings (including `CC_AUTH_REQUIRED_ROLES`) with `CC_AUTH_MODE` left `off`, or `entra` without a tenant id or audience, stop the program at start-up. So does sign-in `off` on a non-loopback address without the lab-only setting.
 
 The hosted settings (`CC_AZMCP_URL`, `CC_AZMCP_AUTH`, `CC_AZMCP_AUDIENCE`, `CC_AZMCP_IDENTITY_CLIENT_ID`) with `CC_AZMCP_MODE` set to anything but `http` also stop the program at start-up. So does `http` without an address, with a plain `http://` address that is not this computer's own, or without the audience and the client id.
+
+The same goes for the records and the timer: `CC_RECORDS_FILE` together with `CC_RECORDS_BLOB_URL`, one of the two storage settings without the other, or `CC_READ_EVERY_HOURS` without both `CC_AZMCP_MODE` and `CC_WEB_SUBSCRIPTION_IDS` stops the program at start-up.
+
+## Keep the records across a restart
+
+*From the first release after 0.3.0.*
+
+The records are your decisions, the answers to reviews, the results of checks, and what was read from Azure or uploaded.
+By default they are in memory only, so a restart empties them. You can have them kept in one of two places. Sign-in
+tokens are never among them, and what looks like a secret is removed before it is kept. They do name your resources, so
+treat the file as confidential.
+
+### In a file on this computer
+
+1. **Make a folder for it.**
+
+    PowerShell:
+
+    ```powershell
+    New-Item -ItemType Directory -Force "$HOME/hcw-cloud-crawler"
+    ```
+
+    Git Bash:
+
+    ```bash
+    mkdir -p "$HOME/hcw-cloud-crawler"
+    ```
+
+    PowerShell shows the folder; Git Bash shows nothing.
+
+2. **Name the file,** in the window you start the program from. The program makes the file itself.
+
+    PowerShell:
+
+    ```powershell
+    $env:CC_RECORDS_FILE = "$HOME/hcw-cloud-crawler/ledger.json"
+    ```
+
+    Git Bash:
+
+    ```bash
+    export CC_RECORDS_FILE="$HOME/hcw-cloud-crawler/ledger.json"
+    ```
+
+    You should see nothing.
+
+3. **Start the program** as before.
+
+4. **Check it.** Run the health command from [Quick start](quick-start.md) step 5. Under `ledger` you should see
+   `"kept": "file"` and `"saveFailed": false`. On the web page, **Settings** says **Yes** at "Records survive a restart".
+
+Give each running copy of the program a file of its own. In a container the file has to be in a folder mounted from the
+host, or it is lost with the container; the image runs as user id 10001, which must be able to write there.
+
+### In Azure Storage
+
+[Deploy to Azure](deploy-to-azure.md#keep-the-records-and-read-on-a-timer) sets this up for you with one line. If you do
+it yourself, `CC_RECORDS_BLOB_URL` must look exactly like
+`https://hcwsamplestrecords.blob.core.windows.net/records/ledger.json`: Microsoft's public storage address, one
+container, one name ending in `.json`, and nothing after it. An address with an access signature (SAS, a link that opens
+the file for whoever has it) is refused, and there is no setting for an account key. `CC_RECORDS_IDENTITY_CLIENT_ID` is
+the client id of a managed identity with the role **Storage Blob Data Contributor** on that container. It works only
+inside Azure, where a managed identity exists.
+
+### What happens when something goes wrong
+
+- **The records cannot be read at start-up.** The program does not start, so that it never writes empty records over
+  them. Storage that does not answer is asked again for a minute and a half first.
+- **A save fails.** The change is still in memory, the page says that it is not saved, and the program tries again every
+  minute. Do not restart it until `saveFailed` is `false`.
+- **The records grow over 32 MB.** They are not saved any more, and `saveFailed` turns `true`. Old results and expired
+  readings are dropped along the way, so this takes a lot of large uploads.
+
+[Troubleshooting](troubleshooting.md) has the steps for each.
+
+## Read Azure on a timer
+
+*From the first release after 0.3.0.*
+
+Set `CC_READ_EVERY_HOURS` and the program reads the subscriptions in `CC_WEB_SUBSCRIPTION_IDS` by itself, then checks
+every accepted decision. It also needs `CC_AZMCP_MODE`.
+
+**Choose less than 24, for example 12.** A reading counts for 24 hours (`CC_EVIDENCE_TTL_HOURS`), so with 24 or more
+between two readings the rules say "Not known" until the next one.
+
+The first reading comes right after the start when nothing was read yet, or when the last reading is older than the
+number of hours. If records are kept and the last reading is recent, it waits for the rest of the time. A reading that
+fails is not repeated early: the next one comes at its usual time, and the web page says that the last one did not get
+everything. You can still press **Read Azure now**. One reading runs at a time, so while the timer is reading, the
+button answers that another run is going.
+
+You should see "Every 12 hours" under **Settings** on the web page, at "Reads Azure by itself".
 
 ## Use real Azure data
 

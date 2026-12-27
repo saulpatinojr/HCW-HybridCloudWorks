@@ -339,6 +339,7 @@ nav:
           - Security overview: apps/cloud-crawler/security.md
           - Known limitations: apps/cloud-crawler/known-limitations.md
           - Quick start: apps/cloud-crawler/quick-start.md
+          - Using the web page: apps/cloud-crawler/using-the-web-page.md
           - Installation: apps/cloud-crawler/installation.md
           - Configuration: apps/cloud-crawler/configuration.md
           - Deployment: apps/cloud-crawler/deployment.md
@@ -359,6 +360,7 @@ nav:
               - 0008 Hosted run on Container Apps: apps/cloud-crawler/decisions/0008-hosted-run-on-container-apps-with-azure-mcp-over-http.md
               - 0009 Open to listed addresses: apps/cloud-crawler/decisions/0009-the-appliance-may-be-opened-to-listed-addresses.md
               - 0010 A web page of its own: apps/cloud-crawler/decisions/0010-the-appliance-serves-its-own-web-page.md
+              - 0011 Records kept across a restart: apps/cloud-crawler/decisions/0011-the-records-can-be-kept-and-azure-read-on-a-timer.md
       - MigrateOrchestrator App:
           - apps/migrate-orchestrator/index.md
           - Lab edition: apps/migrate-orchestrator/lab-edition.md
