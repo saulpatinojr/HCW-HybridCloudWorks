@@ -17,7 +17,7 @@ import { Loader2 } from 'lucide-react';
 function Placeholder({ testId, text }) {
   return (
     <p
-      className="flex items-center gap-2 rounded-lg border border-slate-200 p-4 text-sm text-slate-600 dark:border-slate-700 dark:text-slate-400"
+      className="flex items-center gap-2 rounded-lg border border-slate-200 p-4 text-sm text-slate-600 dark:border-border dark:text-slate-400"
       data-testid={testId}
     >
       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

@@ -2,8 +2,9 @@
  * `/tools/landing-zone` — build an Azure landing zone component by component
  * and read the Terraform it becomes (#668, Phase 2 of epic #657).
  *
- * Upgraded to Split-Pane Engineering Workbench with Reference Blueprint presets,
- * live FinOps monthly cost calculation, and topology redraw.
+ * Three columns once there is room (styles/pages.css, `.lz-bench`): the parts
+ * of the build, the plan with its files under it, and what the chosen part is
+ * for beside what the build costs. On a phone they follow one another.
  */
 import React, { useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
@@ -14,7 +15,7 @@ import {
   activePresetForState,
   estimateMonthlyBaseline,
 } from '@/lib/landingZone/presets';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import FilterChips from '@/components/shared/FilterChips';
 import { LzControls } from './landingZone/LzControls';
 import { LzDiagram } from './landingZone/LzDiagram';
 import { LzExplainButton } from './landingZone/LzExplainButton';
@@ -35,6 +36,54 @@ export const DESCRIPTION =
 
 /** Where the teaches panel starts: the component every other one hangs from. */
 const INITIAL_FOCUS = 'management-groups';
+
+/** The clouds the builder draws: Azure in full, the other two as previews. */
+const CLOUDS = [
+  { value: 'azure', label: 'Azure (Active)' },
+  { value: 'aws', label: 'AWS (Preview)' },
+  { value: 'gcp', label: 'Google Cloud (Preview)' },
+];
+
+/** What the build costs before any workload runs in it, item by item. */
+function CostCard({ finops }) {
+  return (
+    <section
+      className="rounded-xl border border-border bg-card p-6"
+      aria-labelledby="lz-cost-heading"
+      data-testid="lz-finops-bom"
+    >
+      <h2 id="lz-cost-heading" className="type-card-title text-ink">
+        {`What it costs: $${finops.totalMonthlyUsd} a month`}
+      </h2>
+      <p className="mt-2 text-ink-2">
+        The fixed hourly baseline, before workload compute or per-GB data processing charges.
+      </p>
+      {finops.finopsAdvisories.length > 0 && (
+        <div
+          className="mt-4 grid gap-2 rounded-lg bg-warn-soft p-4 text-sm text-warn"
+          data-testid="lz-finops-advisory"
+        >
+          {finops.finopsAdvisories.map((msg) => (
+            <p key={msg} className="m-0">
+              {msg}
+            </p>
+          ))}
+        </div>
+      )}
+      <ul className="m-0 mt-4 list-none divide-y divide-border p-0">
+        {finops.items.map((item) => (
+          <li key={item.label} className="flex items-start justify-between gap-4 py-3">
+            <div>
+              <p className="m-0 font-semibold text-ink">{item.label}</p>
+              <p className="m-0 text-sm text-ink-2">{item.note}</p>
+            </div>
+            <span className="shrink-0 font-semibold text-ink">{`$${item.monthlyUsd}/mo`}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 export default function LandingZonePage() {
   const [state, write] = useLzState();
@@ -60,68 +109,28 @@ export default function LandingZonePage() {
         <link rel="canonical" href={CANONICAL_URL} />
       </Helmet>
 
-      <div className="page-shell relative z-10 flex flex-col gap-8" data-testid="landing-zone-page">
-        {/* Multi-Cloud Target Cloud Selector */}
-        <div
-          className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3"
-          data-testid="lz-cloud-bar"
-        >
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Cloud Target:
-            </span>
-            <div
-              className="flex rounded-lg border border-slate-300 dark:border-slate-700 p-0.5 bg-slate-100 dark:bg-slate-900"
-              data-testid="lz-cloud-switcher"
-            >
-              <button
-                type="button"
-                onClick={() => handleCloudSelect('azure')}
-                aria-pressed={selectedCloud === 'azure'}
-                className={`touch-target rounded-md px-3 py-1 text-xs font-semibold transition-all ${
-                  selectedCloud === 'azure'
-                    ? 'bg-white dark:bg-slate-800 text-sky-600 dark:text-sky-400 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                Azure (Active)
-              </button>
-              <button
-                type="button"
-                onClick={() => handleCloudSelect('aws')}
-                aria-pressed={selectedCloud === 'aws'}
-                className={`touch-target rounded-md px-3 py-1 text-xs font-semibold transition-all ${
-                  selectedCloud === 'aws'
-                    ? 'bg-white dark:bg-slate-800 text-amber-600 dark:text-amber-400 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                AWS (Preview)
-              </button>
-              <button
-                type="button"
-                onClick={() => handleCloudSelect('gcp')}
-                aria-pressed={selectedCloud === 'gcp'}
-                className={`touch-target rounded-md px-3 py-1 text-xs font-semibold transition-all ${
-                  selectedCloud === 'gcp'
-                    ? 'bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                Google Cloud (Preview)
-              </button>
+      <div className="page-shell relative z-10 flex flex-col gap-6" data-testid="landing-zone-page">
+        <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+          <div>
+            <h1 id="landing-zone-heading" className="type-page-title text-ink">
+              {PAGE_TITLE}
+            </h1>
+            <p className="type-lead mt-2 text-ink-2">
+              Turn parts on and off, watch the plan redraw, and take the Terraform with you. Nothing
+              here touches a tenant.
+            </p>
+          </div>
+          <div data-testid="lz-cloud-bar">
+            <div data-testid="lz-cloud-switcher">
+              <FilterChips
+                label="Cloud target"
+                options={CLOUDS}
+                value={selectedCloud}
+                onChange={handleCloudSelect}
+              />
             </div>
           </div>
-          {selectedCloud !== 'azure' && (
-            <button
-              type="button"
-              onClick={() => handleCloudSelect('azure')}
-              className="touch-target text-xs font-medium text-sky-600 dark:text-sky-400 hover:underline"
-            >
-              ← Return to Azure Workbench
-            </button>
-          )}
-        </div>
+        </header>
 
         {selectedCloud !== 'azure' ? (
           <MultiCloudPreview
@@ -132,199 +141,121 @@ export default function LandingZonePage() {
           />
         ) : (
           <>
-            {/* Blueprint Context Banner when build matches a known preset */}
+            <div
+              className="flex flex-wrap items-center gap-2"
+              role="group"
+              aria-label="Start from"
+              data-testid="lz-preset-bar"
+            >
+              <span className="mr-2 font-semibold text-ink">Start from</span>
+              {LZ_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => write(preset.state)}
+                  aria-pressed={activePreset?.id === preset.id}
+                  title={preset.badge}
+                  className="min-h-11 rounded-btn border border-border bg-card px-4 font-semibold text-ink transition-colors hover:bg-mid aria-pressed:border-transparent aria-pressed:bg-soft aria-pressed:text-on-soft"
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+
             {activePreset && <PresetBanner preset={activePreset} />}
 
-            {/* Header + Live Telemetry Strip */}
-            <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-slate-200 dark:border-slate-800 pb-6">
-              <div className="flex flex-col gap-2 max-w-3xl">
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                  Azure · Terraform · Azure Verified Modules · FinOps Guardrails
-                </p>
-                <h1
-                  id="landing-zone-heading"
-                  className="type-page-title text-slate-950 dark:text-white"
-                >
-                  {PAGE_TITLE}
-                </h1>
-                <p className="type-lead text-slate-600 dark:text-slate-400">
-                  Assemble an Azure landing zone one component at a time. Tick a component to add it
-                  and its dependencies come with it; untick one and everything that needs it leaves
-                  too. Each component explains what it is for and what breaks without it, the
-                  diagram redraws as you build, and the Terraform beneath is based on
-                  HashiCorp&rsquo;s validated pattern{' '}
-                  <a
-                    href={PATTERN_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-primary underline decoration-dotted underline-offset-2"
-                  >
-                    &ldquo;Use Terraform to build an Azure landing zone&rdquo;
-                  </a>{' '}
-                  using the current Azure Verified Modules, pinned on {AVM_VERIFIED_ON}. The whole
-                  build is in this page&rsquo;s address, so a landing zone is a link you can send.
-                  Nothing here touches a tenant.
-                </p>
-              </div>
-
-              {/* Live Workbench Telemetry Pill Bar */}
-              <div
-                className="grid grid-cols-3 gap-3 shrink-0 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/70 p-3"
-                data-testid="lz-telemetry-strip"
-              >
-                <div className="px-2">
-                  <div className="text-xs font-mono uppercase text-slate-500 dark:text-slate-400">
-                    Standing Floor
-                  </div>
-                  <div className="text-lg font-bold font-mono text-emerald-700 dark:text-emerald-400">
-                    {`$${finops.totalMonthlyUsd}/mo`}
-                  </div>
-                </div>
-                <div className="border-x border-slate-200 dark:border-slate-800 px-3">
-                  <div className="text-xs font-mono uppercase text-slate-500 dark:text-slate-400">
-                    Emitted Files
-                  </div>
-                  <div className="text-lg font-bold font-mono text-slate-900 dark:text-white">
-                    {`${fileCount} files`}
-                  </div>
-                </div>
-                <div className="px-2">
-                  <div className="text-xs font-mono uppercase text-slate-500 dark:text-slate-400">
-                    Peered Spokes
-                  </div>
-                  <div className="text-lg font-bold font-mono text-slate-900 dark:text-white">
-                    {finops.totalSpokes}
-                  </div>
-                </div>
-              </div>
-            </header>
-
-            {/* 1-Click Architectural Preset Bar */}
-            <section aria-label="Architecture presets" className="flex flex-col gap-2">
-              <div className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                Load a Reference Blueprint Preset
-              </div>
-              <div className="flex flex-wrap gap-2" data-testid="lz-preset-bar">
-                {LZ_PRESETS.map((preset) => {
-                  const isCurrent = activePreset?.id === preset.id;
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => write(preset.state)}
-                      aria-pressed={isCurrent}
-                      className={`touch-target rounded-lg border px-3 py-2 text-left text-xs transition-all ${
-                        isCurrent
-                          ? 'border-sky-500 bg-sky-500/15 text-slate-950 dark:text-white font-semibold shadow-sm'
-                          : 'border-slate-300 dark:border-slate-700 bg-background text-slate-700 dark:text-slate-300 hover:border-slate-400 dark:hover:border-slate-500'
-                      }`}
-                    >
-                      <div className="font-semibold">{preset.label}</div>
-                      <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
-                        {preset.badge}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* Main Split-Pane Workbench */}
-            <div className="grid gap-8 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:items-start">
-              <div className="flex flex-col gap-6">
+            <div className="lz-bench">
+              <div className="lz-parts">
                 <LzControls
                   state={state}
                   write={write}
                   focusedId={focusedId}
                   onFocus={setFocusedId}
                 />
-
-                {/* FinOps Advisory Callout if triggered by current combination */}
-                {finops.finopsAdvisories.length > 0 && (
-                  <div
-                    className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-950 dark:text-amber-200 flex flex-col gap-1"
-                    data-testid="lz-finops-advisory"
-                  >
-                    {finops.finopsAdvisories.map((msg) => (
-                      <p key={msg}>{msg}</p>
-                    ))}
-                  </div>
-                )}
-
-                {/* Live FinOps Cost Breakdown Card */}
-                <Card data-testid="lz-finops-bom">
-                  <CardHeader>
-                    <CardTitle className="text-lg">
-                      {`Estimated Standing Cost Floor: $${finops.totalMonthlyUsd}/month`}
-                    </CardTitle>
-                    <CardDescription>
-                      Fixed hourly baseline before workload compute or per-GB data processing
-                      charges.
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <ul className="divide-y divide-slate-200 dark:divide-slate-800 text-xs">
-                      {finops.items.map((item) => (
-                        <li
-                          key={item.label}
-                          className="py-3 flex items-start justify-between gap-4"
-                        >
-                          <div>
-                            <div className="font-semibold text-slate-900 dark:text-white">
-                              {item.label}
-                            </div>
-                            <div className="text-slate-600 dark:text-slate-400">{item.note}</div>
-                          </div>
-                          <div className="font-mono font-bold text-slate-900 dark:text-white shrink-0">
-                            {`$${item.monthlyUsd}/mo`}
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  </CardContent>
-                </Card>
               </div>
 
-              <div className="flex flex-col gap-8 min-w-0">
+              <div>
+                <LzDiagram
+                  state={state}
+                  focusedId={focusedId}
+                  onFocus={setFocusedId}
+                  facts={
+                    <dl
+                      className="m-0 flex flex-wrap gap-x-8 gap-y-2"
+                      data-testid="lz-telemetry-strip"
+                    >
+                      {[
+                        ['Each month', `$${finops.totalMonthlyUsd}/mo`],
+                        ['Terraform', `${fileCount} files`],
+                        ['Peered spokes', finops.totalSpokes],
+                      ].map(([label, value]) => (
+                        <div key={label}>
+                          <dt className="text-sm text-ink-2">{label}</dt>
+                          <dd className="m-0 text-xl font-semibold text-ink">{value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  }
+                />
+                <LzFiles state={state} />
+              </div>
+
+              <div className="lz-about">
                 <LzTeaches
                   state={state}
                   componentId={focusedId}
                   explain={<LzExplainButton state={state} componentId={focusedId} />}
                 />
-                <LzDiagram state={state} focusedId={focusedId} onFocus={setFocusedId} />
+                <CostCard finops={finops} />
               </div>
             </div>
 
-            <LzFiles state={state} />
+            <section aria-labelledby="landing-zone-how" className="max-w-prose">
+              <h2 id="landing-zone-how" className="type-section-title mb-3 text-ink">
+                How the builder works
+              </h2>
+              <p className="text-ink-2">
+                Assemble an Azure landing zone one component at a time. Tick a component to add it
+                and its dependencies come with it; untick one and everything that needs it leaves
+                too. Each component explains what it is for and what breaks without it, the diagram
+                redraws as you build, and the Terraform beneath is based on HashiCorp&rsquo;s
+                validated pattern{' '}
+                <a
+                  href={PATTERN_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-link underline underline-offset-2"
+                >
+                  &ldquo;Use Terraform to build an Azure landing zone&rdquo;
+                </a>{' '}
+                using the current Azure Verified Modules, pinned on {AVM_VERIFIED_ON}. The whole
+                build is in this page&rsquo;s address, so a landing zone is a link you can send.
+              </p>
+            </section>
 
-            <section aria-labelledby="landing-zone-modules" className="max-w-3xl">
-              <h2
-                id="landing-zone-modules"
-                className="type-card-title text-slate-950 dark:text-white mb-2"
-              >
+            <section aria-labelledby="landing-zone-modules" className="max-w-prose">
+              <h2 id="landing-zone-modules" className="type-section-title mb-3 text-ink">
                 The modules behind the files
               </h2>
-              <p className="text-sm text-slate-600 dark:text-slate-400 mb-3">
+              <p className="mb-3 text-ink-2">
                 Four Azure Verified Modules, each pinned to the latest release the Terraform
                 Registry listed on {AVM_VERIFIED_ON}. The archived hub-networking pattern module is
                 never emitted, and the application landing zone pattern module is not called because
                 it had no published release on that date: a landing zone is a subscription placement
                 plus a spoke from the virtual network module instead.
               </p>
-              <ul className="flex flex-col gap-1 text-sm">
+              <ul className="flex flex-col gap-1">
                 {Object.values(AVM_MODULES).map((mod) => (
                   <li key={mod.name} className="flex flex-wrap gap-x-2">
                     <a
                       href={mod.registry}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-mono text-primary underline decoration-dotted underline-offset-2"
+                      className="break-all font-mono text-sm text-link underline underline-offset-2"
                     >
                       {mod.source}
                     </a>
-                    <span className="text-slate-600 dark:text-slate-400">
-                      version {mod.version}
-                    </span>
+                    <span className="text-ink-2">version {mod.version}</span>
                   </li>
                 ))}
               </ul>

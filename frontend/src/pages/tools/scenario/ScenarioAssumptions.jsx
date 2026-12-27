@@ -17,7 +17,7 @@ export function ScenarioAssumptions({ extras }) {
         How this is calculated
       </summary>
       <div className="mt-3 flex flex-col gap-4">
-        <p className="text-slate-600 dark:text-slate-400">
+        <p className="text-ink-2">
           Every line is quantity × factor × the unit price in the table below this card, live from
           the provider&rsquo;s price list or the site&rsquo;s catalogue figure where the list could
           not be read. Extras are priced off the same eight meters; the factors are these:
@@ -33,18 +33,18 @@ export function ScenarioAssumptions({ extras }) {
                 {extra.label}
                 {chosen.has(extra.id) ? ' (selected)' : ''}
               </span>
-              <span className="text-slate-600 dark:text-slate-400"> — {extra.ruleText}</span>
+              <span className="text-ink-2"> — {extra.ruleText}</span>
             </li>
           ))}
         </ul>
-        <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
+        <div className="overflow-x-auto rounded-lg border border-border">
           <table className="w-full min-w-[40rem] border-collapse text-left">
             <caption className="sr-only">
               Assumptions: one row per factor, its value on each provider, and the pages the values
               were read from.
             </caption>
             <thead>
-              <tr className="text-xs uppercase tracking-wider text-slate-600 dark:text-slate-400">
+              <tr className="text-xs text-ink-2">
                 <th scope="col" className="p-2">
                   Assumption
                 </th>
@@ -62,7 +62,7 @@ export function ScenarioAssumptions({ extras }) {
               {ASSUMPTIONS.map((assumption) => (
                 <tr
                   key={assumption.id}
-                  className="border-t border-slate-200 dark:border-slate-700"
+                  className="border-t border-border"
                   data-assumption={assumption.id}
                 >
                   <th scope="row" className="p-2 font-medium">
@@ -81,7 +81,7 @@ export function ScenarioAssumptions({ extras }) {
                             href={source.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="underline decoration-dotted underline-offset-2 hover:text-slate-950 dark:hover:text-white"
+                            className="underline decoration-dotted underline-offset-2 hover:text-ink"
                           >
                             {source.label}
                           </a>

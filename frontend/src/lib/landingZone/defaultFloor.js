@@ -10,3 +10,17 @@
  * and that test names the new figure to write here.
  */
 export const DEFAULT_BUILD_FLOOR_USD = 1151;
+
+/**
+ * The same figure by part, for the home page's drawing of the default build:
+ * take a part out there and its cost goes with it. `spoke` is for each
+ * network joined to the hub. defaultFloor.test.js holds these to the
+ * Builder's own prices.
+ */
+export const DEFAULT_BUILD_PARTS_USD = Object.freeze({
+  management: 35,
+  hub: 140,
+  dns: 28,
+  firewall: 912,
+  spoke: 12,
+});

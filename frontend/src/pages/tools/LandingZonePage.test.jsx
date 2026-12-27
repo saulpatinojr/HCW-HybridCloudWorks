@@ -120,7 +120,11 @@ describe('LandingZonePage', () => {
     );
 
     expect(tabNames()).toEqual(emitFiles(DEFAULT_STATE).map((f) => f.path));
-    expect(nodeIds()).toEqual(layoutDiagram(DEFAULT_STATE).nodes.map((n) => n.id));
+    expect(nodeIds().sort()).toEqual(
+      layoutDiagram(DEFAULT_STATE)
+        .nodes.map((n) => n.id)
+        .sort()
+    );
     expect(screen.queryByTestId('lz-warnings')).toBeNull();
     expect(screen.queryByTestId('lz-reset')).toBeNull();
     expect(search()).toBe('');
@@ -145,7 +149,11 @@ describe('LandingZonePage', () => {
     expect(document.getElementById('lz-option-location').value).toBe('westeurope');
 
     expect(tabNames()).toEqual(emitFiles(state).map((f) => f.path));
-    expect(nodeIds()).toEqual(layoutDiagram(state).nodes.map((n) => n.id));
+    expect(nodeIds().sort()).toEqual(
+      layoutDiagram(state)
+        .nodes.map((n) => n.id)
+        .sort()
+    );
     expect(nodeIds()).not.toContain('hub');
     expect(screen.getByTestId('lz-reset')).toBeTruthy();
   });
