@@ -39,6 +39,7 @@ import {
   sourceLabel,
 } from './ambassadorModel';
 import { EMPTY_REQUIREMENT, programForm, programPayload } from './programFormModel';
+import { ChecklistEditor } from './ProgramChecklist';
 import DataTable from './DataTable';
 import RecordLink from '@/components/admin/shared/RecordLink';
 import { applicationHref, programHref } from '@/lib/itemLinks';
@@ -424,6 +425,9 @@ export function ProgramEditor({ program, programs = [], onClose, onSave, saving 
             </Field>
             <div className="md:col-span-2">
               <RequirementsEditor rows={form.requirements} onChange={set('requirements')} />
+            </div>
+            <div className="md:col-span-2">
+              <ChecklistEditor rows={form.checklist} onChange={set('checklist')} />
             </div>
             <div className="md:col-span-2">
               <CustomFieldsEditor rows={form.customFields} onChange={set('customFields')} />

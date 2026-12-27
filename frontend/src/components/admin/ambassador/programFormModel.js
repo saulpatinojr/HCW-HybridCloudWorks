@@ -19,6 +19,7 @@
  */
 import { cleanTechnologies, technologiesChange } from '@/lib/technologies';
 import { EVIDENCE_SOURCES, UPKEEP_PERIODS } from './ambassadorModel';
+import { checklistChange, checklistOf } from './programChecklist';
 
 export const EMPTY_PROGRAM_FORM = Object.freeze({
   name: '',
@@ -37,6 +38,7 @@ export const EMPTY_PROGRAM_FORM = Object.freeze({
   evidenceTypes: [],
   reminders: { daysBeforeDeadline: 14, daysBeforeRenewal: 30 },
   customFields: [],
+  checklist: [],
   parentProgramId: '',
   contributionTrackerUrl: '',
   upkeep: { period: '', minCount: 2, note: '', evidenceTypes: [] },
@@ -96,6 +98,7 @@ export function programForm(program) {
         reminders.daysBeforeRenewal ?? EMPTY_PROGRAM_FORM.reminders.daysBeforeRenewal,
     },
     customFields: program.customFields || [],
+    checklist: checklistOf(program),
     contributionTrackerUrl: textOf(program.contributionTrackerUrl),
     upkeep: program.upkeep
       ? {
@@ -134,9 +137,12 @@ function upkeepPayload(rule = EMPTY_PROGRAM_FORM.upkeep) {
   };
 }
 
-/** The requirements as a save sends them, each with an id (made up when blank). */
+/**
+ * The requirements as a save sends them, each with an id (made up when
+ * blank): `{ value }`, or `{ error }` naming the first one without a label.
+ */
 function requirementsPayload(requirements) {
-  return (requirements || []).map((r, index) => ({
+  const value = (requirements || []).map((r, index) => ({
     id: String(r.id || '').trim() || `req-${index + 1}`,
     label: String(r.label || '').trim(),
     description: String(r.description || '').trim(),
@@ -144,24 +150,26 @@ function requirementsPayload(requirements) {
     minCount: Math.max(0, Math.floor(Number(r.minCount) || 0)),
     weight: Math.max(0, Number(r.weight) || 0),
   }));
+  const unlabeled = value.findIndex((r) => !r.label);
+  return unlabeled === -1 ? { value } : { error: `Requirement ${unlabeled + 1} needs a label.` };
 }
 
 /**
  * The parts of a save that need checking, checked in the order the form
  * shows them; `{ error }` names the first problem instead.
  */
-function checkedProgramParts(form) {
+function checkedProgramParts(form, program) {
   if (!String(form.name || '').trim()) return { error: 'Program name is required.' };
   if (form.applicationUrl && !/^https?:\/\//i.test(form.applicationUrl.trim())) {
     return { error: 'Application URL must start with http:// or https://.' };
   }
   const tracker = trackerPayload(form.contributionTrackerUrl);
   const upkeep = upkeepPayload(form.upkeep);
-  if (tracker.error || upkeep.error) return { error: tracker.error || upkeep.error };
   const requirements = requirementsPayload(form.requirements);
-  const unlabeled = requirements.findIndex((r) => !r.label);
-  if (unlabeled !== -1) return { error: `Requirement ${unlabeled + 1} needs a label.` };
-  return { tracker, upkeep, requirements };
+  const checklist = checklistChange(form, program);
+  const error = tracker.error || upkeep.error || requirements.error || checklist.error;
+  if (error) return { error };
+  return { tracker, upkeep, requirements: requirements.value, checklist };
 }
 
 /**
@@ -169,20 +177,21 @@ function checkedProgramParts(form) {
  *
  * @param {object} form the form as it is now
  * @param {object|null} [program] the program as it was opened, or none for a
- *   new one. It decides one thing: whether `technologies` is sent. The list
- *   goes only when the boxes differ from what the program was opened with
+ *   new one. It decides whether `technologies` and `checklist` are sent.
+ *   Each goes only when it differs from what the program was opened with
  *   (the header says why); every other field is sent as before.
  */
 export function programPayload(form, program) {
-  const checked = checkedProgramParts(form);
+  const checked = checkedProgramParts(form, program);
   if (checked.error) return { error: checked.error };
-  const { tracker, upkeep, requirements } = checked;
+  const { tracker, upkeep, requirements, checklist } = checked;
   return {
     value: {
       name: form.name.trim(),
       provider: form.provider.trim(),
-      // Only when the owner changed it (the header says why).
+      // These two only when the owner changed them (the header says why).
       ...technologiesChange(form, program),
+      ...checklist.value,
       category: form.category.trim(),
       parentProgramId: String(form.parentProgramId || '').trim() || null,
       description: form.description.trim(),

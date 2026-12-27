@@ -55,9 +55,14 @@ const seedWith = (label, test) => {
   return found[0];
 };
 const has = (program, requirementId) => program.requirements.some((r) => r.id === requirementId);
-/** The one seed that is additional to another, and the seed it is additional to. */
-const CHILD = seedWith('with a parent', (p) => p.parentProgramId);
+/** The seed additional to another that asks for commitments on a scale, and that other. */
+const CHILD = seedWith(
+  'with a parent and a scale question',
+  (p) => p.parentProgramId && p.applicationQuestions.some((q) => q.kind === 'scale')
+);
 const PARENT = seedWith('that is a parent', (p) => p.id === CHILD.parentProgramId);
+/** Every seed additional to that one, in catalogue order. */
+const CHILDREN = DEFAULT_PROGRAMS.filter((p) => p.parentProgramId === PARENT.id);
 /** The seed whose questions include a nominator's section; it has a `reach` requirement. */
 const NOMINATED = seedWith('with a nomination section', (p) =>
   (p.applicationQuestions ?? []).some((q) => q.section.startsWith('Nomination ('))
@@ -565,8 +570,8 @@ describe('programs', () => {
   const SEED_NAMES = DEFAULT_PROGRAMS.map((p) => p.name);
 
   it('ships the seed names exactly as published, in catalogue order', () => {
-    expect(SEED_NAMES).toHaveLength(18);
-    expect(digestOf(SEED_NAMES)).toBe('2cca2e86e6343639e6890c6dc934491fa6d0f6428aa78002147baef625983bc6');
+    expect(SEED_NAMES).toHaveLength(20);
+    expect(digestOf(SEED_NAMES)).toBe('efc4b11535d18ebd0b5ef761de9fa078f3c373c04094f0121cda09739b97d02a');
   });
 
   it('seeds every default on the first read of an empty container, each editable and enabled', async () => {
@@ -650,15 +655,15 @@ describe('programs', () => {
       // The ninth seed is the soft-deleted one.
       ...SEED_NAMES.slice(9),
     ]);
-    expect(SEED_NAMES).toHaveLength(18);
+    expect(SEED_NAMES).toHaveLength(20);
     // Appended after the highest stored order (7), in seed order.
-    expect(body.items.slice(7).map((p) => p.order)).toEqual([8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
+    expect(body.items.slice(7).map((p) => p.order)).toEqual([8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
     expect(body.items.find((p) => p.id === stored[4].id).enabled).toBe(false);
-    expect(store.createDoc).toHaveBeenCalledTimes(10);
+    expect(store.createDoc).toHaveBeenCalledTimes(12);
     expect(store.data.get('ambassador').get(gone.id).softDeletedAt).toBe(stamp);
     // Nothing more on the next read.
     await h.listPrograms(makeRequest(), context);
-    expect(store.createDoc).toHaveBeenCalledTimes(10);
+    expect(store.createDoc).toHaveBeenCalledTimes(12);
   });
 
   it('two overlapping reads that both miss a seed leave the first insert, edits included, and never surface a soft-deleted one', async () => {
@@ -2437,7 +2442,7 @@ describe('additional programs (owner request 2026-10-05): the seeded child under
       context
     );
     expect(res.status).toBe(400);
-    expect(parse(res).error).toContain(`${CHILD.name} is already additional`);
+    expect(parse(res).error).toMatch(new RegExp(`${CHILD.name}.* are already additional`));
     // A stored child from before it had a parent: backfilled on the same read.
     const rlSeed = DEFAULT_PROGRAMS.find((p) => p.id === CHILD_ID);
     const storedRl = { ...rlSeed, ...base, order: 11 };
@@ -2449,6 +2454,8 @@ describe('additional programs (owner request 2026-10-05): the seeded child under
       context
     );
     expect(res.status).toBe(400);
+    // The backfilled child is named, so its own parent was put back.
+    expect(parse(res).error).toContain(CHILD.name);
     expect(store.data.get('ambassador').get(PARENT_ID).parentProgramId).toBeUndefined();
   });
 
@@ -2484,11 +2491,24 @@ describe('additional programs (owner request 2026-10-05): the seeded child under
     );
     expect(res.status).toBe(400);
     expect(parse(res).error).toBe(
-      `${CHILD.name} is already additional to this program; one level only`
+      `${CHILDREN.map((p) => p.name).join(', ')} are already additional to this program; one level only`
     );
     expect(store.data.get('ambassador').get(PARENT_ID).parentProgramId).toBeUndefined();
-    // Once the child is detached, the same move is allowed.
-    await h.patchProgram(makeRequest({ params: { id: CHILD_ID }, body: { parentProgramId: null } }), context);
+    const detach = (id) =>
+      h.patchProgram(makeRequest({ params: { id }, body: { parentProgramId: null } }), context);
+    // With one child left, it is still refused, and the sentence names that one.
+    const [last, ...others] = CHILDREN;
+    for (const { id } of others) await detach(id);
+    const stillRefused = await h.patchProgram(
+      makeRequest({ params: { id: PARENT_ID }, body: { parentProgramId: SEED_A } }),
+      context
+    );
+    expect(stillRefused.status).toBe(400);
+    expect(parse(stillRefused).error).toBe(
+      `${last.name} is already additional to this program; one level only`
+    );
+    // Once every child is detached, the same move is allowed.
+    await detach(last.id);
     const moved = await h.patchProgram(
       makeRequest({ params: { id: PARENT_ID }, body: { parentProgramId: SEED_A } }),
       context

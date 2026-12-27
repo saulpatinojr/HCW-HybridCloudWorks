@@ -234,7 +234,8 @@ jobs:
       # the inventory the syntax check and tests load, and
       # requirements-role-tests.txt, the lock file the job installs its
       # ansible-core from (a change to what is installed is a reason to run
-      # the tests on it). The rest are the
+      # the tests on it), and the two files its collections install from and
+      # are checked by. The rest are the
       # files the tests assert on outside lab-host/ansible/, each named in
       # ROLE_TEST_READS in scripts/ci-workflow-steps.test.mjs with the test
       # that reads it: lab-host/coder/ (the templates' workspace label and
@@ -249,7 +250,7 @@ jobs:
         id: roletests
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
-          FILTER: '^lab-host/(ansible/(roles|group_vars|inventory)/|ansible/requirements-role-tests\.txt$|coder/|bootstrap\.sh$|README\.md$)|^infra/lab-hybrid\.tf$|^infra-lab/variables\.tf$|^docs/runbooks/labs-host\.md$|^vps-agent/lib/(docker-runner|tar-payload|capabilities)\.js$|^vps-agent/bin/report-host-check\.js$'
+          FILTER: '^lab-host/(ansible/(roles|group_vars|inventory)/|ansible/(requirements-role-tests\.txt|requirements-ci\.yml|check-collection-versions\.py)$|coder/|bootstrap\.sh$|README\.md$)|^infra/lab-hybrid\.tf$|^infra-lab/variables\.tf$|^docs/runbooks/labs-host\.md$|^vps-agent/lib/(docker-runner|tar-payload|capabilities)\.js$|^vps-agent/bin/report-host-check\.js$'
           # Nine minutes of runner, and no test reads this file (the one that
           # did, hcw-portainer-check.test.py, hands that check to
           # scripts/ci-workflow-steps.test.mjs since 2026-11-04).
@@ -456,7 +457,7 @@ jobs:
         id: frontend
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
-          FILTER: '^(frontend/|\.azure/api-surface\.json|scripts/build-content-manifest\.mjs$|scripts/lib/content-manifest-(items|fetch|designs|sections|speaking|certifications)\.mjs$|scripts/lib/(require-new-node|entrypoint-form)\.mjs$|lab-image/(versions\.env|Dockerfile|smoke\.sh)$|vps-agent/lib/(docker-runner|tar-payload)\.js$|\.github/workflows/(deploy-azure-frontend|publish-lab-image)\.yml$|functions/src/lib/((ai|cms|labs|interviews)/|(article-audio/(spoken-(text|lines)|written-blocks)|intro-music/clip|listen-and-learn/(article-)?script|cost/ai-services|labs|html(-tree|-select|-found)?|agentic/engine|content/(deep-review|draft-writer)/model|brain/model|rss/feeds|addons/registry|admin-crud/certification-rules|admin-identity/speaker-event-dates|admin-secrets|blob-paths|gallery/(legacy-storage|storage-ref)|cosmos-call-shape|cosmos-client|cosmos-precondition|job-context|key-verdict|lab-agent|public-reads|public-article-fields|secret-catalog|secret-vault|secrets-health|expected-unresolved|decision-center/(links|items)|health/(status-model|probe-catalogue|pulse-checks)|integrations/(linkie-allowlist|rest-proxy|connection-probe|upstream-error|tailscale-probe)|security-findings/aikido-api|admin-integrations/future-events-settings|community-days/(api|events|html-text|note-fields)|cloud-tools/(history|pricing/(baseline|regions))|http/(error-response|fetch-with-timeout|guarded-fetch|read-setting)|timers/agent-health|triggers/fetch-image|ambassador/(readiness|readiness-period|model|import-readers|csv|upkeep|validate|fields|rule-helpers|scoring-rule|program-technologies)|doc-vault/(attachment-file|file-kinds|limits|zip-entries)|vault-ref|reminders/(settings|calendar|fields)|page-links/origin-pages|record-sources/sources|agent-content/agent-keys|cloudflare/(protected|prerequisites|dns-routes)|admin-crud/cert-(values|vendors|evidence-files|prerequisites)|health/(pulse-agent-checks|pulse-registry-checks|pulse-words)|http/(admin-handler|fetch-hops|guarded-fetch-stream|url-guard)|integrations/probe-answer|lab-agent-heartbeat|public-read-(audio|content|images|interviews|rules|speech-plan)|secret-state|secret-value-rules|timers/agent-health-plan|server-deploy/attention)\.js$)|lab-host/(coder/launcher/launcher-config\.js|coder/templates/hcw-lab/main\.tf|ansible/roles/coder/templates/10-coder\.caddy\.j2)$)'
+          FILTER: '^(frontend/|\.azure/api-surface\.json|scripts/build-content-manifest\.mjs$|scripts/lib/content-manifest-(items|fetch|designs|sections|speaking|certifications)\.mjs$|scripts/lib/(require-new-node|entrypoint-form)\.mjs$|lab-image/(versions\.env|Dockerfile|smoke\.sh)$|vps-agent/lib/(docker-runner|tar-payload)\.js$|\.github/workflows/(deploy-azure-frontend|publish-lab-image)\.yml$|functions/src/lib/((ai|cms|labs|interviews)/|(article-audio/(spoken-(text|lines)|written-blocks)|intro-music/clip|listen-and-learn/(article-)?script|cost/ai-services|labs|html(-tree|-select|-found)?|agentic/engine|content/(deep-review|draft-writer)/model|brain/model|rss/feeds|addons/registry|admin-crud/certification-rules|admin-identity/speaker-event-dates|admin-secrets|blob-paths|gallery/(legacy-storage|storage-ref)|cosmos-call-shape|cosmos-client|cosmos-precondition|job-context|key-verdict|lab-agent|public-reads|public-article-fields|secret-catalog|secret-vault|secrets-health|expected-unresolved|decision-center/(links|items)|health/(status-model|probe-catalogue|pulse-checks)|integrations/(linkie-allowlist|rest-proxy|connection-probe|upstream-error|tailscale-probe)|security-findings/aikido-api|admin-integrations/future-events-settings|community-days/(api|events|html-text|note-fields)|cloud-tools/(history|pricing/(baseline|regions))|http/(error-response|fetch-with-timeout|guarded-fetch|read-setting)|timers/agent-health|triggers/fetch-image|ambassador/(readiness|readiness-period|model|import-readers|csv|upkeep|validate|fields|rule-helpers|scoring-rule|program-technologies|checklist-rule)|doc-vault/(attachment-file|file-kinds|limits|zip-entries)|vault-ref|reminders/(settings|calendar|fields)|page-links/origin-pages|record-sources/sources|agent-content/agent-keys|cloudflare/(protected|prerequisites|dns-routes)|admin-crud/cert-(values|vendors|evidence-files|prerequisites)|health/(pulse-agent-checks|pulse-registry-checks|pulse-words)|http/(admin-handler|fetch-hops|guarded-fetch-stream|url-guard)|integrations/probe-answer|lab-agent-heartbeat|public-read-(audio|content|images|interviews|rules|speech-plan)|secret-state|secret-value-rules|timers/agent-health-plan|server-deploy/attention)\.js$)|lab-host/(coder/launcher/launcher-config\.js|coder/templates/hcw-lab/main\.tf|ansible/roles/coder/templates/10-coder\.caddy\.j2)$)'
           # The row's install and run lines are in this file, so an edit to it runs the row.
           WORKFLOW_SELF_TRIGGER: 'true'
         run: |
@@ -1403,7 +1404,12 @@ jobs:
         run: python -m pip install --disable-pip-version-check --require-hashes -r requirements-lint.txt
 
       - name: Install the pinned collections
-        run: ansible-galaxy collection install -r requirements.yml
+        # From GitHub, not Galaxy, so a Galaxy outage does not stop CI; the
+        # second line checks them against requirements.yml. --no-deps because
+        # the file lists every one, and a lookup would ask Galaxy.
+        run: |
+          ansible-galaxy collection install --no-deps -r requirements-ci.yml
+          ansible-galaxy collection list --format json | python check-collection-versions.py
 
       - name: ansible-lint (production profile)
         run: ansible-lint --profile production
@@ -1466,7 +1472,12 @@ jobs:
         run: python -m pip install --disable-pip-version-check --require-hashes -r requirements-role-tests.txt
 
       - name: Install the pinned collections
-        run: ansible-galaxy collection install -r requirements.yml
+        # From GitHub, not Galaxy, so a Galaxy outage does not stop CI; the
+        # second line checks them against requirements.yml. --no-deps because
+        # the file lists every one, and a lookup would ask Galaxy.
+        run: |
+          ansible-galaxy collection install --no-deps -r requirements-ci.yml
+          ansible-galaxy collection list --format json | python check-collection-versions.py
 
       # /usr/local/sbin/hcw-vault-set rewrites the host's Ansible vault, so
       # the file the vault_tools role installs is run here against a scratch

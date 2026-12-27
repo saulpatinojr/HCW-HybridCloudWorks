@@ -82,6 +82,9 @@ const coderCommunityRequirements = () => [
   ),
 ];
 
+/** One checklist item: a step, open unless it is marked done. */
+const step = (id, label, done = false) => ({ id, label, done });
+
 /** One official application question, in the section the form puts it. */
 const question = (id, section, prompt, kind, extra = {}) => ({
   id,
@@ -632,6 +635,74 @@ const MCT_REGIONAL_LEAD_QUESTIONS = [
   ),
 ];
 
+// ── MCT Community Lead: what the 2027 application asks about ───────────────
+//
+// The form's topics in our own words, read on 2026-12-26; its own wording and
+// its address are not kept here (see NO PRIVATE LINK above). The owner sets
+// the address on Settings and checks each answer against the form.
+
+const CL_INFORMATION = 'Your information';
+const CL_EVIDENCE = 'Supporting evidence';
+const CL_ADDITIONAL = 'Additional information';
+
+/** One of the written criteria: what the applicant did in the past year. */
+const communityLeadCriterion = (id, prompt) =>
+  question(id, CL_EVIDENCE, prompt, 'text', {
+    required: true,
+    hint: 'Use examples from the past year. Check the wording on the form before you send it.',
+  });
+
+const MCT_COMMUNITY_LEAD_QUESTIONS = [
+  question('cl-name', CL_INFORMATION, 'Full name', 'profile', { required: true }),
+  question('cl-email', CL_INFORMATION, 'MCT email address', 'profile', { required: true }),
+  question('cl-country', CL_INFORMATION, 'Country of residence', 'profile', { required: true }),
+  question('cl-languages', CL_INFORMATION, 'Languages you train in', 'profile', { required: true }),
+  question('cl-application-type', CL_INFORMATION, 'Is this a first application or a renewal?', 'choice', {
+    options: ['First application', 'Renewal'],
+    required: true,
+  }),
+  question('cl-past-lead', CL_INFORMATION, 'Have you held this role before?', 'choice', {
+    options: ['Yes', 'No'],
+    required: true,
+  }),
+  communityLeadCriterion('cl-engagement', 'How have you taken part in the MCT community?'),
+  question(
+    'cl-responsiveness',
+    CL_EVIDENCE,
+    'Are you, and will you stay, reachable for other MCTs who need help?',
+    'choice',
+    { options: ['Yes', 'No'], required: true }
+  ),
+  communityLeadCriterion(
+    'cl-mentorship',
+    'How have you helped new or existing MCTs to grow and contribute?'
+  ),
+  communityLeadCriterion(
+    'cl-ambassadorship',
+    'How have you shared accurate news about the MCT Program with others?'
+  ),
+  communityLeadCriterion(
+    'cl-advocacy',
+    'How have you carried feedback from MCTs to Microsoft, and answers back?'
+  ),
+  communityLeadCriterion(
+    'cl-inclusivity',
+    'How have you made room for MCTs of other languages, regions and cultures?'
+  ),
+  communityLeadCriterion(
+    'cl-technology',
+    'How have you encouraged MCTs to keep learning new technology, AI included?'
+  ),
+  question(
+    'cl-volunteer',
+    CL_EVIDENCE,
+    'Do you accept that the role is voluntary and unpaid?',
+    'choice',
+    { options: ['Yes'], required: true }
+  ),
+  question('cl-anything-else', CL_ADDITIONAL, 'What else should the reviewers know?', 'text'),
+];
+
 // ── GitKraken Ambassador: the published tiers and the check-in's focus ──────
 //
 // The tiers are the programme page's (https://www.gitkraken.com/ambassador,
@@ -1020,6 +1091,54 @@ export const DEFAULT_PROGRAMS = Object.freeze([
       'Export the classes-delivered report from Metrics That Matter and import it as evidence',
       'Stay active in the MCT Lounge on the Microsoft Tech Community',
       'Once Active: the MCT Regional Lead role opens as additional requirements',
+    ],
+  },
+  {
+    id: 'program-instructor-onboarding',
+    name: 'Instructor Program Onboarding',
+    provider: 'Training partner',
+    category: 'training',
+    description:
+      'An instructor authorization path: certifications, onboarding training and a live teaching assessment.',
+    applicationUrl: null,
+    eligibility: ['Program agreement accepted', 'The required certifications held'],
+    criteria: ['Required certifications', 'Onboarding training', 'Live teaching assessment'],
+    applicationWindow: { opens: null, closes: null, note: '' },
+    renewalCadence: 'ongoing',
+    expirationRule: `Not stated by the program. ${EDIT_NOTE}`,
+    requirements: [
+      requirement('certs', 'Required certifications', `Active certifications. ${EDIT_NOTE}`, {
+        evidenceTypes: ['certifications'],
+        minCount: 2,
+        weight: 2,
+      }),
+      requirement(
+        'assessment',
+        'Live teaching assessment',
+        `The assessment, recorded once by hand. ${EDIT_NOTE}`,
+        { evidenceTypes: ['manual'], minCount: 1, weight: 3 }
+      ),
+    ],
+    recommendedActivities: [
+      'Tick each step on the checklist as it is finished',
+      'Keep the program’s papers with its application, under Documents',
+    ],
+    // The starting marks; ticked and edited on Settings afterwards.
+    checklist: [
+      step('agreement', 'Program agreement accepted', true),
+      step('courseware', 'Courseware access set up', true),
+      step('learning-platform', 'Learning platform access set up', true),
+      step('workspace', 'Community workspace joined', true),
+      step('first-cert', 'First required certification held', true),
+      step('second-cert', 'Second required certification held', true),
+      step('onboarding-course', 'Candidate onboarding course'),
+      step('core-course', 'Core course training'),
+      step('lab-platform', 'Lab platform training'),
+      step('messaging', 'Messaging training'),
+      step('virtual-delivery', 'Virtual delivery training'),
+      step('practice-labs', 'Practice the course labs'),
+      step('mentor-sessions', 'Mentor sessions'),
+      step('teaching-assessment', 'Live teaching assessment'),
     ],
   },
   {
@@ -1431,6 +1550,83 @@ export const DEFAULT_PROGRAMS = Object.freeze([
       'Hold two consecutive years of MCT status before the window',
     ],
     applicationQuestions: MCT_REGIONAL_LEAD_QUESTIONS,
+  },
+  {
+    id: 'program-microsoft-mct-community-lead',
+    // Additional to MCT, as the Regional Lead role is: the form is for MCTs.
+    parentProgramId: 'program-microsoft-mct',
+    name: 'MCT Community Lead',
+    provider: 'Microsoft',
+    category: 'training',
+    description:
+      'MCT Community Lead: a volunteer role for MCTs who support the MCT community, with no monetary or other compensation. The same form takes a first application and a renewal, and asks for examples from the past year against seven criteria.',
+    applicationUrl: 'https://learn.microsoft.com/credentials/certifications/mct-certification',
+    eligibility: ['An MCT: the form asks for the MCT email address'],
+    criteria: [
+      'Community engagement',
+      'Responsiveness and approachability',
+      'Mentorship and empowerment',
+      'Program ambassadorship',
+      'Community advocacy and feedback',
+      'Cultural and linguistic inclusivity and collaboration',
+      'Technology and AI enablement',
+    ],
+    applicationWindow: {
+      opens: null,
+      closes: '2027-01-15',
+      note: 'Closes 15 January 2027.',
+    },
+    renewalCadence: 'annual',
+    expirationRule: `The form takes renewals; the length of the term is not stated on it. ${EDIT_NOTE}`,
+    // The form states no counts; one example for each written criterion is a
+    // starting point. Responsiveness is a yes or no on the form, so it has none.
+    requirements: [
+      requirement(
+        'engagement',
+        'Community engagement',
+        `Discussions, meetups, summits, networking or questions answered. ${EDIT_NOTE}`,
+        { evidenceTypes: ['speaking', 'manual'], minCount: 1, weight: 1 }
+      ),
+      requirement(
+        'mentoring',
+        'Mentorship and empowerment',
+        `Mentoring, welcoming new MCTs or developing speakers. ${EDIT_NOTE}`,
+        { evidenceTypes: ['manual'], minCount: 1, weight: 1 }
+      ),
+      requirement(
+        'ambassadorship',
+        'Program ambassadorship',
+        `Announcements shared or program participation encouraged. ${EDIT_NOTE}`,
+        { evidenceTypes: ['content', 'newsletter', 'manual'], minCount: 1, weight: 1 }
+      ),
+      requirement(
+        'advocacy',
+        'Community advocacy and feedback',
+        `Community feedback gathered and passed on, or responses shared back. ${EDIT_NOTE}`,
+        { evidenceTypes: ['manual'], minCount: 1, weight: 1 }
+      ),
+      requirement(
+        'inclusivity',
+        'Inclusivity and collaboration',
+        `MCTs supported across languages, regions and cultures. ${EDIT_NOTE}`,
+        { evidenceTypes: ['manual'], minCount: 1, weight: 1 }
+      ),
+      requirement(
+        'technology',
+        'Technology and AI enablement',
+        `Technology trends, AI and skilling opportunities or training practices shared. ${EDIT_NOTE}`,
+        {
+          evidenceTypes: ['speaking', 'content', 'listen-and-learn', 'labs', 'newsletter', 'manual'],
+          minCount: 1,
+          weight: 1,
+        }
+      ),
+    ],
+    recommendedActivities: [
+      'Gather a dated example for each criterion from the past 365 days',
+      'Submit before 15 January 2027',
+    ],
+    applicationQuestions: MCT_COMMUNITY_LEAD_QUESTIONS,
   },
   {
     id: 'program-aws-community-builders',

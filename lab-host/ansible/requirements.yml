@@ -1,7 +1,7 @@
 ---
-# Collections the roles use, pinned to an exact version. bootstrap.sh and the
-# ansible-lint CI job both install from this file, so a bump here is the one
-# place a collection version changes.
+# Collections the roles use, pinned to an exact version. bootstrap.sh installs
+# from this file. CI installs the same versions from requirements-ci.yml, by
+# commit, and fails when the two files differ: change both together.
 collections:
   - name: community.general
     version: 13.4.0
