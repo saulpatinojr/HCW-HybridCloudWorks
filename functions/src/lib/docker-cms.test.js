@@ -13,11 +13,13 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { HERO_PROVIDERS, normalizeDefaultHeroes } from './platform-settings.js';
-import { PROVIDER_THEMES, buildImagePrompt, pickDefaultHero } from './triggers/ai-cover.js';
+import { PROVIDER_THEMES, pickDefaultHero } from './triggers/ai-cover.js';
 import { brandingFor, buildCoverSvg } from './triggers/cover-svg.js';
 import { ANALYSIS_SYSTEM_PROMPT } from './content/inspect.js';
 import { VERTICAL_VOICE, voiceForProvider } from './content/voice.js';
-import { ADMIN_PROMPT_PAGE_ALLOWLIST } from './cms/image-prompts.js';
+import { ADMIN_PROMPT_PAGE_ALLOWLIST, providerSlugFor } from './cms/image-prompts.js';
+import { lookFor } from './cover-style/style.js';
+import { buildPreviewSlotPrompt } from './manual-images/preview.js';
 import { normalizeProviderName } from './cms/content-update-validation.js';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -48,13 +50,17 @@ describe('writing voice', () => {
 });
 
 describe('cover art', () => {
-  it('prompts a Docker cover in Docker blue rather than falling back to Azure', () => {
+  it('prompts a Docker picture in Docker blue rather than falling back to another provider', () => {
     expect(PROVIDER_THEMES.Docker).toBeDefined();
-    const prompt = buildImagePrompt({ cloudProvider: 'Docker', title: 'Multi-stage builds' });
-    expect(prompt).toContain(`in ${PROVIDER_THEMES.Docker.color} color scheme`);
+    const prompt = buildPreviewSlotPrompt({ slot: 'secondary1', provider: 'Docker', title: 'Multi-stage builds' });
+    expect(prompt).toContain(`${PROVIDER_THEMES.Docker.color} color scheme`);
     expect(prompt).toContain(PROVIDER_THEMES.Docker.vibe);
-    // Azure is the fallback; its colour words overlap Docker's, its vibe does not.
-    expect(prompt).not.toContain(PROVIDER_THEMES.Azure.vibe);
+    // Multi is the fallback there.
+    expect(prompt).not.toContain(PROVIDER_THEMES.Multi.vibe);
+  });
+
+  it("puts Docker's logo on a Docker cover in the house style", () => {
+    expect(lookFor(providerSlugFor({ cloudProvider: 'Docker' })).icon).toBe('docker.svg');
   });
 
   it('draws the template cover in Docker blue, labelled DOCKER, whatever the casing', () => {

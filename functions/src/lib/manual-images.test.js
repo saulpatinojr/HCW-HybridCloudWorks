@@ -28,6 +28,8 @@ function makeHandlers({
     ...extraStore,
   };
   const storage = { uploadBlob: vi.fn(async () => 'ok') };
+  // The picture itself is composed in cover-style's own tests.
+  const composeCover = vi.fn(async () => ({ buffer: Buffer.from('cover'), contentType: 'image/png' }));
   const replicate = { configured, generate: vi.fn(async () => 'https://replicate/img.png') };
   let n = 0;
   const handlers = createManualImageHandlers({
@@ -36,10 +38,11 @@ function makeHandlers({
     storage,
     replicate,
     fetchImage,
+    composeCover,
     now: () => new Date('2026-08-28T12:00:00Z'),
     uuid: () => `img-${++n}`,
   });
-  return { handlers, store, storage, replicate };
+  return { handlers, store, storage, replicate, composeCover };
 }
 
 describe('prompt builders', () => {
@@ -135,8 +138,9 @@ describe('generateReviewHeroImage', () => {
         sourceCollection: 'content',
         storagePath: 'covers/c1-ai-hero-20260828120000.png',
         imageProvider: 'replicate',
-        promptTemplateVersion: 'builtin-lego-v1',
-        bytes: 3,
+        promptSet: 'HCW cover',
+        promptTemplateVersion: 'HCW cover@v1',
+        bytes: 5,
       })
     );
     // …and the same update fields the change-feed trigger writes.
@@ -502,6 +506,38 @@ describe('lineage and the keyword matrix', () => {
         customTags: ['azure'],
       })
     );
+  });
+
+  it('generatePromptSetSample makes a finished cover from the built-in set, which nobody had to create', async () => {
+    const { handlers, store, storage, composeCover } = makeHandlers();
+    const res = await handlers.generatePromptSetSample(
+      request({ setName: 'HCW cover', title: 'Cache the slow part' }),
+      context
+    );
+    expect(JSON.parse(res.body)).toMatchObject({ success: true, promptTemplateVersion: 'HCW cover@v1' });
+    expect(composeCover.mock.calls[0][0].brief.titleLines).toEqual(['Cache the slow part']);
+    expect(storage.uploadBlob.mock.calls[0][2].toString()).toBe('cover');
+    expect(store.upsertDoc.mock.calls[0][1]).toMatchObject({ promptSet: 'HCW cover', promptSource: 'sample' });
+  });
+
+  it('generatePreviewImages finishes the hero in the house style and leaves the other slots wide and plain', async () => {
+    const { handlers, replicate, composeCover, storage } = makeHandlers();
+    const res = await handlers.generatePreviewImages(
+      request({
+        articleId: 'd1',
+        title: 'Cache the slow part',
+        summaryPrompt: 'A draft prompt',
+        promptSet: 'HCW cover',
+        aiImageTargets: ['hero', 'secondary1'],
+      }),
+      context
+    );
+    const { promptLogs } = JSON.parse(res.body);
+    expect(promptLogs.hero).toContain('one single everyday object');
+    expect(promptLogs.secondary1).toContain('A draft prompt');
+    expect(composeCover).toHaveBeenCalledTimes(1);
+    expect(storage.uploadBlob.mock.calls.map((call) => call[2].toString())).toEqual(['cover', 'png']);
+    expect(replicate.generate.mock.calls.map((call) => call[1].aspectRatio)).toEqual(['1:1', undefined]);
   });
 
   it('generatePromptSetSample 400s without a set, 404s an unknown one, 403s without the role', async () => {

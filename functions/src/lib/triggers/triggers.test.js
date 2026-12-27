@@ -615,11 +615,12 @@ describe('AI cover', () => {
       storage,
       replicate,
       fetchImage,
+      composeCover: async ({ art }) => ({ buffer: art, contentType: 'image/png' }),
       now,
       uuid: () => `g${++n}`,
     });
     const r = await gen.run('c1', 'ev1');
-    // No set is assigned to this document, so the built-in prompt applies.
+    // No set is assigned to this document, so the house style applies.
     expect(r).toEqual({
       ran: true,
       reason: 'generated',
@@ -627,7 +628,7 @@ describe('AI cover', () => {
       promptSource: 'builtin',
     });
     expect(replicate.generate).toHaveBeenCalledTimes(2);
-    expect(replicate.generate.mock.calls[0][0]).toMatch(/Lego minifigure[\s\S]*Image slot: hero/);
+    expect(replicate.generate.mock.calls[0][0]).toMatch(/one single everyday object/);
     // Stamped paths (ADR 0033 §6.2): a regeneration writes beside, not over.
     const stamp = now().toISOString().replace(/[-:TZ]/g, '').replace(/\..*$/, '');
     const hero = `/api/public/media/covers/c1-ai-hero-${stamp}.png`;
