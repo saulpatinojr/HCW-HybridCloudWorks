@@ -65,9 +65,13 @@ const CHANNELS = [
   { name: 'Email', href: 'mailto:contact@hybridcloudworks.com', logo: '/icons/logos/mail.png' },
   { name: 'Sessionize', href: 'https://sessionize.com/', logo: '/icons/logos/sessionize.png' },
   { name: 'Popl', href: 'https://popl.co/', logo: '/icons/logos/popl.png' },
-  { name: 'LinkedIn', href: 'https://www.linkedin.com/', logo: '/icons/logos/linkedin.png' },
-  { name: 'GitHub', href: 'https://github.com/', logo: '/icons/logos/github.png' },
-  { name: 'Twitter', href: 'https://twitter.com/', logo: '/icons/logos/twitter.png' },
+  {
+    name: 'LinkedIn',
+    href: 'https://www.linkedin.com/in/saulpatino/',
+    logo: '/icons/logos/linkedin.png',
+  },
+  { name: 'GitHub', href: 'https://github.com/saulpatinojr', logo: '/icons/logos/github.png' },
+  { name: 'Twitter', href: 'https://x.com/HCW_Architect', logo: '/icons/logos/twitter.png' },
 ];
 
 /** The `id` the section is linked by: `/about#contact`. */
