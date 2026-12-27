@@ -8,7 +8,10 @@ import BrandLogo from './BrandLogo';
 
 const ROOT = process.cwd();
 const HTML = readFileSync(join(ROOT, 'index.html'), 'utf8');
-const symbolFile = (name) => readFileSync(join(ROOT, 'public', name), 'utf8');
+const FILES = {
+  'favicon.svg': readFileSync(join(ROOT, 'public', 'favicon.svg'), 'utf8'),
+  'icons/hcw/symbol.svg': readFileSync(join(ROOT, 'public', 'icons', 'hcw', 'symbol.svg'), 'utf8'),
+};
 
 /** Every drawing instruction in an SVG, in order, without its colours. */
 const shapes = (svg) =>
@@ -40,12 +43,17 @@ describe('BrandLogo', () => {
     ['the small drawing', true, 'favicon.svg'],
   ])('draws %s exactly as its file does', (_, small, file) => {
     const { container } = render(<BrandLogo small={small} />);
-    expect(shapes(container.innerHTML)).toEqual(shapes(symbolFile(file)));
+    expect(shapes(container.innerHTML)).toEqual(shapes(FILES[file]));
   });
 
   it('has a file behind every icon the page head names', () => {
     const icons = [...HTML.matchAll(/<link rel="(?:apple-touch-)?icon"[^>]*href="([^"]+)"/g)];
-    expect(icons.length).toBeGreaterThanOrEqual(3);
-    for (const [, href] of icons) expect(existsSync(join(ROOT, 'public', href)), href).toBe(true);
+    expect(icons.map(([, href]) => href)).toEqual([
+      '/icons/hcw/favicon-48.png',
+      '/favicon.svg',
+      '/icons/hcw/apple-touch-icon.png',
+    ]);
+    expect(existsSync(join(ROOT, 'public', 'icons', 'hcw', 'favicon-48.png'))).toBe(true);
+    expect(existsSync(join(ROOT, 'public', 'icons', 'hcw', 'apple-touch-icon.png'))).toBe(true);
   });
 });
