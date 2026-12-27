@@ -60,71 +60,63 @@ function childWidths(n, inner) {
   return weights.map((w) => Math.floor((free * w) / total));
 }
 
-/** Places `n` at (x, y), `width` wide, and returns the height it takes. */
-function place(n, x, y, width, boxes) {
-  if (!isArea(n)) {
-    boxes.push({ ...n, x, y, w: width, h: LEAF, area: false, lines: labelLines(n.label, width) });
-    return LEAF;
-  }
+/** The policy baseline applies to the whole tree, so it sits in its area's own title line. */
+function placeTag(tag, box, boxes) {
+  const w = Math.min(box.w / 2, tag.label.length * CHAR + 32);
+  const x = box.x + box.w - PAD - w;
+  boxes.push({ ...tag, x, y: box.y + GAP, w, h: 28, area: false, lines: [tag.label] });
+}
+
+/** Areas beside each other, all as tall as the tallest. Returns where they end. */
+function placeRow(held, x, y, widths, boxes) {
+  let cursor = x;
+  const row = held.map((child, i) => {
+    const start = boxes.length;
+    const h = place(child, cursor, y, widths[i], boxes);
+    cursor += widths[i] + GAP;
+    return { box: boxes[start], h };
+  });
+  const tallest = Math.max(...row.map((r) => r.h), 0);
+  for (const { box: area } of row) area.h = tallest;
+  return y + tallest;
+}
+
+/** What an area holds, one under the other. Returns where they end. */
+function placeColumn(held, x, y, widths, gap, boxes) {
+  let bottom = y;
+  held.forEach((child, i) => {
+    if (i) bottom += gap;
+    bottom += place(child, x, bottom, widths[i], boxes);
+  });
+  return bottom;
+}
+
+/** Places an area and all it holds, and returns the height it takes. */
+function placeArea(n, x, y, width, boxes) {
   const lines = n.kind === 'management-group' ? [n.label] : labelLines(n.label, width);
-  const indented = n.children.some((c) => c.kind === 'spoke');
-  const box = {
-    ...n,
-    x,
-    y,
-    w: width,
-    h: 0,
-    area: true,
-    lines,
-    titleX: x + (indented ? INDENT : PAD),
-  };
+  const left = n.children.some((c) => c.kind === 'spoke') ? INDENT : PAD;
+  const box = { ...n, x, y, w: width, h: 0, area: true, lines, titleX: x + left };
   boxes.push(box);
 
-  // The policy baseline applies to the whole tree, so it sits in the root's
-  // own title line and takes no room below it.
   const tag = n.children.find((c) => c.kind === 'policy');
-  if (tag) {
-    const w = Math.min(width / 2, tag.label.length * CHAR + 32);
-    boxes.push({
-      ...tag,
-      x: x + width - PAD - w,
-      y: y + GAP,
-      w,
-      h: 28,
-      area: false,
-      lines: [tag.label],
-    });
-  }
+  if (tag) placeTag(tag, box, boxes);
   const held = n.children.filter((c) => c !== tag);
-  const left = indented ? INDENT : PAD;
-  const top =
-    y +
-    TITLE +
-    (lines.length - 1) * LINE +
-    (tag ? GAP : 0) +
-    (n.id === 'mg:landingzones' ? GAP : 0);
+  // Room for a tag, and for the line that joins the hub to the spokes.
+  const room = tag || n.id === 'mg:landingzones' ? GAP : 0;
+  const top = y + TITLE + (lines.length - 1) * LINE + room;
   const widths = childWidths({ ...n, children: held }, width - left - PAD);
-
-  let bottom = top;
-  if (sideBySide(n)) {
-    let cursor = x + left;
-    const row = held.map((child, i) => {
-      const start = boxes.length;
-      const h = place(child, cursor, top, widths[i], boxes);
-      cursor += widths[i] + GAP;
-      return { box: boxes[start], h };
-    });
-    const tallest = Math.max(...row.map((r) => r.h), 0);
-    for (const { box: area } of row) area.h = tallest;
-    bottom = top + tallest;
-  } else {
-    held.forEach((child, i) => {
-      if (i) bottom += n.id === 'mg:alz' ? PAD : GAP;
-      bottom += place(child, x + left, bottom, widths[i], boxes);
-    });
-  }
+  const bottom = sideBySide(n)
+    ? placeRow(held, x + left, top, widths, boxes)
+    : placeColumn(held, x + left, top, widths, n.id === 'mg:alz' ? PAD : GAP, boxes);
   box.h = bottom - y + (held.length ? PAD : GAP);
   return box.h;
+}
+
+/** Places `n` at (x, y), `width` wide, and returns the height it takes. */
+function place(n, x, y, width, boxes) {
+  if (isArea(n)) return placeArea(n, x, y, width, boxes);
+  boxes.push({ ...n, x, y, w: width, h: LEAF, area: false, lines: labelLines(n.label, width) });
+  return LEAF;
 }
 
 /** The line from the hub to one spoke: sideways to a neighbour, or down and along. */

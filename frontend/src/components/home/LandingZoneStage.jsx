@@ -18,15 +18,15 @@ const NEEDS = {
   online: ['hub'],
 };
 
-const PARTS = [
-  { id: 'firewall', label: 'Firewall' },
-  { id: 'identity', label: 'Identity' },
-  { id: 'corp', label: 'Corp' },
-  { id: 'online', label: 'Online' },
-  { id: 'policy', label: 'Policy' },
-  { id: 'management', label: 'Management' },
-  { id: 'hub', label: 'Hub' },
-];
+const PARTS = Object.entries({
+  firewall: 'Firewall',
+  identity: 'Identity',
+  corp: 'Corp',
+  online: 'Online',
+  policy: 'Policy',
+  management: 'Management',
+  hub: 'Hub',
+}).map(([id, label]) => ({ id, label }));
 
 const ALL_ON = Object.fromEntries(PARTS.map((part) => [part.id, true]));
 
@@ -96,74 +96,66 @@ const SPOKES = [
 ];
 const SOFT = { fill: 'var(--soft)', ink: 'var(--on-soft)' };
 
-/** The two drawings' measures: beside the words on a computer, upright on a phone. */
-const WIDE = {
-  view: '0 0 760 500',
-  className: 'lz-plan lz-plan-wide',
-  round: 28,
-  title: [36, 66, 18],
-  policy: [560, 40, 168, 36],
-  management: { at: [34, 100, 192, 100], wire: 'M226 150H280' },
-  hub: { at: [280, 100, 200, 368], name: [300, 134], range: [300, 156] },
-  bastion: [300, 176, 160, 48],
-  dns: [300, 236, 160, 48],
-  firewall: [300, 296, 160, 152],
-  spokes: [
-    { at: [540, 100, 188, 96], wire: 'M480 148H540' },
-    { at: [540, 228, 188, 96], wire: 'M480 276H540' },
-    { at: [540, 356, 188, 96], wire: 'M480 404H540' },
-  ],
-  each: [36, 394],
-  total: [34, 444, 50],
-};
-const SMALL = {
-  view: '0 0 360 474',
-  className: 'lz-plan lz-plan-small',
-  round: 24,
-  title: [18, 34, 16],
-  policy: [214, 12, 132, 32],
-  management: { at: [14, 366, 182, 92], wire: 'M106 340V366' },
-  hub: { at: [14, 64, 182, 276], name: [30, 92], range: [30, 112] },
-  bastion: [26, 124, 158, 40],
-  dns: [26, 172, 158, 40],
-  firewall: [26, 220, 158, 108],
-  spokes: [
-    { at: [224, 64, 122, 84], wire: 'M196 122H224' },
-    { at: [224, 160, 122, 84], wire: 'M196 204H224' },
-    { at: [224, 256, 122, 84], wire: 'M196 300H224' },
-  ],
-  each: [214, 392],
-  total: [212, 438, 40],
+/**
+ * Where each part stands, in the wide drawing beside the words on a computer
+ * and in the small, upright one on a phone: x and y, then width and height for
+ * a box, or the size of the letters for words.
+ */
+const PLACES = {
+  page: { wide: [760, 500, 28], small: [360, 474, 24] },
+  title: { wide: [36, 66, 18], small: [18, 34, 16] },
+  policy: { wide: [560, 40, 168, 36], small: [214, 12, 132, 32] },
+  management: { wide: [34, 100, 192, 100], small: [14, 366, 182, 92] },
+  managementWire: { wide: 'M226 150H280', small: 'M106 340V366' },
+  hub: { wide: [280, 100, 200, 368], small: [14, 64, 182, 276] },
+  hubName: { wide: [300, 134], small: [30, 92] },
+  hubRange: { wide: [300, 156], small: [30, 112] },
+  bastion: { wide: [300, 176, 160, 48], small: [26, 124, 158, 40] },
+  dns: { wide: [300, 236, 160, 48], small: [26, 172, 158, 40] },
+  firewall: { wide: [300, 296, 160, 152], small: [26, 220, 158, 108] },
+  identity: { wide: [540, 100, 188, 96], small: [224, 64, 122, 84] },
+  identityWire: { wide: 'M480 148H540', small: 'M196 122H224' },
+  corp: { wide: [540, 228, 188, 96], small: [224, 160, 122, 84] },
+  corpWire: { wide: 'M480 276H540', small: 'M196 204H224' },
+  online: { wide: [540, 356, 188, 96], small: [224, 256, 122, 84] },
+  onlineWire: { wide: 'M480 404H540', small: 'M196 300H224' },
+  each: { wide: [36, 394], small: [214, 392] },
+  total: { wide: [34, 444, 50], small: [212, 438, 40] },
 };
 
-function Plan({ plan, parts, total }) {
+function Plan({ size, parts, total }) {
+  const at = (part) => PLACES[part][size];
   const off = (id) => (parts[id] ? undefined : '');
-  const [width, height] = plan.view.split(' ').slice(2);
-  const [hubX, hubY, hubWidth, hubHeight] = plan.hub.at;
+  const [width, height, round] = at('page');
+  const [hubX, hubY, hubWidth, hubHeight] = at('hub');
   return (
-    <svg viewBox={plan.view} className={plan.className} aria-hidden="true">
-      <rect width={width} height={height} rx={plan.round} fill="var(--low)" />
-      <Words x={plan.title[0]} y={plan.title[1]} size={plan.title[2]}>
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      className={`lz-plan lz-plan-${size}`}
+      aria-hidden="true"
+    >
+      <rect width={width} height={height} rx={round} fill="var(--low)" />
+      <Words x={at('title')[0]} y={at('title')[1]} size={at('title')[2]}>
         Management groups
       </Words>
       <g data-off={off('policy')}>
-        <Tile at={plan.policy} fill="var(--high)" name="Policy baseline" size={14} round={18} />
+        <Tile at={at('policy')} fill="var(--high)" name="Policy baseline" size={14} round={18} />
       </g>
       <g data-off={off('management')}>
-        <Wire d={plan.management.wire} />
+        <Wire d={at('managementWire')} />
         <Tile
-          at={plan.management.at}
+          at={at('management')}
           fill="var(--green)"
           ink="var(--on-green)"
           name="Management"
           note="Logs and automation"
         />
       </g>
-      {SPOKES.map((spoke, index) => (
+      {SPOKES.map((spoke) => (
         <g key={spoke.id} data-off={off(spoke.id)}>
-          <Wire d={plan.spokes[index].wire} />
+          <Wire d={at(`${spoke.id}Wire`)} />
           <Tile
-            at={plan.spokes[index].at}
+            at={at(spoke.id)}
             fill={`var(--${spoke.tone})`}
             ink={`var(--on-${spoke.tone})`}
             name={spoke.name}
@@ -182,34 +174,34 @@ function Plan({ plan, parts, total }) {
           stroke="var(--tone)"
           strokeWidth="1.5"
         />
-        <Words x={plan.hub.name[0]} y={plan.hub.name[1]}>
+        <Words x={at('hubName')[0]} y={at('hubName')[1]}>
           Hub network
         </Words>
         <Words
-          x={plan.hub.range[0]}
-          y={plan.hub.range[1]}
+          x={at('hubRange')[0]}
+          y={at('hubRange')[1]}
           size={14}
           weight={400}
           fill="var(--ink-2)"
         >
           10.0.0.0/16
         </Words>
-        <Tile at={plan.bastion} {...SOFT} name="Bastion" size={15} round={12} />
-        <Tile at={plan.dns} {...SOFT} name="Private DNS" size={15} round={12} />
+        <Tile at={at('bastion')} {...SOFT} name="Bastion" size={15} round={12} />
+        <Tile at={at('dns')} {...SOFT} name="Private DNS" size={15} round={12} />
       </g>
       <g data-off={off('firewall')}>
         <Tile
-          at={plan.firewall}
+          at={at('firewall')}
           fill="hsl(var(--primary))"
           ink="hsl(var(--primary-foreground))"
           name="Azure Firewall"
           note="Standard"
         />
       </g>
-      <Words x={plan.each[0]} y={plan.each[1]} weight={400} fill="var(--ink-2)">
+      <Words x={at('each')[0]} y={at('each')[1]} weight={400} fill="var(--ink-2)">
         Each month
       </Words>
-      <Words x={plan.total[0]} y={plan.total[1]} size={plan.total[2]}>
+      <Words x={at('total')[0]} y={at('total')[1]} size={at('total')[2]}>
         {total}
       </Words>
     </svg>
@@ -221,8 +213,8 @@ export default function LandingZoneStage() {
   const total = `$${monthlyCost(parts).toLocaleString('en-US')}`;
   return (
     <div className="home-stage" data-testid="landing-zone-stage">
-      <Plan plan={WIDE} parts={parts} total={total} />
-      <Plan plan={SMALL} parts={parts} total={total} />
+      <Plan size="wide" parts={parts} total={total} />
+      <Plan size="small" parts={parts} total={total} />
       <p id="stage-label" className="mt-4 mb-3">
         Take a part out and see what else goes with it.
       </p>
