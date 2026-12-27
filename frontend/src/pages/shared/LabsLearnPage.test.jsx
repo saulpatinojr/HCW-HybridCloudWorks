@@ -356,7 +356,7 @@ describe('LabsLearnPage', () => {
     // reads first and sits in the left column.
     const intro = within(header).getByText(/Each lab below opens in VS Code/);
     expect(intro.parentElement.nextElementSibling).toBe(credit);
-    expect(intro).toHaveClass('max-w-3xl');
+    expect(intro).toHaveClass('page-text');
     await screen.findByText(NOT_PROVISIONED_SENTENCE);
   });
 

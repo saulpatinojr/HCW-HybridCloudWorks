@@ -249,7 +249,7 @@ export default function FrameworkSubmissionPage() {
             <Send className="h-5 w-5 text-primary" />
             Submit a Framework Blueprint
           </h2>
-          <p className="text-muted-foreground max-w-2xl">
+          <p className="text-muted-foreground page-text">
             Create your own cloud framework entry. Once submitted it is reviewed before being
             published to the provider&apos;s Frameworks page.
           </p>

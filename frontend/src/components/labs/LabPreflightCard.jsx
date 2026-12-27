@@ -32,14 +32,14 @@ export default function LabPreflightCard({ compact = false, headingLevel = 'h2' 
       data-testid="lab-preflight-card"
       aria-labelledby="preflight-card-heading"
       className={`glass flex flex-col gap-6 rounded-xl p-6 sm:p-8 ${
-        compact ? 'max-w-2xl' : 'w-full'
+        compact ? 'page-text' : 'w-full'
       }`}
     >
       <div>
         <Heading id="preflight-card-heading" className="type-card-title text-ink">
           Hybrid Lab Pre-Flight Briefing
         </Heading>
-        <p className="mt-2 max-w-prose text-ink-2">
+        <p className="mt-2 page-text text-ink-2">
           Every lab launches an isolated, sandboxed container workspace in your browser. Review
           duration, toolchains, and security guarantees below.
         </p>

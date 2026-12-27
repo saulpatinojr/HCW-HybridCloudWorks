@@ -41,10 +41,8 @@ describe('NewsletterSignup', () => {
 
   it('shows no blurb paragraph for a blank blurb', () => {
     render(<NewsletterSignup heading="Only a heading" blurb="" />);
-    // The form follows the heading directly, with no empty paragraph between.
-    expect(screen.getByRole('heading', { name: 'Only a heading' }).nextElementSibling.tagName).toBe(
-      'FORM'
-    );
+    // Nothing stands under the heading, not even an empty paragraph.
+    expect(screen.getByRole('heading', { name: 'Only a heading' }).nextElementSibling).toBeNull();
   });
 
   it('still subscribes outside preview', async () => {

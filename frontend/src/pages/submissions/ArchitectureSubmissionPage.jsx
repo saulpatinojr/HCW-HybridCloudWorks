@@ -296,7 +296,7 @@ export default function ArchitectureSubmissionPage() {
             <Send className="h-5 w-5 text-primary" />
             Submit an Architecture Blueprint
           </h2>
-          <p className="text-muted-foreground max-w-2xl">
+          <p className="text-muted-foreground page-text">
             Create your own cloud architecture blueprint. Once submitted it is reviewed before being
             published to the provider&apos;s Architecture Designs page.
           </p>

@@ -265,7 +265,7 @@ export default function CertDetailPage() {
           }
         />
 
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="page-aside items-start">
           <div className="grid min-w-0 gap-6">
             {/* Listen & Learn — renders nothing until an episode is approved. */}
             <ListenAndLearn

@@ -3,7 +3,8 @@
  *
  * - The side bar (the phone's tabs) holds the same five places on every page,
  *   in the same order, with search and the theme beside them.
- * - Every provider page shows the nine platforms, and the hub's own menu.
+ * - A provider page shows the hub's own menu and names no other provider: the
+ *   logo is the way back to all nine (the owner's rule, 2026-12-27).
  *   `Labs` is left out for a provider with no lab (#1613).
  * - About, Speaking and Certifications are one group, and so are Learn and
  *   the labs, each with a row of links at the top.
@@ -127,18 +128,21 @@ describe('search and the theme', () => {
   });
 });
 
-describe('the platforms', () => {
-  it.each(VALID_PROVIDERS)('are all nine on /%s, with that one marked', (provider) => {
-    renderAt(`/${provider}`);
-    expect([...hrefsIn('Platforms')].sort()).toEqual(VALID_PROVIDERS.map((p) => `/${p}`).sort());
-    const current = linksIn('Platforms').filter((link) => link.hasAttribute('aria-current'));
-    expect(current.map((link) => link.getAttribute('href'))).toEqual([`/${provider}`]);
-  });
-
-  it.each(['/', '/about', '/tools', '/education'])('are not on %s', (pathname) => {
-    renderAt(pathname);
-    expect(screen.queryByRole('navigation', { name: 'Platforms' })).toBeNull();
-  });
+describe('the other providers', () => {
+  it.each(VALID_PROVIDERS.flatMap((p) => [`/${p}`, `/${p}/news`, `/${p}/blog`]))(
+    'are nowhere at the top of %s, and the logo leads home',
+    (pathname) => {
+      const { container } = renderAt(pathname);
+      const [, own] = pathname.split('/');
+      const hrefs = [...container.querySelectorAll('a[href]')].map((a) => a.getAttribute('href'));
+      const others = VALID_PROVIDERS.filter((provider) => provider !== own);
+      expect(hrefs.filter((href) => others.includes(href.split('/')[1]))).toEqual([]);
+      // The side bar's logo, and the phone's logo with the site's name.
+      const home = screen.getAllByRole('link', { name: /^Hybrid Cloud Works/ });
+      expect(home.map((link) => link.getAttribute('href'))).toEqual(['/', '/']);
+      for (const link of home) expect(link.querySelector('svg')).not.toBeNull();
+    }
+  );
 });
 
 describe('a hub’s own menu', () => {

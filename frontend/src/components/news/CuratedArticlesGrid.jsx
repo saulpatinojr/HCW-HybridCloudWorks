@@ -2,7 +2,8 @@ import React, { useEffect, useMemo } from 'react';
 import { useGenerateCuratedImages } from '@/hooks/useGenerateCuratedImages';
 import { normalizePublicImageUrl, pickPublicImageUrl } from '@/lib/blogUtils';
 import PageSection from '@/components/shared/PageSection';
-import ResponsiveCoverImage from '@/components/shared/ResponsiveCoverImage';
+import ArticleCover from '@/components/shared/ArticleCover';
+import { canonicalizeProvider } from '@/lib/providers';
 import { safeUrl } from '@/lib/safeUrl';
 import { firstField } from '@/components/shared/firstField';
 
@@ -62,7 +63,7 @@ function extractSummary(article) {
 }
 
 // ⚡ Bolt: Prevent unnecessary re-renders of individual curated article cards
-const CuratedArticleCard = React.memo(({ article, generatedImageUrl }) => {
+const CuratedArticleCard = React.memo(({ article, generatedImageUrl, provider }) => {
   const imageUrl = generatedImageUrl || resolveImageUrl(article);
   const imageVariants = resolveImageVariants(article, imageUrl);
   const date = formatDate(article['Published At'] || article.pubDate);
@@ -81,17 +82,18 @@ const CuratedArticleCard = React.memo(({ article, generatedImageUrl }) => {
       rel="noopener noreferrer"
       className="group flex h-full flex-col overflow-hidden rounded-xl border bg-card text-ink no-underline"
     >
-      <div className="flex aspect-[1200/630] items-center justify-center overflow-hidden bg-soft text-on-soft">
-        <ResponsiveCoverImage
+      <div className="aspect-[1200/630] overflow-hidden bg-soft">
+        <ArticleCover
+          title={title}
+          provider={provider}
+          category={category}
           src={imageUrl}
           variants={imageVariants}
           alt={title}
           // Card images max out around half-width on desktop, full-width on
           // mobile. Picking the 640w variant covers most cases.
           sizes="(max-width: 768px) 100vw, 50vw"
-          className="h-full w-full object-cover"
           loading="lazy"
-          fallback={<span className="material-symbols-outlined icon-48">article</span>}
         />
       </div>
       <div className="flex flex-1 flex-col p-6">
@@ -163,6 +165,7 @@ export default function CuratedArticlesGrid({
               key={article.id || index}
               article={article}
               generatedImageUrl={imageMap[article.id]}
+              provider={canonicalizeProvider(provider)}
             />
           ))}
         </div>

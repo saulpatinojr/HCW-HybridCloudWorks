@@ -346,6 +346,15 @@ export function locationLink(location) {
   return coords ? `${MAPS}${encodeURIComponent(`${coords.lat},${coords.lng}`)}` : null;
 }
 
+/** What a card calls an event whose name was never filled in: its site, or a plain word. */
+function nameless(session) {
+  try {
+    return new URL(session.eventUrl).hostname.replace(/^www\./, '');
+  } catch {
+    return 'Speaking engagement';
+  }
+}
+
 /** Everything a card shows for one session, derived once. */
 export function sessionView(session, index, currentYear) {
   const date = eventDate(session);
@@ -353,11 +362,12 @@ export function sessionView(session, index, currentYear) {
   const location = locationText(session.location);
   return {
     key: session.id || `${session.name || 'session'}-${index}`,
-    name: session.name || session.title || 'Event Title',
+    name: session.name || session.title || nameless(session),
     description: session.description || 'Event description not available',
     date,
     dateLabel: formatDateLabel(date),
-    location,
+    // Bare coordinates mean nothing to a reader, so the link to the map says what it is.
+    location: COORD_PAIR.test(location || '') ? 'See the map' : location,
     locationLink: locationLink(location),
     imageUrl: session.image || session.eventImageUrl,
     imageFallback: session.eventImageUrl || null,

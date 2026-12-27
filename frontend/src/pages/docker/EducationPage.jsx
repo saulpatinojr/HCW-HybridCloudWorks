@@ -45,7 +45,7 @@ export default function DockerEducationPage() {
           </p>
           <p
             data-testid="docker-credentials-note"
-            className="mt-4 max-w-2xl rounded-lg bg-soft px-4 py-3 text-on-soft"
+            className="mt-4 page-text rounded-lg bg-soft px-4 py-3 text-on-soft"
           >
             {CREDENTIALS_NOTE}
           </p>

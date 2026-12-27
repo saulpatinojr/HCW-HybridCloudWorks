@@ -24,6 +24,7 @@ import {
   savePlaybackPosition,
   stripHtml,
 } from '@/lib/audioEpisodes';
+import EpisodeCover from './EpisodeCover';
 import { buttonVariants } from '@/components/ui/button';
 import { safeUrl } from '@/lib/safeUrl';
 import { cn } from '@/lib/utils';
@@ -41,24 +42,11 @@ export function isInternalPath(url) {
   return Boolean(url && url.startsWith('/') && !url.startsWith('//'));
 }
 
-/** The cover, or a plain tile when the feed has none. */
-function EpisodeArtwork({ image, episode }) {
-  if (image) {
-    return (
-      <img
-        src={image}
-        alt={episode.title}
-        loading="lazy"
-        decoding="async"
-        className="aspect-square w-24 shrink-0 rounded-lg object-cover sm:w-40"
-      />
-    );
-  }
+/** The cover, or a drawn one when the episode has none. */
+function EpisodeArtwork({ episode, provider }) {
   return (
-    <div className="flex aspect-square w-24 shrink-0 items-center justify-center rounded-lg bg-card sm:w-40">
-      <span aria-hidden="true" className="material-symbols-outlined icon-32 text-ink-2">
-        podcasts
-      </span>
+    <div className="aspect-square w-24 shrink-0 overflow-hidden rounded-lg sm:w-40">
+      <EpisodeCover episode={episode} provider={provider} />
     </div>
   );
 }
@@ -212,7 +200,7 @@ function SeekTrack({ currentTime, sliderMax, mediaUrl, onSeek }) {
   );
 }
 
-export default function EpisodePlayer({ episode, onPlayingChange }) {
+export default function EpisodePlayer({ episode, provider, onPlayingChange }) {
   const audioRef = useRef(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -226,12 +214,10 @@ export default function EpisodePlayer({ episode, onPlayingChange }) {
     syncAudioToState(audioRef.current, isPlaying, setIsPlaying);
   }, [isPlaying]);
 
-  // Decide on the sanitised value: an unsafe URL (javascript:, data:, control
-  // characters) gets the placeholder, not an <img> with no src.
-  const image = safeUrl(episode.image);
-  // Same decision for the audio: the element is rendered only from a safe
-  // URL, Play is disabled and Download withheld otherwise. A feed can carry
-  // anything in an enclosure.
+  // Decide on the sanitised value: the audio element is rendered only from a
+  // safe URL, Play is disabled and Download withheld otherwise. A feed can
+  // carry anything in an enclosure. (The picture's address goes through the
+  // same check in EpisodeCover's image.)
   const mediaUrl = safeUrl(episode.mediaUrl);
   // And for the episode link: `link` is `item.link || null` from a feed, so
   // it can be null or not a string at all. Decide internal-vs-external on the
@@ -263,7 +249,7 @@ export default function EpisodePlayer({ episode, onPlayingChange }) {
 
       <div>
         <div className="mb-6 flex items-start gap-4 sm:gap-6">
-          <EpisodeArtwork image={image} episode={episode} />
+          <EpisodeArtwork episode={episode} provider={provider} />
           <div className="min-w-0 flex-1">
             <h2 className="type-section-title text-ink">{episode.title}</h2>
             <p className="mt-2 text-sm font-semibold text-link">{episode.sourceLabel}</p>

@@ -296,15 +296,19 @@ describe('sessionView', () => {
       key: 'session-3',
       name: 'Talk',
       description: 'Event description not available',
-      location: '1, 2',
+      location: 'See the map',
       isPreviousYear: true,
       imageFallback: null,
     });
     expect(sessionView({ id: 'x' }, 0, 2026)).toMatchObject({
       key: 'x',
-      name: 'Event Title',
+      name: 'Speaking engagement',
       isPreviousYear: false,
       dateLabel: '',
     });
+    // No name was filled in, so the event's own site stands for it.
+    expect(sessionView({ eventUrl: 'https://www.example.com/talk' }, 0, 2026).name).toBe(
+      'example.com'
+    );
   });
 });

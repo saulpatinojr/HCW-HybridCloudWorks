@@ -23,6 +23,7 @@ export default function ProviderLatestContentPanel({ provider }) {
         text: item.summary || 'Newly published on Hybrid Cloud Works.',
         note: item.contentTypeLabel,
         date: item.dateLabel,
+        cover: { src: item.imageUrl, provider, category: item.category },
       }))}
     />
   );

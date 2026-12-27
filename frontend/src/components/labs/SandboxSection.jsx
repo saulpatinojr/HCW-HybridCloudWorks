@@ -81,7 +81,7 @@ export default function SandboxSection() {
   const recipeHref = safeUrl(RECIPE_URL);
   return (
     <div className="flex flex-col gap-4" data-testid="sandbox-section">
-      <p className={`text-sm ${MUTED} max-w-3xl`}>
+      <p className={`text-sm ${MUTED} page-text`}>
         Docker Sandboxes run a coding agent in a microVM on your own machine, with the folder you
         name mounted inside and nothing else. The recipe linked below builds a template with Claude
         Code, terraform and the Azure CLI already installed, and an AGENTS.md that tells the agent
@@ -90,7 +90,7 @@ export default function SandboxSection() {
         with <code className="font-mono text-xs">sbx secret set anthropic</code>, then:
       </p>
 
-      <ol className="list-decimal pl-6 flex flex-col gap-2 text-sm text-ink-2 max-w-3xl">
+      <ol className="list-decimal pl-6 flex flex-col gap-2 text-sm text-ink-2 page-text">
         <li data-testid="sandbox-step">
           Build a landing zone in the{' '}
           <Link to={staticRoutes.landingZone} className="underline underline-offset-4">
@@ -108,25 +108,25 @@ export default function SandboxSection() {
         </li>
       </ol>
 
-      <div className="flex flex-col gap-3 max-w-3xl">
+      <div className="flex flex-col gap-3 page-text">
         {SANDBOX_COMMANDS.map((entry) => (
           <CommandLine key={entry.shell} shell={entry.shell} command={entry.command} />
         ))}
       </div>
 
-      <p className="text-sm text-ink-2 max-w-3xl">
+      <p className="text-sm text-ink-2 page-text">
         When Claude Code opens, paste this first:{' '}
         <q className="italic" data-testid="sandbox-first-prompt">
           {FIRST_PROMPT}
         </q>
       </p>
 
-      <p className={`text-sm ${MUTED} max-w-3xl`} data-testid="sandbox-cost">
+      <p className={`text-sm ${MUTED} page-text`} data-testid="sandbox-cost">
         {COST_SENTENCE}
       </p>
 
       {recipeHref ? (
-        <p className="text-sm max-w-3xl">
+        <p className="text-sm page-text">
           <a
             href={recipeHref}
             target="_blank"
@@ -311,7 +311,7 @@ export const SANDBOX_LANDING_FRAME = Object.freeze({
 export function CloudSandboxSection() {
   return (
     <div className="flex flex-col gap-6" data-testid="cloud-sandbox-section">
-      <p className={`text-sm ${MUTED} max-w-3xl`}>
+      <p className={`text-sm ${MUTED} page-text`}>
         When you want to run the same workflow without local microVM virtualization, pass{' '}
         <code className="font-mono text-xs">--cloud</code> to run inside Docker’s remote Agentic
         Platform using the published{' '}
@@ -320,7 +320,7 @@ export function CloudSandboxSection() {
         remote sandbox and validate there.
       </p>
 
-      <ol className="flex flex-col gap-6 max-w-3xl">
+      <ol className="flex flex-col gap-6 page-text">
         {CLOUD_SANDBOX_STEPS.map((step) => (
           <li
             key={step.id}

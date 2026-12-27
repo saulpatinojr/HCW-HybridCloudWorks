@@ -1,8 +1,9 @@
 /**
  * When Azure's certifications and Applied Skills arrive and end: the status
- * badge a card carries, and the lifecycle calendar, one column a month.
+ * badge a card carries, and the lifecycle calendar, one card a month.
  */
-import React, { useEffect, useRef } from 'react';
+import React, { useState } from 'react';
+import { buttonVariants } from '@/components/ui/button';
 import { DATA_AS_OF, certifications } from '@/data/azure/certifications';
 import PageSection from '@/components/shared/PageSection';
 import { daysUntil, formatIsoDate, isPastDate, useToday } from '@/lib/certStatus';
@@ -121,22 +122,21 @@ function LifecycleEvent({ event, today }) {
   );
 }
 
-export function HorizontalTimeline({ events }) {
-  const scroller = useRef(null);
+/** How many months the calendar opens with: two rows of three. */
+const MONTHS_SHOWN = 6;
+
+export function LifecycleTimeline({ events }) {
+  const [all, setAll] = useState(false);
   // The catalogue date while pre-rendering and hydrating, the real date after;
   // called before any early return so the hook order is stable. See lib/certStatus.js.
   const today = useToday(DATA_AS_OF);
   const months = byMonth(events);
   const liveCount = events.filter((event) => event.live).length;
   const thisMonth = today.slice(0, 7);
+  // This month and the next ones first: what is past is there when asked for.
   const next = months.findIndex(([month]) => month >= thisMonth);
-
-  // Start at the month that is on, not at the oldest one. Only the box moves.
-  useEffect(() => {
-    const box = scroller.current;
-    const column = box?.children[next];
-    if (column) box.scrollLeft = column.offsetLeft - box.offsetLeft;
-  }, [next]);
+  const from = next === -1 ? Math.max(0, months.length - MONTHS_SHOWN) : next;
+  const isHidden = (place) => !all && (place < from || place >= from + MONTHS_SHOWN);
 
   if (!months.length) return null;
 
@@ -174,19 +174,16 @@ export function HorizontalTimeline({ events }) {
         </>
       }
     >
-      {/* Scrolls sideways and holds nothing focusable, so it takes Tab
-          itself and the arrow keys can scroll it (#2029). */}
       <div
-        ref={scroller}
-        role="region"
+        role="group"
         aria-label="Certification timeline"
-        tabIndex={0}
-        className="flex items-start gap-4 overflow-x-auto pb-4"
+        className="grid items-start gap-6 md:grid-cols-2 lg:grid-cols-3"
       >
-        {months.map(([month, items]) => (
+        {months.map(([month, items], place) => (
           <section
             key={month}
-            className={`w-72 shrink-0 overflow-hidden rounded-xl border bg-card ${month === thisMonth ? 'border-tone' : ''}`}
+            hidden={isHidden(place)}
+            className={`overflow-hidden rounded-xl border bg-card ${month === thisMonth ? 'border-tone' : ''}`}
           >
             <h3
               className={`type-card-title m-0 px-4 py-3 ${month === thisMonth ? 'bg-soft text-on-soft' : 'bg-low text-ink'}`}
@@ -201,6 +198,16 @@ export function HorizontalTimeline({ events }) {
           </section>
         ))}
       </div>
+      {months.length > MONTHS_SHOWN && (
+        <button
+          type="button"
+          aria-expanded={all}
+          onClick={() => setAll(!all)}
+          className={`${buttonVariants({ variant: 'outline', size: 'lg' })} mt-6 text-ink`}
+        >
+          {all ? 'Show the next months only' : `Show all ${months.length} months`}
+        </button>
+      )}
     </PageSection>
   );
 }

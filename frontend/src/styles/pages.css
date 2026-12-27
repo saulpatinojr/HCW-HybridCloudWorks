@@ -4,8 +4,9 @@
  * own rule is here.
  */
 
-/* An article: its headings at the side on a wide screen, the text in the
-   middle at a width that reads well. */
+/* An article: the text at a width that reads well, and on a wide screen its
+   headings beside it. The two columns are page-split-wide's, as in the
+   article's opening, so the headings start where the cover above them does. */
 .article-body {
   max-width: 47.5rem;
 }
@@ -22,14 +23,15 @@
   .article-body-toc {
     display: grid;
     max-width: none;
-    grid-template-columns: 16rem minmax(0, 47.5rem);
-    gap: 4rem;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 3rem;
   }
 
   .article-toc {
     position: sticky;
     top: 1.5rem;
     display: block;
+    grid-area: 1 / 2;
     align-self: start;
     max-height: calc(100vh - 3rem);
     overflow-y: auto;

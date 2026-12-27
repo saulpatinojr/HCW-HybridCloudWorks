@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { expect, it, vi } from 'vitest';
 import CuratedArticlesGrid from './CuratedArticlesGrid';
@@ -26,11 +26,11 @@ it('keeps a newer cover ahead of one recovered from the old storage', () => {
   expect(container.querySelector('img')).toHaveAttribute('src', 'https://example.com/new.png');
 });
 
-it('uses the recovered cover when there is no other, and the icon when it fails', () => {
+it('uses the recovered cover when there is no other, and a drawn one when it fails', () => {
   const { container } = show({ altCoverImage: OLD });
   const cover = container.querySelector('img');
   expect(cover.getAttribute('src')).toContain('/api/public/media/covers/old-cover.png');
   fireEvent.error(cover);
   expect(container.querySelector('img')).toBeNull();
-  expect(screen.getByText('article')).toBeInTheDocument();
+  expect(container.querySelector('svg[data-cover-art]')).not.toBeNull();
 });

@@ -10,6 +10,7 @@
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
+import { buttonVariants } from '@/components/ui/button';
 import SessionCard from './SessionCard';
 import { groupSessions, sessionView } from './sessionizeEvents';
 import { loadSessions } from './sessionizeFeed';
@@ -94,16 +95,21 @@ function ImageLightbox({ src, onClose }) {
   );
 }
 
-/** One titled section of cards; nothing at all when it has no events. */
+const GRID = 'grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3';
+
+/** How many cards a year opens with: one row of three. */
+const CARDS_SHOWN = 3;
+
+/** One titled section of cards, the first row showing; nothing at all when it has no events. */
 function SessionSection({ title, events, currentYear, expandedCard, setExpandedCard, onImage }) {
+  const [all, setAll] = useState(false);
   if (events.length === 0) return null;
+  const shown = all ? events : events.slice(0, CARDS_SHOWN);
   return (
-    <div className="space-y-8">
-      <h3 className="text-xl text-ink" style={{ fontFamily: 'Mona Sans, Inter, sans-serif' }}>
-        {title}
-      </h3>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {events.map((session, index) => {
+    <div>
+      <h3 className="type-card-title mt-0 mb-4 text-ink">{title}</h3>
+      <div className={GRID}>
+        {shown.map((session, index) => {
           const view = sessionView(session, index, currentYear);
           const isExpanded = expandedCard === view.key;
           return (
@@ -112,47 +118,47 @@ function SessionSection({ title, events, currentYear, expandedCard, setExpandedC
               view={view}
               isExpanded={isExpanded}
               onToggle={() => setExpandedCard(isExpanded ? null : view.key)}
-              onImage={() => onImage(view.imageUrl)}
+              onImage={onImage}
             />
           );
         })}
       </div>
+      {events.length > CARDS_SHOWN && (
+        <button
+          type="button"
+          aria-expanded={all}
+          onClick={() => setAll(!all)}
+          className={`${buttonVariants({ variant: 'outline', size: 'lg' })} mt-6 text-ink`}
+        >
+          {all ? 'Show fewer' : `Show all ${events.length} from ${title}`}
+        </button>
+      )}
     </div>
   );
 }
 
-function SkeletonCard() {
-  return (
-    <div className="glass-card p-6 rounded-xl animate-pulse flex flex-col gap-4 h-52">
-      <div className="flex gap-4">
-        <div className="flex-1 space-y-2">
-          <div className="h-4 bg-mid rounded w-3/4" />
-          <div className="h-3 bg-mid rounded w-1/2 mt-1" />
-        </div>
-        <div className="w-20 h-20 bg-mid rounded-lg shrink-0" />
-      </div>
-      <div className="space-y-2 flex-1">
-        <div className="h-3 bg-mid rounded" />
-        <div className="h-3 bg-mid rounded w-5/6" />
-        <div className="h-3 bg-mid rounded w-4/6" />
-      </div>
-      <div className="h-3 bg-mid rounded w-1/3 mt-auto" />
-    </div>
-  );
-}
-
+/** The shape of three cards while they load. Its words are for a screen reader. */
 function LoadingSkeleton() {
   return (
-    <div className="space-y-8">
-      <div className="h-5 w-36 bg-mid rounded animate-pulse" />
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {[1, 2, 3].map((i) => (
-          <SkeletonCard key={i} />
+    <div role="status">
+      <span className="sr-only">Loading the sessions…</span>
+      <div className={GRID} aria-hidden="true">
+        {[1, 2, 3].map((card) => (
+          <div key={card} className="flex h-56 gap-4 rounded-xl border bg-card p-6">
+            <div className="size-24 shrink-0 rounded-lg bg-mid" />
+            <div className="grow space-y-3">
+              <div className="h-5 w-3/4 rounded-sm bg-mid" />
+              <div className="h-4 w-1/2 rounded-sm bg-mid" />
+            </div>
+          </div>
         ))}
       </div>
     </div>
   );
 }
+
+/** Past talks read newest first; `groupSessions` hands them over oldest first. */
+const newestFirst = (events) => [...events].reverse();
 
 const CustomSessionizeWidget = ({ speakerId: speakerIdProp = null }) => {
   const [sessions, setSessions] = useState([]);
@@ -169,7 +175,7 @@ const CustomSessionizeWidget = ({ speakerId: speakerIdProp = null }) => {
     loadSessions(speakerIdProp)
       .then(setSessions)
       .catch((err) => {
-        setError('Failed to load sessions');
+        setError('The sessions could not be loaded just now.');
         console.error('API error:', err);
       })
       .finally(() => setLoading(false));
@@ -181,45 +187,27 @@ const CustomSessionizeWidget = ({ speakerId: speakerIdProp = null }) => {
   const currentYear = groups.year;
   const sectionProps = { currentYear, expandedCard, setExpandedCard, onImage: setSelectedImage };
 
+  const sections = [
+    { title: 'Coming soon', events: groups.comingSoon },
+    { title: String(currentYear + 1), events: newestFirst(groups.newYear) },
+    { title: String(currentYear), events: newestFirst(groups.thisYear) },
+    { title: String(currentYear - 1), events: newestFirst(groups.lastYear) },
+  ];
+  const plainLine = error || (sessions.length === 0 ? 'No speaking engagements found.' : null);
+
   return (
-    <div ref={containerRef} className="space-y-8">
+    <div ref={containerRef} className="flex flex-col gap-10">
       {loading && <LoadingSkeleton />}
-      {!loading && error && <div className="text-center py-8 text-slate-500 text-sm">{error}</div>}
-      {!loading && !error && (
-        <>
-          <div>
-            <SessionSection title="Coming Soon" events={groups.comingSoon} {...sectionProps} />
-          </div>
-          {groups.newYear.length > 0 && (
-            <div className="pt-12">
-              <SessionSection
-                title={`${currentYear + 1} Speaking Engagements`}
-                events={groups.newYear}
-                {...sectionProps}
-              />
-            </div>
-          )}
-          <div className="pt-12">
-            <SessionSection
-              title={`${currentYear} Speaking Engagements`}
-              events={groups.thisYear}
-              {...sectionProps}
-            />
-          </div>
-          <div className="pt-12">
-            <SessionSection
-              title={`${currentYear - 1} Speaking Engagements`}
-              events={groups.lastYear}
-              {...sectionProps}
-            />
-          </div>
-          {sessions.length === 0 && (
-            <div className="text-center py-8 text-slate-500 text-sm">
-              No speaking engagements found.
-            </div>
-          )}
-        </>
+      {!loading && plainLine && (
+        <p role="status" className="m-0 rounded-xl bg-low p-6 text-ink-2">
+          {plainLine}
+        </p>
       )}
+      {!loading &&
+        !plainLine &&
+        sections.map((section) => (
+          <SessionSection key={section.title} {...section} {...sectionProps} />
+        ))}
 
       <MotionConfig reducedMotion="user">
         <AnimatePresence>

@@ -138,64 +138,6 @@
   height: 1.5rem;
 }
 
-/* The nine platforms, on every provider page. White in both themes, because
-   the logos are drawn in the providers' own colours. */
-.site-platforms {
-  display: flex;
-  gap: 0.25rem;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding: 0.25rem;
-  border: 1px solid var(--line);
-  border-radius: calc(var(--r-card) + 4px);
-  background: #fff;
-  color: #191a20;
-}
-
-.site-platforms a {
-  display: flex;
-  min-width: 3.25rem;
-  min-height: 2.75rem;
-  flex: 1 0 auto;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.25rem 0.75rem;
-  border-radius: var(--r-card);
-  color: inherit;
-  white-space: nowrap;
-  text-decoration: none;
-}
-
-.site-platforms a:hover {
-  background: #f0f1f4;
-}
-
-/* The same soft gray for all nine, so each official logo stays as clear as on white. */
-.site-platforms a[aria-current] {
-  background: #f0f1f4;
-  font-weight: 700;
-}
-
-/* GitHub's file states no size of its own, so without a least width the row
-   leaves no room for that logo and its name runs past the button. */
-.site-platforms img {
-  width: auto;
-  min-width: 1.75rem;
-  max-width: 3rem;
-  height: auto;
-  max-height: 1.75rem;
-}
-
-/* The word beside a logo: only the open platform's until there is room. */
-.site-platforms span {
-  display: none;
-}
-
-.site-platforms a[aria-current] span {
-  display: inline;
-}
-
 /* A hub's own pages, or the pages of About and Learn. */
 .site-subnav {
   display: flex;
@@ -251,16 +193,37 @@
   outline-offset: -1px;
 }
 
-.site-platforms a:focus-visible,
 .site-subnav a:focus-visible {
   outline-offset: -3px;
 }
 
+/* A page ends with its own space below, so the foot adds none above. */
 .site-foot {
-  margin-top: 4rem;
-  padding-block: 1.5rem;
-  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-bottom: 1rem;
   color: var(--ink-2);
+}
+
+/* One row: whose site it is and the legal pages from the left edge, the
+   profiles to the right one. On a phone the row wraps, the profiles last. */
+.site-foot-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 1.5rem;
+}
+
+/* The outer icon's drawing, not its 44px press area, ends at the edge. */
+.site-foot-social {
+  display: flex;
+  margin-inline: -0.75rem;
+}
+
+.site-foot-social a {
+  min-width: 2.75rem;
+  justify-content: center;
 }
 
 .site-foot a {
@@ -336,13 +299,12 @@
   }
 
   .site-foot {
-    margin-top: 5rem;
+    gap: 1.5rem;
+    padding-bottom: 1.5rem;
   }
-}
 
-@media (width >= 75rem) {
-  .site-platforms span {
-    display: inline;
+  .site-foot-social {
+    margin-left: auto;
   }
 }
 
@@ -362,7 +324,6 @@
   .admin-tabs,
   .site-nav,
   .site-bar,
-  .site-platforms,
   .site-subnav {
     display: none;
   }

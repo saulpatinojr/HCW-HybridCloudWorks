@@ -119,7 +119,7 @@ export default function DockerSandboxesPage() {
           <CloudSandboxSection />
         </section>
 
-        <p className="relative max-w-3xl text-ink-2" data-testid="sandboxes-checked">
+        <p className="relative page-text text-ink-2" data-testid="sandboxes-checked">
           The sbx command line changes often, so these commands are checked against Docker’s
           documentation. They were last checked on{' '}
           <time dateTime={CHECKED_ON.iso}>{CHECKED_ON.label}</time>.

@@ -131,8 +131,8 @@ export default function ContactSection() {
       tabIndex={-1}
       className="scroll-mt-24 outline-none"
     >
-      <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-16">
-        <div className="lg:col-span-5">
+      <div className="page-split">
+        <div className="flex flex-col">
           <h2 id="contact-heading" className="type-section-title text-ink">
             Let&apos;s connect
           </h2>
@@ -144,11 +144,12 @@ export default function ContactSection() {
           <p className="mt-2 text-ink-2">
             Reach out through any of these channels for quick inquiries or to follow my latest work.
           </p>
-          <ul className="m-0 mt-4 grid list-none grid-cols-2 gap-2 p-0">
+          {/* The six share what height the form leaves, so both columns end together. */}
+          <ul className="m-0 mt-6 grid grow list-none auto-rows-fr grid-cols-2 gap-3 p-0">
             {CHANNELS.map((channel) => (
-              <li key={channel.name}>
+              <li key={channel.name} className="flex">
                 <a
-                  className="flex min-h-12 items-center gap-3 rounded-btn border border-border bg-card px-4 font-semibold text-ink transition-colors hover:bg-mid"
+                  className="flex min-h-14 w-full items-center gap-3 rounded-lg border border-border bg-card px-4 md:px-6 font-semibold text-ink transition-colors hover:bg-mid"
                   href={channel.href}
                 >
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white">
@@ -161,7 +162,7 @@ export default function ContactSection() {
           </ul>
         </div>
 
-        <div className="lg:col-span-7">
+        <div>
           <div className="rounded-xl bg-low p-6 md:p-8">
             <form className="space-y-6" onSubmit={(event) => event.preventDefault()}>
               <div className="grid grid-cols-1 gap-6">

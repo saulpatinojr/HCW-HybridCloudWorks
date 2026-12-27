@@ -22,16 +22,14 @@ export default function PageSection({ title, lead, actions, children, className 
       aria-label={typeof title === 'string' ? title : undefined}
       className={cn('relative min-w-0', className)}
     >
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
-        {title && <h2 className="type-section-title text-ink">{title}</h2>}
+      {/* The words are one block and the link the other: the sentence is always
+          under the heading, and the link at the right edge of the part below. */}
+      <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <div className="min-w-0 grow basis-80">
+          {title && <h2 className="type-section-title m-0 text-ink">{title}</h2>}
+          {lead && <p className="type-lead mt-2 mb-0 text-ink-2">{lead}</p>}
+        </div>
         {actions && <div className="flex max-w-full min-w-0 items-center gap-3">{actions}</div>}
-        {/* The line around it is what takes the full width: the sentence itself
-            stops at a readable length, so on its own it could fit beside the link. */}
-        {lead && (
-          <div className="basis-full">
-            <p className="type-lead m-0 text-ink-2">{lead}</p>
-          </div>
-        )}
       </div>
       {children}
     </section>

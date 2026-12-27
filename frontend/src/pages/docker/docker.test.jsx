@@ -428,9 +428,9 @@ describe('the Docker blog (#776)', () => {
     expect(
       await screen.findByText(/I have not published Docker articles here yet\./)
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Read the Azure articles/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'See all of Docker' })).toHaveAttribute(
       'href',
-      '/azure/blog'
+      '/docker'
     );
   });
 });

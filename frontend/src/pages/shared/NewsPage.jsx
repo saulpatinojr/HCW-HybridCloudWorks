@@ -83,7 +83,7 @@ export default function NewsPage({ provider: providerProp } = {}) {
       <div className="page-shell flex-grow">
         <PageIntro title={meta.title} lead={meta.subtitle.replace(' — ', ': ')} />
 
-        <div className="grid grid-cols-1 items-start gap-x-8 gap-y-12 lg:grid-cols-[2fr_1fr]">
+        <div className="page-aside items-start gap-y-12">
           <CuratedArticlesGrid
             articles={articles}
             loading={loading}

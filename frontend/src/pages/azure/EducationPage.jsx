@@ -24,7 +24,7 @@ import {
   PostersBanner,
   VISIBLE_COUNT,
 } from './education/AzureEducationSections';
-import { HorizontalTimeline } from './education/azureTimeline';
+import { LifecycleTimeline } from './education/azureTimeline';
 
 /** The status each filter button (other than All) keeps. */
 const STATUS_BY_FILTER = {
@@ -393,7 +393,7 @@ export default function AzureEducationPage() {
         <FeaturedCertSection certs={certs} featuredCert={featuredCert} />
 
         {/* ── Cert Lifecycle Timeline (horizontal Gantt) ───────────────── */}
-        <HorizontalTimeline events={sortedTimeline} />
+        <LifecycleTimeline events={sortedTimeline} />
 
         {/* ── Learning Paths ───────────────────────────────────────────── */}
         <AzureLearningPaths

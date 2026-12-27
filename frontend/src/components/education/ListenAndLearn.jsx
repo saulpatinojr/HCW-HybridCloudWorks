@@ -175,8 +175,8 @@ export default function ListenAndLearn({ platform, examCode, studyGuideUrl }) {
     return (
       <SectionShell>
         <p className="text-foreground/70 mt-2">
-          Study podcasts are live for Azure and AWS certifications; other platforms&apos; audio is
-          on their podcast page.
+          There are no study podcasts for this certification yet. The podcast page has all the
+          episodes there are.
         </p>
       </SectionShell>
     );

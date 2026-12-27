@@ -1,169 +1,131 @@
 /**
  * One speaking engagement on the Speaking page (ADR 0033, Spotlight slice):
- * title and links, the image with its fallback, the description that folds
- * for last year's talks, and the location and date line. Reads a
+ * its picture, name, date and place, what it was about, and its links. Reads a
  * `sessionView` (sessionizeEvents.js).
  */
-import React from 'react';
-import { resolveMediaUrl } from '../../lib/functionsBase';
+import React, { useState } from 'react';
+import CoverArt from '@/components/shared/CoverArt';
+import MediaImage from '@/components/shared/MediaImage';
+import { pickPublicImageUrl } from '@/lib/blogUtils';
+import { coverTopic } from '@/lib/coverTopic';
 
-const TOGGLE = 'touch-target text-accent-foreground hover:text-ink text-sm mt-1 transition-colors';
+const LINK =
+  'inline-flex min-h-11 items-center font-semibold text-link underline decoration-1 underline-offset-4';
 
-/** The primary image failed: try the external copy once, then hide the button. */
-function swapToFallback(event, fallback) {
-  const failedSrc = event.target.src;
-  if (fallback && failedSrc !== fallback) {
-    console.warn('[SpeakerEvent] Primary image failed, trying fallback:', failedSrc, '→', fallback);
-    event.target.src = fallback;
-  } else {
-    console.error('[SpeakerEvent] Image failed (no usable fallback):', failedSrc);
-    event.target.closest('button').style.display = 'none';
-  }
+/** What a talk's drawing shows: the subject in its name, or a talk itself. */
+function talkTopic(name) {
+  const topic = coverTopic(name);
+  return topic === 'architecture' ? 'talk' : topic;
 }
 
-function IconLink({ href, title, icon, className }) {
-  return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={className} title={title}>
-      <span className="material-symbols-outlined icon-20">{icon}</span>
-    </a>
-  );
-}
-
-/** The 80×80 image slot: the stored image (external copy as fallback), or a placeholder glyph. */
+/**
+ * The stored picture, which opens larger when pressed, or a drawing when there
+ * is none, when it is not one the site may show, or when it does not load.
+ */
 function CardImage({ view, onOpen }) {
-  if (!view.imageUrl) {
+  const src = pickPublicImageUrl(view.imageUrl, view.imageFallback);
+  const [failed, setFailed] = useState(null);
+  const box = 'block size-24 shrink-0 overflow-hidden rounded-lg';
+  if (!src || failed === src) {
     return (
-      <span className="material-symbols-outlined text-slate-300 dark:text-slate-600 icon-24 select-none">
-        image
+      <span className={box}>
+        <CoverArt topic={talkTopic(view.name)} seed={`${view.name}${view.date}`} />
       </span>
     );
   }
   return (
     <button
       type="button"
-      className="touch-target w-full h-full p-1 border-0 bg-transparent flex items-center justify-center cursor-pointer"
-      onClick={onOpen}
+      className={`${box} cursor-pointer bg-mid`}
+      onClick={() => onOpen(src)}
       aria-label={`View image for ${view.name}`}
     >
-      <img
-        src={resolveMediaUrl(view.imageUrl)}
-        alt={view.name}
+      <MediaImage
+        src={src}
         loading="lazy"
         decoding="async"
-        className="max-w-full max-h-full object-contain hover:opacity-80 transition-opacity"
-        onError={(e) => swapToFallback(e, view.imageFallback)}
+        className="h-full w-full object-cover"
+        onError={() => setFailed(src)}
       />
     </button>
   );
 }
 
-/** The description, clamped to four lines until expanded; last year's talks start folded. */
+/** The description, three lines of it until the rest is asked for. */
 function CardBody({ view, isExpanded, onToggle }) {
-  const { description, isPreviousYear } = view;
-  const long = typeof description === 'string' && description.length > 200;
-  const folded = isPreviousYear && !isExpanded;
+  const { description } = view;
+  if (!description) return null;
+  const long = description.length > 140;
   return (
-    <div className="grow">
-      {!folded && (
-        <p className={`text-sm text-ink-2 leading-relaxed ${isExpanded ? '' : 'line-clamp-4'}`}>
-          {description}
-        </p>
-      )}
+    <div className="mt-4">
+      <p className={`m-0 text-ink-2 ${isExpanded || !long ? '' : 'line-clamp-3'}`}>{description}</p>
       {long && (
-        <button onClick={onToggle} className={TOGGLE}>
-          {isExpanded ? 'Show less' : '...'}
-        </button>
-      )}
-      {folded && (
-        <button onClick={onToggle} className={TOGGLE}>
-          ...
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={isExpanded}
+          aria-label={`${isExpanded ? 'Show less' : 'Read more'} about ${view.name}`}
+          className={`${LINK} cursor-pointer`}
+        >
+          {isExpanded ? 'Show less' : 'Read more'}
         </button>
       )}
     </div>
   );
 }
 
-/** The location (linked to a map when it is a place) and the date. */
-function CardFooter({ view }) {
-  const { location, locationLink: link, date, dateLabel } = view;
+/** The day and the place, which opens a map when it is one. */
+function DayAndPlace({ view }) {
+  const { location, locationLink, date, dateLabel } = view;
   return (
-    <div className="mt-auto pt-3 border-t border-border">
-      <div className="flex items-center justify-between gap-4 text-xs text-ink-2">
-        <div className="flex items-center gap-1">
-          {location ? (
-            <>
-              <span className="material-symbols-outlined icon-16">location_on</span>
-              {link ? (
-                <a
-                  href={link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-accent-foreground hover:underline truncate"
-                  title={location}
-                >
-                  {location.includes('°') ? `${location} (GPS)` : location}
-                </a>
-              ) : (
-                <span className="truncate" title={location}>
-                  {location}
-                </span>
-              )}
-            </>
-          ) : (
-            <span>Virtual</span>
-          )}
-        </div>
-
-        {date && (
-          <div className="flex items-center gap-1 whitespace-nowrap">
-            <span className="material-symbols-outlined icon-16">calendar_month</span>
-            <span className="font-[Aptos]" style={{ fontFamily: 'Aptos, Inter, sans-serif' }}>
-              {dateLabel}
-            </span>
-          </div>
-        )}
-      </div>
-    </div>
+    <p className="mt-2 mb-0 text-sm text-ink-2">
+      {date && <span className="block">{dateLabel}</span>}
+      {locationLink ? (
+        <a
+          href={locationLink}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline decoration-1 underline-offset-4 hover:text-ink"
+        >
+          {location}
+        </a>
+      ) : (
+        <span>{location || 'Virtual'}</span>
+      )}
+    </p>
   );
 }
 
 export default function SessionCard({ view, isExpanded, onToggle, onImage }) {
   return (
-    <div className="glass-card p-6 rounded-xl flex flex-col gap-4 h-full">
+    <article className="flex h-full flex-col rounded-xl border bg-card p-6">
       <div className="flex gap-4">
-        {/* Left: title (two lines at most), then the event and presentation links. */}
-        <div className="grow flex flex-col">
-          <h4 className="type-card-title text-ink line-clamp-2 mb-1">{view.name}</h4>
-          <div className="flex gap-2">
-            {view.eventUrl && (
-              <IconLink
-                href={view.eventUrl}
-                title="Event page"
-                icon="language"
-                className="text-accent-foreground hover:text-ink transition-colors"
-              />
-            )}
-            {view.presentationUrl && (
-              <IconLink
-                href={view.presentationUrl}
-                title="Presentation"
-                icon="play_circle"
-                className="text-ink-2 hover:text-ink transition-colors"
-              />
-            )}
-          </div>
-        </div>
-
-        {/* Right: the image, always reserving its 80×80 space. */}
-        <div className="flex flex-col items-end">
-          <div className="shrink-0 w-20 h-20 rounded-lg overflow-hidden flex items-center justify-center bg-mid">
-            <CardImage view={view} onOpen={onImage} />
-          </div>
+        <CardImage view={view} onOpen={onImage} />
+        <div className="min-w-0">
+          <h4 className="type-card-title m-0 line-clamp-3 text-ink">{view.name}</h4>
+          <DayAndPlace view={view} />
         </div>
       </div>
-
       <CardBody view={view} isExpanded={isExpanded} onToggle={onToggle} />
-      <CardFooter view={view} />
-    </div>
+      {(view.eventUrl || view.presentationUrl) && (
+        <div className="mt-auto flex flex-wrap gap-x-6 pt-2">
+          {view.eventUrl && (
+            <a href={view.eventUrl} target="_blank" rel="noopener noreferrer" className={LINK}>
+              Event page
+            </a>
+          )}
+          {view.presentationUrl && (
+            <a
+              href={view.presentationUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={LINK}
+            >
+              Presentation
+            </a>
+          )}
+        </div>
+      )}
+    </article>
   );
 }

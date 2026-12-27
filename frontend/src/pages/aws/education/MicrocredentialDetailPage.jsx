@@ -171,7 +171,7 @@ export default function MicrocredentialDetailPage() {
           lead={mc.longDescription}
         />
 
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="page-aside items-start">
           <div className="grid min-w-0 gap-6">
             <DetailSection title="Skills validated">
               <TopicGrid topics={mc.topics} />

@@ -1,5 +1,5 @@
 /**
- * /speaking: the talks given, what is coming up, the session cards, and how
+ * /speaking: what is coming up, the session cards, the talks given, and how
  * to invite the speaker. Until this page the talks were only in a widget on /about that
  * loads in the browser, so a search engine or a conference organiser reading
  * the page's source saw none of them.
@@ -11,7 +11,7 @@
  * arrived with a seed does not read the list again (`usePublicData` skips the
  * fetch for a seeded key), so it shows the talks as of the last deploy. A
  * visitor who reaches the page by a link inside the site reads the newer of
- * that file and the live copy, as the session cards below the lists do.
+ * that file and the live copy, as the session cards do.
  *
  * A build with no data file (a local build, a pull request's build) has no
  * seed, and the page is built in its "Loading talks…" state: it never says
@@ -22,10 +22,9 @@
  *
  * NO `<main>` HERE: the site's layout already wraps every page in one.
  */
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router';
-import { Card, CardContent } from '@/components/ui/card';
 import { buttonVariants } from '@/components/ui/button';
 import { usePublicData } from '@/hooks/usePublicData';
 import { usePrerenderedData } from '@/hooks/prerenderData';
@@ -71,58 +70,98 @@ function TalkLinks({ slidesUrl, videoUrl }) {
   );
 }
 
-function Talk({ talk }) {
+/** The day and month; the year stands over the rows, and is said to a screen reader. */
+function TalkDate({ talk }) {
+  const year = talk.day.slice(0, 4);
   return (
-    <li>
-      <Card>
-        <CardContent className="p-6 space-y-3">
-          <div className="space-y-1">
-            <h3 className="type-card-title text-ink">
-              {talk.eventUrl ? (
-                <OutsideLink href={talk.eventUrl}>{talk.name}</OutsideLink>
-              ) : (
-                talk.name
-              )}
-            </h3>
-            <p className="text-ink-2">
-              <time dateTime={talk.day}>{talk.dateLabel}</time>
-              {talk.location && <span>, {talk.location}</span>}
-            </p>
-          </div>
-          {talk.sessions.length > 0 && (
-            <ul className="space-y-2">
-              {talk.sessions.map((session, index) => (
-                <li
-                  key={`${index}-${session.title}`}
-                  className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-ink"
-                >
-                  <span>{session.title}</span>
-                  <TalkLinks slidesUrl={session.slidesUrl} videoUrl={session.videoUrl} />
-                </li>
-              ))}
-            </ul>
-          )}
-          {talk.slidesUrl && <TalkLinks slidesUrl={talk.slidesUrl} />}
-        </CardContent>
-      </Card>
+    <time dateTime={talk.day} className="shrink-0 text-ink-2 md:w-32">
+      {talk.dateLabel.replace(` ${year}`, '')}
+      <span className="sr-only"> {year}</span>
+    </time>
+  );
+}
+
+/** One talk on one line where it fits: the date, the event, the place, the links. */
+function Talk({ talk, hidden }) {
+  return (
+    <li
+      hidden={hidden}
+      className="border-b border-border py-3 last:border-b-0 md:flex md:items-baseline md:gap-4"
+    >
+      <TalkDate talk={talk} />
+      <div className="min-w-0 grow">
+        <h4 className="m-0 inline text-base font-semibold text-ink">
+          {talk.eventUrl ? <OutsideLink href={talk.eventUrl}>{talk.name}</OutsideLink> : talk.name}
+        </h4>
+        {talk.location && <span className="text-ink-2">, {talk.location}</span>}
+        {talk.sessions.length > 0 && (
+          <ul className="m-0 list-none p-0 text-ink-2">
+            {talk.sessions.map((session, index) => (
+              <li key={`${index}-${session.title}`} className="flex flex-wrap gap-x-3">
+                <span>{session.title}</span>
+                <TalkLinks slidesUrl={session.slidesUrl} videoUrl={session.videoUrl} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {talk.slidesUrl && <TalkLinks slidesUrl={talk.slidesUrl} />}
     </li>
   );
 }
 
-function TalkList({ id, title, note, talks }) {
+/** The talks under their years, in the order they come. */
+function byYear(talks) {
+  const years = new Map();
+  talks.forEach((talk, place) => {
+    const year = talk.day.slice(0, 4);
+    years.set(year, [...(years.get(year) ?? []), { talk, place }]);
+  });
+  return [...years];
+}
+
+/** How many talks a list opens with. */
+const TALKS_SHOWN = 5;
+
+/**
+ * Talks as slim rows under their year, the first five showing. The rest are
+ * in the page all the same, hidden until asked for, so a search engine and
+ * the browser's own copy of the built page both hold every one.
+ */
+function TalkList({ id, title, talks }) {
+  const [all, setAll] = useState(false);
+  const isHidden = (place) => !all && place >= TALKS_SHOWN;
   return (
-    <section aria-labelledby={id} className="space-y-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id={id} className="type-section-title text-ink">
-          {title}
-        </h2>
-        {note && <p className="text-ink-2">{note}</p>}
-      </div>
-      <ul className="space-y-4">
-        {talks.map((talk) => (
-          <Talk key={talk.id} talk={talk} />
+    <section aria-labelledby={id}>
+      <h2 id={id} className="type-section-title mt-0 mb-6 text-ink">
+        {title}
+      </h2>
+      <div className="rounded-xl border bg-card px-6 py-3 md:px-8 md:py-6">
+        {byYear(talks).map(([year, rows]) => (
+          <div
+            key={year}
+            hidden={isHidden(rows[0].place)}
+            className="py-3 md:grid md:grid-cols-[6rem_minmax(0,1fr)] md:gap-x-4"
+          >
+            <h3 className="type-card-title m-0 py-3 text-ink">{year}</h3>
+            <ul className="m-0 list-none p-0">
+              {rows.map(({ talk, place }) => (
+                <Talk key={talk.id} talk={talk} hidden={isHidden(place)} />
+              ))}
+            </ul>
+          </div>
         ))}
-      </ul>
+      </div>
+      {talks.length > TALKS_SHOWN && (
+        <button
+          type="button"
+          aria-expanded={all}
+          onClick={() => setAll(!all)}
+          className={`${buttonVariants({ variant: 'outline', size: 'lg' })} mt-6 text-ink`}
+        >
+          {all ? 'Show the latest five' : `Show all ${talkCountLabel(talks.length)}`}
+        </button>
+      )}
     </section>
   );
 }
@@ -189,28 +228,21 @@ export default function SpeakingPage() {
           <TalkList id="speaking-coming-up" title="Coming up" talks={upcoming} />
         )}
 
-        {showLists && past.length > 0 && (
-          <TalkList
-            id="speaking-past"
-            title="Past talks"
-            note={talkCountLabel(past.length)}
-            talks={past}
-          />
-        )}
-
         {/* The session cards that were on the About page until 2026-12-26.
-            They load in the browser, and only once the visitor has scrolled
-            near them, so the lists above are on screen first. */}
-        <section aria-labelledby="speaking-sessions" className="space-y-6">
-          <h2 id="speaking-sessions" className="type-section-title text-ink">
+            They load in the browser, and only once the visitor is near them. */}
+        <section aria-labelledby="speaking-sessions">
+          <h2 id="speaking-sessions" className="type-section-title mt-0 mb-2 text-ink">
             Sessions
           </h2>
-          <p className="text-ink-2 max-w-2xl">
-            Cards for last year, this year and what is coming, with each event&apos;s place and
-            sessions.
+          <p className="mt-0 mb-6 page-text text-ink-2">
+            The newest events, with what each one was about and where it was.
           </p>
           <CustomSessionizeWidget />
         </section>
+
+        {showLists && past.length > 0 && (
+          <TalkList id="speaking-past" title="Past talks" talks={past} />
+        )}
       </div>
     </>
   );

@@ -121,7 +121,7 @@ export function RecommendationCard({ recommendation, officialSources }) {
   return (
     <section className="rounded-xl bg-low p-6 md:p-8">
       <h2 className="type-section-title text-ink">Architecture Recommendation</h2>
-      <p className="mt-3 max-w-prose text-ink-2">
+      <p className="mt-3 page-text text-ink-2">
         {recommendation || 'Architecture recommendations are coming soon.'}
       </p>
       {officialSources.length > 0 && (

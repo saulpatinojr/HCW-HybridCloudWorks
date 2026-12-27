@@ -15,7 +15,6 @@ import PlanDrawing from '@/components/architecture/PlanDrawing';
 import CapabilityLinks from '@/components/home/CapabilityLinks';
 import LandingZoneStage from '@/components/home/LandingZoneStage';
 import ProviderStrip from '@/components/home/ProviderStrip';
-import BuiltByBand from '@/components/home/BuiltByBand';
 import WorkbenchShowcase from '@/components/home/WorkbenchShowcase';
 import ToolsStrip from '@/components/home/ToolsStrip';
 import LatestArticles from '@/components/home/LatestArticles';
@@ -23,7 +22,6 @@ import {
   BLUEPRINTS_BY_PROVIDER,
   BLUEPRINT_COUNT,
   LATEST_LIMIT,
-  blueprintCards,
   toLatestItems,
 } from '@/components/home/homeContent';
 
@@ -32,7 +30,6 @@ import {
  * homeContent.js. They were ten hand-typed cards once, seven of which opened
  * "Architecture Not Found".
  */
-const BLUEPRINT_CARDS = blueprintCards();
 
 /** The three that open the section, each with its plan drawn (PlanDrawing). */
 const SHOWN_AS_PLANS = [
@@ -202,52 +199,37 @@ function ReleaseWire() {
   );
 }
 
-/** The designs: three as plans, then every one of them in a row that scrolls. */
+/**
+ * Three designs as plans. Every design is on its provider's Architecture page,
+ * one press from the provider's hub.
+ */
 function Designs() {
   const [first, ...others] = PLANS;
   return (
-    <>
-      <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
+    <div className="page-aside">
+      <Link
+        to={first.to}
+        className="group flex flex-col rounded-xl border bg-card p-3 pb-6 text-ink no-underline lg:row-span-2"
+      >
+        <PlanDrawing slug={first.slug} title={first.title} />
+        <span className="type-card-title mt-4 px-3 group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">
+          {first.title}
+        </span>
+        <span className="mt-2 max-w-[65ch] px-3 text-ink-2">{first.description}</span>
+      </Link>
+      {others.map((design) => (
         <Link
-          to={first.to}
-          className="group flex flex-col rounded-xl border bg-card p-3 pb-6 text-ink no-underline lg:row-span-2"
+          key={design.slug}
+          to={design.to}
+          className="group flex flex-col rounded-xl border bg-card p-3 pb-6 text-ink no-underline"
         >
-          <PlanDrawing slug={first.slug} title={first.title} />
+          <PlanDrawing slug={design.slug} title={design.title} smallOnly />
           <span className="type-card-title mt-4 px-3 group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">
-            {first.title}
+            {design.title}
           </span>
-          <span className="mt-2 max-w-[65ch] px-3 text-ink-2">{first.description}</span>
         </Link>
-        {others.map((design) => (
-          <Link
-            key={design.slug}
-            to={design.to}
-            className="group flex flex-col rounded-xl border bg-card p-3 pb-6 text-ink no-underline"
-          >
-            <PlanDrawing slug={design.slug} title={design.title} smallOnly />
-            <span className="type-card-title mt-4 px-3 group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">
-              {design.title}
-            </span>
-          </Link>
-        ))}
-      </div>
-      <h3 className="type-card-title mt-10 mb-3">{`All ${BLUEPRINT_COUNT}, by platform`}</h3>
-      <div className="home-designs-row" data-testid="blueprint-carousel">
-        {BLUEPRINT_CARDS.map((design) => (
-          <Link key={design.key} to={design.to}>
-            <ProviderLogo
-              provider={design.provider}
-              alt={`${design.provider} logo`}
-              loading="lazy"
-              decoding="async"
-              className={`${WORDMARK_PROVIDERS.has(design.provider) ? 'h-3' : 'h-6'} w-auto self-start object-contain`}
-            />
-            <b className="mt-3 mb-2 font-semibold">{design.title}</b>
-            <span className="mt-auto text-sm text-ink-2">{design.category}</span>
-          </Link>
-        ))}
-      </div>
-    </>
+      ))}
+    </div>
   );
 }
 
@@ -368,8 +350,6 @@ export default function HomePage() {
         <ProviderStrip />
       </PageSection>
 
-      <ToolsStrip />
-
       <PageSection
         title="Designs you can deploy"
         id="designs"
@@ -378,6 +358,8 @@ export default function HomePage() {
         <Designs />
       </PageSection>
 
+      <ToolsStrip />
+
       <WorkbenchShowcase />
 
       <PageSection title="Build. Learn. Scale.">
@@ -385,20 +367,17 @@ export default function HomePage() {
       </PageSection>
 
       <PageSection title="Articles & Release Wire" id="articles">
-        <div className="grid gap-6 lg:grid-cols-12">
-          <div className="lg:col-span-8">
+        <div className="page-aside">
+          <div>
             <h3 className="type-card-title mb-3">Latest Articles</h3>
             <LatestArticles items={latestItems} loading={latestLoading} error={latestError} />
           </div>
-          <aside className="flex flex-col gap-6 lg:col-span-4" aria-label="Status and news">
+          <aside className="flex flex-col gap-6" aria-label="Status and news">
             <PlatformHealth statuses={healthStatuses} checked={lastVerified} />
             <ReleaseWire />
           </aside>
         </div>
       </PageSection>
-
-      {/* Who is behind the site, with the ways to the About and Speaking pages */}
-      <BuiltByBand />
     </div>
   );
 }

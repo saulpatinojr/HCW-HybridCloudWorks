@@ -194,7 +194,7 @@ describe('SharedPodcastPage', () => {
     expect(playerTitle()).toHaveTextContent('Host old');
   });
 
-  it('renders the placeholder rather than an <img> for a row whose image URL is unsafe', () => {
+  it('draws a cover rather than an <img> for a row whose image URL is unsafe', () => {
     // `Host old` carries a javascript: image in the fixture; nothing on the
     // page may turn it into an <img>, with or without a src.
     const { container } = mount();
@@ -202,7 +202,7 @@ describe('SharedPodcastPage', () => {
     expect(imgs.some((src) => !src || /^javascript:/i.test(src))).toBe(false);
     const row = screen.getByRole('button', { name: /Host old/ });
     expect(row.querySelector('img')).toBeNull();
-    expect(row.querySelector('.material-symbols-outlined')).toHaveTextContent('podcasts');
+    expect(row.querySelector('svg[data-cover-art]')).not.toBeNull();
   });
 
   it('drops the playing indicator the moment a different episode is selected', () => {
