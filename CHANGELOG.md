@@ -99,6 +99,14 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **A cover you upload no longer stops a post from going live.**
+  The publish check asked every blog post for the prompt its cover was made from. A cover that was uploaded, imported or
+  replaced in the Image Gallery has no prompt, and Drafts has no field for one, so every such post was refused with
+  "Image prompt summary and details are required for traceability". The check now asks for the prompt only when the site's
+  generator made the cover, and still refuses a post without a cover. It also took 20 points off for the site's own image
+  addresses, because they are stored without `https://` in front; those now count as https
+  (`functions/src/lib/cms/image-readiness.js`). This reaches the site with the next server deploy.
+
 - **A page with two addresses now names one main address, and the sitemap lists only that one.** Google's Search Console
   (its report on how it reads the site) still said on 2026-12-06 that some pages have "Duplicate, Google chose different
   canonical than user". A canonical is the line in a page that says which address is the main one. The rss, podcast and
