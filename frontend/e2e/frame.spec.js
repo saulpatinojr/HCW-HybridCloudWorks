@@ -143,6 +143,23 @@ test.describe('the frame', () => {
     }
   });
 
+  test('the phone tabs are solid, and the open platform is never filled with its brand color', async ({
+    page,
+  }) => {
+    // Fails if: the page shows through the tabs' names, or a logo is put on
+    // its own color, where it cannot be seen.
+    const background = (locator) =>
+      locator.evaluate((element) => getComputedStyle(element).backgroundColor);
+    await page.setViewportSize(PHONE);
+    for (const hub of ['azure', 'vmware', 'terraform', 'docker']) {
+      await page.goto(`/${hub}/`);
+      expect(await background(menu(page))).toMatch(/^rgb\(/);
+      const open = page.locator('.site-platforms a[aria-current]');
+      await expect(open).toHaveCount(1);
+      expect(await background(open)).toBe('rgb(240, 241, 244)');
+    }
+  });
+
   test('Designs opens that part of the home page from another page', async ({ page }) => {
     await page.setViewportSize(LAPTOP);
     await page.goto('/tools/');

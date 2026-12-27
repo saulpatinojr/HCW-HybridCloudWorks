@@ -32,9 +32,6 @@
   border: 1px solid var(--line);
   border-radius: 2rem;
   background: hsl(var(--card));
-  background: color-mix(in srgb, hsl(var(--card)) 82%, transparent);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6);
-  backdrop-filter: blur(20px) saturate(1.6);
   box-shadow: var(--shadow-lg);
   color: var(--ink-2);
 }
@@ -173,9 +170,9 @@
   background: #f0f1f4;
 }
 
+/* The same soft gray for all nine, so each official logo stays as clear as on white. */
 .site-platforms a[aria-current] {
   background: #f0f1f4;
-  background: color-mix(in srgb, var(--pill) 20%, #fff);
   font-weight: 700;
 }
 
@@ -279,8 +276,6 @@
     border: 0;
     border-radius: var(--r-rail);
     background: var(--rail);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
     box-shadow: none;
     color: var(--on-rail);
     scrollbar-width: none;
@@ -348,14 +343,5 @@
 
   .site-frame {
     padding: 0;
-  }
-}
-
-@media (width < 48rem) and (prefers-reduced-transparency: reduce) {
-  .site-nav,
-  .admin-tabs {
-    background: hsl(var(--card));
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
   }
 }

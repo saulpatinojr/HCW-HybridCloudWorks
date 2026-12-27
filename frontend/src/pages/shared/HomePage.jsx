@@ -339,7 +339,7 @@ export default function HomePage() {
         </div>
 
         {/* Counted, not typed: homeContent.js says where each number comes from. */}
-        <div className="mt-8 flex flex-wrap items-baseline gap-x-10 gap-y-3 text-ink-2">
+        <div className="mt-8 flex flex-wrap items-center gap-x-10 gap-y-4 text-ink-2">
           <dl className="m-0 flex gap-8" data-testid="home-stats">
             <div className="flex items-baseline gap-2">
               <dd className="m-0 text-2xl font-semibold text-ink">{BLUEPRINT_COUNT}</dd>
@@ -352,10 +352,14 @@ export default function HomePage() {
               </div>
             )}
           </dl>
-          <ul className="flex flex-wrap gap-x-8 gap-y-1" data-testid="capability-badges">
-            <li>Terraform AVM Generator</li>
-            <li>Ephemeral Container Labs</li>
-            <li>FOCUS 1.4 FinOps</li>
+          <ul className="flex flex-wrap gap-2" data-testid="capability-badges">
+            {['Terraform AVM Generator', 'Ephemeral Container Labs', 'FOCUS 1.4 FinOps'].map(
+              (name) => (
+                <li key={name} className="rounded-small bg-soft px-3 py-1 text-sm text-on-soft">
+                  {name}
+                </li>
+              )
+            )}
           </ul>
         </div>
       </section>
