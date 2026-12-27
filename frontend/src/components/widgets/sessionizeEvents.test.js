@@ -293,7 +293,7 @@ describe('sessionView', () => {
     expect(view).toMatchObject({
       key: 'session-3',
       name: 'Talk',
-      description: 'Event description not available',
+      description: '',
       location: 'See the map',
       isPreviousYear: true,
       imageFallback: null,

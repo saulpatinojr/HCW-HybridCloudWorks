@@ -46,7 +46,7 @@ export function sessionView(session, index, currentYear) {
   return {
     key: session.id || `${session.name || 'session'}-${index}`,
     name: session.name || session.title || nameless(session),
-    description: session.description || 'Event description not available',
+    description: session.description || '',
     date,
     dateLabel: formatDateLabel(date),
     // Bare coordinates mean nothing to a reader, so the link to the map says what it is.
