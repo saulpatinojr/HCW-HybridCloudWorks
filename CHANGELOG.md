@@ -74,6 +74,14 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **A cover you upload no longer stops a post from going live.**
+  The publish check asked every blog post for the prompt its cover was made from. A cover that was uploaded, imported or
+  replaced in the Image Gallery has no prompt, and Drafts has no field for one, so every such post was refused with
+  "Image prompt summary and details are required for traceability". The check now asks for the prompt only when the site's
+  generator made the cover, and still refuses a post without a cover. It also took 20 points off for the site's own image
+  addresses, because they are stored without `https://` in front; those now count as https
+  (`functions/src/lib/cms/image-readiness.js`). This reaches the site with the next server deploy.
+
 - **The website deploy no longer looks for the Contact page, which is no longer built ([#2397](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2397) follow-up).**
   Before it uploads the site, the deploy checks a few built pages by name (the "Verify the upload payload" step of
   `.github/workflows/deploy-azure-frontend.yml`). One of them was `contact`. #2397 made Contact a section of the
