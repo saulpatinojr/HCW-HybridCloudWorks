@@ -26,9 +26,7 @@ export default function InteractiveDiagram({ imageUrl, hotspots = [], onHotspotC
           <div className="absolute top-4 right-4 z-10 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
             {/* Controls will be injected via render props if needed, or we can use ref */}
             <div className="bg-background/80 backdrop-blur rounded-md p-1 shadow-sm border">
-              <p className="text-xs text-center font-mono text-muted-foreground px-1">
-                Interactive
-              </p>
+              <p className="text-center font-mono text-muted-foreground px-1">Interactive</p>
             </div>
           </div>
 

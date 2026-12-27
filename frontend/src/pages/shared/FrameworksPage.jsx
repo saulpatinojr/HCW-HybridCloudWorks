@@ -8,7 +8,9 @@ import React from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useNavigate } from 'react-router';
 import { Button } from '@/components/ui/button';
+import FilterChips from '@/components/shared/FilterChips';
 import NoIndex from '@/components/shared/NoIndex';
+import PageIntro from '@/components/shared/PageIntro';
 import { useFrameworkData } from '@/hooks/useFrameworkData';
 import { useFrameworkSelection } from './frameworks/useFrameworkSelection';
 import {
@@ -24,28 +26,6 @@ const PROVIDER_META = {
   gcp: { label: 'GCP' },
   finops: { label: 'FinOps' },
 };
-
-/** The framework tabs along the top. */
-function FrameworkTabs({ frameworks, activeId, onSelect }) {
-  return (
-    <div className="flex flex-wrap gap-2">
-      {frameworks.map((framework) => (
-        <button
-          key={framework.id}
-          type="button"
-          onClick={() => onSelect(framework.id)}
-          className={`touch-target px-3 py-2 rounded-lg border text-sm transition-colors ${
-            framework.id === activeId
-              ? 'bg-primary/20 border-primary/60 text-primary'
-              : 'bg-slate-800/40 border-slate-700 text-slate-300 hover:border-slate-500'
-          }`}
-        >
-          {framework.title}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 export default function FrameworksPage({ provider = 'aws' }) {
   const navigate = useNavigate();
@@ -79,32 +59,30 @@ export default function FrameworksPage({ provider = 'aws' }) {
       {noneAtAll && <NoIndex />}
 
       <div className="page-shell flex-grow page-sections">
-        <section className="flex flex-col gap-4">
-          <div className="flex items-start justify-between gap-4 flex-wrap">
-            <div>
-              <h1 className="type-page-title text-slate-900 dark:text-white">
-                {providerLabel} Frameworks
-              </h1>
-              <p className="type-lead text-slate-700 dark:text-slate-400 mt-2">
-                Select one or two framework concepts to compare implementation guidance and
-                architecture recommendations.
-              </p>
-            </div>
-            {activeFramework?.slug && (
+        <PageIntro
+          className="mb-0 md:mb-0"
+          title={`${providerLabel} Frameworks`}
+          lead="Select one or two framework concepts to compare implementation guidance and architecture recommendations."
+          aside={
+            activeFramework?.slug && (
               <Button
                 onClick={() => navigate(`/${providerKey}/frameworks/${activeFramework.slug}`)}
               >
-                View Full Framework
+                View full framework
               </Button>
-            )}
-          </div>
-
-          <FrameworkTabs
-            frameworks={frameworks}
-            activeId={activeFramework?.id}
-            onSelect={setActiveFrameworkId}
-          />
-        </section>
+            )
+          }
+        >
+          {frameworks.length > 0 && (
+            <FilterChips
+              className="mt-6"
+              label="Framework"
+              options={frameworks.map(({ id, title }) => ({ value: id, label: title }))}
+              value={activeFramework?.id}
+              onChange={setActiveFrameworkId}
+            />
+          )}
+        </PageIntro>
 
         {loading && none && <NoticeCard>Loading frameworks...</NoticeCard>}
 
@@ -125,11 +103,6 @@ export default function FrameworksPage({ provider = 'aws' }) {
             />
 
             <section className="space-y-4">
-              <div className="text-sm text-slate-400">
-                Selection mode:{' '}
-                {selectedConcepts.length === 2 ? 'comparison (2-column)' : 'focus (1-column)'}
-              </div>
-
               <ConceptCards concepts={selectedConcepts} />
 
               <RecommendationCard

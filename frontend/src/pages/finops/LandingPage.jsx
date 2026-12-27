@@ -1,53 +1,83 @@
 import React from 'react';
 import { Link } from 'react-router';
 import { routes } from '@/lib/routeFactory';
+import FinopsArt from '@/components/landing/art/FinopsArt';
 import ProviderLandingTemplate from '@/components/shared/ProviderLandingTemplate';
-import { designsSection, frameworksSection } from '@/pages/shared/landing/LandingSections';
-import HeroImageCarousel from '@/components/landing/HeroImageCarousel';
+import { CertPath, GuideCards, frameworksSection } from '@/pages/shared/landing/LandingSections';
+import { staticBlueprints } from './architecture-blueprints';
 
-// Generated art (#371): scripts/generate-brand-art.mjs draws this set; replace any
-// file one-for-one to swap in real artwork. scripts/hero-assets-exist.test.js
-// fails on a path listed here that is not under public/.
-const FINOPS_HERO_IMAGES = [
-  '/images/finops-hero/1.png',
-  '/images/finops-hero/2.png',
-  '/images/finops-hero/3.png',
-  '/images/finops-hero/4.png',
-  '/images/finops-hero/5.png',
-];
-
-const ARCHITECTURE_CARDS = [
+/*
+ * The designs by the FinOps Foundation's three phases. A slug opens that
+ * design's page; a design with none yet opens the list.
+ */
+const PHASES = [
   {
-    label: 'Cost Allocation',
-    meta: 'Multi-Cloud',
-    title: 'Cost Allocation Blueprint',
-    text: 'Comprehensive blueprints for multi-cloud cost allocation and shared services modeling at enterprise scale.',
-    tags: ['Tagging', 'Showback', 'Chargeback'],
+    name: 'Inform',
+    slugs: ['real-time-cost-dashboard', 'chargeback-allocation'],
+    more: {
+      title: 'Cost Allocation Blueprint',
+      text: 'Comprehensive blueprints for multi-cloud cost allocation and shared services modeling at enterprise scale.',
+    },
   },
+  { name: 'Optimize', slugs: ['ri-savings-plan-automation', 'waste-identification-alerts'] },
   {
-    label: 'Anomaly Detection',
-    meta: 'Real-Time',
-    title: 'Cost Anomaly Architecture',
-    text: 'Real-time anomaly detection patterns using cloud-native tools and FOCUS-compliant billing data pipelines.',
-    tags: ['FOCUS', 'Alerting', 'ML'],
+    name: 'Operate',
+    slugs: ['budget-policy-framework', 'multi-cloud-cost-optimization'],
+    more: {
+      title: 'Cost Anomaly Architecture',
+      text: 'Real-time anomaly detection patterns using cloud-native tools and FOCUS-compliant billing data pipelines.',
+    },
   },
 ];
+
+const DESIGNS_PATH = routes.architectureDesigns('finops');
+const DESIGN_BY_SLUG = Object.fromEntries(
+  staticBlueprints.map((blueprint) => [
+    blueprint.slug,
+    {
+      title: blueprint.title,
+      text: blueprint.description,
+      to: `${DESIGNS_PATH}/${blueprint.slug}`,
+    },
+  ])
+);
+
+function PhasesPanel() {
+  return (
+    <div className="finops-phases">
+      {PHASES.map((phase) => (
+        <article key={phase.name} className="finops-phase">
+          <h3 className="type-section-title">{phase.name}</h3>
+          <ul>
+            {[...phase.slugs.map((slug) => DESIGN_BY_SLUG[slug]), phase.more]
+              .filter(Boolean)
+              .map((design) => (
+                <li key={design.title}>
+                  <Link to={design.to ?? DESIGNS_PATH}>
+                    <b>{design.title}</b>
+                    <span className="text-sm">{design.text}</span>
+                  </Link>
+                </li>
+              ))}
+          </ul>
+        </article>
+      ))}
+    </div>
+  );
+}
 
 const FRAMEWORKS = [
   {
-    abbr: 'FF',
     name: 'FinOps Framework',
     description:
       'The FinOps Foundation open standard covering capabilities, domains, and personas for cloud financial management.',
   },
   {
-    abbr: 'FOCUS',
     name: 'FOCUS Specification',
     description:
       'FinOps Open Cost & Usage Specification — a common schema for cloud billing data across AWS, Azure, GCP, and OCI.',
   },
   {
-    abbr: 'CCMM',
     name: 'Cloud Cost Maturity Model',
     description:
       'Five-stage model for assessing and advancing organizational cloud cost management practices.',
@@ -67,89 +97,65 @@ const COURSES = [
   },
 ];
 
+/** Four of the columns, to show the point of FOCUS: each means one thing on every bill. */
+const FOCUS_COLUMNS = [
+  { name: 'BilledCost', meaning: 'What the invoice says' },
+  { name: 'EffectiveCost', meaning: 'What it cost after discounts and commitments' },
+  {
+    name: 'ServiceCategory',
+    meaning: 'Compute, storage, network and so on, in one list for every cloud',
+  },
+  { name: 'ChargePeriodStart', meaning: 'When the charge began' },
+];
+
 function FocusPanel() {
   return (
-    <div className="glass rounded-xl p-6 grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-      <div className="flex flex-col gap-3">
-        <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+    <div className="grid gap-6 rounded-xl border bg-card p-6 lg:grid-cols-2 lg:gap-12 lg:p-8">
+      <div>
+        <p className="m-0 max-w-[60ch] text-ink-2">
           The FinOps Open Cost &amp; Usage Specification (FOCUS) is an open-source project to define
           a common schema for cloud billing data across AWS, Azure, GCP, and OCI.
         </p>
-        <Link
-          to={routes.focus('finops')}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline w-fit"
-        >
-          View Specs
-          <span className="material-symbols-outlined icon-16" aria-hidden="true">
-            arrow_forward
-          </span>
+        <ul className="mt-4 list-disc pl-6 text-ink marker:text-link">
+          {['FOCUS 1.4 common schema', 'Multi-vendor support', 'Attribution standards'].map(
+            (item) => (
+              <li key={item} className="py-1">
+                {item}
+              </li>
+            )
+          )}
+        </ul>
+        <Link to={routes.focus('finops')} className="hub-button mt-4">
+          View the specification
         </Link>
       </div>
-      <ul className="space-y-3">
-        {['FOCUS 1.4 Common Schema', 'Multi-Vendor Support', 'Attribution Standards'].map(
-          (item) => (
-            <li
-              key={item}
-              className="flex items-center gap-3 text-sm text-slate-700 dark:text-slate-300"
-            >
-              <span className="material-symbols-outlined text-primary icon-20" aria-hidden="true">
-                check_circle
-              </span>
-              {item}
-            </li>
-          )
-        )}
-      </ul>
+      <dl className="m-0">
+        {FOCUS_COLUMNS.map((column) => (
+          <div key={column.name} className="border-t py-3 first:border-t-0 lg:first:pt-0">
+            <dt className="font-mono text-ink">{column.name}</dt>
+            <dd className="m-0 text-ink-2">{column.meaning}</dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }
 
 function LearningPanel() {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      {COURSES.map(({ title, duration, skills }) => (
-        <Link
-          key={title}
-          to={routes.education('finops')}
-          className="glass glass-hover rounded-xl flex items-start gap-3 p-4"
-        >
-          <div className="size-10 shrink-0 rounded-full bg-primary/10 flex items-center justify-center">
-            <span className="material-symbols-outlined text-primary icon-16" aria-hidden="true">
-              workspace_premium
-            </span>
-          </div>
-          <div className="flex-1 min-w-0">
-            <span className="text-xs text-slate-500">{duration}</span>
-            <h3 className="text-sm font-bold text-foreground leading-snug">{title}</h3>
-            <div className="flex gap-1 flex-wrap mt-1">
-              {skills.map((s) => (
-                <span
-                  key={s}
-                  className="text-xs bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 px-2 py-0.5 rounded"
-                >
-                  {s}
-                </span>
-              ))}
-            </div>
-          </div>
-        </Link>
-      ))}
-      <Link
-        to={routes.tools('finops')}
-        className="glass glass-hover rounded-xl flex items-start gap-3 p-4 sm:col-span-2"
-      >
-        <div className="size-10 shrink-0 rounded-full bg-primary/10 flex items-center justify-center">
-          <span className="material-symbols-outlined text-primary icon-16" aria-hidden="true">
-            construction
-          </span>
-        </div>
-        <div className="flex-1 min-w-0">
-          <h3 className="text-sm font-bold text-foreground leading-snug">Cloud Cost Tools</h3>
-          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-            Zombie Hunter, Bill Decoder, and other utilities for hands-on cost analysis.
-          </p>
-        </div>
-      </Link>
+    <div className="flex flex-col gap-8">
+      <CertPath certs={COURSES} linkFor={() => routes.education('finops')} />
+      <GuideCards
+        columns={1}
+        guides={[
+          {
+            name: 'Cloud cost tools',
+            description:
+              'Zombie Hunter, Bill Decoder, and other utilities for hands-on cost analysis.',
+            to: routes.tools('finops'),
+          },
+        ]}
+      />
     </div>
   );
 }
@@ -159,22 +165,10 @@ export default function FinOpsLandingPage() {
     <ProviderLandingTemplate
       provider="finops"
       hero={{
-        eyebrow: 'FINOPS FOUNDATION · FOCUS STANDARD',
-        title: (
-          <>
-            Cloud financial intelligence with <span className="display-accent">FinOps</span>
-          </>
-        ),
+        title: 'Cloud financial intelligence with FinOps',
         description:
           'The central hub for FinOps standards, open-source cost specifications, and architectural best practices for the modern enterprise.',
-        media: (
-          <HeroImageCarousel
-            images={FINOPS_HERO_IMAGES}
-            intervalMs={3000}
-            fadeMs={800}
-            alt="FinOps cloud financial imagery"
-          />
-        ),
+        art: <FinopsArt />,
         cta: { label: 'Browse Architectures', to: routes.architectureDesigns('finops') },
         stats: [
           { value: '6', label: 'Framework Domains' },
@@ -183,22 +177,19 @@ export default function FinOpsLandingPage() {
         ],
       }}
       sections={[
-        designsSection(
-          'finops',
-          'FinOps Reference Architectures',
-          ARCHITECTURE_CARDS,
-          'All blueprints'
-        ),
         {
-          eyebrow: 'OPEN STANDARD',
+          title: 'Inform, optimize, operate',
+          action: { label: 'All blueprints', to: DESIGNS_PATH },
+          content: <PhasesPanel />,
+        },
+        {
           title: 'Focus on FOCUS 1.4',
           action: { label: 'FOCUS hub', to: routes.focus('finops') },
           content: <FocusPanel />,
         },
         frameworksSection('finops', FRAMEWORKS),
         {
-          eyebrow: 'LEARNING CENTER',
-          title: 'Certifications & Tools',
+          title: 'Certifications and tools',
           action: { label: 'Learning hub', to: routes.education('finops') },
           content: <LearningPanel />,
         },

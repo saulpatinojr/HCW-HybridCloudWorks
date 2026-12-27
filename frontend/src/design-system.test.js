@@ -264,12 +264,13 @@ describe('colours a person can see', () => {
     ['ink-2', 'low'],
     ['ink-2', 'mid'],
     ['on-soft', 'soft'],
+    ['ink', 'soft'],
     ['on-rail', 'rail'],
   ];
 
   it.each(THEMES)('sets its words at 4.5:1 or more: %s', (name, selectors, card) => {
     const colours = { ...roles(selectors), card };
-    const link = name.startsWith('HCW') ? [] : ['page', 'card'].map((on) => ['link', on]);
+    const link = name.startsWith('HCW') ? [] : ['page', 'card', 'low'].map((on) => ['link', on]);
     const faint = [...PAIRS, ['ink', 'card'], ['ink-2', 'card'], ...link]
       .map(([words, on]) => [words, on, contrast(fromHex(colours[words]), fromHex(colours[on]))])
       .filter(([, , ratio]) => ratio < 4.5)
@@ -277,11 +278,31 @@ describe('colours a person can see', () => {
     expect(faint).toEqual([]);
   });
 
-  // The mark of the open place holds a drawing, so 3:1.
+  // The mark of the open place holds a drawing, so 3:1. Words go on `soft`.
   it.each(THEMES)('draws the open place’s mark at 3:1 or more: %s', (_, selectors) => {
     const colours = roles(selectors);
     expect(contrast(fromHex(colours['on-pill']), fromHex(colours.pill))).toBeGreaterThanOrEqual(3);
   });
+
+  it.each([
+    ['light', [':root'], '#ffffff'],
+    ['dark', [':root', ':root.dark'], '#1a1c20'],
+  ])(
+    'says a state at 4.5:1 or more on its own tint and on a card, %s theme',
+    (_, selectors, card) => {
+      const theme = {
+        ...Object.assign({}, ...selectors.map((selector) => tokens(selector))),
+        card: fromHex(card),
+      };
+      const faint = ['ok', 'warn', 'bad'].flatMap((state) =>
+        [`status-${state}-soft`, 'card']
+          .map((on) => [state, on, contrast(theme[`status-${state}`], theme[on])])
+          .filter(([, , ratio]) => ratio < 4.5)
+          .map(([, on, ratio]) => `${state} on ${on} is ${ratio.toFixed(2)}:1`)
+      );
+      expect(faint).toEqual([]);
+    }
+  );
 
   it.each([
     ['light', ':root'],

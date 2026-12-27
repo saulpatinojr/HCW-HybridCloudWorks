@@ -23,6 +23,15 @@ const PAGES = [
   '/tools/landing-zone/',
   '/tools/comparison/',
   '/azure/',
+  '/aws/',
+  '/gcp/',
+  '/vmware/',
+  '/github/',
+  '/finops/',
+  '/terraform/',
+  '/docker/',
+  '/ansible/',
+  '/azure/architecture-designs/',
   '/aws/architecture-designs/',
   '/gcp/education/',
   '/vmware/frameworks/',
@@ -31,6 +40,16 @@ const PAGES = [
   '/terraform/modules/',
   '/docker/blog/',
   '/ansible/news/',
+  '/azure/education/',
+  '/azure/education/az-900/',
+  '/azure/architecture-designs/secure-2-tier-azure/',
+  '/azure/audio/',
+  '/azure/frameworks/',
+  '/github/tools/',
+  '/finops/tools/',
+  '/docker/desktop/',
+  '/docker/sandboxes/',
+  '/speaking/',
 ];
 
 const PHONE = { width: 390, height: 844 };
@@ -57,7 +76,9 @@ const pastTheEdge = (page) =>
         if (box.width === 0 || box.height === 0) return false;
         const style = getComputedStyle(el);
         if (style.visibility === 'hidden' || style.position === 'fixed') return false;
-        return box.right > window.innerWidth + 1 && !el.closest('[aria-hidden="true"]') && !boxed(el);
+        return (
+          box.right > window.innerWidth + 1 && !el.closest('[aria-hidden="true"]') && !boxed(el)
+        );
       })
       .slice(0, 5)
       .map((el) => {

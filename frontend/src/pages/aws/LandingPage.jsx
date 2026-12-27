@@ -1,54 +1,45 @@
 import React from 'react';
+import { routes } from '@/lib/routeFactory';
+import AwsArt from '@/components/landing/art/AwsArt';
 import ProviderLandingTemplate from '@/components/shared/ProviderLandingTemplate';
 import {
-  architectureHero,
+  blueprintDesigns,
   certTracksSection,
   designsSection,
   episodesSection,
   frameworksSection,
 } from '@/pages/shared/landing/LandingSections';
+import { staticBlueprints } from './architecture-blueprints';
 
-const AWS_HERO_IMAGES = [
-  '/images/aws-hero/1.png',
-  '/images/aws-hero/2.png',
-  '/images/aws-hero/3.png',
-  '/images/aws-hero/4.png',
-  '/images/aws-hero/5.png',
-  '/images/aws-hero/6.png',
-];
-
-const ARCHITECTURE_CARDS = [
-  {
-    label: 'Networking',
-    meta: 'Multi-Region',
-    title: 'Global Load Balancing',
+/** What two of the designs are made of, in more words than their own page's list gives. */
+const DETAIL = {
+  'Global Load Balancing': {
     text: 'Route 53 latency routing, CloudFront distributions, and ALB across regions with health-check failover and active-active traffic splitting.',
     tags: ['Route 53', 'CloudFront', 'ALB'],
   },
-  {
-    label: 'Serverless',
-    meta: 'Event-Driven',
-    title: 'Serverless API',
+  'Serverless API': {
     text: 'API Gateway with Lambda authorizers, DynamoDB single-table design, WAF edge protection, and X-Ray distributed tracing.',
     tags: ['API Gateway', 'Lambda', 'DynamoDB'],
   },
-];
+};
+
+const DESIGNS = blueprintDesigns('aws', staticBlueprints).map((design) => ({
+  ...design,
+  ...DETAIL[design.title],
+}));
 
 const FRAMEWORKS = [
   {
-    abbr: 'WAF',
     name: 'AWS Well-Architected Framework',
     description:
       'Six pillars for building secure, reliable, efficient, cost-effective, sustainable AWS workloads.',
   },
   {
-    abbr: 'CAF',
     name: 'AWS Cloud Adoption Framework',
     description:
       'Guidance for accelerating cloud adoption across six perspectives: Business, People, Governance, Platform, Security, Operations.',
   },
   {
-    abbr: 'LZA',
     name: 'AWS Landing Zone Accelerator',
     description:
       'Automated, multi-account AWS environment setup with security and governance guardrails built in.',
@@ -94,27 +85,25 @@ export default function AWSLandingPage() {
   return (
     <ProviderLandingTemplate
       provider="aws"
-      hero={architectureHero('aws', {
-        eyebrow: 'BUILD. INNOVATE. ELEVATE.',
-        name: 'AWS',
+      hero={{
+        title: 'Architecture intelligence for AWS',
         description:
           'Master AWS with proven patterns for global load balancing, serverless architectures, and event-driven microservices — reference implementations that combine AWS best practices with real-world operational insight.',
-        images: AWS_HERO_IMAGES,
-        alt: 'AWS cloud architecture imagery',
+        art: <AwsArt />,
+        cta: { label: 'Explore Architectures', to: routes.architectureDesigns('aws') },
         stats: [
           { value: '6', label: 'WAF Pillars' },
           { value: '2', suffix: '+', label: 'Reference Designs' },
           { value: '4', label: 'Cert Tracks' },
         ],
-      })}
+      }}
       sections={[
-        designsSection('aws', 'AWS Reference Architectures', ARCHITECTURE_CARDS),
+        designsSection('aws', 'AWS reference architectures', DESIGNS, { columns: 3 }),
         frameworksSection('aws', FRAMEWORKS),
-        episodesSection('aws', 'AWS Podcasts'),
+        episodesSection('aws', 'AWS podcasts'),
         certTracksSection('aws', {
           certs: CERTS,
           linkFor: (cert) => `/aws/education/${cert.slug}`,
-          columns: 2,
         }),
       ]}
     />

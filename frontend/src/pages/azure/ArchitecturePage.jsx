@@ -1,222 +1,40 @@
 import React from 'react';
-import { Helmet } from 'react-helmet-async';
-import { useNavigate } from 'react-router';
 import { usePublicData } from '@/hooks/usePublicData';
 import { fetchPublicContentList } from '@/lib/publicApi';
-import FeaturedArchitecture from '@/components/architecture/FeaturedArchitecture';
-import {
-  BlueprintCategoryCost,
-  BlueprintStats,
-  CheckboxGroup,
-  isProviderDoc,
-} from '@/pages/shared/architecture/ArchitectureParts';
+import { isProviderDoc, toBlueprint } from '@/pages/shared/architecture/blueprintModel';
+import DesignGallery from '@/pages/shared/architecture/DesignGallery';
 import { staticBlueprints } from './architecture-blueprints';
 
-// The two badges the hand-written panel showed, from the blueprint's own fields.
-function featuredBadges(blueprint) {
-  if (!blueprint) return [];
-  return [
-    { icon: 'verified', label: 'Production Ready', tone: 'green' },
-    ...(blueprint.cost
-      ? [{ icon: 'savings', label: blueprint.cost, tone: blueprint.costColor || 'blue' }]
-      : []),
-  ];
-}
-
-function mapComplexityToLevel(complexity) {
-  if (complexity === 'High') return '400';
-  if (complexity === 'Medium') return '300';
-  return '200';
-}
-
-// A published design as this page's gallery shows it.
-function toBlueprint(doc) {
-  return {
-    icon: doc.icon || 'architecture',
-    category: doc.category || 'General',
-    categoryColor: doc.categoryColor || 'blue',
-    title: doc.title || doc.Title || 'Untitled Blueprint',
-    slug: doc.slug,
-    description: doc.summary || doc.Summary || doc.description || '',
-    rpo: doc.rpo || doc.RPO || 'N/A',
-    rto: doc.rto || doc.RTO || 'N/A',
-    level: doc.level || mapComplexityToLevel(doc.complexity),
-    cost: doc.costAnalysis?.estimatedMonthly || doc.cost || 'TBD',
-    costColor: doc.costColor || 'green',
-  };
-}
+const META = {
+  title: 'Azure Architecture Designs | Hybrid Cloud Works',
+  description: 'Explore curated Azure architectural patterns and reference designs.',
+};
 
 export default function ArchitecturePage() {
-  const navigate = useNavigate();
-
   // Published-only is enforced server-side by the public API.
   const { data: contentDocs, loading: contentLoading } = usePublicData(
     () => fetchPublicContentList({ type: 'architecture', limit: 250 }),
     'architecture:content'
   );
+  const current = (contentDocs || []).filter((doc) => isProviderDoc(doc, 'azure')).map(toBlueprint);
 
-  const contentBlueprints = (contentDocs || [])
-    .filter((doc) => isProviderDoc(doc, 'azure'))
-    .map(toBlueprint);
-
-  const shouldLoadLegacy = !contentLoading && contentBlueprints.length === 0;
-  const { data: dynamicDocs } = usePublicData(
+  // The older collection is read only when the current one has nothing for this page.
+  const { data: legacyDocs } = usePublicData(
     () => fetchPublicContentList({ type: 'architecture', limit: 250, source: 'blogs' }),
-    shouldLoadLegacy ? 'architecture:legacy' : ''
+    !contentLoading && current.length === 0 ? 'architecture:legacy' : ''
   );
-
-  const dynamicBlueprints =
-    contentBlueprints.length > 0
-      ? contentBlueprints
-      : (dynamicDocs || []).filter((doc) => isProviderDoc(doc, 'azure')).map(toBlueprint);
-
-  const blueprints = [...dynamicBlueprints, ...staticBlueprints];
+  const published =
+    current.length > 0
+      ? current
+      : (legacyDocs || []).filter((doc) => isProviderDoc(doc, 'azure')).map(toBlueprint);
 
   return (
-    <>
-      <Helmet>
-        <title>Azure Architecture Designs | Hybrid Cloud Works</title>
-        <meta
-          name="description"
-          content="Explore curated Azure architectural patterns and reference designs."
-        />
-      </Helmet>
-
-      <div className="page-shell flex-grow grid grid-cols-1 xl:grid-cols-12 gap-8">
-        {/* Sidebar */}
-        <aside className="xl:col-span-3 flex flex-col gap-6 order-2 xl:order-1">
-          <div className="glass-panel rounded-xl p-6 sticky top-24">
-            <h2 className="text-sm font-bold uppercase tracking-wider mb-4 flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary icon-20">search</span>
-              Find Blueprints
-            </h2>
-            <div className="relative mb-6">
-              <input
-                className="w-full bg-[hsl(var(--background))] border border-input rounded-lg px-3 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:ring-1 focus:ring-primary focus:border-primary transition-all"
-                placeholder="E.g., Event-driven, Landing zone..."
-                aria-label="E.g., Event-driven, Landing zone..."
-                type="text"
-              />
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 material-symbols-outlined icon-20">
-                manage_search
-              </span>
-            </div>
-            <div className="h-px bg-border-dark mb-6"></div>
-            <div className="space-y-6">
-              <CheckboxGroup
-                title="Workload Type"
-                items={['Serverless', 'Containers', 'Compute', 'Database']}
-              />
-              <CheckboxGroup
-                title="Use Case"
-                items={['Migration', 'FinOps & Cost', 'Disaster Recovery', 'Machine Learning']}
-              />
-            </div>
-            <div className="mt-8 pt-6 border-t border-border-dark">
-              <button
-                className="w-full h-11 bg-primary hover:bg-primary/90 text-primary-foreground text-sm font-bold uppercase rounded border border-primary/80 transition-colors"
-                aria-label="Reset all filters"
-              >
-                Reset Filters
-              </button>
-            </div>
-          </div>
-        </aside>
-
-        {/* Main Content */}
-        <div className="xl:col-span-9 flex flex-col gap-8 order-1 xl:order-2">
-          {/* Header */}
-          <div className="flex flex-col gap-2 relative">
-            <div className="flex flex-wrap items-baseline gap-4 relative z-10">
-              <h1 className="type-page-title">
-                Architectural <span className="text-primary">Patterns</span> & Designs
-              </h1>
-            </div>
-            <p className="type-lead text-slate-400 relative z-10">
-              Explore a curated library of battle-tested solutions. From serverless event-driven
-              architectures to multi-region active-active deployments.
-            </p>
-          </div>
-
-          {/* Featured Blueprint — data-driven (T-409): the first blueprint, dynamic before static */}
-          <FeaturedArchitecture
-            design={blueprints[0]}
-            badges={featuredBadges(blueprints[0])}
-            onOpen={(design) =>
-              design.slug && navigate(`/azure/architecture-designs/${design.slug}`)
-            }
-          />
-
-          {/* Blueprint Gallery */}
-          <div>
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="type-card-title flex items-center gap-2">
-                <span className="w-1 h-6 bg-primary rounded-full"></span>
-                Blueprint Gallery
-              </h2>
-              <div
-                className="flex items-center gap-2 text-sm text-slate-400 bg-card-dark rounded-lg p-1 border border-border-dark"
-                role="group"
-                aria-label="View mode"
-              >
-                <button
-                  className="touch-target px-3 py-1 bg-slate-700 text-white rounded shadow-sm transition-colors"
-                  aria-pressed="true"
-                >
-                  Grid
-                </button>
-                <button
-                  className="touch-target px-3 py-1 hover:text-white transition-colors"
-                  aria-pressed="false"
-                >
-                  List
-                </button>
-              </div>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {blueprints.map((blueprint, idx) => (
-                <div
-                  key={idx}
-                  className="bg-card-dark rounded-xl border border-border-dark overflow-hidden hover:border-primary/50 transition-all hover:shadow-[0_0_20px_-10px_rgba(0,0,0,0.2)] group flex flex-col h-full"
-                >
-                  <div className="aspect-[16/9] bg-[hsl(var(--background))] relative border-b border-border-dark p-4 group-hover:bg-[hsl(var(--hcw-bg-secondary))] transition-colors flex items-center justify-center">
-                    <span className="material-symbols-outlined text-slate-600 icon-48 group-hover:text-primary transition-colors duration-300">
-                      {blueprint.icon}
-                    </span>
-                    <div className="absolute bottom-2 right-2 bg-black/60 backdrop-blur px-2 py-0.5 rounded text-xs text-white border border-slate-700">
-                      SVG View
-                    </div>
-                  </div>
-                  <div className="p-6 flex flex-col flex-grow">
-                    <BlueprintCategoryCost blueprint={blueprint} />
-                    <h3 className="type-card-title mb-2 group-hover:text-primary transition-colors">
-                      {blueprint.title}
-                    </h3>
-                    <p className="text-slate-400 text-sm mb-4">{blueprint.description}</p>
-                    <BlueprintStats blueprint={blueprint} />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        blueprint.slug && navigate(`/azure/architecture-designs/${blueprint.slug}`)
-                      }
-                      className="w-full mt-auto h-11 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 font-medium text-sm transition-all flex items-center justify-center gap-2 group/btn"
-                      aria-label={`Start deep dive for ${blueprint.title}`}
-                    >
-                      Start Deep Dive
-                      <span
-                        className="material-symbols-outlined icon-16 group-hover/btn:translate-x-1 transition-transform"
-                        aria-hidden="true"
-                      >
-                        arrow_forward
-                      </span>
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-    </>
+    <DesignGallery
+      provider="azure"
+      title="Azure architecture designs"
+      lead="Designs for Azure you can read and build from, each drawn as a plan, with its recovery targets and its cost."
+      meta={META}
+      designs={[...published, ...staticBlueprints]}
+    />
   );
 }

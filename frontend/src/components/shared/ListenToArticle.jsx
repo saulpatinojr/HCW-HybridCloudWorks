@@ -41,8 +41,8 @@ export default function ListenToArticle({ audio }) {
       className="mb-8 rounded-xl border border-border bg-card p-4"
       data-testid="listen-to-article"
     >
-      <p className="mb-2 text-sm font-semibold text-foreground">
-        Listen to this article{length ? ` · ${length}` : ''}
+      <p className="mb-2 font-semibold text-foreground">
+        Listen to this article{length ? `, ${length}` : ''}
       </p>
       {failedUrl === url ? (
         <p role="status" className="mb-0 text-sm text-foreground">
@@ -64,7 +64,7 @@ export default function ListenToArticle({ audio }) {
           onError={() => setFailedUrl(url)}
         />
       )}
-      <p className="mb-0 mt-2 text-xs text-muted-foreground">This audio is made with AI.</p>
+      <p className="mb-0 mt-2 text-muted-foreground">This audio is made with AI.</p>
     </section>
   );
 }

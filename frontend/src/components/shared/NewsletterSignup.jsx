@@ -27,7 +27,6 @@
  */
 
 import React, { useId, useState } from 'react';
-import Eyebrow from '@/components/shared/Eyebrow';
 import { getFunctionsBase } from '@/lib/functionsBase';
 import { DEFAULT_SIGNUP_CONFIG } from '@/lib/newsletterSignup';
 
@@ -80,19 +79,15 @@ export default function NewsletterSignup({
 
   return (
     <section
-      className={`glass rounded-xl p-6 sm:p-8 ${className}`}
+      className={`rounded-xl bg-low p-6 sm:p-8 ${className}`}
       aria-label={preview ? 'Newsletter signup preview' : 'Newsletter signup'}
     >
-      <Eyebrow>Newsletter</Eyebrow>
-      <h2 className="type-section-title mt-3 text-foreground">{heading}</h2>
-      {blurb ? <p className="mt-2 text-sm text-muted-foreground max-w-md">{blurb}</p> : null}
+      <h2 className="type-section-title text-ink">{heading}</h2>
+      {blurb ? <p className="mt-2 max-w-prose text-ink-2">{blurb}</p> : null}
 
       {status === STATUS.SUCCESS ? (
-        <p
-          className="mt-6 text-sm font-medium text-emerald-600 dark:text-emerald-400"
-          role="status"
-        >
-          Almost there — check your inbox and confirm your subscription within 48 hours.
+        <p className="mt-6 font-semibold text-ok" role="status">
+          Almost there. Check your inbox and confirm your subscription within 48 hours.
         </p>
       ) : (
         <form onSubmit={handleSubmit} className="mt-6">
@@ -108,7 +103,7 @@ export default function NewsletterSignup({
             className="absolute -left-[9999px] h-px w-px opacity-0"
           />
 
-          <div className="flex w-full max-w-md items-center gap-2 rounded-full border border-input bg-background/70 p-2 backdrop-blur">
+          <div className="flex w-full max-w-md items-center gap-2 rounded-btn border border-input bg-card p-1">
             <label htmlFor={inputId} className="sr-only">
               Email address
             </label>
@@ -120,19 +115,19 @@ export default function NewsletterSignup({
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
               disabled={preview || status === STATUS.LOADING}
-              className="min-w-0 flex-1 bg-transparent px-4 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+              className="min-w-0 flex-1 bg-transparent px-4 py-2 text-base text-ink placeholder:text-ink-2 focus:outline-none"
             />
             <button
               type={preview ? 'button' : 'submit'}
               disabled={preview || status === STATUS.LOADING}
-              className="touch-target shrink-0 rounded-full bg-primary px-6 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+              className="touch-target shrink-0 rounded-btn bg-primary px-6 py-2 text-base font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
             >
               {status === STATUS.LOADING ? 'Subscribing…' : 'Subscribe'}
             </button>
           </div>
 
           {status === STATUS.ERROR && (
-            <p className="mt-2 text-sm text-destructive" role="alert">
+            <p className="mt-2 text-bad" role="alert">
               {errorMessage}
             </p>
           )}

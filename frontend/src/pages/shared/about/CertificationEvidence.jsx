@@ -18,11 +18,11 @@ const KIND_ICONS = { pdf: 'picture_as_pdf', txt: 'article' };
 const iconFor = (item) => (item.type === 'link' ? 'link' : KIND_ICONS[item.kind] || 'image');
 
 const ROW =
-  'flex w-full items-center gap-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white/60 dark:bg-slate-800/50 px-3 py-3 text-left text-sm text-slate-900 dark:text-slate-100 hover:border-accent-blue focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-blue transition-colors';
+  'flex w-full items-center gap-3 rounded-lg border border-border bg-card px-3 py-3 text-left text-sm text-ink hover:border-accent-blue focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-blue transition-colors';
 
 function Note({ children, role = 'status' }) {
   return (
-    <p role={role} className="py-8 text-center text-sm text-slate-600 dark:text-slate-300">
+    <p role={role} className="py-8 text-center text-sm text-ink-2">
       {children}
     </p>
   );
@@ -37,10 +37,10 @@ function PdfFrame({ url, name }) {
           // `toolbar=0` asks the built-in viewer to leave its own toolbar out.
           src={`${url}#toolbar=0&navpanes=0`}
           title={name}
-          className="h-[65vh] w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white"
+          className="h-[65vh] w-full rounded-lg border border-border bg-white"
         />
       )}
-      <p className="text-xs text-slate-600 dark:text-slate-300">
+      <p className="text-ink-2">
         {canDraw
           ? 'If the document does not appear, '
           : 'This browser does not show a PDF inside a page. '}
@@ -66,7 +66,7 @@ function Picture({ certId, file }) {
       src={evidenceFileUrl(certId, file)}
       alt={file.name}
       onError={() => setFailed(true)}
-      className="mx-auto max-h-[65vh] max-w-full rounded-lg border border-slate-200 dark:border-slate-700 object-contain"
+      className="mx-auto max-h-[65vh] max-w-full rounded-lg border border-border object-contain"
     />
   );
 }
@@ -92,13 +92,9 @@ function ReadDocument({ certId, file }) {
             readOnly
             aria-label={`Text of ${file.name}`}
             value={state.text}
-            className="h-[65vh] w-full resize-none rounded-lg border border-input bg-white dark:bg-slate-900 p-3 font-mono text-xs text-slate-900 dark:text-slate-100"
+            className="h-[65vh] w-full resize-none rounded-lg border border-input bg-card p-3 font-mono text-xs text-ink"
           />
-          {state.cut && (
-            <p className="text-xs text-slate-600 dark:text-slate-300">
-              Only the start of this document is shown.
-            </p>
-          )}
+          {state.cut && <p className="text-ink-2">Only the start of this document is shown.</p>}
         </>
       )}
     </>
@@ -126,9 +122,7 @@ function Viewer({ certId, file, onBack }) {
           </span>
           Back to the list
         </button>
-        <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900 dark:text-white">
-          {file.name}
-        </h3>
+        <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{file.name}</h3>
       </div>
       {PICTURES.includes(file.kind) ? (
         <Picture certId={certId} file={file} />
@@ -163,7 +157,7 @@ export default function CertificationEvidence({ cert }) {
                 {iconFor(item)}
               </span>
               <span className="min-w-0 flex-1 break-words">{item.label}</span>
-              <span className="flex shrink-0 items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
+              <span className="flex shrink-0 items-center gap-1 text-xs text-ink-2">
                 Link
                 <span className="material-symbols-outlined icon-16" aria-hidden="true">
                   open_in_new
@@ -177,7 +171,7 @@ export default function CertificationEvidence({ cert }) {
                 {iconFor(item)}
               </span>
               <span className="min-w-0 flex-1 break-words">{item.name}</span>
-              <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">View</span>
+              <span className="shrink-0 text-xs text-ink-2">View</span>
             </button>
           )}
         </li>

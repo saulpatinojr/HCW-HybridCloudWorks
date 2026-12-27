@@ -11,10 +11,8 @@ export function PaletteResults({ items, activeIndex, onSelect, onHover }) {
         <span className="material-symbols-outlined icon-32 text-slate-400 mb-2" aria-hidden="true">
           find_in_page
         </span>
-        <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-          No matching results found
-        </p>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+        <p className="font-semibold text-ink-2">No matching results found</p>
+        <p className="text-ink-2 mt-1">
           Try searching for “FOCUS 1.4”, “Landing Zone”, “Azure”, “Terraform”, or “Labs”.
         </p>
       </div>
@@ -40,8 +38,8 @@ export function PaletteResults({ items, activeIndex, onSelect, onHover }) {
             className={cn(
               'flex items-center justify-between p-3 rounded-xl cursor-pointer transition-all border',
               isActive
-                ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border-slate-300 dark:border-slate-700 shadow-sm'
-                : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                ? 'bg-mid text-ink border-border shadow-sm'
+                : 'border-transparent text-ink-2 hover:bg-mid'
             )}
           >
             <div className="flex items-center gap-3 min-w-0 pr-3">
@@ -50,7 +48,7 @@ export function PaletteResults({ items, activeIndex, onSelect, onHover }) {
                   'w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border transition-colors',
                   isActive
                     ? 'bg-primary/10 border-primary/30 text-primary'
-                    : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500'
+                    : 'bg-mid border-border text-slate-500'
                 )}
                 aria-hidden="true"
               >
@@ -59,19 +57,17 @@ export function PaletteResults({ items, activeIndex, onSelect, onHover }) {
               <div className="min-w-0 flex flex-col">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-bold truncate">{item.title}</span>
-                  <span className="text-xs font-mono uppercase px-2 py-0.5 rounded bg-slate-200/60 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-300/40 dark:border-slate-700/60 shrink-0">
+                  <span className="text-xs font-mono px-2 py-0.5 rounded bg-mid text-ink-2 border border-border shrink-0">
                     {item.category}
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                  {item.subtitle}
-                </p>
+                <p className="text-ink-2 truncate mt-0.5">{item.subtitle}</p>
               </div>
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
               {item.badge && (
-                <span className="text-xs font-mono font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                <span className="text-xs font-mono font-medium px-2 py-0.5 rounded-full bg-mid text-ink-2 border border-border">
                   {item.badge}
                 </span>
               )}
@@ -89,27 +85,19 @@ export function PaletteResults({ items, activeIndex, onSelect, onHover }) {
 /** Keyboard hints and the number of results. */
 export function PaletteFooter({ count }) {
   return (
-    <div className="flex items-center justify-between px-4 py-3 bg-slate-50 dark:bg-slate-900/60 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 font-mono">
+    <div className="flex items-center justify-between px-4 py-3 bg-low border-t border-border text-xs text-ink-2 font-mono">
       <div className="flex items-center gap-3">
         <span className="flex items-center gap-1">
-          <kbd className="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
-            ↑
-          </kbd>
-          <kbd className="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
-            ↓
-          </kbd>
+          <kbd className="px-2 py-0.5 rounded bg-mid border border-border">↑</kbd>
+          <kbd className="px-2 py-0.5 rounded bg-mid border border-border">↓</kbd>
           Navigate
         </span>
         <span className="flex items-center gap-1">
-          <kbd className="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
-            ↵
-          </kbd>
+          <kbd className="px-2 py-0.5 rounded bg-mid border border-border">↵</kbd>
           Select
         </span>
         <span className="flex items-center gap-1">
-          <kbd className="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
-            ESC
-          </kbd>
+          <kbd className="px-2 py-0.5 rounded bg-mid border border-border">ESC</kbd>
           Close
         </span>
       </div>

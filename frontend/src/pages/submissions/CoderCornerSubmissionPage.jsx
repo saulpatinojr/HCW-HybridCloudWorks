@@ -107,7 +107,7 @@ export default function CoderCornerSubmissionPage() {
           The entry is now in review and can be edited before publication.
         </SubmittedCard>
       ) : (
-        <Card className="bg-card/40">
+        <Card className="bg-card">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Send className="h-5 w-5 text-primary" />

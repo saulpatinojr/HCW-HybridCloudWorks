@@ -1,7 +1,9 @@
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router';
-import Eyebrow from '@/components/shared/Eyebrow';
+import { buttonVariants } from '@/components/ui/button';
+import PageIntro from '@/components/shared/PageIntro';
+import { cn } from '@/lib/utils';
 
 /**
  * The shape every Docker sub-page takes until its content is written
@@ -19,7 +21,7 @@ import Eyebrow from '@/components/shared/Eyebrow';
 export function ComingSoon({ className = '' }) {
   return (
     <p
-      className={`mb-0 inline-flex w-fit items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary dark:text-(--slate-blue) ${className}`}
+      className={`mb-0 inline-flex w-fit items-center gap-2 rounded-full bg-soft px-3 py-1 text-sm font-semibold text-on-soft ${className}`}
     >
       <span className="material-symbols-outlined icon-16" aria-hidden="true">
         construction
@@ -35,8 +37,7 @@ export function ComingSoon({ className = '' }) {
  * load), or another site (`href` with `external`).
  */
 export function PlaceholderLink({ link }) {
-  const className =
-    'inline-flex items-center gap-2 rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-800 transition-colors hover:border-slate-500 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-100 dark:hover:border-slate-400 dark:hover:bg-slate-800';
+  const className = cn(buttonVariants({ variant: 'outline' }), 'gap-2 text-ink');
   const icon = link.external ? 'open_in_new' : 'arrow_forward';
   const content = (
     <>
@@ -75,13 +76,12 @@ export function PlaceholderLink({ link }) {
 
 /**
  * @param {object} props
- * @param {string} props.eyebrow - Uppercase label above the heading.
  * @param {string} props.title - The page heading, and the start of its document title.
  * @param {string} props.description - One or two sentences on what the page will be.
  * @param {string[]} props.plans - What the page will cover, one line each.
  * @param {Array<{label: string, to?: string, href?: string, external?: boolean}>} props.links
  */
-export default function DockerPlaceholderPage({ eyebrow, title, description, plans, links }) {
+export default function DockerPlaceholderPage({ title, description, plans, links }) {
   return (
     <>
       <Helmet>
@@ -93,25 +93,18 @@ export default function DockerPlaceholderPage({ eyebrow, title, description, pla
         data-page="docker-placeholder"
         className="page-shell relative z-10 page-sections text-foreground"
       >
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute inset-x-0 top-0 h-[40vh] ambient-glow" />
-        </div>
-
-        <div className="relative flex flex-col gap-6">
-          <Eyebrow>{eyebrow}</Eyebrow>
-          <h1 className="type-page-title text-slate-900 dark:text-white">{title}</h1>
-          <p className="type-lead text-slate-700 dark:text-(--subtitle-gray)">{description}</p>
-          <ComingSoon />
-        </div>
+        <PageIntro title={title} lead={description} className="mb-0 md:mb-0">
+          <ComingSoon className="mt-4" />
+        </PageIntro>
 
         <section
           aria-labelledby="docker-plans-heading"
-          className="glass-panel relative rounded-xl p-6 md:p-8"
+          className="rounded-xl border border-border bg-card p-6 md:p-8"
         >
-          <h2 id="docker-plans-heading" className="type-card-title text-slate-900 dark:text-white">
+          <h2 id="docker-plans-heading" className="type-card-title text-ink">
             What this page will cover
           </h2>
-          <ul className="mt-4 list-disc space-y-2 pl-6 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+          <ul className="mt-4 list-disc space-y-2 pl-6 text-ink-2">
             {plans.map((plan) => (
               <li key={plan}>{plan}</li>
             ))}

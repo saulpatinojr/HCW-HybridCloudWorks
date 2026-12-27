@@ -8,6 +8,7 @@
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
+import { Button } from '@/components/ui/button';
 import { hardAssign } from '@/lib/hardNavigate';
 
 /**
@@ -59,6 +60,16 @@ async function copyText(text) {
   }
 }
 
+/** Where else to find the owner. */
+const CHANNELS = [
+  { name: 'Email', href: 'mailto:contact@hybridcloudworks.com', logo: '/icons/logos/mail.png' },
+  { name: 'Sessionize', href: 'https://sessionize.com/', logo: '/icons/logos/sessionize.png' },
+  { name: 'Popl', href: 'https://popl.co/', logo: '/icons/logos/popl.png' },
+  { name: 'LinkedIn', href: 'https://www.linkedin.com/', logo: '/icons/logos/linkedin.png' },
+  { name: 'GitHub', href: 'https://github.com/', logo: '/icons/logos/github.png' },
+  { name: 'Twitter', href: 'https://twitter.com/', logo: '/icons/logos/twitter.png' },
+];
+
 /** The `id` the section is linked by: `/about#contact`. */
 export const CONTACT_SECTION_ID = 'contact';
 
@@ -106,143 +117,48 @@ export default function ContactSection() {
       // Focusable from code only, so a link to `/about#contact` can put a
       // keyboard or screen-reader user here (AboutPage.jsx).
       tabIndex={-1}
-      className="relative scroll-mt-24 outline-none"
+      className="scroll-mt-24 outline-none"
     >
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-16 items-start">
-        {/* Left Column */}
-        <div className="lg:col-span-5 space-y-12">
-          <div className="space-y-6">
-            <div className="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-secondary/15 border border-secondary/40 w-fit">
-              <span className="w-1.5 h-1.5 rounded-full bg-muted"></span>
-              <span className="text-xs uppercase font-bold tracking-[0.28em] text-[color:var(--dark-gray)] dark:text-[color:var(--light-gray)] font-mono">
-                Contact Signals
-              </span>
-            </div>
-            <h2 id="contact-heading" className="type-section-title text-slate-900 dark:text-white">
-              Let&apos;s{' '}
-              <span className="text-accent-foreground dark:text-[color:var(--popover-foreground)]">
-                Connect
-              </span>
-            </h2>
-            <p className="text-base sm:text-lg text-slate-700 dark:text-[color:var(--subtitle-gray)] leading-relaxed max-w-md">
-              Open to speaking engagements, collaborative projects, or general technical questions.
-              Let&apos;s discuss how we can build resilient systems together.
-            </p>
-          </div>
-          <div className="space-y-8">
-            <div className="glass-panel p-6 rounded-xl border-l-4 border-l-secondary flex flex-col gap-4">
-              <h3 className="text-slate-900 dark:text-white font-semibold flex items-center gap-2">
-                <span className="material-symbols-outlined text-muted">
-                  connect_without_contact
-                </span>
-                Digital Presence
-              </h3>
-              <p className="text-sm text-slate-700 dark:text-[color:var(--subtitle-gray)]">
-                Reach out through any of these channels for quick inquiries or to follow my latest
-                work.
-              </p>
-            </div>
-            <div className="grid grid-cols-3 gap-4">
-              <a
-                className="glass-panel hover:bg-surface-dark/50 transition-all p-4 rounded-xl flex flex-col items-center justify-center gap-2 group"
-                href="mailto:contact@hybridcloudworks.com"
-              >
-                <div className="size-10 rounded-full bg-white/80 dark:bg-slate-800 flex items-center justify-center group-hover:scale-110 transition-transform ring-1 ring-secondary/60 overflow-hidden">
-                  <img src="/icons/logos/mail.png" alt="Email" className="w-6 h-6 object-contain" />
-                </div>
-                <span className="text-xs font-medium text-slate-600 dark:text-muted-foreground group-hover:text-slate-900 dark:group-hover:text-white">
-                  Email
-                </span>
-              </a>
-              <a
-                className="glass-panel hover:bg-surface-dark/50 transition-all p-4 rounded-xl flex flex-col items-center justify-center gap-2 group"
-                href="https://sessionize.com/"
-              >
-                <div className="size-10 rounded-full bg-white/80 dark:bg-slate-800 flex items-center justify-center group-hover:scale-110 transition-transform ring-1 ring-secondary/60 overflow-hidden">
-                  <img
-                    src="/icons/logos/sessionize.png"
-                    alt="Sessionize"
-                    className="w-6 h-6 object-contain"
-                  />
-                </div>
-                <span className="text-xs font-medium text-slate-600 dark:text-muted-foreground group-hover:text-slate-900 dark:group-hover:text-white">
-                  Sessionize
-                </span>
-              </a>
-              <a
-                className="glass-panel hover:bg-surface-dark/50 transition-all p-4 rounded-xl flex flex-col items-center justify-center gap-2 group"
-                href="https://popl.co/"
-              >
-                <div className="size-10 rounded-full bg-white/80 dark:bg-slate-800 flex items-center justify-center group-hover:scale-110 transition-transform ring-1 ring-secondary/60 overflow-hidden">
-                  <img src="/icons/logos/popl.png" alt="Popl" className="w-6 h-6 object-contain" />
-                </div>
-                <span className="text-xs font-medium text-slate-600 dark:text-muted-foreground group-hover:text-slate-900 dark:group-hover:text-white">
-                  Popl
-                </span>
-              </a>
-              <a
-                className="glass-panel hover:bg-surface-dark/50 transition-all p-4 rounded-xl flex flex-col items-center justify-center gap-2 group"
-                href="https://www.linkedin.com/"
-              >
-                <div className="size-10 rounded-full bg-white/80 dark:bg-slate-800 flex items-center justify-center group-hover:scale-110 transition-transform ring-1 ring-secondary/60 overflow-hidden">
-                  <img
-                    src="/icons/logos/linkedin.png"
-                    alt="LinkedIn"
-                    className="w-6 h-6 object-contain"
-                  />
-                </div>
-                <span className="text-xs font-medium text-slate-600 dark:text-muted-foreground group-hover:text-slate-900 dark:group-hover:text-white">
-                  LinkedIn
-                </span>
-              </a>
-              <a
-                className="glass-panel hover:bg-surface-dark/50 transition-all p-4 rounded-xl flex flex-col items-center justify-center gap-2 group"
-                href="https://github.com/"
-              >
-                <div className="size-10 rounded-full bg-white/80 dark:bg-slate-800 flex items-center justify-center group-hover:scale-110 transition-transform ring-1 ring-secondary/60 overflow-hidden">
-                  <img
-                    src="/icons/logos/github.png"
-                    alt="GitHub"
-                    className="w-6 h-6 object-contain"
-                  />
-                </div>
-                <span className="text-xs font-medium text-slate-600 dark:text-muted-foreground group-hover:text-slate-900 dark:group-hover:text-white">
-                  GitHub
-                </span>
-              </a>
-              <a
-                className="glass-panel hover:bg-surface-dark/50 transition-all p-4 rounded-xl flex flex-col items-center justify-center gap-2 group"
-                href="https://twitter.com/"
-              >
-                <div className="size-10 rounded-full bg-white/80 dark:bg-slate-800 flex items-center justify-center group-hover:scale-110 transition-transform ring-1 ring-secondary/60 overflow-hidden">
-                  <img
-                    src="/icons/logos/twitter.png"
-                    alt="Twitter"
-                    className="w-6 h-6 object-contain"
-                  />
-                </div>
-                <span className="text-xs font-medium text-slate-600 dark:text-muted-foreground group-hover:text-slate-900 dark:group-hover:text-white">
-                  Twitter
-                </span>
-              </a>
-            </div>
-          </div>
+      <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-16">
+        <div className="lg:col-span-5">
+          <h2 id="contact-heading" className="type-section-title text-ink">
+            Let&apos;s connect
+          </h2>
+          <p className="type-lead mt-3 text-ink-2">
+            Open to speaking engagements, collaborative projects, or general technical questions.
+            Let&apos;s discuss how we can build resilient systems together.
+          </p>
+          <h3 className="type-card-title mt-8 text-ink">Where to find me</h3>
+          <p className="mt-2 text-ink-2">
+            Reach out through any of these channels for quick inquiries or to follow my latest work.
+          </p>
+          <ul className="m-0 mt-4 grid list-none grid-cols-2 gap-2 p-0">
+            {CHANNELS.map((channel) => (
+              <li key={channel.name}>
+                <a
+                  className="flex min-h-12 items-center gap-3 rounded-btn border border-border bg-card px-4 font-semibold text-ink transition-colors hover:bg-mid"
+                  href={channel.href}
+                >
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white">
+                    <img src={channel.logo} alt="" className="size-5 object-contain" />
+                  </span>
+                  {channel.name}
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
 
-        {/* Right Column - Form */}
         <div className="lg:col-span-7">
-          <div className="glass-panel p-8 md:p-10 rounded-xl relative overflow-hidden">
-            <form className="space-y-6 relative z-10" onSubmit={(event) => event.preventDefault()}>
+          <div className="rounded-xl bg-low p-6 md:p-8">
+            <form className="space-y-6" onSubmit={(event) => event.preventDefault()}>
               <div className="grid grid-cols-1 gap-6">
                 <div className="space-y-2">
-                  <label
-                    className="text-sm font-medium text-slate-700 dark:text-slate-300 ml-1"
-                    htmlFor="contact-full-name"
-                  >
+                  <label className="font-semibold text-ink" htmlFor="contact-full-name">
                     Full Name
                   </label>
                   <input
-                    className="w-full bg-white/80 dark:bg-slate-800/50 border border-input focus:border-slate-500 dark:focus:border-slate-400 focus:ring-4 focus:ring-slate-400/20 dark:focus:ring-slate-500/10 rounded-xl px-6 py-4 text-slate-900 dark:text-white placeholder:text-slate-500 outline-none transition-all"
+                    className="site-field"
                     id="contact-full-name"
                     name="name"
                     placeholder="e.g. Alex Rivera"
@@ -251,14 +167,11 @@ export default function ContactSection() {
                 </div>
               </div>
               <div className="space-y-2">
-                <label
-                  className="text-sm font-medium text-slate-700 dark:text-slate-300 ml-1"
-                  htmlFor="contact-topic"
-                >
+                <label className="font-semibold text-ink" htmlFor="contact-topic">
                   Inquiry Topic
                 </label>
                 <select
-                  className="w-full bg-white/80 dark:bg-slate-800/50 border border-input focus:border-slate-500 dark:focus:border-slate-400 focus:ring-4 focus:ring-slate-400/20 dark:focus:ring-slate-500/10 rounded-xl px-6 py-4 text-slate-900 dark:text-white outline-none transition-all appearance-none cursor-pointer"
+                  className="site-field"
                   id="contact-topic"
                   name="topic"
                   ref={topicRef}
@@ -271,14 +184,11 @@ export default function ContactSection() {
                 </select>
               </div>
               <div className="space-y-2">
-                <label
-                  className="text-sm font-medium text-slate-700 dark:text-slate-300 ml-1"
-                  htmlFor="contact-message"
-                >
+                <label className="font-semibold text-ink" htmlFor="contact-message">
                   Your Message
                 </label>
                 <textarea
-                  className="w-full bg-white/80 dark:bg-slate-800/50 border border-input focus:border-slate-500 dark:focus:border-slate-400 focus:ring-4 focus:ring-slate-400/20 dark:focus:ring-slate-500/10 rounded-xl px-6 py-4 text-slate-900 dark:text-white placeholder:text-slate-500 outline-none transition-all resize-none"
+                  className="site-field resize-none"
                   id="contact-message"
                   name="message"
                   required
@@ -287,8 +197,8 @@ export default function ContactSection() {
                   rows="5"
                 ></textarea>
               </div>
-              <button
-                className="touch-target w-full bg-slate-900 hover:bg-slate-800 text-white dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-white font-bold py-4 rounded-xl shadow-xl shadow-slate-900/20 transition-all transform active:scale-[0.98] flex items-center justify-center gap-2 border border-slate-900/80 dark:border-slate-600/50"
+              <Button
+                className="w-full gap-2"
                 type="button"
                 onClick={openEmailApp}
                 aria-describedby="contact-how-it-sends"
@@ -297,8 +207,8 @@ export default function ContactSection() {
                   send
                 </span>
                 Open in my email app
-              </button>
-              <p id="contact-how-it-sends" className="text-sm text-slate-600 dark:text-slate-400">
+              </Button>
+              <p id="contact-how-it-sends" className="text-sm text-ink-2">
                 This opens your email app with your message filled in. Nothing is sent from this
                 page until you press send there, and your reply address is the one you send from. If
                 no email app opens, write to{' '}
@@ -308,21 +218,14 @@ export default function ContactSection() {
                 .
               </p>
               {longMessage && (
-                <div
-                  role="status"
-                  className="rounded-xl border border-slate-300 dark:border-slate-600/50 p-4 space-y-3 text-sm text-slate-700 dark:text-slate-300"
-                >
+                <div role="status" className="space-y-3 rounded-lg bg-card p-4 text-ink-2">
                   <p>
                     This message is too long for some email apps to open ready-filled. Copy it, then
                     paste it into an email to {CONTACT_ADDRESS}.
                   </p>
-                  <button
-                    type="button"
-                    onClick={copyMessage}
-                    className="touch-target px-4 py-2 rounded-lg border border-slate-400 dark:border-slate-500 font-semibold"
-                  >
+                  <Button type="button" variant="outline" onClick={copyMessage}>
                     Copy my message
-                  </button>
+                  </Button>
                   {longMessage === 'copied' && <p>Copied.</p>}
                   {longMessage === 'not-copied' && (
                     <p>It could not be copied from here. Select the text in the box and copy it.</p>

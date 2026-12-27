@@ -4,7 +4,7 @@
  *
  * Each hub's note is its feed count, and the count is checked here against
  * the server's own list (functions/src/lib/rss/feeds.js), not against the
- * frontend's copy of it: a hub that says "7 FEEDS" is making a claim about
+ * frontend's copy of it: a hub that says "7 feeds" is making a claim about
  * what the news page reads, and only the server file can settle it.
  */
 import React from 'react';
@@ -39,7 +39,7 @@ async function renderHubs() {
     </MemoryRouter>
   );
   const heading = await screen.findByRole('heading', { name: 'Quick Access Hubs' });
-  return within(heading.parentElement.parentElement).getAllByRole('link');
+  return within(heading.parentElement).getAllByRole('link');
 }
 
 describe('Quick Access Hubs', () => {
@@ -57,7 +57,7 @@ describe('Quick Access Hubs', () => {
     QUICK_ACCESS_HUBS.forEach((hub, index) => {
       const count = server[hub.provider]?.length;
       expect(count, `${hub.provider} has no feeds on the server`).toBeGreaterThan(0);
-      const expected = `${count} ${count === 1 ? 'FEED' : 'FEEDS'}`;
+      const expected = `${count} ${count === 1 ? 'feed' : 'feeds'}`;
       expect(hubs[index].textContent, hub.provider).toContain(expected);
       // Nothing else that looks like a count may sit beside it.
       expect(hubs[index].textContent.match(/\d+/g), hub.provider).toEqual([String(count)]);
@@ -68,14 +68,8 @@ describe('Quick Access Hubs', () => {
     for (const hub of QUICK_ACCESS_HUBS) expect(hub, hub.provider).not.toHaveProperty('note');
   });
 
-  it('has one hub per provider the site serves, each coloured by its own classes', () => {
+  it('has one hub per provider the site serves, and no other', () => {
     const providers = QUICK_ACCESS_HUBS.map((hub) => hub.provider);
     expect([...providers].sort()).toEqual([...VALID_PROVIDERS].sort());
-    for (const hub of QUICK_ACCESS_HUBS) {
-      // Written out in full, never built from the provider name: Tailwind only
-      // generates classes it finds as whole strings in the source.
-      expect(hub.hoverBorder, hub.provider).toBe(`hover:border-l-${hub.provider}`);
-      expect(hub.iconTone, hub.provider).toMatch(/^dark:text-\S+ group-hover:text-\S+/);
-    }
   });
 });

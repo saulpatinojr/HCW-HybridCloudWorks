@@ -82,7 +82,7 @@ describe('Azure landing page: interviews', () => {
 
   it('keeps its other sections either way', async () => {
     await renderLanding({ hasInterviews: true });
-    for (const name of ['Frameworks', 'Azure Podcasts', 'Certification Tracks']) {
+    for (const name of ['Frameworks', 'Azure podcasts', 'Certification path']) {
       expect(screen.getByRole('heading', { name })).toBeInTheDocument();
     }
   });

@@ -67,9 +67,7 @@ export default function RosettaStoneSubmissionPage() {
       <NoIndex />
 
       <div className="mb-12">
-        <h1 className="type-page-title bg-clip-text text-transparent bg-gradient-to-r from-primary to-foreground mb-4">
-          Cloud Rosetta Stone
-        </h1>
+        <h1 className="type-page-title mb-4">Cloud Rosetta Stone</h1>
         <p className="type-lead text-muted-foreground">
           Multi-cloud service mappings to understand equivalent capabilities across AWS, Azure, and
           GCP.
@@ -78,7 +76,7 @@ export default function RosettaStoneSubmissionPage() {
 
       <div className="space-y-4 mb-16">
         {mappings.map((mapping, i) => (
-          <Card key={i} className="bg-card/40 hover:bg-card/60 transition-colors">
+          <Card key={i} className="bg-card hover:bg-low transition-colors">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between flex-wrap gap-4">
                 <CardTitle className="text-base font-semibold">{mapping.concept}</CardTitle>
@@ -93,11 +91,11 @@ export default function RosettaStoneSubmissionPage() {
                   <span className="text-sm font-mono text-foreground">{mapping.aws}</span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <Badge className="bg-blue-500/20 text-blue-700 dark:text-blue-300">Azure</Badge>
+                  <Badge className="bg-blue-500/20 text-link">Azure</Badge>
                   <span className="text-sm font-mono text-foreground">{mapping.azure}</span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <Badge className="bg-red-500/20 text-red-700 dark:text-red-300">GCP</Badge>
+                  <Badge className="bg-red-500/20 text-bad">GCP</Badge>
                   <span className="text-sm font-mono text-foreground">{mapping.gcp}</span>
                 </div>
               </div>
@@ -107,34 +105,34 @@ export default function RosettaStoneSubmissionPage() {
       </div>
 
       <div className="grid md:grid-cols-3 gap-6">
-        <Card className="bg-card/30">
+        <Card className="bg-low">
           <CardHeader>
             <CardTitle className="text-lg">Service Equivalence</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-muted-foreground text-sm">
+            <p className="text-muted-foreground">
               Find equivalent services across cloud providers for architecture decisions.
             </p>
           </CardContent>
         </Card>
 
-        <Card className="bg-card/30">
+        <Card className="bg-low">
           <CardHeader>
             <CardTitle className="text-lg">Migration Mapping</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-muted-foreground text-sm">
+            <p className="text-muted-foreground">
               Plan multi-cloud migrations with clear service-to-service correlations.
             </p>
           </CardContent>
         </Card>
 
-        <Card className="bg-card/30">
+        <Card className="bg-low">
           <CardHeader>
             <CardTitle className="text-lg">Learning Reference</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-muted-foreground text-sm">
+            <p className="text-muted-foreground">
               Understand cloud platforms by comparing familiar concepts across providers.
             </p>
           </CardContent>

@@ -68,8 +68,6 @@ export default function VMwareArchitecturePage() {
       itemType="architecture"
       loading={loading}
       categories={categories}
-      icon="schema"
-      actionLabel="View Blueprint"
       onItemClick={(item) => {
         if (!item.slug) return;
         navigate(`/vmware/architecture-designs/${item.slug}`);

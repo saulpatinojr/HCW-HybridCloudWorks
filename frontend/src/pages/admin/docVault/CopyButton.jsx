@@ -13,7 +13,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { copyText } from './clipboard';
+import { copyText } from '@/lib/clipboard';
 
 const RESET_MS = 4000;
 

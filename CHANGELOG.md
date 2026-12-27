@@ -103,6 +103,13 @@ This project has not cut a tagged release; entries are grouped under
   providers keep their own colours and fonts, and each now has its own corners and side bar. The rules are in
   [Site design system](docs/standards/site-design-system.md).
 
+- **Every public page is laid out in the new look.**
+  Home and the nine provider hubs open in their own way, and designs are drawn as plans. Articles have their headings at
+  the side. The Landing Zone Builder shows the parts, the plan and what each part is for side by side. Lists no longer
+  turn their own pages. Three controls that did nothing now work: the category filters on the AWS and Azure design
+  pages, and the filters and Copy buttons on the GitHub pages. Addresses, titles and descriptions for search are
+  unchanged ([Site design system](docs/standards/site-design-system.md), "Pages and their parts").
+
 - **One design system for every page, the public site and the admin portal.**
   Spacing, page width, grid, text sizes, icons, corners, buttons and screen sizes now follow one written set of rules,
   [Site design system](docs/standards/site-design-system.md), drawn from Apple's guidelines first and five others. Every

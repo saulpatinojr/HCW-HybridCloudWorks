@@ -4,25 +4,29 @@
  * out of FrameworksPage.jsx, which only arranges them.
  */
 import React from 'react';
-import { ExternalLink, Lightbulb, Sparkles } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
+import { ExternalLink } from 'lucide-react';
+
+const PANEL = 'rounded-xl border border-border bg-card p-6 md:p-8';
 
 /** A list of source links, each opening in a new tab. */
 function SourceLinks({ urls }) {
-  return urls.map((sourceUrl) => (
-    <a
-      key={sourceUrl}
-      href={sourceUrl}
-      target="_blank"
-      rel="noreferrer"
-      className="text-xs text-primary hover:underline flex items-center gap-1"
-    >
-      <ExternalLink className="h-4 w-4" />
-      <span className="truncate">{sourceUrl}</span>
-    </a>
-  ));
+  return (
+    <ul className="m-0 list-none space-y-2 p-0">
+      {urls.map((sourceUrl) => (
+        <li key={sourceUrl}>
+          <a
+            href={sourceUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="flex min-w-0 items-center gap-2 text-link hover:underline"
+          >
+            <ExternalLink aria-hidden="true" className="size-4 shrink-0" />
+            <span className="truncate">{sourceUrl}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /** One concept on the map, picked or not. */
@@ -30,76 +34,69 @@ function ConceptButton({ concept, selected, onToggle }) {
   return (
     <button
       type="button"
+      aria-pressed={selected}
       onClick={() => onToggle(concept.id)}
-      className={`touch-target text-left rounded-xl border p-4 transition-all ${
-        selected
-          ? 'border-primary/70 bg-primary/10 shadow-[0_0_20px_rgba(var(--primary-rgb),0.18)]'
-          : 'border-slate-700 bg-slate-800/40 hover:border-slate-500'
+      className={`rounded-lg p-4 text-left transition-colors ${
+        selected ? 'bg-soft text-on-soft' : 'bg-low text-ink-2 hover:bg-mid'
       }`}
     >
-      <div className="text-sm font-semibold text-white">{concept.label}</div>
-      <div className="text-xs text-slate-400 mt-2 line-clamp-3">
+      <span className={`block font-semibold ${selected ? '' : 'text-ink'}`}>{concept.label}</span>
+      <span className="mt-1 line-clamp-3 block">
         {concept.summary || 'Click to inspect implementation guidance.'}
-      </div>
+      </span>
     </button>
   );
 }
 
 /** The framework's summary, tags and every concept, to pick from. */
 export function FrameworkMap({ framework, selectedConceptIds, onToggle }) {
+  const tags = framework.tags || [];
   return (
-    <Card className="bg-slate-900/40 border-slate-700">
-      <CardHeader>
-        <CardTitle className="text-white flex items-center gap-2">
-          <Sparkles className="h-5 w-5 text-primary" />
-          Framework Map
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <p className="text-slate-300">{framework.summary}</p>
-        <div className="flex flex-wrap gap-2">
-          {(framework.tags || []).map((tag) => (
-            <Badge key={tag} variant="outline" className="border-slate-600 text-slate-300">
+    <section className={PANEL}>
+      <h2 className="type-section-title text-ink">Framework Map</h2>
+      <p className="type-lead mt-3 text-ink-2">{framework.summary}</p>
+      {tags.length > 0 && (
+        <ul aria-label="Tags" className="m-0 mt-4 flex list-none flex-wrap gap-2 p-0">
+          {tags.map((tag) => (
+            <li
+              key={tag}
+              className="rounded-full bg-soft px-3 py-1 text-sm font-semibold text-on-soft"
+            >
               {tag}
-            </Badge>
+            </li>
           ))}
-        </div>
-        <Separator className="bg-slate-700" />
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-          {framework.concepts.map((concept) => (
-            <ConceptButton
-              key={concept.id}
-              concept={concept}
-              selected={selectedConceptIds.includes(concept.id)}
-              onToggle={onToggle}
-            />
-          ))}
-        </div>
-      </CardContent>
-    </Card>
+        </ul>
+      )}
+      <div className="mt-6 grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
+        {framework.concepts.map((concept) => (
+          <ConceptButton
+            key={concept.id}
+            concept={concept}
+            selected={selectedConceptIds.includes(concept.id)}
+            onToggle={onToggle}
+          />
+        ))}
+      </div>
+    </section>
   );
 }
 
 /** One picked concept in full, with up to four sources. */
 function ConceptCard({ concept }) {
   return (
-    <Card className="bg-slate-900/40 border-slate-700">
-      <CardHeader>
-        <CardTitle className="text-white text-lg">{concept.label}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <p className="text-slate-300">{concept.summary || 'No summary yet.'}</p>
-        <p className="text-slate-400 text-sm">
-          {concept.details || 'Detailed implementation guidance is coming soon.'}
-        </p>
-        {concept.sources.length > 0 && (
-          <div className="space-y-2">
-            <div className="text-xs uppercase tracking-wide text-slate-400">Sources</div>
-            <SourceLinks urls={concept.sources.slice(0, 4)} />
-          </div>
-        )}
-      </CardContent>
-    </Card>
+    <section className={PANEL}>
+      <h2 className="type-card-title text-ink">{concept.label}</h2>
+      <p className="mt-3 text-ink-2">{concept.summary || 'No summary yet.'}</p>
+      <p className="mt-3 text-ink-2">
+        {concept.details || 'Detailed implementation guidance is coming soon.'}
+      </p>
+      {concept.sources.length > 0 && (
+        <div className="mt-6">
+          <h3 className="mb-2 font-semibold text-ink">Sources</h3>
+          <SourceLinks urls={concept.sources.slice(0, 4)} />
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -122,36 +119,22 @@ export function ConceptCards({ concepts }) {
 /** The architecture recommendation, and up to six of the framework's official sources. */
 export function RecommendationCard({ recommendation, officialSources }) {
   return (
-    <Card className="bg-slate-900/40 border-primary/40">
-      <CardHeader>
-        <CardTitle className="text-white flex items-center gap-2">
-          <Lightbulb className="h-5 w-5 text-primary" />
-          Architecture Recommendation
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <p className="text-slate-300">
-          {recommendation || 'Architecture recommendations are coming soon.'}
-        </p>
-
-        {officialSources.length > 0 && (
-          <div className="space-y-2">
-            <div className="text-xs uppercase tracking-wide text-slate-400">Official Sources</div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-              <SourceLinks urls={officialSources.slice(0, 6)} />
-            </div>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+    <section className="rounded-xl bg-low p-6 md:p-8">
+      <h2 className="type-section-title text-ink">Architecture Recommendation</h2>
+      <p className="mt-3 max-w-prose text-ink-2">
+        {recommendation || 'Architecture recommendations are coming soon.'}
+      </p>
+      {officialSources.length > 0 && (
+        <div className="mt-6">
+          <h3 className="mb-2 font-semibold text-ink">Official Sources</h3>
+          <SourceLinks urls={officialSources.slice(0, 6)} />
+        </div>
+      )}
+    </section>
   );
 }
 
-/** A plain card with one line: loading, or that nothing is published yet. */
+/** A plain panel with one line: loading, or that nothing is published yet. */
 export function NoticeCard({ children }) {
-  return (
-    <Card className="bg-slate-900/40 border-slate-700">
-      <CardContent className="py-8 text-slate-400">{children}</CardContent>
-    </Card>
-  );
+  return <p className="m-0 rounded-xl bg-low p-8 text-ink-2">{children}</p>;
 }

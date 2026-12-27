@@ -16,7 +16,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ProviderContext from '@/context/ProviderContext';
 import { SANDBOX_COMMANDS } from '@/components/labs/SandboxSection';
-import DockerLandingPage, { DOCKER_HERO_IMAGES, FOCUS_AREAS } from './LandingPage';
+import DockerLandingPage, { FOCUS_AREAS } from './LandingPage';
 import DockerBlogPage from './BlogPage';
 import DockerCodePage from './CodePage';
 import DockerEducationPage from './EducationPage';
@@ -94,7 +94,7 @@ describe('the Docker landing page', () => {
       'Running an agent in a sandbox',
     ]);
     for (const area of FOCUS_AREAS) {
-      expect(screen.getByRole('heading', { level: 2, name: area.title })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 3, name: area.title })).toBeInTheDocument();
     }
     const area = (id) => within(screen.getByTestId(id));
     for (const [id, href] of [
@@ -107,15 +107,6 @@ describe('the Docker landing page', () => {
       expect(area(id).getByRole('link')).toHaveAttribute('href', href);
     }
     expect(screen.queryByText(/coming soon/i)).toBeNull();
-  });
-
-  it('rotates its own hero art, the five generated Docker images (#775)', () => {
-    renderPage(<DockerLandingPage />);
-    const hero = screen.getByRole('img', { name: 'Docker container imagery' });
-    expect([...hero.querySelectorAll('img')].map((img) => img.getAttribute('src'))).toEqual(
-      DOCKER_HERO_IMAGES
-    );
-    expect(DOCKER_HERO_IMAGES).toEqual([1, 2, 3, 4, 5].map((n) => `/images/docker-hero/${n}.png`));
   });
 
   it('uses the site’s own lab image as the worked example for building images', () => {
@@ -324,7 +315,7 @@ describe('the Docker Learning page (#778)', () => {
       'href',
       'https://docs.docker.com/get-started/docker-concepts/building-images/'
     );
-    expect(within(paths).getByText('Beginner · 25 minutes')).toBeInTheDocument();
+    expect(within(paths).getByText(/Beginner, 25 minutes$/)).toBeInTheDocument();
     // No path reads as a certification's "View … details" link.
     expect(within(paths).queryByText(/View .* details/)).toBeNull();
   });
@@ -332,10 +323,10 @@ describe('the Docker Learning page (#778)', () => {
 
 describe('pathMeta, the level-and-length line on a learning path card', () => {
   it('joins what the path has, and shows nothing for a path with neither', () => {
-    expect(pathMeta({ level: 'Beginner', duration: '25 minutes' })).toBe('Beginner · 25 minutes');
+    expect(pathMeta({ level: 'Beginner', duration: '25 minutes' })).toBe('Beginner, 25 minutes');
     expect(pathMeta({ duration: '15 minutes' })).toBe('15 minutes');
     // The shape every other catalogue uses is unchanged.
-    expect(pathMeta({ level: 'Intermediate', hours: 45 })).toBe('Intermediate · 45 h');
+    expect(pathMeta({ level: 'Intermediate', hours: 45 })).toBe('Intermediate, 45 h');
     expect(pathMeta({ level: 'Advanced' })).toBe('Advanced');
     expect(pathMeta({})).toBe('');
   });
@@ -411,16 +402,15 @@ describe('the Docker blog (#776)', () => {
     ).toBeInTheDocument();
     expect(document.title).toBe('Docker Containers Blog | HCW');
 
-    // The card: its title, and its "Read" link to the article's own page.
+    // The card is one link, to the article's own page.
     const title = await screen.findByRole('heading', {
       level: 3,
       name: 'Multi-stage builds, line by line',
     });
     const card = title.closest('article');
-    expect(within(card).getByRole('link', { name: /read/i })).toHaveAttribute(
-      'href',
-      '/docker/blog/multi-stage-builds'
-    );
+    expect(
+      within(card).getByRole('link', { name: /Multi-stage builds, line by line/ })
+    ).toHaveAttribute('href', '/docker/blog/multi-stage-builds');
     // Every article link on the page goes to that one article.
     const articleLinks = screen
       .getAllByRole('link')

@@ -1,0 +1,965 @@
+/*
+ * The nine provider hubs (docs/standards/site-design-system.md, "Provider
+ * hubs"). Every hub has the same bones: an opening picture, the provider's
+ * designs, its guidance, its learning path. What is drawn on them is the
+ * provider's own: the layout is shared, the character is not.
+ *
+ * The colors are the theme's slots from index.css. `--slate-blue` is the
+ * provider's bright brand color in every theme. A literal color here is one
+ * of that provider's own palette and stands on a surface this file also
+ * paints, so its contrast does not depend on light or dark.
+ *
+ * Imported by index.css into the components layer, so a utility on an element
+ * still wins.
+ */
+
+/* A heading takes the color of the surface it is on, not the page's. */
+.hub-hero :is(h1, h2, h3),
+.hub-card h3,
+.finops-phase h3,
+.docker-container h3 {
+  color: inherit;
+}
+
+/* ---------- The opening ---------- */
+.hub-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-card);
+}
+
+.hub-hero-in {
+  position: relative;
+}
+
+.hub-words {
+  position: relative;
+  padding: 2rem 1.5rem;
+}
+
+.hub-words h1 {
+  text-wrap: balance;
+}
+
+.hub-words > p {
+  max-width: 52ch;
+  margin: 1rem 0 0;
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+}
+
+.hub-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.hub-button {
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 1.5rem;
+  border-radius: var(--r-btn);
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.hub-button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* The figures under the button: read as a sentence, not as four boxes. */
+.hub-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin: 1.5rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.hub-facts div {
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 0.25rem;
+}
+
+.hub-facts dd {
+  font-weight: 700;
+}
+
+/* `min-width` lets the code on Terraform's picture scroll in place of widening the page. */
+.hub-art {
+  position: relative;
+  min-width: 0;
+  padding: 0 1.5rem 2rem;
+}
+
+.hub-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: inherit;
+}
+
+@media (width >= 48rem) {
+  .hub-words {
+    padding: 3rem;
+  }
+
+  .hub-words > p {
+    font-size: 1.25rem;
+    line-height: 2rem;
+  }
+
+  .hub-art {
+    padding: 0 3rem 3rem;
+  }
+}
+
+@media (width >= 75rem) {
+  .hub-hero-in {
+    display: grid;
+    min-height: 27.5rem;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+  }
+
+  .hub-art {
+    padding: 2.5rem 3rem 2.5rem 0;
+  }
+}
+
+/* ---------- A card that opens something ---------- */
+.hub-cards {
+  display: grid;
+  gap: 1rem;
+}
+
+.hub-card {
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: hsl(var(--card));
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.hub-card p {
+  margin: 0.5rem 0 0;
+  color: var(--ink-2);
+}
+
+/* What it is made of, in one line under the text. */
+.hub-card-parts {
+  margin-top: auto;
+  padding-top: 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+/* The link inside a card that holds more than one: it reaches over the whole card. */
+.hub-card-link::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: '';
+}
+
+a.hub-card:hover h3 {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+@media (width >= 48rem) {
+  .hub-cards {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.5rem;
+  }
+
+  .hub-cards[data-columns='3'] {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* ---------- The learning path ---------- */
+.hub-path {
+  display: grid;
+}
+
+.hub-path li {
+  position: relative;
+  padding: 0 0 2rem 3rem;
+}
+
+.hub-path li::before {
+  position: absolute;
+  top: 1.5rem;
+  bottom: -0.25rem;
+  left: 0.6875rem;
+  width: 2px;
+  background: var(--tone);
+  content: '';
+}
+
+.hub-path li:last-child::before {
+  content: none;
+}
+
+.hub-path li::after {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 6px solid var(--slate-blue);
+  border-radius: 0.75rem;
+  background: hsl(var(--card));
+  content: '';
+}
+
+.hub-path a {
+  display: block;
+  min-height: 2.75rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.hub-path a:hover h3 {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.hub-path p {
+  margin: 0.25rem 0 0;
+  color: var(--ink-2);
+}
+
+@media (width >= 64rem) {
+  .hub-path {
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    gap: 1.5rem;
+  }
+
+  .hub-path li {
+    padding: 3rem 0 0;
+  }
+
+  .hub-path li::before {
+    top: 0.6875rem;
+    right: -1.5rem;
+    bottom: auto;
+    left: 1.5rem;
+    width: auto;
+    height: 2px;
+  }
+}
+
+/* ---------- Azure: panes of glass, and the designs in a portal's blades ---------- */
+.theme-azure .hub-hero {
+  border: 1px solid var(--line);
+  background: linear-gradient(120deg, #e1f3ff, #ffffff 62%, #e6f4ff);
+  color: #0f2942;
+}
+
+.dark .theme-azure .hub-hero {
+  border-color: #103d60;
+  background: linear-gradient(120deg, #0f2942, #103d60);
+  color: #ffffff;
+}
+
+.design-explorer {
+  display: flex;
+  overflow: hidden;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: hsl(var(--card));
+}
+
+.design-explorer-view {
+  order: -1;
+  padding: 1rem;
+}
+
+.design-explorer-view p {
+  max-width: 70ch;
+  margin: 0.5rem 0 1rem;
+  color: var(--ink-2);
+}
+
+.design-explorer-list button {
+  display: block;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid transparent;
+  text-align: left;
+}
+
+.design-explorer-list b {
+  display: block;
+  font-weight: 600;
+}
+
+.design-explorer-list span {
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.design-explorer-list button:hover {
+  background: var(--low);
+}
+
+.design-explorer-list button[aria-pressed='true'] {
+  border-left-color: var(--slate-blue);
+  background: var(--soft);
+}
+
+.plan-drawing {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-in);
+  background: hsl(var(--card));
+  font-family: inherit;
+}
+
+.plan-drawing-wide {
+  display: none;
+}
+
+@media (width >= 48rem) {
+  .plan-drawing-wide {
+    display: block;
+  }
+
+  .plan-drawing-small {
+    display: none;
+  }
+}
+
+@media (width >= 75rem) {
+  .design-explorer {
+    display: grid;
+    grid-template-columns: 23.5rem 1fr;
+  }
+
+  .design-explorer-view {
+    order: 0;
+    padding: 1.5rem;
+    border-left: 1px solid var(--line);
+  }
+
+  .design-explorer-list {
+    padding: 1rem 0;
+  }
+}
+
+/* ---------- AWS: ink, and a console of widgets ---------- */
+.theme-aws .hub-hero {
+  background: #232f3e;
+  color: #ffffff;
+}
+
+.theme-aws .hub-hero .hub-button {
+  background: #ff9900;
+  color: #232f3e;
+}
+
+.theme-aws .hub-card-designs {
+  overflow: hidden;
+  padding: 0 1.5rem 1.5rem;
+}
+
+.theme-aws .hub-card-designs h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 -1.5rem;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+/* The grip a console widget is dragged by. */
+.theme-aws .hub-card-designs h3::before {
+  width: 10px;
+  height: 18px;
+  flex: none;
+  background: radial-gradient(circle, var(--ink-2) 1.6px, transparent 2px) 0 0 / 5px 6px;
+  content: '';
+}
+
+.theme-aws .hub-card-designs p {
+  margin-top: 1rem;
+}
+
+/* ---------- Google Cloud: open white space, big round shapes ---------- */
+.theme-gcp .hub-hero {
+  overflow: visible;
+  border-radius: 0;
+}
+
+.theme-gcp .hub-words {
+  padding-inline: 0.5rem;
+}
+
+@media (width >= 48rem) {
+  .theme-gcp .hub-words h1 {
+    font-size: 3.75rem;
+    line-height: 4rem;
+  }
+
+  .theme-gcp .hub-card-designs {
+    min-height: 15rem;
+  }
+
+  .theme-gcp .hub-card-designs:first-child {
+    grid-column: span 2;
+  }
+}
+
+.theme-gcp .hub-card-designs {
+  padding: 2rem;
+  border: 0;
+  background: #e8f0fe;
+}
+
+.theme-gcp .hub-card-designs:nth-child(4n + 2) {
+  background: #e6f4ea;
+}
+
+.theme-gcp .hub-card-designs:nth-child(4n + 3) {
+  background: #fef7e0;
+}
+
+.theme-gcp .hub-card-designs:nth-child(4n) {
+  background: #fce8e6;
+}
+
+.dark .theme-gcp .hub-card-designs {
+  border-top: 8px solid #4285f4;
+  background: hsl(var(--card));
+}
+
+.dark .theme-gcp .hub-card-designs:nth-child(4n + 2) {
+  border-color: #34a853;
+}
+
+.dark .theme-gcp .hub-card-designs:nth-child(4n + 3) {
+  border-color: #fbbc04;
+}
+
+.dark .theme-gcp .hub-card-designs:nth-child(4n) {
+  border-color: #ea4335;
+}
+
+/* ---------- VMware: facets, slabs, and a bridge between two clouds ---------- */
+.theme-vmware .hub-hero {
+  background: #0c2d44 url('/images/hubs/vmware-facets.svg') center / cover;
+  color: #ffffff;
+}
+
+.theme-vmware .hub-hero .hub-button {
+  background: #ffffff;
+  color: #0c2d44;
+}
+
+.theme-vmware .hub-card-designs {
+  border-top: 6px solid var(--slate-blue);
+}
+
+.theme-vmware .hub-card-guide {
+  border-left: 6px solid var(--slate-blue);
+}
+
+@media (width >= 48rem) {
+  .theme-vmware .hub-cards-designs {
+    position: relative;
+    gap: 6rem;
+  }
+
+  .theme-vmware .hub-cards-designs::before {
+    position: absolute;
+    top: 50%;
+    left: calc(50% - 3rem);
+    width: 6rem;
+    height: 2rem;
+    background: var(--slate-blue);
+    content: '';
+    transform: translateY(-50%);
+  }
+
+  .theme-vmware .hub-card-designs {
+    padding: 2rem;
+  }
+}
+
+/* ---------- GitHub: paper white, hairlines, contribution squares ---------- */
+.theme-github .hub-hero {
+  border: 1px solid var(--line);
+  background: hsl(var(--card));
+}
+
+.hub-runs {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-in);
+}
+
+.hub-runs li {
+  display: grid;
+  align-items: center;
+  padding: 1rem;
+  gap: 0.75rem;
+  grid-template-columns: 1.5rem 1fr auto;
+}
+
+.hub-runs li + li {
+  border-top: 1px solid var(--line);
+}
+
+.hub-runs span {
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.hub-squares {
+  overflow: hidden;
+  padding: 1.5rem;
+  border-top: 1px solid var(--line);
+  background: var(--low);
+  color: var(--ink);
+}
+
+.hub-squares svg {
+  display: block;
+  width: 932px;
+  max-width: none;
+}
+
+@media (width >= 75rem) {
+  .hub-squares svg {
+    width: 100%;
+  }
+}
+
+.theme-github .hub-cards-designs,
+.theme-github .hub-cards-guide {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: hsl(var(--card));
+  gap: 0;
+  grid-template-columns: 1fr;
+}
+
+.theme-github .hub-card-designs,
+.theme-github .hub-card-guide {
+  padding: 1rem 1.5rem;
+  border: 0;
+  border-radius: 0;
+}
+
+.theme-github .hub-card-designs + .hub-card-designs,
+.theme-github .hub-card-guide + .hub-card-guide {
+  border-top: 1px solid var(--line);
+}
+
+@media (width >= 64rem) {
+  .theme-github .hub-card-designs {
+    display: grid;
+    align-items: center;
+    gap: 1.5rem;
+    grid-template-columns: 15rem 1fr 13.75rem;
+  }
+
+  .theme-github .hub-card-guide {
+    display: grid;
+    align-items: center;
+    gap: 1.5rem;
+    grid-template-columns: 15rem 1fr;
+  }
+
+  .theme-github .hub-card p,
+  .theme-github .hub-card-parts {
+    margin: 0;
+    padding: 0;
+  }
+
+  .theme-github .hub-card-parts {
+    text-align: right;
+  }
+}
+
+/* ---------- FinOps: a ledger, and a month of cost ---------- */
+.theme-finops .hub-hero {
+  border: 1px solid var(--line);
+  background: hsl(var(--card));
+}
+
+.finops-chart {
+  --bar-1: #064e3b;
+  --bar-2: #10b981;
+  --bar-3: #6ee7b7;
+}
+
+.dark .finops-chart {
+  --bar-1: #a7f3d0;
+  --bar-3: #047857;
+}
+
+.finops-phases {
+  display: grid;
+  gap: 1rem;
+}
+
+.finops-phase {
+  padding: 1.5rem;
+  border-radius: var(--r-card);
+  background: hsl(var(--card));
+  color: var(--ink);
+}
+
+/* One, two and three measures along: how far around the loop the phase is. */
+.finops-phase h3::before {
+  display: block;
+  width: 3rem;
+  height: 0.5rem;
+  margin-bottom: 1.5rem;
+  border-radius: 0.25rem;
+  background: var(--slate-blue);
+  content: '';
+}
+
+.finops-phase:nth-child(2) {
+  background: var(--soft);
+  color: var(--on-soft);
+}
+
+.finops-phase:nth-child(2) h3::before {
+  width: 6rem;
+}
+
+.finops-phase:nth-child(3) {
+  background: var(--high);
+}
+
+.finops-phase:nth-child(3) h3::before {
+  width: 9rem;
+}
+
+.finops-phase li {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--tone);
+}
+
+.finops-phase a {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.finops-phase a:hover b {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.finops-phase b {
+  display: block;
+}
+
+@media (width >= 64rem) {
+  .finops-phases {
+    gap: 0;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .finops-phase {
+    padding: 2rem;
+    border-radius: 0;
+  }
+
+  .finops-phase:first-child {
+    border-radius: var(--r-card) 0 0 var(--r-card);
+  }
+
+  .finops-phase:last-child {
+    border-radius: 0 var(--r-card) var(--r-card) 0;
+  }
+}
+
+/* ---------- Terraform: purple blocks, one corner cut ---------- */
+.theme-terraform .hub-hero {
+  background: #2d1e3d;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 48px), calc(100% - 48px) 100%, 0 100%);
+  color: #ffffff;
+}
+
+.theme-terraform .hub-hero .hub-button {
+  background: #ffffff;
+  color: #2d1e3d;
+}
+
+.terraform-code {
+  position: relative;
+  overflow-x: auto;
+  margin: -4.5rem 0 0;
+  padding: 1rem 1.5rem;
+  border: 1px solid #7b42bc;
+  background: #1c1228;
+  color: #eaddff;
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+}
+
+.theme-terraform .hub-card-designs {
+  padding: 0 0 1.5rem;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 24px), calc(100% - 24px) 100%, 0 100%);
+}
+
+.theme-terraform .hub-card-designs > * {
+  padding-inline: 1.5rem;
+}
+
+.theme-terraform .hub-card-designs h3 {
+  margin-top: 1.5rem;
+}
+
+.hub-card-block {
+  display: block;
+  padding-block: 0.75rem;
+  background: var(--soft);
+  color: var(--on-soft);
+  font-size: 0.875rem;
+}
+
+.theme-terraform .hub-path li::after {
+  border-radius: 0;
+}
+
+/* ---------- Docker: a loaded ship, and three containers ---------- */
+.theme-docker .hub-hero {
+  background: linear-gradient(#ffffff, #e8f0fe);
+  color: #0b1f44;
+}
+
+.dark .theme-docker .hub-hero {
+  background: linear-gradient(#0b1f44, #12306a);
+  color: #ffffff;
+}
+
+.docker-ship {
+  --box-1: #0b1f44;
+  --box-2: #12306a;
+  --hull: #0b1f44;
+}
+
+.dark .docker-ship {
+  --box-1: #1450c4;
+  --box-2: #1c4596;
+  --hull: #b9cff9;
+}
+
+.theme-docker .hub-art {
+  align-self: end;
+  padding: 0;
+}
+
+@media (width >= 75rem) {
+  .theme-docker .hub-art {
+    padding-top: 1.5rem;
+  }
+}
+
+.docker-load {
+  display: grid;
+  gap: 0.5rem;
+}
+
+/* The ribs of a container's side. */
+.docker-container {
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem;
+  border-radius: 0.5rem;
+  background-color: #b9cff9;
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent,
+    transparent 14px,
+    rgb(11 31 68 / 0.07) 14px,
+    rgb(11 31 68 / 0.07) 16px
+  );
+  color: #0b1f44;
+}
+
+.docker-container:nth-child(2) {
+  background-color: #d6e3fc;
+}
+
+.docker-container:nth-child(3) {
+  background-color: #12306a;
+  color: #ffffff;
+}
+
+.docker-container p {
+  margin: 0.5rem 0 1rem;
+}
+
+.docker-container .hub-button {
+  background: #0b1f44;
+  color: #ffffff;
+}
+
+.docker-container:nth-child(3) .hub-button {
+  background: #ffffff;
+  color: #0b1f44;
+}
+
+@media (width >= 64rem) {
+  .docker-load {
+    gap: 1rem;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .docker-container {
+    padding: 2rem;
+  }
+}
+
+/* ---------- Ansible: one red disc, and a playbook running ---------- */
+.theme-ansible .hub-hero {
+  background: #fef1f1;
+  color: #3d0a0a;
+}
+
+.dark .theme-ansible .hub-hero {
+  background: #3d0a0a;
+  color: #ffffff;
+}
+
+.theme-ansible .hub-hero::before {
+  position: absolute;
+  right: -12.5rem;
+  bottom: -17.5rem;
+  width: 40rem;
+  height: 40rem;
+  border-radius: 50%;
+  background: #ee0000;
+  content: '';
+}
+
+/* Beside the words from here on, so it can be larger without reaching them. */
+@media (width >= 75rem) {
+  .theme-ansible .hub-hero::before {
+    right: -7.5rem;
+    bottom: -12.5rem;
+    width: 45rem;
+    height: 45rem;
+  }
+}
+
+.ansible-play {
+  position: relative;
+  padding: 1.5rem;
+  border-radius: 1.5rem;
+  background: #1a0404;
+  color: #ffffff;
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+}
+
+.ansible-play p {
+  margin: 0 0 0.75rem;
+}
+
+.ansible-play li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid #571212;
+}
+
+.ansible-play [data-changed] {
+  color: #ff9d9d;
+}
+
+@media (width >= 48rem) {
+  .ansible-play {
+    font-size: 1rem;
+  }
+}
+
+.theme-ansible .hub-card-designs {
+  padding: 2rem;
+  border: 0;
+  background: #3d0a0a;
+  color: #ffffff;
+}
+
+.theme-ansible .hub-card-designs p {
+  color: inherit;
+}
+
+.theme-ansible .hub-card-designs + .hub-card-designs {
+  background: var(--soft);
+  color: var(--on-soft);
+}
+
+/* The steps inside one learning path, numbered because they are taken in order. */
+.hub-path-steps {
+  display: grid;
+  align-content: start;
+  counter-reset: step;
+}
+
+.hub-path-steps li {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--line);
+  counter-increment: step;
+}
+
+.hub-path-steps li:last-child {
+  border-bottom: 0;
+}
+
+.hub-path-steps li::before {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  place-items: center;
+  border-radius: 1rem;
+  background: var(--soft);
+  color: var(--on-soft);
+  content: counter(step);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+@media (width >= 64rem) {
+  .hub-cards[data-columns='4'] {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}

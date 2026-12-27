@@ -167,7 +167,6 @@ export default function DockerDesktopPage() {
   return (
     <DockerGuide
       pageId="docker-desktop"
-      eyebrow="Docker · Desktop"
       title={PAGE_TITLE}
       description={DESCRIPTION}
       canonical={CANONICAL}
@@ -329,10 +328,8 @@ export default function DockerDesktopPage() {
         </p>
         <Commands commands={COMMANDS.editWslConfig} testId="commands-edit-wslconfig" />
         <div className="flex max-w-3xl flex-col gap-1">
-          <span className="text-xs uppercase tracking-wider text-slate-600 dark:text-slate-400">
-            .wslconfig
-          </span>
-          <pre className="overflow-x-auto rounded-lg border border-slate-300 bg-slate-950 px-3 py-2 text-xs text-slate-100 dark:border-slate-700">
+          <span className="text-xs text-ink-2">.wslconfig</span>
+          <pre className="overflow-x-auto rounded-lg border border-slate-300 bg-slate-950 px-3 py-2 text-xs text-slate-100 dark:border-border">
             <code data-testid="wslconfig-example">{WSLCONFIG_EXAMPLE}</code>
           </pre>
         </div>

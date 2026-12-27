@@ -125,10 +125,10 @@ export function normalizeHostEpisode(doc) {
   };
 }
 
-/** `Listen & Learn · AZ-104`, or the bare label when the row carries no exam. */
+/** `Listen & Learn, AZ-104`, or the bare label when the row carries no exam. */
 function listenAndLearnLabel(examCode) {
   const base = SOURCE_LABELS[SOURCE.listenAndLearn];
-  return examCode ? `${base} · ${examCode}` : base;
+  return examCode ? `${base}, ${examCode}` : base;
 }
 
 /** `Azure Administrator — Manage identities`, from whichever parts exist. */

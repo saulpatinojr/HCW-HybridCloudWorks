@@ -74,8 +74,6 @@ export default function AboutPage() {
       </Helmet>
 
       <div className="page-shell relative grow page-sections bg-background text-foreground">
-        <div className="pointer-events-none absolute inset-0 overflow-hidden"></div>
-
         <AboutHero />
 
         <ContactSection />

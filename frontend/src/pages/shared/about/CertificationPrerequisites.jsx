@@ -24,7 +24,7 @@ export default function CertificationPrerequisites({ cert, certs }) {
   const listed = shownPrerequisites(cert, certs);
   if (listed.length === 0) {
     return (
-      <p role="status" className="py-8 text-center text-sm text-slate-600 dark:text-slate-300">
+      <p role="status" className="py-8 text-center text-sm text-ink-2">
         {NO_PREREQUISITES}
       </p>
     );
@@ -37,7 +37,7 @@ export default function CertificationPrerequisites({ cert, certs }) {
           <li key={item.id}>
             <Link
               to={certificationHref(item.id, landingView(item, certs))}
-              className="flex items-center gap-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white/60 dark:bg-slate-800/50 p-3 text-left hover:border-accent-blue focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-blue transition-colors"
+              className="flex items-center gap-3 rounded-lg border border-border bg-card p-3 text-left hover:border-accent-blue focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-blue transition-colors"
             >
               {item.image_url ? (
                 <img
@@ -48,23 +48,23 @@ export default function CertificationPrerequisites({ cert, certs }) {
                 />
               ) : (
                 <span
-                  className="material-symbols-outlined flex h-12 w-12 shrink-0 items-center justify-center text-slate-400"
+                  className="material-symbols-outlined flex h-12 w-12 shrink-0 items-center justify-center text-ink-2"
                   aria-hidden="true"
                 >
                   workspace_premium
                 </span>
               )}
               <span className="min-w-0 flex-1">
-                <span className="block break-words text-sm font-semibold text-slate-900 dark:text-white">
+                <span className="block break-words text-sm font-semibold text-ink">
                   {item.name}
                 </span>
-                <span className="block text-xs text-slate-600 dark:text-slate-300">
+                <span className="block text-xs text-ink-2">
                   {[item.issuer, item.code, `${dateLabel}: ${dateValue}`]
                     .filter(Boolean)
-                    .join(' · ')}
+                    .join(', ')}
                 </span>
               </span>
-              <span className="material-symbols-outlined icon-20 text-slate-400" aria-hidden="true">
+              <span className="material-symbols-outlined icon-20 text-ink-2" aria-hidden="true">
                 chevron_right
               </span>
             </Link>

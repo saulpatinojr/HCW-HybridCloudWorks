@@ -47,7 +47,7 @@ export default function ProvidersMegaMenu({
           'touch-target text-xs font-medium transition-all px-3 py-2 rounded-full border whitespace-nowrap inline-flex items-center justify-center gap-1 cursor-pointer',
           active || open
             ? 'text-(--dark-gray) dark:text-(--light-gray) bg-secondary/15 border-secondary/40 shadow-sm'
-            : 'text-slate-600 dark:text-slate-400 border-transparent hover:text-(--dark-gray) dark:hover:text-(--light-gray) hover:bg-secondary/15 hover:border-secondary/40'
+            : 'text-ink-2 border-transparent hover:text-(--dark-gray) dark:hover:text-(--light-gray) hover:bg-secondary/15 hover:border-secondary/40'
         )}
       >
         {label}
@@ -68,18 +68,18 @@ export default function ProvidersMegaMenu({
           role="region"
           aria-label={`${label} Directory`}
           data-testid="providers-megamenu"
-          className="absolute top-[calc(100%+8px)] left-1/2 -translate-x-1/2 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl p-6 min-w-[760px] max-w-[860px] z-100 animate-in fade-in slide-in-from-top-2 duration-200"
+          className="absolute top-[calc(100%+8px)] left-1/2 -translate-x-1/2 bg-card backdrop-blur-xl border border-border rounded-xl shadow-2xl p-6 min-w-[760px] max-w-[860px] z-100 animate-in fade-in slide-in-from-top-2 duration-200"
         >
-          <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-200 dark:border-slate-800">
+          <div className="flex items-center justify-between pb-4 mb-4 border-b border-border">
             <div>
-              <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-primary">
+              <h3 className="text-xs font-bold text-primary">
                 Multi-Cloud Architecture Ecosystems
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-ink-2 mt-0.5">
                 Categorized by Cloud, Platform, and Service operational tiers
               </p>
             </div>
-            <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-mid text-ink-2 border border-border">
               9 Active Hubs
             </span>
           </div>
@@ -87,14 +87,12 @@ export default function ProvidersMegaMenu({
           <div className="grid grid-cols-3 gap-6">
             {PROVIDER_TIERS.map((tier) => (
               <div key={tier.id} className="flex flex-col gap-3">
-                <div className="pb-2 border-b border-slate-200/80 dark:border-slate-800/80">
-                  <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
+                <div className="pb-2 border-b border-border">
+                  <h4 className="text-xs font-bold text-ink flex items-center gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-primary" aria-hidden="true" />
                     {tier.title}
                   </h4>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 leading-tight mt-0.5">
-                    {tier.subtitle}
-                  </p>
+                  <p className="text-ink-2 leading-tight mt-0.5">{tier.subtitle}</p>
                 </div>
                 <ul className="flex flex-col gap-2">
                   {tier.providers.map((p) => (
@@ -102,22 +100,20 @@ export default function ProvidersMegaMenu({
                       <Link
                         to={p.path}
                         onClick={() => setOpen(false)}
-                        className="group flex flex-col p-3 rounded-xl hover:bg-slate-100/80 dark:hover:bg-slate-800/80 transition-all border border-transparent hover:border-slate-200 dark:hover:border-slate-700"
+                        className="group flex flex-col p-3 rounded-xl hover:bg-mid transition-all border border-transparent hover:border-slate-200 dark:hover:border-border"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-primary transition-colors flex items-center gap-2">
+                          <span className="text-xs font-bold text-ink group-hover:text-primary transition-colors flex items-center gap-2">
                             <span className="material-symbols-outlined icon-16 text-slate-500 group-hover:text-primary transition-colors">
                               {p.icon}
                             </span>
                             {p.name}
                           </span>
-                          <span className="text-xs font-mono px-2 py-0.5 rounded bg-slate-200/60 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-300/40 dark:border-slate-700/60">
+                          <span className="text-xs px-2 py-0.5 rounded bg-mid text-ink-2 border border-border">
                             {p.badge}
                           </span>
                         </div>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1 mt-1 leading-normal">
-                          {p.role}
-                        </p>
+                        <p className="text-ink-2 line-clamp-1 mt-1 leading-normal">{p.role}</p>
                       </Link>
                     </li>
                   ))}

@@ -71,23 +71,17 @@ export function TopologyDiagram({ topology, hotspots = [], onHotspotClick }) {
   };
 
   return (
-    <div
-      className="w-full rounded-xl border border-border bg-slate-950/80 p-4 sm:p-6 text-slate-100 shadow-inner"
-      data-testid="topology-diagram"
-    >
+    <div className="w-full rounded-xl bg-low p-4 sm:p-6" data-testid="topology-diagram">
       {topology.caption && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
-          <span className="text-xs font-mono uppercase tracking-wider text-primary">
-            {topology.caption}
-          </span>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <span className="font-semibold text-ink">{topology.caption}</span>
           {Array.isArray(topology.surrounding) && topology.surrounding.length > 0 && (
             <div className="flex flex-wrap items-center gap-2" data-testid="topology-surrounding">
               {topology.surrounding.map((item) => (
                 <span
                   key={item}
-                  className="inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-900 px-3 py-0.5 text-xs text-slate-300"
+                  className="rounded-full bg-soft px-3 py-1 text-sm font-semibold text-on-soft"
                 >
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
                   {item}
                 </span>
               ))}
@@ -102,49 +96,35 @@ export function TopologyDiagram({ topology, hotspots = [], onHotspotClick }) {
             key={stage.id || stage.title || idx}
             type="button"
             onClick={() => handleSelect(stage, idx)}
-            className="touch-target group relative flex flex-col justify-between rounded-xl border border-slate-800 bg-slate-900/90 p-4 text-left transition-colors hover:border-primary/60 focus:outline-none focus:ring-2 focus:ring-primary"
+            className="flex flex-col justify-between rounded-lg border border-border bg-card p-4 text-left transition-colors hover:border-tone"
             data-testid="topology-stage"
           >
             <div>
               <div className="mb-2 flex items-center justify-between gap-2">
-                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-primary/20 text-xs font-bold text-primary">
+                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-soft text-sm font-semibold text-on-soft">
                   {idx + 1}
                 </span>
-                {stage.boundary && (
-                  <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-xs text-slate-300">
-                    {stage.boundary}
-                  </span>
-                )}
+                {stage.boundary && <span className="text-sm text-ink-2">{stage.boundary}</span>}
               </div>
-              <p className="text-sm font-semibold text-white group-hover:text-primary transition-colors">
-                {stage.title}
-              </p>
-              {stage.subtitle && (
-                <p className="mt-1 text-xs text-slate-300 leading-snug">{stage.subtitle}</p>
-              )}
-              {stage.description && (
-                <p className="mt-2 text-xs text-slate-400 leading-snug">{stage.description}</p>
-              )}
+              <p className="font-semibold text-ink">{stage.title}</p>
+              {stage.subtitle && <p className="mt-1 text-sm text-ink-2">{stage.subtitle}</p>}
+              {stage.description && <p className="mt-2 text-sm text-ink-2">{stage.description}</p>}
             </div>
-            {stage.guardrail && (
-              <p className="mt-3 border-t border-slate-800/80 pt-2 font-mono text-xs text-emerald-300">
-                {stage.guardrail}
-              </p>
-            )}
+            {stage.guardrail && <p className="mt-3 text-sm text-ok">{stage.guardrail}</p>}
           </button>
         ))}
       </div>
 
       {hotspots.length > 0 && (
-        <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-800 pt-3">
+        <div className="mt-4 flex flex-wrap gap-2">
           {hotspots.map((spot, index) => (
             <button
               key={spot.id || spot.label || index}
               type="button"
               onClick={() => handleSelect(spot, index)}
-              className="touch-target inline-flex items-center gap-2 rounded-md border border-slate-700 bg-slate-900 px-3 py-1 text-xs text-slate-200 hover:border-primary"
+              className="inline-flex min-h-11 items-center gap-2 rounded-btn border border-border bg-card px-4 text-ink hover:bg-mid"
             >
-              <span className="font-mono text-primary">#{index + 1}</span>
+              <span className="font-semibold text-link">{index + 1}</span>
               <span>{spot.label}</span>
             </button>
           ))}
@@ -152,11 +132,8 @@ export function TopologyDiagram({ topology, hotspots = [], onHotspotClick }) {
       )}
 
       {detailText && (
-        <div
-          className="mt-4 rounded-lg border border-slate-800 bg-slate-900/70 p-3 text-xs text-slate-300"
-          data-testid="topology-detail"
-        >
-          <span className="font-semibold text-white">
+        <div className="mt-4 rounded-lg bg-card p-4 text-ink-2" data-testid="topology-detail">
+          <span className="font-semibold text-ink">
             {activeDetail.title || activeDetail.label}:{' '}
           </span>
           <span>{detailText}</span>
@@ -179,11 +156,9 @@ function buildPanes({ steps, services, checklist, outcomeLines, deepDiveLabels }
       cta: deepDiveLabels['how-it-works'] || 'Walk the flow',
       target: '#deep-dive-how-it-works',
       body: (
-        <ol className="list-decimal pl-4 space-y-2 text-xs sm:text-sm text-muted-foreground">
+        <ol className="list-decimal space-y-2 pl-6 text-ink-2">
           {steps.map((step, i) => (
-            <li key={i} className="leading-snug">
-              {step}
-            </li>
+            <li key={i}>{step}</li>
           ))}
         </ol>
       ),
@@ -195,18 +170,18 @@ function buildPanes({ steps, services, checklist, outcomeLines, deepDiveLabels }
       cta: deepDiveLabels['key-services'] || 'Inspect services',
       target: '#deep-dive-key-services',
       body: (
-        <ul className="space-y-2 text-xs sm:text-sm">
+        <ul className="space-y-2">
           {services.map((svc) => (
             <li key={svc.name} className="flex items-start gap-2">
               <span
-                className="material-symbols-outlined text-primary icon-16 mt-0.5 shrink-0"
+                className="material-symbols-outlined icon-20 mt-0.5 shrink-0 text-link"
                 aria-hidden="true"
               >
                 {svc.icon}
               </span>
               <div>
-                <span className="font-semibold text-foreground">{svc.name}:</span>{' '}
-                <span className="text-muted-foreground">{svc.role}</span>
+                <span className="font-semibold text-ink">{svc.name}:</span>{' '}
+                <span className="text-ink-2">{svc.role}</span>
               </div>
             </li>
           ))}
@@ -220,14 +195,11 @@ function buildPanes({ steps, services, checklist, outcomeLines, deepDiveLabels }
       cta: deepDiveLabels.security || 'Open security deep dive',
       target: '#deep-dive-security',
       body: (
-        <ul className="space-y-2 text-xs sm:text-sm text-muted-foreground">
+        <ul className="space-y-2 text-ink-2">
           {checklist.map((item, i) => (
             <li key={i} className="flex items-start gap-2">
-              <CheckCircle2
-                className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5"
-                aria-hidden="true"
-              />
-              <span className="leading-snug">{item}</span>
+              <CheckCircle2 className="mt-1 size-4 shrink-0 text-ok" aria-hidden="true" />
+              <span>{item}</span>
             </li>
           ))}
         </ul>
@@ -240,11 +212,9 @@ function buildPanes({ steps, services, checklist, outcomeLines, deepDiveLabels }
       cta: deepDiveLabels.outcome || 'Open implementation & cost',
       target: '#deep-dive-outcome',
       body: (
-        <div className="space-y-2 text-xs sm:text-sm text-muted-foreground">
+        <div className="space-y-2 text-ink-2">
           {outcomeLines.slice(0, 2).map((line, i) => (
-            <p key={i} className="leading-relaxed">
-              {line}
-            </p>
+            <p key={i}>{line}</p>
           ))}
         </div>
       ),
@@ -260,13 +230,17 @@ function paneGridClass(count) {
 function MiniLandingHero({ HeadingTag, title, promise, eyebrow, badges, tags, actions }) {
   return (
     <header className="space-y-3" data-testid="mini-landing-hero">
+      {title && <HeadingTag className="type-page-title text-ink">{title}</HeadingTag>}
+
+      {promise && (
+        <p className="type-lead text-ink-2" data-testid="mini-landing-promise">
+          {promise}
+        </p>
+      )}
+
       {(eyebrow || badges.length > 0 || tags.length > 0) && (
         <div className="flex flex-wrap items-center gap-2">
-          {eyebrow && (
-            <span className="font-mono text-xs font-bold uppercase tracking-wider text-primary">
-              {eyebrow}
-            </span>
-          )}
+          {eyebrow && <span className="font-semibold text-link">{eyebrow}</span>}
           {badges.map((badge) => (
             <Badge key={badge.label} variant={badge.variant || 'default'}>
               {badge.label}
@@ -280,14 +254,6 @@ function MiniLandingHero({ HeadingTag, title, promise, eyebrow, badges, tags, ac
         </div>
       )}
 
-      {title && <HeadingTag className="type-page-title">{title}</HeadingTag>}
-
-      {promise && (
-        <p className="type-lead text-muted-foreground" data-testid="mini-landing-promise">
-          {promise}
-        </p>
-      )}
-
       {actions && <div className="pt-1 flex flex-wrap gap-3">{actions}</div>}
     </header>
   );
@@ -297,7 +263,7 @@ function MiniLandingDiagram({ diagram, diagramUrl, topology, hotspots, onHotspot
   let content = diagram;
   if (!content && diagramUrl) {
     content = (
-      <div className="rounded-xl border border-border bg-card/40 overflow-hidden">
+      <div className="rounded-xl border border-border bg-card overflow-hidden">
         <InteractiveDiagram
           imageUrl={diagramUrl}
           hotspots={hotspots}
@@ -322,21 +288,19 @@ function DoorwayPane({ pane, isSelected, onOpen }) {
   return (
     <div
       data-testid={`landing-pane-${pane.id}`}
-      className={`flex flex-col justify-between rounded-xl border p-6 transition-all ${
-        isSelected
-          ? 'border-primary bg-primary/5 shadow-sm'
-          : 'border-border bg-card/50 hover:border-primary/50'
+      className={`flex flex-col justify-between rounded-xl border p-6 ${
+        isSelected ? 'border-transparent bg-soft' : 'border-border bg-card'
       }`}
     >
       <div className="space-y-3">
         <div className="flex items-center gap-2">
-          <Icon className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
-          <h2 className="text-sm font-bold tracking-tight">{pane.title}</h2>
+          <Icon className="size-5 shrink-0 text-link" aria-hidden="true" />
+          <h2 className="type-card-title text-ink">{pane.title}</h2>
         </div>
         {pane.body}
       </div>
 
-      <div className="mt-4 pt-3 border-t border-border/60">
+      <div className="mt-6">
         <a
           href={pane.target}
           onClick={(event) => {
@@ -346,7 +310,7 @@ function DoorwayPane({ pane, isSelected, onOpen }) {
             }
           }}
           data-testid={`landing-pane-door-${pane.id}`}
-          className="inline-flex items-center gap-2 text-xs font-semibold text-primary hover:underline underline-offset-4"
+          className="inline-flex items-center gap-2 font-semibold text-link hover:underline"
         >
           <span>{pane.cta}</span>
           <ArrowRight className="h-4 w-4" aria-hidden="true" />

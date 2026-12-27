@@ -70,8 +70,8 @@ export default function PreviewPage() {
           <title>Preview unavailable | HCW</title>
           <meta name="robots" content="noindex, nofollow" />
         </Helmet>
-        <h1 className="type-page-title mb-4 text-slate-900 dark:text-white">Preview unavailable</h1>
-        <p className="text-slate-700 dark:text-slate-400">
+        <h1 className="type-page-title mb-4 text-ink">Preview unavailable</h1>
+        <p className="text-ink-2">
           This preview link is invalid, has expired, or the draft is no longer at a previewable
           stage. Ask for a fresh link.
         </p>

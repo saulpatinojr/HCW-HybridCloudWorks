@@ -70,9 +70,7 @@ function useDialogKeys(panel, open, onClose) {
 function Badge({ cert }) {
   if (!cert.image_url) {
     return (
-      <p className="py-8 text-center text-sm text-slate-600 dark:text-slate-300">
-        This certification has no badge image.
-      </p>
+      <p className="py-8 text-center text-sm text-ink-2">This certification has no badge image.</p>
     );
   }
   return (
@@ -91,9 +89,8 @@ const BADGE_TAB = { view: 'badge', icon: 'verified', label: 'Badge' };
 
 const TAB_CLASS =
   'inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-blue';
-const TAB_CURRENT = 'border-accent-blue bg-accent-blue/10 text-slate-900 dark:text-white';
-const TAB_OTHER =
-  'border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:border-accent-blue';
+const TAB_CURRENT = 'border-accent-blue bg-accent-blue/10 text-ink';
+const TAB_OTHER = 'border-border text-ink-2 hover:border-accent-blue';
 
 /**
  * One icon for each view the certification has, none for a view with nothing
@@ -187,7 +184,7 @@ export default function CertificationModal({ link, certs, loading, onClose }) {
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        <header className="space-y-3 border-b border-slate-200 p-4 pr-16 dark:border-slate-700">
+        <header className="space-y-3 border-b border-slate-200 p-4 pr-16 dark:border-border">
           <div>
             <h2
               id="certification-window-title"
@@ -198,10 +195,10 @@ export default function CertificationModal({ link, certs, loading, onClose }) {
               {windowTitle(cert, view, loading)}
             </h2>
             {cert && (
-              <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+              <p className="mt-1 text-xs text-ink-2">
                 {[cert.issuer, cert.code, `${dates.dateLabel}: ${dates.dateValue}`]
                   .filter(Boolean)
-                  .join(' · ')}
+                  .join(', ')}
               </p>
             )}
           </div>
@@ -210,16 +207,13 @@ export default function CertificationModal({ link, certs, loading, onClose }) {
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
           {cert && <Body cert={cert} view={view} certs={certs} />}
           {!cert && !loading && (
-            <p role="alert" className="py-8 text-center text-sm text-slate-600 dark:text-slate-300">
+            <p role="alert" className="py-8 text-center text-sm text-ink-2">
               This certification is not on the list. It may have been removed, or the link may be
               wrong.
             </p>
           )}
           {!cert && loading && (
-            <p
-              role="status"
-              className="py-8 text-center text-sm text-slate-600 dark:text-slate-300"
-            >
+            <p role="status" className="py-8 text-center text-sm text-ink-2">
               Reading the certification list…
             </p>
           )}

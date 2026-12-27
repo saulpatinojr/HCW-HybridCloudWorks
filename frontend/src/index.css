@@ -1,6 +1,9 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import './styles/frame.css' layer(components);
+@import './styles/hubs.css' layer(components);
+@import './styles/home.css' layer(components);
+@import './styles/pages.css' layer(components);
 @source './**/*.{js,jsx,ts,tsx}';
 @source '../index.html';
 @plugin '@tailwindcss/typography';
@@ -337,11 +340,12 @@
   }
 }
 
-/* Heading roles, a phone's size first. The colour stays with the page. */
+/* Heading roles, a phone's size first. The colour stays with the page, and
+   the weight (`--head`) with the scheme: a provider's own font sets its own. */
 @utility type-display {
   font-size: 2.25rem;
   line-height: 2.5rem;
-  font-weight: 600;
+  font-weight: var(--head);
   letter-spacing: -0.02em;
   text-wrap: balance;
   @media (width >= 48rem) {
@@ -353,7 +357,7 @@
 @utility type-page-title {
   font-size: 2.25rem;
   line-height: 2.5rem;
-  font-weight: 600;
+  font-weight: var(--head);
   letter-spacing: -0.02em;
   text-wrap: balance;
   @media (width >= 48rem) {
@@ -376,7 +380,7 @@
 @utility type-section-title {
   font-size: 1.5rem;
   line-height: 2rem;
-  font-weight: 600;
+  font-weight: var(--head);
   letter-spacing: -0.01em;
   text-wrap: balance;
   @media (width >= 48rem) {
@@ -388,7 +392,7 @@
 @utility type-card-title {
   font-size: 1.125rem;
   line-height: 1.5rem;
-  font-weight: 600;
+  font-weight: var(--head);
   @media (width >= 48rem) {
     font-size: 1.25rem;
     line-height: 1.75rem;
@@ -438,6 +442,8 @@
  */
 @layer base {
   :root {
+    /* The words on a button: 16px on the site, 14px in Admin's denser rows. */
+    --text-button: 1rem;
     --background: 220 33.3% 98.2%; /* #f9fafc */
     --foreground: 231.4 12.3% 11.2%; /* #191a20 */
     --card: 0 0% 100%; /* #ffffff */
@@ -466,6 +472,7 @@
     --r-field: 12px;
     --r-small: 8px;
     --r-btn: 24px;
+    --head: 600;
     --r-rail: 32px;
     --h-control: 3rem;
     --h-control-lg: 3.5rem;
@@ -666,6 +673,7 @@
 }
 
 :root[data-admin] {
+  --text-button: 0.875rem;
   /* The portal's own shape and text size, until its pages take the new look. */
   --r-card: 12px;
   --r-in: 8px;
@@ -1022,7 +1030,7 @@
 
   /* The look */
   --page: #fff7eb;
-  --low: #fff2df;
+  --low: #fff6ea;
   --mid: #ffe4c2;
   --high: #ffd7a1;
   --line: #ffd7a1;
@@ -1048,6 +1056,7 @@
   --accent-foreground: 213.3 27.8% 19%; /* #232f3e */
   --border: 34.5 100% 81.6%; /* #ffd7a1 */
   --ring: var(--primary);
+  --head: 700;
   --r-card: 16px;
   --r-in: 8px;
   --r-field: 8px;
@@ -1107,6 +1116,7 @@
   --accent-foreground: 225 5.9% 13.3%; /* #202124 */
   --border: 6.8 81.6% 85.1%; /* #f8c1ba */
   --ring: var(--primary);
+  --head: 400;
   --r-card: 32px;
   --r-in: 24px;
   --r-field: 16px;
@@ -1167,6 +1177,7 @@
   --accent-foreground: 135 11.1% 7.1%; /* #101411 */
   --border: 210 17.5% 84.3%; /* #d0d7de */
   --ring: var(--primary);
+  --head: 700;
   --r-card: 8px;
   --r-in: 8px;
   --r-field: 8px;
@@ -1226,6 +1237,7 @@
   --accent-foreground: 269 34.1% 17.8%; /* #2d1e3d */
   --border: 267.4 69.7% 87.1%; /* #dcc7f5 */
   --ring: var(--primary);
+  --head: 700;
   --r-card: 0px;
   --r-in: 0px;
   --r-field: 0px;
@@ -1284,6 +1296,7 @@
   --accent-foreground: 164.2 85.7% 16.5%; /* #064e3b */
   --border: 152.4 76% 80.4%; /* #a7f3d0 */
   --ring: var(--primary);
+  --head: 700;
   --r-card: 12px;
   --r-in: 8px;
   --r-field: 8px;
@@ -1398,6 +1411,7 @@
   --accent-foreground: 0 71.8% 13.9%; /* #3d0a0a */
   --border: 0 81.8% 84.9%; /* #f8b9b9 */
   --ring: var(--primary);
+  --head: 700;
   --r-card: 20px;
   --r-in: 12px;
   --r-field: 12px;
@@ -1456,6 +1470,7 @@
   --accent-foreground: 218.9 72.2% 15.5%; /* #0b1f44 */
   --border: 219.4 84.2% 85.1%; /* #b9cff9 */
   --ring: var(--primary);
+  --head: 700;
   --r-card: 12px;
   --r-in: 8px;
   --r-field: 8px;
@@ -1525,16 +1540,14 @@
    Glass system (tokenized).
    One `.glass` base driven by --glass-bg and --glass-border
    (+ hover variants). Legacy class names —
-   .glass-card, .glass-panel, .dashboard-card, .glass-button,
-   .certification-technical-card — are kept as thin aliases of
+   .glass-card, .glass-panel, .dashboard-card, .glass-button — are kept as thin aliases of
    this base so existing pages keep working unmodified.
    ============================================================ */
 .glass,
 .glass-card,
 .glass-panel,
 .dashboard-card,
-.glass-button,
-.certification-technical-card {
+.glass-button {
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
 }
@@ -1573,82 +1586,6 @@
 
 .glass-button:hover {
   transform: translateY(-1px);
-}
-
-.certification-technical-card {
-  box-shadow:
-    var(--shadow-md),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.12);
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.dark .certification-technical-card {
-  box-shadow:
-    var(--shadow-md),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.03);
-}
-
-.certification-technical-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
-  transform: translateX(-100%);
-  transition: transform 0.6s ease;
-}
-
-.certification-technical-card:hover::before {
-  transform: translateX(100%);
-}
-
-.cert-retired {
-  background: rgba(100, 116, 139, 0.2) !important;
-  border-color: rgba(100, 116, 139, 0.3) !important;
-}
-
-.dark .cert-retired {
-  background: rgba(15, 23, 42, 0.6) !important;
-  border-color: rgba(148, 163, 184, 0.1) !important;
-}
-
-.cert-expired {
-  background: rgba(239, 68, 68, 0.08) !important;
-  border-color: rgba(239, 68, 68, 0.2) !important;
-}
-
-.dark .cert-expired {
-  background: rgba(127, 29, 29, 0.2) !important;
-  border-color: rgba(239, 68, 68, 0.1) !important;
-}
-
-.cert-watermark {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%) rotate(-25deg);
-  font-size: 2.5rem;
-  font-weight: 900;
-  text-transform: uppercase;
-  letter-spacing: 0.2em;
-  opacity: 0.12;
-  pointer-events: none;
-  white-space: nowrap;
-  -webkit-user-select: none;
-  user-select: none;
-  z-index: 0;
-}
-
-.cert-badge-container {
-  background: radial-gradient(circle at center, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.4));
-  box-shadow: var(--shadow-sm);
-}
-
-.dark .cert-badge-container {
-  background: radial-gradient(circle at center, rgba(30, 41, 59, 0.8), rgba(15, 23, 42, 0.4));
-  box-shadow: var(--shadow-sm);
 }
 
 .glass-input {
@@ -1725,14 +1662,6 @@
 }
 
 /* Warm ambient wash for the dark-luxe hero (Hyoga look) */
-.ambient-glow {
-  background: radial-gradient(60% 50% at 50% 0%, rgba(214, 178, 120, 0.05), transparent 70%);
-}
-
-.dark .ambient-glow {
-  background: radial-gradient(60% 50% at 50% 0%, rgba(214, 178, 120, 0.08), transparent 70%);
-}
-
 /* Material Symbols Outlined sizing utility */
 .material-symbols-outlined {
   font-variation-settings:
@@ -2234,13 +2163,6 @@
   font-weight: 600;
 }
 
-/* Numbered section marker (01, 02, ...) — see NumberedSection.jsx */
-.section-number {
-  font-variant-numeric: tabular-nums;
-  font-weight: 300;
-  letter-spacing: 0.04em;
-}
-
 /* Accent line for visual hierarchy */
 .accent-line-hcw {
   height: 3px;
@@ -2475,21 +2397,6 @@
 /* Hero radial-glow backdrop on the Terraform landing page. */
 .hero-glow-terraform {
   background: radial-gradient(ellipse at 60% 50%, rgba(167, 139, 250, 0.15) 0%, transparent 70%);
-}
-
-/*
- * Blog detail light-mode readability lock:
- * force dark author/meta/body text even if inherited prose/theme styles drift.
- */
-html[data-theme='light'] .blog-detail-article .blog-detail-author,
-html[data-theme='light'] .blog-detail-article .blog-detail-author span,
-html[data-theme='light'] .blog-detail-article .blog-detail-date,
-html[data-theme='light'] .blog-detail-article .blog-detail-date span,
-html[data-theme='light'] .blog-detail-article .prose,
-html[data-theme='light'] .blog-detail-article .prose p,
-html[data-theme='light'] .blog-detail-article .prose li,
-html[data-theme='light'] .blog-detail-article .prose blockquote {
-  color: #1f2937 !important;
 }
 
 /* ============================================================

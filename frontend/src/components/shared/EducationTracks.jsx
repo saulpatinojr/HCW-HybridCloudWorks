@@ -16,22 +16,13 @@
  * awards it; Docker runs no exam of its own, so both of its rows do.
  */
 import React, { useMemo, useState } from 'react';
+import { CertButton } from '@/components/education/CertButton';
 import CertStatusBadge from '@/components/education/CertStatusBadge';
 import CatalogueFreshness from '@/components/education/CatalogueFreshness';
+import FilterChips from '@/components/shared/FilterChips';
+import PageSection from '@/components/shared/PageSection';
+import { LearningResourcesSection } from '@/pages/shared/education/EducationSections';
 import { useToday } from '@/lib/certStatus';
-
-function LevelBadge({ level, levelMeta }) {
-  const meta = levelMeta?.[level];
-  return (
-    <span
-      className={`inline-flex px-2 py-0.5 rounded-full border text-xs font-bold uppercase tracking-wider ${
-        meta?.badge || 'bg-slate-500/20 border-slate-500/40 text-slate-300'
-      }`}
-    >
-      {meta?.label || level}
-    </span>
-  );
-}
 
 /**
  * The small line beside a learning path's label: its level and how long it
@@ -42,14 +33,65 @@ function LevelBadge({ level, levelMeta }) {
  */
 export function pathMeta(path) {
   const length = path.duration || (path.hours ? `${path.hours} h` : null);
-  return [path.level, length].filter(Boolean).join(' · ');
+  return [path.level, length].filter(Boolean).join(', ');
+}
+
+/** One certification: what it is, who awards it and what it asks for. */
+function TrackCard({ cert, today }) {
+  const facts = [cert.examCode, cert.hours ? `${cert.hours} hours of study` : null, cert.prepTime];
+  return (
+    <a
+      href={cert.learnUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="hub-card hub-card-guide"
+    >
+      <span className="mb-1 flex flex-wrap items-center gap-2 text-sm font-semibold text-ink-2">
+        {[cert.code, cert.level].filter(Boolean).join(', ')}
+        <CertStatusBadge cert={cert} today={today} />
+      </span>
+      <h3 className="type-card-title">{cert.title}</h3>
+      {cert.issuer ? <p>Issued by {cert.issuer}</p> : null}
+      <p>{cert.description}</p>
+      {Array.isArray(cert.topics) && cert.topics.length > 0 && (
+        <span className="hub-card-parts">{cert.topics.join(', ')}</span>
+      )}
+      <span className="mt-2 text-sm text-ink-2">{facts.filter(Boolean).join(', ')}</span>
+    </a>
+  );
+}
+
+/** One learning path, its steps in the order they are taken. */
+function PathCard({ path }) {
+  return (
+    <article className="flex flex-col rounded-xl border bg-card p-6 md:p-8">
+      <p className="m-0 font-semibold text-ink-2">
+        {[path.certCode, pathMeta(path)].filter(Boolean).join(', ')}
+      </p>
+      <h3 className="type-card-title mt-1 mb-0 text-ink">{path.title}</h3>
+      <p className="mt-2 mb-4 text-ink-2">{path.description}</p>
+      {Array.isArray(path.modules) && path.modules.length > 0 && (
+        <ol className="hub-path-steps mb-6">
+          {path.modules.map((module) => (
+            <li key={module.title}>{module.title}</li>
+          ))}
+        </ol>
+      )}
+      {path.certUrl && (
+        <span className="mt-auto">
+          <CertButton href={path.certUrl} look="quiet">
+            {path.linkLabel || `View ${path.certCode} details`}
+          </CertButton>
+        </span>
+      )}
+    </article>
+  );
 }
 
 export default function EducationTracks({
   certifications = [],
   learningPaths = [],
   resources = [],
-  levelMeta = {},
   filterLevels = ['All'],
   dataAsOf,
   dataSource,
@@ -66,165 +108,40 @@ export default function EducationTracks({
   );
 
   return (
-    <div className="flex flex-col gap-12">
-      <section aria-label="Certification tracks">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-          <div>
-            <h2 className="type-section-title text-slate-900 dark:text-white flex items-center gap-2">
-              <span className="w-1 h-6 bg-primary rounded-full" aria-hidden="true"></span>
-              Certification Tracks
-            </h2>
-            <CatalogueFreshness asOf={dataAsOf} source={dataSource} className="mt-1" />
-          </div>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by level">
-            {filterLevels.map((option) => (
-              <button
-                key={option}
-                type="button"
-                onClick={() => setLevel(option)}
-                aria-pressed={level === option}
-                className={`touch-target px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${
-                  level === option
-                    ? 'bg-primary text-primary-foreground border-primary'
-                    : 'border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-primary/60'
-                }`}
-              >
-                {option}
-              </button>
+    <div className="flex flex-col gap-16">
+      <PageSection title="Certification tracks">
+        <CatalogueFreshness asOf={dataAsOf} source={dataSource} className="mb-6" />
+        <FilterChips
+          label="Filter by level"
+          options={filterLevels}
+          value={level}
+          onChange={setLevel}
+          className="mb-6"
+        />
+        {visible.length === 0 ? (
+          <p className="m-0 rounded-xl bg-low px-6 py-12 text-ink-2">
+            No tracks at this level yet.
+          </p>
+        ) : (
+          <div className="hub-cards hub-cards-guide" data-columns="3">
+            {visible.map((cert) => (
+              <TrackCard key={cert.id || cert.code} cert={cert} today={today} />
             ))}
           </div>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {visible.map((cert) => (
-            <a
-              key={cert.id || cert.code}
-              href={cert.learnUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`glass glass-hover rounded-xl p-6 flex flex-col gap-3 border-l-4 ${
-                levelMeta?.[cert.level]?.accent || 'border-l-slate-500'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-primary tracking-widest uppercase">
-                  {cert.code}
-                </span>
-                <LevelBadge level={cert.level} levelMeta={levelMeta} />
-              </div>
-              <CertStatusBadge cert={cert} today={today} className="self-start" />
-              <h3 className="text-sm font-bold text-foreground leading-snug">{cert.title}</h3>
-              {cert.issuer ? (
-                <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                  Issued by {cert.issuer}
-                </p>
-              ) : null}
-              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                {cert.description}
-              </p>
-              {Array.isArray(cert.topics) && cert.topics.length > 0 && (
-                <div className="flex gap-1 flex-wrap">
-                  {cert.topics.map((topic) => (
-                    <span
-                      key={topic}
-                      className="text-xs bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 px-2 py-0.5 rounded"
-                    >
-                      {topic}
-                    </span>
-                  ))}
-                </div>
-              )}
-              <div className="mt-auto flex items-center gap-3 text-xs text-slate-500">
-                {cert.examCode ? <span className="font-mono">{cert.examCode}</span> : null}
-                {cert.hours ? <span>{cert.hours} h</span> : null}
-                {cert.prepTime ? <span>{cert.prepTime}</span> : null}
-              </div>
-            </a>
-          ))}
-          {visible.length === 0 && (
-            <p className="text-sm text-slate-500 col-span-full">No tracks at this level yet.</p>
-          )}
-        </div>
-      </section>
+        )}
+      </PageSection>
 
       {learningPaths.length > 0 && (
-        <section aria-label="Learning paths">
-          <h2 className="type-section-title text-slate-900 dark:text-white flex items-center gap-2 mb-6">
-            <span className="w-1 h-6 bg-primary rounded-full" aria-hidden="true"></span>
-            Learning Paths
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <PageSection title="Learning paths">
+          <div className="grid gap-6 lg:grid-cols-2">
             {learningPaths.map((path) => (
-              <div key={path.id} className="glass rounded-xl p-6 flex flex-col gap-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-primary tracking-widest uppercase">
-                    {path.certCode}
-                  </span>
-                  <span className="text-xs text-slate-500">{pathMeta(path)}</span>
-                </div>
-                <h3 className="text-sm font-bold text-foreground">{path.title}</h3>
-                <p className="text-xs text-slate-600 dark:text-slate-400">{path.description}</p>
-                {Array.isArray(path.modules) && path.modules.length > 0 && (
-                  <ol className="list-decimal list-inside text-xs text-slate-700 dark:text-slate-300 space-y-1">
-                    {path.modules.map((m) => (
-                      <li key={m.title}>{m.title}</li>
-                    ))}
-                  </ol>
-                )}
-                {path.certUrl && (
-                  <a
-                    href={path.certUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-auto text-xs font-semibold text-primary hover:underline"
-                  >
-                    {path.linkLabel || `View ${path.certCode} details`} ↗
-                  </a>
-                )}
-              </div>
+              <PathCard key={path.id} path={path} />
             ))}
           </div>
-        </section>
+        </PageSection>
       )}
 
-      {resources.length > 0 && (
-        <section aria-label="Resources">
-          <h2 className="type-section-title text-slate-900 dark:text-white flex items-center gap-2 mb-6">
-            <span className="w-1 h-6 bg-primary rounded-full" aria-hidden="true"></span>
-            Resources
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {resources.map((resource) => (
-              <a
-                key={resource.id}
-                href={resource.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="glass glass-hover rounded-xl p-6 flex gap-3"
-              >
-                <div className="size-10 shrink-0 rounded-full bg-primary/10 flex items-center justify-center">
-                  <span
-                    className="material-symbols-outlined text-primary icon-16"
-                    aria-hidden="true"
-                  >
-                    {resource.icon || 'link'}
-                  </span>
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xs text-slate-500 uppercase tracking-wider">
-                    {resource.type}
-                  </div>
-                  <h3 className="text-sm font-bold text-foreground leading-snug">
-                    {resource.title}
-                  </h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-                    {resource.description}
-                  </p>
-                </div>
-              </a>
-            ))}
-          </div>
-        </section>
-      )}
+      {resources.length > 0 && <LearningResourcesSection resources={resources} />}
     </div>
   );
 }

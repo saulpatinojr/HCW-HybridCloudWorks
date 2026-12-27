@@ -82,10 +82,8 @@ export default function NewsletterConfirmPage() {
     case STATE.CONFIRMED:
       body = (
         <>
-          <h1 className="type-page-title mb-4 text-slate-900 dark:text-white">
-            You&apos;re subscribed
-          </h1>
-          <p className="text-slate-700 dark:text-slate-400" role="status">
+          <h1 className="type-page-title mb-4 text-ink">You&apos;re subscribed</h1>
+          <p className="text-ink-2" role="status">
             Thanks for confirming. The Hybrid Cloud Works newsletter will arrive in your inbox.
             Every issue has an unsubscribe link.
           </p>
@@ -96,10 +94,8 @@ export default function NewsletterConfirmPage() {
     case STATE.MISSING:
       body = (
         <>
-          <h1 className="type-page-title mb-4 text-slate-900 dark:text-white">
-            This link has expired
-          </h1>
-          <p className="text-slate-700 dark:text-slate-400" role="alert">
+          <h1 className="type-page-title mb-4 text-ink">This link has expired</h1>
+          <p className="text-ink-2" role="alert">
             Confirmation links work for 48 hours and must be opened exactly as they arrived. Sign up
             again from the form at the bottom of any page and we will send a fresh one.
           </p>
@@ -109,17 +105,15 @@ export default function NewsletterConfirmPage() {
     default:
       body = (
         <>
-          <h1 className="type-page-title mb-4 text-slate-900 dark:text-white">
-            Confirm your subscription
-          </h1>
-          <p className="text-slate-700 dark:text-slate-400 mb-8">
+          <h1 className="type-page-title mb-4 text-ink">Confirm your subscription</h1>
+          <p className="text-ink-2 mb-8">
             One click and you are on the Hybrid Cloud Works newsletter.
           </p>
           <button
             type="button"
             onClick={handleConfirm}
             disabled={state === STATE.CONFIRMING}
-            className="touch-target rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+            className="touch-target rounded-btn bg-primary px-6 py-3 text-base font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
           >
             {state === STATE.CONFIRMING ? 'Confirming…' : 'Confirm subscription'}
           </button>

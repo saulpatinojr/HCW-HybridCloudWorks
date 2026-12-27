@@ -1,23 +1,12 @@
 import React from 'react';
 import { routes } from '@/lib/routeFactory';
+import TerraformArt from '@/components/landing/art/TerraformArt';
 import ProviderLandingTemplate from '@/components/shared/ProviderLandingTemplate';
 import {
-  FeatureCardGrid,
+  DesignCards,
   learningTracksSection,
   quickLinksSection,
 } from '@/pages/shared/landing/LandingSections';
-import HeroImageCarousel from '@/components/landing/HeroImageCarousel';
-
-// Generated art (#371): scripts/generate-brand-art.mjs draws this set; replace any
-// file one-for-one to swap in real artwork. scripts/hero-assets-exist.test.js
-// fails on a path listed here that is not under public/.
-const TERRAFORM_HERO_IMAGES = [
-  '/images/terraform-hero/1.png',
-  '/images/terraform-hero/2.png',
-  '/images/terraform-hero/3.png',
-  '/images/terraform-hero/4.png',
-  '/images/terraform-hero/5.png',
-];
 
 /*
  * NOTE: links previously pointed at /terraform/frameworks and
@@ -28,16 +17,14 @@ const TERRAFORM_HERO_IMAGES = [
 
 const MODULE_CARDS = [
   {
-    label: 'Multi-Cloud',
-    meta: 'Reusable',
+    block: 'module "collections"',
     title: 'Module Collections',
     text: 'Curated, production-ready Terraform modules for common infrastructure patterns across AWS, Azure, and GCP.',
     tags: ['AWS', 'Azure', 'GCP'],
     to: routes.modules('terraform'),
   },
   {
-    label: 'Enterprise',
-    meta: 'HCP Terraform',
+    block: 'policy "sentinel"',
     title: 'Sentinel Policies',
     text: 'Policy-as-code with Sentinel and OPA for team workflows, drift detection, and VCS integration.',
     tags: ['Sentinel', 'OPA', 'Drift'],
@@ -47,27 +34,23 @@ const MODULE_CARDS = [
 
 const QUICK_LINKS = [
   {
-    icon: 'layers',
-    title: 'Reusable Modules',
-    desc: 'Production-ready modules for AWS, Azure, and GCP.',
+    name: 'Reusable Modules',
+    description: 'Production-ready modules for AWS, Azure, and GCP.',
     to: routes.modules('terraform'),
   },
   {
-    icon: 'code',
-    title: 'Code Patterns',
-    desc: 'Terraform snippets and implementation notes from Coder Corner.',
+    name: 'Code Patterns',
+    description: 'Terraform snippets and implementation notes from Coder Corner.',
     to: routes.code('terraform'),
   },
   {
-    icon: 'bolt',
-    title: 'CI/CD Integration',
-    desc: 'Automated testing and deployment pipelines for IaC.',
+    name: 'CI/CD Integration',
+    description: 'Automated testing and deployment pipelines for IaC.',
     to: routes.tools('terraform'),
   },
   {
-    icon: 'school',
-    title: 'Certification Prep',
-    desc: 'Terraform Associate and enterprise learning tracks.',
+    name: 'Certification Prep',
+    description: 'Terraform Associate and enterprise learning tracks.',
     to: routes.education('terraform'),
   },
 ];
@@ -101,22 +84,10 @@ export default function TerraformLandingPage() {
     <ProviderLandingTemplate
       provider="terraform"
       hero={{
-        eyebrow: 'INFRASTRUCTURE AS CODE',
-        title: (
-          <>
-            Infrastructure intelligence with <span className="display-accent">Terraform</span>
-          </>
-        ),
+        title: 'Infrastructure intelligence with Terraform',
         description:
           'Master Terraform with battle-tested modules, multi-cloud patterns, and enterprise-grade IaC workflows.',
-        media: (
-          <HeroImageCarousel
-            images={TERRAFORM_HERO_IMAGES}
-            intervalMs={3000}
-            fadeMs={800}
-            alt="Terraform infrastructure imagery"
-          />
-        ),
+        art: <TerraformArt />,
         cta: { label: 'Browse Modules', to: routes.modules('terraform') },
         stats: [
           { value: '12', label: 'Module Collections' },
@@ -126,10 +97,9 @@ export default function TerraformLandingPage() {
       }}
       sections={[
         {
-          eyebrow: 'MODULE LIBRARY',
-          title: 'Terraform Module Library',
+          title: 'Terraform module library',
           action: { label: 'All modules', to: routes.modules('terraform') },
-          content: <FeatureCardGrid cards={MODULE_CARDS} />,
+          content: <DesignCards cards={MODULE_CARDS} />,
         },
         quickLinksSection(QUICK_LINKS),
         learningTracksSection('terraform', LEARNING),

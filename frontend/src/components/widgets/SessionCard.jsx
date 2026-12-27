@@ -7,8 +7,7 @@
 import React from 'react';
 import { resolveMediaUrl } from '../../lib/functionsBase';
 
-const TOGGLE =
-  'touch-target text-accent-foreground hover:text-slate-900 dark:hover:text-white text-sm mt-1 transition-colors';
+const TOGGLE = 'touch-target text-accent-foreground hover:text-ink text-sm mt-1 transition-colors';
 
 /** The primary image failed: try the external copy once, then hide the button. */
 function swapToFallback(event, fallback) {
@@ -66,9 +65,7 @@ function CardBody({ view, isExpanded, onToggle }) {
   return (
     <div className="grow">
       {!folded && (
-        <p
-          className={`text-sm text-slate-700 dark:text-slate-400 leading-relaxed ${isExpanded ? '' : 'line-clamp-4'}`}
-        >
+        <p className={`text-sm text-ink-2 leading-relaxed ${isExpanded ? '' : 'line-clamp-4'}`}>
           {description}
         </p>
       )}
@@ -90,8 +87,8 @@ function CardBody({ view, isExpanded, onToggle }) {
 function CardFooter({ view }) {
   const { location, locationLink: link, date, dateLabel } = view;
   return (
-    <div className="mt-auto pt-3 border-t border-slate-300/70 dark:border-slate-700/50">
-      <div className="flex items-center justify-between gap-4 text-xs text-slate-600 dark:text-slate-400">
+    <div className="mt-auto pt-3 border-t border-border">
+      <div className="flex items-center justify-between gap-4 text-xs text-ink-2">
         <div className="flex items-center gap-1">
           {location ? (
             <>
@@ -136,16 +133,14 @@ export default function SessionCard({ view, isExpanded, onToggle, onImage }) {
       <div className="flex gap-4">
         {/* Left: title (two lines at most), then the event and presentation links. */}
         <div className="grow flex flex-col">
-          <h4 className="type-card-title text-slate-900 dark:text-white line-clamp-2 mb-1">
-            {view.name}
-          </h4>
+          <h4 className="type-card-title text-ink line-clamp-2 mb-1">{view.name}</h4>
           <div className="flex gap-2">
             {view.eventUrl && (
               <IconLink
                 href={view.eventUrl}
                 title="Event page"
                 icon="language"
-                className="text-accent-foreground hover:text-slate-900 dark:hover:text-white transition-colors"
+                className="text-accent-foreground hover:text-ink transition-colors"
               />
             )}
             {view.presentationUrl && (
@@ -153,7 +148,7 @@ export default function SessionCard({ view, isExpanded, onToggle, onImage }) {
                 href={view.presentationUrl}
                 title="Presentation"
                 icon="play_circle"
-                className="text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+                className="text-ink-2 hover:text-ink transition-colors"
               />
             )}
           </div>
@@ -161,7 +156,7 @@ export default function SessionCard({ view, isExpanded, onToggle, onImage }) {
 
         {/* Right: the image, always reserving its 80×80 space. */}
         <div className="flex flex-col items-end">
-          <div className="shrink-0 w-20 h-20 rounded-lg overflow-hidden flex items-center justify-center bg-slate-100 dark:bg-slate-800/60">
+          <div className="shrink-0 w-20 h-20 rounded-lg overflow-hidden flex items-center justify-center bg-mid">
             <CardImage view={view} onOpen={onImage} />
           </div>
         </div>

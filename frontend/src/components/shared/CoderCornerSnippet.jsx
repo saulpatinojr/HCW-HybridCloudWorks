@@ -46,13 +46,10 @@ export default function CoderCornerSnippet({ codeSnippet, language, repoUrl, bod
     <section className="mb-12" aria-label="Snippet">
       {showCode && (
         <>
-          <h2 className="type-section-title mb-3 flex items-center gap-2 text-slate-900 dark:text-white">
-            <span className="material-symbols-outlined text-primary icon-20" aria-hidden="true">
-              code
-            </span>
+          <h2 className="type-section-title mb-3 flex items-center gap-2 text-ink">
             The snippet
             {language && (
-              <span className="ml-1 px-2 py-0.5 rounded-full border border-primary/30 bg-primary/10 text-primary text-xs font-semibold uppercase tracking-wider">
+              <span className="ml-1 px-2 py-0.5 rounded-full border border-primary/30 bg-primary/10 text-primary text-xs font-semibold">
                 {language}
               </span>
             )}
@@ -66,7 +63,7 @@ export default function CoderCornerSnippet({ codeSnippet, language, repoUrl, bod
           href={safeUrl(repoUrl)}
           target="_blank"
           rel="noopener noreferrer"
-          className="touch-target mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-card/80 bg-card/50 text-sm font-semibold text-slate-800 dark:text-slate-200 hover:border-primary/50 hover:text-primary transition-colors"
+          className="touch-target mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border bg-low text-sm font-semibold text-ink hover:border-primary/50 hover:text-primary transition-colors"
         >
           <span className="material-symbols-outlined icon-20" aria-hidden="true">
             open_in_new
