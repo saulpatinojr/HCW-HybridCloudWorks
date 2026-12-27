@@ -103,12 +103,12 @@ function CardActions({
       </Button>
       {member && onAddEntry && (
         <Button size="sm" onClick={() => onAddEntry(program)}>
-          <Plus className="mr-1 h-3.5 w-3.5" /> Add entry
+          <Plus className="mr-1 h-4 w-4" /> Add entry
         </Button>
       )}
       {onImportPoints && (
         <Button size="sm" variant="outline" onClick={() => onImportPoints(program)}>
-          <FileUp className="mr-1 h-3.5 w-3.5" /> Import points
+          <FileUp className="mr-1 h-4 w-4" /> Import points
         </Button>
       )}
       {/* An application started before the program was marked as one with

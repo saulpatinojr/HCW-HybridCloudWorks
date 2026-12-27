@@ -36,8 +36,8 @@ export default function TierProgress({ program, evidence, today, detailed = fals
             const reached = tier.credits <= total;
             const Mark = reached ? CircleCheck : Circle;
             return (
-              <li key={`${tier.credits}-${tier.label}`} className="flex items-center gap-1.5">
-                <Mark className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <li key={`${tier.credits}-${tier.label}`} className="flex items-center gap-2">
+                <Mark className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span className="sr-only">{reached ? 'Reached: ' : 'Not reached: '}</span>
                 {tier.label}, {points(tier.credits)}
               </li>
