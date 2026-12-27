@@ -88,8 +88,8 @@ All commands are for PowerShell 7.
     It shows the list again and asks you to type the resource group's name. When it is done it prints `Ready:` with
     the web address.
 
-6. Open that address and sign in with Microsoft. Nobody has confirmed this sign-in on 0.9.2 yet; if it fails, use the
-   local administrator. The script prints that sign-in address and the name of the file that holds its password.
+6. Open that address and sign in with Microsoft, using an account listed in `user_object_ids`. If that fails, use the
+   local administrator: the script prints that sign-in address and the name of the file that holds its password.
 
 !!! danger "Keep the folder, and keep it private"
     Do not delete the folder until you have cleaned up. It holds `terraform.tfstate`, the file that remembers what was
@@ -160,8 +160,8 @@ This is a demo-sized build, not a production design:
 
 **What has been tried.** In December 2026 the deployment was built in a real subscription with version 0.9.1, used
 (local administrator sign-in, network scan, diagrams, AI chat, a report), and removed. The first
-clean-up missed the deleted AI account and the budget; both were then removed, and 0.9.2 has the fix. Version 0.9.2
-itself, which brought the sign-in without a client secret, has been checked with `-PlanOnly` but not built. Still to
-be tried: a person signing in with Microsoft on 0.9.2, and a second build after a
-clean-up
-([`TODO.md` T-750](https://github.com/saulpatinojr/HCW-NetworkEyes_App/blob/main/TODO.md)).
+clean-up missed the deleted AI account and the budget; both were then removed, and 0.9.2 has the fix. On
+2026-12-27 it was built again with 0.9.2 under the same names, and a person signed in with Microsoft without any client
+secret. That build was removed as well,
+and a check of Azure and Entra afterwards found only the managed identity record. What is left to do before this is more than a demo is in
+[`TODO.md` T-750](https://github.com/saulpatinojr/HCW-NetworkEyes_App/blob/main/TODO.md).
