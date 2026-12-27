@@ -24,7 +24,9 @@ import {
   savePlaybackPosition,
   stripHtml,
 } from '@/lib/audioEpisodes';
+import { buttonVariants } from '@/components/ui/button';
 import { safeUrl } from '@/lib/safeUrl';
+import { cn } from '@/lib/utils';
 
 /**
  * A sanitised link that stays on this site.
@@ -39,8 +41,8 @@ export function isInternalPath(url) {
   return Boolean(url && url.startsWith('/') && !url.startsWith('//'));
 }
 
-/** The cover, or the provider-coloured placeholder when the feed has none. */
-function EpisodeArtwork({ image, episode, meta }) {
+/** The cover, or a plain tile when the feed has none. */
+function EpisodeArtwork({ image, episode }) {
   if (image) {
     return (
       <img
@@ -48,18 +50,20 @@ function EpisodeArtwork({ image, episode, meta }) {
         alt={episode.title}
         loading="lazy"
         decoding="async"
-        className="w-full aspect-square max-w-50 rounded-lg object-cover shrink-0"
+        className="aspect-square w-24 shrink-0 rounded-lg object-cover sm:w-40"
       />
     );
   }
   return (
-    <div
-      className={`w-full aspect-square max-w-50 rounded-lg bg-linear-to-br ${meta.placeholder} flex items-center justify-center shrink-0`}
-    >
-      <span className={`material-symbols-outlined ${meta.placeholderIcon} icon-32`}>podcasts</span>
+    <div className="flex aspect-square w-24 shrink-0 items-center justify-center rounded-lg bg-card sm:w-40">
+      <span aria-hidden="true" className="material-symbols-outlined icon-32 text-ink-2">
+        podcasts
+      </span>
     </div>
   );
 }
+
+const LINK = cn(buttonVariants({ variant: 'outline' }), 'gap-2 text-ink');
 
 /**
  * Download and the episode link, beside the play button. Both render only
@@ -70,18 +74,13 @@ function EpisodeLinks({ episode, mediaUrl, link }) {
   return (
     <>
       {mediaUrl && (
-        <a
-          href={mediaUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="touch-target flex items-center gap-2 px-4 py-2 bg-card/50 hover:bg-card/70 text-foreground rounded-lg transition-colors text-sm font-semibold"
-        >
+        <a href={mediaUrl} target="_blank" rel="noopener noreferrer" className={LINK}>
           <span className="material-symbols-outlined icon-16">download</span>
           Download
         </a>
       )}
       {episode.mediaUrl && !mediaUrl && (
-        <span className="text-xs text-foreground/70" role="note">
+        <span className="text-ink-2" role="note">
           Media URL not playable
         </span>
       )}
@@ -89,7 +88,7 @@ function EpisodeLinks({ episode, mediaUrl, link }) {
         <a
           href={link}
           {...(internalLink ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
-          className="touch-target flex items-center gap-2 px-4 py-2 bg-card/50 hover:bg-card/70 text-foreground rounded-lg transition-colors text-sm font-semibold"
+          className={LINK}
         >
           <span className="material-symbols-outlined icon-16">
             {internalLink ? 'school' : 'open_in_new'}
@@ -179,16 +178,16 @@ function EpisodeAudio({
 }
 
 /** The progress bar with a transparent range slider over it for seeking. */
-function SeekTrack({ meta, currentTime, sliderMax, mediaUrl, onSeek }) {
+function SeekTrack({ currentTime, sliderMax, mediaUrl, onSeek }) {
   return (
     <div
       // The input inside is transparent so the styled bar shows through;
       // the ring on the track is what makes keyboard focus visible.
-      className="relative w-full h-2 bg-card/60 rounded-full mb-2 focus-within:ring-2 focus-within:ring-white/80 focus-within:ring-offset-2 focus-within:ring-offset-transparent"
+      className="relative mb-2 h-2 w-full rounded-full bg-card focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background"
       data-testid="episode-track"
     >
       <div
-        className={`h-full bg-linear-to-r ${meta.progressBar} rounded-full transition-all duration-200`}
+        className="h-full rounded-full bg-primary"
         style={{
           // Clamped like the slider's value: a document's durationSeconds
           // can be shorter than the real file, and the bar must not
@@ -213,7 +212,7 @@ function SeekTrack({ meta, currentTime, sliderMax, mediaUrl, onSeek }) {
   );
 }
 
-export default function EpisodePlayer({ episode, meta, onPlayingChange }) {
+export default function EpisodePlayer({ episode, onPlayingChange }) {
   const audioRef = useRef(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -249,10 +248,7 @@ export default function EpisodePlayer({ episode, meta, onPlayingChange }) {
   }
 
   return (
-    <article
-      className={`bg-card/40 backdrop-blur-md border ${meta.border} rounded-xl overflow-hidden`}
-      data-testid="episode-player"
-    >
+    <article className="rounded-xl bg-low p-6 sm:p-8" data-testid="episode-player">
       {mediaUrl && (
         <EpisodeAudio
           audioRef={audioRef}
@@ -265,34 +261,25 @@ export default function EpisodePlayer({ episode, meta, onPlayingChange }) {
         />
       )}
 
-      <div className="p-6 sm:p-8">
-        <div className="flex items-center gap-2 mb-4">
-          <span className={`px-3 py-1 ${meta.badge} border text-xs font-bold rounded`}>
-            Now Playing
-          </span>
-          <span className="px-3 py-1 bg-card/60 border border-card/80 text-foreground text-xs font-semibold rounded">
-            {episode.sourceLabel}
-          </span>
-        </div>
-
-        <div className="flex gap-6 items-start mb-6">
-          <EpisodeArtwork image={image} episode={episode} meta={meta} />
-          <div className="flex-1 min-w-0">
-            <h2 className="type-section-title mb-2">{episode.title}</h2>
-            <p className="text-sm text-foreground line-clamp-3">
+      <div>
+        <div className="mb-6 flex items-start gap-4 sm:gap-6">
+          <EpisodeArtwork image={image} episode={episode} />
+          <div className="min-w-0 flex-1">
+            <h2 className="type-section-title text-ink">{episode.title}</h2>
+            <p className="mt-2 text-sm font-semibold text-link">{episode.sourceLabel}</p>
+            <p className="mt-2 line-clamp-3 text-ink-2">
               {stripHtml(episode.longDescription || episode.description)}
             </p>
           </div>
         </div>
 
         <SeekTrack
-          meta={meta}
           currentTime={currentTime}
           sliderMax={sliderMax}
           mediaUrl={mediaUrl}
           onSeek={handleSeek}
         />
-        <div className="flex justify-between text-xs text-foreground mb-6">
+        <div className="mb-6 flex justify-between text-sm text-ink-2 tabular-nums">
           <span>{formatSeconds(currentTime)}</span>
           <span>{formatSeconds(known)}</span>
         </div>
@@ -303,9 +290,9 @@ export default function EpisodePlayer({ episode, meta, onPlayingChange }) {
             onClick={() => setIsPlaying((p) => !p)}
             disabled={!mediaUrl}
             aria-label={isPlaying ? 'Pause' : 'Play'}
-            className={`w-12 h-12 bg-linear-to-br ${meta.playBtn} rounded-full flex items-center justify-center transition-all shadow-lg disabled:opacity-40`}
+            className="flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-40"
           >
-            <span className="material-symbols-outlined text-white icon-24">
+            <span className="material-symbols-outlined icon-24">
               {isPlaying ? 'pause' : 'play_arrow'}
             </span>
           </button>

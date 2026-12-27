@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router';
 import { FlaskConical } from 'lucide-react';
+import CodeSample from '@/components/shared/CodeSample';
 import RichTextBody from '@/components/shared/RichTextBody';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -15,12 +16,12 @@ const WafAssessment = React.lazy(() => import('@/components/architecture/WafAsse
 function BulletListCard({ title, items }) {
   if (items.length === 0) return null;
   return (
-    <Card className="bg-card/40">
+    <Card className="bg-card">
       <CardHeader>
         <CardTitle className="text-lg">{title}</CardTitle>
       </CardHeader>
       <CardContent>
-        <ul className="list-disc list-inside text-sm text-muted-foreground space-y-2">
+        <ul className="list-disc space-y-2 pl-6 text-ink-2">
           {items.map((entry, idx) => (
             <li key={idx}>{entry}</li>
           ))}
@@ -33,17 +34,14 @@ function BulletListCard({ title, items }) {
 function WhenNotToUseCard({ reasons }) {
   return (
     <Card
-      className="border-amber-500/30 bg-amber-500/5 dark:bg-amber-950/15"
+      className="border-transparent bg-warn-soft text-warn"
       data-testid="blueprint-when-not-to-use"
     >
       <CardHeader className="pb-3">
-        <CardTitle className="text-lg text-amber-800 dark:text-amber-300 flex items-center gap-2">
-          <span className="w-1.5 h-4 bg-amber-500 rounded-full" aria-hidden="true" />
-          When NOT to Use This Architecture
-        </CardTitle>
+        <CardTitle className="text-lg">When not to use this architecture</CardTitle>
       </CardHeader>
       <CardContent>
-        <ul className="list-disc list-inside text-sm text-slate-700 dark:text-slate-300 space-y-2">
+        <ul className="list-disc space-y-2 pl-6">
           {reasons.map((reason, idx) => (
             <li key={idx} className="leading-relaxed">
               {reason}
@@ -61,7 +59,7 @@ export function OverviewTab({ sections }) {
   return (
     <TabsContent value="overview" className="mt-6 space-y-6">
       {String(overviewContent).trim() && (
-        <div className="prose prose-invert max-w-none">
+        <div className="prose max-w-prose">
           <RichTextBody value={overviewContent} />
         </div>
       )}
@@ -79,9 +77,7 @@ export function OverviewTab({ sections }) {
 export function WafTab({ waf }) {
   return (
     <TabsContent value="waf" className="mt-6">
-      <React.Suspense
-        fallback={<p className="text-sm text-muted-foreground">Loading assessment…</p>}
-      >
+      <React.Suspense fallback={<p className="text-ink-2">Loading assessment…</p>}>
         <WafAssessment waf={waf} />
       </React.Suspense>
     </TabsContent>
@@ -102,22 +98,19 @@ function LabVerificationCard({ architecture }) {
   const { validatedWith, ctaUrl, ctaLabel } = partnerValidation(architecture);
   return (
     <Card
-      className="border-primary/30 bg-primary/5 dark:bg-primary/10"
+      className="border-transparent bg-soft text-on-soft"
       data-testid="blueprint-lab-verification"
     >
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between gap-4 flex-wrap">
-          <CardTitle className="text-lg flex items-center gap-2">
-            <FlaskConical className="h-5 w-5 text-primary" />
-            Verify Topology in Ephemeral Browser Lab
-          </CardTitle>
-          <span className="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
-            ~15 Min • Zero Local Setup
+          <CardTitle className="text-lg">Verify Topology in Ephemeral Browser Lab</CardTitle>
+          <span className="rounded-full bg-soft px-3 py-1 text-sm font-semibold text-on-soft">
+            About 15 minutes, nothing to install
           </span>
         </div>
       </CardHeader>
       <CardContent className="space-y-3">
-        <p className="text-sm text-muted-foreground leading-relaxed">
+        <p>
           {validatedWith
             ? `Co-engineered and validated with ${validatedWith}. `
             : 'Validated against multi-cloud production baselines. '}
@@ -145,25 +138,23 @@ export function ImplementationTab({ architecture, sections }) {
         {hasLabVerification && <LabVerificationCard architecture={architecture} />}
 
         {terraformCode && (
-          <Card className="bg-card/40">
+          <Card className="bg-card">
             <CardHeader>
               <CardTitle>Terraform Configuration</CardTitle>
             </CardHeader>
             <CardContent>
-              <pre className="bg-muted/20 p-4 rounded-lg overflow-x-auto">
-                <code className="text-sm">{terraformCode}</code>
-              </pre>
+              <CodeSample label="Terraform configuration" code={terraformCode} />
             </CardContent>
           </Card>
         )}
 
         {deploymentSteps.length > 0 && (
-          <Card className="bg-card/40">
+          <Card className="bg-card">
             <CardHeader>
               <CardTitle>Deployment Steps</CardTitle>
             </CardHeader>
             <CardContent>
-              <ol className="list-decimal list-inside space-y-2 text-muted-foreground">
+              <ol className="list-decimal space-y-2 pl-6 text-ink-2">
                 {deploymentSteps.map((step, idx) => (
                   <li key={idx}>{step}</li>
                 ))}
@@ -186,17 +177,15 @@ function breakdownValue(row) {
 
 function CostTrapCard({ trap }) {
   return (
-    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-background/80 p-4 flex flex-col gap-2">
-      <div className="text-xs font-mono font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-        {trap.service}
-      </div>
-      <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-        <span className="font-semibold text-rose-600 dark:text-rose-400">Trap: </span>
+    <div className="rounded-lg bg-card p-4 flex flex-col gap-2">
+      <div className="font-semibold text-ink">{trap.service}</div>
+      <p className="text-ink-2">
+        <span className="font-semibold text-bad">Trap: </span>
         {trap.trap}
       </p>
       {trap.mitigation && (
-        <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-          <span className="font-semibold text-emerald-600 dark:text-emerald-400">Mitigation: </span>
+        <p className="text-ink-2">
+          <span className="font-semibold text-ok">Mitigation: </span>
           {trap.mitigation}
         </p>
       )}
@@ -206,15 +195,9 @@ function CostTrapCard({ trap }) {
 
 function CostTrapsCard({ traps }) {
   return (
-    <Card
-      className="border-emerald-500/30 bg-emerald-500/5 dark:bg-emerald-950/15 col-span-full"
-      data-testid="blueprint-finops-cost-traps"
-    >
+    <Card className="col-span-full bg-low" data-testid="blueprint-finops-cost-traps">
       <CardHeader className="pb-3">
-        <CardTitle className="text-lg text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
-          <span className="w-1.5 h-4 bg-emerald-500 rounded-full" aria-hidden="true" />
-          FinOps Cost Traps (FOCUS 1.4 Specification)
-        </CardTitle>
+        <CardTitle className="text-lg">FinOps Cost Traps (FOCUS 1.4 Specification)</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="grid md:grid-cols-2 gap-4">
@@ -233,26 +216,26 @@ export function CostTab({ sections }) {
     <TabsContent value="cost" className="mt-6">
       <div className="grid md:grid-cols-3 gap-6">
         {String(estimatedMonthly).trim() && (
-          <Card className="bg-card/40">
+          <Card className="bg-card">
             <CardHeader>
               <CardTitle className="text-lg">Estimated Monthly Cost</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-3xl font-bold text-primary">{estimatedMonthly}</p>
-              <p className="text-sm text-muted-foreground mt-2">Baseline reference estimate</p>
+              <p className="text-3xl font-semibold text-ink">{estimatedMonthly}</p>
+              <p className="text-ink-2 mt-2">Baseline reference estimate</p>
             </CardContent>
           </Card>
         )}
 
         {costOptimizations.length > 0 && (
-          <Card className="bg-card/40">
+          <Card className="bg-card">
             <CardHeader>
               <CardTitle className="text-lg">Cost Optimization</CardTitle>
             </CardHeader>
             <CardContent>
-              <ul className="text-sm text-muted-foreground space-y-2">
+              <ul className="list-disc space-y-2 pl-6 text-ink-2">
                 {costOptimizations.map((opt, idx) => (
-                  <li key={idx}>• {opt}</li>
+                  <li key={idx}>{opt}</li>
                 ))}
               </ul>
             </CardContent>
@@ -260,15 +243,15 @@ export function CostTab({ sections }) {
         )}
 
         {costBreakdown.length > 0 && (
-          <Card className="bg-card/40">
+          <Card className="bg-card">
             <CardHeader>
               <CardTitle className="text-lg">Cost Breakdown</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-2 text-sm">
+              <div className="space-y-2">
                 {costBreakdown.map((row, idx) => (
                   <div key={idx} className="flex justify-between gap-2">
-                    <span className="text-muted-foreground">{breakdownLabel(row)}</span>
+                    <span className="text-ink-2">{breakdownLabel(row)}</span>
                     <span className="font-semibold">{breakdownValue(row)}</span>
                   </div>
                 ))}

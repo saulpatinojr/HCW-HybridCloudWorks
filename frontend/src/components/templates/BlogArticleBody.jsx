@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { headingId } from '@/lib/articleHeadings';
 import { markdownComponents } from '@/components/shared/RichTextBody';
 import { hideFailedImage, hideImagesAlreadyFailed, sanitizeHtml } from '@/lib/sanitizeHtml';
 import { ModuleContainer } from '@/components/modules/InlineModules';
@@ -11,10 +12,24 @@ import { ARTICLE_PROSE_CLASS, HEADING_PROSE_CLASS } from '@/lib/articleStyles';
 // The article body of BlogDetailTemplate: text and inline modules in order,
 // with two side-by-side modules shown as a pair.
 
+/** The words inside a rendered heading, however deep they are. */
+function wordsOf(node) {
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(wordsOf).join('');
+  return node?.props ? wordsOf(node.props.children) : '';
+}
+
+/** A main heading, with the anchor the "In this article" list points at. */
+function ArticleHeading({ children }) {
+  return <h2 id={headingId(wordsOf(children))}>{children}</h2>;
+}
+
+const articleComponents = { ...markdownComponents, h1: ArticleHeading, h2: ArticleHeading };
+
 function MarkdownBlock({ className, children }) {
   return (
     <div className={className}>
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={articleComponents}>
         {children}
       </ReactMarkdown>
     </div>

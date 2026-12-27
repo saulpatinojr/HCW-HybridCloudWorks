@@ -84,7 +84,7 @@ describe('ArchitectureDetailTemplate — Mini Landing Page (#1084)', () => {
       /Verify Topology in Ephemeral Browser Lab/i
     );
     expect(screen.getByTestId('blueprint-lab-verification')).toHaveTextContent(
-      /~15 Min • Zero Local Setup/i
+      /About 15 minutes, nothing to install/i
     );
     expect(screen.getByTestId('blueprint-lab-verification')).toHaveTextContent(
       /validated with HashiCorp Terraform \+ Azure Verified Modules/i

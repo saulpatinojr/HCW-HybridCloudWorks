@@ -1,7 +1,6 @@
 import React from 'react';
 import { X, Workflow } from 'lucide-react';
 import StatBlock from '../shared/StatBlock';
-import Eyebrow from '../shared/Eyebrow';
 import { getModuleLayoutClass } from './moduleLayout';
 
 // The Phase 4 rich article modules (pull quote, stat board, comparison,
@@ -18,7 +17,7 @@ function ModuleActions({ onEdit = null, onDelete = null, className = '' }) {
           type="button"
           aria-label="Edit module"
           onClick={onEdit}
-          className="touch-target text-xs text-slate-400 hover:text-primary p-1"
+          className="touch-target p-1 text-sm text-ink-2 hover:text-link"
         >
           ✎
         </button>
@@ -28,7 +27,7 @@ function ModuleActions({ onEdit = null, onDelete = null, className = '' }) {
           type="button"
           aria-label="Delete module"
           onClick={onDelete}
-          className="touch-target text-xs text-slate-400 hover:text-red-400 p-1"
+          className="touch-target p-1 text-sm text-ink-2 hover:text-bad"
         >
           <X className="h-3 w-3" />
         </button>
@@ -55,21 +54,16 @@ export function PullQuoteModule({
         <figure className="relative pl-6">
           <span
             aria-hidden="true"
-            className="absolute left-0 top-1 bottom-1 w-[3px] rounded-full bg-gradient-to-b from-primary to-transparent"
+            className="absolute left-0 top-1 bottom-1 w-1 rounded-full bg-primary"
           />
           <ModuleActions onEdit={onEdit} onDelete={onDelete} className="absolute right-0 top-0" />
-          <blockquote
-            className="text-xl md:text-2xl leading-snug text-slate-900 dark:text-white"
-            style={{ fontFamily: 'var(--font-bookerly)' }}
-          >
+          <blockquote className="text-xl md:text-2xl leading-snug text-ink">
             {'“'}
             {text}
             {'”'}
           </blockquote>
           {attribution && (
-            <figcaption className="eyebrow-label mt-3 text-slate-600 dark:text-slate-400">
-              {attribution}
-            </figcaption>
+            <figcaption className="eyebrow-label mt-3 text-ink-2">{attribution}</figcaption>
           )}
         </figure>
       </div>
@@ -86,12 +80,12 @@ export function StatBoardModule({ stats = [], onEdit = null, onDelete = null }) 
   return (
     <div className="my-6 w-full transition-all duration-200">
       <ModuleActions onEdit={onEdit} onDelete={onDelete} className="justify-end" />
-      <div className={`grid grid-cols-1 gap-3 ${gridCols[statList.length] || 'sm:grid-cols-2'}`}>
+      <div className={`grid grid-cols-1 gap-4 ${gridCols[statList.length] || 'sm:grid-cols-2'}`}>
         {statList.map((stat, i) => (
           <StatBlock
             key={i}
             value={stat.value}
-            label={stat.sublabel ? `${stat.label} · ${stat.sublabel}` : stat.label}
+            label={stat.sublabel ? `${stat.label}, ${stat.sublabel}` : stat.label}
           />
         ))}
       </div>
@@ -109,14 +103,11 @@ export function ComparisonModule({ columns = [], rows = [], onEdit = null, onDel
     <div className="my-6 w-full transition-all duration-200">
       <ModuleActions onEdit={onEdit} onDelete={onDelete} className="justify-end" />
       <div className="glass rounded-xl overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="w-full">
           <thead>
-            <tr className="border-b border-slate-200 dark:border-white/10">
+            <tr className="border-b border-border bg-low">
               {columnList.map((column, i) => (
-                <th
-                  key={i}
-                  className="eyebrow-label px-4 py-3 text-left text-slate-600 dark:text-slate-400"
-                >
+                <th key={i} className="eyebrow-label px-4 py-3 text-left text-ink-2">
                   {column}
                 </th>
               ))}
@@ -124,17 +115,12 @@ export function ComparisonModule({ columns = [], rows = [], onEdit = null, onDel
           </thead>
           <tbody>
             {rowList.map((row, rIdx) => (
-              <tr
-                key={rIdx}
-                className="border-b border-slate-100 last:border-0 dark:border-white/5"
-              >
+              <tr key={rIdx} className="border-b border-border last:border-0">
                 {(Array.isArray(row) ? row : []).map((cell, cIdx) => (
                   <td
                     key={cIdx}
                     className={`px-4 py-3 align-top ${
-                      cIdx === 0
-                        ? 'font-medium text-slate-900 dark:text-white'
-                        : 'text-slate-600 dark:text-slate-300'
+                      cIdx === 0 ? 'font-semibold text-ink' : 'text-ink-2'
                     }`}
                   >
                     {cell}
@@ -150,7 +136,7 @@ export function ComparisonModule({ columns = [], rows = [], onEdit = null, onDel
 }
 
 /**
- * TimelineModule - Vertical step list with NumberedSection-style zero-padded
+ * TimelineModule - Vertical step list with zero-padded
  * markers. Always full width.
  */
 export function TimelineModule({ steps = [], onEdit = null, onDelete = null }) {
@@ -164,19 +150,15 @@ export function TimelineModule({ steps = [], onEdit = null, onDelete = null }) {
             {i < stepList.length - 1 && (
               <span
                 aria-hidden="true"
-                className="absolute left-[1.05rem] top-8 bottom-0 w-px bg-slate-200 dark:bg-white/10"
+                className="absolute left-[1.05rem] top-8 bottom-0 w-px bg-tone"
               />
             )}
-            <span className="section-number shrink-0 text-2xl text-primary dark:text-(--slate-blue)">
+            <span className="shrink-0 font-semibold tabular-nums text-2xl text-link">
               {String(i + 1).padStart(2, '0')}
             </span>
             <div className="min-w-0 pt-0.5">
-              <p className="font-medium text-slate-900 dark:text-white">{step.title}</p>
-              {step.body && (
-                <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                  {step.body}
-                </p>
-              )}
+              <p className="font-semibold text-ink">{step.title}</p>
+              {step.body && <p className="mt-1 text-ink-2">{step.body}</p>}
             </div>
           </li>
         ))}
@@ -186,7 +168,7 @@ export function TimelineModule({ steps = [], onEdit = null, onDelete = null }) {
 }
 
 /**
- * CalloutModule - Eyebrow-labelled glass frame for asides worth a border.
+ * CalloutModule - A labelled panel for asides worth a border.
  */
 export function CalloutModule({
   eyebrow = '',
@@ -200,11 +182,11 @@ export function CalloutModule({
   return (
     <div className="my-6 w-full transition-all duration-200">
       <div className={getModuleLayoutClass(align, paired)}>
-        <div className="glass relative rounded-xl border-l-4 border-l-primary p-6">
+        <div className="relative rounded-lg bg-soft p-6 text-on-soft">
           <ModuleActions onEdit={onEdit} onDelete={onDelete} className="absolute right-2 top-2" />
-          <Eyebrow>{eyebrow || 'Note'}</Eyebrow>
-          <p className="mt-2 font-medium text-slate-900 dark:text-white">{title}</p>
-          <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{body}</p>
+          <p className="m-0 font-semibold">{eyebrow || 'Note'}</p>
+          <p className="mt-2 font-semibold text-ink">{title}</p>
+          <p className="mt-1">{body}</p>
         </div>
       </div>
     </div>
@@ -220,17 +202,15 @@ export function CalloutModule({
 export function DesignModule({ content, onEdit = null, onDelete = null }) {
   return (
     <div className="my-6 w-full transition-all duration-200">
-      <div className="glass relative rounded-xl p-4">
+      <div className="relative rounded-lg bg-low p-6">
         <div className="mb-2 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Workflow className="h-4 w-4 text-primary" />
-            <span className="eyebrow-label text-slate-600 dark:text-slate-400">
-              Diagram (Mermaid)
-            </span>
+            <span className="eyebrow-label text-ink-2">Diagram (Mermaid)</span>
           </div>
           <ModuleActions onEdit={onEdit} onDelete={onDelete} />
         </div>
-        <pre className="overflow-x-auto rounded-md bg-slate-100 p-3 text-xs leading-relaxed text-slate-800 dark:bg-black/30 dark:text-slate-200">
+        <pre className="overflow-x-auto rounded-md bg-slate-950 p-4 text-sm text-slate-100">
           <code>{content || ''}</code>
         </pre>
       </div>
