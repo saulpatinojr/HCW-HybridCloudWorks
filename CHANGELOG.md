@@ -29,6 +29,13 @@ This project has not cut a tagged release; entries are grouped under
   server deploy, at the end of the list on Settings, where the arrows move them. An additional program has a card,
   after its parent's, once the parent membership is held.
 
+- **CI: the lab host checks no longer stop when Ansible Galaxy is down.**
+  Galaxy is the public site the Ansible collections (add-ons) are published on. An outage there on 2026-12-26 failed
+  `ansible-lint` and the role tests, which blocked merges and server deploys. Both jobs now fetch the same four releases
+  from their GitHub repositories, by commit (`lab-host/ansible/requirements-ci.yml`), and
+  `check-collection-versions.py` fails the job when they differ from `requirements.yml`. The lab host still installs from
+  Galaxy.
+
 - **Drafts: an AI button beside Title and Subtitle, and a caret to see only the body or only the preview.**
   The **AI** button (`frontend/src/pages/admin/drafts/LineSuggestions.jsx`) asks for three new lines made from the text
   on screen, in the owner's voice and with the owner's topics from Forge Studio's Voice & profile. A title has to make a

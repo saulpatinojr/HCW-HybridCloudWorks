@@ -234,7 +234,8 @@ jobs:
       # the inventory the syntax check and tests load, and
       # requirements-role-tests.txt, the lock file the job installs its
       # ansible-core from (a change to what is installed is a reason to run
-      # the tests on it). The rest are the
+      # the tests on it), and the two files its collections install from and
+      # are checked by. The rest are the
       # files the tests assert on outside lab-host/ansible/, each named in
       # ROLE_TEST_READS in scripts/ci-workflow-steps.test.mjs with the test
       # that reads it: lab-host/coder/ (the templates' workspace label and
@@ -249,7 +250,7 @@ jobs:
         id: roletests
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
-          FILTER: '^lab-host/(ansible/(roles|group_vars|inventory)/|ansible/requirements-role-tests\.txt$|coder/|bootstrap\.sh$|README\.md$)|^infra/lab-hybrid\.tf$|^infra-lab/variables\.tf$|^docs/runbooks/labs-host\.md$|^vps-agent/lib/(docker-runner|tar-payload|capabilities)\.js$|^vps-agent/bin/report-host-check\.js$'
+          FILTER: '^lab-host/(ansible/(roles|group_vars|inventory)/|ansible/(requirements-role-tests\.txt|requirements-ci\.yml|check-collection-versions\.py)$|coder/|bootstrap\.sh$|README\.md$)|^infra/lab-hybrid\.tf$|^infra-lab/variables\.tf$|^docs/runbooks/labs-host\.md$|^vps-agent/lib/(docker-runner|tar-payload|capabilities)\.js$|^vps-agent/bin/report-host-check\.js$'
           # Nine minutes of runner, and no test reads this file (the one that
           # did, hcw-portainer-check.test.py, hands that check to
           # scripts/ci-workflow-steps.test.mjs since 2026-11-04).
@@ -1403,7 +1404,12 @@ jobs:
         run: python -m pip install --disable-pip-version-check --require-hashes -r requirements-lint.txt
 
       - name: Install the pinned collections
-        run: ansible-galaxy collection install -r requirements.yml
+        # From GitHub, not Galaxy, so a Galaxy outage does not stop CI; the
+        # second line checks them against requirements.yml. --no-deps because
+        # the file lists every one, and a lookup would ask Galaxy.
+        run: |
+          ansible-galaxy collection install --no-deps -r requirements-ci.yml
+          python check-collection-versions.py
 
       - name: ansible-lint (production profile)
         run: ansible-lint --profile production
@@ -1466,7 +1472,12 @@ jobs:
         run: python -m pip install --disable-pip-version-check --require-hashes -r requirements-role-tests.txt
 
       - name: Install the pinned collections
-        run: ansible-galaxy collection install -r requirements.yml
+        # From GitHub, not Galaxy, so a Galaxy outage does not stop CI; the
+        # second line checks them against requirements.yml. --no-deps because
+        # the file lists every one, and a lookup would ask Galaxy.
+        run: |
+          ansible-galaxy collection install --no-deps -r requirements-ci.yml
+          python check-collection-versions.py
 
       # /usr/local/sbin/hcw-vault-set rewrites the host's Ansible vault, so
       # the file the vault_tools role installs is run here against a scratch
