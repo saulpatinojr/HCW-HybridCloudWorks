@@ -177,19 +177,19 @@ export default function LabsLearnPage() {
             <h1 className="type-page-title text-ink">{heading}</h1>
             <WorkspaceStatusBadge {...coderStatus} />
           </div>
-          {/* The intro keeps its width (max-w-3xl, 48rem) at every size. From
+          {/* The intro keeps its width (page-text, 48rem) at every size. From
               xl the credit takes the column beside it, top-aligned; below xl
               it stacks under the intro at full width. */}
-          <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[48rem_minmax(0,1fr)] xl:items-start xl:gap-10">
+          <div className={provider ? undefined : 'page-aside items-start'}>
             <div>
-              <p className={`${MUTED} max-w-3xl`}>
+              <p className={`${MUTED} page-text`}>
                 Each lab below opens in VS Code in your browser with az, terraform, kubectl, helm
                 and ansible already installed, or runs on your own machine from the same container
                 image. Nothing here installs anything on your computer beyond Docker, and nothing
                 you do in a lab reaches anything else: the workspaces run on the Hybrid Lab host, a
                 single server whose Azure Arc status is on the live card further down this page.
               </p>
-              <p className={`${MUTED} max-w-3xl mt-3`}>
+              <p className={`${MUTED} page-text mt-3`}>
                 <strong className="text-ink">Open lab</strong> opens the lab&apos;s own page: its
                 objectives and steps, and the workspace in a pane. The first time, you sign in with
                 GitHub in a new tab that brings you back, approve the workspace, and land in the lab
@@ -222,7 +222,7 @@ export default function LabsLearnPage() {
         )}
 
         <LabsSlot id="agent" title="Run an agent against your landing zone">
-          <p className={`text-sm ${MUTED} max-w-3xl`}>
+          <p className={`text-sm ${MUTED} page-text`}>
             The Docker Sandboxes recipe has its own page in the Docker hub now:{' '}
             <Link to={routes.sandboxes('docker')} className={LINK}>
               Run an agent in a sandbox
@@ -250,7 +250,7 @@ function ProviderLabs({ provider, labs }) {
     return (
       <section aria-labelledby="labs-heading" data-testid="labs-empty">
         <SectionHeading id="labs-heading">Pick a lab</SectionHeading>
-        <div className="glass rounded-xl p-6 flex flex-col gap-3 max-w-2xl">
+        <div className="glass rounded-xl p-6 flex flex-col gap-3 page-text">
           <p className="font-semibold text-ink">There is no {providerName(provider)} lab yet.</p>
           <p className={`text-sm ${MUTED}`}>
             Labs exist today for{' '}

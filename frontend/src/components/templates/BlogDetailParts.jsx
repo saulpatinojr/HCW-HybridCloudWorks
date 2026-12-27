@@ -1,11 +1,10 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router';
 import { ArrowLeft } from 'lucide-react';
 import { Skeleton } from '@/components/performance/Skeleton';
 import ShareVia from '@/components/shared/ShareVia';
-import ResponsiveCoverImage from '@/components/shared/ResponsiveCoverImage';
-import { cn } from '@/lib/utils';
+import ArticleCover from '@/components/shared/ArticleCover';
 import { resolveMediaUrl } from '../../lib/functionsBase';
 
 // The smaller pieces of BlogDetailTemplate, split out so the page itself
@@ -119,37 +118,11 @@ export function PreviewBanner({ article }) {
   );
 }
 
-/** The cover beside the title. A picture that fails to load takes its frame with it. */
-function CoverImage({ post, onGone }) {
-  return (
-    <ResponsiveCoverImage
-      src={resolveMediaUrl(post.imageUrl)}
-      variants={post.imageVariants}
-      alt={post.title}
-      width="1200"
-      height="630"
-      fetchPriority="high"
-      loading="eager"
-      decoding="async"
-      sizes="(max-width: 1024px) 100vw, 560px"
-      className="aspect-[1200/630] w-full rounded-xl bg-low object-cover"
-      onError={onGone}
-    />
-  );
-}
-
-/** Title, who wrote it and when, and the cover at its side. */
-export function ArticleHeader({ post, audio }) {
-  const [failedUrl, setFailedUrl] = useState(null);
-  const cover = post.imageUrl && failedUrl !== post.imageUrl;
+/** Title, who wrote it and when, and the cover at its side: its own, or a drawn one. */
+export function ArticleHeader({ post, provider, audio }) {
   const facts = [post.date, post.readTime].filter(Boolean);
   return (
-    <header
-      className={cn(
-        'mb-10 grid gap-8 md:mb-12',
-        cover && 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:gap-12'
-      )}
-    >
+    <header className="page-split-wide mb-10 md:mb-12 lg:items-center">
       <div className="min-w-0">
         <h1 className="type-page-title m-0 text-ink">{post.title}</h1>
         <p className="blog-detail-meta mt-6 mb-6">
@@ -159,7 +132,22 @@ export function ArticleHeader({ post, audio }) {
         {audio}
         <ShareVia title={post.title} summary={post.summary} />
       </div>
-      {cover && <CoverImage post={post} onGone={() => setFailedUrl(post.imageUrl)} />}
+      <div className="aspect-[1200/630] w-full overflow-hidden rounded-xl bg-low">
+        <ArticleCover
+          title={post.title}
+          src={post.imageUrl}
+          variants={post.imageVariants}
+          provider={provider}
+          category={post.category}
+          alt={post.title}
+          width="1200"
+          height="630"
+          fetchPriority="high"
+          loading="eager"
+          decoding="async"
+          sizes="(max-width: 1024px) 100vw, 560px"
+        />
+      </div>
     </header>
   );
 }

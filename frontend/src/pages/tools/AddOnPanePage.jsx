@@ -229,7 +229,7 @@ function PageHeader({ addon, children }) {
         <h1 className="type-page-title text-ink">{addon.title}</h1>
         {children}
       </div>
-      <p className={`${MUTED} max-w-3xl`}>{addon.summary}</p>
+      <p className={`${MUTED} page-text`}>{addon.summary}</p>
     </header>
   );
 }
@@ -250,7 +250,7 @@ function ComingAddOn({ addon }) {
         </PageHeader>
         <section
           data-testid="addon-coming"
-          className="glass rounded-xl p-6 flex flex-col gap-3 max-w-2xl"
+          className="glass rounded-xl p-6 flex flex-col gap-3 page-text"
         >
           <p className="font-semibold text-ink">{addon.comingReason}</p>
           <Link to={staticRoutes.home} className={`${SECONDARY} self-start`}>
@@ -305,7 +305,7 @@ function Unavailable() {
   return (
     <section
       data-testid="addon-unavailable"
-      className="glass rounded-xl p-6 flex flex-col gap-3 max-w-2xl"
+      className="glass rounded-xl p-6 flex flex-col gap-3 page-text"
     >
       <p role="status" className="font-semibold text-ink">
         {ADDON_UNAVAILABLE_SENTENCE}

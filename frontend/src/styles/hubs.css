@@ -756,7 +756,7 @@ a.hub-card:hover h3 {
 
 .terraform-code {
   position: relative;
-  overflow-x: auto;
+  overflow-wrap: anywhere;
   margin: -4.5rem 0 0;
   padding: 1rem 1.5rem;
   border: 1px solid #7b42bc;
@@ -764,6 +764,7 @@ a.hub-card:hover h3 {
   color: #eaddff;
   font-size: 0.875rem;
   line-height: 1.5rem;
+  white-space: pre-wrap;
 }
 
 .theme-terraform .hub-card-designs {

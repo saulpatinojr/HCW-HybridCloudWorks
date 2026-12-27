@@ -6,7 +6,7 @@
  */
 import React from 'react';
 import { renderToString } from 'react-dom/server';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, StaticRouter } from 'react-router';
 import { PrerenderDataContext } from '@/hooks/prerenderData';
@@ -96,7 +96,7 @@ describe('SpeakingPage', () => {
     await screen.findByText('Example Conf 2026');
   });
 
-  it('shows the session cards under the lists, whatever the lists say', async () => {
+  it('shows the session cards, whatever the lists say', async () => {
     state.load = async () => snapshot([]);
     renderPage();
     expect(screen.getByRole('heading', { level: 2, name: 'Sessions' })).toBeInTheDocument();
@@ -141,8 +141,8 @@ describe('SpeakingPage', () => {
     const { container } = renderPage();
 
     const past = (await screen.findByRole('heading', { name: 'Past talks' })).closest('section');
-    expect(within(past).getByText('1 talk')).toBeInTheDocument();
-    expect(within(past).getByText('12 March 2020')).toBeInTheDocument();
+    expect(within(past).getByRole('heading', { name: '2020' })).toBeInTheDocument();
+    expect(past.querySelector('time')).toHaveTextContent('12 March 2020');
     expect(within(past).getByText(/Chicago, IL/)).toBeInTheDocument();
     expect(within(past).getByText('Landing zones in practice')).toBeInTheDocument();
 
@@ -160,7 +160,7 @@ describe('SpeakingPage', () => {
 
     const coming = screen.getByRole('heading', { name: 'Coming up' }).closest('section');
     expect(within(coming).getByText('Example Summit 2999')).toBeInTheDocument();
-    expect(within(coming).getByText('10 September 2999')).toBeInTheDocument();
+    expect(coming.querySelector('time')).toHaveTextContent('10 September 2999');
     // No address was given for this event, so its name is plain text.
     expect(within(coming).queryByRole('link', { name: 'Example Summit 2999' })).toBeNull();
 
@@ -181,6 +181,38 @@ describe('SpeakingPage', () => {
       location: { '@type': 'Place', name: 'Chicago, IL' },
       url: 'https://example.com/conf',
     });
+  });
+
+  it('puts what is coming and the sessions above the past talks', async () => {
+    state.load = async () => snapshot([COMING, PAST]);
+    renderPage();
+    await screen.findByRole('heading', { name: 'Past talks' });
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'Coming up',
+      'Sessions',
+      'Past talks',
+    ]);
+  });
+
+  it('shows the latest five past talks under their years, and the rest when asked', async () => {
+    const talks = Array.from({ length: 7 }, (_, index) => ({
+      ...PAST,
+      id: `talk-${index}`,
+      name: `Talk ${index}`,
+      date: `${index < 4 ? 2021 : 2020}-0${9 - index}-01`,
+    }));
+    state.load = async () => snapshot(talks);
+    renderPage();
+    const past = (await screen.findByRole('heading', { name: 'Past talks' })).closest('section');
+    const shown = () => within(past).getAllByRole('heading', { level: 4 });
+    expect(shown().map((h) => h.textContent)).toEqual([0, 1, 2, 3, 4].map((n) => `Talk ${n}`));
+    // Every talk and its links are in the page before anything is pressed.
+    expect(past.querySelectorAll('a[href="https://example.com/slides.pdf"]')).toHaveLength(7);
+
+    fireEvent.click(within(past).getByRole('button', { name: 'Show all 7 talks' }));
+    expect(shown()).toHaveLength(7);
+    fireEvent.click(within(past).getByRole('button', { name: 'Show the latest five' }));
+    expect(shown()).toHaveLength(5);
   });
 
   it('leaves the Coming up section out when nothing is coming up', async () => {

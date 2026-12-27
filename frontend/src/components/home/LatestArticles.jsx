@@ -49,6 +49,7 @@ export default function LatestArticles({ items, loading, error }) {
           note: [PROVIDER_LABELS[item.provider], item.typeLabel].filter(Boolean).join(', '),
           date: item.publishedLabel,
           dateTime: item.publishedIso,
+          cover: { src: item.imageUrl, provider: item.provider, category: item.category },
         }))}
       />
     </div>

@@ -167,20 +167,35 @@ describe('Latest articles', () => {
   });
 });
 
-describe('the designs', () => {
-  it('shows every blueprint, each opening a page that exists', () => {
+describe('the order of the page', () => {
+  it('has the assessment tools right above the workbenches, and ends with the articles', () => {
     renderHome();
-    const links = within(screen.getByTestId('blueprint-carousel')).getAllByRole('link');
-    expect(links).toHaveLength(BLUEPRINT_COUNT);
-    for (const link of links) {
-      const href = link.getAttribute('href');
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'Pick your platform',
+      'Designs you can deploy',
+      'Assessment tools',
+      'Engineered Workbenches. Zero Local Setup.',
+      'Build. Learn. Scale.',
+      'Articles & Release Wire',
+    ]);
+  });
+});
+
+describe('the designs', () => {
+  it('shows three, each opening its own page, and no strip of all of them', () => {
+    const { container } = renderHome();
+    const designs = container.querySelector('#designs');
+    const hrefs = within(designs)
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href'));
+    const pages = hrefs.filter((href) => href.split('/').length === 4);
+    expect(pages).toHaveLength(3);
+    for (const href of pages) {
       const [, provider, section, slug] = href.split('/');
       expect(section, href).toBe('architecture-designs');
-      expect(Object.keys(BLUEPRINTS_BY_PROVIDER), href).toContain(provider);
-      // A detail page is only linked where the detail template can fill it.
-      if (slug) expect(architecturesByProvider[provider]?.[slug], href).toBeDefined();
+      expect(architecturesByProvider[provider]?.[slug], href).toBeDefined();
     }
-    expect(document.body).not.toHaveTextContent('Snapshot');
+    expect(screen.queryByText(/by platform/)).toBeNull();
   });
 
   it('opens with three designs drawn as plans', () => {

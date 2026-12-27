@@ -79,60 +79,66 @@ export default function NewsletterSignup({
 
   return (
     <section
-      className={`rounded-xl bg-low p-6 sm:p-8 ${className}`}
+      className={`@container rounded-xl bg-low p-6 md:p-8 ${className}`}
       aria-label={preview ? 'Newsletter signup preview' : 'Newsletter signup'}
     >
-      <h2 className="type-section-title text-ink">{heading}</h2>
-      {blurb ? <p className="mt-2 max-w-prose text-ink-2">{blurb}</p> : null}
+      {/* Beside each other where the box is wide, as at the foot of a page;
+          one under the other at the end of an article. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 @min-[56rem]:grid-cols-[minmax(0,1fr)_28rem] @min-[56rem]:items-center @min-[56rem]:gap-12">
+        <div>
+          <h2 className="type-section-title m-0 text-ink">{heading}</h2>
+          {blurb ? <p className="page-text mt-2 mb-0 text-ink-2">{blurb}</p> : null}
+        </div>
 
-      {status === STATUS.SUCCESS ? (
-        <p className="mt-6 font-semibold text-ok" role="status">
-          Almost there. Check your inbox and confirm your subscription within 48 hours.
-        </p>
-      ) : (
-        <form onSubmit={handleSubmit} className="mt-6">
-          {/* Honeypot — visually hidden; bots fill it, humans never see it. */}
-          <input
-            type="text"
-            name="website"
-            value={honeypot}
-            onChange={(e) => setHoneypot(e.target.value)}
-            tabIndex={-1}
-            autoComplete="off"
-            aria-hidden="true"
-            className="absolute -left-[9999px] h-px w-px opacity-0"
-          />
-
-          <div className="flex w-full max-w-md items-center gap-2 rounded-btn border border-input bg-card p-1">
-            <label htmlFor={inputId} className="sr-only">
-              Email address
-            </label>
+        {status === STATUS.SUCCESS ? (
+          <p className="m-0 font-semibold text-ok" role="status">
+            Almost there. Check your inbox and confirm your subscription within 48 hours.
+          </p>
+        ) : (
+          <form onSubmit={handleSubmit}>
+            {/* Honeypot — visually hidden; bots fill it, humans never see it. */}
             <input
-              id={inputId}
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              disabled={preview || status === STATUS.LOADING}
-              className="min-w-0 flex-1 bg-transparent px-4 py-2 text-base text-ink placeholder:text-ink-2 focus:outline-none"
+              type="text"
+              name="website"
+              value={honeypot}
+              onChange={(e) => setHoneypot(e.target.value)}
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              className="absolute -left-[9999px] h-px w-px opacity-0"
             />
-            <button
-              type={preview ? 'button' : 'submit'}
-              disabled={preview || status === STATUS.LOADING}
-              className="touch-target shrink-0 rounded-btn bg-primary px-6 py-2 text-base font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
-            >
-              {status === STATUS.LOADING ? 'Subscribing…' : 'Subscribe'}
-            </button>
-          </div>
 
-          {status === STATUS.ERROR && (
-            <p className="mt-2 text-bad" role="alert">
-              {errorMessage}
-            </p>
-          )}
-        </form>
-      )}
+            <div className="flex w-full max-w-md items-center gap-2 rounded-btn border border-input bg-card p-1">
+              <label htmlFor={inputId} className="sr-only">
+                Email address
+              </label>
+              <input
+                id={inputId}
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                disabled={preview || status === STATUS.LOADING}
+                className="min-w-0 flex-1 bg-transparent px-4 py-2 text-base text-ink placeholder:text-ink-2 focus:outline-none"
+              />
+              <button
+                type={preview ? 'button' : 'submit'}
+                disabled={preview || status === STATUS.LOADING}
+                className="touch-target shrink-0 rounded-btn bg-primary px-6 py-2 text-base font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+              >
+                {status === STATUS.LOADING ? 'Subscribing…' : 'Subscribe'}
+              </button>
+            </div>
+
+            {status === STATUS.ERROR && (
+              <p className="mt-2 text-bad" role="alert">
+                {errorMessage}
+              </p>
+            )}
+          </form>
+        )}
+      </div>
     </section>
   );
 }

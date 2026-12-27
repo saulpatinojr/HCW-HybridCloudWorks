@@ -10,16 +10,14 @@ import {
   compareEventDates,
   formatLocationFromAddress,
   groupSessions,
-  locationLink,
-  locationText,
   normalizeEvent,
   normalizeLocationLabel,
   parseCoords,
-  sessionView,
   SPEAKING_YEAR_GRACE_MONTHS,
   speakingYear,
   mergeStoredRow,
 } from './sessionizeEvents';
+import { locationLink, locationText, sessionView } from './sessionView';
 
 const NOW = new Date(2026, 8, 14, 9); // 14 Sep 2026, 09:00 local
 
@@ -295,16 +293,20 @@ describe('sessionView', () => {
     expect(view).toMatchObject({
       key: 'session-3',
       name: 'Talk',
-      description: 'Event description not available',
-      location: '1, 2',
+      description: '',
+      location: 'See the map',
       isPreviousYear: true,
       imageFallback: null,
     });
     expect(sessionView({ id: 'x' }, 0, 2026)).toMatchObject({
       key: 'x',
-      name: 'Event Title',
+      name: 'Speaking engagement',
       isPreviousYear: false,
       dateLabel: '',
     });
+    // No name was filled in, so the event's own site stands for it.
+    expect(sessionView({ eventUrl: 'https://www.example.com/talk' }, 0, 2026).name).toBe(
+      'example.com'
+    );
   });
 });

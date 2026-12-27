@@ -330,6 +330,53 @@
   }
 }
 
+/*
+ * The page's columns. Every part that stands beside another part uses one of
+ * these two, so parts stacked on one page start and end on the same lines
+ * (docs/standards/site-design-system.md, "Alignment"). One column until 1024px.
+ *
+ * page-split: two parts of one subject, five twelfths and seven.
+ * page-split-wide: the same, the wide part first.
+ * page-aside: the page and what stands at its side, two thirds and one. Its
+ * lines are those of three cards in a row.
+ */
+@utility page-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  @media (width >= 64rem) {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 3rem;
+  }
+}
+
+@utility page-split-wide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  @media (width >= 64rem) {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 3rem;
+  }
+}
+
+@utility page-aside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  @media (width >= 64rem) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    & > :first-child {
+      grid-column: span 2;
+    }
+  }
+}
+
+/* The longest line of reading text, so paragraphs on one page end together. */
+@utility page-text {
+  max-width: 45rem;
+}
+
 /* The space between the sections of a page: 48px, 64px from 768px. */
 @utility page-sections {
   display: flex;

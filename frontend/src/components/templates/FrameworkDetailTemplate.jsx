@@ -161,7 +161,7 @@ export default function FrameworkDetailTemplate({ provider = 'aws' }) {
         {/* ── OVERVIEW ── */}
         <TabsContent value="overview" className="mt-6">
           <div className="grid md:grid-cols-3 gap-6">
-            <div className="md:col-span-2 prose max-w-prose">
+            <div className="md:col-span-2 prose page-text">
               {framework.overviewHtml || framework.postContent || framework.blogDraft ? (
                 <RichTextBody
                   value={framework.overviewHtml || framework.postContent || framework.blogDraft}

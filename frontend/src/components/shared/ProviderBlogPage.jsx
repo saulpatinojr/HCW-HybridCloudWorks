@@ -1,9 +1,9 @@
-import MediaImage from '@/components/shared/MediaImage';
 import React, { useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router';
 import { useBlogData } from '@/hooks/useBlogData';
 import { Skeleton } from '@/components/performance/Skeleton';
+import ArticleCover from '@/components/shared/ArticleCover';
 import FilterChips from '@/components/shared/FilterChips';
 import PageIntro from '@/components/shared/PageIntro';
 import PageSection from '@/components/shared/PageSection';
@@ -195,15 +195,18 @@ function PostFacts({ post, author = false }) {
   return <p className="m-0 text-ink-2">{facts.join(', ')}</p>;
 }
 
-/** The cover, or an article icon on the hub's own tint when there is none. */
-function Cover({ post, loading }) {
+/** The cover in its frame: the article's own, or a drawn one in the hub's colours. */
+function Cover({ post, provider, loading, place }) {
   return (
-    <div className="relative flex aspect-[1200/630] items-center justify-center overflow-hidden bg-soft text-on-soft">
-      <MediaImage
+    <div className="aspect-[1200/630] shrink-0 overflow-hidden bg-soft">
+      <ArticleCover
+        title={post.title}
         src={post.imageUrl}
+        variants={post.imageVariants}
+        provider={provider}
+        category={post.classifiedCategory}
+        place={place}
         loading={loading}
-        className="absolute inset-0 h-full w-full object-cover"
-        fallback={<span className="icon-48 material-symbols-outlined">article</span>}
       />
     </div>
   );
@@ -214,9 +217,9 @@ function LeadArticle({ post, provider }) {
   if (!post) return null;
   return (
     <article className="mb-12 grid overflow-hidden rounded-xl border bg-card lg:grid-cols-2">
-      {/* The tint fills this half when the words beside it are taller than a cover. */}
-      <div className="flex h-full flex-col justify-center bg-soft">
-        <Cover post={post} />
+      {/* The picture fills this half when the words beside it are taller than a cover. */}
+      <div className="grid [&>*]:h-full [&>*]:min-h-full">
+        <Cover post={post} provider={provider} loading="eager" />
       </div>
       <div className="p-6 md:p-8 lg:self-center">
         <p className="m-0 font-semibold text-ink-2">Newest, {post.classifiedCategory}</p>
@@ -231,14 +234,14 @@ function LeadArticle({ post, provider }) {
   );
 }
 
-function BlogCard({ post, provider }) {
+function BlogCard({ post, provider, place }) {
   return (
     <article className="flex">
       <Link
         to={`/${provider}/blog/${post.slug}`}
         className="group flex w-full flex-col overflow-hidden rounded-xl border bg-card text-ink no-underline"
       >
-        <Cover post={post} loading="lazy" />
+        <Cover post={post} provider={provider} loading="lazy" place={place} />
         <div className="flex grow flex-col p-6">
           <p className="m-0 font-semibold text-ink-2">{post.classifiedCategory}</p>
           <h3 className="type-card-title mt-1 mb-0 line-clamp-3 text-ink group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">
@@ -256,8 +259,8 @@ function BlogCard({ post, provider }) {
 
 /**
  * What a provider's blog page says when it has no articles at all. It says so
- * plainly, and points to Azure's articles, the one place that has them; on
- * Azure's own page that link would point at itself, so it is left out.
+ * plainly, and points to what this provider does have: its hub. It never sends
+ * the reader to another provider's articles.
  */
 function NoArticlesYet({ provider }) {
   const name = PROVIDER_DISPLAY_NAMES[provider] || provider;
@@ -267,11 +270,9 @@ function NoArticlesYet({ provider }) {
         I have not published {name} articles here yet. They are coming, and each one will be
         specific to {name}.
       </p>
-      {provider !== 'azure' && (
-        <Link to={routes.blog('azure')} className={`${PRIMARY_LINK} mt-6`}>
-          Read the Azure articles
-        </Link>
-      )}
+      <Link to={routes.landing(provider)} className={`${PRIMARY_LINK} mt-6`}>
+        See all of {name}
+      </Link>
     </section>
   );
 }
@@ -300,8 +301,8 @@ function ArticleGrid({ state, posts, provider, onShowAll }) {
   if (state === 'posts') {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {posts.map((post) => (
-          <BlogCard key={post.id} post={post} provider={provider} />
+        {posts.map((post, place) => (
+          <BlogCard key={post.id} post={post} provider={provider} place={place} />
         ))}
       </div>
     );

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { usePublicData } from '@/hooks/usePublicData';
 import { fetchPublicContentList, PUBLIC_CORPUS_LIMIT } from '@/lib/publicApi';
-import { formatPostDate } from '@/lib/blogUtils';
+import { formatPostDate, pickPublicImageUrl } from '@/lib/blogUtils';
 import { toMillis } from '@/lib/dateUtils';
 import { getCanonicalContentType } from '@/lib/contentModel';
 import { getLiveUrl } from '@/lib/livePages';
@@ -81,6 +81,18 @@ function normalizeTags(doc = {}) {
   return Array.isArray(raw) ? raw.filter(Boolean).slice(0, 3) : [];
 }
 
+/** The piece's own cover, by the blog list's order (useBlogData), or null. */
+function coverOf(doc) {
+  return pickPublicImageUrl(
+    doc.contentImageUrl,
+    doc.altCoverImage,
+    doc.imageUrl,
+    doc.ImageUrl,
+    doc.coverImage,
+    doc.thumbnail
+  );
+}
+
 function normalizeItem(doc = {}) {
   const contentType = getCanonicalContentType(doc);
   const publicUrl = getPublicUrl(doc);
@@ -104,6 +116,8 @@ function normalizeItem(doc = {}) {
     tags: normalizeTags(doc),
     dateLabel: formatPostDate(publishedAt),
     recency: getRecency(doc),
+    imageUrl: coverOf(doc),
+    category: firstPresent(doc.category, doc.Category, doc.primaryCategory, ''),
   };
 }
 

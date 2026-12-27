@@ -60,7 +60,7 @@ export default function FeaturedCertSection({
   today,
 }) {
   return (
-    <section className="mb-16 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <section className="mb-16 page-aside items-start">
       {featuredCert && (
         <article className="rounded-xl border bg-card p-6 md:p-8">
           <p className="m-0 flex flex-wrap items-center gap-2 font-semibold text-ink-2">

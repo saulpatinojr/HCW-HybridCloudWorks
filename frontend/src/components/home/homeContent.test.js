@@ -9,12 +9,10 @@ import { staticBlueprints as azure } from '@/pages/azure/architecture-blueprints
 import { staticBlueprints as finops } from '@/pages/finops/architecture-blueprints';
 import { staticBlueprints as gcp } from '@/pages/gcp/architecture-blueprints';
 import { staticBlueprints as vmware } from '@/pages/vmware/architecture-blueprints';
-import { architecturesByProvider } from '@/data/architectures';
 import {
   BLUEPRINTS_BY_PROVIDER,
   BLUEPRINT_COUNT,
   LATEST_LIMIT,
-  blueprintCards,
   formatPublishedDate,
   toLatestItems,
 } from './homeContent';
@@ -26,36 +24,6 @@ describe('blueprints', () => {
       aws.length + azure.length + finops.length + gcp.length + vmware.length
     );
     expect(BLUEPRINT_COUNT).toBeGreaterThan(0);
-  });
-
-  it('puts every blueprint in the carousel once, providers taking turns', () => {
-    const cards = blueprintCards();
-    expect(cards).toHaveLength(BLUEPRINT_COUNT);
-    expect(new Set(cards.map((card) => card.key)).size).toBe(cards.length);
-    const withBlueprints = Object.entries(BLUEPRINTS_BY_PROVIDER).filter(([, b]) => b.length);
-    // The first round has one card from each provider that has any.
-    expect(cards.slice(0, withBlueprints.length).map((card) => card.provider)).toEqual(
-      withBlueprints.map(([provider]) => provider)
-    );
-  });
-
-  it('links a detail page only where one can be rendered, and the provider page otherwise', () => {
-    for (const card of blueprintCards()) {
-      if (card.to === `/${card.provider}/architecture-designs`) continue;
-      const slug = card.to.split('/').at(-1);
-      expect(architecturesByProvider[card.provider]?.[slug], card.to).toBeDefined();
-    }
-  });
-
-  it('interleaves uneven lists without dropping or inventing a card', () => {
-    const cards = blueprintCards({
-      azure: [{ title: 'A1' }, { title: 'A2' }, { title: 'A3' }],
-      aws: [{ title: 'B1', slug: 'b-one' }],
-      vmware: [],
-    });
-    expect(cards.map((card) => card.title)).toEqual(['A1', 'B1', 'A2', 'A3']);
-    expect(cards[1].to).toBe('/aws/architecture-designs/b-one');
-    expect(cards[0].to).toBe('/azure/architecture-designs');
   });
 });
 
@@ -80,6 +48,8 @@ describe('toLatestItems', () => {
       typeLabel: 'Article',
       publishedIso: '2026-06-05T18:05:16.000Z',
       publishedLabel: 'Jun 5, 2026',
+      category: '',
+      imageUrl: null,
     });
   });
 

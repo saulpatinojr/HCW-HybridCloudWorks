@@ -210,7 +210,7 @@ export default function LandingZonePage() {
               </div>
             </div>
 
-            <section aria-labelledby="landing-zone-how" className="max-w-prose">
+            <section aria-labelledby="landing-zone-how" className="page-text">
               <h2 id="landing-zone-how" className="type-section-title mb-3 text-ink">
                 How the builder works
               </h2>
@@ -233,7 +233,7 @@ export default function LandingZonePage() {
               </p>
             </section>
 
-            <section aria-labelledby="landing-zone-modules" className="max-w-prose">
+            <section aria-labelledby="landing-zone-modules" className="page-text">
               <h2 id="landing-zone-modules" className="type-section-title mb-3 text-ink">
                 The modules behind the files
               </h2>

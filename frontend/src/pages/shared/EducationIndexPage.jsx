@@ -379,7 +379,7 @@ export default function EducationIndexPage() {
           <SectionHeading id="labs-heading" className="mb-2">
             Practise in a browser lab
           </SectionHeading>
-          <p className="text-ink-2 max-w-3xl">
+          <p className="text-ink-2 page-text">
             Reading about an exam is not the same as running the tools it covers. The{' '}
             <Link
               to={staticRoutes.labs}
@@ -411,7 +411,7 @@ export default function EducationIndexPage() {
           <h2 id="equivalence-heading" className="type-section-title mb-2 text-ink">
             The same rung on nine ladders
           </h2>
-          <p className="text-ink-2 max-w-3xl mb-6">
+          <p className="text-ink-2 page-text mb-6">
             Rows are levels, columns are providers, and a cell holds that provider&rsquo;s exams at
             that level. The vendors do not agree on what to call a level: Fundamentals,
             Foundational, Foundations and Practitioner all mean the same rung, so the words are

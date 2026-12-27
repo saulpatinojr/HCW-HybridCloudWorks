@@ -59,7 +59,7 @@ export function OverviewTab({ sections }) {
   return (
     <TabsContent value="overview" className="mt-6 space-y-6">
       {String(overviewContent).trim() && (
-        <div className="prose max-w-prose">
+        <div className="prose page-text">
           <RichTextBody value={overviewContent} />
         </div>
       )}

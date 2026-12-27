@@ -337,7 +337,7 @@ function LabPane({ lab, provider, turnstile = DEFAULT_TURNSTILE }) {
             <h1 className="type-page-title text-ink">{lab.title}</h1>
             <WorkspaceStatusBadge {...badge} />
           </div>
-          <p className={`${MUTED} max-w-3xl`}>{lab.summary}</p>
+          <p className={`${MUTED} page-text`}>{lab.summary}</p>
           <LabFacts lab={lab} showTools />
         </header>
         {LAB_LANDING_FRAMES[lab.id] ? (
@@ -543,7 +543,7 @@ function Unavailable({ backTo }) {
   return (
     <section
       data-testid="lab-unavailable"
-      className="glass rounded-xl p-6 flex flex-col gap-3 max-w-2xl"
+      className="glass rounded-xl p-6 flex flex-col gap-3 page-text"
     >
       <p role="status" className="font-semibold text-ink">
         {UNAVAILABLE_SENTENCE}

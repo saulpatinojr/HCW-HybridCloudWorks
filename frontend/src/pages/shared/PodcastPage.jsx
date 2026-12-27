@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useLocation } from 'react-router';
+import EpisodeCover from '@/components/podcast/EpisodeCover';
 import EpisodePlayer from '@/components/podcast/EpisodePlayer';
 import FilterChips from '@/components/shared/FilterChips';
 import PageIntro from '@/components/shared/PageIntro';
@@ -84,28 +85,12 @@ function SubscribeSidebar({ platforms, urlFor }) {
   );
 }
 
-/** An episode's cover in the list, or a plain tile when it has none. */
-function EpisodeImage({ image, title }) {
-  // Decide on the sanitised value: an unsafe URL gets the placeholder, not
-  // an <img> with no src.
-  const src = safeUrl(image);
-  if (src) {
-    return (
-      <img
-        src={src}
-        alt={title}
-        loading="lazy"
-        decoding="async"
-        className="size-14 shrink-0 rounded-md object-cover"
-      />
-    );
-  }
+/** An episode's cover in the list, or a drawn one when it has none. */
+function EpisodeImage({ episode, provider }) {
   return (
-    <div className="flex size-14 shrink-0 items-center justify-center rounded-md bg-mid">
-      <span aria-hidden="true" className="material-symbols-outlined icon-24 text-ink-2">
-        podcasts
-      </span>
-    </div>
+    <span className="block size-14 shrink-0 overflow-hidden rounded-md">
+      <EpisodeCover episode={episode} provider={provider} />
+    </span>
   );
 }
 
@@ -295,7 +280,7 @@ export default function SharedPodcastPage({ provider: providerProp } = {}) {
       <div className="page-shell flex-grow">
         <PageIntro title={`${meta.name} Podcast`} lead={heroBlurb(episodes, meta.name)} />
 
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="page-aside">
           <div className="min-w-0 space-y-10">
             {loading && !featured && <div className="h-64 rounded-xl bg-low" />}
 
@@ -303,6 +288,7 @@ export default function SharedPodcastPage({ provider: providerProp } = {}) {
               <EpisodePlayer
                 key={featured.id}
                 episode={featured}
+                provider={provider}
                 onPlayingChange={onPlayingChange}
               />
             )}
@@ -343,7 +329,7 @@ export default function SharedPodcastPage({ provider: providerProp } = {}) {
                         isSelected ? 'bg-soft text-on-soft' : 'text-ink-2 hover:bg-low'
                       }`}
                     >
-                      <EpisodeImage image={ep.image} title={ep.title} />
+                      <EpisodeImage episode={ep} provider={provider} />
                       <div className="min-w-0 flex-1">
                         <p className="m-0 font-semibold">{ep.title}</p>
                         <p className="m-0 line-clamp-1">{stripHtml(ep.description)}</p>

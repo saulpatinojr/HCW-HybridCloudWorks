@@ -8,6 +8,7 @@
 import React from 'react';
 import { Link } from 'react-router';
 import { routes } from '@/lib/routeFactory';
+import EpisodeCover from '@/components/podcast/EpisodeCover';
 import useAudioEpisodes from '@/hooks/useAudioEpisodes';
 import { cn } from '@/lib/utils';
 
@@ -76,8 +77,15 @@ export function EpisodeList({ provider }) {
         const facts = [episode.publishedAtString, minutes ? `${minutes} min` : null];
         return (
           <HubCard key={episode.id} to={routes.audio(provider)}>
-            <h3 className="type-card-title line-clamp-2">{episode.title}</h3>
-            <span className="hub-card-parts">{facts.filter(Boolean).join(', ')}</span>
+            <div className="flex items-start gap-4">
+              <span className="block size-20 shrink-0 overflow-hidden rounded-md">
+                <EpisodeCover episode={episode} provider={provider} />
+              </span>
+              <div className="min-w-0">
+                <h3 className="type-card-title line-clamp-3">{episode.title}</h3>
+                <span className="mt-1 block text-sm">{facts.filter(Boolean).join(', ')}</span>
+              </div>
+            </div>
           </HubCard>
         );
       })}

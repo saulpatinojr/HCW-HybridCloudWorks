@@ -52,6 +52,18 @@ const PAGES = [
   '/speaking/',
 ];
 
+const HUBS = [
+  'azure',
+  'aws',
+  'gcp',
+  'vmware',
+  'github',
+  'finops',
+  'terraform',
+  'docker',
+  'ansible',
+];
+
 const PHONE = { width: 390, height: 844 };
 const SMALL_PHONE = { width: 320, height: 640 };
 const TABLET = { width: 768, height: 1024 };
@@ -143,45 +155,43 @@ test.describe('the frame', () => {
     }
   });
 
-  test('the phone tabs are solid, and the open platform is never filled with its brand color', async ({
+  test('the phone tabs are solid, so the page never shows through their names', async ({
     page,
   }) => {
-    // Fails if: the page shows through the tabs' names, or a logo is put on
-    // its own color, where it cannot be seen.
-    const background = (locator) =>
-      locator.evaluate((element) => getComputedStyle(element).backgroundColor);
     await page.setViewportSize(PHONE);
     for (const hub of ['azure', 'vmware', 'terraform', 'docker']) {
       await page.goto(`/${hub}/`);
-      expect(await background(menu(page))).toMatch(/^rgb\(/);
-      const open = page.locator('.site-platforms a[aria-current]');
-      await expect(open).toHaveCount(1);
-      expect(await background(open)).toBe('rgb(240, 241, 244)');
+      const color = await menu(page).evaluate((bar) => getComputedStyle(bar).backgroundColor);
+      expect(color).toMatch(/^rgb\(/);
     }
   });
 
-  test('on a phone every hub shows its own platform whole, with room for its logo and name', async ({
+  test('a provider page names no other provider in its frame, and the logo leads home', async ({
     page,
   }) => {
-    // Fails if: the open platform starts outside the row (Docker and Ansible
-    // did), or its logo and name run past its own edges (GitHub's did).
-    await page.setViewportSize(PHONE);
-    for (const hub of ['azure', 'github', 'docker', 'ansible']) {
-      await page.goto(`/${hub}/`);
-      const row = page.locator('.site-platforms');
-      const open = row.locator('a[aria-current]');
-      await expect
-        .poll(async () => {
-          const outer = await row.boundingBox();
-          const inner = await open.boundingBox();
-          return inner.x >= outer.x - 1 && inner.x + inner.width <= outer.x + outer.width + 1;
-        })
-        .toBe(true);
-      const link = await open.boundingBox();
-      const logo = await open.locator('img').boundingBox();
-      const name = await open.locator('span').boundingBox();
-      expect(logo.x).toBeGreaterThanOrEqual(link.x);
-      expect(name.x + name.width).toBeLessThanOrEqual(link.x + link.width);
+    // Fails if: a row or a list of the other platforms comes back at the top
+    // or the foot of a provider's page, or the logo is hidden at some size.
+    for (const size of [PHONE, TABLET, LAPTOP]) {
+      await page.setViewportSize(size);
+      for (const path of ['/azure/', '/aws/news/', '/docker/']) {
+        await page.goto(path);
+        const [, own] = path.split('/');
+        const others = await page
+          .locator('header a[href], footer a[href]')
+          .evaluateAll(
+            (links, [mine, all]) =>
+              links
+                .map((link) => link.getAttribute('href').split('/')[1])
+                .filter((first) => all.includes(first) && first !== mine),
+            [own, HUBS]
+          );
+        expect(others).toEqual([]);
+      }
+      const logo = page.locator('header').getByRole('link', { name: /^Hybrid Cloud Works/ });
+      await logo.filter({ visible: true }).click();
+      await expect(page).toHaveURL(/\/$/);
+      await expect(page.locator('h1')).toHaveCount(1);
+      expect(new URL(page.url()).pathname).toBe('/');
     }
   });
 

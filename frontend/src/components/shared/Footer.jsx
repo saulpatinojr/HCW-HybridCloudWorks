@@ -1,8 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router';
 import PlacedNewsletterSignup from '@/components/shared/PlacedNewsletterSignup';
-import { PROVIDER_DISPLAY_NAMES } from '@/components/shared/providerNames';
-import { routes } from '@/lib/routeFactory';
 
 // Hoisted to module scope so jsx-ast-utils can statically resolve `href`
 // in the JSX below. Inlining `import.meta.env.X` directly into a JSX prop
@@ -31,51 +29,35 @@ const SOCIAL_LINKS = [
   },
 ].filter((link) => link.href);
 
-/** The site's own pages. The two legal pages are plain files, so they are plain links, below. */
-const SITE_LINKS = [
-  { label: 'About', to: '/about' },
-  { label: 'Speaking', to: '/speaking' },
-  { label: 'Certifications', to: '/certifications' },
-  { label: 'Contact', to: '/about#contact' },
-  { label: 'Tools', to: '/tools' },
-];
-
 /**
- * The foot of every public page. It carries the nine platforms as well as the
- * site's own pages: the side bar has no room for them, and a page outside a
- * provider (a tool, a lab, About) has no other link to a hub.
+ * The foot of every public page: the newsletter, then one row with whose site
+ * this is, the legal pages and the way into the admin portal, and the
+ * profiles at the right edge.
+ *
+ * It repeats no menu (the owner's choice, 2026-12-27). The side bar, or the
+ * phone's tabs, holds Tools and About on every page; About's own row holds
+ * Speaking and Certifications, and Contact is a part of About; the home page
+ * holds the nine platforms.
  */
 export default function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
     <footer className="page-width">
-      <div className="site-foot flex flex-col gap-2">
+      <div className="site-foot">
         {/* Shown only when the owner's signup placement includes the footer (#557). */}
-        <PlacedNewsletterSignup where="footer" source="footer" className="mb-6" />
-        <nav aria-label="All platforms" className="flex flex-wrap gap-x-6">
-          {Object.entries(PROVIDER_DISPLAY_NAMES).map(([provider, name]) => (
-            <Link key={provider} to={routes.landing(provider)}>
-              {name}
-            </Link>
-          ))}
-        </nav>
-        <nav aria-label="Footer" className="flex flex-wrap gap-x-6">
-          {SITE_LINKS.map(({ label, to }) => (
-            <Link key={label} to={to}>
-              {label}
-            </Link>
-          ))}
-          <a href="/privacy-policy">Privacy Policy</a>
-          <a href="/terms-of-service">Terms</a>
-          <Link to="/admin">Admin</Link>
-        </nav>
-        <div className="flex flex-wrap items-center justify-between gap-x-6">
+        <PlacedNewsletterSignup where="footer" source="footer" />
+        <div className="site-foot-row">
           {/* No "All rights reserved": the site's code is Apache-2.0 (LICENSE,
               #780), and the Terms page covers content. */}
-          <p className="m-0 text-sm">© {currentYear} Hybrid Cloud Works.</p>
+          <p className="m-0">© {currentYear} Hybrid Cloud Works</p>
+          <nav aria-label="Footer" className="flex flex-wrap gap-x-6">
+            <a href="/privacy-policy">Privacy Policy</a>
+            <a href="/terms-of-service">Terms</a>
+            <Link to="/admin">Admin</Link>
+          </nav>
           {SOCIAL_LINKS.length > 0 && (
-            <div className="flex gap-2">
+            <div className="site-foot-social">
               {SOCIAL_LINKS.map(({ name, href, path }) => (
                 <a
                   key={name}
@@ -83,7 +65,6 @@ export default function Footer() {
                   aria-label={name}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-w-11 justify-center"
                 >
                   <svg aria-hidden="true" className="size-5 fill-current" viewBox="0 0 24 24">
                     <path d={path} />

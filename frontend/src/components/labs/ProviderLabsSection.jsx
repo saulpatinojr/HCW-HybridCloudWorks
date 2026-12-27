@@ -27,7 +27,7 @@ export default function ProviderLabsSection({ provider, className = '' }) {
           <h2 id="provider-labs-heading" className="type-section-title text-ink">
             Labs in your browser
           </h2>
-          <p className={`text-sm ${MUTED} mt-1 max-w-2xl`}>
+          <p className={`text-sm ${MUTED} mt-1 page-text`}>
             Hands-on {providerName(provider)} exercises on this site: each opens VS Code in your
             browser with the tools installed, with objectives, steps and a check the lab runner can
             perform. No subscription needed.

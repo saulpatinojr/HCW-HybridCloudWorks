@@ -29,7 +29,7 @@ export default function ToolsStrip({ tools = assessmentTools }) {
         lead={TOOLS_STRIP_SUBLINE}
         actions={<MoreLink to={TOOLS_INDEX_PATH}>All tools</MoreLink>}
       >
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
           {tools.map((tool) => (
             <li key={tool.id} className="home-tool" data-tool={tool.id}>
               <span className="home-tool-mark">

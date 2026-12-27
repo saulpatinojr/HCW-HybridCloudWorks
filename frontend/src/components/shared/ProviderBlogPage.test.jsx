@@ -66,10 +66,10 @@ describe('ProviderBlogPage with no articles', () => {
     expect(emptyState()).toHaveTextContent(
       'I have not published Docker articles here yet. They are coming, and each one will be specific to Docker.'
     );
-    expect(screen.getByRole('link', { name: /Read the Azure articles/ })).toHaveAttribute(
-      'href',
-      '/azure/blog'
-    );
+    // The way on is this provider's own hub, never another provider's pages.
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/docker',
+    ]);
     // No heading over an empty grid, and no filter buttons with nothing to filter.
     expect(screen.queryByText('Latest articles')).toBeNull();
     expect(screen.queryByRole('group', { name: 'Filter by category' })).toBeNull();
@@ -79,12 +79,6 @@ describe('ProviderBlogPage with no articles', () => {
   it('uses the provider’s full name', () => {
     renderBlog('gcp');
     expect(emptyState()).toHaveTextContent('I have not published Google Cloud articles here yet.');
-  });
-
-  it('does not link Azure’s own page to itself', () => {
-    renderBlog('azure');
-    expect(emptyState()).toHaveTextContent('I have not published Azure articles here yet.');
-    expect(screen.queryByRole('link', { name: /Read the Azure articles/ })).toBeNull();
   });
 
   it('does not claim there are none when the list could not be read', async () => {
@@ -138,7 +132,7 @@ describe('ProviderBlogPage with articles', () => {
   });
 });
 
-it('shows the article icon in place of a cover that fails to load', () => {
+it('draws a cover in place of a cover that fails to load', () => {
   blogData.current = {
     posts: [{ ...POST, imageUrl: '/m/gone.png' }],
     loading: false,
@@ -149,5 +143,5 @@ it('shows the article icon in place of a cover that fails to load', () => {
   expect(covers.length).toBeGreaterThan(0);
   covers.forEach((cover) => fireEvent.error(cover));
   expect(container.querySelector('img[src="/m/gone.png"]')).toBeNull();
-  expect(screen.getAllByText('article').length).toBeGreaterThanOrEqual(covers.length);
+  expect(container.querySelectorAll('svg[data-cover-art]')).toHaveLength(covers.length);
 });

@@ -42,6 +42,6 @@ describe('LabPreflightCard (Audit P2-2)', () => {
   it('renders in compact mode with appropriate max-width styling', () => {
     const { container } = render(<LabPreflightCard compact />);
     const section = container.querySelector('[data-testid="lab-preflight-card"]');
-    expect(section).toHaveClass('max-w-2xl');
+    expect(section).toHaveClass('page-text');
   });
 });

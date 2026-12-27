@@ -17,7 +17,7 @@ import CommandLine from '@/components/labs/CommandLine';
 import PageIntro from '@/components/shared/PageIntro';
 import { PlaceholderLink } from './DockerPlaceholderPage';
 
-export const PROSE = 'max-w-3xl text-ink-2';
+export const PROSE = 'page-text text-ink-2';
 
 /** Inline code, for a file, a flag or a value named in a sentence. */
 export function Code({ children }) {
@@ -30,7 +30,7 @@ export function Code({ children }) {
  */
 export function Commands({ commands, testId }) {
   return (
-    <div className="flex max-w-3xl flex-col gap-3" data-testid={testId}>
+    <div className="flex page-text flex-col gap-3" data-testid={testId}>
       {commands.map((entry) => (
         <CommandLine
           key={`${entry.shell}:${entry.command}`}
@@ -92,7 +92,7 @@ export default function DockerGuide({
 
         {children}
 
-        <p className="max-w-3xl text-ink-2" data-testid="guide-checked">
+        <p className="page-text text-ink-2" data-testid="guide-checked">
           {checked}
         </p>
 

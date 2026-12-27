@@ -108,13 +108,17 @@ which do not change. What each theme adds is its own side bar and corners:
   same five places everywhere (Designs, Learn, Articles, Tools, About), then
   search and the theme. Below 768px the same five are tabs at the foot of the
   screen, under the thumb, and the logo, search and theme are at the top.
-- **A provider's page** also has the nine platforms in one row, and under them
-  the hub's own pages.
-  Where a row is wider than the screen it scrolls with no scroll bar, and
+- **A provider's page** also has the hub's own pages in one row at the top.
+  Where the row is wider than the screen it scrolls with no scroll bar, and
   opens with the open page's link in the middle.
+- **A provider's page names no other provider**, at the top or at the foot. The
+  logo leads home, at the top of the side bar and at the top of a phone's
+  screen, and the home page is where a platform is picked.
 - **About and Learn** have a row of the pages that belong with them.
-- **The footer** has the nine platforms and the site's own pages, so a hub is
-  never more than one press away.
+- **The footer** repeats no menu. It has the newsletter, then one row: whose
+  site it is, Privacy Policy, Terms and Admin from the left edge, and the
+  profiles at the right edge. On a phone the row wraps. The page's own space
+  below is all there is above it.
 - The open place has a filled mark and bold words, never colour alone.
 - The admin portal has the same side bar and phone tabs in its own size, with
   its own menu in them.
@@ -185,6 +189,26 @@ room, so it is the widest a page of text may be.
   quarters and sixths, and a second grid would be a second set of rules.
 - Things that belong together line up on the same left edge.
 
+### Alignment
+
+**The parts stacked on one page share their edges and their columns.** A part
+that stands beside another uses one of these, and never widths of its own:
+
+| Class | What it is |
+|---|---|
+| `page-split` | Two parts of one subject, five twelfths and seven: About's portrait and words, its contact links and form |
+| `page-split-wide` | The same with the wide part first: an article's title and cover, its text and headings |
+| `page-aside` | The page and what stands at its side, two thirds and one: news, podcasts, a certification. Its lines are those of three cards in a row |
+| `page-text` | The longest line of reading text, 720px, so the paragraphs of one page end together |
+
+- Every part of a page starts at the page's left edge, and the last column ends
+  at its right edge, as the menu row above and the footer below do.
+- Two columns end together. When one is shorter, its picture or its buttons
+  take the rest of the height; it is not left empty.
+- A section's heading is at the left edge with its sentence under it, and its
+  link is at the right edge of the part below (`PageSection`).
+- One column until 1024px.
+
 *From:* Atlassian, Carbon and Fluent, which all use 12 or 16 columns.
 
 ## Text
@@ -252,6 +276,7 @@ same thing in the same place on each.
 |---|---|
 | `PageIntro` | How a page opens: its name, a sentence, and what belongs beside them |
 | `PageSection` | A part of a page: its heading, a link beside it, one sentence, and the part |
+| `ArticleCover` | The picture of an article, an episode or a talk: its own, or a drawn one |
 | `FilterChips` | A row of choices that narrows a list. They wrap, and never scroll out of sight |
 | `CodeSample`, `CommandLine`, `CodeBlock` | Code, always on a dark surface |
 | `site-field`, `site-switch` | A form's field, and a checkbox drawn as a switch |
@@ -266,6 +291,12 @@ same thing in the same place on each.
 - **Words never go on `pill`.** It marks the open place in the menu, behind a
   drawing. A chip with words is `bg-soft text-on-soft`. On `soft`, use
   `on-soft` or `ink`; `ink-2` is too faint there on some providers.
+- **A list never scrolls sideways.** It wraps, or it opens with the first few
+  and a button for the rest. Only code, a wide table and a menu row may scroll.
+- **There is never an empty picture frame.** What has no picture of its own, has
+  a stock one, or has one that does not load, gets a drawing (`CoverArt`) in its
+  provider's official colours and corners. The drawing shows what the piece is
+  about, holds no words, and differs from its neighbours.
 - **Nothing moves by itself.** A list that turned its own pages now waits.
 
 Each **provider hub** opens in its own way (`styles/hubs.css`,
@@ -277,8 +308,8 @@ A **design** is drawn, not only described: `PlanDrawing` draws the plans on the
 hubs, on Home and in the design lists, and `lib/landingZone/plan.js` lays out
 the plan in the Landing Zone Builder, as areas inside areas.
 
-An **article** has its headings beside it on a wide screen and above it on a
-phone (`styles/pages.css`), and its text is at most 760px wide.
+An **article** has its headings beside it on a wide screen, under the cover, and
+none on a phone (`styles/pages.css`), and its text is at most 760px wide.
 
 ## Controls
 
@@ -306,7 +337,6 @@ rules, WCAG 2.2 level AA.
 | 640px | Two columns where they fit |
 | 768px | The side bar, 32px at the edges, larger titles, more space between sections |
 | 1024px | Three columns, a side panel beside the content |
-| 1200px | The platforms' names beside their logos |
 | 1440px | The page stops growing |
 
 Below its size, a thing moves under its neighbour, or closes behind a button.
@@ -350,7 +380,11 @@ opens the built site in a real browser on every pull request: the menu is where
 it should be on a phone and a desktop, covers nothing, and no page is wider
 than the screen.
 
-Neither can say whether a page looks right. Open what you change in a browser
+[`alignment.spec.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/e2e/alignment.spec.js)
+measures the edges and the columns of the same pages at 1280, 1440, 1600 and
+1920px and on a phone, in both themes.
+
+None of them can say whether a page looks right. Open what you change in a browser
 at a phone's width, at 1280px and at 1440px, in both themes.
 
 ## What was found when the rules were first applied

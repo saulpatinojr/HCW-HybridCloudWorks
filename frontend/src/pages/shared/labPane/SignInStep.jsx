@@ -151,7 +151,7 @@ export default function SignInStep({
     <section
       aria-labelledby="lab-sign-in-heading"
       data-testid="lab-sign-in"
-      className="glass rounded-xl p-6 flex flex-col gap-4 max-w-2xl"
+      className="glass rounded-xl p-6 flex flex-col gap-4 page-text"
     >
       <div className="flex flex-col gap-2">
         <h2 id="lab-sign-in-heading" className="type-card-title text-ink">

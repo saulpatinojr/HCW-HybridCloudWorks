@@ -78,6 +78,7 @@ export default function BlogDetailTemplate({
       <article className="blog-detail-article">
         <ArticleHeader
           post={post}
+          provider={provider}
           // Only when the owner put audio live for it (ADR 0056); never in a preview.
           audio={!previewMode && <ListenToArticle audio={article.listenAudio} />}
         />
