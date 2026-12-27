@@ -14,12 +14,12 @@ import ArticleCover from '@/components/shared/ArticleCover';
 export default function ArticleList({ items }) {
   return (
     <ol className="overflow-hidden rounded-xl border bg-card">
-      {items.map((item) => {
+      {items.map((item, place) => {
         const row = (
           <>
             {item.cover && (
               <span className="aspect-[1200/630] w-28 shrink-0 self-start overflow-hidden rounded-md bg-soft md:w-44">
-                <ArticleCover title={item.title} loading="lazy" {...item.cover} />
+                <ArticleCover title={item.title} place={place} loading="lazy" {...item.cover} />
               </span>
             )}
             <span className="min-w-0 md:grow">

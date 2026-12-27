@@ -196,7 +196,7 @@ function PostFacts({ post, author = false }) {
 }
 
 /** The cover in its frame: the article's own, or a drawn one in the hub's colours. */
-function Cover({ post, provider, loading }) {
+function Cover({ post, provider, loading, place }) {
   return (
     <div className="aspect-[1200/630] shrink-0 overflow-hidden bg-soft">
       <ArticleCover
@@ -205,6 +205,7 @@ function Cover({ post, provider, loading }) {
         variants={post.imageVariants}
         provider={provider}
         category={post.classifiedCategory}
+        place={place}
         loading={loading}
       />
     </div>
@@ -233,14 +234,14 @@ function LeadArticle({ post, provider }) {
   );
 }
 
-function BlogCard({ post, provider }) {
+function BlogCard({ post, provider, place }) {
   return (
     <article className="flex">
       <Link
         to={`/${provider}/blog/${post.slug}`}
         className="group flex w-full flex-col overflow-hidden rounded-xl border bg-card text-ink no-underline"
       >
-        <Cover post={post} provider={provider} loading="lazy" />
+        <Cover post={post} provider={provider} loading="lazy" place={place} />
         <div className="flex grow flex-col p-6">
           <p className="m-0 font-semibold text-ink-2">{post.classifiedCategory}</p>
           <h3 className="type-card-title mt-1 mb-0 line-clamp-3 text-ink group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">
@@ -300,8 +301,8 @@ function ArticleGrid({ state, posts, provider, onShowAll }) {
   if (state === 'posts') {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {posts.map((post) => (
-          <BlogCard key={post.id} post={post} provider={provider} />
+        {posts.map((post, place) => (
+          <BlogCard key={post.id} post={post} provider={provider} place={place} />
         ))}
       </div>
     );

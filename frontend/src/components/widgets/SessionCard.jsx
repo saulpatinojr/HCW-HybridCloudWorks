@@ -29,7 +29,7 @@ function CardImage({ view, onOpen }) {
   if (!src || failed === src) {
     return (
       <span className={box}>
-        <CoverArt topic={talkTopic(view.name)} seed={`${view.name}${view.date}`} />
+        <CoverArt topic={talkTopic(view.name)} seed={view.key} place={view.place} />
       </span>
     );
   }

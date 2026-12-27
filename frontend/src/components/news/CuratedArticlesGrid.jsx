@@ -63,7 +63,7 @@ function extractSummary(article) {
 }
 
 // ⚡ Bolt: Prevent unnecessary re-renders of individual curated article cards
-const CuratedArticleCard = React.memo(({ article, generatedImageUrl, provider }) => {
+const CuratedArticleCard = React.memo(({ article, generatedImageUrl, provider, place }) => {
   const imageUrl = generatedImageUrl || resolveImageUrl(article);
   const imageVariants = resolveImageVariants(article, imageUrl);
   const date = formatDate(article['Published At'] || article.pubDate);
@@ -87,6 +87,7 @@ const CuratedArticleCard = React.memo(({ article, generatedImageUrl, provider })
           title={title}
           provider={provider}
           category={category}
+          place={place}
           src={imageUrl}
           variants={imageVariants}
           alt={title}
@@ -162,6 +163,7 @@ export default function CuratedArticlesGrid({
         <div className={GRID}>
           {displayArticles.map((article, index) => (
             <CuratedArticleCard
+              place={index}
               key={article.id || index}
               article={article}
               generatedImageUrl={imageMap[article.id]}

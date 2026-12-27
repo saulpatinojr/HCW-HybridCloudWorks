@@ -296,11 +296,20 @@ const SUBJECTS = {
  * @param {string} [props.provider] whose colours; the site's own when it names none of the nine
  * @param {string} [props.topic] a key of SUBJECTS (lib/coverTopic.js reads it from the words)
  * @param {string} [props.seed] what tells this piece from its neighbours, such as its slug or title
+ * @param {number} [props.place] its place in a list, so that no two side by side, or one above the
+ *   other in a grid of three, have the same ground
  */
-export default function CoverArt({ provider, topic = 'architecture', seed = '', className }) {
+export default function CoverArt({
+  provider,
+  topic = 'architecture',
+  seed = '',
+  place,
+  className,
+}) {
   const { colors, r, extra } = PALETTES[provider] ?? PALETTES.hcw;
   const number = coverSeed(seed);
-  const ground = GROUNDS[number % GROUNDS.length](colors);
+  const step = place === undefined ? number : place + Math.floor(place / 3);
+  const ground = GROUNDS[step % GROUNDS.length](colors);
   const Backdrop = BACKDROPS[Math.floor(number / 3) % BACKDROPS.length];
   const Subject = SUBJECTS[topic] ?? SUBJECTS.architecture;
   // Google's own four colours: the red one takes the light places of a drawing on its blue.

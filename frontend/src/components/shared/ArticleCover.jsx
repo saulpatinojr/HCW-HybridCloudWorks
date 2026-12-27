@@ -25,6 +25,7 @@ const STOCK_COVER = /\/images\/default-heroes\/[a-z]+\.png$/i;
  * @param {string} [props.provider] whose colours a drawn cover has
  * @param {string} [props.category]
  * @param {string} [props.topic] what to draw, when the words need not decide
+ * @param {number} [props.place] its place in a list (CoverArt)
  * @param {string} [props.alt] '' where the title stands beside it
  */
 export default function ArticleCover({
@@ -34,6 +35,7 @@ export default function ArticleCover({
   provider,
   category,
   topic,
+  place,
   alt = '',
   className,
   ...image
@@ -43,6 +45,7 @@ export default function ArticleCover({
       provider={provider}
       topic={topic ?? coverTopic(category, title)}
       seed={title}
+      place={place}
       className={className}
     />
   );

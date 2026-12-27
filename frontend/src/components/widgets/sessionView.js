@@ -44,6 +44,7 @@ export function sessionView(session, index, currentYear) {
   const parsed = parseDateValue(date);
   const location = locationText(session.location);
   return {
+    place: index,
     key: session.id || `${session.name || 'session'}-${index}`,
     name: session.name || session.title || nameless(session),
     description: session.description || '',

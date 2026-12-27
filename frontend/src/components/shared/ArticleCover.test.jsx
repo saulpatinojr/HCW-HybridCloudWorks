@@ -55,6 +55,17 @@ describe('CoverArt', () => {
     expect(new Set(seeds.map(of)).size).toBeGreaterThan(6);
   });
 
+  it('never gives neighbours in a list or in rows of three the same ground', () => {
+    const ground = (place) =>
+      render(<CoverArt provider="azure" topic="ai" seed="same" place={place} />)
+        .container.querySelector('rect')
+        .getAttribute('fill');
+    for (let place = 0; place < 12; place += 1) {
+      expect(ground(place)).not.toBe(ground(place + 1));
+      expect(ground(place)).not.toBe(ground(place + 3));
+    }
+  });
+
   it('draws something for a topic or a provider it does not know', () => {
     expect(html({ provider: 'nobody', topic: 'nothing', seed: 'x' })).toContain('<svg');
   });
