@@ -24,6 +24,21 @@ function topicAt(address) {
   return screen.getByLabelText('Inquiry Topic');
 }
 
+describe('ContactSection channels', () => {
+  it.each([
+    ['LinkedIn', 'https://www.linkedin.com/in/saulpatino/'],
+    ['GitHub', 'https://github.com/saulpatinojr'],
+    ['Twitter', 'https://x.com/HCW_Architect'],
+  ])('sends %s to the owner’s own profile', (name, href) => {
+    render(
+      <MemoryRouter>
+        <ContactSection />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole('link', { name })).toHaveAttribute('href', href);
+  });
+});
+
 describe('ContactSection topic', () => {
   it('starts on Speaking Engagement when the link asks for the speaking topic', () => {
     expect(topicAt('/about?topic=speaking#contact')).toHaveValue('Speaking Engagement');
