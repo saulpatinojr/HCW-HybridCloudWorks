@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useProvider } from '@/context/ProviderContext';
+import { useCurrentInView } from '@/hooks/useCurrentInView';
 import { parseRoute, routes } from '@/lib/routeFactory';
 import { PROVIDER_LOGOS } from '@/lib/providerLogos';
 import { SkipToMainContent } from '@/components/accessibility/SkipToMainContent';
@@ -20,8 +21,9 @@ export { PROVIDER_DISPLAY_NAMES };
  * says which platform it is.
  */
 function PlatformStrip({ provider, pathname }) {
+  const row = useCurrentInView(pathname);
   return (
-    <nav aria-label="Platforms" className="site-platforms">
+    <nav ref={row} aria-label="Platforms" className="site-platforms">
       {Object.entries(PROVIDER_DISPLAY_NAMES).map(([key, name]) => (
         <Link
           key={key}
@@ -39,8 +41,9 @@ function PlatformStrip({ provider, pathname }) {
 
 /** The pages that belong together with this one: a hub's, or About's, or Learn's. */
 function SubNav({ label, items, provider, pathname }) {
+  const row = useCurrentInView(pathname);
   return (
-    <nav aria-label={label} className="site-subnav">
+    <nav ref={row} aria-label={label} className="site-subnav">
       {items.map((item) => (
         <Link
           key={item.path}

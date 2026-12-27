@@ -213,9 +213,12 @@ function Cover({ post, loading }) {
 function LeadArticle({ post, provider }) {
   if (!post) return null;
   return (
-    <article className="mb-12 grid overflow-hidden rounded-xl border bg-card lg:grid-cols-2 lg:items-center">
-      <Cover post={post} />
-      <div className="p-6 md:p-8">
+    <article className="mb-12 grid overflow-hidden rounded-xl border bg-card lg:grid-cols-2">
+      {/* The tint fills this half when the words beside it are taller than a cover. */}
+      <div className="flex h-full flex-col justify-center bg-soft">
+        <Cover post={post} />
+      </div>
+      <div className="p-6 md:p-8 lg:self-center">
         <p className="m-0 font-semibold text-ink-2">Newest, {post.classifiedCategory}</p>
         <h2 className="type-section-title mt-1 mb-0 text-ink">{post.title}</h2>
         <p className="mt-3 mb-4 line-clamp-3 text-ink-2">{post.description}</p>

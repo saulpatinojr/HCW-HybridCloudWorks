@@ -1,4 +1,6 @@
 import React, { useMemo } from 'react';
+import { useLocation } from 'react-router';
+import { SITE_ORIGIN } from '@/lib/livePages';
 
 // LinkedIn icon SVG (since lucide-react v1.14.0 removed brand icons)
 const LinkedInIcon = ({ className }) => (
@@ -24,9 +26,14 @@ function buildShareUrl(baseUrl, params) {
 const SHARE_LINK =
   'inline-flex min-h-11 items-center gap-2 rounded-btn bg-mid px-4 font-semibold text-ink no-underline hover:bg-high';
 
+/**
+ * The page's own links to share it. The address comes from the route and not
+ * from the browser: a page is built ahead of time with no browser address, and
+ * what was built stays in the link, so it used to share "about:blank".
+ */
 export default function ShareVia({ title = '', summary = '' }) {
-  const currentUrl =
-    typeof window !== 'undefined' ? window.location.href : 'https://hybridcloudworks.com';
+  const { pathname } = useLocation();
+  const currentUrl = `${SITE_ORIGIN}${pathname}`;
 
   const links = useMemo(() => {
     const shareText = summary ? `${title} - ${summary}` : title;

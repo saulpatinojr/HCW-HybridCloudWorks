@@ -110,6 +110,8 @@ which do not change. What each theme adds is its own side bar and corners:
   screen, under the thumb, and the logo, search and theme are at the top.
 - **A provider's page** also has the nine platforms in one row, and under them
   the hub's own pages.
+  Where a row is wider than the screen it scrolls with no scroll bar, and
+  opens with the open page's link in the middle.
 - **About and Learn** have a row of the pages that belong with them.
 - **The footer** has the nine platforms and the site's own pages, so a hub is
   never more than one press away.

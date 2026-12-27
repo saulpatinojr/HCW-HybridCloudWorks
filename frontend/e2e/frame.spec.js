@@ -160,6 +160,31 @@ test.describe('the frame', () => {
     }
   });
 
+  test('on a phone every hub shows its own platform whole, with room for its logo and name', async ({
+    page,
+  }) => {
+    // Fails if: the open platform starts outside the row (Docker and Ansible
+    // did), or its logo and name run past its own edges (GitHub's did).
+    await page.setViewportSize(PHONE);
+    for (const hub of ['azure', 'github', 'docker', 'ansible']) {
+      await page.goto(`/${hub}/`);
+      const row = page.locator('.site-platforms');
+      const open = row.locator('a[aria-current]');
+      await expect
+        .poll(async () => {
+          const outer = await row.boundingBox();
+          const inner = await open.boundingBox();
+          return inner.x >= outer.x - 1 && inner.x + inner.width <= outer.x + outer.width + 1;
+        })
+        .toBe(true);
+      const link = await open.boundingBox();
+      const logo = await open.locator('img').boundingBox();
+      const name = await open.locator('span').boundingBox();
+      expect(logo.x).toBeGreaterThanOrEqual(link.x);
+      expect(name.x + name.width).toBeLessThanOrEqual(link.x + link.width);
+    }
+  });
+
   test('Designs opens that part of the home page from another page', async ({ page }) => {
     await page.setViewportSize(LAPTOP);
     await page.goto('/tools/');

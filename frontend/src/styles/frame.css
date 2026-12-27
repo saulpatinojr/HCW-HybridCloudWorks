@@ -144,6 +144,7 @@
   display: flex;
   gap: 0.25rem;
   overflow-x: auto;
+  scrollbar-width: none;
   padding: 0.25rem;
   border: 1px solid var(--line);
   border-radius: calc(var(--r-card) + 4px);
@@ -176,8 +177,11 @@
   font-weight: 700;
 }
 
+/* GitHub's file states no size of its own, so without a least width the row
+   leaves no room for that logo and its name runs past the button. */
 .site-platforms img {
   width: auto;
+  min-width: 1.75rem;
   max-width: 3rem;
   height: auto;
   max-height: 1.75rem;
@@ -197,6 +201,7 @@
   display: flex;
   gap: 0.25rem;
   overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .site-subnav a {
