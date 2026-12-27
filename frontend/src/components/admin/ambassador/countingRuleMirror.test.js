@@ -32,6 +32,7 @@ const REQUIREMENTS = [
   { id: 'posts', evidenceTypes: ['content'] },
   { id: 'any', evidenceTypes: [] },
   { id: 'untyped' },
+  { id: 'talks', evidenceTypes: ['manual'], filedOnly: true },
 ];
 
 /** Every combination of the values above, as evidence rows. */

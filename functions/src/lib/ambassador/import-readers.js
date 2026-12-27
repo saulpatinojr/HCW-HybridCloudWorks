@@ -9,6 +9,7 @@ import { pieceAddress } from '../cms/piece-address.js';
 import { namedTechnologies } from '../cms/stored-technologies.js';
 import { SQL_PUBLIC_DOCUMENT, isPublicDocument } from '../public-read-rules.js';
 import { parseCsv } from './csv.js';
+import { pointsToEvidence } from './points-reader.js';
 import { vendorForIssuer } from '../admin-crud/cert-vendors.js';
 import { cleanLinkList } from '../admin-crud/cert-values.js';
 import { cleanEvidenceFiles } from '../admin-crud/cert-evidence-files.js';
@@ -319,16 +320,40 @@ function mtmColumnIndexes(header) {
   );
 }
 
-/** An ISO day, or a slash date (M/D/YYYY, or D/M/YYYY when the first part cannot be a month). */
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
+/** "4-Mar-2026", "4 March 26" or "March 4, 2026" as an ISO day, or null. */
+function wordedDate(text) {
+  const dayFirst = text.match(/^(\d{1,2})[ -]([a-z]{3,9})\.?,?[ -](\d{4}|\d{2})(?!\d)/i);
+  const monthFirst = text.match(/^([a-z]{3,9})\.? (\d{1,2}),? (\d{4})(?!\d)/i);
+  if (!dayFirst && !monthFirst) return null;
+  const [day, word, year] = dayFirst
+    ? [dayFirst[1], dayFirst[2], dayFirst[3]]
+    : [monthFirst[2], monthFirst[1], monthFirst[3]];
+  const month = MONTHS.indexOf(word.slice(0, 3).toLowerCase()) + 1;
+  return month ? isoDay(year, month, day) : null;
+}
+
+/** The parts as an ISO day, or null when they are no real day. A two-digit year is this century's. */
+const isoDay = (year, month, day) =>
+  toCalendarDate(
+    `${year.length === 2 ? `20${year}` : year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+  );
+
+/**
+ * An ISO day, a date with its month in words, or a slash date (M/D/YYYY, or
+ * D/M/YYYY when the first part cannot be a month). A date with dots is read
+ * day first, as the places that write it that way do.
+ */
 export function csvDate(value) {
   const text = String(value || '').trim();
   const iso = toCalendarDate(text);
   if (iso) return iso;
-  const match = text.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/);
-  if (!match) return null;
-  const [, a, b, year] = match;
-  const [month, day] = Number(a) > 12 ? [b, a] : [a, b];
-  return toCalendarDate(`${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`);
+  const match = text.match(/^(\d{1,2})([/.-])(\d{1,2})[/.-](\d{4}|\d{2})(?!\d)/);
+  if (!match) return wordedDate(text);
+  const [, a, mark, b, year] = match;
+  const dayFirst = Number(a) > 12 || (mark === '.' && Number(b) <= 12);
+  return dayFirst ? isoDay(year, b, a) : isoDay(year, a, b);
 }
 
 /**
@@ -404,6 +429,14 @@ export const CSV_READERS = Object.freeze({
     label: 'Delivered classes (Metrics That Matter CSV)',
     sourceModule: 'manual',
     toEvidence: mctClassesToEvidence,
+  },
+  // One program's own points sheet: it names exactly one program, scored in
+  // credits, and a row already here takes the sheet's points (evidence.js).
+  'program-points': {
+    label: 'Points from a program (spreadsheet)',
+    sourceModule: 'manual',
+    oneProgram: true,
+    toEvidence: (text, { programId }) => pointsToEvidence(text, { programId, dateOf: csvDate }),
   },
 });
 

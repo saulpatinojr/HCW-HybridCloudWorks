@@ -30,6 +30,8 @@ import {
 import { ReadinessPanel } from './Parts';
 import useReadiness from './useReadiness';
 import ProgramChecklist from './ProgramChecklist';
+import TierProgress from './TierProgress';
+import { isMemberFromStart } from './membershipModel';
 import ProgramPipeline from './ProgramPipeline';
 import OrganisationLogo from '@/components/admin/shared/OrganisationLogo';
 
@@ -309,6 +311,7 @@ export function ProgramDetails({
             </a>
           )}
           <WindowAndExpiry program={program} />
+          <TierProgress program={program} evidence={evidence} detailed />
           <ProgramChecklist program={program} />
           <Bullets title="Eligibility" items={program.eligibility} />
           <Bullets title="Criteria" items={program.criteria} />
@@ -360,13 +363,15 @@ export function ProgramDetails({
             <Button variant="outline" onClick={onClose}>
               Close
             </Button>
-            <ApplicationButton
-              program={program}
-              application={application}
-              starting={starting}
-              locked={!gate.unlocked}
-              onStart={onStart}
-            />
+            {(!isMemberFromStart(program) || application) && (
+              <ApplicationButton
+                program={program}
+                application={application}
+                starting={starting}
+                locked={!gate.unlocked}
+                onStart={onStart}
+              />
+            )}
           </div>
         </div>
       </DialogContent>

@@ -43,6 +43,8 @@ function isOffered(program, byId) {
 
 /** The earliest of the days a program is waiting on that are today or later, or null. */
 function nextDate(program, application, today) {
+  // A program held from the first day waits on no application date and no window.
+  if (program.joining) return null;
   const open = application && OPEN_STATES.includes(currentState(application.status));
   const days = [
     open ? application.submissionDeadline : null,

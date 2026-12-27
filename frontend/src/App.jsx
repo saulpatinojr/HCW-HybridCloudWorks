@@ -497,7 +497,12 @@ function App() {
               {/* FinOps Specifics */}
               <Route path="/finops/tools" element={<FinOpsToolsPage />} />
               <Route path="/finops/focus" element={<FinOpsFocusPage />} />
-              <Route path="/finops/architectures" element={<FinOpsArchitecturePage />} />
+              {/* The same page as `/finops/architecture-designs`, which is the
+                  one kept; staticwebapp.config.json redirects it too. */}
+              <Route
+                path="/finops/architectures"
+                element={<Navigate to="/finops/architecture-designs" replace />}
+              />
               {/* Terraform Specifics */}
               <Route path="/terraform/modules" element={<TerraformModulesPage />} />
               <Route path="/terraform/tools" element={<TerraformToolsPage />} />

@@ -11,6 +11,7 @@ import {
   IMPORT_READERS,
 } from './import-readers.js';
 import { CONTAINER } from './model.js';
+import { importPoints, pointsProgramRefusal } from './points-import.js';
 import { evidenceRelevant, inPeriod, parsePeriod } from './readiness.js';
 import { KINDS, byDateDesc, json, loadCreate, stamped } from './steps.js';
 import { str, stringList } from './fields.js';
@@ -162,18 +163,31 @@ const IMPORT_BODY_MAX = 4 * CSV_IMPORT_MAX_CHARS;
  */
 async function importFromCsv(ctx, request, { reader, readerId, text, programIds }, auth) {
   const { sourceModule } = reader;
-  const { items, skipped, reasons } = reader.toEvidence(text);
+  const refused = reader.oneProgram ? await pointsProgramRefusal(ctx, programIds) : null;
+  if (refused) return refused;
+  const { items, skipped, reasons, error } = reader.toEvidence(text, { programId: programIds[0] });
+  if (error) return json(400, { error });
   if (items.length === 0 && skipped === 0)
     return json(400, { error: 'text holds no rows under a header line' });
   const recorded = await recordedFrom(ctx, sourceModule);
   const outcome = emptyOutcome();
   const stamp = ctx.nowIso();
-  for (const { sourceId, ...rest } of items) {
-    const seed = { ...rest, tags: [readerId] };
-    await recordOne(ctx, { recorded, outcome }, { seed, programIds, sourceModule, sourceId, stamp }, auth);
+  const rows = items.map(({ sourceId, ...rest }) => ({
+    seed: { ...rest, tags: [readerId] },
+    programIds,
+    sourceModule,
+    sourceId,
+    stamp,
+  }));
+  let points = { updated: [], leftDeleted: 0, busy: 0, notInFile: 0, byHand: 0 };
+  if (reader.oneProgram) {
+    points = await importPoints(ctx, { recorded, outcome }, rows, auth);
+  } else {
+    for (const row of rows) await recordOne(ctx, { recorded, outcome }, row, auth);
   }
   await ctx.audit('ambassador_evidence_imported', auth, request, {
     reader: readerId,
+    updated: points.updated.length,
     created: outcome.created.length,
     existing: outcome.existing.length,
     linked: outcome.linked.length,
@@ -184,6 +198,7 @@ async function importFromCsv(ctx, request, { reader, readerId, text, programIds 
     success: true,
     ...outcome,
     missing: [],
+    ...points,
     skipped,
     skippedReasons: reasons,
   });

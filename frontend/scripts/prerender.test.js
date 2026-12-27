@@ -22,6 +22,7 @@ import {
   splitHead,
   injectIntoTemplate,
   canonicalFor,
+  mainRouteFor,
   socialTags,
   seedAttribute,
   seedFor,
@@ -371,10 +372,55 @@ describe('article detail routes', () => {
     expect(html).not.toContain('example.com/wrong');
   });
 
+  it('writes the main address a page names when it is on this site', () => {
+    // A lab opens at `/education/labs/<id>` and under its provider, and names
+    // the provider's address as the main one. Both signals must say so.
+    const template = '<html><head><title>T</title></head><body><div id="root"></div></body></html>';
+    const head =
+      '<title>Lab | HCW</title><link data-rh="true" rel="canonical" href="https://hybridcloudworks.com/azure/education/labs/a-lab"/>';
+    const html = injectIntoTemplate(template, { head, body: '<p>x</p>' }, '/education/labs/a-lab');
+
+    expect(html.match(/rel="canonical"/g)).toHaveLength(1);
+    expect(html).toContain(
+      'rel="canonical" href="https://hybridcloudworks.com/azure/education/labs/a-lab"'
+    );
+    expect(html).toContain(
+      'property="og:url" content="https://hybridcloudworks.com/azure/education/labs/a-lab"'
+    );
+    // The stamp main.jsx compares with the address bar is still this address.
+    expect(html).toContain('data-prerendered-route="/education/labs/a-lab"');
+  });
+
   it('keeps a page-supplied og:image, which only detail pages have', () => {
     const head = '<meta property="og:image" content="https://cdn.example/hero.png" />';
     const tags = socialTags(head, '/aws/blog/my-post', 'A | HCW');
     expect(tags).not.toContain('og:image');
+  });
+});
+
+describe('mainRouteFor', () => {
+  const link = (href) => `<link rel="canonical" href="${href}" />`;
+
+  it('is the page’s own route when it names none', () => {
+    expect(mainRouteFor('', '/azure/news')).toBe('/azure/news');
+    expect(mainRouteFor('<title>T</title>', '/')).toBe('/');
+  });
+
+  it('is the address on this site the page names, without a closing slash', () => {
+    expect(mainRouteFor(link('https://hybridcloudworks.com/aws/news/'), '/x')).toBe('/aws/news');
+    expect(mainRouteFor(link('https://hybridcloudworks.com/'), '/')).toBe('/');
+    expect(mainRouteFor(link('https://hybridcloudworks.com'), '/')).toBe('/');
+  });
+
+  it('ignores an address on any other site', () => {
+    for (const href of [
+      'https://example.com/aws/news',
+      'https://hybridcloudworks.com.example.com/aws/news',
+      '/aws/news',
+      '',
+    ]) {
+      expect(mainRouteFor(link(href), '/x'), href).toBe('/x');
+    }
   });
 });
 

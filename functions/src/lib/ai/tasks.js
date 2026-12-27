@@ -370,6 +370,19 @@ export const AI_TASKS = Object.freeze({
     ...SHORT_ANSWER,
     recommended: claudeHaiku('A caption is a sentence or two.'),
   }),
+  coverBrief: task({
+    label: 'Cover plan',
+    description:
+      'Reads an article and plans its cover: the everyday object that stands for the idea, and the tag, title lines, stamp and meter drawn around it.',
+    route:
+      'Every cover made in the HCW cover style: Generate AI Cover on a review page, the Generate buttons in the Review Queue, and a sample on Image Prompts. Off means the cover is made from the title alone, with no stamp or meter.',
+    modality: 'json',
+    needs: ['text', 'json'],
+    public: false,
+    ...HAIKU_THEN_FOUNDRY,
+    ...SHORT_ANSWER,
+    recommended: claudeHaiku('One article in, an object and a few words out.'),
+  }),
   speakingEstimate: task({
     label: 'Speaking acceptance estimate',
     description:

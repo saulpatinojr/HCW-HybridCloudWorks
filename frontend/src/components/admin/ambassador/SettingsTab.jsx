@@ -27,6 +27,8 @@ import {
 } from './ambassadorModel';
 import { EMPTY_REQUIREMENT, programForm, programPayload } from './programFormModel';
 import { ChecklistEditor } from './ProgramChecklist';
+import MembershipEditor from './MembershipEditor';
+import { serverKeepsJoining } from './membershipModel';
 import { DecisionDialog } from './StateControls';
 import {
   Field,
@@ -405,6 +407,15 @@ export function ProgramEditor({ program, programs = [], onClose, onSave, saving 
                 sources={EVIDENCE_SOURCES}
               />
             </Field>
+            <div className="md:col-span-2">
+              <MembershipEditor
+                joining={form.joining}
+                tiers={form.tiers}
+                onJoining={set('joining')}
+                onTiers={set('tiers')}
+                available={serverKeepsJoining(programs)}
+              />
+            </div>
             <div className="md:col-span-2">
               <RequirementsEditor rows={form.requirements} onChange={set('requirements')} />
             </div>

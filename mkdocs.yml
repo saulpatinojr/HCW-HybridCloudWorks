@@ -308,6 +308,7 @@ nav:
       - Content:
           - Blog machine: content/blog-machine.md
           - Blog template: content/blog-template.md
+          - Cover style: content/cover-style.md
       - Repository:
           - README: repo/readme.md
           - CHANGELOG: repo/changelog.md

@@ -16,6 +16,7 @@ import {
 } from './shared.js';
 import { assertAllowedPromptPage } from './pages.js';
 import { buildSetSaveFields } from './sets.js';
+import { isBuiltinSet, readPromptSet as readSet } from './builtin.js';
 import {
   clearAssignmentsForSet,
   copyPrompts,
@@ -28,7 +29,10 @@ import {
 const SET_REQUIRED = json(400, { error: 'setName is required' });
 const SET_AND_PROMPT_REQUIRED = json(400, { error: 'setName and promptName are required' });
 
-const readSet = (store, name) => store.readDoc('image_prompt_sets', name, name);
+const BUILTIN_STAYS = json(409, {
+  error:
+    'This set is built in: covers are made from it when no other set applies, so it cannot be archived or renamed. Duplicate it to start a set of your own.',
+});
 
 /**
  * The save fields, or the 400 for a body that fails validation. Only a
@@ -75,6 +79,7 @@ async function deleteSet({ store }, { setName, nowIso }) {
 /** `archiveSet` and `restoreSet`: the stamp, and the assignments cleared on archive. */
 async function archiveOrRestoreSet({ store }, { action, setName, nowIso, updatedBy }) {
   if (!setName) return SET_REQUIRED;
+  if (isBuiltinSet(setName)) return BUILTIN_STAYS;
   const existing = await readSet(store, setName);
   if (!existing) return json(404, { error: `set ${setName} not found` });
   const archiving = action === 'archiveSet';
@@ -94,7 +99,8 @@ async function archiveOrRestoreSet({ store }, { action, setName, nowIso, updated
 
 /** The new set document a duplicate or rename writes from the source. */
 function copiedSetDoc(source, { renaming, setName, newSetName, nowIso, updatedBy }) {
-  const base = stripSystem(source);
+  // A copy of the built-in set is the owner's own: it keeps the cover layout, not the built-in mark.
+  const { builtIn: _builtIn, ...base } = stripSystem(source);
   return {
     ...base,
     id: newSetName,
@@ -127,6 +133,7 @@ async function copySource(store, { setName, newSetName }) {
 
 /** `duplicateSet` and `renameSet`: copy the set and its prompts; a rename also re-points and removes the old. */
 async function duplicateOrRenameSet({ store }, req) {
+  if (req.action === 'renameSet' && isBuiltinSet(req.setName)) return BUILTIN_STAYS;
   const { source, error } = await copySource(store, req);
   if (error) return error;
   const { action, setName, newSetName, nowIso, updatedBy } = req;

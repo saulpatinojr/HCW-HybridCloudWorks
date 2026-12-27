@@ -550,6 +550,37 @@ describe('renameSet / duplicateSet / archiveSet', () => {
     expect(clash.status).toBe(400);
   });
 
+  it('the built-in set can be copied but not archived or renamed; deleting its stored copy brings it back', async () => {
+    const { store, docs } = libraryStore();
+    const h = createImagePromptHandlers({ guard: allowGuard, store, ...fixed });
+    for (const body of [
+      { action: 'archiveSet', setName: 'HCW cover' },
+      { action: 'renameSet', setName: 'HCW cover', newSetName: 'Mine' },
+    ]) {
+      expect((await h.manageConfig(rpc(body), context)).status).toBe(409);
+    }
+    const copied = await h.manageConfig(
+      rpc({ action: 'duplicateSet', setName: 'HCW cover', newSetName: 'Mine' }),
+      context
+    );
+    expect(copied.status).toBe(200);
+    expect(docs.image_prompt_sets.get('Mine')).toMatchObject({ layout: 'hcw-cover', duplicatedFrom: 'HCW cover' });
+    expect(docs.image_prompt_sets.get('Mine')).not.toHaveProperty('builtIn');
+
+    // Saving it keeps the owner's words over the shipped ones, with the shipped prompt in its history.
+    const saved = await h.manageConfig(
+      rpc({ action: 'saveSet', setName: 'HCW cover', primaryPrompt: 'One brass object' }),
+      context
+    );
+    expect(JSON.parse(saved.body).version).toBe(2);
+    const shown = async () =>
+      JSON.parse((await h.getConfigTree(makeRequest(), context)).body).sets.find((set) => set.id === 'HCW cover');
+    expect(await shown()).toMatchObject({ primaryPrompt: 'One brass object', aspectRatio: '1:1', builtIn: true });
+    expect((await shown()).history[0].primaryPrompt).toContain('one single everyday object');
+    await h.manageConfig(rpc({ action: 'deleteSet', setName: 'HCW cover' }), context);
+    expect(await shown()).toMatchObject({ version: 1 });
+  });
+
   it('archiveSet stamps archivedAt and clears the assignments; restoreSet clears the stamp', async () => {
     const { store, docs } = libraryStore();
     const h = createImagePromptHandlers({ guard: allowGuard, store, ...fixed });

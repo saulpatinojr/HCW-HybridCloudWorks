@@ -32,7 +32,7 @@ import {
 import { TaskRowHeader } from '@/components/admin/ai-engine/TasksTab';
 import { PROGRAM_STATE } from '@/components/admin/ambassador/ambassadorModel';
 import { UpkeepLine } from '@/components/admin/ambassador/ProgramParts';
-import { ProgramCard } from '@/components/admin/ambassador/ProgramsTab';
+import { ProgramCard } from '@/components/admin/ambassador/ProgramCard';
 import { ProgramSettingsRow } from '@/components/admin/ambassador/CatalogueList';
 import StagePanel from '@/components/admin/interviews/StagePanel';
 import { LabRow } from '@/components/admin/labs/CatalogueTab';
