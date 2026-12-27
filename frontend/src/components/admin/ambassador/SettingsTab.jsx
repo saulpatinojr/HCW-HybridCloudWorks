@@ -5,7 +5,7 @@
  * deadlines), and custom fields an application can carry. Writes need the
  * super_admin role; the API refuses others and the toast says so.
  */
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -15,11 +15,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { ArrowDown, ArrowUp, Check, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Loader2, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import SettingChip from '@/components/admin/shared/SettingChip';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { SectionHeading } from '@/components/admin/shared/CardHeading';
+import EmptyState from '@/components/admin/shared/EmptyState';
 import TechnologiesField from '@/components/admin/shared/TechnologiesField';
 import {
   AMBASSADOR_STATUS,
@@ -41,6 +42,9 @@ import {
 import { EMPTY_REQUIREMENT, programForm, programPayload } from './programFormModel';
 import { ChecklistEditor } from './ProgramChecklist';
 import DataTable from './DataTable';
+import QuietSelect from './QuietSelect';
+import { OFFERED, catalogueRows } from './listViews';
+import { nextSort } from './tableSort';
 import RecordLink from '@/components/admin/shared/RecordLink';
 import { applicationHref, programHref } from '@/lib/itemLinks';
 import { DecisionDialog } from './StateControls';
@@ -450,12 +454,12 @@ export function ProgramEditor({ program, programs = [], onClose, onSave, saving 
 
 const COLUMNS = [
   'Order',
-  'Program',
+  { id: 'program', label: 'Program' },
   'Requirements',
   'Reminders',
-  'Offered',
-  'Program state',
-  'Application state',
+  { id: 'offered', label: 'Offered' },
+  { id: 'state', label: 'Program state' },
+  { id: 'application', label: 'Application state' },
   '',
 ];
 
@@ -563,6 +567,7 @@ export function ProgramSettingsRow({
   program,
   index,
   count,
+  arranged = false,
   busy,
   gate,
   application,
@@ -574,6 +579,9 @@ export function ProgramSettingsRow({
   onOpen,
 }) {
   const disabled = program.enabled === false;
+  // The arrows change the catalogue's own order, so they wait while the list
+  // is searched, filtered or sorted and that order is not on the screen.
+  const orderTitle = arranged ? 'Press Clear above the table to change the order' : undefined;
   // The row's left edge and a soft wash behind the name are in the
   // organisation's own colour; a program that is not offered keeps them,
   // because the colour says whose program it is, not whether it is on.
@@ -581,13 +589,13 @@ export function ProgramSettingsRow({
   return (
     <tr className={cn(accent.className, disabled && 'bg-muted/50')} style={accent.style}>
       <td className="px-4 py-3">
-        <div className="flex items-center gap-1">
+        <div title={orderTitle} className="flex items-center gap-1">
           <Button
             size="sm"
             variant="ghost"
             className="h-7 w-7 p-0"
             aria-label={`Move ${program.name} up`}
-            disabled={busy || index === 0}
+            disabled={busy || arranged || index === 0}
             onClick={() => onMove(index, -1)}
           >
             <ArrowUp className="h-3.5 w-3.5" />
@@ -597,7 +605,7 @@ export function ProgramSettingsRow({
             variant="ghost"
             className="h-7 w-7 p-0"
             aria-label={`Move ${program.name} down`}
-            disabled={busy || index === count - 1}
+            disabled={busy || arranged || index === count - 1}
             onClick={() => onMove(index, 1)}
           >
             <ArrowDown className="h-3.5 w-3.5" />
@@ -697,12 +705,109 @@ function programOpener(nav, applications, program) {
     : () => nav.openProgram(program.id);
 }
 
+/** The quiet line above the catalogue: a search, which programs to show, and the way back. */
+function CatalogueTools({ view, arranged, shown, total, onView }) {
+  const search = useRef(null);
+  // Clear goes away once pressed, so the keyboard's place moves to the search.
+  const clear = () => {
+    onView(CATALOGUE_ORDER);
+    search.current?.focus();
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+      <div className="relative">
+        <Search
+          aria-hidden="true"
+          className="pointer-events-none absolute left-2 top-2 h-4 w-4 text-muted-foreground"
+        />
+        <input
+          ref={search}
+          type="search"
+          aria-label="Search the catalogue"
+          placeholder="Search"
+          className="h-8 w-44 rounded-md border border-transparent bg-background pl-8 pr-2 text-xs text-foreground placeholder:text-muted-foreground hover:border-input focus-visible:border-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          value={view.text}
+          onChange={(event) => onView({ text: event.target.value })}
+        />
+      </div>
+      <QuietSelect
+        label="Programs to show"
+        value={view.offered}
+        onChange={(offered) => onView({ offered })}
+        options={OFFERED}
+      />
+      <span role="status">{arranged ? `${shown} of ${total} shown` : ''}</span>
+      {arranged && (
+        <Button size="sm" variant="link" className="h-auto p-0 text-xs" onClick={clear}>
+          Clear
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/** The catalogue as it is kept: nothing searched, filtered or sorted. */
+const CATALOGUE_ORDER = Object.freeze({ text: '', offered: '', sort: null });
+
+/** The catalogue's table, with its search, its filter and the columns it can be sorted by. */
+function CatalogueList({ hub, nav, ordered, onMove, onEdit, onDelete, onApplicationState }) {
+  const applications = hub.applications?.data;
+  const byId = programById(ordered);
+  const [view, setView] = useState(CATALOGUE_ORDER);
+  const onView = (change) => setView((current) => ({ ...current, ...change }));
+  const arranged = Boolean(view.text.trim() || view.offered || view.sort);
+  const rows = catalogueRows(ordered, applications, view);
+  return (
+    <div className="space-y-2">
+      <CatalogueTools
+        view={view}
+        arranged={arranged}
+        shown={rows.length}
+        total={ordered.length}
+        onView={onView}
+      />
+      {rows.length === 0 && arranged ? (
+        <EmptyState
+          compact
+          variant="filtered"
+          title="No programs match."
+          description="Press Clear to see the whole catalogue."
+        />
+      ) : (
+        <DataTable
+          columns={COLUMNS}
+          sort={view.sort}
+          onSort={(id) => onView({ sort: nextSort(view.sort, id) })}
+        >
+          {rows.map(({ program, application, index }) => (
+            <ProgramSettingsRow
+              key={program.id}
+              program={program}
+              index={index}
+              count={ordered.length}
+              arranged={arranged}
+              busy={hub.busyIds.has(program.id) || hub.busyIds.has(application?.id)}
+              gate={programGate(program, byId)}
+              application={application}
+              onMove={onMove}
+              onEdit={onEdit}
+              onDelete={onDelete}
+              onPatch={(change) => hub.writes.patchProgram(program.id, change)}
+              onApplicationState={(value) => onApplicationState(program, value)}
+              onOpen={programOpener(nav, applications, program)}
+            />
+          ))}
+        </DataTable>
+      )}
+    </div>
+  );
+}
+
 export default function SettingsTab({ hub, nav }) {
   const { programs, applications } = hub;
   const [editing, setEditing] = useState(null); // null | {} (new) | program
   const [confirmDelete, setConfirmDelete] = useState(null);
   const ordered = [...programs.data].sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
-  const byId = programById(programs.data);
 
   const [decision, setDecision] = useState(null); // { program, application, status, extra }
   const [asking, setAsking] = useState(null); // the same, for a move that carries no dates
@@ -774,30 +879,15 @@ export default function SettingsTab({ hub, nav }) {
       </p>
       <ReadsStatus reads={[programs, applications]} label="programs and applications" />
       {allLanded([programs, applications]) && (
-        <>
-          <DataTable columns={COLUMNS}>
-            {ordered.map((program, index) => (
-              <ProgramSettingsRow
-                key={program.id}
-                program={program}
-                index={index}
-                count={ordered.length}
-                busy={
-                  hub.busyIds.has(program.id) ||
-                  hub.busyIds.has(latestApplicationFor(applications?.data, program.id)?.id)
-                }
-                gate={programGate(program, byId)}
-                application={latestApplicationFor(applications?.data, program.id)}
-                onMove={move}
-                onEdit={setEditing}
-                onDelete={setConfirmDelete}
-                onPatch={(change) => hub.writes.patchProgram(program.id, change)}
-                onApplicationState={(value) => setApplicationState(program, value)}
-                onOpen={programOpener(nav, applications?.data, program)}
-              />
-            ))}
-          </DataTable>
-        </>
+        <CatalogueList
+          hub={hub}
+          nav={nav}
+          ordered={ordered}
+          onMove={move}
+          onEdit={setEditing}
+          onDelete={setConfirmDelete}
+          onApplicationState={setApplicationState}
+        />
       )}
       {editing && (
         <ProgramEditor

@@ -993,6 +993,19 @@ export const SUPERSEDED_SEED_VALUES = Object.freeze({
       }),
     ]),
   }),
+  // Revision 2: the entry was first added under a general name; the owner
+  // asked for the program's own name, provider and page.
+  'program-instructor-onboarding': Object.freeze({
+    revisions: Object.freeze([
+      revised(2, {
+        name: 'Instructor Program Onboarding',
+        provider: 'Training partner',
+        description:
+          'An instructor authorization path: certifications, onboarding training and a live teaching assessment.',
+        applicationUrl: null,
+      }),
+    ]),
+  }),
 });
 
 /** The revision a program's seed is at now: its last superseded step, or null without a history. */
@@ -1095,12 +1108,12 @@ export const DEFAULT_PROGRAMS = Object.freeze([
   },
   {
     id: 'program-instructor-onboarding',
-    name: 'Instructor Program Onboarding',
-    provider: 'Training partner',
+    name: 'AWS Authorized Instructor (AAI)',
+    provider: 'AWS',
     category: 'training',
     description:
-      'An instructor authorization path: certifications, onboarding training and a live teaching assessment.',
-    applicationUrl: null,
+      'AWS Authorized Instructor (AAI): the global AWS program for instructors authorized to deliver official AWS training. The way in is certifications, onboarding training and a live teaching assessment. Program page: aws.amazon.com/training/aai.',
+    applicationUrl: 'https://aws.amazon.com/training/aai/',
     eligibility: ['Program agreement accepted', 'The required certifications held'],
     criteria: ['Required certifications', 'Onboarding training', 'Live teaching assessment'],
     applicationWindow: { opens: null, closes: null, note: '' },

@@ -4,7 +4,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { CHECKLIST_MAX, LABEL_MAX, checkChecklist } from './checklist-rule.js';
-import { DEFAULT_PROGRAMS } from './programs.js';
+import { DEFAULT_PROGRAMS, SUPERSEDED_SEED_VALUES } from './programs.js';
+import { seedBackfillFor } from './seeding.js';
 import { validateProgram } from './validate.js';
 
 const patch = (checklist) => validateProgram({ checklist }, { partial: true });
@@ -86,9 +87,19 @@ describe('the seed that ships with a checklist', () => {
     expect(checkChecklist(seed.checklist)).toEqual({ value: seed.checklist });
   });
 
-  it('has six items done and eight open, and no address to apply at', () => {
+  it('has six items done and eight open', () => {
     expect(seed.checklist.filter((item) => item.done)).toHaveLength(6);
     expect(seed.checklist.filter((item) => !item.done)).toHaveLength(8);
-    expect(seed.applicationUrl).toBeNull();
+  });
+
+  it('gives a stored, unedited row the program’s own name and page, and leaves its ticks and the owner’s words alone', () => {
+    const [step] = SUPERSEDED_SEED_VALUES[seed.id].revisions;
+    const ticked = seed.checklist.map((item) => ({ ...item, done: true }));
+    const stored = { ...seed, ...step.fields, checklist: ticked, seeded: true };
+    const { name, provider, description, applicationUrl } = seed;
+    const filled = seedBackfillFor(stored, seed);
+    expect(filled).toEqual({ name, provider, description, applicationUrl, seedRevision: 2 });
+    expect(seedBackfillFor({ ...stored, ...filled }, seed)).toBeNull();
+    expect(seedBackfillFor({ ...stored, name: 'My own name' }, seed)).not.toHaveProperty('name');
   });
 });
