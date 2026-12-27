@@ -1,7 +1,10 @@
 /**
  * Applications (ADR 0033 §4): one per program, filtered by status and
- * program, with Start application for a program that has none; or, once one is
- * chosen, its window alone, with the way back to the list. The selection is the page's (so the Dashboard and Programs can open one).
+ * program, sorted by pressing a column's name, with Start application for a
+ * program that has none; or, once one is chosen, its window alone, with the
+ * way back to the list. The selection is the page's (so the Dashboard and
+ * Programs can open one); the filters and the sort are kept here, so they
+ * are as they were on the way back.
  */
 import React, { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -21,6 +24,8 @@ import ApplicationWorkspace from './ApplicationWorkspace';
 import RecordLink from '@/components/admin/shared/RecordLink';
 import { applicationHref } from '@/lib/itemLinks';
 import DataTable from './DataTable';
+import { sortApplications } from './listViews';
+import { nextSort } from './tableSort';
 import DuplicateApplications from './DuplicateApplications';
 import { duplicatePrograms } from './mergeApplications';
 import { ReadsStatus, SelectField, allLanded, whenText } from './Parts';
@@ -123,10 +128,17 @@ function ApplicationRow({ application: a, program, today, onOpen }) {
   );
 }
 
-const COLUMNS = ['Program', 'Status', 'Deadline', 'Evidence', 'Updated', ''];
+const COLUMNS = [
+  { id: 'program', label: 'Program' },
+  { id: 'status', label: 'Status' },
+  { id: 'deadline', label: 'Deadline' },
+  { id: 'evidence', label: 'Evidence' },
+  { id: 'updated', label: 'Updated' },
+  '',
+];
 
 /** The matching applications, or the honest empty state. */
-function ApplicationsList({ rows, filtered, byId, nav, today }) {
+function ApplicationsList({ rows, filtered, byId, nav, today, sort, onSort }) {
   if (rows.length === 0) {
     return (
       <EmptyState
@@ -142,8 +154,8 @@ function ApplicationsList({ rows, filtered, byId, nav, today }) {
     );
   }
   return (
-    <DataTable columns={COLUMNS}>
-      {rows.map((a) => (
+    <DataTable columns={COLUMNS} sort={sort} onSort={onSort}>
+      {sortApplications(rows, sort, byId).map((a) => (
         <ApplicationRow
           key={a.id}
           application={a}
@@ -161,6 +173,7 @@ export default function ApplicationsTab({ hub, nav, selection }) {
   const reads = [programs, applications, evidence];
   const [status, setStatus] = useState('');
   const [programFilter, setProgramFilter] = useState('');
+  const [sort, setSort] = useState(null);
   const [starting, setStarting] = useState(false);
   const byId = useMemo(() => programById(programs.data), [programs.data]);
   const today = todayIso();
@@ -226,6 +239,8 @@ export default function ApplicationsTab({ hub, nav, selection }) {
           </div>
 
           <ApplicationsList
+            sort={sort}
+            onSort={(id) => setSort((current) => nextSort(current, id))}
             rows={rows}
             filtered={Boolean(status || programFilter)}
             byId={byId}

@@ -19,6 +19,15 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Ambassador: quiet sorting and filtering on the Dashboard, Applications and the Program catalogue.**
+  Pressing a column's name on [Applications](https://hybridcloudworks.com/admin/ambassador?tab=applications) or in the
+  catalogue on [Settings](https://hybridcloudworks.com/admin/ambassador?tab=settings) sorts by it: once up, again down, a
+  third time back to the usual order. The catalogue also has a small search and an Enabled or Disabled filter; its Order
+  arrows wait until those are cleared, because they change the catalogue's own order. The Dashboard's readiness cards
+  can be sorted, and filtered by provider, once there are two or more. Nothing is saved: leaving the tab starts afresh
+  (`frontend/src/components/admin/ambassador/listViews.js`). One catalogue entry also takes its program's own name,
+  provider and page, on the first read after the next server deploy, unless it was edited by hand.
+
 - **Ambassador: a program can carry a checklist, and the catalogue has two more programs.**
   A checklist is a list of steps, each marked done or still open. It shows on the program's card and in its details, and
   it is edited on the [Settings tab](https://hybridcloudworks.com/admin/ambassador?tab=settings) with the program's other

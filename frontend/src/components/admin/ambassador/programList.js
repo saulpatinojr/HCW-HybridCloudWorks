@@ -96,7 +96,7 @@ export function filterRows(rows, filters = NO_FILTERS) {
 }
 
 // What needs attention soonest comes first.
-const MEMBERSHIP_ORDER = ['renewal_due', 'expired', 'active', 'denied', 'none'];
+export const MEMBERSHIP_ORDER = ['renewal_due', 'expired', 'active', 'denied', 'none'];
 // Furthest along comes first.
 const PROGRESS_ORDER = [
   'accepted',

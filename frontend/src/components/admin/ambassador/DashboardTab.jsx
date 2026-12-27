@@ -32,6 +32,8 @@ import {
 import RecordLink from '@/components/admin/shared/RecordLink';
 import { applicationHref, evidenceRowHref, programHref } from '@/lib/itemLinks';
 import { ReadinessPanel, ReadsStatus, allLanded, whenText } from './Parts';
+import QuietSelect from './QuietSelect';
+import { READINESS_SORTS, providerChoices, readinessCards, sortCards } from './listViews';
 import useReadiness from './useReadiness';
 import OrganisationLogo from '@/components/admin/shared/OrganisationLogo';
 import { organisationAccent } from '@/lib/organisationLogos';
@@ -50,14 +52,18 @@ function Stat({ label, value, hint }) {
 }
 
 /** One pursued program's readiness; reports the result up for the recommended actions. */
-function ProgramReadiness({ program, application, onLoaded, onOpen }) {
+function ProgramReadiness({ program, application, hidden, onLoaded, onOpen }) {
   const readiness = useReadiness(program.id, readinessPeriodFor(program, application));
   useEffect(() => {
     if (readiness.loaded) onLoaded(program.id, readiness.data);
   }, [program.id, readiness.loaded, readiness.data, onLoaded]);
   const accent = organisationAccent(program.provider, 'org-card');
   return (
-    <Card className={cn('min-w-0', accent.className)} style={accent.style}>
+    <Card
+      hidden={hidden}
+      className={cn('min-w-0', accent.className, hidden && 'hidden')}
+      style={accent.style}
+    >
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2 space-y-0 pb-2">
         <div className="min-w-0">
           <CardTitle className="break-words text-base leading-snug">
@@ -93,6 +99,74 @@ function ProgramReadiness({ program, application, onLoaded, onOpen }) {
         )}
       </CardContent>
     </Card>
+  );
+}
+
+/**
+ * Readiness by program: a card per pursued application. With more than one
+ * card, two small pull-downs beside the heading filter and sort them.
+ */
+function ReadinessSection({ pursued, byId, readinessById, onLoaded, nav }) {
+  const [provider, setProvider] = useState('');
+  const [sort, setSort] = useState('');
+  const cards = readinessCards(pursued, byId);
+  const providers = providerChoices(cards);
+  // The provider chosen may have no card left; every card is then shown.
+  const chosen = providers.some(({ value }) => value === provider) ? provider : '';
+  return (
+    <section className="space-y-3" aria-labelledby="ambassador-readiness-heading">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <h2
+          id="ambassador-readiness-heading"
+          className="text-sm font-semibold uppercase tracking-wide text-muted-foreground"
+        >
+          {/* Was "Readiness per pursued program" (#1951: three words at most). */}
+          Readiness by program
+        </h2>
+        {cards.length > 1 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <QuietSelect
+              label="Show readiness for"
+              value={chosen}
+              onChange={setProvider}
+              options={providers}
+            />
+            <QuietSelect
+              label="Sort readiness by"
+              value={sort}
+              onChange={setSort}
+              options={READINESS_SORTS}
+            />
+          </div>
+        )}
+      </div>
+      {pursued.length === 0 ? (
+        <EmptyState
+          compact
+          title="Nothing is being pursued yet."
+          description="Pick a program on the Programs tab and start an application; readiness appears here."
+          action={
+            <Button size="sm" onClick={() => nav.setTab('programs')}>
+              Browse programs
+            </Button>
+          }
+        />
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2">
+          {/* A card filtered out is hidden, not removed, so its readiness is not read again. */}
+          {sortCards(cards, sort, readinessById).map(({ application, program }) => (
+            <ProgramReadiness
+              key={application.id}
+              program={program}
+              application={application}
+              hidden={Boolean(chosen) && program.provider !== chosen}
+              onLoaded={onLoaded}
+              onOpen={nav.openApplication}
+            />
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -179,42 +253,13 @@ export default function DashboardTab({ hub, nav }) {
             />
           </div>
 
-          <section className="space-y-3" aria-labelledby="ambassador-readiness-heading">
-            <h2
-              id="ambassador-readiness-heading"
-              className="text-sm font-semibold uppercase tracking-wide text-muted-foreground"
-            >
-              {/* Was "Readiness per pursued program" (#1951: three words at most). */}
-              Readiness by program
-            </h2>
-            {pursued.length === 0 ? (
-              <EmptyState
-                compact
-                title="Nothing is being pursued yet."
-                description="Pick a program on the Programs tab and start an application; readiness appears here."
-                action={
-                  <Button size="sm" onClick={() => nav.setTab('programs')}>
-                    Browse programs
-                  </Button>
-                }
-              />
-            ) : (
-              <div className="grid gap-4 md:grid-cols-2">
-                {pursued.map((application) => {
-                  const program = byId.get(application.programId);
-                  return program ? (
-                    <ProgramReadiness
-                      key={application.id}
-                      program={program}
-                      application={application}
-                      onLoaded={onLoaded}
-                      onOpen={nav.openApplication}
-                    />
-                  ) : null;
-                })}
-              </div>
-            )}
-          </section>
+          <ReadinessSection
+            pursued={pursued}
+            byId={byId}
+            readinessById={readinessById}
+            onLoaded={onLoaded}
+            nav={nav}
+          />
 
           <div className="grid gap-4 md:grid-cols-2">
             <DatedList

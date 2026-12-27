@@ -571,7 +571,7 @@ describe('programs', () => {
 
   it('ships the seed names exactly as published, in catalogue order', () => {
     expect(SEED_NAMES).toHaveLength(20);
-    expect(digestOf(SEED_NAMES)).toBe('efc4b11535d18ebd0b5ef761de9fa078f3c373c04094f0121cda09739b97d02a');
+    expect(digestOf(SEED_NAMES)).toBe('f40a5439fbd067147afbeb1a8291643aad914a5d04f79d241152041d29061cc6');
   });
 
   it('seeds every default on the first read of an empty container, each editable and enabled', async () => {

@@ -15,34 +15,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { ArrowDown, ArrowUp, Check, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Loader2, Plus, Trash2 } from 'lucide-react';
 import ConfirmModal from '@/components/admin/ConfirmModal';
-import SettingChip from '@/components/admin/shared/SettingChip';
-import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import TechnologiesField from '@/components/admin/shared/TechnologiesField';
 import {
-  AMBASSADOR_STATUS,
-  APPLICATION_STATUSES,
   EVIDENCE_SOURCES,
-  MEMBERSHIP_STATUS,
-  PROGRAM_STATE,
   allowedCorrections,
-  allowedTransitions,
   currentState,
-  hasLifecycle,
-  isProfile,
   latestApplicationFor,
-  membershipOf,
-  programById,
-  programGate,
-  sourceLabel,
 } from './ambassadorModel';
 import { EMPTY_REQUIREMENT, programForm, programPayload } from './programFormModel';
 import { ChecklistEditor } from './ProgramChecklist';
-import DataTable from './DataTable';
-import RecordLink from '@/components/admin/shared/RecordLink';
-import { applicationHref, programHref } from '@/lib/itemLinks';
 import { DecisionDialog } from './StateControls';
 import {
   Field,
@@ -54,9 +38,7 @@ import {
   TextField,
   allLanded,
 } from './Parts';
-import OrganisationLogo from '@/components/admin/shared/OrganisationLogo';
-import { organisationAccent } from '@/lib/organisationLogos';
-import { cn } from '@/lib/utils';
+import CatalogueList from './CatalogueList';
 
 function RequirementsEditor({ rows, onChange }) {
   const update = (index, patch) =>
@@ -448,261 +430,11 @@ export function ProgramEditor({ program, programs = [], onClose, onSave, saving 
   );
 }
 
-const COLUMNS = [
-  'Order',
-  'Program',
-  'Requirements',
-  'Reminders',
-  'Offered',
-  'Program state',
-  'Application state',
-  '',
-];
-
-const ROW_SELECT = 'h-8 rounded-md border border-input bg-background px-2 text-xs';
-
-/** The date a program's state is waiting on, in a few words; '' when there is none. */
-function programStateNote(membership) {
-  if (!membership) return '';
-  if (membership.needsDates) return 'dates missing';
-  if (membership.state === 'denied') return `opens ${membership.opens}`;
-  if (!membership.due) return '';
-  return membership.state === 'expired' ? `ended ${membership.due}` : `until ${membership.due}`;
-}
-
-/**
- * The row's program state: worked out by the platform from the application's
- * state and dates, never set here. Under it, the date it is waiting on.
- */
-function ProgramStateCell({ program }) {
-  const note = programStateNote(program.membership);
-  return (
-    <div data-testid="program-state">
-      <StatusBadge size="xs" status={MEMBERSHIP_STATUS[membershipOf(program)]} />
-      {note && <div className="mt-1 text-xs text-muted-foreground">{note}</div>}
-    </div>
-  );
-}
-
-/**
- * The row's Application state select. Interested, Preparing and Ready are
- * set by the platform from the completion percentage, so they can be read
- * here and not chosen; the states that can be chosen are the moves the API
- * lists for where the application stands (and, for a decision, the
- * corrections). A program with no application has nothing to set.
- */
-function ApplicationStateSelect({ program, application, busy, onChange }) {
-  if (!application) {
-    return <span className="text-xs text-muted-foreground">No application</span>;
-  }
-  const value = currentState(application.status);
-  const allowed = new Set([...allowedTransitions(application), ...allowedCorrections(application)]);
-  return (
-    <select
-      className={ROW_SELECT}
-      aria-label={`Application state for ${program.name}`}
-      title={
-        hasLifecycle(application)
-          ? undefined
-          : 'The state can be changed here once the server is updated'
-      }
-      value={value}
-      disabled={busy || allowed.size === 0}
-      onChange={(e) => onChange(e.target.value)}
-    >
-      {APPLICATION_STATUSES.map((s) => (
-        <option key={s} value={s} disabled={s !== value && !allowed.has(s)}>
-          {AMBASSADOR_STATUS[s].label}
-        </option>
-      ))}
-    </select>
-  );
-}
-
-/** Requirement evidence types, each once, by their labels; a dash when there are none. */
-function evidenceSummary(program) {
-  return (
-    (program.requirements || [])
-      .flatMap((r) => r.evidenceTypes)
-      .filter((v, i, a) => a.indexOf(v) === i)
-      .map(sourceLabel)
-      .join(', ') || '—'
-  );
-}
-
-/** " · additional to X", with "(opens when held)" until the parent membership is held. */
-function gateNote(gate) {
-  if (!gate.gated) return false;
-  const opens = gate.unlocked ? '' : ' (opens when held)';
-  return ` · additional to ${gate.parent.name || gate.parent.id}${opens}`;
-}
-
-/**
- * "Enabled" in a program's row: a plain grey chip with a tick. "Disabled"
- * beside it is the shared grey chip with a crossed circle, so the two are
- * told apart by the word and the icon, not by a colour.
- */
-function EnabledChip() {
-  return <SettingChip status={PROGRAM_STATE.enabled} icon={Check} />;
-}
-
-/** What the program's name opens, said on hover and to a screen reader. */
-function programLinkTitle(application) {
-  if (!application) return 'Open the program’s details';
-  return isProfile(application) ? 'Open the profile' : 'Open the application';
-}
-
-/**
- * The width of a row's Disable or Re-enable button: room for the longer
- * word, "Re-enable", on one line, and the same for the shorter one.
- */
-const TOGGLE_WIDTH = 'w-24';
-
-/** One program's row in the Settings table. */
-export function ProgramSettingsRow({
-  program,
-  index,
-  count,
-  busy,
-  gate,
-  application,
-  onMove,
-  onEdit,
-  onDelete,
-  onPatch,
-  onApplicationState,
-  onOpen,
-}) {
-  const disabled = program.enabled === false;
-  // The row's left edge and a soft wash behind the name are in the
-  // organisation's own colour; a program that is not offered keeps them,
-  // because the colour says whose program it is, not whether it is on.
-  const accent = organisationAccent(program.provider, 'org-row');
-  return (
-    <tr className={cn(accent.className, disabled && 'bg-muted/50')} style={accent.style}>
-      <td className="px-4 py-3">
-        <div className="flex items-center gap-1">
-          <Button
-            size="sm"
-            variant="ghost"
-            className="h-7 w-7 p-0"
-            aria-label={`Move ${program.name} up`}
-            disabled={busy || index === 0}
-            onClick={() => onMove(index, -1)}
-          >
-            <ArrowUp className="h-3.5 w-3.5" />
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            className="h-7 w-7 p-0"
-            aria-label={`Move ${program.name} down`}
-            disabled={busy || index === count - 1}
-            onClick={() => onMove(index, 1)}
-          >
-            <ArrowDown className="h-3.5 w-3.5" />
-          </Button>
-        </div>
-      </td>
-      <td className="px-4 py-3">
-        {/* The name opens the program's application (its profile, once it is
-            Accepted or Denied); with no application yet, the program's details. */}
-        <div className="flex items-start gap-3">
-          <OrganisationLogo name={program.provider} className="mt-0.5" />
-          <div className="min-w-0">
-            <RecordLink
-              className="font-medium"
-              href={application ? applicationHref(application.id) : programHref(program.id)}
-              title={programLinkTitle(application)}
-              onOpen={onOpen}
-            >
-              {program.name}
-            </RecordLink>
-            <div className="text-xs text-muted-foreground">
-              {program.provider}
-              {gateNote(gate)}
-            </div>
-          </div>
-        </div>
-      </td>
-      <td className="px-4 py-3 text-xs">
-        {(program.requirements || []).length} · {evidenceSummary(program)}
-      </td>
-      <td className="px-4 py-3 text-xs text-muted-foreground">
-        {program.reminders?.daysBeforeDeadline ?? 14}d before a deadline ·{' '}
-        {program.reminders?.daysBeforeRenewal ?? 30}d before a renewal
-      </td>
-      <td className="px-4 py-3">
-        {disabled ? <StatusBadge size="xs" status={PROGRAM_STATE.disabled} /> : <EnabledChip />}
-      </td>
-      <td className="px-4 py-3">
-        <ProgramStateCell program={program} />
-      </td>
-      <td className="px-4 py-3">
-        <ApplicationStateSelect
-          program={program}
-          application={application}
-          busy={busy}
-          onChange={onApplicationState}
-        />
-      </td>
-      <td className="px-4 py-3 text-right">
-        {/* The three buttons stay on one line and keep their size in a narrow
-            table: the middle one is as wide for "Disable" as for "Re-enable",
-            so the buttons line up from row to row. */}
-        <div className="flex flex-nowrap justify-end gap-1">
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-7 shrink-0 whitespace-nowrap px-2"
-            onClick={() => onEdit(program)}
-          >
-            <Pencil className="mr-1 h-3 w-3" /> Edit
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            className={`h-7 shrink-0 whitespace-nowrap px-2 ${TOGGLE_WIDTH}`}
-            disabled={busy}
-            onClick={() => onPatch({ enabled: disabled })}
-          >
-            {disabled ? 'Re-enable' : 'Disable'}
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-7 shrink-0 px-2 text-destructive"
-            disabled={busy}
-            onClick={() => onDelete(program)}
-          >
-            <Trash2 className="h-3 w-3" />
-            <span className="sr-only">Delete {program.name}</span>
-          </Button>
-        </div>
-      </td>
-    </tr>
-  );
-}
-
-/**
- * What a click on the program's name does: open its application when it has
- * one, its details otherwise. Undefined without the hub's navigation, and the
- * name is then an ordinary link.
- */
-function programOpener(nav, applications, program) {
-  if (!nav) return undefined;
-  const application = latestApplicationFor(applications, program.id);
-  return application
-    ? () => nav.openApplication(application.id)
-    : () => nav.openProgram(program.id);
-}
-
 export default function SettingsTab({ hub, nav }) {
   const { programs, applications } = hub;
   const [editing, setEditing] = useState(null); // null | {} (new) | program
   const [confirmDelete, setConfirmDelete] = useState(null);
   const ordered = [...programs.data].sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
-  const byId = programById(programs.data);
 
   const [decision, setDecision] = useState(null); // { program, application, status, extra }
   const [asking, setAsking] = useState(null); // the same, for a move that carries no dates
@@ -774,30 +506,15 @@ export default function SettingsTab({ hub, nav }) {
       </p>
       <ReadsStatus reads={[programs, applications]} label="programs and applications" />
       {allLanded([programs, applications]) && (
-        <>
-          <DataTable columns={COLUMNS}>
-            {ordered.map((program, index) => (
-              <ProgramSettingsRow
-                key={program.id}
-                program={program}
-                index={index}
-                count={ordered.length}
-                busy={
-                  hub.busyIds.has(program.id) ||
-                  hub.busyIds.has(latestApplicationFor(applications?.data, program.id)?.id)
-                }
-                gate={programGate(program, byId)}
-                application={latestApplicationFor(applications?.data, program.id)}
-                onMove={move}
-                onEdit={setEditing}
-                onDelete={setConfirmDelete}
-                onPatch={(change) => hub.writes.patchProgram(program.id, change)}
-                onApplicationState={(value) => setApplicationState(program, value)}
-                onOpen={programOpener(nav, applications?.data, program)}
-              />
-            ))}
-          </DataTable>
-        </>
+        <CatalogueList
+          hub={hub}
+          nav={nav}
+          ordered={ordered}
+          onMove={move}
+          onEdit={setEditing}
+          onDelete={setConfirmDelete}
+          onApplicationState={setApplicationState}
+        />
       )}
       {editing && (
         <ProgramEditor
