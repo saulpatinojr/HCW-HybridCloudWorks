@@ -169,6 +169,11 @@
       "statusCode": 301
     },
     {
+      "route": "/finops/architectures",
+      "redirect": "/finops/architecture-designs",
+      "statusCode": 301
+    },
+    {
       "route": "/azure/blog/enterprise-hub-and-spoke-zero-trust-edge",
       "redirect": "/azure/architecture-designs/network-2loi8bh7",
       "statusCode": 301

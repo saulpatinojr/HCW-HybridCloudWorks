@@ -255,6 +255,12 @@ describe('unknown addresses answer 404 (#1613)', () => {
       redirect: `/${provider}/code`,
       statusCode: 301,
     })),
+    // The FinOps designs page was built at two addresses.
+    {
+      route: '/finops/architectures',
+      redirect: '/finops/architecture-designs',
+      statusCode: 301,
+    },
   ];
 
   /**
