@@ -19,6 +19,16 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Covers: article covers are made in the house style, "one everyday object tells the story".**
+  A text model reads the article and picks an object that stands for its idea, an image model draws only that object, and
+  the code draws the title, tag, stamp, meter, the Hybrid Cloud Works logo and the provider's logo over it
+  (`functions/src/lib/cover-style/`). It replaces the toy-brick picture that covers got when no image set was assigned;
+  pages with a set of their own keep it. Numbers and codes that are not in the article are left off. The style is the
+  built-in **HCW cover** set on [Image Prompts](https://hybridcloudworks.com/admin/image-prompts), and the plan is a new
+  task, **Cover plan**, under AI Engine. A cover made this way also carries the two prompt texts the publish check asks
+  for. It takes effect with the next server deploy. The guide is
+  [`docs/content/cover-style.md`](docs/content/cover-style.md).
+
 - **The lab host's Cloud Crawler pin moves to `v0.4.0`** (`lab-host/ansible/group_vars/all.yml`). The tool gets a
   spreadsheet download of its findings, five more rules a decision can use, and engine 0.4.0. The digest is
   `sha256:661fd29491a293822fc10d6abef49ad82b042f1b86eb0d26098330e38351a233`, from

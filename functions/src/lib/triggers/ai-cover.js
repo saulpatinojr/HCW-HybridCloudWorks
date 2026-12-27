@@ -18,8 +18,9 @@
  *     editor's override when one was typed, otherwise the Image Prompts set
  *     assigned to the document (its own lineage, then its provider's page),
  *     composed with the hero slot template, the set's style rules and the
- *     keyword matrix. The hardcoded "Lego minifigure" prompt is now the
- *     fallback for a document no set applies to, not the only path.
+ *     keyword matrix. A document no set applies to gets the house style,
+ *     "HCW cover" (cover-style/style.js), since 2026-12-27; before that it
+ *     got a hardcoded toy-brick prompt.
  *   - EVERY ROW IS A REAL FILE. The blob path carries the generation stamp
  *     (`{id}-ai-{slot}-{yyyymmddhhmmss}.png`), so regenerating no longer
  *     overwrites the previous cover's bytes and the history rows the gallery
@@ -49,6 +50,7 @@ import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
 import { measureImage } from '../gallery-images.js';
 import { claimRisingEdge, releaseRisingEdgeClaim, SKIP_REASONS } from './rising-edge-claim.js';
 import { fetchImage as defaultFetchImage } from './fetch-image.js';
+import { composeCover as defaultComposeCover } from '../cover-style/compose.js';
 import { AuthoredError, errorCode, recordedFailure, errorFacts } from '../http/error-response.js';
 import { aiCoverBlobPath, pickDefaultHero, resolveAiCoverTargets, resolveCoverPrompt, DEFAULT_HEROES_CONFIG_ID } from './ai-cover-prompt.js';
 import { awaitPrediction, CoverGenerationError, createPrediction, predictionImageUrl } from './replicate-prediction.js';
@@ -58,11 +60,10 @@ import { awaitPrediction, CoverGenerationError, createPrediction, predictionImag
 // importing from ai-cover.js.
 export {
   aiCoverBlobPath,
-  BUILTIN_PROMPT_VERSION,
-  buildImagePrompt,
   compactStamp,
   DEFAULT_HEROES_CONFIG_ID,
   pickDefaultHero,
+  promptFromSet,
   PROVIDER_THEMES,
   resolveAiCoverTargets,
   resolveCoverPrompt,
@@ -307,6 +308,41 @@ export function generatedImageRecordFields({ buffer, contentType, blobPath, repl
 }
 
 /**
+ * What one slot sends and how it is finished. A hero in the house style is
+ * sent as it is and gets its words drawn on afterwards; every other picture
+ * names its slot, so a set of them does not come out the same.
+ */
+function slotPlan(target, { prompt, brief, aspectRatio }) {
+  if (brief && target === 'hero') return { slotPrompt: prompt, ratio: aspectRatio, brief };
+  return {
+    slotPrompt: `${prompt}\n\nImage slot: ${target}. Keep composition distinct while preserving style continuity.`,
+    // The house style's square is for the object under its words; a picture on its own is wide.
+    ratio: brief ? undefined : aspectRatio,
+    brief: null,
+  };
+}
+
+/**
+ * The fields a document keeps about how its cover was made. A house style
+ * cover writes its two prompts where the publish check looks for them
+ * (cms/image-readiness.js), and leaves the override field empty: that field is
+ * what the editor typed, and the review page would send it back as such.
+ */
+function lineageUpdate(data, { prompt, lineage, brief }) {
+  const update = { altCoverImagePrompt: brief ? null : prompt };
+  if (lineage.promptSet) {
+    update.imagePromptSet = lineage.promptSet;
+    update.imagePromptName = lineage.promptName || '';
+    update.promptTemplateVersion = lineage.promptTemplateVersion || '';
+  }
+  if (brief) {
+    const { promptSet, promptName, summaryPrompt, detailsPrompt } = lineage;
+    update.imageLineage = { ...(data.imageLineage || {}), promptSet, promptName, summaryPrompt, detailsPrompt };
+  }
+  return update;
+}
+
+/**
  * Generate + persist the requested cover slots for one content document:
  * Replicate per slot → blob in `covers/` → gallery record — and return the
  * content-doc `update` (URLs, history, stamps) WITHOUT writing it, so each
@@ -317,18 +353,26 @@ export function generatedImageRecordFields({ buffer, contentType, blobPath, repl
  * @returns {Promise<{ generatedUrls: Record<string,string>, update: object, stamp: string, records: object[] }>}
  */
 export async function generateCoversForContent(
-  { store, storage, replicate, fetchImage = defaultFetchImage, now = () => new Date(), uuid },
+  {
+    store,
+    storage,
+    replicate,
+    fetchImage = defaultFetchImage,
+    composeCover = defaultComposeCover,
+    now = () => new Date(),
+    uuid,
+  },
   contentId,
   data,
-  { targets, prompt, lineage = {}, aspectRatio }
+  { targets, prompt, lineage = {}, aspectRatio, brief = null }
 ) {
   const generatedUrls = {};
   const records = [];
   const stamp = now().toISOString();
   for (const target of targets) {
-    const slotPrompt = `${prompt}\n\nImage slot: ${target}. Keep composition distinct while preserving style continuity.`;
+    const { slotPrompt, ratio, brief: words } = slotPlan(target, { prompt, brief, aspectRatio });
     const imageUrl = await replicate.generate(slotPrompt, {
-      aspectRatio,
+      aspectRatio: ratio,
       source: USAGE_SOURCES.imageCover,
     });
     const fetched = await fetchImage(imageUrl);
@@ -339,7 +383,9 @@ export async function generateCoversForContent(
     if (fetched.refused) {
       throw new CoverGenerationError(`Generated ${target} cover refused: ${fetched.reason}`);
     }
-    const { buffer, contentType } = fetched;
+    const { buffer, contentType } = words
+      ? await composeCover({ art: fetched.buffer, brief: words })
+      : fetched;
     const blobPath = aiCoverBlobPath(contentId, target, stamp);
     await storage.uploadBlob('covers', blobPath, buffer, contentType, {
       metadata: { contentId, slot: target },
@@ -354,7 +400,7 @@ export async function generateCoversForContent(
       slot: target,
       imageUrl: publicUrl,
       title,
-      altText: title,
+      altText: words?.altText || title,
       provider: data['Cloud Provider'] || data.cloudProvider || '',
       contentType: data.type || data.contentType || 'blog',
       sourceCollection: 'content',
@@ -377,31 +423,27 @@ export async function generateCoversForContent(
   for (const [target, url] of Object.entries(generatedUrls))
     history[target] = [...new Set([...(history[target] || []), url])];
   const update = {
-    altCoverImagePrompt: prompt,
+    ...lineageUpdate(data, { prompt, lineage, brief }),
     altCoverImageGeneratedAt: stamp,
     altCoverImageError: null,
     aiImageUrls: { ...(data.aiImageUrls || {}), ...generatedUrls },
     aiImageHistory: history,
   };
-  if (lineage.promptSet) {
-    update.imagePromptSet = lineage.promptSet;
-    update.imagePromptName = lineage.promptName || '';
-    update.promptTemplateVersion = lineage.promptTemplateVersion || '';
-  }
   if (generatedUrls.hero) update.altCoverImage = generatedUrls.hero;
   return { generatedUrls, update, stamp, records };
 }
 
 /** Generate the covers and record them, once the claim is held. */
 async function generateAndStore(d, contentId, data) {
-  const { store, log } = d;
-  const resolved = await resolveCoverPrompt({ store, log }, data);
+  const { store, ai, log } = d;
+  const resolved = await resolveCoverPrompt({ store, ai, log }, data);
   const targets = resolveAiCoverTargets(data);
   const { update } = await generateCoversForContent(d, contentId, data, {
     targets,
     prompt: resolved.prompt,
     lineage: resolved.lineage,
     aspectRatio: resolved.aspectRatio,
+    brief: resolved.brief,
   });
   await store.patchDoc('content', contentId, {
     ...releaseRisingEdgeClaim(AI_COVER_CLAIM_FIELDS),
@@ -483,6 +525,8 @@ async function run(d, contentId, eventId) {
  * @param {{ uploadBlob: Function }} deps.storage
  * @param {{ generate: Function }} deps.replicate
  * @param {Function} [deps.fetchImage]
+ * @param {{ generateJsonResponse: Function }|null} [deps.ai] - plans a house style cover (cover-style/brief.js)
+ * @param {Function} [deps.composeCover] - finishes a house style cover; injectable for tests
  * @param {() => string} deps.uuid
  */
 export function createAiCoverGenerator({
@@ -490,10 +534,12 @@ export function createAiCoverGenerator({
   storage,
   replicate,
   fetchImage = defaultFetchImage,
+  ai = null,
+  composeCover = defaultComposeCover,
   now = () => new Date(),
   uuid,
   log = {},
 }) {
-  const d = { store, storage, replicate, fetchImage, now, uuid, log };
+  const d = { store, storage, replicate, fetchImage, ai, composeCover, now, uuid, log };
   return { run: (contentId, eventId) => run(d, contentId, eventId) };
 }

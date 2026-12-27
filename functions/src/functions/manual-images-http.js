@@ -18,7 +18,7 @@ import {
   upsertDoc,
 } from '../lib/cosmos-client.js';
 import { uploadBlob } from '../lib/blob-storage.js';
-import { modelForTask } from '../lib/ai/router.js';
+import { generateJsonResponse, modelForTask } from '../lib/ai/router.js';
 import { createReplicateClient } from '../lib/triggers/ai-cover.js';
 import { createManualImageHandlers } from '../lib/manual-images.js';
 
@@ -30,6 +30,9 @@ const handlers = () =>
     storage: { uploadBlob },
     // modelForTask: the manualImages task's model (ADR 0034 slice 5, #860).
     replicate: createReplicateClient({ store: { queryDocs, upsertDoc }, modelForTask }),
+    // Plans a cover in the house style (the coverBrief task). The page is waiting, so the
+    // plan gets part of the request's time and the picture the rest.
+    ai: { generateJsonResponse, budgetMs: 25_000 },
     uuid: () => crypto.randomUUID(),
   });
 
