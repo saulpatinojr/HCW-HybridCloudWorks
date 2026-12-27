@@ -27,16 +27,10 @@ answers `403` to a valid token that lacks the role. Both came with
   rotation ([Known limitations](known-limitations.md)).
 - **Fine-grained access.** The role check is one gate for the whole service, and there is no list of allowed client
   applications ([Known limitations](known-limitations.md)).
-- **A published image.** The workflow that publishes one exists and is switched off; no image has been published
-  yet, so for now you still build the image yourself. The owner's steps to switch it on are in the
-  [repository README](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/README.md#releasing-the-image).
-- **A deployment that has been run.** The code that deploys the program to Azure Container Apps exists
-  (Terraform, in `infrastructure/terraform/appliance-azure/`), and [Deploy to Azure](deploy-to-azure.md) is its
-  runbook. It has been checked and tested with stand-ins for Azure only. **It has never been applied**, so nothing
-  in it is proven against real Azure.
-- **A hosted Azure connection that has met Azure.** The code that lets a server copy call a hosted Azure MCP Server
-  under a managed identity exists (`CC_AZMCP_MODE=http`, [Configuration](configuration.md)), and the deployment code
-  above creates the second container and the identities it needs. None of it has been run against real Azure.
+- **A deployment open to everyone.** The code that deploys the program to Azure Container Apps
+  (Terraform, in `infrastructure/terraform/appliance-azure/`) was applied once, to a development environment, on
+  2026-12-26; [Deploy to Azure](deploy-to-azure.md) is its runbook. It can be opened to listed addresses only
+  ([decision record 0009](decisions/0009-the-appliance-may-be-opened-to-listed-addresses.md)).
 - **A saved ledger, or more than one copy.** The ledger lives in the program's memory. Run exactly one copy, and expect a
   restart to empty it.
 

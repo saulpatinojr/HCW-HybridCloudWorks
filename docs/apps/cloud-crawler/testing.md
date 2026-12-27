@@ -120,7 +120,7 @@ installed.
     terraform -chdir=infrastructure/terraform/appliance-azure test
     ```
 
-    You should see a last line `Success! 15 passed, 0 failed.` Never run `terraform apply` as part of testing;
+    You should see a last line `Success! 19 passed, 0 failed.` Never run `terraform apply` as part of testing;
     [Deploy to Azure](deploy-to-azure.md) says who applies and when.
 
 10. **Prove a built image** (build it first: [Installation](installation.md), Route 2, step 3). This starts the image
@@ -142,11 +142,12 @@ installed.
   against a real directory (the README's sandbox runbook, 2026-10-26) was a manual check and is not part of these
   tests; [VALIDATION.md](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/VALIDATION.md) records it.
 - **How GitHub runs the workflows.** The tests read the workflow files as text; only running them shows how they behave.
-- **The image release.** `publish-images.yml` has never run. Its tests read the file as text and run its scripts
-  against stand-ins for Docker; the Docker Hub login, the push, the signing and the verification run for the first
-  time on the first real version tag.
+- **The image release.** The tests of `publish-images.yml` read the file as text and run its scripts
+  against stand-ins for Docker; the Docker Hub login, the push, the signing and the verification run only on a real
+  version tag (first on `v0.2.1`, 2026-12-26).
 - **The deployment.** `terraform test` plans against stand-ins and proves what the files say, not how Azure behaves.
-  Nothing has been applied.
+  The one real
+  deployment (2026-12-26) was a manual check and is not part of these tests.
 
 [Known limitations](known-limitations.md) and the repository's [validation record](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/VALIDATION.md) list every check that was
 run and every one that was not.

@@ -10,6 +10,11 @@
 - **Status:** Accepted
 - **Date:** 2026-12-18 (proposed and accepted the same day)
 - **Owners:** Hybrid Cloud Works owner (saulpatinojr)
+- **Amended:** 2026-12-26, first deployment. An assistant session ran `terraform apply` for a development environment at
+  the owner's explicit request, after the owner had seen the list of items; the decision to apply stays the owner's. It
+  showed four of the five results under "Validation"; the run with Reader removed is still to do, so the decision is not
+  fully validated. The same change lets the deployment create the appliance's own sign-in registration, and replaces
+  `terraform destroy` with `cleanup.ps1` as the way to remove it.
 - **Issue:** none. The owner decided on 2026-12-18, in a working session, to build the hosted run and an appliance
   image next. This record says how. The owner accepted it as written on 2026-12-18, in a working session, with Azure
   MCP Server's usage telemetry left on.

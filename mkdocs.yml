@@ -357,6 +357,7 @@ nav:
               - 0006 Dependabot lockfile export: apps/cloud-crawler/decisions/0006-dependabot-pull-requests-regenerate-the-lockfile-export.md
               - 0007 MIT licence: apps/cloud-crawler/decisions/0007-the-repository-is-mit-licensed.md
               - 0008 Hosted run on Container Apps: apps/cloud-crawler/decisions/0008-hosted-run-on-container-apps-with-azure-mcp-over-http.md
+              - 0009 Open to listed addresses: apps/cloud-crawler/decisions/0009-the-appliance-may-be-opened-to-listed-addresses.md
       - MigrateOrchestrator App:
           - apps/migrate-orchestrator/index.md
           - Lab edition: apps/migrate-orchestrator/lab-edition.md

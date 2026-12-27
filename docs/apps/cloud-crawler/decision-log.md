@@ -45,7 +45,8 @@ rather than editing its content.
 | [0005](decisions/0005-terraform-evidence-is-read-through-a-provider-type-table.md) | Terraform state and plan are read through a provider-type table, and what Terraform cannot say stays unknown | Accepted (merged in #60, 2026-10-26) |
 | [0006](decisions/0006-dependabot-pull-requests-regenerate-the-lockfile-export.md) | Dependabot edits uv.lock only, and a workflow regenerates the lockfile export on its pull requests | Accepted (merged in pull request 68), amended 2026-11-04 |
 | [0007](decisions/0007-the-repository-is-mit-licensed.md) | The repository and the cloud-crawler-core engine are MIT-licensed | Accepted (2026-11-14) |
-| [0008](decisions/0008-hosted-run-on-container-apps-with-azure-mcp-over-http.md) | The App runs hosted on Azure Container Apps beside its own Azure MCP Server 3.0.0, under managed identities | Accepted (2026-12-18) |
+| [0008](decisions/0008-hosted-run-on-container-apps-with-azure-mcp-over-http.md) | The App runs hosted on Azure Container Apps beside its own Azure MCP Server 3.0.0, under managed identities | Accepted (2026-12-18), amended 2026-12-26 |
+| [0009](decisions/0009-the-appliance-may-be-opened-to-listed-addresses.md) | The appliance may be opened to listed public addresses, and people sign in with a client of its own | Accepted (2026-12-26) |
 
 !!! note "Two statuses that did not agree in the App repository"
     Before the move, the App's own index listed 0006 as **Proposed**, while

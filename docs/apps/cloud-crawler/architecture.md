@@ -45,7 +45,7 @@ The host is how the appliance reaches Azure MCP Server. It has four modes, set w
 | `off` (default) | No Azure tool exists. | Using the ledger with evidence you hand in. |
 | `recorded` | Replays the fictional JSON results in `samples/azure-mcp`. | Trying the product and the tests, with no Azure access. |
 | `stdio` | Starts Azure MCP Server 3.0.0 through `npx` as a child process, using the developer's own sign-in. | Development. Every call is read-only. |
-| `http` | Calls an Azure MCP Server 3.0.0 that runs in its own container, over HTTP, and signs in to it with the appliance's own managed identity (an identity Azure gives to a running resource, with no password or key). | A hosted run. Built and tested against fakes; not yet run against real Azure. |
+| `http` | Calls an Azure MCP Server 3.0.0 that runs in its own container, over HTTP, and signs in to it with the appliance's own managed identity (an identity Azure gives to a running resource, with no password or key). | A hosted run. Run once on real Azure, in a development deployment (2026-12-26). |
 
 A read-only allow-list refuses any other tool before a request is sent, in every mode, and two contract tests check the
 real 3.0.0 tool list against one saved copy: once over the child-process route and once over HTTP.

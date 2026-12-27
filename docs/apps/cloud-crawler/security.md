@@ -82,15 +82,14 @@ sign-in does not cover yet is on [Known limitations](known-limitations.md).
   the owner has switched it on. It signs in to Docker Hub with a short-lived proof of which repository and tag is
   asking, so no password or access token is stored anywhere. The image is pushed by its checksum with no tag,
   proved and scanned, signed without any stored key, verified, and only then tagged. A manual run builds, proves and
-  scans and can publish nothing. **Publishing has never run:** the dry run has run on GitHub (from 2026-12-18), but
-  publishing is still switched off (the repository variable `DOCKERHUB_ENABLED` is not `true`), so no image has been
-  published, and the login, signing and verification steps run for the first time on the first version tag pushed
-  after the owner switches it on
+  scans and can publish nothing. **It has published once:** `v0.2.1`, on 2026-12-26
   ([repository README](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/README.md#releasing-the-image)).
 - The deployment code gives the program no permission on Azure at all. Only the separate Azure MCP container's
-  identity can read Azure, with the built-in Reader role on the subscriptions the owner lists, and neither container
-  can be reached from outside their shared environment. It creates no password, certificate or stored secret. It has
-  never been applied ([Deploy to Azure](deploy-to-azure.md)).
+  identity can read Azure, with the built-in Reader role on the subscriptions the owner lists, and the Azure MCP
+  container can never be reached from outside their shared environment. The appliance can be opened to listed addresses,
+  with sign-in still required
+  ([decision record 0009](decisions/0009-the-appliance-may-be-opened-to-listed-addresses.md)). It creates no password, certificate or stored secret. It was
+  applied once, to a development environment, on 2026-12-26 ([Deploy to Azure](deploy-to-azure.md)).
 - The engine release workflow (`publish-core.yml`) attaches a software bill of materials (SBOM, the list of what is
   inside the engine) to each release, and since `v0.2.0` a signed provenance file too, and it refuses to replace a
   published file. It has run for three real releases: `v0.1.0`, `v0.1.1` and `v0.2.0` (2026-12-18, the latest).

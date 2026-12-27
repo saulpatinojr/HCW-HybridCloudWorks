@@ -13,14 +13,11 @@ check that was run and every check that was not.
   identity, not as the person who asked. Passing a signed-in person's token through Azure MCP Server, so that Azure
   applies that person's own permissions, is not implemented; `/api/health` never reports `obo`
   ([decision record 0008](decisions/0008-hosted-run-on-container-apps-with-azure-mcp-over-http.md), decision 2.7).
-- **Somewhere hosted to run it.** The hosted connection below exists in the code, and so do the workflow that
-  publishes the container image and the deployment code (the two container apps, their identities and the role
-  assignments). **No image has been published and nothing has been deployed**, so there is still nowhere hosted
-  to run it ([Deploy to Azure](deploy-to-azure.md)).
 - **A read-only file system in Azure.** The image is proved to start on a read-only file system, but the deployment
   code cannot ask Azure Container Apps for one: the Terraform provider it uses has no setting for it.
-- **The appliance reachable from outside.** The deployment code refuses to plan an appliance that anything outside
-  its own environment can call. Who may call it from outside, and how they sign in, is a later decision.
+- **The appliance reachable from anywhere.** It can be opened to listed public addresses only, by design
+  ([decision record 0009](decisions/0009-the-appliance-may-be-opened-to-listed-addresses.md)). When your address changes, the list has to be
+  updated.
 - **A private certificate authority for the hosted connection.** In the `http` mode the program ignores every proxy
   and certificate setting in its environment (`HTTPS_PROXY`, `SSL_CERT_FILE` and the like), so that its token can never
   be handed to a proxy. The price is that it trusts only the public certificate authorities it ships with: an Azure MCP
@@ -43,27 +40,15 @@ check that was run and every check that was not.
 
 ## Not tested yet
 
-- **The hosted Azure connection has never met real Azure.** With `CC_AZMCP_MODE=http` the appliance calls an Azure MCP
-  Server 3.0.0 that runs in its own container, over HTTP, and signs in to it with a managed identity (an identity Azure
-  gives to a running resource, with no password or key). This is tested against a fake server and a fake identity on
-  one computer, and the real 3.0.0 server answered it over HTTP on that computer's own address (`initialize` and
-  `tools/list` only, with the server's own sign-in check switched off for that test; a second test left it on and
-  saw a caller without a token refused). **Not verified:** asking a real managed identity for a token (the request
-  follows Microsoft's documentation, but the address Azure really provides was never seen), a token being accepted by
-  a real Azure MCP Server, any call to Azure, HTTPS between the two containers, and the container image. The first
-  deployment is where these are proven
-  ([decision record 0008](decisions/0008-hosted-run-on-container-apps-with-azure-mcp-over-http.md), "Validation";
-  [Configuration](configuration.md), "Connect to a hosted Azure MCP Server").
-- **The image has never been published.** The dry run of `publish-images.yml` (build, proofs and scan, no login) has
-  run on GitHub since 2026-12-18, and its findings are in the App's changelog. Publishing is switched off (the
-  repository variable `DOCKERHUB_ENABLED` is not `true`), so the Docker Hub login, the push by digest, the signing and
-  the verification of the signature have never run anywhere. They run for the first time on the first version tag
-  pushed after the owner switches publishing on, because the Docker Hub rule trusts version tags only. If one fails
-  there, that version has no published image; the engine wheel is released by another workflow and is not affected.
-- **The deployment code has never been applied.** It passes Terraform's own checks and fifteen plan-only tests
-  against stand-ins. **Not verified:** that Azure accepts it, that the Azure MCP container honours its arguments,
-  that a token from the appliance's identity is accepted, that the health checks pass, and that the Azure MCP
-  container does not redirect its callers to HTTPS (a switch for that case exists and is off).
+- **The hosted run has been tried in one deployment.** On 2026-12-26 it read a real subscription with a managed
+  identity (an identity Azure gives to a running resource, with no password or key), first from a script inside the
+  container and then for the owner, signed in from their own computer: five tools answered, 18 rows, no errors
+  ([validation record](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/VALIDATION.md)). **Not verified:**
+  what the same run records when the Reader role is removed, and that a person who is not listed is refused a token.
+- **Removing a deployment has only been previewed.** `cleanup.ps1` listed exactly what a live deployment had created
+  and changed nothing; its behaviour is tested against stand-ins. It has not removed a real one. An app registration
+  that takes longer than a minute to appear in the directory's recycle bin would be reported gone and stay there for
+  30 days.
 - **Microsoft Entra sign-in has run against one real tenant, once.** On 2026-10-26 the README's sandbox runbook
   ("Checking sign-in against a real tenant") was run in the owner's demo tenant. All seven calls answered as written, the
   start-up refusal and the role check worked, and a real version 2.0 token carried the expected `iss`, `aud`, `scp` and

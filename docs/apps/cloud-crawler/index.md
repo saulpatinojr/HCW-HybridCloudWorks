@@ -38,8 +38,7 @@ The latest release is `v0.2.0` (2026-12-18).
 
 !!! warning "Not production"
     The program reports `"production": false` on `GET /api/health`, sign-in
-    is off by default, and the hosted connection to Azure has never been run
-    against real Azure. Read [Known limitations](known-limitations.md)
+    is off by default, and its records are lost when it restarts. Read [Known limitations](known-limitations.md)
     before relying on any answer.
 
 ## Two editions, one engine
@@ -101,7 +100,7 @@ pages is a folder in the App repository.
   hosted connection and turning on sign-in.
 - [Deployment](deployment.md): a container on a lab server.
 - [Deploy to Azure](deploy-to-azure.md): the owner's runbook for Azure
-  Container Apps. It has never been applied.
+  Container Apps, and how to remove it again.
 
 **Look after it**
 
