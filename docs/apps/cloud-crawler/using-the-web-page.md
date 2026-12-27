@@ -171,7 +171,9 @@ Values that look like passwords and keys are removed before the file is kept
 4. Press a line to open it. You see what to do, a link to Microsoft where there is one, and the resource's id.
 
 To take the list with you, press **Download this list**. You get `cloud-crawler-list.csv`, a file for a spreadsheet,
-with every line that matches your filters, including those not shown yet.
+with every line that matches your filters, including those not shown yet. An apostrophe in front of a `=`, `+`, `-` or `@`
+is there on purpose: it keeps the spreadsheet from running a name as a formula. Since version 0.4.1 that also holds on
+computers that separate lists with semicolons.
 
 ### Make a rule from something you found
 

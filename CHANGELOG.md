@@ -19,16 +19,10 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
-- **Covers: article covers are made in the house style, "one everyday object tells the story".**
-  A text model reads the article and picks an object that stands for its idea, an image model draws only that object, and
-  the code draws the title, tag, stamp, meter, the Hybrid Cloud Works logo and the provider's logo over it
-  (`functions/src/lib/cover-style/`). It replaces the toy-brick picture that covers got when no image set was assigned;
-  pages with a set of their own keep it. Numbers and codes that are not in the article are left off. The style is the
-  built-in **HCW cover** set on [Image Prompts](https://hybridcloudworks.com/admin/image-prompts), and the plan is a new
-  task, **Cover plan**, under AI Engine. A cover made this way also carries the two prompt texts the publish check asks
-  for. The three admin pages that wait for a picture now wait up to 60 seconds, because a cover is planned first. It takes
-  effect with the next server deploy. The guide is
-  [`docs/content/cover-style.md`](docs/content/cover-style.md).
+- **Docs site: Cloud Crawler's App edition is at 0.4.1.** The pages in
+  [`docs/apps/cloud-crawler/`](docs/apps/cloud-crawler/index.md) name
+  [release 0.4.1](https://github.com/saulpatinojr/HCW-CloudCrawler_App/releases/tag/v0.4.1), and the page about the web
+  page says why a downloaded spreadsheet can show an apostrophe in front of a name.
 
 - **The lab host's Cloud Crawler pin moves to `v0.4.0`** (`lab-host/ansible/group_vars/all.yml`). The tool gets a
   spreadsheet download of its findings, five more rules a decision can use, and engine 0.4.0. The digest is
@@ -41,6 +35,17 @@ This project has not cut a tagged release; entries are grouped under
   [`docs/apps/networkeyes/deploy-on-azure.md`](docs/apps/networkeyes/deploy-on-azure.md), gives the steps, what gets
   built, a cost estimate, the clean-up and what has not been tried yet. The other NetworkEyes pages now name release
   0.9.2 and no longer say that the App repository has no deployment, or that sign-in always needs a client secret.
+
+- **Covers: article covers are made in the house style, "one everyday object tells the story".**
+  A text model reads the article and picks an object that stands for its idea, an image model draws only that object, and
+  the code draws the title, tag, stamp, meter, the Hybrid Cloud Works logo and the provider's logo over it
+  (`functions/src/lib/cover-style/`). It replaces the toy-brick picture that covers got when no image set was assigned;
+  pages with a set of their own keep it. Numbers and codes that are not in the article are left off. The style is the
+  built-in **HCW cover** set on [Image Prompts](https://hybridcloudworks.com/admin/image-prompts), and the plan is a new
+  task, **Cover plan**, under AI Engine. A cover made this way also carries the two prompt texts the publish check asks
+  for. The three admin pages that wait for a picture now wait up to 60 seconds, because a cover is planned first. It takes
+  effect with the next server deploy. The guide is
+  [`docs/content/cover-style.md`](docs/content/cover-style.md).
 
 - **Ambassador: quiet sorting and filtering on the Dashboard, Applications and the Program catalogue.**
   Pressing a column's name on [Applications](https://hybridcloudworks.com/admin/ambassador?tab=applications) or in the
