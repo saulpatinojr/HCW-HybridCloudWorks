@@ -1409,7 +1409,7 @@ jobs:
         # the file lists every one, and a lookup would ask Galaxy.
         run: |
           ansible-galaxy collection install --no-deps -r requirements-ci.yml
-          python check-collection-versions.py
+          ansible-galaxy collection list --format json | python check-collection-versions.py
 
       - name: ansible-lint (production profile)
         run: ansible-lint --profile production
@@ -1477,7 +1477,7 @@ jobs:
         # the file lists every one, and a lookup would ask Galaxy.
         run: |
           ansible-galaxy collection install --no-deps -r requirements-ci.yml
-          python check-collection-versions.py
+          ansible-galaxy collection list --format json | python check-collection-versions.py
 
       # /usr/local/sbin/hcw-vault-set rewrites the host's Ansible vault, so
       # the file the vault_tools role installs is run here against a scratch

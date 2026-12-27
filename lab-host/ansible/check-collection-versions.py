@@ -3,13 +3,14 @@
 
 CI installs from requirements-ci.yml, which names commits; the lab host
 installs from requirements.yml, which names versions. This compares what was
-installed with requirements.yml, so the two files cannot drift apart. Run it
-from lab-host/ansible, after the install. It exits 1 and lists each
-difference when one is missing, extra or at another version.
+installed with requirements.yml, so the two files cannot drift apart. It
+exits 1 and lists each difference when one is missing, extra or at another
+version. Run it after the install, and give it Ansible's own list:
+
+    ansible-galaxy collection list --format json | python check-collection-versions.py
 """
 
 import json
-import subprocess
 import sys
 from pathlib import Path
 
@@ -24,19 +25,13 @@ def wanted_versions() -> dict[str, str]:
 
 
 def installed_versions() -> dict[str, str]:
-    """The name and version of each collection Ansible finds.
+    """The name and version of each collection in the list on standard input.
 
     One collection can be installed in two folders. Every version found is
     named, so a second copy at another version is a difference too.
     """
-    result = subprocess.run(
-        ["ansible-galaxy", "collection", "list", "--format", "json"],
-        check=True,
-        stdout=subprocess.PIPE,
-        text=True,
-    )
     found: dict[str, set[str]] = {}
-    for collections in json.loads(result.stdout).values():
+    for collections in json.load(sys.stdin).values():
         for name, details in collections.items():
             found.setdefault(name, set()).add(details["version"])
     return {name: " and ".join(sorted(versions)) for name, versions in found.items()}
