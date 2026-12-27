@@ -63,8 +63,16 @@ async function copyText(text) {
 /** Where else to find the owner. */
 const CHANNELS = [
   { name: 'Email', href: 'mailto:contact@hybridcloudworks.com', logo: '/icons/logos/mail.png' },
-  { name: 'Sessionize', href: 'https://sessionize.com/', logo: '/icons/logos/sessionize.png' },
-  { name: 'Popl', href: 'https://popl.co/', logo: '/icons/logos/popl.png' },
+  {
+    name: 'Sessionize',
+    href: 'https://sessionize.com/saulpatinojr/',
+    logo: '/icons/logos/sessionize.png',
+  },
+  {
+    name: 'Popl',
+    href: 'https://popl.co/profile/saulpatino',
+    logo: '/icons/logos/popl.png',
+  },
   {
     name: 'LinkedIn',
     href: 'https://www.linkedin.com/in/saulpatino/',

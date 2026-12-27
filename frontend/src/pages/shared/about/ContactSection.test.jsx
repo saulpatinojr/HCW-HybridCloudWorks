@@ -26,6 +26,8 @@ function topicAt(address) {
 
 describe('ContactSection channels', () => {
   it.each([
+    ['Sessionize', 'https://sessionize.com/saulpatinojr/'],
+    ['Popl', 'https://popl.co/profile/saulpatino'],
     ['LinkedIn', 'https://www.linkedin.com/in/saulpatino/'],
     ['GitHub', 'https://github.com/saulpatinojr'],
     ['Twitter', 'https://x.com/HCW_Architect'],
