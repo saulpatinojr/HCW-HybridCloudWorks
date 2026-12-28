@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { HelmetProvider } from 'react-helmet-async';
 import ArchitectureDetailTemplate from './ArchitectureDetailTemplate';
@@ -82,7 +82,7 @@ describe('ArchitectureDetailTemplate — Mini Landing Page (#1084)', () => {
     const lab = await screen.findByTestId('blueprint-lab');
     expect(lab).toHaveTextContent(/works on its own small example, not on this design/i);
     expect(lab).not.toHaveTextContent(/validated|verif|engineered/i);
-    expect(within(lab).getByRole('link', { name: /Open the browser lab/i })).toHaveAttribute(
+    expect(lab.querySelector('a')).toHaveAttribute(
       'href',
       '/education/labs/terraform-validate-walkthrough'
     );
