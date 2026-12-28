@@ -363,7 +363,9 @@ resource "google_project_iam_member" "gke_host_agent" {
 }
 
 # Everything else that comes in is refused. ICMP is open because it carries the
-# message that says a packet is too large for the path.
+# message that says a packet is too large for the path. ICMP has no ports, so a
+# scanner that asks for a list of ports finds none.
+# trivy:ignore:GCP-0072
 resource "google_compute_firewall" "from_data_center" {
   name          = "${local.name}-from-data-center"
   network       = google_compute_network.shared.id

@@ -484,10 +484,12 @@ resource "google_project_iam_member" "nodes" {
 # list of allowed networks on.
 # trivy:ignore:GCP-0061
 resource "google_container_cluster" "services" {
+  #checkov:skip=CKV_GCP_12:An Autopilot cluster always runs GKE Dataplane V2, which enforces network policies. There is no setting to turn on.
   #checkov:skip=CKV_GCP_20:The control plane has no IP address to put a list of networks on. It is reached by its DNS name, and IAM checks each call.
   #checkov:skip=CKV_GCP_61:The subnet has flow logs. Traffic between two pods on one node doesn't reach the network, and Autopilot decides about that setting itself.
   #checkov:skip=CKV_GCP_65:Rights inside the cluster are given with IAM. Google Groups in Kubernetes roles need a group named gke-security-groups, which not every organization has.
   #checkov:skip=CKV_GCP_66:Which images may run is a rule for the whole project, and no image is built here. Set a Binary Authorization policy when you have a pipeline that signs them.
+  #checkov:skip=CKV_GCP_69:An Autopilot cluster always runs the GKE metadata server. There is no setting to turn on.
   name                = "${local.name}-services"
   location            = var.region
   enable_autopilot    = true
