@@ -40,7 +40,8 @@ starts from. Most of the sheet is already in the catalog.
 | Thing the issue assumes | What the code says | Effect on the design |
 | --- | --- | --- |
 | The catalog holds title, abstract, learning points and a speaker snapshot; format, level, track, audience, prerequisites, demo, takeaway and committee note would be profile-only | The entry's field list (`FIELD_CHECKS` in [`functions/src/lib/session-catalog/model.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/session-catalog/model.js)) already has `sessionFormat`, `level`, `tracks` and `suggestedTrack`, `audienceRoles` and `audienceCompanyTypes`, `prerequisites`, `demoDescription`, `attendeeTakeaway` and `committeeNote` | Those fields stay on the catalog entry. Storing them again on a profile would make two copies that drift apart. The profile keeps only what the catalog has no field for (table in section 1). |
-| Owner and editor roles may use the profile | Every catalog route, reads included, asks for `super_admin`, the owner's own role (`CATALOG_ROLE`, chosen in the review of PR #2164 because the entry holds private reviewer notes and scores) | The profile and its PDF use the same `super_admin` role. An editor cannot open the catalog today, so an editor route for the profile would be a new way in. Listed as owner decision D1. |
+| Owner and editor roles may use the profile | Every catalog route, reads included, asks for `super_admin`, the owner's own role (`CATALOG_ROLE`, chosen in the review of
+[PR #2164](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2164) because the entry holds private reviewer notes and scores) | The profile and its PDF use the same `super_admin` role. An editor cannot open the catalog today, so an editor route for the profile would be a new way in. Listed as owner decision D1. |
 | A "Version" field (for example 2.0) | The entry already has a field called `version`: a number the server adds one to on every save, with a change log | The sheet's version is a different thing (an edition the owner names). It gets its own field, `sheetVersion`, so the two are never confused. |
 | A predecessor can be "archived" | The catalog has no archive. An entry's `status` can be `retired`, and `DELETE` removes an entry for good | Section 4 says what the link does in both cases. |
 | The agent key cannot write profiles | No catalog route is in the agent key's allow-list (`POLICY` in [`functions/src/lib/agent-content/admin-access.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/agent-content/admin-access.js)), so a key is refused with `route-not-allowed` | The new routes are simply not added to that list, and a test holds that (T4). |
@@ -88,11 +89,15 @@ What A costs, and how the design deals with it:
   it carries a stored `profile` through untouched. A test holds this (T4).
 - **A profile change bumps the entry's `version`** and adds a change-log line
   naming `profile` (the field name only, never its value), like any other
-  change. That is the record the owner wants of when a sheet changed.
-- **The list query stays the same.** `LIST_QUERY` names its columns, so the
-  long profile text never reaches the list. T2 adds two short columns only
-  (`profile.yearCreated` and a count of tracker rows by status) so the list
-  can show the year box and "2 approved, 1 pending".
+  change. Today's helper that finds changed fields (`changedFields`) only
+  compares `FIELDS`, so the profile route gets its own small helper that
+  compares the `profile` block and writes the same kind of change-log line. That is the record the owner wants of when a sheet changed.
+- **The list query names its columns.** `LIST_QUERY` lists each column it
+  reads, so the long profile text never reaches the list. T2 adds two short
+  columns only, `profile.yearCreated` and the tracker rows' statuses (a
+  Cosmos subquery, `ARRAY(SELECT VALUE r.status FROM r IN c.profile.tracker)`),
+  and the server counts them, so the list can show the year box and
+  "2 approved, 1 pending".
 
 ### Entries without a profile behave exactly as today
 
@@ -149,7 +154,7 @@ the order a save checks them:
 | `basedOn` | `{ catalogId, titleWhenLinked, linkedAt }` or nothing | Section 4 |
 | `checklist` | List of `{ key, label, done }`, at most 30 | Below |
 | `tracker` | List of `{ venue, submittedOn, status }`, at most 50 | Section 3 |
-| `sheetFile` | `{ name, bytes, sha256, blobPath, addedAt }` or nothing | Section 2; written only by the upload route |
+| `sheetFile` | `{ name, bytes, sha256, blobPath, addedAt }` or nothing | Section 2; written only by the upload route. `blobPath` (where the bytes are) is never sent to the browser: the answer carries the name, size and date only, as the vault's file view does |
 
 **The checklist.** A new profile starts with a default list of items kept in
 code (`PROFILE_CHECKLIST` in `functions/src/lib/session-catalog/lists.js`,
@@ -166,12 +171,16 @@ is the owner's format. A placeholder list for the design:
 - Demo tested end to end
 - Program-committee note reviewed
 
-Two of those can be worked out from the entry itself. The view shows such an
+Three of those (the two word counts and the three objectives) can be worked
+out from the entry itself. The view shows such an
 item as "checked by the page" from the entry's text, and the stored `done`
 is the owner's own tick beside it, so the page never ticks a box for the
 owner.
 
 ## 2. Where the sheet PDF is stored
+
+A blob is a file kept in Azure Blob Storage, the site's file store; the
+database entry only says where the blob is.
 
 ### The two options
 
@@ -214,7 +223,7 @@ so there is still one way of telling a PDF from its bytes.
   means a replaced file never shares a name with the file before it.
 - Storage has versioning and delete retention already
   ([`infra/storage.tf`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/infra/storage.tf)),
-  so a replaced or deleted sheet can be recovered for the retention period.
+  so a replaced or deleted sheet can be recovered for seven days.
 
 ### What is accepted
 
@@ -222,18 +231,28 @@ so there is still one way of telling a PDF from its bytes.
   file whose name and bytes disagree is refused, as in the vault. The stored
   type is always `application/pdf`, never what the browser declared.
 - **At most 10 MB.** A sheet is a few pages of text. The upload travels as
-  base64 in one JSON request (a third larger), as the vault's does, so the
+  base64 (a way of writing a file's bytes as plain text) in one JSON request
+  (a third larger), as the vault's does, so the
   request stays under 14 MB. (The vault allows 20 MB because it keeps scans
   and photographs.)
-- **One file.** Uploading again replaces the sheet. The new blob is written
-  first, then the entry (under its etag), then the old blob is removed, so a
-  failure part-way leaves either the old sheet or the new one, never none.
+- **One file.** Uploading again replaces the sheet. The entry's etag is
+  checked first, then the new blob is written, then the entry is saved under
+  that etag, then the old blob is removed. If the entry save fails (another
+  tab changed it, answer 412), the new blob is removed again before the
+  answer, so no bytes are left that nothing names (the vault's own rule, in
+  [`attachment-store.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/attachment-store.js)).
+  If removing the old blob fails after the entry is saved, the entry already
+  names the new sheet, so the owner sees the right file; the old blob is
+  left in place and the audit row says so (`oldSheetLeft: true`), so it can
+  be found and removed. T2c adds a test for both failures.
 
 ### Routes
 
-All three ask for `CATALOG_ROLE` (`super_admin`), answer
-`Cache-Control: private, no-store`, and log and audit the catalog id and the
-file's size only, never its name or contents.
+All three ask for `CATALOG_ROLE` (`super_admin`) and answer
+`Cache-Control: private, no-store`. The audit row carries the catalog id and
+the file's size, never its name or contents. Log lines carry neither the id
+nor the name, because log lines in this repository hold no ids at all (the
+`no-ids-in-logs.test.js` rule in CLAUDE.md).
 
 | Route | What it does |
 | --- | --- |
@@ -241,9 +260,12 @@ file's size only, never its name or contents.
 | `GET cms/session-catalog/{id}/sheet` | Download it, with `Content-Disposition: attachment`, `Content-Type: application/pdf` and `X-Content-Type-Options: nosniff` |
 | `DELETE cms/session-catalog/{id}/sheet` | Remove it `{ etag }` |
 
-Deleting a whole entry removes its sheet's blob first and then the entry, the
-same order the vault uses, so a failure part-way leaves an entry whose
-download answers 404 (Remove finishes it), never bytes that nothing names.
+Deleting a sheet, or a whole entry, checks the entry's etag first (as
+today's delete route does), so a tab with an old copy is refused before
+anything is touched. Then the blob is removed, then the entry is saved or
+deleted. That is the order the vault uses: a failure part-way leaves an
+entry whose download answers 404 (Remove finishes it), never bytes that
+nothing names.
 
 ### Why there is no public path to it
 
@@ -385,18 +407,23 @@ One pull request, because the website half must wait until it is deployed.
 - **T2b. Profile route.** `PUT cms/session-catalog/{id}/profile` in
   `handlers.js`, under the etag, with an audit row naming `profile` only.
   `toView` adds `profile` only when stored; `LIST_QUERY` and `toSummary`
-  gain the year and the tracker counts.
+  gain the year and the tracker counts. `toView` never sends `sheetFile.blobPath`.
   Tests in `handlers.test.js`: save and read back; 412 on a stale etag;
   **"an entry without a profile is answered exactly as before"** (the answer
   compared key by key with today's); **"the existing PUT keeps a stored
   profile"**; a loop in `basedOn` refused.
 - **T2c. Sheet routes.** `functions/src/lib/session-catalog/sheet.js` and the
   three routes in section 2, registered in `session-catalog-http.js`, and
-  `session-catalog/` added to `RESERVED_BLOB_PREFIXES`.
+  `session-catalog/` added to `RESERVED_BLOB_PREFIXES`. Two changes to the
+  existing `no-leak.test.js` go with it: `blob-paths.js` now names the
+  catalog's prefix, so it is added to that test's list of files allowed to
+  name the catalog (and only for that prefix), and the test's pinned list of
+  catalog routes grows by the new ones.
   Tests in `sheet.test.js`: a PDF is stored and downloaded with the right
   headers; a renamed non-PDF, a file over 10 MB and a bad etag are refused;
-  replace removes the old blob only after the entry is saved; deleting an
-  entry removes its blob. `blob-paths` tests gain the new prefix.
+  replace removes the old blob only after the entry is saved; a replace whose
+  entry save fails removes the new blob again; a stale etag is refused before
+  any blob is touched; deleting an entry removes its blob. `blob-paths` tests gain the new prefix.
 - **Deploy note for T2's pull request:** says that nothing on the website
   uses the new routes yet, and gives the owner the deploy steps.
 
