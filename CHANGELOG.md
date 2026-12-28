@@ -19,6 +19,17 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Architecture designs: the four panes open what they say, starting with Secure 2-Tier Application on Azure.** On
+  [that page](https://hybridcloudworks.com/azure/architecture-designs/secure-2-tier-azure), **How it works** starts the
+  walk-through on the diagram, **Key services** opens a section for each of the nine services, **Security and best
+  practices** opens an assessment against Microsoft's own review checklist, and **Outcome** leads to the build steps and
+  to the monthly cost. Each part has its own link, such as `#cost`, so it can be shared. The assessment shows the
+  checklist line and Microsoft's page behind every mark. The cost is a table of 12 prices with the day they were read,
+  and comes to about $1,220 a month: the page used to say $680 to $1,250, with a split that did not hold. The Terraform
+  is now the whole design in one file to download, and a new check runs `terraform validate` on it. The page says it has
+  not been applied. The other designs keep their page until theirs is written, without the empty Well-Architected tab
+  they had. How it is made: [Design details](docs/content/design-details.md).
+
 - **Image Prompts: style packs.** The site can now draw covers in a style of your own. Upload the style as a zip under
   **Style packs** on [Image Prompts](https://hybridcloudworks.com/admin/image-prompts), look at its sample pictures, and
   press **Make default**, or assign it to some pages only. The site then draws each cover itself, with a square version

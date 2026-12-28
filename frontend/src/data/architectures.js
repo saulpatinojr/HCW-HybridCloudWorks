@@ -29,8 +29,11 @@ const hotspot = (id, [x, y], label, tooltip, description) => ({
   description,
 });
 
-/** One cloud service and the job it does in this architecture. */
-const service = (name, icon, role) => ({ name, icon, role });
+/** One cloud service, the job it does in this architecture, and its picture. */
+const service = (name, icon, role, picture) => ({ name, icon, role, ...(picture && { picture }) });
+
+/** The vendor's own icon of an Azure service, shown in place of `icon`. */
+const azureIcon = (name) => `/diagrams/icons/azure/${name}.svg`;
 
 /** A billing surprise to watch for, and how to avoid it. */
 const costTrap = (service, trap, mitigation) => ({ service, trap, mitigation });
@@ -59,7 +62,7 @@ export const azureArchitectures = {
       'A simple, secure and scalable two-tier web and data architecture on Azure using Application Gateway with WAF, segmented VNet subnets with NSGs, and Private Link to Azure SQL.',
     promise:
       'A simple, secure and scalable architecture using Application Gateway with WAF, segmented VNet subnets with NSGs, and a Private Endpoint to Azure SQL.',
-    estimatedCost: '$680 - $1,250 / month',
+    estimatedCost: 'About $1,220 a month',
     topology: {
       caption: 'Request flow across the Azure Resource Group & Virtual Network boundary',
       surrounding: [
@@ -79,7 +82,7 @@ export const azureArchitectures = {
         stage(
           'app-gateway-waf',
           'Application Gateway + WAF',
-          'Layer-7 load balancer running OWASP CRS rules in Prevention mode.',
+          'Layer-7 load balancer running Microsoft’s managed rules in Prevention mode.',
           'Ingress Subnet',
           'WAF v2 Prevention'
         ),
@@ -113,7 +116,7 @@ export const azureArchitectures = {
         y: 45,
         label: 'Application Gateway with WAF v2',
         description:
-          'Inspects inbound HTTP/HTTPS requests against OWASP Core Rule Set before forwarding to the web subnet.',
+          'Checks every HTTPS request against Microsoft’s Default Rule Set before forwarding it to the web subnet.',
       },
       {
         id: 'spot-web-nsg',
@@ -134,156 +137,114 @@ export const azureArchitectures = {
     ],
     howItWorks: [
       'Users send HTTPS requests from the internet to the public frontend IP of Azure Application Gateway.',
-      'Web Application Firewall (WAF v2) inspects each request against OWASP rules and blocks malicious payloads at the edge.',
-      'Application Gateway forwards clean traffic into the Virtual Network to the Web Subnet, where a Network Security Group (NSG) permits ingress only from the gateway subnet.',
-      'The web tier authenticates to Microsoft Entra ID using a system-assigned Managed Identity and retrieves certificates and configuration from Azure Key Vault.',
+      'Web Application Firewall (WAF v2) checks each request against Microsoft’s Default Rule Set, which is built on the OWASP rules, and blocks what matches.',
+      'Application Gateway sends the rest on, over HTTPS again, to the Web Subnet, where a Network Security Group (NSG) lets in only the gateway subnet.',
+      'The web tier gets a token from Microsoft Entra ID with its Managed Identity and uses it to read its secrets from Azure Key Vault. The gateway reads its TLS certificate from the same vault.',
       'Database queries travel from the Web Subnet to the Database Subnet, where a second NSG allows port 1433 only from the Web Subnet.',
-      'A Private Endpoint in the Database Subnet connects privately over Azure backbone to Azure SQL Database with public network access turned off.',
-      'Diagnostic logs and metrics from Application Gateway, NSG flow logs, Web Tier, and Azure SQL stream continuously into Log Analytics.',
+      'A Private Endpoint in the Database Subnet carries them over Microsoft’s network to Azure SQL Database, which has public network access turned off.',
+      'Firewall and access logs, virtual network flow logs, warnings from the web servers, and database audit records go to one Log Analytics workspace.',
     ],
     keyServices: [
       service(
         'Azure Application Gateway (WAF v2)',
         'shield',
-        'Terminates TLS and filters Layer-7 web traffic with OWASP rules before it enters the application tier.'
+        'Ends TLS and blocks bad requests before they reach the web tier.',
+        azureIcon('application-gateway')
       ),
       service(
         'Azure Virtual Network & NSGs',
         'hub',
-        'Segments ingress, web, and database tiers into isolated subnets with least-privilege network security rules.'
+        'A subnet for each tier, each letting in only what it needs.',
+        azureIcon('virtual-network')
+      ),
+      service(
+        'Azure NAT Gateway',
+        'logout',
+        'The way out for updates. Nothing can come in through it.',
+        azureIcon('nat-gateway')
+      ),
+      service(
+        'Virtual Machine Scale Set',
+        'dns',
+        'Runs your application on two to six servers across zones.',
+        azureIcon('virtual-machine-scale-set')
       ),
       service(
         'Azure Private Endpoint',
         'lock',
-        'Brings Azure SQL Database onto a private VNet IP address so database traffic never traverses the public internet.'
+        'Gives the database a private address inside the network.',
+        azureIcon('private-endpoint')
       ),
       service(
         'Azure SQL Database',
         'database',
-        'Managed relational data tier with Entra-only authentication, zone redundancy, and automated backups.'
+        'The data tier: Entra-only sign-in, copies in several zones, automatic backups.',
+        azureIcon('sql-database')
       ),
       service(
         'Microsoft Entra ID',
         'badge',
-        'Provides passwordless Managed Identity authentication between the web tier, Key Vault, and Azure SQL.'
+        'Signs the servers in to Key Vault and Azure SQL with no password.',
+        azureIcon('entra-id')
       ),
       service(
         'Azure Key Vault',
         'key',
-        'Stores TLS certificates and application secrets behind RBAC and a firewall that admits only the web and ingress subnets.'
+        'Holds the TLS certificate and the secrets, open to two subnets only.',
+        azureIcon('key-vault')
       ),
       service(
         'Azure Monitor & Log Analytics',
         'monitoring',
-        'Centralizes WAF logs, NSG flow telemetry, and SQL audit trails for operational visibility and alerting.'
+        'Firewall, network, server and database logs in one place.',
+        azureIcon('log-analytics')
       ),
     ],
     practices: [
-      'Run Application Gateway WAF v2 in Prevention mode with bot protection and rate limiting enabled.',
-      'Enforce explicit deny-all baseline rules on both the Web Subnet NSG and Database Subnet NSG.',
-      'Disable public network access (`public_network_access_enabled = false`) on Azure SQL, and limit the Key Vault firewall to the web and ingress subnets.',
-      'Use Microsoft Entra Managed Identities instead of connection-string passwords for Web-to-SQL and Web-to-Key-Vault access.',
-      'Send WAF, NSG, and SQL audit diagnostics to a single Log Analytics workspace with retention policies.',
+      'Run the WAF in Prevention mode, with bot protection and a rate limit.',
+      'End the rule lists of the web and database subnets with an explicit deny.',
+      'Turn off public network access on Azure SQL, and open the Key Vault firewall to the web and ingress subnets only.',
+      'Use Managed Identities, not passwords, from the web tier to Azure SQL and Key Vault.',
+      'Give the web tier a NAT gateway for its way out: new virtual networks no longer have one by default.',
+      'Send firewall, flow and database audit logs to one workspace, and set how long to keep them.',
     ],
     outcome: [
-      'Delivers a production-ready, zero-public-database 2-tier Azure workload where every network hop is filtered by WAF or NSGs and authenticated with Entra Managed Identities.',
-      'Gives platform and application teams repeatable Terraform IaC and clear operational telemetry in Log Analytics from day one.',
+      'A two-tier application whose database has no public address, with a filter at every step on the way in and no password between its services.',
+      'One Terraform file that builds all of it, for about $1,220 a month at list price in East US 2.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
       <p>The <strong>Secure 2-Tier Application on Azure</strong> pattern isolates public web ingress from private relational data inside a single Resource Group and Virtual Network. All incoming traffic enters through <strong>Azure Application Gateway with WAF v2</strong>, traverses a segmented <strong>Web Subnet</strong> and <strong>Database Subnet</strong> guarded by dedicated <strong>Network Security Groups (NSGs)</strong>, and reaches <strong>Azure SQL Database</strong> exclusively through an <strong>Azure Private Endpoint</strong>.</p>
-      <h3>Surrounding Control Plane</h3>
+      <h3>Around it</h3>
       <ul>
-        <li><strong>Microsoft Entra ID:</strong> Assigns Managed Identities to the web tier so no SQL passwords or vault keys are stored in application code.</li>
-        <li><strong>Azure Key Vault:</strong> Holds TLS certificates for Application Gateway and runtime secrets for the web tier.</li>
-        <li><strong>Log Analytics Workspace:</strong> Collects WAF detections, VNet flow logs, and SQL audit events in one queryable sink.</li>
+        <li><strong>Microsoft Entra ID:</strong> Assigns Managed Identities to the web tier and the gateway, so no password for Azure sits in the application’s code.</li>
+        <li><strong>Azure Key Vault:</strong> Holds the TLS certificate for Application Gateway and the secrets of the web tier.</li>
+        <li><strong>Log Analytics Workspace:</strong> Collects what the firewall blocked, the virtual network’s flow logs, and the database’s audit records, so one query covers them all.</li>
+        <li><strong>NAT Gateway:</strong> Gives the web servers a way out for updates. No request from a user goes through it.</li>
       </ul>
     `,
-    waf: wafScores([95, 90, 88, 84, 92], {
-      security:
-        'WAF v2 at the edge, subnet-level NSGs, Private Link to Azure SQL, and Entra Managed Identities.',
-      reliability:
-        'Zone-redundant Application Gateway and Azure SQL with automated point-in-time backups.',
-      performance: 'Autoscaling web tier and connection pooling over low-latency Private Link.',
-      cost: 'Right-sized vCore SQL tier and autoscaled App Gateway v2 capacity units.',
-      operational: 'Centralized Log Analytics workspace and full Terraform infrastructure-as-code.',
-    }),
-    terraformCode: `resource "azurerm_virtual_network" "app" {
-  name                = "vnet-secure-2tier-prod"
-  location            = azurerm_resource_group.main.location
-  resource_group_name = azurerm_resource_group.main.name
-  address_space       = ["10.20.0.0/16"]
-}
-
-resource "azurerm_subnet" "web" {
-  name                 = "snet-web"
-  resource_group_name  = azurerm_resource_group.main.name
-  virtual_network_name = azurerm_virtual_network.app.name
-  address_prefixes     = ["10.20.1.0/24"]
-}
-
-resource "azurerm_subnet" "db" {
-  name                 = "snet-db"
-  resource_group_name  = azurerm_resource_group.main.name
-  virtual_network_name = azurerm_virtual_network.app.name
-  address_prefixes     = ["10.20.2.0/24"]
-
-  # Off by default. Without it, the Database NSG skips the private endpoint.
-  private_endpoint_network_policies = "NetworkSecurityGroupEnabled"
-}
-
-resource "azurerm_private_endpoint" "sql" {
-  name                = "pe-sql-2tier"
-  location            = azurerm_resource_group.main.location
-  resource_group_name = azurerm_resource_group.main.name
-  subnet_id           = azurerm_subnet.db.id
-
-  private_service_connection {
-    name                           = "psc-sql-2tier"
-    private_connection_resource_id = azurerm_mssql_server.main.id
-    subresource_names              = ["sqlServer"]
-    is_manual_connection           = false
-  }
-}`,
-    deploymentSteps: [
-      'Provision the Resource Group, Log Analytics Workspace, and Virtual Network with ingress, web, and database subnets.',
-      'Attach the Web NSG and Database NSG to their respective subnets before deploying compute or data resources.',
-      'Deploy Azure SQL Server with public_network_access_enabled = false and bind the Private Endpoint in snet-db.',
-      'Deploy the Web Tier with a system-assigned Managed Identity granted access to Key Vault and Azure SQL.',
-      'Provision Application Gateway WAF v2 with the TLS certificate from Key Vault and verify health probes.',
-    ],
-    costAnalysis: {
-      estimatedMonthly: '$680 - $1,250 / month',
-      notes:
-        'Estimated for East US 2 production baseline (WAF v2 + 2 Web instances + 2 vCore General Purpose SQL).',
-      optimizations: [
-        'Use Azure Hybrid Benefit and 1- or 3-year reservations for Azure SQL Database vCores.',
-        'Configure Application Gateway v2 minimum capacity units to scale down during off-peak hours.',
-        'Set Log Analytics table-level retention and basic logs for verbose flow telemetry.',
-      ],
-      breakdown: [
-        { label: 'Application Gateway WAF v2', share: '$260 / mo' },
-        { label: 'Web Tier Compute', share: '$190 / mo' },
-        { label: 'Azure SQL + Private Link', share: '$210 / mo' },
-        { label: 'Key Vault & Log Analytics', share: '$45 / mo' },
-      ],
-    },
     landingZonePreset: 'secure-2-tier',
     interactiveLabId: 'terraform-validate-walkthrough',
     whenNotToUse: [
-      'Low-budget dev/test sandboxes where Application Gateway v2 and Private Endpoint hourly standing charges exceed compute spend.',
-      'Teams without Terraform state management maturity (use App Service with built-in VNet integration first).',
+      'A small test or a site with few visitors: about $470 a month goes to the gateway before the first request, more than the servers cost.',
+      'An application that can run on Azure App Service. You would have no servers to patch, and App Service can reach the same private database.',
+      'A service that has to survive the loss of a whole region. This design lives in one.',
     ],
     finopsCostTraps: [
       costTrap(
         'Application Gateway v2 Capacity Units',
-        'Fixed minimum capacity units cost ~$175/mo even with zero web traffic.',
-        'Configure autoscale with minimum capacity 0 in non-production environments to avoid baseline billing.'
+        'It costs $0.36 an hour, about $263 a month, before any traffic, and each instance you keep ready adds 10 capacity units, about $105 a month.',
+        'Set the minimum capacity to 0 in test copies. The hourly price stays, so delete the ones nobody uses.'
       ),
       costTrap(
-        'Private Endpoints & Cross-Subnet Data Transfer',
-        'Data processing charges ($0.01/GB) compound when transferring large SQL backup files or bulk datasets over Private Link.',
-        'Keep bulk export traffic within the regional backbone or attach an ACR/Storage Private Endpoint directly to the data subnet.'
+        'Private endpoint data',
+        'Every GB costs $0.01 on its way in and $0.01 on its way out, on top of the hourly price, so a nightly full export adds up.',
+        'Export only what changed, or use Azure SQL’s own backups in place of an export.'
+      ),
+      costTrap(
+        'Traffic analytics',
+        'It has no free allowance: $2.30 for each GB of flow logs it reads every 60 minutes, and $3.50 every 10.',
+        'Keep it at 60 minutes, and check the size of the flow logs in the first week.'
       ),
     ],
     tags: ['Two-Tier', 'WAF', 'Private Link', 'Zero Trust', 'Azure SQL'],

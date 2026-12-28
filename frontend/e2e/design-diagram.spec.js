@@ -66,3 +66,55 @@ test.describe('a design’s diagram', () => {
       .toBeLessThan(whole.width * 1.02);
   });
 });
+
+test.describe('the doors of a design', () => {
+  test('each one opens its part and brings it into view', async ({ page }) => {
+    await open(page);
+    for (const [door, part, shown] of [
+      ['landing-pane-door-key-services', 'services', 'design-service'],
+      ['landing-pane-door-security', 'security', 'waf-overall'],
+      ['landing-pane-door-outcome', 'build', 'design-terraform'],
+      ['landing-pane-door-outcome-2', 'cost', 'monthly-total'],
+    ]) {
+      await page.getByTestId(door).click();
+      await expect(page).toHaveURL(new RegExp(`#${part}$`));
+      await expect(page.getByTestId(shown).first()).toBeVisible();
+      await expect(page.locator(`#${part}`)).toBeInViewport();
+    }
+    await page.getByTestId('landing-pane-door-how-it-works').click();
+    await expect(page.getByTestId('diagram-step')).toContainText('Step 1 of 7');
+    await expect(page.locator('#how-it-works')).toBeInViewport();
+  });
+
+  test('a shared link opens the part it names', async ({ page }) => {
+    await page.goto(`${PAGE}#cost`);
+    await expect(page.getByTestId('monthly-total')).toHaveText('$1,218.74');
+    await expect(page.locator('#cost')).toBeInViewport();
+  });
+
+  test('nothing is wider than the screen, in any part', async ({ page }) => {
+    await open(page);
+    for (const part of ['overview', 'services', 'security', 'build', 'cost']) {
+      await page.goto(`${PAGE}#${part}`);
+      await expect(page.locator(`#${part}`)).toBeAttached();
+      const { content, screen } = await page.evaluate(() => ({
+        content: document.documentElement.scrollWidth,
+        screen: document.documentElement.clientWidth,
+      }));
+      expect(content, part).toBeLessThanOrEqual(screen);
+    }
+  });
+
+  test('on a laptop the name, the promise and most of the diagram are on the first screen', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'a phone reads downwards');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const picture = await open(page);
+    const { y, height } = await picture.boundingBox();
+    // Printed so the number is in the log of the run.
+    console.warn(`diagram: top ${Math.round(y)}, height ${Math.round(height)}, screen 900`);
+    expect(y).toBeLessThan(420);
+  });
+});

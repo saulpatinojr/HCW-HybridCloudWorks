@@ -16,6 +16,9 @@ change one.
 - **The draw.io file**, to download and change.
 - **A picture in the link preview** when somebody shares the page.
 
+The **How it works** pane under the picture starts the walk-through, and so does
+a link that ends in `#how-it-works`.
+
 A design with no drawn diagram shows its strip of boxes, as before. A diagram
 uploaded for the same design in the admin portal is shown in place of the
 drawn one.

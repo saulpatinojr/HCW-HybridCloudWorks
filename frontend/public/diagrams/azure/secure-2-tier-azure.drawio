@@ -39,7 +39,7 @@
         <mxCell id="snet_db_icon" value="Database subnet 10.20.2.0/24" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/networking/Subnet.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontStyle=1;fontSize=15;" vertex="1" parent="snet_db">
           <mxGeometry x="10" y="10" width="24" height="14.37" as="geometry" />
         </mxCell>
-        <mxCell id="waf" value="WAF v2, Prevention mode:&lt;br&gt;OWASP rules on every request" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/networking/Web_Application_Firewall_Policies_WAF.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;" vertex="1" parent="snet_ingress">
+        <mxCell id="waf" value="WAF v2, Prevention mode:&lt;br&gt;managed rules on every request" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/networking/Web_Application_Firewall_Policies_WAF.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;" vertex="1" parent="snet_ingress">
           <mxGeometry x="10" y="48.07" width="24" height="23.86" as="geometry" />
         </mxCell>
         <mxCell id="nsg_web" value="Web NSG: allow 443 from&lt;br&gt;the ingress subnet only" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/networking/Network_Security_Groups.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;" vertex="1" parent="snet_web">
@@ -47,6 +47,9 @@
         </mxCell>
         <mxCell id="nsg_db" value="Database NSG: allow 1433&lt;br&gt;from the web subnet only" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/networking/Network_Security_Groups.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;" vertex="1" parent="snet_db">
           <mxGeometry x="10" y="48" width="19.63" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="nat_web" value="NAT gateway:&lt;br&gt;updates out" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/networking/NAT.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;" vertex="1" parent="snet_web">
+          <mxGeometry x="170" y="270" width="24" height="24" as="geometry" />
         </mxCell>
         <mxCell id="users" value="Users" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/identity/Users.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="58.19" y="376" width="43.62" height="48" as="geometry" />

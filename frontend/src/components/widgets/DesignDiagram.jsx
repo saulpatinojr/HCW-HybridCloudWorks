@@ -14,7 +14,7 @@
  * Plain scrolling is left to the page: Ctrl or Cmd with the wheel zooms, and
  * dragging moves the picture only once it is enlarged.
  */
-import React, { useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { TransformComponent, TransformWrapper } from 'react-zoom-pan-pinch';
 import { RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -142,8 +142,10 @@ function StepRow({ steps, active, onPick }) {
  * @param {object} props.diagram  one entry of `src/data/designDiagrams`
  * @param {string[]} props.steps  the page's "How it works" lines, in order
  * @param {string} props.title    the design's title
+ * @param {string} [props.id]     where a link to the walk-through lands
+ * @param {string} [props.walkKey] a new value starts the walk-through at step 1
  */
-export default function DesignDiagram({ diagram, steps = [], title = '' }) {
+export default function DesignDiagram({ diagram, steps = [], title = '', id, walkKey = '' }) {
   const [active, setActive] = useState(null);
   const [enlarged, setEnlarged] = useState(false);
   const zoom = useRef(null);
@@ -152,20 +154,31 @@ export default function DesignDiagram({ diagram, steps = [], title = '' }) {
 
   // The step pressed again, or one past the last, ends the walk-through.
   const pick = (index) => {
-    const next = index === active || index >= diagram.steps.length ? null : index;
-    setActive(next);
+    setActive(index === active || index >= diagram.steps.length ? null : index);
+  };
+
+  // A link elsewhere on the page starts it.
+  const [walked, setWalked] = useState('');
+  if (walkKey !== walked) {
+    setWalked(walkKey);
+    if (walkKey) setActive(0);
+  }
+
+  // On a phone the picture moves in on the step, and back out after the last.
+  useEffect(() => {
     const { width = 0, height = 0 } = frame.current?.getBoundingClientRect() || {};
     if (!width || width >= READABLE_WIDTH) return;
-    const boxes = next === null ? [] : diagram.steps[next].parts;
+    const boxes = active === null ? [] : diagram.steps[active].parts;
     const { x, y, scale } = frameParts(boxes, diagram, { width, height }, MAX_SCALE);
     zoom.current?.setTransform(x, y, scale, lessMotion() ? 0 : 300);
-  };
+  }, [active, diagram]);
 
   return (
     <section
+      id={id}
       aria-label={title ? `Diagram of ${title}` : 'Diagram'}
       data-testid="design-diagram"
-      className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-6"
+      className="scroll-mt-24 space-y-4 rounded-xl border border-border bg-card p-4"
     >
       <figure className="space-y-3">
         <div ref={frame} className="overflow-hidden rounded-lg bg-white">

@@ -45,12 +45,7 @@ function LinkButton({ to, Icon, label }) {
   );
 }
 
-export function LandingActions({
-  architecture,
-  diagramSource = '',
-  hasImplementation,
-  onViewCode,
-}) {
+export function LandingActions({ architecture, diagramSource = '', hasImplementation }) {
   return (
     <>
       {diagramSource && (
@@ -65,16 +60,11 @@ export function LandingActions({
         <Button asChild>
           <a href={architecture.diagramUrl} download>
             <Download className="h-4 w-4 mr-2" />
-            Download Diagram
+            Download the diagram
           </a>
         </Button>
       )}
-      {hasImplementation && (
-        <Button variant="outline" onClick={onViewCode}>
-          <Code className="h-4 w-4 mr-2" />
-          View IaC Code
-        </Button>
-      )}
+      {hasImplementation && <LinkButton to="#build" Icon={Code} label="How to build it" />}
       {architecture.landingZonePreset && (
         <LinkButton
           to={`/tools/landing-zone?preset=${architecture.landingZonePreset}`}
@@ -86,14 +76,14 @@ export function LandingActions({
         <LinkButton
           to={`/education/labs/${architecture.interactiveLabId}`}
           Icon={FlaskConical}
-          label="Test in Browser Lab"
+          label="Practice in a browser lab"
         />
       )}
       {architecture.demoUrl && (
         <Button variant="outline" asChild>
           <a href={architecture.demoUrl} target="_blank" rel="noopener noreferrer">
             <ExternalLink className="h-4 w-4 mr-2" />
-            Live Demo
+            Live demo
           </a>
         </Button>
       )}

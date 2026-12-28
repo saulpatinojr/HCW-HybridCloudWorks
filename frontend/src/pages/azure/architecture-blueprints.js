@@ -28,11 +28,8 @@ export const staticBlueprints = [
     slug: 'secure-2-tier-azure',
     description:
       'A simple, secure and scalable architecture using Application Gateway with WAF, segmented VNet subnets with NSGs, and a Private Endpoint to Azure SQL.',
-    rpo: '< 15 min',
-    rto: '< 30 min',
     level: '300',
-    cost: '$680/mo',
-    costColor: 'green',
+    cost: 'About $1,220 a month',
   },
   {
     icon: 'hub',

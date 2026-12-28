@@ -1,14 +1,16 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import { useParams, Link } from 'react-router';
 import { usePublicData } from '@/hooks/usePublicData';
 import { fetchPublicContentItem } from '@/lib/publicApi';
 import { Button } from '@/components/ui/button';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { architecturesByProvider } from '@/data/architectures';
 import NotFoundPage from '@/pages/NotFoundPage';
+import { useDesignDetails } from '@/hooks/useDesignDetails';
+import { useLinkedPart } from '@/hooks/useLinkedPart';
 import { useResolvedHotspots } from '@/hooks/useResolvedHotspots';
 import ContextSidebar from '@/components/layout/ContextSidebar';
+import { PROVIDER_DISPLAY_NAMES } from '@/components/shared/providerNames';
 import ShareVia from '@/components/shared/ShareVia';
 import MiniLandingFrame from '@/components/shared/MiniLandingFrame';
 import DesignDiagram from '@/components/widgets/DesignDiagram';
@@ -20,46 +22,42 @@ import {
   hotspotsOf,
   landingBadges,
   landingPanes,
-  paneTab,
+  paneDoors,
   resolveArchitecture,
+  tabOfHash,
 } from './architectureModel';
-import { CostTab, ImplementationTab, OverviewTab, WafTab } from './ArchitectureDeepDiveTabs';
+import { DeepDive } from './ArchitectureDeepDiveTabs';
 import {
   ArchitectureHelmet,
   LandingActions,
   RelatedArchitectures,
 } from './ArchitectureDetailParts';
 
-// Which deep-dive tab is open, and a way to open one and scroll to it.
-// A tab that no longer exists falls back to the first one.
-function useDeepDiveTabs(availableTabs) {
-  const deepDiveRef = useRef(null);
-  const defaultTab = availableTabs[0]?.value || '';
-  const [activeTab, setActiveTab] = useState(defaultTab);
-  const resolvedActiveTab = availableTabs.some((t) => t.value === activeTab)
-    ? activeTab
-    : defaultTab;
-
-  const openDeepDiveTab = (targetTab) => {
-    const resolved = availableTabs.some((t) => t.value === targetTab)
-      ? targetTab
-      : availableTabs[0]?.value;
-    if (!resolved) return;
-    setActiveTab(resolved);
-    if (deepDiveRef.current && typeof deepDiveRef.current.scrollIntoView === 'function') {
-      deepDiveRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
-
-  return { deepDiveRef, resolvedActiveTab, setActiveTab, openDeepDiveTab };
+// Which deep-dive tab is open. A link to a part of the page (`#cost`) opens the
+// tab that part is in, and ScrollToTop then brings it into view. A tab pressed
+// after that wins, until the next link. A tab that no longer exists falls back
+// to the first.
+function useDeepDiveTab(availableTabs, { hash, visit }) {
+  const [pressed, setPressed] = useState({ visit: '', tab: '' });
+  const wanted = pressed.visit === visit ? pressed.tab : tabOfHash(hash, availableTabs);
+  const open = availableTabs.find(({ value }) => value === wanted) ?? availableTabs[0];
+  return [open?.value ?? '', (tab) => setPressed({ visit, tab })];
 }
 
 // What the page shows of a design's drawn diagram: the walk-through, the
 // picture for a link preview and the draw.io file. All unset when it has none.
-function drawnFrame(drawn, steps, title) {
+function drawnFrame(drawn, steps, title, walkKey) {
   if (!drawn) return {};
   return {
-    diagram: <DesignDiagram diagram={drawn} steps={steps} title={title} />,
+    diagram: (
+      <DesignDiagram
+        id="how-it-works"
+        diagram={drawn}
+        steps={steps}
+        title={title}
+        walkKey={walkKey}
+      />
+    ),
     sharePicture: drawn.sharePicture,
     source: drawn.source,
   };
@@ -70,11 +68,13 @@ function drawnFrame(drawn, steps, title) {
  *
  * Opens as a one-screen Mini Landing Page (Hero + Promise + Full-width Diagram
  * + 4 doorway panes: How it works, Key services, Security and best practices,
- * Outcome). Clicking any pane opens and scrolls to its deep-dive section below.
+ * Outcome). Each pane links to its part of the page: How it works starts the
+ * walk-through on the diagram, the others open their deep dive below.
  * Empty fields hide their pane or tab rather than rendering placeholder text.
  */
 export default function ArchitectureDetailTemplate({ provider = 'aws' }) {
   const { slug } = useParams();
+  const link = useLinkedPart();
 
   const { data: item, loading } = usePublicData(
     () => fetchPublicContentItem(slug),
@@ -85,18 +85,18 @@ export default function ArchitectureDetailTemplate({ provider = 'aws' }) {
   // Only this provider's own catalogue. A provider with none (VMware today)
   // has no built-in designs, so a slug borrowed from another provider is an
   // unknown page, not that provider's design under this heading (#1616 item 3).
-  const staticData = architecturesByProvider[providerKey]?.[slug] || null;
+  const builtIn = architecturesByProvider[providerKey]?.[slug] || null;
+  const { details, pending } = useDesignDetails(providerKey, slug);
+  const staticData = builtIn && { ...builtIn, ...details };
   const architecture = resolveArchitecture(item, staticData, providerKey);
 
   // Before the early returns: hooks must run in the same order on every
   // render, and the loading branch below returns before the diagram exists.
   const resolvedHotspots = useResolvedHotspots(architecture?.diagramXml, hotspotsOf(architecture));
 
-  const sections = deepDiveSections(architecture);
+  const sections = deepDiveSections(architecture, pending);
   const { availableTabs } = sections;
-
-  const { deepDiveRef, resolvedActiveTab, setActiveTab, openDeepDiveTab } =
-    useDeepDiveTabs(availableTabs);
+  const [activeTab, setActiveTab] = useDeepDiveTab(availableTabs, link);
 
   if (loading && !staticData && !architecture) {
     return (
@@ -113,16 +113,12 @@ export default function ArchitectureDetailTemplate({ provider = 'aws' }) {
     return <NotFoundPage />;
   }
 
-  const handlePaneDeepDive = (paneId) => {
-    const target = paneTab(paneId, sections);
-    if (target) openDeepDiveTab(target);
-  };
-
   const panes = landingPanes(architecture, sections.specComponents, sections.specPatterns);
   const drawn = drawnFrame(
     drawnDiagram({ architecture, staticData, providerKey, slug, panes }),
     panes.howItWorks,
-    architecture.title
+    architecture.title,
+    link.hash === '#how-it-works' ? link.visit : ''
   );
 
   return (
@@ -137,11 +133,11 @@ export default function ArchitectureDetailTemplate({ provider = 'aws' }) {
       <ContextSidebar content={architecture.sidebarContent} />
 
       {/* Top Navigation & Share */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-4">
         <Button variant="ghost" asChild>
           <Link to={`/${provider}/architecture-designs`}>
             <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to Architectures
+            All designs
           </Link>
         </Button>
         <ShareVia
@@ -152,7 +148,7 @@ export default function ArchitectureDetailTemplate({ provider = 'aws' }) {
 
       {/* One-Screen Mini Landing Page (#1084) */}
       <MiniLandingFrame
-        eyebrow={`${String(provider).toUpperCase()} Architecture Blueprint`}
+        eyebrow={`${PROVIDER_DISPLAY_NAMES[providerKey] ?? provider} architecture design`}
         title={architecture.title}
         promise={architecturePromise(architecture)}
         badges={landingBadges(architecture)}
@@ -165,43 +161,25 @@ export default function ArchitectureDetailTemplate({ provider = 'aws' }) {
         keyServices={panes.keyServices}
         practices={panes.practices}
         outcome={architecture.outcome}
-        onOpenDeepDive={availableTabs.length > 0 ? handlePaneDeepDive : null}
+        doors={paneDoors(sections, Boolean(drawn.diagram))}
         actions={
           <LandingActions
             architecture={architecture}
             diagramSource={drawn.source}
             hasImplementation={sections.hasImplementation}
-            onViewCode={() => openDeepDiveTab('implementation')}
           />
         }
       />
 
-      {/* Deep Dive Tabs — only rendered when real deep-dive data exists (#1084 item 3) */}
+      {/* Only what the design has is offered here (#1084 item 3). */}
       {availableTabs.length > 0 && (
-        <div ref={deepDiveRef} id="architecture-deep-dive" className="scroll-mt-24">
-          <h2 className="type-section-title mb-2 mt-12 text-ink">Architecture Deep Dive</h2>
-          <p className="mb-6 text-ink-2">Select a section or click any pane above.</p>
-
-          <Tabs value={resolvedActiveTab} onValueChange={setActiveTab} className="mb-12">
-            <TabsList
-              className="flex flex-wrap w-full justify-start gap-1 h-auto p-1"
-              aria-label="Architecture deep dive sections"
-            >
-              {availableTabs.map((tab) => (
-                <TabsTrigger key={tab.value} value={tab.value} className="flex-1 min-w-[130px]">
-                  {tab.label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-
-            {sections.hasOverview && <OverviewTab sections={sections} />}
-            {sections.hasWaf && <WafTab waf={architecture.waf} />}
-            {sections.hasImplementation && (
-              <ImplementationTab architecture={architecture} sections={sections} />
-            )}
-            {sections.hasCost && <CostTab sections={sections} />}
-          </Tabs>
-        </div>
+        <DeepDive
+          architecture={architecture}
+          sections={sections}
+          pending={pending}
+          activeTab={activeTab}
+          onTab={setActiveTab}
+        />
       )}
 
       {/* Related Architectures */}

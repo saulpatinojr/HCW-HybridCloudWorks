@@ -309,6 +309,7 @@ nav:
           - Blog machine: content/blog-machine.md
           - Blog template: content/blog-template.md
           - Cover style: content/cover-style.md
+          - Design details: content/design-details.md
           - Design diagrams: content/design-diagrams.md
           - Style packs: content/style-packs.md
       - Repository:

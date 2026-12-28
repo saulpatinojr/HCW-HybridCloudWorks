@@ -36,6 +36,21 @@ describe('DesignDiagram', () => {
     expect(screen.getByTestId('diagram-step')).toHaveTextContent('Press a number');
   });
 
+  it('starts at step 1 each time it gets a new walkKey', () => {
+    const diagram = (walkKey) => (
+      <DesignDiagram diagram={DIAGRAM} steps={STEPS} id="how-it-works" walkKey={walkKey} />
+    );
+    const { rerender } = render(diagram(''));
+    expect(screen.getByTestId('diagram-step')).toHaveTextContent('Press a number');
+    rerender(diagram('first visit'));
+    expect(screen.getByTestId('diagram-step')).toHaveTextContent('Step 1 of 2');
+    fireEvent.click(screen.getByRole('button', { name: 'Step 2' }));
+    rerender(diagram('first visit'));
+    expect(screen.getByTestId('diagram-step')).toHaveTextContent('Step 2 of 2');
+    rerender(diagram('second visit'));
+    expect(screen.getByTestId('diagram-step')).toHaveTextContent('Step 1 of 2');
+  });
+
   it('lights up a step and reads it out, and clears it when pressed again', () => {
     show();
     const second = screen.getByRole('button', { name: 'Step 2' });
