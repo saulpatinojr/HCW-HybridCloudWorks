@@ -13,19 +13,34 @@
  * reader who pasted it into the lab got a version the lab does not have.
  * The versions are read from `AVM_MODULES` here, never typed in, so the
  * weekly bump that moves them keeps this test green.
+ *
+ * That example is gone: the design now has a `main.tf` of its own, built from
+ * plain resources. No example calls a module today, so what keeps the first
+ * test honest is that the examples are really read, and that the last test
+ * still catches a wrong version.
  */
 import { describe, it, expect } from 'vitest';
 import { AVM_MODULES } from '../lib/landingZone/avmVersions';
-import { labModuleReport, labResolution } from '../lib/landingZone/labImage';
+import { labResolution } from '../lib/landingZone/labImage';
 import { architecturesByProvider } from './architectures';
 
-/** Every design's example as a `main.tf` file of its own, as the lab would receive it. */
-const files = Object.entries(architecturesByProvider).flatMap(([provider, catalogue]) =>
-  Object.entries(catalogue).map(([slug, design]) => ({
-    path: `${provider}/${slug}/main.tf`,
-    content: design.terraformCode ?? '',
-  }))
+/** The short examples, one for each design that has one. */
+const examples = Object.entries(architecturesByProvider).flatMap(([provider, catalogue]) =>
+  Object.entries(catalogue)
+    .filter(([, design]) => design.terraformCode)
+    .map(([slug, { terraformCode }]) => ({
+      path: `${provider}/${slug}/main.tf`,
+      content: terraformCode,
+    }))
 );
+
+/** The whole files of the designs with details of their own. */
+const wholeFiles = Object.entries(
+  import.meta.glob('./designDetails/*/*/main.tf', { query: '?raw', import: 'default', eager: true })
+).map(([path, content]) => ({ path, content }));
+
+/** Every design's Terraform, as the lab would receive it. */
+const files = [...examples, ...wholeFiles];
 
 /** What the lab would fail on, one line per module and constraint. */
 const unresolved = (given) =>
@@ -38,8 +53,10 @@ describe('architecture examples name module versions the lab image carries (#160
     expect(unresolved(files)).toEqual([]);
   });
 
-  it('checks at least one module call, so the test above cannot pass on nothing', () => {
-    expect(labModuleReport(files).length).toBeGreaterThan(0);
+  it('reads both kinds of Terraform, so the test above cannot pass on nothing', () => {
+    expect(examples.length).toBeGreaterThan(0);
+    expect(wholeFiles.length).toBeGreaterThan(0);
+    for (const { path, content } of files) expect(content, path).toMatch(/resource "/);
   });
 
   it('catches an example with 0.21.0 typed in, the version the hub-and-spoke example showed', () => {

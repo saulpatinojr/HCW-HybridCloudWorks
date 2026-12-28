@@ -1,11 +1,3 @@
-import { AVM_MODULES } from '../lib/landingZone/avmVersions';
-
-// The example below calls avm-ptn-alz, and the page's browser-lab button opens
-// a lab whose image carries only the module versions the Landing Zone Builder
-// pins. So the example reads its source and version from those pins instead of
-// a typed-in number, which fell behind the weekly bump (#1604).
-const ALZ_MODULE = AVM_MODULES['avm-ptn-alz'];
-
 // Small builders for the rows that repeat in every architecture below. Each one
 // returns the same plain object the pages read, with the keys in the same
 // order, so the lists stay short enough to scan.
@@ -255,7 +247,8 @@ export const azureArchitectures = {
     description:
       'Reference architecture for centralized connectivity, policy-driven segmentation, and shared security services across enterprise subscriptions.',
     promise:
-      'Centralized hub-and-spoke network topology with Azure Firewall inspection, Private DNS resolution, and policy guardrails across workload subscriptions.',
+      'One hub network with Azure Firewall, a gateway and private DNS, a spoke network for each workload, and the same policies on every subscription.',
+    estimatedCost: 'About $1,680 a month',
     landingZonePreset: 'enterprise-default',
     interactiveLabId: 'terraform-validate-walkthrough',
     whenNotToUse: [
@@ -277,51 +270,85 @@ export const azureArchitectures = {
       ),
     ],
     howItWorks: [
-      'On-premises and branch traffic terminates in the Connectivity Hub via ExpressRoute or VPN Gateway.',
-      'Azure Firewall in the hub inspects east-west traffic between workload spokes and north-south egress.',
-      'Spoke virtual networks peer to the hub with useRemoteGateways and user-defined routes forcing 0.0.0.0/0 to the hub firewall.',
+      'Traffic from your own network and its branches arrives at an ExpressRoute or VPN gateway in the hub, and a route table hands it to the firewall.',
+      'Azure Firewall in the hub inspects the traffic between spokes and the traffic to the internet, and refuses what no rule allows.',
+      'Each spoke is peered to the hub and uses its gateway. A user-defined route sends 0.0.0.0/0 to the firewall, and routes from the gateway are switched off so that nothing goes around it.',
       'Private DNS zones are linked to the hub, and the spokes use the inbound endpoint of the hub’s DNS Private Resolver as their DNS server.',
-      'Azure Policy assignments at the management group scope enforce allowed regions, NSGs on workload subnets, and diagnostic settings.',
+      'Azure Policy at the management group refuses regions you do not use, and reports subnets without an NSG and services without diagnostic settings.',
     ],
     keyServices: [
       service(
         'Azure Virtual Network & Peering',
         'hub',
-        'Connects isolated workload spokes to a shared transit hub without transitive spoke-to-spoke routing.'
+        'A hub and two spokes. No spoke is joined to another one.',
+        azureIcon('virtual-network')
+      ),
+      service(
+        'VPN or ExpressRoute gateway',
+        'vpn_lock',
+        'The door between your own network and Azure, shared by all spokes.',
+        azureIcon('virtual-network-gateways')
       ),
       service(
         'Azure Firewall Premium',
         'security',
-        'Provides centralized TLS inspection, IDPS, and FQDN filtering for spoke traffic.'
+        'Filters by site name, blocks known attacks, and refuses the rest.',
+        azureIcon('firewalls')
       ),
       service(
-        'Azure Policy',
+        'Route tables & NSGs',
+        'alt_route',
+        'Make the firewall the only way out, and check again at each subnet.',
+        azureIcon('route-tables')
+      ),
+      service(
+        'Azure DNS Private Resolver',
+        'dns',
+        'Answers private names for the spokes and for your own network.',
+        azureIcon('dns-private-resolver')
+      ),
+      service(
+        'Azure Private DNS zones',
+        'travel_explore',
+        'Hold the private addresses of services behind a private endpoint.',
+        azureIcon('dns-zones')
+      ),
+      service(
+        'Management group & Azure Policy',
         'policy',
-        'Applies management-group guardrails for tagging, Private Link DNS, and network compliance.'
+        'One set of rules that every subscription in the group inherits.',
+        azureIcon('policy')
+      ),
+      service(
+        'Azure Monitor & Log Analytics',
+        'monitoring',
+        'Keeps what the firewall and the gateway report.',
+        azureIcon('log-analytics')
       ),
     ],
     practices: [
-      'Place connectivity resources in a dedicated Connectivity subscription separate from workload spokes.',
-      'Force all spoke egress through the hub firewall via user-defined routes (UDRs).',
-      'Automate spoke provisioning using Azure Verified Modules (AVM) in Terraform.',
+      'Place connectivity resources in a subscription of their own, separate from the workloads.',
+      'Send everything that leaves a spoke through the hub firewall with a user-defined route, and switch off gateway routes in the spoke.',
+      'Give the gateway subnet a route for each spoke too, or traffic from your own network goes around the firewall.',
+      'Let the firewall refuse by default, and allow internet sites by name.',
+      'Begin with a few policies, and look at what they report before you let more of them refuse.',
+      'For more than a few spokes, use Azure Verified Modules in Terraform in place of copying the block.',
     ],
     outcome: [
-      'Establishes a repeatable enterprise network foundation where every new workload spoke inherits centralized egress filtering, hybrid DNS, and Azure Policy guardrails.',
+      'A network where every new spoke gets the same firewall, the same private names and the same policies from its first day.',
+      'One Terraform file that builds the hub and two empty spokes, for about $1,680 a month at list price in East US 2.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>The <strong>Enterprise Hub-and-Spoke Landing Zone</strong> separates shared transit, firewall inspection, and hybrid connectivity in a central hub VNet from workload spokes deployed across dedicated subscriptions.</p>
+      <p>The <strong>Enterprise Hub-and-Spoke Landing Zone</strong> keeps the gateway, the firewall and private DNS in one hub network, and puts each workload in a spoke network in a subscription of its own.</p>
+      <h3>Around it</h3>
+      <ul>
+        <li><strong>Management group:</strong> Sits above the subscriptions, so a policy is assigned once and counts for all of them.</li>
+        <li><strong>Workloads:</strong> Not part of this design. Each spoke is an empty subnet, ready for one.</li>
+        <li><strong>Log Analytics Workspace:</strong> Collects what the firewall allowed and refused, and the events of the gateway.</li>
+      </ul>
     `,
-    terraformCode: `# Management groups and policies only. The hub network, the firewall and
-# DNS are separate modules.
-module "alz" {
-  source              = "${ALZ_MODULE.source}"
-  version             = "${ALZ_MODULE.version}"
-  architecture_name   = "alz"
-  location            = "eastus2"
-  parent_resource_id  = data.azurerm_client_config.current.tenant_id
-}`,
-    tags: ['Landing Zone', 'Hub-and-Spoke', 'Azure Firewall', 'AVM'],
+    tags: ['Landing Zone', 'Hub-and-Spoke', 'Azure Firewall', 'Azure Policy'],
   },
   'azure-vmware-estate-migration': {
     title: 'Azure VMware Estate Migration',
@@ -330,37 +357,79 @@ module "alz" {
     description:
       'Phased migration of VMware and Hyper-V machines to Azure virtual machines, with dependency mapping, test runs and backup.',
     promise:
-      'Low-risk wave-by-wave migration from on-premises vSphere or Hyper-V into Azure using dependency discovery, sizing waves, and automated replication.',
+      'Move servers from vSphere or Hyper-V to Azure in waves: find what belongs together, size it from real use, copy it while it runs, and test it before the cutover.',
+    estimatedCost: 'About $2,150 a month',
     howItWorks: [
-      'Export VM inventory, CPU/RAM utilization, disk IOPS, and TCP flow dependencies from the source estate.',
-      'Group interdependent machines into migration waves and classify readiness and right-sized Azure SKUs.',
+      'An appliance next to your servers collects the inventory, the use of processor, memory and disks, and the TCP connections between machines.',
+      'Group the machines that depend on each other into migration waves, check that Azure can run them, and choose sizes from their measured use.',
       'Replicate wave 1 non-production workloads with Azure Catalyst, through its appliance for VMware or its provider for Hyper-V, and test them in an isolated VNet.',
-      'Execute planned cutover windows with automated DNS and NSG updates.',
-      'Turn on Azure Backup, Azure Monitor, and Microsoft Defender for Cloud after the cutover.',
+      'At each planned cutover the old machines are shut down and the new ones start. Update the DNS records and the NSG rules in the same window.',
+      'Turn on Azure Backup and Azure Monitor for each machine after the cutover. Microsoft Defender for Cloud already covers the subscription.',
     ],
     keyServices: [
       service(
         'Azure Catalyst (formerly Azure Migrate)',
         'cloud_sync',
-        'Discovers on-premises inventory, dependencies, and replicates disks for staged cutovers.'
+        'Finds the servers, maps their connections, and copies them to Azure.',
+        azureIcon('azure-migrate')
       ),
       service(
-        'Azure Recovery Services',
+        'Azure Virtual Network & NSGs',
+        'hub',
+        'A closed network for tests, and the network the servers end up in.',
+        azureIcon('virtual-network')
+      ),
+      service(
+        'Azure Virtual Machines',
+        'dns',
+        'Where the servers run after the move, sized from their measured use.',
+        azureIcon('virtual-machine')
+      ),
+      service(
+        'Azure Private DNS',
+        'travel_explore',
+        'Points each name at the new address when a server moves.',
+        azureIcon('dns-zones')
+      ),
+      service(
+        'Azure Recovery Services vault',
         'backup',
-        'Protects migrated VMs with immutable recovery points and cross-region restore.'
+        'Nightly backups, protected from early deletion, with a copy in a second region.',
+        azureIcon('recovery-services-vaults')
+      ),
+      service(
+        'Azure Monitor & Log Analytics',
+        'monitoring',
+        'Errors, sign-ins and use of every moved server in one place.',
+        azureIcon('log-analytics')
+      ),
+      service(
+        'Microsoft Defender for Cloud',
+        'shield',
+        'Watches the moved servers for attacks and weak settings.',
+        azureIcon('azure-defender')
       ),
     ],
     practices: [
-      'Right-size overprovisioned on-premises VMs using 95th-percentile CPU and memory metrics before cutover.',
-      'Keep coupled database and application tiers in the same migration wave to avoid cross-premises latency.',
-      'Apply Azure Hybrid Benefit for Windows Server and SQL Server licences.',
+      'Size each server from its measured use at the 95th percentile, not from what it was given on-premises.',
+      'Keep an application and its database in the same wave, so that they are never far apart.',
+      'Test every server in a closed network first, and delete the copies afterwards.',
+      'Keep the old servers, switched off, until the new ones have proven themselves.',
+      'Use the Windows Server and SQL Server licenses you already own, with Azure Hybrid Benefit.',
     ],
     outcome: [
-      'Reduces cutover risk and cloud waste by turning the discovered inventory into dependency-checked migration waves and right-sized Azure targets.',
+      'Servers that run in Azure at the size they need, moved in tested groups, with backup, monitoring and protection switched on.',
+      'One Terraform file that builds the place they move to. It does not do the move: you start that in Azure Catalyst. With 20 small servers moved, it costs about $2,150 a month at list price in East US 2.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This pattern combines discovery data with wave planning and replication so on-premises estates move to Azure with predictable downtime and right-sized SKUs.</p>
+      <p>This pattern measures the servers you have, groups them into waves, and copies each wave to Azure while the originals keep running. The downtime is the cutover itself.</p>
+      <h3>Around it</h3>
+      <ul>
+        <li><strong>The Terraform:</strong> Builds the landing target only: the two networks, DNS, backup, monitoring and Defender. Azure Catalyst does the copying, and the moved servers stay outside the file.</li>
+        <li><strong>The link to your own network:</strong> Not part of this design. Use the VPN, ExpressRoute or hub you have.</li>
+        <li><strong>NAT Gateway:</strong> Gives the moved servers a way out for updates and agents. Nothing can come in through it.</li>
+      </ul>
     `,
     interactiveLabId: 'landing-zone-builder-output',
     whenNotToUse: [
