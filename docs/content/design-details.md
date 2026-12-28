@@ -29,7 +29,7 @@ For a design at `/azure/architecture-designs/secure-2-tier-azure`:
 | `frontend/src/data/architectures.js` | The first screen: title, promise, steps, services, practices, outcome, cost traps |
 | `frontend/src/data/designDetails/azure/secure-2-tier-azure/details.js` | The four long parts |
 | `frontend/src/data/designDetails/azure/secure-2-tier-azure/main.tf` | The Terraform a reader sees and downloads |
-| `frontend/public/diagrams/icons/azure/` | The provider's own icons of the services |
+| `frontend/public/diagrams/icons/<provider>/` | The provider's own icons of the services |
 
 A folder with a `details.js` in it is found by itself; there is no list to
 update. The long parts load when somebody opens the design, so they cost other
@@ -44,7 +44,9 @@ which wins over these files.
 2. **The assessment** goes through the provider's own checklist. Take each line
    a design can meet or miss, mark it `met`, `partly` or `open`, and say why in
    a sentence. Lines about how a team works are not scored; `checklistLength`
-   says how many lines there are in all. The page counts the scores itself. Do
+   says how many lines there are in all. For Azure a line is an entry of
+   Microsoft's checklists; for AWS it is a question of the framework, such as
+   SEC05. The page counts the scores itself. Do
    not write that a person reviewed them.
 3. **The cost** is a list of lines: how many, of what, at what price. The page
    adds them up. Read each price from the provider's price list and set
