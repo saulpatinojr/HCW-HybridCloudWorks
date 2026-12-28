@@ -46,6 +46,7 @@
  */
 
 import { isValidBlobPath, PUBLIC_MEDIA_CONTAINERS } from './blob-paths.js';
+import { openTalkPicture } from './gallery/talk-pictures.js';
 import { errorFacts } from './http/error-response.js';
 
 /** One year. The path is content-addressed by timestamp, so this is safe. */
@@ -332,6 +333,12 @@ const RESPONDERS = [
 async function dispatch(media, request, context) {
   const container = String(request.params?.container || '').trim();
   const blobPath = String(request.params?.blobPath || '').trim();
+
+  // The only files a private container gives out here: the talk pictures the owner opened, by name.
+  const talkPicture = openTalkPicture(container, blobPath);
+  if (talkPicture) {
+    return deliverBlob(media, { container, blobPath: talkPicture, request, context });
+  }
 
   // Order matters: an unknown container must not be distinguishable from a
   // known-but-empty one by response shape, and neither reveals whether a

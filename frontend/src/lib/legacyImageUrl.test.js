@@ -10,6 +10,10 @@ import {
 } from '../../../functions/src/lib/blob-paths.js';
 import { parseStorageRef } from '../../../functions/src/lib/gallery/storage-ref.js';
 import {
+  OPEN_TALK_PICTURES,
+  openTalkPicture,
+} from '../../../functions/src/lib/gallery/talk-pictures.js';
+import {
   failedBeforePageStarted,
   isRetiredStorageUrl,
   recoverLegacyImageUrl,
@@ -25,7 +29,6 @@ const PATHS = [
   'blogs/post-1/images/a.webp',
   'certifications/doc-1/images/badge.png',
   'content/draft.png',
-  'speakerevents/a.png',
   'image-gallery/manual/a.png',
   'image-gallery/manual/with space (1).png',
   'published-images/a.webp',
@@ -33,7 +36,6 @@ const PATHS = [
   'character/a.png',
   'listen-and-learn/a.png',
   'database/blogs/p/a.png',
-  'database/speakerevents/a.png',
   'database/covers',
   'articles/a.png',
   'covers/_a.png',
@@ -84,6 +86,17 @@ describe('recoverLegacyImageUrl', () => {
       );
     }
   );
+});
+
+it.each(OPEN_TALK_PICTURES)('asks for the talk picture %s by a name the server opens', (name) => {
+  const old = name.startsWith('database/')
+    ? google(`database/speakerevents/${name.slice('database/'.length)}`)
+    : firebase(`speakerevents/${name}`);
+  const [, container, path] = recoverLegacyImageUrl(old).match(
+    /^\/api\/public\/media\/([^/]+)\/(.+)$/
+  );
+  expect(isValidBlobPath(path)).toBe(true);
+  expect(openTalkPicture(container, path)).toBe(name);
 });
 
 it('knows the two retired hosts, whatever the bucket, and no other Google address', () => {
