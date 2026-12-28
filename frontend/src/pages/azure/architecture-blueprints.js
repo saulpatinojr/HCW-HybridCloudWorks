@@ -67,7 +67,7 @@ export const staticBlueprints = [
     description:
       'Multi-region data architecture combining Cosmos DB and Azure SQL with geo-replication and tunable consistency.',
     level: '400',
-    cost: 'About $1,260 a month',
+    cost: 'About $1,370 a month',
   },
   {
     icon: 'security',

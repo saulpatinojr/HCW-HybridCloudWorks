@@ -253,8 +253,8 @@ const waf = azureAssessment('2026-12-28', [
     'CO:02',
     'cost-optimization/cost-model',
     'Keep a cost model',
-    'partly',
-    'Every part of the data tier is priced on this page. The two App Service plans are named but not priced.'
+    'met',
+    'Every part has a line and a price on this page, and what depends on your traffic is named.'
   ),
   cost(
     'CO:04',
@@ -405,11 +405,12 @@ const costAnalysis = {
     costLine('Front Door Standard, base price', 1, 'month', 35),
     costLine('Front Door requests, 2 million', 200, 'blocks of 10,000', 0.009),
     costLine('Front Door, data sent to visitors', 100, 'GB', 0.0825),
+    costLine('App Service plan P0v3 on Linux, East US 2', HOURS, 'hours', 0.0775),
+    costLine('App Service plan P0v3 on Linux, Central US', HOURS, 'hours', 0.085),
     costLine('Private endpoints, 3 in each region', 6 * HOURS, 'endpoint hours', 0.01),
     costLine('Private DNS zones, 2 in each region', 4, 'zones', 0.5),
   ],
   assumptions: [
-    'The two App Service plans, one P0v3 instance in each region, are not in this total. Add their price from the App Service price page.',
     'A small example: 32 GB in Azure SQL, 10 GB in Cosmos DB, and 2 million requests and 100 GB a month to visitors in North America.',
     'Also not listed, because they depend on your traffic: data through the private endpoints, Cosmos DB writes copied between the regions, and audit records in your own workspace.',
     'Pay-as-you-go prices in US dollars, before tax and before any discount you have.',

@@ -30,6 +30,19 @@ This project has not cut a tagged release; entries are grouped under
   not been applied. The other designs keep their page until theirs is written, without the empty Well-Architected tab
   they had. How it is made: [Design details](docs/content/design-details.md).
 
+- **Architecture designs: all seven Azure designs now go all the way down.** The
+  [hub-and-spoke landing zone](https://hybridcloudworks.com/azure/architecture-designs/enterprise-hub-spoke-landing-zone),
+  the [VMware migration](https://hybridcloudworks.com/azure/architecture-designs/azure-vmware-estate-migration), the
+  [FinOps guardrails](https://hybridcloudworks.com/azure/architecture-designs/finops-guardrails-azure), the
+  [global data tier](https://hybridcloudworks.com/azure/architecture-designs/global-data-tier-cosmos-sql), the
+  [identity control plane](https://hybridcloudworks.com/azure/architecture-designs/zero-trust-identity-control-plane) and
+  the [serverless mesh](https://hybridcloudworks.com/azure/architecture-designs/event-driven-serverless-mesh) each have a
+  section per service, an assessment against Microsoft's review checklist, the build steps and one Terraform file to
+  download, like Secure 2-Tier. Five of them have a monthly cost, line by line, with prices read on December 28, 2026.
+  The FinOps guardrails have none, because they cost next to nothing, and the page says so in its place. The Terraform
+  passes `terraform fmt` and `terraform validate` and has not been applied; the pages say that too. What the VMware file
+  builds is the place the servers move to, not the move.
+
 - **Architecture designs: all 25 have a drawn diagram, corrected words and prices with their source.** Every design on
   [Azure](https://hybridcloudworks.com/azure/architecture-designs), [AWS](https://hybridcloudworks.com/aws/architecture-designs),
   [Google Cloud](https://hybridcloudworks.com/gcp/architecture-designs) and

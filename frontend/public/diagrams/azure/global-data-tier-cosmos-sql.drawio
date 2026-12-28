@@ -51,7 +51,7 @@
         <mxCell id="e_cosmoss1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="cosmos_pe1" target="cosmos1">
           <mxGeometry x="0" relative="1" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="sql_pe1" value="SQL endpoint" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/other/Private_Endpoints.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="pe1">
+        <mxCell id="sql_pe1" value="Two SQL endpoints" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/other/Private_Endpoints.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="pe1">
           <mxGeometry x="116" y="137.17" width="48" height="45.66" as="geometry" />
         </mxCell>
         <mxCell id="sql1" value="Azure SQL Database" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/databases/SQL_Database.svg;fontFamily=Helvetica;verticalLabelPosition=top;verticalAlign=bottom;fontSize=17;fontStyle=1;" vertex="1" parent="r1">
@@ -93,7 +93,7 @@
         <mxCell id="app2" value="App Service&lt;br&gt;&lt;span style=&quot;font-size:15px;font-weight:normal;color:#605E5C&quot;&gt;joined to&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:15px;font-weight:normal;color:#605E5C&quot;&gt;the network&lt;/span&gt;" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/compute/App_Services.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="r2">
           <mxGeometry x="96" y="196" width="48" height="48" as="geometry" />
         </mxCell>
-        <mxCell id="sql_pe2" value="SQL endpoint" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/other/Private_Endpoints.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="pe2">
+        <mxCell id="sql_pe2" value="Two SQL endpoints" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/other/Private_Endpoints.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="pe2">
           <mxGeometry x="116" y="37.17" width="48" height="45.66" as="geometry" />
         </mxCell>
         <mxCell id="sql2" value="Azure SQL Database" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/databases/SQL_Database.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="r2">
@@ -126,10 +126,10 @@
         <mxCell id="e_users" value="HTTPS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="users" target="fd">
           <mxGeometry x="0" relative="1" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="e_r1" value="Nearest&lt;br&gt;region" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="fd" target="app1">
+        <mxCell id="e_r1" value="Fastest&lt;br&gt;region" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="fd" target="app1">
           <mxGeometry x="-0.15" relative="1" as="geometry"><Array as="points"><mxPoint x="260" y="300" /></Array></mxGeometry>
         </mxCell>
-        <mxCell id="e_r2" value="Nearest&lt;br&gt;region" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=1;exitY=0.736111;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="fd" target="app2">
+        <mxCell id="e_r2" value="Fastest&lt;br&gt;region" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=1;exitY=0.736111;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="fd" target="app2">
           <mxGeometry x="0" relative="1" as="geometry"><Array as="points"><mxPoint x="355" y="480.0" /><mxPoint x="355" y="720" /></Array></mxGeometry>
         </mxCell>
         <mxCell id="e_csync" value="Writes in both&lt;br&gt;regions, synced" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;startArrow=block;startFill=1;" edge="1" parent="1" source="cosmos1" target="cosmos2">

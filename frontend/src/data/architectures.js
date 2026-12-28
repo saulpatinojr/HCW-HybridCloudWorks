@@ -546,7 +546,7 @@ export const azureArchitectures = {
       'Multi-region data architecture combining Cosmos DB and Azure SQL with geo-replication and tunable consistency.',
     promise:
       'Fast reads and writes near the user with Cosmos DB in two regions, and Azure SQL with a copy in the second region that is ready to take over.',
-    estimatedCost: 'About $1,260 a month',
+    estimatedCost: 'About $1,370 a month',
     howItWorks: [
       'Users connect to Azure Front Door, which sends each of them to the region that answers fastest.',
       'High-throughput operational documents and session state are read and written locally through an Azure Cosmos DB account with multi-region writes enabled.',
@@ -605,7 +605,7 @@ export const azureArchitectures = {
     ],
     outcome: [
       'Two regions that both serve users, and no public address on either database. Once a person starts it, the SQL failover typically takes less than a minute and can lose the last writes.',
-      'One Terraform file that builds all of it. The data tier and Front Door cost about $1,260 a month at list price, and your two App Service plans come on top.',
+      'One Terraform file that builds all of it. It costs about $1,370 a month at list price for a small example in East US 2 and Central US.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
