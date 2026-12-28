@@ -248,25 +248,21 @@ function paneGridClass(count) {
   return { 4: 'xl:grid-cols-4', 3: 'xl:grid-cols-3' }[Math.min(count, 4)] || 'xl:grid-cols-2';
 }
 
-// On a wide screen the buttons stand beside the title, so that the diagram
+// On a wide screen the buttons stand beside the promise, so that the diagram
 // starts higher up the first screen.
 function MiniLandingHero({ HeadingTag, title, promise, eyebrow, badges, tags, actions }) {
   return (
     <header className="space-y-3" data-testid="mini-landing-hero">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
-        <div className="min-w-0 space-y-3">
-          {title && <HeadingTag className="type-page-title text-ink">{title}</HeadingTag>}
+      {title && <HeadingTag className="type-page-title text-ink">{title}</HeadingTag>}
 
-          {promise && (
-            <p className="type-lead text-ink-2" data-testid="mini-landing-promise">
-              {promise}
-            </p>
-          )}
-        </div>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
+        {promise && (
+          <p className="type-lead text-ink-2" data-testid="mini-landing-promise">
+            {promise}
+          </p>
+        )}
         {actions && (
-          <div className="flex flex-wrap gap-3 lg:max-w-md lg:shrink-0 lg:justify-end">
-            {actions}
-          </div>
+          <div className="flex flex-wrap gap-3 lg:shrink-0 lg:justify-end">{actions}</div>
         )}
       </div>
 
