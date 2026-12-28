@@ -68,7 +68,7 @@ export const staticBlueprints = [
     title: 'Budget & Policy Framework',
     slug: 'budget-policy-framework',
     description:
-      'Governance architecture tying budget thresholds to policy enforcement, alert routing, and escalation workflows by cost center.',
+      'Budgets for the billing account, folders, cost centers and projects, with alerts for each owner and automatic limits in sandboxes only.',
     level: 'Mission Critical',
   },
   {
@@ -78,7 +78,8 @@ export const staticBlueprints = [
     title: 'Waste Identification & Alerts',
     slug: 'waste-identification-alerts',
     description:
-      'Continuous anomaly and idle-resource detection pipeline with actionable alerts for compute, storage, and network waste classes.',
+      'A daily look for disks, addresses and machines that nobody uses in AWS, Azure and Google Cloud, with a weekly question to each owner.',
     level: 'Production',
+    cost: 'About $30 a month',
   },
 ];
