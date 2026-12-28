@@ -52,6 +52,7 @@ export const staticBlueprints = [
     description:
       'Private connectivity pattern using Dedicated Interconnect, Cloud Router, and HA VPN fallback for critical hybrid systems.',
     level: 'Mission Critical',
+    cost: 'About $7,250 a month',
   },
   {
     id: 4,
@@ -71,8 +72,9 @@ export const staticBlueprints = [
     title: 'Zero Trust Security',
     slug: 'zero-trust-security',
     description:
-      'Identity-Aware Proxy and Chrome Enterprise Premium architecture enforcing context-aware access and workload isolation across environments.',
+      'Private applications behind Identity-Aware Proxy, which checks the person and the device on every request, with a perimeter around the data.',
     level: 'Mission Critical',
+    cost: 'About $590 a month',
   },
   {
     id: 6,
