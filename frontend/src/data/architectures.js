@@ -1163,31 +1163,59 @@ export const awsArchitectures = {
     category: 'Analytics',
     complexity: 'Level 300',
     description:
-      'Scalable data storage and analytics pipeline using S3, Glue, and Athena for serverless queries.',
+      'Files in Amazon S3 that analysts query with SQL: AWS Glue cleans them every night, and Lake Formation says who may read what.',
     promise:
-      'Decoupled storage-and-compute analytics lakehouse on Amazon S3, AWS Glue Data Catalog, and Amazon Athena.',
+      'All your data in one Amazon S3 bucket, cleaned by AWS Glue, and open to SQL in Amazon Athena with no server to run.',
+    estimatedCost: 'About $30 a month',
     howItWorks: [
       'Raw events and batch files land in the bronze prefix of an encrypted Amazon S3 data lake bucket.',
-      'AWS Glue ETL jobs convert records into partitioned Parquet or Iceberg tables in the silver and gold prefixes, and crawlers register their schemas.',
-      'The AWS Glue Data Catalog records table schemas, partitions, and Lake Formation permissions.',
-      'Analysts run standard SQL queries directly over S3 via Amazon Athena without provisioning clusters.',
-      'S3 Intelligent-Tiering and lifecycle rules move cold partitions to cheaper storage classes, and keep queried data out of the archive tiers.',
+      'Every night an AWS Glue crawler records the columns of the new raw files, and an AWS Glue job turns the day before into Parquet tables, with a folder for each day, in the silver and gold prefixes.',
+      'The AWS Glue Data Catalog lists the columns and folders of every table, and AWS Lake Formation decides who may read which one.',
+      'Analysts run SQL on the curated tables with Amazon Athena. No server is needed, and a query that reads too much is stopped.',
+      'A lifecycle rule puts every file of 128 KB or more into S3 Intelligent-Tiering, which makes files cheaper to keep when nobody reads them. Its archive tiers stay off, because Athena can’t read those.',
     ],
     keyServices: [
       service(
         'Amazon S3',
         'storage',
-        'Provides 11 nines of durability for raw and curated columnar datasets.'
+        'Holds the data in three stages: raw, clean, and added up.',
+        awsIcon('s3')
       ),
       service(
-        'AWS Glue',
+        'AWS Glue ETL job',
+        'filter_alt',
+        'Turns one day of raw files into clean Parquet tables every night.',
+        awsIcon('glue')
+      ),
+      service(
+        'AWS Glue crawler',
+        'travel_explore',
+        'Finds out which columns the raw files have.',
+        awsIcon('glue-crawler')
+      ),
+      service(
+        'AWS Glue Data Catalog',
         'schema',
-        'Maintains the central metadata catalog and runs serverless Spark/Python transformations.'
+        'The list of tables, their columns and their folders.',
+        awsIcon('glue-data-catalog')
+      ),
+      service(
+        'AWS Lake Formation',
+        'shield_lock',
+        'Decides who may read which table.',
+        awsIcon('lake-formation')
       ),
       service(
         'Amazon Athena',
         'troubleshoot',
-        'Executes interactive serverless SQL queries directly against partitioned S3 objects.'
+        'Runs SQL on the files, with a limit on what one query may read.',
+        awsIcon('athena')
+      ),
+      service(
+        'S3 Intelligent-Tiering',
+        'savings',
+        'Lowers the price of files that nobody reads.',
+        awsIcon('s3-intelligent-tiering')
       ),
     ],
     practices: [
@@ -1196,25 +1224,21 @@ export const awsArchitectures = {
       'Set Athena workgroup per-query data scan limits to prevent runaway ad-hoc queries.',
     ],
     outcome: [
-      'Enables petabyte-scale SQL analytics where storage and query compute scale independently.',
+      'Analysts ask questions in SQL and see only the tables they were given. Storage and queries grow apart from each other, and neither waits for a server.',
+      'One Terraform file that builds all of it, for about $30 a month at list price in US East (N. Virginia) with 1,000 GB stored and 2 TB read. The job in it is a small example with orders, for you to replace.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>Build a modern Data Lake on AWS to store vast amounts of raw data in its native format. This decoupled architecture allows you to scale storage and compute independently.</p>
+      <p>A data lake keeps raw data as it came, next to clean tables made from it. Storage and queries are separate here, so you pay for each on its own.</p>
       <h3>Workflow</h3>
       <ul>
-        <li><strong>Ingestion:</strong> Data is collected in <strong>Amazon S3</strong> buckets.</li>
-        <li><strong>Schema Discovery:</strong> <strong>AWS Glue Crawlers</strong> automatically discover data formats and populate the Glue Data Catalog.</li>
-        <li><strong>Analysis:</strong> Use <strong>Amazon Athena</strong> to run SQL queries directly on data stored in S3.</li>
+        <li><strong>Collect:</strong> Your systems put files into one <strong>Amazon S3</strong> bucket, in a folder for each day.</li>
+        <li><strong>Describe:</strong> An <strong>AWS Glue crawler</strong> finds the columns of the raw files and writes them into the Glue Data Catalog.</li>
+        <li><strong>Clean:</strong> An <strong>AWS Glue job</strong> drops duplicates every night and writes the day as Parquet tables.</li>
+        <li><strong>Protect:</strong> <strong>AWS Lake Formation</strong> lets analysts read the clean tables and not the raw files.</li>
+        <li><strong>Ask:</strong> Analysts use <strong>Amazon Athena</strong> to run SQL on the files in S3.</li>
       </ul>
     `,
-    terraformCode: `resource "aws_s3_bucket" "datalake" {
-  bucket = "my-company-data-lake"
-}
-
-resource "aws_glue_catalog_database" "main" {
-  name = "datalake_db"
-}`,
     interactiveLabId: 'aws-transit-gateway-walkthrough',
     whenNotToUse: [
       'An application that changes single rows all day. That is a job for a database.',
@@ -1241,31 +1265,53 @@ resource "aws_glue_catalog_database" "main" {
     category: 'Connectivity',
     complexity: 'Level 400',
     description:
-      'Secure enterprise connection via Direct Connect and Transit Gateway for hybrid cloud workloads.',
+      'A data center joined to three AWS networks over two private Direct Connect lines, with a VPN behind them and one hub in the middle.',
     promise:
-      'Predictable private bandwidth between on-premises data centers and multi-VPC AWS estates using Direct Connect, Transit Gateway, and VPN backup.',
+      'Private lines from your data center to every AWS network through one hub, with an encrypted VPN that takes over when the lines are down.',
+    estimatedCost: 'About $4,160 a month',
     howItWorks: [
-      'Dedicated circuits from the on-premises router terminate at an AWS Direct Connect location over a Transit VIF.',
-      'A Direct Connect Gateway aggregates regional AWS Transit Gateways across accounts and regions.',
-      'Each workload VPC attaches to the regional Transit Gateway with segmented route tables.',
+      'Two dedicated lines run from the on-premises router to two AWS Direct Connect locations. Each one carries a transit virtual interface.',
+      'A Direct Connect gateway joins both lines to the AWS Transit Gateway of the region.',
+      'The production, non-production and shared services VPCs attach to the transit gateway. Separate route tables keep production and non-production apart.',
       'An AWS Site-to-Site VPN connection over the internet takes over through BGP when Direct Connect is down.',
-      'Route 53 VPC Resolver inbound and outbound endpoints bridge DNS resolution between corporate Active Directory and private VPC zones.',
+      'Route 53 VPC Resolver endpoints in the shared services VPC answer names both ways: the data center asks for names in AWS, and the VPCs ask for names in Active Directory.',
     ],
     keyServices: [
       service(
         'AWS Direct Connect',
         'settings_input_component',
-        'Delivers dedicated private fiber connectivity between on-premises routers and AWS.'
+        'Two private lines to AWS, in two buildings. You order these.',
+        awsIcon('direct-connect')
+      ),
+      service(
+        'AWS Direct Connect gateway',
+        'merge_type',
+        'Joins both lines to the hub and says which ranges you hear.',
+        awsIcon('direct-connect-gateway')
       ),
       service(
         'AWS Transit Gateway',
         'hub',
-        'Acts as a regional cloud router connecting hundreds of VPCs and hybrid attachments.'
+        'The hub where every network meets, with a route table for each kind.',
+        awsIcon('transit-gateway')
+      ),
+      service(
+        'Amazon VPC',
+        'lan',
+        'Three networks, none with a way to the internet.',
+        awsIcon('vpc')
       ),
       service(
         'AWS Site-to-Site VPN',
         'vpn_key',
-        'Provides an encrypted backup path over BGP when Direct Connect is down.'
+        'The encrypted backup, up all the time.',
+        awsIcon('site-to-site-vpn')
+      ),
+      service(
+        'Amazon Route 53 VPC Resolver',
+        'dns',
+        'Lets each side find the names of the other.',
+        awsIcon('route-53-resolver')
       ),
     ],
     practices: [
@@ -1274,26 +1320,20 @@ resource "aws_glue_catalog_database" "main" {
       'Segment production and non-production VPC attachments into separate Transit Gateway route tables.',
     ],
     outcome: [
-      'Unifies on-premises and multi-account AWS networking under a single hub router with automated BGP failover.',
+      'Your data center and three AWS networks meet in one hub, and traffic moves to the backup by itself when both lines are down.',
+      'One Terraform file that builds the AWS side of it: the hub, the VPCs, the gateway, the VPN and DNS. You order the two lines yourself, because each needs a cable in a building. With them it costs about $4,160 a month at list price in US East (N. Virginia), and $3,285 of that is the two ports.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>Connect your on-premises data centers to the AWS Cloud with consistent network performance and enhanced security using <strong>AWS Direct Connect</strong>.</p>
+      <p>Two private lines with <strong>AWS Direct Connect</strong> join your data center to AWS, and a VPN over the internet stands behind them. Every network meets in one hub.</p>
       <h3>Key Components</h3>
       <ul>
-        <li><strong>Direct Connect (DX):</strong> Dedicated network connection from your premises to AWS.</li>
-        <li><strong>AWS Transit Gateway:</strong> Connects thousands of VPCs and on-premises networks through a central hub.</li>
-        <li><strong>Site-to-Site VPN:</strong> Used as a backup or secondary path for DX connections.</li>
+        <li><strong>AWS Direct Connect:</strong> Two dedicated lines from your premises to AWS, in two different buildings.</li>
+        <li><strong>AWS Transit Gateway:</strong> The hub that joins the lines, the VPN and three VPCs, with a route table for each kind of traffic.</li>
+        <li><strong>AWS Site-to-Site VPN:</strong> The backup, encrypted and always up.</li>
+        <li><strong>Route 53 VPC Resolver:</strong> Answers names for both sides.</li>
       </ul>
     `,
-    terraformCode: `resource "aws_ec2_transit_gateway" "main" {
-  description     = "Central transit gateway"
-  amazon_side_asn = 64513
-
-  # Each attachment gets a route table on purpose, not the shared one.
-  default_route_table_association = "disable"
-  default_route_table_propagation = "disable"
-}`,
     interactiveLabId: 'aws-transit-gateway-walkthrough',
     whenNotToUse: [
       'A small office. A Site-to-Site VPN over the internet is enough, and it is ready in a day.',
@@ -1302,7 +1342,7 @@ resource "aws_glue_catalog_database" "main" {
     finopsCostTraps: [
       costTrap(
         'Ports are billed by the hour',
-        'A dedicated port costs $0.30 an hour at 1 Gbps and $2.25 at 10 Gbps, from the day it is ready, used or not.',
+        'A dedicated port costs $0.30 an hour at 1 Gbps and $2.25 at 10 Gbps, used or not. It is billed from the day it is up, or 90 days after AWS issues the letter for the cable, whichever comes first.',
         'Start with a hosted connection from an AWS Direct Connect Partner when you need less than 1 Gbps.',
         'https://aws.amazon.com/directconnect/pricing/'
       ),
