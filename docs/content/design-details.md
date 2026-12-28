@@ -53,13 +53,20 @@ which wins over these files.
    *Design Terraform* check runs `terraform fmt` and `terraform validate` on it.
    `terraformChecked` says that, and says that it has not been applied, until
    somebody has.
-5. **The services** are the ones on the first screen, in the same order and with
+5. **A part that cannot be written honestly is left off.** Some designs have no
+   monthly cost of their own, or no Terraform that would build them. Leave
+   `costAnalysis` or `terraformCode` out and say why in `leftOut.cost` or
+   `leftOut.terraform`; the page shows that sentence in its place.
+6. **The services** are the ones on the first screen, in the same order and with
    the same names. Each says what it does in this design and how it is set, not
    what it can do in general.
 
 ## Adding one
 
 1. Make the folder and copy `details.js` and `main.tf` from the design above.
+   The words every design shares are in `frontend/src/lib/designDetails/authoring.js`.
+   Name the new `details.js` in `.qlty/qlty.toml`, as `docs/security/scanner-triage.md`
+   says, or the smell check takes its rows for copied code.
 2. Write them for the new design, and correct the first screen in
    `architectures.js` where the two disagree. List every correction, with its
    source, in the pull request.

@@ -73,7 +73,15 @@ describe.each(DETAILED_DESIGNS)('the details of $provider/$slug', ({ provider, s
   });
 
   it('adds up to the cost the page, its card and its budget give', async () => {
-    const { costAnalysis, terraformCode } = await load();
+    const { costAnalysis, terraformCode, leftOut } = await load();
+    const card = CARDS[provider].find((entry) => entry.slug === slug);
+    if (!costAnalysis) {
+      // A part that cannot be written honestly is left off, and the reader is told why.
+      expect(leftOut.cost.length).toBeGreaterThan(40);
+      expect(design.estimatedCost).toBeUndefined();
+      expect(card.cost).toBeUndefined();
+      return;
+    }
     const { lines, checkedOn, source, region } = costAnalysis;
     expect(checkedOn).toMatch(DAY);
     expect(source.url).toMatch(/^https:/);
@@ -85,7 +93,8 @@ describe.each(DETAILED_DESIGNS)('the details of $provider/$slug', ({ provider, s
     const headline = `About ${roundedTotal(lines)} a month`;
     expect(design.estimatedCost).toBe(headline);
     expect(design.outcome.join(' ')).toContain(roundedTotal(lines));
-    expect(CARDS[provider].find((card) => card.slug === slug).cost).toBe(headline);
+    expect(card.cost).toBe(headline);
+    if (!terraformCode) return;
     // The budget leaves some room, and not so much that it never speaks up.
     const budget = Number(
       /variable "monthly_budget_usd"[\s\S]*?default\s+=\s+(\d+)/.exec(terraformCode)?.[1]
@@ -95,11 +104,15 @@ describe.each(DETAILED_DESIGNS)('the details of $provider/$slug', ({ provider, s
   });
 
   it('says that its Terraform was checked and not run, and how to run it', async () => {
-    const { terraformCode, terraformChecked, deploymentSteps } = await load();
+    const { terraformCode, terraformChecked, deploymentSteps, leftOut } = await load();
+    expect(deploymentSteps.length).toBeGreaterThan(2);
+    if (!terraformCode) {
+      expect(leftOut.terraform.length).toBeGreaterThan(40);
+      return;
+    }
     expect(terraformCode).toMatch(/required_providers/);
     expect(terraformChecked).toMatch(/terraform validate/);
     expect(terraformChecked).toMatch(/has not been applied/);
-    expect(deploymentSteps.length).toBeGreaterThan(2);
     // The browser lab takes at most this much at once.
     expect(new TextEncoder().encode(terraformCode).length).toBeLessThan(64 * 1024);
   });

@@ -117,6 +117,8 @@ export function deepDiveSections(architecture, { details = null, pending = false
     ...implementation,
     ...cost,
     serviceDetails,
+    // Why a finished design has no Terraform or no cost, in the reader's words.
+    leftOut: details?.leftOut ?? {},
     // What was checked is said of the code that was, not of one typed in the admin.
     terraformChecked:
       details?.terraformCode === implementation.terraformCode ? details.terraformChecked : '',
