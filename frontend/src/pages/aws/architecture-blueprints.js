@@ -19,59 +19,44 @@
  * Plain data, no JSX and no `@/` imports, because that build script imports
  * this file directly in Node with no bundler and no alias resolution.
  */
+/** A design's address and icon, how deep it goes, and its words on the list. */
+const design = (slug, icon, level, words) => ({ slug, icon, level, ...words });
+
 export const staticBlueprints = [
-  {
-    icon: 'public',
+  design('global-load-balancing', 'public', '300', {
     category: 'Networking',
     title: 'Global Load Balancing',
-    slug: 'global-load-balancing',
     description:
       'High-availability routing with Global Accelerator, Route 53 and regional load balancers, with health checks and failover between regions.',
-    level: '300',
-  },
-  {
-    icon: 'rebase_edit',
+  }),
+  design('multi-region-dr', 'rebase_edit', '400', {
     category: 'Disaster Recovery',
     title: 'Multi-Region DR',
-    slug: 'multi-region-dr',
     description:
       'Active-Passive setup using RDS Aurora Global Database and S3 Cross-Region Replication for mission-critical apps.',
-    level: '400',
-  },
-  {
-    icon: 'hub',
+  }),
+  design('container-orchestration', 'hub', '300', {
     category: 'Containers',
     title: 'Container Orchestration',
-    slug: 'container-orchestration',
     description:
       'Modern microservices deployment on ECS Fargate with automated scaling and service discovery.',
-    level: '300',
-  },
-  {
-    icon: 'api',
+  }),
+  design('serverless-api', 'api', '200', {
     category: 'Serverless',
     title: 'Serverless API',
-    slug: 'serverless-api',
     description:
       'Cost-optimized event-driven backend using Lambda, API Gateway, and DynamoDB for massive scale.',
-    level: '200',
-  },
-  {
-    icon: 'database',
+  }),
+  design('data-lake', 'database', '300', {
     category: 'Analytics',
     title: 'Data Lake Architecture',
-    slug: 'data-lake',
     description:
       'Scalable data storage and analytics pipeline using S3, Glue, and Athena for serverless queries.',
-    level: '300',
-  },
-  {
-    icon: 'settings_input_component',
+  }),
+  design('hybrid-connectivity', 'settings_input_component', '400', {
     category: 'Connectivity',
     title: 'Hybrid Connectivity',
-    slug: 'hybrid-connectivity',
     description:
       'Secure enterprise connection via Direct Connect and Transit Gateway for hybrid cloud workloads.',
-    level: '400',
-  },
+  }),
 ];
