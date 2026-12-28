@@ -848,6 +848,76 @@ no rule:
 | CKV_GCP_62 | `google_storage_bucket.data` | Accepted | Cloud Audit Logs say who changed what. Access logs to a second bucket add cost and little more |
 | CKV_GCP_83 | `google_pubsub_topic.findings` | Accepted | Google encrypts the messages already. They name a problem and hold no data of yours |
 
+The FinOps designs, the same way. All six are built on Google Cloud:
+
+**Budget & Policy Framework** (`budget-policy-framework/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV_GCP_83 | `google_pubsub_topic.budgets` | Accepted | Google encrypts every message with a key of its own. The messages hold a budget's name and its totals. Take a key of your own when a rule asks for it |
+| trivy GCP-0066 | `google_storage_bucket.guard` | Accepted | One bucket for three things: the code, the rules, and a small file for each alert that went out, so nobody gets the same one twice. Google encrypts it with a key of its own. It holds code, email addresses and budget names, and no billing data |
+| CKV_GCP_62 | `google_storage_bucket.guard` | Accepted | The audit log of Cloud Storage says who read what. An access log would need a second bucket |
+
+**Chargeback & Allocation** (`chargeback-allocation/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV_GCP_81 | `google_bigquery_dataset.billing_export`, `google_bigquery_dataset.chargeback` | Accepted | BigQuery encrypts everything with keys that Google holds. A key of your own costs money, and losing it loses the bill. Add one when a rule asks you to control the key |
+| CKV_GCP_80 | `google_bigquery_table.measured_use`, `google_bigquery_table.allocated_costs`, `google_bigquery_table.business_numbers` | Accepted | Encrypted with keys that Google holds, like the dataset it is in |
+| CKV_GCP_80 | `google_bigquery_table.split_rules`, `google_bigquery_table.team_shares`, `google_bigquery_table.unit_costs`, `google_bigquery_table.journal_entries` | Accepted | A view holds no data, so there is nothing to encrypt |
+| CKV_GCP_121 | `google_bigquery_table.split_rules`, `google_bigquery_table.team_shares`, `google_bigquery_table.unit_costs`, `google_bigquery_table.journal_entries` | Accepted | A view holds no data. Terraform can make it again at any time |
+
+**Multi-Cloud Cost Optimization** (`multi-cloud-cost-optimization/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| trivy GCP-0077 | `google_storage_bucket.files` | Accepted | The lines that start with "checkov:skip" or "trivy:ignore" are for security scanners. Each says why this example does not follow a rule. There is no log of who reads this bucket. Turn on Data Access audit logs for Cloud Storage if you need one |
+| CKV_GCP_62 | `google_storage_bucket.files` | Accepted | A second bucket for access logs is left out. Turn on Data Access audit logs for Cloud Storage if you need to know who read a file |
+| trivy GCP-0077 | `google_storage_bucket.work` | Accepted | This bucket holds only the template and temporary files of Dataflow. They need no access log and no older versions |
+| trivy GCP-0078 | `google_storage_bucket.work` | Accepted | This bucket holds only the template and temporary files of Dataflow. They need no access log and no older versions |
+| CKV_GCP_62 | `google_storage_bucket.work` | Accepted | This bucket holds only the template and temporary files of Dataflow, so nobody needs a log of who read them |
+| CKV_GCP_78 | `google_storage_bucket.work` | Accepted | Temporary files need no older versions, and Terraform writes the template again from this file |
+| CKV_GCP_81 | `google_bigquery_dataset.cost` | Accepted | Google encrypts the tables with keys that it manages. A key of your own adds a cost and a key that can lock you out, so add one when a rule of yours asks for it |
+| CKV_GCP_80 | `google_bigquery_table.focus_costs`, `google_bigquery_table.daily_cost`, `google_bigquery_table.advice` | Accepted | The table uses keys that Google manages, for the reason given at its dataset |
+| CKV_GCP_81 | `google_bigquery_dataset.recommendations` | Accepted | This dataset uses keys that Google manages, like the one with the costs |
+| CKV2_GCP_18 | `google_compute_network.pipeline` | Accepted | A network without rules refuses every incoming connection, and the workers need none. Dataflow moves data between them through its own service |
+| CKV_GCP_49 | `google_project_iam_member.scheduler_dataflow` | Accepted | This role starts and stops Dataflow jobs in this project. It lets the scheduler use one service account, the one of the pipeline, through the grant below |
+
+**Real-time Cost Dashboard** (`real-time-cost-dashboard/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV_GCP_83 | `google_pubsub_topic.usage` | Accepted | Google encrypts the messages with keys that it manages. They hold usage numbers and resource names, and a key of your own adds a cost and a key that can lock you out |
+| CKV_GCP_81 | `google_bigquery_dataset.billing_export` | Accepted | Google encrypts the tables with keys that it manages. When a rule of yours asks for a key of your own, set it on this dataset before you switch on the export |
+| CKV_GCP_81 | `google_bigquery_dataset.spend` | Accepted | Google encrypts the tables with keys that it manages. A key of your own adds a cost and a key that can lock you out, so add one when a rule of yours asks for it |
+| CKV_GCP_80 | `google_bigquery_table.usage_estimates`, `google_bigquery_table.billed_cost`, `google_bigquery_table.metric_prices`, `google_bigquery_table.teams`, `google_bigquery_table.spend_alerts` | Accepted | The table uses keys that Google manages, for the reason given at its dataset |
+| CKV_GCP_121 | `google_bigquery_table.usage_estimates` | Accepted | Estimates can be lost. The billed cost replaces them a day or two later |
+| CKV_GCP_121 | `google_bigquery_table.billed_cost` | Accepted | The daily job can write this table again from the billing export. Terraform does not delete that dataset while it holds tables |
+| CKV_GCP_80 | `google_bigquery_table.spend_by_hour` | Accepted | A view stores no rows, so there is nothing to encrypt |
+| CKV_GCP_121 | `google_bigquery_table.spend_by_hour` | Accepted | A view stores no rows, and Terraform writes it again from this file |
+| CKV2_GCP_18 | `google_compute_network.pipeline` | Accepted | A network without rules refuses every incoming connection, and the workers need none. Dataflow moves data between them through its own service |
+| trivy GCP-0077 | `google_storage_bucket.work` | Accepted | This bucket holds only the template and temporary files of Dataflow. They need no access log and no older versions |
+| trivy GCP-0078 | `google_storage_bucket.work` | Accepted | This bucket holds only the template and temporary files of Dataflow. They need no access log and no older versions |
+| CKV_GCP_62 | `google_storage_bucket.work` | Accepted | This bucket holds only the template and temporary files of Dataflow, so nobody needs a log of who read them |
+| CKV_GCP_78 | `google_storage_bucket.work` | Accepted | Temporary files need no older versions, and Terraform writes the template again from this file |
+| CKV_GCP_90 | `google_dataflow_flex_template_job.stream` | Accepted | The job uses keys that Google manages, like the topic it reads and the table it writes |
+
+**RI & Savings Plan Automation** (`ri-savings-plan-automation/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV_GCP_81 | `google_bigquery_dataset.commitments` | Accepted | BigQuery encrypts everything with keys that Google holds. A key of your own costs money, and losing it loses the records. Add one when a rule asks you to control the key |
+| CKV_GCP_80 | `google_bigquery_table.use_hourly`, `google_bigquery_table.terms`, `google_bigquery_table.commitments`, `google_bigquery_table.proposals`, `google_bigquery_table.decisions`, `google_bigquery_table.reminders` | Accepted | Encrypted with keys that Google holds, like the dataset it is in |
+| CKV_GCP_80 | `google_bigquery_table.underused` | Accepted | A view holds no data, so there is nothing to encrypt |
+| CKV_GCP_121 | `google_bigquery_table.underused` | Accepted | A view holds no data. Terraform can make it again at any time |
+
+**Waste Identification & Alerts** (`waste-identification-alerts/main.tf`)
+
+| Rule | Resource | Decision | Reason |
+| --- | --- | --- | --- |
+| CKV_GCP_81 | `google_bigquery_dataset.waste` | Accepted | Google encrypts the tables with a key of its own. They hold names of resources and how busy they are. Take a key of your own when a rule asks for it |
+| CKV_GCP_80 | `google_bigquery_table.waste` | Accepted | As for the dataset above |
+
 ## trivy
 
 Inline suppressions are `#trivy:ignore:AVD-AZU-NNNN` on the line above the

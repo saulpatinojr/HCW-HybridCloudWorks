@@ -11,16 +11,6 @@ const stage = (id, title, subtitle, boundary, guardrail) => ({
   guardrail,
 });
 
-/** A clickable marker on the diagram; `[x, y]` is its position in percent. */
-const hotspot = (id, [x, y], label, tooltip, description) => ({
-  id,
-  x,
-  y,
-  label,
-  tooltip,
-  description,
-});
-
 /** One cloud service, the job it does in this architecture, and its picture. */
 const service = (name, icon, role, picture) => ({ name, icon, role, ...(picture && { picture }) });
 
@@ -2077,69 +2067,6 @@ export const finopsArchitectures = {
       'BigQuery keeps every charge in one table, and a small one with daily totals for the dashboard.',
       'A weekly job gathers what each cloud says is idle or too large, adds commitments that nobody uses, and sends its advice to the owners of the workloads. They decide what to change.',
     ],
-    topology: {
-      caption:
-        'Three cost exports become one FOCUS table, and the table feeds a report and a weekly list of advice',
-      surrounding: [
-        'FinOps Open Cost and Usage Specification',
-        'BigQuery',
-        'Tag dictionary',
-        'Weekly advice',
-      ],
-      stages: [
-        stage(
-          'cloud-exports',
-          'Cloud Billing Exports',
-          'Daily cost files from AWS Data Exports, Azure Cost Management, and Google Cloud Billing.',
-          'Multi-Cloud Ingestion',
-          'No stored keys'
-        ),
-        stage(
-          'normalization-engine',
-          'FOCUS normalization',
-          'Converts each provider’s export to FOCUS 1.2, and matches the tags.',
-          'Data Transformation',
-          'Tag dictionary'
-        ),
-        stage(
-          'unified-lake',
-          'One cost table',
-          'Keeps every charge of the three clouds, with billed and amortized cost.',
-          'Cost Repository',
-          'Queries must name their days'
-        ),
-        stage(
-          'actionable-recommendations',
-          'Weekly rightsizing job',
-          'Lists what is idle, too large or paid for and not used.',
-          'Advice',
-          'Changes nothing by itself'
-        ),
-      ],
-    },
-    hotspots: [
-      hotspot(
-        'spot-exports',
-        [25, 40],
-        'Provider Exports',
-        'Billing Data Ingestion',
-        'Collects the cost exports of AWS, Azure and Google Cloud.'
-      ),
-      hotspot(
-        'spot-focus',
-        [55, 50],
-        'FOCUS Normalizer',
-        'Schema Standardizer',
-        'Converts billing lines to FOCUS 1.2.'
-      ),
-      hotspot(
-        'spot-recommend',
-        [80, 65],
-        'Weekly advice',
-        'Rightsizing job',
-        'Lists resources that are idle or too large, and commitments nobody uses.'
-      ),
-    ],
     keyServices: [
       service(
         'AWS Data Exports',
@@ -2181,7 +2108,7 @@ export const finopsArchitectures = {
         'Data Studio',
         'analytics',
         'Shows spend by team and by cloud, at no charge of its own.',
-        gcpIcon('looker')
+        gcpIcon('data-analytics')
       ),
       service(
         'Cloud Run',
@@ -2242,63 +2169,6 @@ export const finopsArchitectures = {
       'BigQuery stores the estimates by the hour. A daily job puts the billed cost beside them, and from then on the billed cost is the one that counts.',
       'The dashboard shows both and says which is which. A sudden jump in the estimate alerts the team on call.',
     ],
-    topology: {
-      caption: 'A fast path with estimates, and a daily path with billed cost',
-      surrounding: ['Pub/Sub', 'Dataflow', 'Data Studio', 'Alert webhook'],
-      stages: [
-        stage(
-          'stream-ingest',
-          'Cloud Usage Metric Streaming',
-          'Reads usage every five minutes. The billing export follows hours later.',
-          'Usage sources',
-          'Read access to metrics only'
-        ),
-        stage(
-          'stream-processing',
-          'Usage times list price',
-          'Prices the usage and adds the team that owns the project.',
-          'Stream processor',
-          'Windows of five minutes'
-        ),
-        stage(
-          'timeseries-store',
-          'Estimate and billed cost',
-          'Keeps both by the hour, and marks which one is an estimate.',
-          'BigQuery',
-          'Corrected every day'
-        ),
-        stage(
-          'executive-dashboard',
-          'Dashboard and alert',
-          'Estimated spend through the day, a warning when it jumps, and billed cost a day or two later.',
-          'Reporting',
-          'Estimates are labeled'
-        ),
-      ],
-    },
-    hotspots: [
-      hotspot(
-        'spot-stream',
-        [25, 40],
-        'Usage stream',
-        'Usage numbers',
-        'Collects usage from Cloud Monitoring every five minutes.'
-      ),
-      hotspot(
-        'spot-enrich',
-        [55, 55],
-        'Pricing',
-        'Usage times list price',
-        'Works out an estimate and adds the team.'
-      ),
-      hotspot(
-        'spot-dash',
-        [80, 65],
-        'Dashboard',
-        'Estimate and billed cost',
-        'Shows both numbers for each team.'
-      ),
-    ],
     keyServices: [
       service(
         'Cloud Monitoring',
@@ -2346,7 +2216,7 @@ export const finopsArchitectures = {
         'Data Studio',
         'dashboard',
         'Shows both numbers, and says which one is an estimate.',
-        gcpIcon('looker')
+        gcpIcon('data-analytics')
       ),
     ],
     practices: [
@@ -2437,7 +2307,7 @@ export const finopsArchitectures = {
         'Split rules job on Cloud Run',
         'calculate',
         'Splits every shared cost, and refuses a split that does not add up.',
-        gcpIcon('cloudrun')
+        gcpIcon('cloud-run')
       ),
       service(
         'Unit cost tables in BigQuery',
@@ -2449,75 +2319,13 @@ export const finopsArchitectures = {
         'Data Studio',
         'bar_chart',
         'Shows each team its share and the rules behind it.',
-        gcpIcon('looker')
+        gcpIcon('data-analytics')
       ),
       service(
         'Cloud Scheduler',
         'schedule',
         'Starts the job once a day.',
         gcpIcon('developer-tools')
-      ),
-    ],
-    topology: {
-      caption: 'Shared costs, the rules that split them, and the results for teams and finance',
-      surrounding: [
-        'ERP Integration',
-        'Cluster Telemetry',
-        'Shared Network Hub',
-        'Billing Reports',
-      ],
-      stages: [
-        stage(
-          'shared-pools',
-          'Shared Infrastructure Pools',
-          'The detailed bill, with the cost of clusters, the network hub, logging and support.',
-          'Shared Cost Pool',
-          'Read by one job only'
-        ),
-        stage(
-          'split-rules',
-          'Allocation Engine & Split Rules',
-          'Splits each pool by CPU, memory, bytes sent and log volume, and the rest by fixed shares.',
-          'Allocation Logic',
-          'The split has to add up to the bill'
-        ),
-        stage(
-          'unit-economics',
-          'Unit Economics Calculation',
-          'Divides the cost of a team by its orders or active users.',
-          'Business Intelligence',
-          'One row for each month'
-        ),
-        stage(
-          'ledger-export',
-          'Financial Ledger & Chargeback',
-          'Shows the entries of each closed month to the finance system, which reads them.',
-          'Finance Gateway',
-          'Closed after day 10'
-        ),
-      ],
-    },
-    hotspots: [
-      hotspot(
-        'spot-pool',
-        [25, 40],
-        'Shared Pool',
-        'Unallocated Resources',
-        'The costs of the network, the clusters, the logs and support.'
-      ),
-      hotspot(
-        'spot-rules',
-        [55, 55],
-        'Split Rules',
-        'Proportional Algorithms',
-        'Splits shared costs by what each team’s containers used.'
-      ),
-      hotspot(
-        'spot-ledger',
-        [80, 65],
-        'Finance Ledger',
-        'Journal entries',
-        'Holds the entries of each closed month for finance to read.'
       ),
     ],
     practices: [
@@ -2587,7 +2395,7 @@ export const finopsArchitectures = {
         'Google Cloud committed use discounts',
         'memory',
         'The same on Google Cloud, by spend or by machine.',
-        gcpIcon('computeengine')
+        gcpIcon('compute-engine')
       ),
       service(
         'BigQuery',
@@ -2599,13 +2407,13 @@ export const finopsArchitectures = {
         'Simulation job on Cloud Run',
         'tune',
         'Works out what to commit to. It proposes and cannot buy.',
-        gcpIcon('cloudrun')
+        gcpIcon('cloud-run')
       ),
       service(
         'Proposal email from Cloud Monitoring',
         'mail',
         'Asks finance and the platform team for a decision. A person buys.',
-        gcpIcon('integrationservices')
+        gcpIcon('integration-services')
       ),
       service(
         'Cloud Scheduler',
@@ -2617,73 +2425,11 @@ export const finopsArchitectures = {
         'Expiry monitor on Cloud Run',
         'notifications_active',
         'Warns 60 days before a term ends. It cannot renew one.',
-        gcpIcon('cloudrun')
-      ),
-    ],
-    topology: {
-      caption: 'Steady use, a proposal, a decision by people, and a daily check of end dates',
-      surrounding: [
-        'Hourly use of three clouds',
-        'Simulation job',
-        'Finance and platform',
-        'Expiry monitor',
-      ],
-      stages: [
-        stage(
-          'baseline-analysis',
-          'Historical Baseline Analyzer',
-          'Finds the use that is there in 95 of 100 hours, over 30, 60 and 90 days.',
-          'Usage Profiler',
-          'Takes the lowest of the three'
-        ),
-        stage(
-          'break-even-sim',
-          'Commitment Simulation Engine',
-          'Works out the cost and the break-even month of each one-year and three-year term.',
-          'Risk Calculator',
-          'Covers 70% to 85% of steady use'
-        ),
-        stage(
-          'approval-dispatch',
-          'Approval & Notification Gate',
-          'Emails the proposal to finance and the platform team. A person decides, and a person buys.',
-          'Governance Gate',
-          'No account here can buy'
-        ),
-        stage(
-          'portfolio-monitor',
-          'Commitment Lifecycle Monitor',
-          'Checks the end dates every day and flags a term 60 days before it ends.',
-          'Portfolio Tracker',
-          'Expiration Alerts'
-        ),
-      ],
-    },
-    hotspots: [
-      hotspot(
-        'spot-baseline',
-        [25, 40],
-        'Usage Baseline',
-        'Historical Compute',
-        'Finds the part of your use that is always there.'
-      ),
-      hotspot(
-        'spot-sim',
-        [55, 50],
-        'Discount Simulator',
-        'Break-Even Model',
-        'Works out when each term breaks even.'
-      ),
-      hotspot(
-        'spot-alerts',
-        [80, 65],
-        'Expiration Tracker',
-        'Lifecycle Warnings',
-        'Tells finance 60 days before a term ends.'
+        gcpIcon('cloud-run')
       ),
     ],
     practices: [
-      'Aim to cover 70% to 85% of your steady use, and leave the rest on demand.',
+      'Cover most of your steady use and not all of it, and leave the rest on demand.',
       'Prefer commitments on spend, which fit many kinds of machine, over a reservation for one machine in one place.',
       'Buy in small parts through the year, so the terms do not all end on the same day.',
     ],
@@ -2732,86 +2478,24 @@ export const finopsArchitectures = {
       'In sandbox and lab projects, the function puts a tag on the project at 80%. The tag switches on an Organization Policy that refuses new machines of large types.',
       'At 100% it also stops the machines that run there, and deletes nothing. Billing data arrives late, so some overspend is still possible.',
     ],
-    topology: {
-      caption: 'Budgets on every level, alerts at four thresholds, and limits in sandboxes only',
-      surrounding: [
-        'Cloud Billing budgets',
-        'Organization Policy',
-        'Cloud Monitoring alerts',
-        'Compute Engine',
-      ],
-      stages: [
-        stage(
-          'hierarchical-budgets',
-          'Budgets on Every Level',
-          'One for the billing account, and one for each folder, cost center or project that has an owner.',
-          'Cloud Billing',
-          'Budgets do not cap spend'
-        ),
-        stage(
-          'multi-threshold-alerts',
-          'Alerts at Four Thresholds',
-          'At 50%, 80%, 100% and 120% of what was spent, and at 100% of the forecast.',
-          'Pub/Sub and a function',
-          'Each owner hears first'
-        ),
-        stage(
-          'policy-guardrail',
-          'Small Machines Only',
-          'At 80%, an Organization Policy refuses new machines of large types in that sandbox.',
-          'Sandbox folder',
-          'New machines only'
-        ),
-        stage(
-          'sandbox-management',
-          'Machines Stopped',
-          'At 100%, the machines of that sandbox are stopped. Billing data arrives late, so some overspend is still possible.',
-          'Sandbox folder',
-          'Stops, never deletes'
-        ),
-      ],
-    },
-    hotspots: [
-      hotspot(
-        'spot-budgets',
-        [25, 40],
-        'Budgets',
-        'An amount and an owner',
-        'Compares the spend of each scope with an amount you chose.'
-      ),
-      hotspot(
-        'spot-thresholds',
-        [55, 55],
-        'Alerts',
-        'Four thresholds',
-        'Tells the owner when a threshold is passed, and when the month is heading over the budget.'
-      ),
-      hotspot(
-        'spot-containment',
-        [80, 65],
-        'Sandbox limits',
-        'Automatic, in one folder',
-        'Refuses new large machines at 80%, and stops running ones at 100%.'
-      ),
-    ],
     keyServices: [
       service(
         'Cloud Billing budgets',
         'account_balance_wallet',
         'Compare the spend and the forecast of each scope with an amount you chose.',
-        gcpIcon('managementtools')
+        gcpIcon('management-tools')
       ),
       service(
         'Pub/Sub',
         'dynamic_feed',
         'Carries the report of every budget to the function.',
-        gcpIcon('dataanalytics')
+        gcpIcon('data-analytics')
       ),
       service(
         'Cloud Run functions',
         'build',
         'Reads the rules, writes the alert, and limits sandboxes.',
-        gcpIcon('cloudrun')
+        gcpIcon('cloud-run')
       ),
       service(
         'Cloud Monitoring alerts',
@@ -2823,13 +2507,13 @@ export const finopsArchitectures = {
         'Organization Policy',
         'policy',
         'Refuses new machines of large types in a sandbox at 80%.',
-        gcpIcon('securityidentity')
+        gcpIcon('security-identity')
       ),
       service(
         'Compute Engine',
         'dns',
         'Its machines in a sandbox are stopped at 100%, and not deleted.',
-        gcpIcon('computeengine')
+        gcpIcon('compute-engine')
       ),
     ],
     practices: [
@@ -2884,69 +2568,6 @@ export const finopsArchitectures = {
       'Each owner gets a weekly digest with a link to what was found, and says on that page what may go.',
       'After that approval, a clean-up job takes a snapshot of the disk first and then deletes it, or stops the machine. It works in the Google Cloud folders you name. Elsewhere, and for addresses, the owner does the last step.',
     ],
-    topology: {
-      caption:
-        'A daily scan, a classifier, a weekly question to each owner, and a clean-up after a yes',
-      surrounding: [
-        'Cloud Asset Inventory',
-        'Recommender',
-        'Identity-Aware Proxy',
-        'Archive snapshots',
-      ],
-      stages: [
-        stage(
-          'resource-inventory',
-          'Daily Inventory Scan',
-          'Lists disks, addresses and machines in every account, subscription and project.',
-          'Scan job',
-          'Read-only'
-        ),
-        stage(
-          'waste-classifier',
-          'Waste Classifier',
-          'Looks at 30 days of use to mark unattached disks, idle addresses and quiet machines.',
-          'Classifier job',
-          'Respects the keep label'
-        ),
-        stage(
-          'digest-generation',
-          'Weekly Digest',
-          'Sends each owner a weekly list of what was found, to approve or keep.',
-          'Digest job and page',
-          'No answer, no action'
-        ),
-        stage(
-          'automated-cleanup',
-          'Clean-up After a Yes',
-          'After the owner’s approval, takes a snapshot of a disk and then deletes it, or stops a machine.',
-          'Clean-up job',
-          'Snapshot first'
-        ),
-      ],
-    },
-    hotspots: [
-      hotspot(
-        'spot-scan',
-        [25, 40],
-        'Inventory scan',
-        'Every night, read-only',
-        'Lists disks, addresses and machines in three clouds.'
-      ),
-      hotspot(
-        'spot-classify',
-        [55, 55],
-        'Waste classifier',
-        '30 days of use',
-        'Marks unattached disks, idle addresses and quiet machines.'
-      ),
-      hotspot(
-        'spot-cleanup',
-        [80, 65],
-        'Clean-up job',
-        'After a person’s yes',
-        'Takes a snapshot of a disk and then deletes it, or stops a machine.'
-      ),
-    ],
     keyServices: [
       service(
         'Cloud Scheduler',
@@ -2958,13 +2579,13 @@ export const finopsArchitectures = {
         'Inventory scan (Cloud Run job)',
         'travel_explore',
         'Lists disks, addresses and machines in three clouds, and can change none of them.',
-        gcpIcon('cloudrun')
+        gcpIcon('cloud-run')
       ),
       service(
         'Cloud Asset Inventory and Recommender',
         'inventory',
         'Google’s own list of resources, and its advice on idle disks, addresses and machines.',
-        gcpIcon('managementtools')
+        gcpIcon('management-tools')
       ),
       service(
         'AWS IAM role',
@@ -2988,19 +2609,19 @@ export const finopsArchitectures = {
         'Waste classifier (Cloud Run job)',
         'filter_alt',
         'Marks what nobody used for 30 days, and says why.',
-        gcpIcon('cloudrun')
+        gcpIcon('cloud-run')
       ),
       service(
         'Weekly digest and answer page',
         'mail',
         'Asks each owner once a week: keep it, or let it go.',
-        gcpIcon('integrationservices')
+        gcpIcon('integration-services')
       ),
       service(
         'Clean-up job (Cloud Run job)',
         'camera_alt',
         'After a yes, takes a snapshot of a disk and then deletes it, or stops a machine.',
-        gcpIcon('cloudrun')
+        gcpIcon('cloud-run')
       ),
     ],
     practices: [

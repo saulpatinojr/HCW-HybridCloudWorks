@@ -21,7 +21,7 @@ const serviceDetails = [
   {
     id: 'budgets',
     name: 'Cloud Billing budgets',
-    icon: icon('managementtools'),
+    icon: icon('management-tools'),
     steps: [1],
     summary:
       'Compare the spend of this month, and Google’s forecast for it, with an amount you chose. They report. They do not stop a service or a charge.',
@@ -40,7 +40,7 @@ const serviceDetails = [
   {
     id: 'pubsub',
     name: 'Pub/Sub',
-    icon: icon('dataanalytics'),
+    icon: icon('data-analytics'),
     steps: [2],
     summary:
       'Carries the report of every budget to the function. One topic serves all budgets, and each message says which one it is about.',
@@ -58,7 +58,7 @@ const serviceDetails = [
   {
     id: 'guardrail-function',
     name: 'Cloud Run functions',
-    icon: icon('cloudrun'),
+    icon: icon('cloud-run'),
     steps: [2, 3, 4],
     summary:
       'The guardrail function. It looks up whose budget it is, works out which threshold was passed, and acts only when the rules call that project a sandbox.',
@@ -96,7 +96,7 @@ const serviceDetails = [
   {
     id: 'organization-policy',
     name: 'Organization Policy',
-    icon: icon('securityidentity'),
+    icon: icon('security-identity'),
     steps: [3],
     summary:
       'Refuses a new machine of a type that is not on your list, in a sandbox that has used 80% of its budget. The policy is always there, and a tag on the project switches it on.',
@@ -115,7 +115,7 @@ const serviceDetails = [
   {
     id: 'compute-engine',
     name: 'Compute Engine',
-    icon: icon('computeengine'),
+    icon: icon('compute-engine'),
     steps: [4],
     summary:
       'At 100% of a sandbox budget, the function stops the machines that run there. It shuts them down and deletes nothing.',

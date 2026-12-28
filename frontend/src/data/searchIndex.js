@@ -2,7 +2,7 @@
  * Global Search Index for Cmd+K / Ctrl+K Command Palette (Stage 2 / Audit P1-1)
  *
  * Indexed items across Providers (Cloud, Platform, Service), Provider Hubs & Sections,
- * Reference Architectures (including FOCUS 1.4 FinOps), Interactive Tools & AddOns,
+ * Reference Architectures (FinOps included), Interactive Tools & AddOns,
  * Browser Labs (from data/labs/catalogue.js), and Certifications (including the
  * Azure certification catalogue).
  */
@@ -176,15 +176,15 @@ export const STATIC_SEARCH_ITEMS = Object.freeze([
   {
     id: 'blueprint-finops-optimization',
     title: 'Multi-Cloud Cost Optimization',
-    subtitle: 'Normalized FOCUS 1.4 cost datasets uniting Azure, AWS, and GCP billing exports',
+    subtitle: 'One FOCUS 1.2 cost table for the billing exports of Azure, AWS and Google Cloud',
     category: SEARCH_CATEGORIES.BLUEPRINTS,
     path: '/finops/architecture-designs/multi-cloud-cost-optimization',
     icon: 'payments',
-    badge: 'FOCUS 1.4',
+    badge: 'FOCUS 1.2',
     keywords: [
       'finops',
       'cost',
-      'focus 1.4',
+      'focus 1.2',
       'billing',
       'rightsizing',
       'multi-cloud',

@@ -113,7 +113,7 @@ const serviceDetails = [
   {
     id: 'split-rules-job',
     name: 'Split rules job on Cloud Run',
-    icon: icon('cloudrun'),
+    icon: icon('cloud-run'),
     steps: [2, 3],
     summary:
       'A short job that measures yesterday and then splits the months that are still open. Between runs there is nothing to pay for.',
@@ -151,7 +151,7 @@ const serviceDetails = [
   {
     id: 'data-studio',
     name: 'Data Studio',
-    icon: icon('looker'),
+    icon: icon('data-analytics'),
     steps: [4],
     summary:
       'Shows each team its share, next to the rules that made it. It was called Looker Studio until April 2026, and Google does not charge for it.',

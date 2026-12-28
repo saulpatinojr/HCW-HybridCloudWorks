@@ -329,16 +329,21 @@ describe('ArchitectureDetailTemplate — Mini Landing Page (#1084)', () => {
     expect(screen.getByTestId('landing-pane-outcome')).toBeInTheDocument();
   });
 
-  it('a design without the long part yet has no door or tab that opens on nothing', async () => {
-    renderArchitectureRoute('/finops/architecture-designs/multi-cloud-cost-optimization', 'finops');
+  it('a design from the admin, which has no long part, gets no door or tab that opens on nothing', async () => {
+    const { finopsArchitectures } = await import('@/data/architectures');
+    mockFetchPublicContentItem.mockResolvedValue({
+      ...finopsArchitectures['multi-cloud-cost-optimization'],
+      type: 'architecture',
+      slug: 'typed-in-the-admin',
+      cloudProvider: 'FinOps',
+    });
+    renderArchitectureRoute('/finops/architecture-designs/typed-in-the-admin', 'finops');
+    const overview = expect.stringContaining('#overview');
     expect(await screen.findByTestId('landing-pane-door-how-it-works')).toHaveAttribute(
       'href',
-      expect.stringContaining('#how-it-works')
+      overview
     );
-    expect(screen.getByTestId('landing-pane-door-security')).toHaveAttribute(
-      'href',
-      expect.stringContaining('#overview')
-    );
+    expect(screen.getByTestId('landing-pane-door-security')).toHaveAttribute('href', overview);
     const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent);
     expect(tabs).not.toContain('Services');
     expect(tabs).not.toContain('Well-Architected');

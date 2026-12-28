@@ -40,7 +40,7 @@ const serviceDetails = [
   {
     id: 'inventory-scan',
     name: 'Inventory scan (Cloud Run job)',
-    icon: icon('cloudrun'),
+    icon: icon('cloud-run'),
     steps: [1],
     summary:
       'Lists the disks, addresses and machines in all three clouds once a day, with how busy each one was. It can read and it cannot change anything.',
@@ -59,7 +59,7 @@ const serviceDetails = [
   {
     id: 'asset-inventory',
     name: 'Cloud Asset Inventory and Recommender',
-    icon: icon('managementtools'),
+    icon: icon('management-tools'),
     steps: [1, 2],
     summary:
       'Google’s own lists. Cloud Asset Inventory knows every resource in the organization, and Recommender has an opinion about some of them.',
@@ -131,7 +131,7 @@ const serviceDetails = [
   {
     id: 'waste-classifier',
     name: 'Waste classifier (Cloud Run job)',
-    icon: icon('cloudrun'),
+    icon: icon('cloud-run'),
     steps: [2],
     summary:
       'Compares the last 30 days and marks a disk or an address with nothing attached, and a machine that hardly did anything.',
@@ -150,7 +150,7 @@ const serviceDetails = [
   {
     id: 'weekly-digest',
     name: 'Weekly digest and answer page',
-    icon: icon('integrationservices'),
+    icon: icon('integration-services'),
     steps: [3],
     summary:
       'A job sends each owner one message a week with a link. The link opens a page with their findings and two choices for each: keep it, or let it go.',
@@ -169,7 +169,7 @@ const serviceDetails = [
   {
     id: 'clean-up-job',
     name: 'Clean-up job (Cloud Run job)',
-    icon: icon('cloudrun'),
+    icon: icon('cloud-run'),
     steps: [4],
     summary:
       'Runs when an owner lets something go. It copies a disk to a snapshot, checks the snapshot, and then deletes the disk. A machine is stopped and not deleted.',

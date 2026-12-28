@@ -45,8 +45,13 @@ describe('design details', () => {
     expect(await loadDesignDetails('azure', 'no-such-design')).toBeNull();
   });
 
-  it('finds the designs that have them', () => {
-    expect(DETAILED_DESIGNS).toContainEqual({ provider: 'azure', slug: 'secure-2-tier-azure' });
+  it('finds them for every design', () => {
+    const designs = Object.entries(architecturesByProvider).flatMap(([provider, catalogue]) =>
+      Object.keys(catalogue).map((slug) => `${provider}/${slug}`)
+    );
+    expect(DETAILED_DESIGNS.map(({ provider, slug }) => `${provider}/${slug}`).sort()).toEqual(
+      designs.sort()
+    );
   });
 });
 

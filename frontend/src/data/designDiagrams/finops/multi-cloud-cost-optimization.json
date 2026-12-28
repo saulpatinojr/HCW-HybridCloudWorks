@@ -1,7 +1,7 @@
 {
   "width": 1590,
   "height": 800,
-  "alt": "Diagram of cost data from three clouds: AWS Data Exports, Azure Cost Management and Cloud Billing send daily files, Dataflow converts them to one FOCUS version with matched tags, and BigQuery keeps them in one table. A weekly job finds idle and oversized resources and advises the workload owners.",
+  "alt": "Diagram of cost data from three clouds: AWS Data Exports, Azure Cost Management and Cloud Billing send their exports every day, Dataflow converts them to one FOCUS version with matched tags, and BigQuery keeps them in one table. A weekly job finds idle and oversized resources and advises the workload owners.",
   "caption": "Three bills become one table first, so every comparison after that is fair.",
   "steps": [
     {
@@ -41,7 +41,7 @@
       "partIds": ["bq", "bi"],
       "parts": [
         [788, 273, 184, 131],
-        [852, 526, 232, 68]
+        [846, 526, 245, 67]
       ],
       "lines": [
         [635, 361, 230, 18],

@@ -138,12 +138,12 @@ const serviceDetails = [
   {
     id: 'data-studio',
     name: 'Data Studio',
-    icon: icon('looker'),
+    icon: icon('data-analytics'),
     steps: [3],
     summary:
       'Shows spend by team and by cloud. You build the report yourself, on the small table with daily totals.',
     settings: [
-      'It was called Looker Studio until April 2026. The diagram shows it with the sign of the Looker family. The product Looker is another one, with a price of its own.',
+      'It was called Looker Studio until April 2026. The product Looker is another one, with a price of its own.',
       'It costs nothing. The queries behind it are billed to the project you pick.',
       'People who open the report see it with the access of the person who made it. Share it with the people who may see every team’s cost.',
       'It keeps an answer for 12 hours by default, which suits numbers that change once a day.',

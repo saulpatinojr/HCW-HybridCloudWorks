@@ -36,8 +36,8 @@
         <mxCell id="tags" value="Tag dictionary&lt;br&gt;&lt;span style=&quot;font-size:15px;font-weight:normal;color:#605E5C&quot;&gt;cost center, environment, owner, application&lt;/span&gt;" style="sketch=0;verticalAlign=middle;labelPosition=right;verticalLabelPosition=middle;align=left;fontStyle=1;fontColor=#000000;aspect=fixed;pointerEvents=1;shape=mxgraph.gcp3.cloud_storage;fillColor=#4285f4;spacingLeft=8;html=1;fontFamily=Helvetica;fontSize=17;" vertex="1" parent="proj">
           <mxGeometry x="116.04" y="86" width="47.91" height="48" as="geometry" />
         </mxCell>
-        <mxCell id="bi" value="Looker&lt;br&gt;&lt;span style=&quot;font-size:15px;font-weight:normal;color:#605E5C&quot;&gt;spend by team and cloud&lt;/span&gt;" style="sketch=0;verticalAlign=middle;labelPosition=right;verticalLabelPosition=middle;align=left;fontStyle=1;fontColor=#000000;aspect=fixed;pointerEvents=1;shape=mxgraph.gcp3.looker;fillColor=#4285f4;spacingLeft=8;html=1;fontFamily=Helvetica;fontSize=17;" vertex="1" parent="proj">
-          <mxGeometry x="382.42" y="456" width="35.16" height="48" as="geometry" />
+        <mxCell id="bi" value="Data Studio&lt;br&gt;&lt;span style=&quot;font-size:15px;font-weight:normal;color:#605E5C&quot;&gt;spend by team and cloud&lt;/span&gt;" style="sketch=0;verticalAlign=middle;labelPosition=right;verticalLabelPosition=middle;align=left;fontStyle=1;fontColor=#000000;aspect=fixed;pointerEvents=1;shape=mxgraph.gcp3.dataanalytics;fillColor=#9aa0a6;spacingLeft=8;html=1;fontFamily=Helvetica;fontSize=17;" vertex="1" parent="proj">
+          <mxGeometry x="376" y="456.26" width="48" height="47.47" as="geometry" />
         </mxCell>
         <mxCell id="teams" value="&lt;b&gt;Workload owners&lt;/b&gt;&lt;br&gt;decide what to change" style="rounded=1;arcSize=8;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#605E5C;spacing=6;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="1">
           <mxGeometry x="1370" y="330" width="180" height="80" as="geometry" />

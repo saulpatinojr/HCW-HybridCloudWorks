@@ -60,7 +60,7 @@ const serviceDetails = [
   {
     id: 'committed-use-discounts',
     name: 'Google Cloud committed use discounts',
-    icon: gcp('computeengine'),
+    icon: gcp('compute-engine'),
     steps: [1],
     summary:
       'The same idea on Google Cloud: an amount of spend for each hour, or a set of machines in one region, for a fixed term.',
@@ -97,7 +97,7 @@ const serviceDetails = [
   {
     id: 'simulation-job',
     name: 'Simulation job on Cloud Run',
-    icon: gcp('cloudrun'),
+    icon: gcp('cloud-run'),
     steps: [2],
     summary:
       'Finds the use that is always there, takes off what is covered already, and works out each term on offer for the rest. It writes a proposal and buys nothing.',
@@ -116,7 +116,7 @@ const serviceDetails = [
   {
     id: 'proposal',
     name: 'Proposal email from Cloud Monitoring',
-    icon: gcp('integrationservices'),
+    icon: gcp('integration-services'),
     steps: [3],
     summary:
       'Tells finance and the platform team that a proposal waits for them. The options are in the table, and the decision is theirs.',
@@ -149,7 +149,7 @@ const serviceDetails = [
   {
     id: 'expiry-monitor',
     name: 'Expiry monitor on Cloud Run',
-    icon: gcp('cloudrun'),
+    icon: gcp('cloud-run'),
     steps: [4],
     summary:
       'Reads the end dates every morning. When a term ends within 60 days, it says so and starts a new simulation.',
