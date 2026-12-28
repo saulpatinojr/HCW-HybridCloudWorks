@@ -120,7 +120,7 @@ export default function CalendarAlertsPrompt() {
       {status === 'error' && !noticeDismissed && (
         <div
           role="status"
-          className="fixed bottom-24 left-4 z-40 md:bottom-4 max-w-sm rounded-md border border-border bg-card p-3 text-sm shadow-md"
+          className="fixed inset-x-4 bottom-24 z-40 max-w-sm md:bottom-4 md:left-auto rounded-md border border-border bg-card p-3 text-sm shadow-md"
         >
           <p>
             Calendar alerts could not be loaded just now. Signing in worked, and the rest of the

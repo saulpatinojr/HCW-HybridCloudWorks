@@ -16,24 +16,24 @@ import { navItemById, satisfiesRole } from '@/config/adminNav';
 
 const LINK = 'font-semibold text-link underline decoration-1 underline-offset-4';
 
-/** `page` is the nav entry whose role the link needs; `to` names the exact list. */
-export const PLACES = Object.freeze([
-  {
-    label: 'To review',
-    count: 'queue',
-    page: 'review-queue',
-    to: '/admin/review-queue?status=needs_review',
-  },
-  { label: 'In the Editor', count: 'editor', page: 'editor', to: '/admin/editor' },
-  { label: 'Ready to publish', count: 'publish', page: 'publish', to: '/admin/publish' },
-  { label: 'Live', count: 'live', page: 'live-pages', to: '/admin/live-pages' },
-  {
-    label: 'Rejected',
-    count: 'rejected',
-    page: 'review-queue',
-    to: '/admin/review-queue?status=rejected',
-  },
-]);
+/**
+ * The five counts, as `[label, count, page, query]`. `page` is the nav entry
+ * the count opens, whose role the link needs, and the query is the exact list.
+ */
+export const PLACES = Object.freeze(
+  [
+    ['To review', 'queue', 'review-queue', '?status=needs_review'],
+    ['In the Editor', 'editor', 'editor', ''],
+    ['Ready to publish', 'publish', 'publish', ''],
+    ['Live', 'live', 'live-pages', ''],
+    ['Rejected', 'rejected', 'review-queue', '?status=rejected'],
+  ].map(([label, count, page, query]) => ({
+    label,
+    count,
+    page,
+    to: `${navItemById(page).to}${query}`,
+  }))
+);
 
 export const KINDS = Object.freeze([
   {
