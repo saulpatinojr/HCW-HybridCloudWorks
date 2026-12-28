@@ -19,6 +19,7 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Certification Tracker: the design note** ([#2436](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2436)). A proposal only, nothing built: [`docs/architecture/cert-tracker.md`](docs/architecture/cert-tracker.md) designs an owner-only admin Page for the certifications the owner is working on (access held, key dates, study log, and what happens on a pass). It hands a passed certification to the existing Certifications page as a hidden record rather than keeping a second list, stores no voucher codes, writes nothing to Notion, and breaks the build into pull requests T2 to T5 with their tests.
 - **Ambassador: programs with members from day one, tiers that fill up through the year, and a points import.** Not
   every program decides on an application. A program can now be marked "Member from day one" on
   [Settings](https://hybridcloudworks.com/admin/ambassador?tab=settings), and its tiers can be edited there. Its card on
