@@ -24,6 +24,9 @@ import {
   UPLOAD_CONTAINERS,
 } from './blob-paths.js';
 
+import { OPEN_TALK_PICTURES, openTalkPicture } from './gallery/talk-pictures.js';
+import { servablePath } from './gallery/legacy-storage.js';
+
 const context = { log: vi.fn(), error: vi.fn() };
 
 const okStorage = (blob) => ({
@@ -701,5 +704,52 @@ describe('mediaUrlFor', () => {
 
   it('encodes each path segment without escaping the separators', () => {
     expect(mediaUrlFor('covers', 'a b/c&d.png')).toBe('/api/public/media/covers/a%20b/c%26d.png');
+  });
+});
+
+describe('talk pictures', () => {
+  const ask = async (blobPath, container = 'speakerevents') => {
+    const storage = okStorage();
+    const res = await createPublicMediaHandlers({ storage }).getMedia(
+      makeRequest({ container, blobPath }),
+      context
+    );
+    return { res, read: storage.readBlobForDelivery };
+  };
+
+  it('serves each one on the list by its plain name, and reads the stored one', async () => {
+    expect(OPEN_TALK_PICTURES).toHaveLength(17);
+    expect(new Set(OPEN_TALK_PICTURES.map(servablePath)).size).toBe(17);
+    for (const name of OPEN_TALK_PICTURES) {
+      const { res, read } = await ask(servablePath(name));
+      expect(res.status).toBe(200);
+      expect(read).toHaveBeenCalledWith('speakerevents', name);
+    }
+  });
+
+  it.each([
+    ['an Ambassador attachment', 'ambassador/app-1/agreement.pdf'],
+    ['a second picture of the same talk', 'database/event-20493/images/cAd9oiPs8ixRYpbDBKOz-LATAM_1500.jpeg'],
+    ['a path that climbs out of a listed one', 'event-1779745220545/images/../../ambassador/app-1/a.pdf'],
+    ['a listed name in another spelling', 'EVENT-1779745220545/images/event-image.jpg'],
+    ['a key every object has', 'constructor'],
+  ])('refuses %s without touching storage', async (_what, blobPath) => {
+    const { res, read } = await ask(blobPath);
+    expect(res.status).toBe(404);
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it('opens a listed name in no other private container', async () => {
+    const { res, read } = await ask('event-1779745220545/images/event-image.jpg', 'content');
+    expect(res.status).toBe(404);
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it('lists pictures only, and nothing under the Ambassador folder', () => {
+    for (const name of OPEN_TALK_PICTURES) {
+      expect(name).toMatch(/\.(?:png|jpe?g)$/i);
+      expect(name).not.toMatch(/ambassador/i);
+      expect(openTalkPicture('speakerevents', servablePath(name))).toBe(name);
+    }
   });
 });

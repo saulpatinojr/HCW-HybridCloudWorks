@@ -13,13 +13,14 @@
  *
  * Only this site's own bucket. `blogs`, `covers` and `certifications` are served as they were
  * copied. The folders in COPIED_PRIVATE went to private storage, and are served from a copy under
- * `covers` once "Bring back old pictures" on the Image Gallery has made it. Whether a file is
- * there is not known here, so whatever draws one hides a picture that fails to load. The server
+ * `covers` once "Bring back old pictures" on the Image Gallery has made it. Talk pictures stay in
+ * the private `speakerevents` container, and the server hands out only the ones on its own list
+ * (functions/src/lib/gallery/talk-pictures.js). Whether a file is there is not known here, so whatever draws one hides a picture that fails to load. The server
  * holds the same rules in functions/src/lib/gallery/legacy-storage.js, which says why, and
  * legacyImageUrl.test.js fails if the two differ.
  */
 const OLD_BUCKET = 'hybridcloudworks-61e8d.appspot.com';
-const PUBLIC_FOLDERS = new Set(['blogs', 'certifications', 'covers']);
+const PUBLIC_FOLDERS = new Set(['blogs', 'certifications', 'covers', 'speakerevents']);
 const COPIED_PRIVATE = new Set([
   'character',
   'draft-images',

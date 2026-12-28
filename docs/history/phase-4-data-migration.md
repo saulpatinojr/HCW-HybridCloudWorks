@@ -117,6 +117,8 @@ the API's public-media container list here. That is a disclosure decision for th
 Decided 2026-12-24: the `content` container stays private. The owner can copy the pictures that the
 gallery or a published page still names in these folders to the same folder under `covers`, with
 **Bring back old pictures** on the Image Gallery (`functions/src/lib/gallery/recover-old-files.js`).
+Decided 2026-12-28: the `speakerevents` container stays private too, and the media route serves the
+17 talk pictures the owner opened, by name (`functions/src/lib/gallery/talk-pictures.js`).
 
 The copy carries `contentType`/`cacheControl` and stamps `gcsmd5`/`gcsgeneration`/`gcssource`
 metadata; it is idempotent by `gcsmd5` match. `imageUrl`/`storagePath` values inside documents are
