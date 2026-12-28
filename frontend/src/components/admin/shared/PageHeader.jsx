@@ -70,14 +70,17 @@ export default function PageHeader({
           <div className="flex items-start gap-3">
             <h1 className="type-page-title m-0 min-w-0 break-words text-ink">{title}</h1>
             {helpLines.length > 0 && (
-              <InfoCard label={`${helpTitle}: ${title}`} className="mt-2 md:mt-4">
-                <p className="mb-2 font-semibold">{helpTitle}</p>
-                <ol className="m-0 list-decimal space-y-2 pl-4">
-                  {helpLines.map((line, index) => (
-                    <li key={index}>{line}</li>
-                  ))}
-                </ol>
-              </InfoCard>
+              // The margin is outside the card, which is placed against its own edge.
+              <div className="mt-2 flex md:mt-4">
+                <InfoCard label={`${helpTitle}: ${title}`}>
+                  <p className="mb-2 font-semibold">{helpTitle}</p>
+                  <ol className="m-0 list-decimal space-y-2 pl-4">
+                    {helpLines.map((line, index) => (
+                      <li key={index}>{line}</li>
+                    ))}
+                  </ol>
+                </InfoCard>
+              </div>
             )}
           </div>
           {lead && <p className="type-lead m-0 mt-3 text-ink-2">{lead}</p>}
