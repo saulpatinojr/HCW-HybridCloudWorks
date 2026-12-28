@@ -88,12 +88,11 @@ export const DIAGRAM_JOBS = Object.freeze([
   },
 ]);
 
+/** The words of a piece of HTML, one line for each paragraph, heading and list item. The parser runs no scripts. */
 const plainText = (html) =>
-  String(html || '')
-    .replace(/<\/(p|h2|h3|li)>/g, '\n')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&amp;/g, '&')
-    .split('\n')
+  new DOMParser()
+    .parseFromString(String(html || '').replace(/<\/(p|h2|h3|li)>/g, '\n$&'), 'text/html')
+    .body.textContent.split('\n')
     .map((line) => line.trim())
     .filter(Boolean)
     .join('\n');
