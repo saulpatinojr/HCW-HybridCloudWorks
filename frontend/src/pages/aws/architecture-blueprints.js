@@ -55,12 +55,14 @@ export const staticBlueprints = [
     category: 'Analytics',
     title: 'Data Lake Architecture',
     description:
-      'Scalable data storage and analytics pipeline using S3, Glue, and Athena for serverless queries.',
+      'Files in Amazon S3 that analysts query with SQL: AWS Glue cleans them every night, and Lake Formation says who may read what.',
+    cost: 'About $30 a month',
   }),
   design('hybrid-connectivity', 'settings_input_component', '400', {
     category: 'Connectivity',
     title: 'Hybrid Connectivity',
     description:
-      'Secure enterprise connection via Direct Connect and Transit Gateway for hybrid cloud workloads.',
+      'A data center joined to three AWS networks over two private Direct Connect lines, with a VPN behind them and one hub in the middle.',
+    cost: 'About $4,160 a month',
   }),
 ];
