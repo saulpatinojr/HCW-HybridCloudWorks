@@ -1,33 +1,20 @@
 import React, { useMemo, useState } from 'react';
-import { toneClasses } from '@/lib/status';
 import { Link } from 'react-router';
 import { usePublicData } from '@/hooks/usePublicData';
 import { useAuthReady } from '@/hooks/useAuthReady';
-import { toDate } from '@/lib/dateUtils';
-import { Input } from '@/components/ui/input';
-import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import ConfirmModal from '@/components/admin/ConfirmModal';
-import CardHeading from '@/components/admin/shared/CardHeading';
-import EmptyState from '@/components/admin/shared/EmptyState';
 import PageHeader from '@/components/admin/shared/PageHeader';
-import StatusBadge from '@/components/admin/shared/StatusBadge';
-import TaxonomyChips from '@/components/admin/shared/TaxonomyChips';
 import { getJSON } from '@/lib/api';
 import { UNPUBLISH_FROM_EDITOR } from '@/lib/offSiteWords';
 import ArchiveBoard from './editor-list/ArchiveBoard';
-import LiveItemRow from './editor-list/LiveItemRow';
+import ArticleList from './editor-list/ArticleList';
 import { useLiveRowActions } from './editor-list/useLiveRowActions';
 import {
   ARCHIVED_STATUS,
-  TYPE_BADGE,
   filterAndSortDraftItems,
   filterAndSortLiveItems,
-  getContentType,
-  getProviderDisplay,
-  getTypeLabel,
 } from './editor-list/editorItems';
-import { PenLine, Search, Loader2, Clock3, PenTool } from 'lucide-react';
-import BrandChip from '@/components/admin/shared/BrandChip';
 
 /**
  * The server's list ceiling (functions/src/lib/cms-content.js LIST_MAX_LIMIT).
@@ -38,63 +25,18 @@ import BrandChip from '@/components/admin/shared/BrandChip';
 export const LIST_PAGE = 500;
 
 const EDITOR_HELP = [
-  'What arrives here: items approved in the Review Queue, forge output graded as Forge ready, and anything the inspector marked Needs rework.',
-  'Pre-live drafts are the work: open one to edit its text, metadata, images and publish date. Live items are listed below them so a published page can be edited too.',
-  'What to do: Edit opens the editor; Send to Publish from inside it moves the item to the Publish page. Unpublish or Archive a live item from its row.',
-  'Where it goes next: the Publish page for anything not yet live; the Archive board, below, for pages taken down for good.',
+  'What you approve on the Review queue comes here, and so does what Forge Studio finished or the check sent back.',
+  'Edit opens an article: its text, details, pictures and the day it goes live.',
+  'When it is ready, send it to Publish from there.',
+  'Unpublish takes an article off your site and brings it back here. Archive puts it away, in the archive below.',
 ];
-
-/** A pre-live draft: its title, type and status badges, when it was last edited, and Edit. */
-function DraftItemRow({ item }) {
-  const type = getContentType(item);
-  const provider = getProviderDisplay(item);
-  const title = item.Title || item.title || 'Untitled';
-  const updatedAt = toDate(item.updatedAt) || toDate(item.blogEditedAt);
-
-  return (
-    <div className="flex items-center gap-3 px-4 py-3 rounded-xl border bg-card hover:bg-muted/40 transition-colors">
-      <div className="flex-1 min-w-0">
-        <p className="font-medium text-sm truncate" title={title}>
-          {title}
-        </p>
-        <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-          <BrandChip name={provider} className="text-xs" />
-          <span
-            className={`inline-flex px-2 py-0.5 rounded text-xs font-medium ${TYPE_BADGE[type] || TYPE_BADGE.blog}`}
-          >
-            {getTypeLabel(item)}
-          </span>
-          <StatusBadge content={item} size="xs" />
-          <TaxonomyChips item={item} className="max-w-full" />
-          {updatedAt && (
-            <span className="text-xs text-muted-foreground">
-              Updated{' '}
-              {new Intl.DateTimeFormat('en-US', {
-                month: 'short',
-                day: 'numeric',
-                year: 'numeric',
-                hour: 'numeric',
-                minute: '2-digit',
-              }).format(updatedAt)}
-            </span>
-          )}
-        </div>
-      </div>
-
-      <Link
-        to={`/admin/editor/${item.id}`}
-        className="flex items-center gap-2 px-3 py-2 rounded-md bg-primary/10 text-primary hover:bg-primary/20 text-xs font-medium transition-colors"
-      >
-        <PenLine className="h-4 w-4" />
-        Edit
-      </Link>
-    </div>
-  );
-}
 
 // ── Main page ─────────────────────────────────────────────────────────────────
 
-/** The Editor: pre-live drafts, the live board with its filters and actions, and the Archive board. */
+/**
+ * The Editor: every article, before and after it goes live, in one list, the
+ * ones still being worked first; under it, the archive.
+ */
 export default function EditorListPage() {
   const { authReady } = useAuthReady();
 
@@ -147,6 +89,8 @@ export default function EditorListPage() {
   // Live board state
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
+  // Which half of the list shows: all, what is not live yet, or what is live.
+  const [place, setPlace] = useState('all');
 
   // Action state
   const [unpublishTarget, setUnpublishTarget] = useState(null);
@@ -158,16 +102,6 @@ export default function EditorListPage() {
     },
   });
 
-  // Live counts
-  const counts = useMemo(() => {
-    const c = { blog: 0, framework: 0, architecture: 0, coder_corner: 0, news: 0 };
-    liveList.forEach((item) => {
-      const t = getContentType(item);
-      c[t] = (c[t] || 0) + 1;
-    });
-    return c;
-  }, [liveList]);
-
   // Filtered live items
   const filteredLive = useMemo(() => {
     return filterAndSortLiveItems(liveList, typeFilter, search);
@@ -177,139 +111,33 @@ export default function EditorListPage() {
     return filterAndSortDraftItems(draftList, typeFilter, search);
   }, [draftList, search, typeFilter]);
 
-  const TYPE_TABS = [
-    { key: 'all', label: `All (${liveList.length})` },
-    { key: 'blog', label: `Blogs (${counts.blog})` },
-    { key: 'framework', label: `Frameworks (${counts.framework})` },
-    { key: 'architecture', label: `Architecture (${counts.architecture})` },
-    { key: 'coder_corner', label: `Code (${counts.coder_corner})` },
-    { key: 'news', label: `News / RSS (${counts.news})` },
-  ];
-
-  /** The search and type filters, the error or truncation line, then the drafts and live rows. */
-  function renderLiveBoardSection() {
-    return (
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative flex-1 min-w-50">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-            <Input
-              aria-label="Search by title or provider"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by title or provider…"
-              className="pl-10"
-            />
-          </div>
-          <div className="flex gap-1 flex-wrap">
-            {TYPE_TABS.map(({ key, label }) => (
-              <button
-                key={key}
-                onClick={() => setTypeFilter(key)}
-                className={`px-3 py-2 rounded-md text-xs font-medium transition-colors ${
-                  typeFilter === key
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-muted text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {!loading && filteredDrafts.length > 0 && (
-          <Card className="border-border/70">
-            <CardHeading
-              icon={Clock3}
-              title="Pre-Live Drafts"
-              className="pb-3"
-              titleClassName="text-base"
-              iconClassName="h-4 w-4"
-            />
-            <CardContent className="space-y-2">
-              {filteredDrafts.map((item) => (
-                <DraftItemRow key={item.id} item={item} />
-              ))}
-            </CardContent>
-          </Card>
-        )}
-
-        {loading && (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-          </div>
-        )}
-
-        {!loading && loadError && (
-          <EmptyState
-            variant="error"
-            title="The editor lists could not be loaded"
-            description={loadError.message || 'The request failed.'}
-            onRetry={() => setAttempt((n) => n + 1)}
-          />
-        )}
-
-        {!loading && !loadError && truncated && (
-          <p
-            role="status"
-            className={`mb-0 rounded-md border px-3 py-2 text-xs ${toneClasses('warn').box}`}
-          >
-            The first {LIST_PAGE} items of a board are shown. Anything older is not in this list or
-            its search.
-          </p>
-        )}
-
-        {!loading && !loadError && filteredLive.length === 0 && (
-          <EmptyState
-            variant={search || typeFilter !== 'all' ? 'filtered' : 'empty'}
-            title={
-              search || typeFilter !== 'all'
-                ? 'No items match your filters.'
-                : 'No live published content found.'
-            }
-            description="Live pages appear here once something is published from the Publish page."
-          />
-        )}
-
-        {!loading && filteredLive.length > 0 && (
-          <div className="space-y-2">
-            {filteredLive.map((item) => (
-              <LiveItemRow
-                key={item.id}
-                item={item}
-                actionId={actionId}
-                onUnpublish={(i) => setUnpublishTarget(i)}
-                onArchive={(i) => setArchiveTarget(i)}
-              />
-            ))}
-          </div>
-        )}
-      </section>
-    );
-  }
-
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PageHeader
-        icon={PenTool}
         help={EDITOR_HELP}
-        status={
-          <span className="text-muted-foreground">
-            {loading
-              ? 'Loading…'
-              : `${filteredDrafts.length} pre-live drafts and ${liveList.length} live published items`}
-          </span>
+        actions={
+          <Button asChild>
+            <Link to="/admin/new-content">Start an article</Link>
+          </Button>
         }
       >
         {actionError && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="m-0 text-destructive">
             {actionError}
           </p>
         )}
       </PageHeader>
 
-      {renderLiveBoardSection()}
+      <ArticleList
+        drafts={filteredDrafts}
+        live={filteredLive}
+        filter={{ search, setSearch, typeFilter, setTypeFilter, place, setPlace }}
+        loading={loading}
+        error={loadError}
+        truncatedAt={truncated ? LIST_PAGE : 0}
+        onRetry={() => setAttempt((n) => n + 1)}
+        rowActions={{ actionId, onUnpublish: setUnpublishTarget, onArchive: setArchiveTarget }}
+      />
       <ArchiveBoard
         archivedList={archivedList}
         loading={archiveLoading}
@@ -332,7 +160,7 @@ export default function EditorListPage() {
       <ConfirmModal
         open={Boolean(archiveTarget)}
         title="Archive this article?"
-        description="This removes it from the live site and moves it to the Archive board below. It is not listed on the Publish page or the Review Queue until it is restored."
+        description="It comes off your site and moves to the archive below. You can restore it from there."
         confirmLabel="Archive"
         onConfirm={() => {
           const item = archiveTarget;

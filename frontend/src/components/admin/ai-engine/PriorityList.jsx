@@ -23,7 +23,7 @@ import {
   splitPriority,
 } from './selectionModel';
 
-const SELECT_CLASS = 'h-7 min-w-40 rounded-md border border-input bg-transparent px-2 text-xs';
+const SELECT_CLASS = 'h-7 min-w-40 rounded-md border border-input bg-transparent px-2 text-sm';
 
 /** One reorderable row: its rank, the model select, the "will use" line, Up and Down. */
 function PriorityRow({ step, index, count, row, name, models, busy, onMove, onModel }) {
@@ -68,7 +68,7 @@ function PriorityRow({ step, index, count, row, name, models, busy, onMove, onMo
         </div>
         <p
           id={`${selectId}-hint`}
-          className="mt-0.5 text-xs text-muted-foreground"
+          className="mt-0.5 text-sm text-muted-foreground"
           data-testid={`priority-will-use-${step.provider}`}
         >
           {describePriorityRow(row)}
@@ -77,8 +77,8 @@ function PriorityRow({ step, index, count, row, name, models, busy, onMove, onMo
       <div className="flex shrink-0 items-center gap-1">
         <Button
           variant="ghost"
-          size="icon"
-          className="h-7 w-7"
+          size="icon-sm"
+
           disabled={index === 0 || busy}
           onClick={() => onMove(step.provider, -1)}
           aria-label={`Move ${name} up`}
@@ -87,8 +87,8 @@ function PriorityRow({ step, index, count, row, name, models, busy, onMove, onMo
         </Button>
         <Button
           variant="ghost"
-          size="icon"
-          className="h-7 w-7"
+          size="icon-sm"
+
           disabled={index === count - 1 || busy}
           onClick={() => onMove(step.provider, 1)}
           aria-label={`Move ${name} down`}
@@ -144,7 +144,7 @@ export default function PriorityList({
     body = (
       <div className="py-2 text-sm text-destructive" role="alert">
         {error}{' '}
-        <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={onRetry}>
+        <Button variant="link" size="sm" className="h-auto p-0" onClick={onRetry}>
           Try again
         </Button>
       </div>
@@ -174,7 +174,7 @@ export default function PriorityList({
           />
         ))}
         {unlisted.length > 0 && (
-          <div className="mt-2 text-xs text-muted-foreground" data-testid="priority-unlisted">
+          <div className="mt-2 text-sm text-muted-foreground" data-testid="priority-unlisted">
             <span className="font-medium">Not in the list:</span>{' '}
             {unlisted.map((u, i) => (
               <span key={u.provider}>
@@ -184,12 +184,12 @@ export default function PriorityList({
                   <Button
                     variant="link"
                     size="sm"
-                    className="ml-1 h-auto p-0 text-xs"
+                    className="ml-1 h-auto p-0"
                     disabled={saving}
                     onClick={() => apply(addToPriority(selection, u.provider))}
                     aria-label={`Add ${name(u.provider)} to the Priority list`}
                   >
-                    <Plus className="mr-0.5 h-3 w-3" /> add
+                    <Plus className="mr-0.5 h-4 w-4" /> add
                   </Button>
                 )}
               </span>

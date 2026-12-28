@@ -56,7 +56,7 @@ export default function MonthMetricsSummary({ year, month, today, enabled }) {
   const rate = formatRate(totals.unique_opened, totals.delivered, totals.open_rate);
   return (
     <p
-      className="text-xs text-muted-foreground"
+      className="text-sm text-muted-foreground"
       title="From Resend, across every email the account sent this month"
       data-testid="month-metrics"
     >

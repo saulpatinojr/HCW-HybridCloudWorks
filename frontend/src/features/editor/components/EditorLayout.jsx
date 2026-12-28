@@ -26,7 +26,7 @@ const PREVIEW_PANE =
 // A tab's button. On a phone it has less padding and no icon: with both, the
 // four did not fit in one line, and Board was off the side of the screen.
 const TAB =
-  'h-8 px-2 text-xs data-[state=active]:bg-muted data-[state=active]:text-foreground data-[state=active]:shadow-none rounded-md sm:px-3';
+  'h-8 px-2 text-sm data-[state=active]:bg-muted data-[state=active]:text-foreground data-[state=active]:shadow-none rounded-md sm:px-3';
 const TAB_ICON = 'mr-2 hidden h-4 w-4 sm:inline';
 
 export function EditorLayout({ navigate }) {
@@ -101,7 +101,7 @@ export function EditorLayout({ navigate }) {
         <section aria-label="Preview" className={PREVIEW_PANE}>
           <Suspense
             fallback={
-              <div className="flex items-center justify-center h-full text-muted-foreground text-xs">
+              <div className="flex items-center justify-center h-full text-muted-foreground text-sm">
                 Loading preview…
               </div>
             }

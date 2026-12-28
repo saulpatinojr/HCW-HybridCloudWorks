@@ -128,7 +128,7 @@ export function DecisionDialog({
             />
           ))}
           {backwards && (
-            <p className="mb-0 text-xs text-destructive" role="alert">
+            <p className="mb-0 text-sm text-destructive" role="alert">
               The end date is before the start date.
             </p>
           )}
@@ -179,7 +179,7 @@ function CompletionBar({ completion }) {
       >
         <div className="h-full bg-primary" style={{ width: `${completion.percent}%` }} />
       </div>
-      <p className="mb-0 text-xs text-muted-foreground">
+      <p className="mb-0 text-sm text-muted-foreground">
         {completionWords(completion)}. The state follows this number: Preparing from 25%, Ready from
         90%.
       </p>
@@ -222,7 +222,7 @@ function ProfileStrip({ lifecycle, busy, dirty, onStartNew }) {
           Start a new application
         </Button>
         {dirty && (
-          <p id="state-start-new-hint" className="mb-0 text-xs text-muted-foreground">
+          <p id="state-start-new-hint" className="mb-0 text-sm text-muted-foreground">
             Save your changes first.
           </p>
         )}
@@ -241,7 +241,7 @@ function FrozenStrip({ lifecycle, busy, onReopen, onDecision }) {
         {whenStamp(lifecycle.submittedAt)}. Nothing here can change except the state.
       </p>
       <Button size="sm" variant="outline" disabled={busy} onClick={onReopen}>
-        Back to Preparing
+        Back to preparing
       </Button>
       <Button size="sm" variant="outline" disabled={busy} onClick={() => onDecision('denied')}>
         Denied…
@@ -268,7 +268,7 @@ function OpenStrip({ lifecycle, busy, dirty, onSubmit }) {
           Confirm submitted
         </Button>
         {dirty && (
-          <p id="state-submit-hint" className="mb-0 text-xs text-muted-foreground">
+          <p id="state-submit-hint" className="mb-0 text-sm text-muted-foreground">
             Save your changes first.
           </p>
         )}
@@ -290,7 +290,7 @@ const confirmations = (name) => ({
     title: 'Set it back to Preparing?',
     description:
       'The application is unfrozen and can be changed again. Its state then follows the completion percentage.',
-    confirmLabel: 'Back to Preparing',
+    confirmLabel: 'Back to preparing',
     body: { status: 'preparing' },
   },
   new: {
@@ -312,7 +312,7 @@ export default function StateControls({ application, program, busy, dirty, onSav
   const [confirm, setConfirm] = useState(null); // 'submit' | 'reopen' | 'new'
   if (!hasLifecycle(application)) {
     return (
-      <p className="mb-0 text-xs text-muted-foreground" role="status" data-testid="state-waiting">
+      <p className="mb-0 text-sm text-muted-foreground" role="status" data-testid="state-waiting">
         The state can be changed here once the server is updated.
       </p>
     );
@@ -386,7 +386,7 @@ export function PastCycles({ cycles }) {
   const list = [...(cycles || [])].reverse();
   return (
     <section aria-labelledby="workspace-past">
-      <h3 id="workspace-past" className="mb-2 text-sm font-semibold">
+      <h3 id="workspace-past" className="type-card-title mb-2">
         Past applications
       </h3>
       {list.length === 0 && (
@@ -404,7 +404,7 @@ export function PastCycles({ cycles }) {
                 · filed {cycle.closedAt?.slice(0, 10)}
               </span>
             </p>
-            <p className="mb-1 text-xs text-muted-foreground">
+            <p className="mb-1 text-sm text-muted-foreground">
               {[
                 cycle.submittedAt ? `submitted ${cycle.submittedAt.slice(0, 10)}` : null,
                 cycle.decisionDate ? `decided ${cycle.decisionDate}` : null,
@@ -415,12 +415,12 @@ export function PastCycles({ cycles }) {
                 .filter(Boolean)
                 .join(' · ') || 'No dates recorded'}
             </p>
-            <p className="mb-0 text-xs text-muted-foreground">
+            <p className="mb-0 text-sm text-muted-foreground">
               {count(cycle.responses)} answers · {count(cycle.evidenceIds)} evidence items ·{' '}
               {count(cycle.files)} documents · {count(cycle.links)} links
             </p>
             {count(cycle.files) > 0 && (
-              <ul className="mt-1 list-disc pl-4 text-xs">
+              <ul className="mt-1 list-disc pl-4 text-sm">
                 {cycle.files.map((file, index) => (
                   <li key={`${file.name || file.url || 'file'}-${index}`}>
                     {file.name || file.url}
@@ -428,7 +428,7 @@ export function PastCycles({ cycles }) {
                 ))}
               </ul>
             )}
-            {cycle.notes && <p className="mb-0 mt-1 whitespace-pre-wrap text-xs">{cycle.notes}</p>}
+            {cycle.notes && <p className="mb-0 mt-1 whitespace-pre-wrap text-sm">{cycle.notes}</p>}
           </li>
         ))}
       </ol>

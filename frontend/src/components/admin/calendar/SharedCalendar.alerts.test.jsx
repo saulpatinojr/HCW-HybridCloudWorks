@@ -38,7 +38,7 @@ const starter = {
   sourceId: 'example-program-application',
   sourceCollection: 'admin_config',
   meta: {
-    note: 'Text is ready to paste in the Doc Vault note: Example Program application',
+    note: 'Text is ready to paste in the Doc vault note: Example Program application',
     link: 'https://www.example.com/program/application/',
     dueTime: null,
     snoozedUntil: null,
@@ -210,7 +210,7 @@ describe('opening an alert', () => {
     expect(within(dialog).getByText(/Alert · /)).toBeInTheDocument();
     expect(within(dialog).getByText('Open')).toBeInTheDocument(); // the status badge
     expect(
-      within(dialog).getByText(/Text is ready to paste in the Doc Vault note/)
+      within(dialog).getByText(/Text is ready to paste in the Doc vault note/)
     ).toBeInTheDocument();
     expect(
       within(dialog).getByRole('button', { name: /Mark “Submit the Example.*” done/ })

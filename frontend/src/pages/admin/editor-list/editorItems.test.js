@@ -3,7 +3,7 @@
  *
  * Two faults are held off here. The dates were turned round, so "desc" (the
  * arrow pointing down, where the board starts) listed the oldest page first.
- * And "Archived Date" sorted on the later of the archived and updated dates,
+ * And "Archived date" sorted on the later of the archived and updated dates,
  * so a page edited after it was archived moved under a date its row did not
  * show. The rows below are made up so that each fault changes the order.
  */

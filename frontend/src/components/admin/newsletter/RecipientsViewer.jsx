@@ -37,7 +37,7 @@ function RecipientList({ rows }) {
           className="flex flex-wrap justify-between gap-2 px-3 py-2"
         >
           <span className="min-w-0 break-words">{row.email || '—'}</span>
-          <span className="text-xs text-muted-foreground">
+          <span className="text-sm text-muted-foreground">
             {[row.count ? `${row.count}×` : null, row.bounce_type].filter(Boolean).join(' · ')}
           </span>
         </li>
@@ -106,12 +106,12 @@ export default function RecipientsViewer({ broadcastId }) {
       </button>
       {open && (
         <div className="space-y-2">
-          <label className="flex items-center gap-2 text-sm">
+          <label className="flex items-center gap-2 text-base">
             Show
             <select
               value={type}
               onChange={(event) => setType(event.target.value)}
-              className="rounded-md border border-input bg-background px-2 py-1 text-sm"
+              className="site-field"
             >
               {RECIPIENT_TYPE_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>

@@ -170,7 +170,7 @@ const BAR_SAMPLES = Object.freeze({
  */
 export function BarKey() {
   return (
-    <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-foreground">
+    <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm text-foreground">
       {['indexed', 'notIndexed'].map((part) => (
         <li key={part} className="flex items-center gap-2">
           <span aria-hidden="true" className={`h-2.5 w-4 ${BAR_SAMPLES[part]}`} />
@@ -199,7 +199,7 @@ const shortDay = (iso) => {
 function HistoryChart({ history }) {
   if (history.length < 2) {
     return (
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         The chart appears after two runs. Each run (twice a day) adds one bar.
       </p>
     );
@@ -241,7 +241,7 @@ function CanonicalCell({ page }) {
       className={`inline-flex items-start gap-1 ${TONE_TEXT.warn}`}
       title={`The page says: ${page.userCanonical}\nGoogle chose: ${page.googleCanonical}`}
     >
-      <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
+      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
       <span>
         Google chose a different address:{' '}
         <span className="font-mono [overflow-wrap:anywhere]">
@@ -261,7 +261,7 @@ function StaleMarker({ page }) {
   return (
     <span
       data-testid="stale-marker"
-      className="ml-2 inline-block rounded border border-warn-border px-1 text-xs font-medium first-letter:uppercase text-warn"
+      className="ml-2 inline-block rounded-md border border-warn-border px-1 text-sm font-medium first-letter:uppercase text-warn"
       title={
         when
           ? `This answer is from an earlier run (${when}); the last run could not ask Google again.`
@@ -349,7 +349,7 @@ function PageRow({ page }) {
           >
             {/* "Inspect" on screen keeps the column narrow; aria-label gives the full name. */}
             Inspect
-            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            <ExternalLink className="h-4 w-4" aria-hidden="true" />
           </a>
         ) : (
           <span className="text-muted-foreground">—</span>
@@ -382,7 +382,7 @@ function PagesTable({ pages }) {
   return (
     <div className="space-y-3">
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <label htmlFor="search-console-pages-search" className="sr-only">
           Search inspected pages
         </label>
@@ -391,7 +391,7 @@ function PagesTable({ pages }) {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search by address, Google status, fetch result or source"
-          className="pl-10"
+          className="pl-12"
         />
       </div>
       <ChipRow label="Verdict" options={VERDICT_OPTIONS} value={verdict} onChange={setVerdict} />
@@ -402,7 +402,7 @@ function PagesTable({ pages }) {
         value={coverage}
         onChange={setCoverage}
       />
-      <p className="text-xs text-muted-foreground" role="status">
+      <p className="text-sm text-muted-foreground" role="status">
         {shown.length} of {pages.length} pages shown. Pages that are not indexed come first.
       </p>
       {shown.length === 0 ? (
@@ -438,7 +438,7 @@ function PagesTable({ pages }) {
 function StraysTable({ strays }) {
   if (strays.length === 0) {
     return (
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         None: every page that showed up in Google results in the Performance tab&rsquo;s period is
         in the sitemap.
       </p>

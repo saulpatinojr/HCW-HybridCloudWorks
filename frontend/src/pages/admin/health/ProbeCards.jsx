@@ -43,7 +43,7 @@ export function checkedLine(result, now = Date.now()) {
 function StaleNote({ result }) {
   if (!result?.stale) return null;
   return (
-    <p className="text-xs text-muted-foreground" data-testid="probe-stale">
+    <p className="text-sm text-muted-foreground" data-testid="probe-stale">
       Stale: last {toSystemStatus(result.lastStatus).label}, older than its{' '}
       {describeWindow(result.windowMs)} window. Test again for a current answer.
     </p>
@@ -77,9 +77,9 @@ function ProbeActions({ probe, running, onRun }) {
       {probe.href ? (
         <Link
           to={probe.href.to}
-          className="inline-flex items-center gap-1 text-xs font-medium text-primary underline-offset-2 hover:underline"
+          className="inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-2 hover:underline"
         >
-          {probe.href.label} <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+          {probe.href.label} <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       ) : null}
       {probe.docs ? (
@@ -87,13 +87,13 @@ function ProbeActions({ probe, running, onRun }) {
           href={probe.docs.href}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-xs font-medium text-primary underline-offset-2 hover:underline"
+          className="inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-2 hover:underline"
         >
-          {probe.docs.label} <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+          {probe.docs.label} <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
         </a>
       ) : null}
       {costNote ? (
-        <span id={costNoteId} className="text-xs text-muted-foreground">
+        <span id={costNoteId} className="text-sm text-muted-foreground">
           Not in Test all: {costNote}
         </span>
       ) : null}
@@ -113,7 +113,7 @@ export function ProbeCard({ probe, result, running, onRun, now }) {
       ref={ref}
       tabIndex={linkedClassName ? -1 : undefined}
       {...linkedProps}
-      className={`flex h-full flex-col rounded-xl border border-border p-4 text-sm ${linkedClassName}`}
+      className={`flex h-full flex-col rounded-xl border border-border p-4 md:p-6 text-sm ${linkedClassName}`}
       data-probe={probe.id}
       aria-label={probe.label}
       aria-busy={running || undefined}
@@ -141,12 +141,12 @@ export function ProbeCard({ probe, result, running, onRun, now }) {
         <StatusSlot status={result?.status ?? 'unknown'} />
       </header>
       <div className="mt-2 flex flex-1 flex-col gap-2" data-slot="body">
-        <p className="wrap-break-word text-xs" data-testid="probe-summary">
+        <p className="wrap-break-word text-sm" data-testid="probe-summary">
           {result?.summary ?? 'Not tested yet.'}
         </p>
         <StaleNote result={result} />
         {result?.detail ? (
-          <pre className="max-h-32 overflow-auto whitespace-pre-wrap wrap-break-word rounded border border-border/60 bg-muted/40 p-2 font-mono text-xs">
+          <pre className="max-h-32 overflow-auto whitespace-pre-wrap wrap-break-word rounded-md border border-border/60 bg-muted/40 p-2 font-mono text-xs">
             {result.detail}
           </pre>
         ) : null}
@@ -155,7 +155,7 @@ export function ProbeCard({ probe, result, running, onRun, now }) {
         className="mt-3 space-y-2 border-b-0 border-t border-border/60 bg-transparent pt-2 [-webkit-backdrop-filter:none] [backdrop-filter:none]"
         data-slot="footer"
       >
-        <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-sm text-muted-foreground">
           <dt>Checked</dt>
           <dd data-testid="probe-checked">{checkedLine(result, now)}</dd>
           <dt>Impact</dt>
@@ -197,7 +197,7 @@ export default function ProbeGrid({ probes, resolve, running, runningAll, onRun,
             time, so it survives a reload or a new sign-in; one older than its window shows as
             Unknown with its last value.
           </SectionHeading>
-          <p className="flex flex-wrap gap-2 text-xs" aria-label="Probe status counts">
+          <p className="flex flex-wrap gap-2 text-sm" aria-label="Probe status counts">
             {COUNT_ORDER.filter((status) => counts[status] > 0).map((status) => (
               <span key={status} className="inline-flex items-center gap-1">
                 <StatusBadge system={status} size="xs" /> {counts[status]}
@@ -216,7 +216,7 @@ export default function ProbeGrid({ probes, resolve, running, runningAll, onRun,
       </div>
       {groups.map((group) => (
         <div key={group.id} className="space-y-2">
-          <h3 className="text-sm font-semibold text-foreground">{group.label}</h3>
+          <h3 className="type-card-title text-foreground">{group.label}</h3>
           <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {group.probes.map((probe) => (
               <li key={probe.id} className="min-w-0">

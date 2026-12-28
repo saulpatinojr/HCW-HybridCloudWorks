@@ -3,7 +3,7 @@
  * their dates, place, links, reminders, trip, costs and who pays. Events and
  * talks are one system: an event lists its talks on Speaking (made from here
  * with "I am speaking at this event", or linked), and each talk the sessions
- * from the Session Catalog given there.
+ * from the Session catalog given there.
  *
  * PRIVATE AND OWNER ONLY. Every route asks for the owner's role
  * (super_admin); nothing here is published, and nothing here registers,
@@ -43,7 +43,7 @@ import { useEvents } from './events/useEvents';
 
 const HELP = [
   'Keep track of events you want to go to: when and where, the links, reminders, what it will cost and who pays.',
-  'Speaking at one? Tick "I am speaking at this event" and its talk is made on Speaking too. Link the sessions from your Session Catalog that you give there.',
+  'Speaking at one? Tick "I am speaking at this event" and its talk is made on Speaking too. Link the sessions from your Session catalog that you give there.',
   'Add the trip under each event: flights, hotel nights, dinners and tours.',
   'Each event, its trip and its reminders show on the Calendar in the colour you give the event, labelled Attending, next to your talks (labelled Speaking), so clashes are easy to spot.',
   'This page only keeps notes. It never registers, books or pays for anything.',
@@ -135,13 +135,13 @@ function EventList({ events, selectedId, onSelect, loading }) {
               )}
               {event.name}
             </span>
-            <span className="block text-xs text-muted-foreground">
+            <span className="block text-sm text-muted-foreground">
               {[formatDays(event.startDate, event.endDate), event.city, STATUS_LABELS[event.status]]
                 .filter(Boolean)
                 .join(' · ')}
             </span>
             {needsAttention(event) && (
-              <span className="mt-1 block text-xs font-medium text-warn">Needs details</span>
+              <span className="mt-1 block text-sm font-medium text-warn">Needs details</span>
             )}
           </button>
         </li>

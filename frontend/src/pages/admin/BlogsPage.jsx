@@ -1,6 +1,5 @@
 import React, { useEffect, useId, useState } from 'react';
 import { Link } from 'react-router';
-import { Newspaper } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import CardHeading, { SectionHeading } from '@/components/admin/shared/CardHeading';
@@ -16,8 +15,8 @@ import { useAuthReady } from '@/hooks/useAuthReady';
 import { PROVIDER_LABELS, ADMIN_ROUTES } from '@/config/admin';
 
 const HELP = [
-  'RSS intake runs every two hours and blog-page discovery every six hours when their scheduler flags are enabled. Run now works independently of the timer switches.',
-  'Intake deduplicates URLs and titles, then sends new drafts through inspection. ContentForge turns selected source material into your own writing; review and publish gates still apply.',
+  'When they are switched on, RSS feeds are read every two hours and blog pages every six. Run now works either way.',
+  'New articles from your sources are checked for repeats, then come here as drafts. You turn the ones you pick into your own writing, and you still review and publish each one.',
   'Source defaults apply to newly ingested articles after inspection checks for article images. Existing and generated covers are preserved. Use the article editor to change an existing article’s image.',
 ];
 const BLANK = {
@@ -32,12 +31,12 @@ const BLANK = {
 
 function BlogCard({ item }) {
   return (
-    <Card className="p-4 space-y-3 min-w-0">
+    <Card className="p-4 md:p-6 space-y-3 min-w-0">
       <div className="flex flex-wrap gap-2 text-sm">
         <StatusBadge content={item} />
         <span>{item['Cloud Provider'] || item.cloudProvider}</span>
       </div>
-      <h2 className="font-semibold break-words">
+      <h2 className="type-section-title break-words">
         {item.Title || item.title || 'Untitled article'}
       </h2>
       <p className="text-sm text-muted-foreground line-clamp-3">
@@ -88,13 +87,13 @@ function SourceEditor({ source, onSaved, onCancel }) {
     }
   }
   return (
-    <Card className="p-4 min-w-0 space-y-4">
-      <h2 className="break-words font-semibold text-lg">
+    <Card className="p-4 md:p-6 min-w-0 space-y-4">
+      <h2 className="type-section-title break-words">
         {source ? `Edit ${source.name}` : 'Add blog source'}
       </h2>
       <form onSubmit={save} className="space-y-4">
         <div className="grid gap-4 md:grid-cols-2">
-          <label className="space-y-2 text-sm">
+          <label className="space-y-2 text-base">
             Source name
             <Input
               required
@@ -103,10 +102,10 @@ function SourceEditor({ source, onSaved, onCancel }) {
               onChange={(event) => field('name', event.target.value)}
             />
           </label>
-          <label className="space-y-2 text-sm">
+          <label className="space-y-2 text-base">
             Provider
             <select
-              className="w-full rounded-md border border-input bg-background p-2"
+              className="site-field"
               value={form.provider}
               disabled={source?.builtIn}
               onChange={(event) => field('provider', event.target.value)}
@@ -118,10 +117,10 @@ function SourceEditor({ source, onSaved, onCancel }) {
               ))}
             </select>
           </label>
-          <label className="space-y-2 text-sm">
+          <label className="space-y-2 text-base">
             Intake type
             <select
-              className="w-full rounded-md border border-input bg-background p-2"
+              className="site-field"
               value={form.kind}
               disabled={source?.builtIn}
               onChange={(event) => field('kind', event.target.value)}
@@ -130,7 +129,7 @@ function SourceEditor({ source, onSaved, onCancel }) {
               <option value="listing">Blog listing page</option>
             </select>
           </label>
-          <label className="space-y-2 text-sm">
+          <label className="space-y-2 text-base">
             New articles per run
             <Input
               type="number"
@@ -142,7 +141,7 @@ function SourceEditor({ source, onSaved, onCancel }) {
             />
           </label>
         </div>
-        <label className="block space-y-2 text-sm">
+        <label className="block space-y-2 text-base">
           {form.kind === 'rss' ? 'RSS feed URL' : 'Blog listing URL'}
           <Input
             type="url"
@@ -152,11 +151,11 @@ function SourceEditor({ source, onSaved, onCancel }) {
             onChange={(event) => field('url', event.target.value)}
           />
         </label>
-        <p id={urlHintId} className="text-xs text-muted-foreground">
+        <p id={urlHintId} className="text-sm text-muted-foreground">
           Use a public HTTPS address. Custom sources and official sources moved to another host are
           treated as untrusted during review.
         </p>
-        <label className="block space-y-2 text-sm">
+        <label className="block space-y-2 text-base">
           Fallback image URL
           <Input
             aria-label="Fallback image URL"
@@ -194,7 +193,7 @@ function SourceEditor({ source, onSaved, onCancel }) {
             }}
           />
         )}
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex items-center gap-2 text-base">
           <input
             type="checkbox"
             checked={form.enabled}
@@ -236,10 +235,10 @@ const sourceMatches = (provider, query) => (source) =>
 /** One blog source: its settings, its last run, and Edit and Run now. */
 function SourceCard({ source, running, onEdit, onSync }) {
   return (
-    <Card className="p-4 space-y-3 min-w-0">
+    <Card className="p-4 md:p-6 space-y-3 min-w-0">
       <div className="flex flex-wrap justify-between gap-2">
-        <h2 className="font-semibold break-words min-w-0">{source.name}</h2>
-        <span className="text-xs text-muted-foreground">
+        <h2 className="type-section-title break-words min-w-0">{source.name}</h2>
+        <span className="text-sm text-muted-foreground">
           {source.enabled ? 'Enabled' : 'Paused'} ·{' '}
           {source.official ? 'Official' : 'Custom / untrusted'}
         </span>
@@ -256,12 +255,12 @@ function SourceCard({ source, running, onEdit, onSync }) {
       >
         {source.url}
       </a>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         {source.lastRun
           ? `Last run: ${source.lastRun.status} · ${new Date(source.lastRun.fetchedAt).toLocaleString()}`
           : 'No recorded intake run yet.'}
       </p>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         {source.fallbackImageUrl ? 'Fallback image selected' : 'No source fallback image'}
       </p>
       <div className="flex flex-wrap gap-2">
@@ -355,7 +354,7 @@ function Sources() {
       <div className="flex flex-wrap gap-3 items-end">
         {/* Starts 16rem wide, so on a phone the filter and the buttons go
             on the lines under it; beside it the box was a few letters wide. */}
-        <label className="min-w-0 flex-[1_1_16rem] space-y-2 text-sm">
+        <label className="min-w-0 flex-[1_1_16rem] space-y-2 text-base">
           Search sources
           <Input
             value={query}
@@ -364,10 +363,10 @@ function Sources() {
             placeholder="Source name or URL"
           />
         </label>
-        <label className="space-y-2 text-sm">
+        <label className="space-y-2 text-base">
           Provider
           <select
-            className="block rounded-md border border-input p-2 bg-background"
+            className="site-field"
             value={provider}
             onChange={(event) => setProvider(event.target.value)}
           >
@@ -425,7 +424,7 @@ export default function BlogsPage() {
   const [tab, setTab] = useState('articles');
   return (
     <div className="space-y-6 min-w-0">
-      <PageHeader icon={Newspaper} help={HELP} />
+      <PageHeader help={HELP} />
       <div role="group" aria-label="Blogs view" className="flex flex-wrap gap-2">
         <Button
           variant={tab === 'articles' ? 'default' : 'outline'}
@@ -452,7 +451,6 @@ export default function BlogsPage() {
       {tab === 'articles' && (
         <TypedReviewList
           type="blog"
-          icon={Newspaper}
           help={HELP}
           nouns={{ singular: 'article', plural: 'articles' }}
           showHeader={false}
@@ -475,16 +473,16 @@ export default function BlogsPage() {
                 and creates drafts.
               </li>
               <li>
-                Inspect the original page to extract content, classify it, and find images. A source
-                fallback is used when the article has no image.
+                The original page is read, sorted and searched for images. An article without one
+                gets the source&apos;s own image.
               </li>
               <li>
-                Review source material and use ContentForge to develop your own article. Open the
-                editor to adjust writing, attribution, tags, and images.
+                Review source material and write your own article from it. Open the editor to adjust
+                writing, attribution, tags, and images.
               </li>
               <li>
-                Preview and approve. Publishing checks content quality, images, metadata, and the
-                destination URL before anything goes live.
+                Preview and approve. Publishing checks the text, the images, the details and the
+                address before anything goes live.
               </li>
             </ol>
             <div className="flex flex-wrap gap-2">

@@ -52,7 +52,7 @@ export function TestResultLine({ result }) {
   if (!result) return null;
   return (
     <p
-      className={`mt-3 flex items-start gap-2 text-xs ${
+      className={`mt-3 flex items-start gap-2 text-sm ${
         result.ok ? 'text-ok' : 'text-destructive'
       }`}
     >
@@ -74,7 +74,7 @@ export function TestResultLine({ result }) {
 export function PersistedStatusLine({ record, repeatsError = false }) {
   if (!record || (!record.lastOkAt && !record.lastFailAt)) return null;
   return (
-    <p className="mt-2 text-xs text-muted-foreground" data-testid="persisted-status">
+    <p className="mt-2 text-sm text-muted-foreground" data-testid="persisted-status">
       {record.lastOkAt ? (
         <span>
           Last worked{' '}
@@ -105,9 +105,9 @@ export function ServiceActions({ service, testing, onTest }) {
       {service.url && (
         <Button
           asChild
-          size="icon"
+          size="icon-sm"
           variant="ghost"
-          className="h-8 w-8"
+
           title={`Open ${service.name} — ${service.url}`}
         >
           <a href={service.url} target="_blank" rel="noopener noreferrer">
@@ -118,9 +118,9 @@ export function ServiceActions({ service, testing, onTest }) {
       )}
       {service.test && (
         <Button
-          size="icon"
+          size="icon-sm"
           variant="ghost"
-          className="h-8 w-8"
+
           onClick={onTest}
           disabled={testing}
           title={testing ? 'Testing…' : `Test the ${service.name} connection`}
@@ -149,7 +149,7 @@ function KeyRows({ items }) {
   ));
 }
 
-const KEY_BOX = 'rounded-md border border-border/60 bg-muted/20 px-3 text-xs';
+const KEY_BOX = 'rounded-md border border-border/60 bg-muted/20 px-3 text-sm';
 
 /**
  * One titled box per `keyGroups` entry: its keys, then the panel it names
@@ -232,7 +232,7 @@ function ServiceFacts({ service }) {
   ].filter(([, value]) => value);
   if (rows.length === 0) return null;
   return (
-    <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+    <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
       {rows.map(([label, value]) => (
         <React.Fragment key={label}>
           <dt className="text-muted-foreground">{label}</dt>
@@ -248,11 +248,11 @@ function ConnectionActions({ service, onOpenKeys }) {
   const hasKeys = (service.secrets ?? []).length > 0;
   if (!service.reconnectHref && !hasKeys) return null;
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/60 pt-3 text-xs">
+    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/60 pt-3 text-sm">
       {service.reconnectHref ? (
         <Button asChild size="sm" variant="outline">
           <a href={service.reconnectHref}>
-            <ExternalLink className="mr-2 h-4 w-4" aria-hidden="true" /> Reconnect in Recording Hub
+            <ExternalLink className="mr-2 h-4 w-4" aria-hidden="true" /> Reconnect in Recording hub
           </a>
         </Button>
       ) : null}
@@ -311,7 +311,7 @@ export default function ServiceCard({
   return (
     <Card
       ref={cardRef}
-      className={`p-4 ${accent.className} ${linked ? LINKED_CLASS : ''}`}
+      className={`p-4 md:p-6 ${accent.className} ${linked ? LINKED_CLASS : ''}`}
       style={accent.style}
       data-service={service.id}
       {...(linked ? { 'data-linked': 'true', 'aria-current': 'true' } : {})}
@@ -324,12 +324,12 @@ export default function ServiceCard({
             {status ? <StatusBadge status={status} size="xs" /> : null}
             <IntegrationBadge id={service.id} size="xs" />
             {result?.at && (
-              <span className="text-xs text-muted-foreground">
+              <span className="text-sm text-muted-foreground">
                 tested {relativeTime(result.at)}
               </span>
             )}
           </div>
-          <p className="mt-0.5 text-xs text-muted-foreground">{service.description}</p>
+          <p className="mt-0.5 text-sm text-muted-foreground">{service.description}</p>
         </div>
         <ServiceActions service={service} testing={testing} onTest={onTest} />
       </div>
@@ -340,13 +340,13 @@ export default function ServiceCard({
         repeatsError={Boolean(result && !result.ok && record?.lastError === result.message)}
       />
       {!service.test && service.untestedReason ? (
-        <p className="mt-2 text-xs text-muted-foreground">No test: {service.untestedReason}</p>
+        <p className="mt-2 text-sm text-muted-foreground">No test: {service.untestedReason}</p>
       ) : null}
       <ServiceFacts service={service} />
       <KeyNames items={service.items ?? []} groups={service.keyGroups} panels={panels} />
 
       {service.credentialNote && (
-        <p className="mt-3 text-xs text-muted-foreground">{service.credentialNote}</p>
+        <p className="mt-3 text-sm text-muted-foreground">{service.credentialNote}</p>
       )}
       <ConnectionActions service={service} onOpenKeys={onOpenKeys} />
       {children}

@@ -75,15 +75,15 @@ export default function AskPanel({ enabled, onSaveNote, context }) {
         </p>
       </div>
       {!enabled && (
-        <p role="status" className="rounded-xl border p-4 text-sm">
+        <p role="status" className="rounded-xl border p-4 md:p-6 text-sm">
           AI is not enabled for this workspace. Notes, search, and your map remain available.
         </p>
       )}
       <form onSubmit={ask} className="space-y-3">
-        <label className="block text-sm">
+        <label className="block text-base">
           Action
           <select
-            className="ml-3 rounded-md border border-input bg-background p-2"
+            className="site-field ml-3"
             value={mode}
             onChange={(e) => setMode(e.target.value)}
           >
@@ -101,10 +101,10 @@ export default function AskPanel({ enabled, onSaveNote, context }) {
             ))}
           </select>
         </label>
-        <label className="block text-sm">
+        <label className="block text-base">
           Your question
           <textarea
-            className="mt-1 min-h-28 w-full rounded-lg border border-input bg-background p-3"
+            className="site-field mt-1 min-h-28"
             maxLength={2000}
             aria-describedby={whereHintId}
             value={question}
@@ -118,7 +118,7 @@ export default function AskPanel({ enabled, onSaveNote, context }) {
       </form>
       {error && <ErrorNote>{error}</ErrorNote>}
       {answer && (
-        <div aria-live="polite" className="space-y-4 rounded-xl border p-4">
+        <div aria-live="polite" className="space-y-4 rounded-xl border p-4 md:p-6">
           {answer.insufficientEvidence && (
             <p>
               {answer.needsContext
@@ -138,7 +138,7 @@ export default function AskPanel({ enabled, onSaveNote, context }) {
           )}
           {Boolean(answer.claims.length) && (
             <div>
-              <h3 className="font-semibold">From your sources</h3>
+              <h3 className="type-card-title">From your sources</h3>
               {answer.claims.map((claim, i) => (
                 <p key={i} className="mt-3 whitespace-pre-wrap text-sm">
                   {claim.text}{' '}
@@ -149,7 +149,7 @@ export default function AskPanel({ enabled, onSaveNote, context }) {
           )}
           {Boolean(answer.suggestions.length) && (
             <div>
-              <h3 className="font-semibold">Suggestions to explore</h3>
+              <h3 className="type-card-title">Suggestions to explore</h3>
               {answer.suggestions.map((s, i) => (
                 <p key={i} className="mt-3 whitespace-pre-wrap text-sm">
                   {s.text}
@@ -158,7 +158,7 @@ export default function AskPanel({ enabled, onSaveNote, context }) {
             </div>
           )}
           <div>
-            <h3 className="font-semibold">Sources</h3>
+            <h3 className="type-card-title">Sources</h3>
             <ul className="mt-2 space-y-2">
               {answer.sources.map((source) => (
                 <li className="text-sm" key={source.citation}>
@@ -170,7 +170,7 @@ export default function AskPanel({ enabled, onSaveNote, context }) {
             </ul>
           </div>
           {Boolean(answer.usage.length) && (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               Usage:{' '}
               {answer.usage
                 .map(

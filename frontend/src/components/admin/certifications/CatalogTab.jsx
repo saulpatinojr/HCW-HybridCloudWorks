@@ -17,8 +17,8 @@ import { computeStats, filterCatalog, issuerList } from './certView';
 function Stat({ label, className = 'text-2xl font-semibold', children }) {
   return (
     <Card>
-      <CardContent className="pt-4">
-        <p className="mb-0 text-xs text-muted-foreground">{label}</p>
+      <CardContent className="pt-6">
+        <p className="mb-0 text-sm text-muted-foreground">{label}</p>
         <p className={`mb-0 ${className}`}>{children}</p>
       </CardContent>
     </Card>
@@ -64,12 +64,10 @@ function Filters({ search, setSearch, issuer, setIssuer, issuers, onNew }) {
         className="flex-1 min-w-48"
       />
       <div>
-        <Label className="text-xs" htmlFor="cert-issuer">
-          Issuer
-        </Label>
+        <Label htmlFor="cert-issuer">Issuer</Label>
         <select
           id="cert-issuer"
-          className="block h-8 w-44 text-xs mt-1 rounded-md border border-input bg-background px-2"
+          className="site-field w-44 mt-1"
           value={issuer}
           onChange={(e) => setIssuer(e.target.value)}
         >
@@ -81,7 +79,7 @@ function Filters({ search, setSearch, issuer, setIssuer, issuers, onNew }) {
           ))}
         </select>
       </div>
-      <Button size="sm" className="h-8 ml-auto" onClick={onNew}>
+      <Button size="sm" className="ml-auto" onClick={onNew}>
         <Plus className="h-4 w-4 mr-1" />
         Add cert
       </Button>
@@ -101,8 +99,8 @@ export default function CatalogTab({ certs, nowMs, actions, onNew }) {
   return (
     <div className="space-y-4">
       <TabIntro title="Catalog">
-        Every certification in the collection. Add one, edit it, show or hide it on the
-        Certifications page, or feature it.
+        Every certification you have. Add one, edit it, feature it, or show or hide it on the public
+        page.
       </TabIntro>
       {certs.loaded ? (
         <>

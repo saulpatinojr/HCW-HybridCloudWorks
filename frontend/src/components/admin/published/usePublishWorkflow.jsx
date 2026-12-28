@@ -102,8 +102,8 @@ export function PublishDiagnostics({ publishDebug }) {
   if (!publishDebug) return null;
 
   return (
-    <div className="mt-2 rounded-xl border border-warn-border bg-warn-soft px-4 py-3 text-xs text-warn">
-      <p className="font-medium">Latest Publish Diagnostics</p>
+    <div className="mt-2 rounded-xl border border-warn-border bg-warn-soft px-4 py-3 text-sm text-warn">
+      <p className="font-medium">Latest publish diagnostics</p>
       <p>Content: {publishDebug.contentId}</p>
       <p>Blog: {publishDebug.blogId || 'n/a'}</p>
       <p>Provider: {publishDebug.landingProvider || 'n/a'}</p>

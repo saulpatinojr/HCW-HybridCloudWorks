@@ -187,7 +187,7 @@ function VoiceProfileCard({ form, setField, setRows }) {
       </CardHeading>
       <CardContent className="space-y-6">
         <div className="space-y-2">
-          <Label htmlFor="word-soup">Word soup — perspective, themes, opinions, anchors</Label>
+          <Label htmlFor="word-soup">Word soup: perspective, themes, opinions, anchors</Label>
           <Textarea
             id="word-soup"
             rows={8}
@@ -420,8 +420,7 @@ function CalibrationCard({
       <CardContent className="space-y-4">
         {/* What accepting a chip does stays beside the chips (#1951). */}
         <p className="text-sm text-muted-foreground">
-          Nothing is applied until you accept it — each chip is your call. Accepting a chip saves
-          the whole form.
+          Nothing changes until you accept it. Accepting one saves the whole form.
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <Button
@@ -444,12 +443,12 @@ function CalibrationCard({
             </Button>
           )}
           {saving && (
-            <span className="flex items-center gap-1 text-xs text-muted-foreground" role="status">
-              <Loader2 className="h-3 w-3 animate-spin" /> Saving…
+            <span className="flex items-center gap-1 text-sm text-muted-foreground" role="status">
+              <Loader2 className="h-4 w-4 animate-spin" /> Saving…
             </span>
           )}
           {suggestions?.generatedAt && (
-            <span className="text-xs text-muted-foreground">
+            <span className="text-sm text-muted-foreground">
               Last run {new Date(suggestions.generatedAt).toLocaleString()} over{' '}
               {suggestions.postCount} posts
             </span>
@@ -458,7 +457,7 @@ function CalibrationCard({
         {additions.length > 0 && (
           <div className="space-y-2">
             <p className="text-sm font-medium leading-none">
-              Suggested word-soup additions — accept to append
+              Suggested words. Accept one to add it.
             </p>
             <div className="flex flex-wrap gap-2">
               {additions.map((text) => (
@@ -484,7 +483,7 @@ function CalibrationCard({
                     disabled={saving}
                     onClick={() => onDismiss(text)}
                   >
-                    <X className="h-3 w-3" />
+                    <X className="h-4 w-4" />
                   </button>
                 </span>
               ))}
@@ -621,7 +620,7 @@ export default function VoiceProfileTab({ config, onConfig }) {
       if (job.status !== 'succeeded') throw new Error(job.error || `Calibration ${job.status}`);
       const latest = await getJSON('getForgeConfig');
       apply(latest);
-      setNotice('Calibration complete — review the suggestions below.');
+      setNotice('Calibration is done. Look at the suggestions below.');
     } catch (err) {
       setError(err?.message || 'Calibration failed.');
     } finally {
@@ -656,7 +655,7 @@ export default function VoiceProfileTab({ config, onConfig }) {
         </SectionHeading>
         <Button onClick={save} disabled={saving} className="gap-1">
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-          Save Changes
+          Save changes
         </Button>
       </div>
 

@@ -1,5 +1,5 @@
 /**
- * The Doc Vault page's data: the list (loaded once auth is ready, again on
+ * The Doc vault page's data: the list (loaded once auth is ready, again on
  * Refresh and after a write), the open document with its earlier versions,
  * and the writes. Every write that changes an existing document carries the
  * etag of the version on screen; the API answers 412 (code CONFLICT) when

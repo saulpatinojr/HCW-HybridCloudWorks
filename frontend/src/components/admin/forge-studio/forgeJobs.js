@@ -144,7 +144,7 @@ export async function saveText(contentId, doc, text) {
   return res;
 }
 
-/** Drafts stage → In Review. Only a `drafting` document can take this edge. */
+/** Drafts stage → In review. Only a `drafting` document can take this edge. */
 export async function sendDraftToReview(contentId, etag) {
   const res = await postJSON(`cms/drafts/${encodeURIComponent(contentId)}/send-to-review`, {
     etag,

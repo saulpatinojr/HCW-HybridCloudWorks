@@ -3,7 +3,7 @@
  *
  *   - nothing is asked of the server until the button is pressed; the list
  *     is then asked for once, with no extra fields, and the picked recording
- *     is read once, by id, from the Recording Hub's own route;
+ *     is read once, by id, from the Recording hub's own route;
  *   - the picker has no technology pull-down (a recording names none) and
  *     every row can be pressed, although none has a link;
  *   - while the recording is read the line says so in words, and the button

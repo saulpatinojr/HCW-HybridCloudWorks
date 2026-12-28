@@ -23,7 +23,7 @@ export default function TierProgress({ program, evidence, today, detailed = fals
   const goal = next?.credits || total || 1;
   return (
     <div data-testid="tier-progress">
-      <p className="mb-1 text-xs font-medium">{tierWords(progress)}</p>
+      <p className="mb-1 text-sm font-medium">{tierWords(progress)}</p>
       <div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
         <div
           className="h-full rounded-full bg-primary"

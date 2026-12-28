@@ -5,7 +5,7 @@
  * own label, so every box has a spoken name.
  *
  * The "Speaking" section joins the event to talks on Speaking and, for each
- * talk, to the sessions from the Session Catalog given there. A new event
+ * talk, to the sessions from the Session catalog given there. A new event
  * can ask for its talk to be made on Speaking as it is saved (`makeTalk`, a
  * choice of this form only, never sent as a field).
  */
@@ -69,7 +69,7 @@ export function Field({ label, hint, children, className = '' }) {
 function Section({ title, describedBy, children }) {
   return (
     <fieldset
-      className="space-y-3 rounded-xl border border-border p-4"
+      className="space-y-3 rounded-xl border border-border p-4 md:p-6"
       aria-describedby={describedBy}
     >
       <legend className="px-1 text-sm font-semibold">{title}</legend>
@@ -218,7 +218,7 @@ function MapPosition({ form, set }) {
         hint="Latitude and longitude with a comma between, such as 12.5, -45.25. Copy it from any map."
       />
       {href && (
-        <a href={href} target="_blank" rel="noopener noreferrer" className="text-xs underline">
+        <a href={href} target="_blank" rel="noopener noreferrer" className="text-sm underline">
           Check it on a map (new tab)
         </a>
       )}
@@ -229,11 +229,11 @@ function MapPosition({ form, set }) {
 /** The event's colour: its entries on the Calendar take it, beside the event's name. */
 function ColorChoice({ form, set }) {
   return (
-    <Field label="Colour on the Calendar" hint="The event and its reminders show in this colour.">
+    <Field label="Colour on the calendar" hint="The event and its reminders show in this colour.">
       {({ describedBy }) => (
         <span className="flex items-center gap-2">
           <select
-            aria-label="Colour on the Calendar"
+            aria-label="Colour on the calendar"
             aria-describedby={describedBy}
             className={selectClass}
             value={form.color}
@@ -262,7 +262,7 @@ function KeyDates({ form, set }) {
   const hintId = useId();
   return (
     <Section title="Reminders" describedBy={hintId}>
-      <p id={hintId} className="text-xs text-muted-foreground">
+      <p id={hintId} className="text-sm text-muted-foreground">
         One line and a date each: when the early price ends, a price goes up, your card is charged,
         talk submissions close or a decision is due. Each shows on the Calendar on its date.
       </p>
@@ -362,7 +362,7 @@ function Costs({ form, set }) {
         <p id={`${windowsId}-title`} className="text-sm font-medium">
           Registration price windows
         </p>
-        <p id={`${windowsId}-hint`} className="text-xs text-muted-foreground">
+        <p id={`${windowsId}-hint`} className="text-sm text-muted-foreground">
           For example early, standard and late prices, each with the last day it is offered.
         </p>
         <Rows
@@ -477,20 +477,20 @@ function TalkRow({ talk, index, choices, change, remove }) {
         </Button>
       </div>
       <div className="space-y-1">
-        <p className="text-xs font-medium text-muted-foreground">
-          Sessions from the Session Catalog
+        <p className="text-sm font-medium text-muted-foreground">
+          Sessions from the Session catalog
         </p>
         <ul className="flex flex-wrap gap-1">
           {talk.sessionIds.map((id) => (
             <li key={id}>
-              <span className="inline-flex items-center gap-1 rounded border border-border bg-muted px-2 py-0.5 text-xs">
+              <span className="inline-flex items-center gap-1 rounded-md border border-border bg-muted px-2 py-0.5 text-sm">
                 {sessionName(choices, id)}
                 <button
                   type="button"
                   aria-label={`Remove ${sessionName(choices, id)} from ${label}`}
                   onClick={() => change({ sessionIds: talk.sessionIds.filter((s) => s !== id) })}
                 >
-                  <X className="h-3 w-3" aria-hidden="true" />
+                  <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               </span>
             </li>
@@ -505,7 +505,7 @@ function TalkRow({ talk, index, choices, change, remove }) {
               e.target.value && change({ sessionIds: [...talk.sessionIds, e.target.value] })
             }
           >
-            <option value="">Add a session from the Session Catalog…</option>
+            <option value="">Add a session from the Session catalog…</option>
             {offered.map((session) => (
               <option key={session.id} value={session.id}>
                 {session.name}
@@ -531,7 +531,7 @@ function Speaking({ mode, form, set, choices }) {
   return (
     <Section title="Speaking">
       {mode === 'new' && (
-        <label className="flex items-start gap-2 text-sm">
+        <label className="flex items-start gap-2 text-base">
           <input
             type="checkbox"
             className="mt-1"
@@ -542,7 +542,7 @@ function Speaking({ mode, form, set, choices }) {
           />
           <span>
             <span className="font-medium">I am speaking at this event</span>
-            <span id={makeTalkHintId} className="block text-xs text-muted-foreground">
+            <span id={makeTalkHintId} className="block text-sm text-muted-foreground">
               Also makes its talk on Speaking, hidden from the public site, with the event&apos;s
               name, date and place. You fill in the rest there.
             </span>
@@ -550,7 +550,7 @@ function Speaking({ mode, form, set, choices }) {
         </label>
       )}
       {choices?.loaded && !choices.talks && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           The talks on Speaking could not be read, so new ones cannot be chosen just now.
         </p>
       )}

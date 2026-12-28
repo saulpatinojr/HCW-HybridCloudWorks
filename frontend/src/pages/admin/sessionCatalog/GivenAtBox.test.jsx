@@ -1,5 +1,5 @@
 /**
- * The Session Catalog side of the circle (#2228): `?session=` opens one
+ * The Session catalog side of the circle (#2228): `?session=` opens one
  * entry, and an open entry lists the events (and their talks on Speaking)
  * that give it. Made-up data only.
  */
@@ -101,7 +101,7 @@ describe('Given at', () => {
   });
 });
 
-describe('?session= on the Session Catalog', () => {
+describe('?session= on the Session catalog', () => {
   it('opens that entry, with where it is given underneath', async () => {
     getJSON.mockImplementation(async (route) => {
       if (route === 'cms/session-catalog') return { ok: true, items: [ITEM], total: 1 };

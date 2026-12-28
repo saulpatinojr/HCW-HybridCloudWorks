@@ -39,7 +39,7 @@ export function PacketResponses({ application, program, attached }) {
       <>
         {questionSections(questions).map(({ section, questions: list }) => (
           <section key={section}>
-            <h3 className="font-semibold">{section}</h3>
+            <h3 className="type-card-title">{section}</h3>
             {list.map((question) => {
               const answer = answerText(question, by.get(question.id) || '', { evidenceById });
               return (
@@ -55,7 +55,7 @@ export function PacketResponses({ application, program, attached }) {
         ))}
         {leftovers.length > 0 && (
           <section>
-            <h3 className="font-semibold">Other responses</h3>
+            <h3 className="type-card-title">Other responses</h3>
             <FreeResponseList responses={leftovers} />
           </section>
         )}
@@ -64,7 +64,7 @@ export function PacketResponses({ application, program, attached }) {
   }
   return (
     <section>
-      <h3 className="font-semibold">Responses</h3>
+      <h3 className="type-card-title">Responses</h3>
       {responses.length === 0 && <p className="text-muted-foreground">None written yet.</p>}
       <FreeResponseList responses={responses} />
     </section>
@@ -93,7 +93,7 @@ export default function Packet({ application, program, evidence, library = null,
           </p>
           <PacketResponses application={application} program={program} attached={attached} />
           <section>
-            <h3 className="font-semibold">Evidence ({attached.length})</h3>
+            <h3 className="type-card-title">Evidence ({attached.length})</h3>
             <ul className="mt-1 list-disc space-y-0.5 pl-4">
               {attached.map((e) => (
                 <li key={e.id}>
@@ -105,7 +105,7 @@ export default function Packet({ application, program, evidence, library = null,
           </section>
           {(application.files || []).length > 0 && (
             <section>
-              <h3 className="font-semibold">Documents ({application.files.length})</h3>
+              <h3 className="type-card-title">Documents ({application.files.length})</h3>
               <ul className="mt-1 list-disc space-y-0.5 pl-4">
                 {groupByType(application.files).flatMap(({ type, files }) =>
                   files.map((file) => (
@@ -119,7 +119,7 @@ export default function Packet({ application, program, evidence, library = null,
           )}
           {(application.links || []).length > 0 && (
             <section>
-              <h3 className="font-semibold">Links</h3>
+              <h3 className="type-card-title">Links</h3>
               <ul className="mt-1 list-disc space-y-0.5 pl-4">
                 {application.links.map((l) => (
                   <li key={l.url}>
@@ -131,7 +131,7 @@ export default function Packet({ application, program, evidence, library = null,
           )}
           {application.notes && (
             <section>
-              <h3 className="font-semibold">Notes</h3>
+              <h3 className="type-card-title">Notes</h3>
               <p className="whitespace-pre-wrap">{application.notes}</p>
             </section>
           )}

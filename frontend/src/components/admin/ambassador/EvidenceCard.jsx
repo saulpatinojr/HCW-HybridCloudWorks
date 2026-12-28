@@ -58,13 +58,13 @@ export default function EvidenceCard({ item, byId, busy, onEdit, onVerify, onDel
       data-testid="evidence-card"
       {...linkedProps}
     >
-      <CardContent className="space-y-2 p-4">
+      <CardContent className="space-y-2 p-4 md:p-6">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="mb-0 truncate font-medium" title={item.title}>
               {item.title}
             </p>
-            <p className="mb-0 text-xs text-muted-foreground">
+            <p className="mb-0 text-sm text-muted-foreground">
               {item.date || 'undated'} ·{' '}
               {/* The record this row was recorded from, when it is one: the talk, the certification or the live piece. */}
               {evidenceSourceHref(item) ? (
@@ -90,44 +90,44 @@ export default function EvidenceCard({ item, byId, busy, onEdit, onVerify, onDel
         )}
         <RecordNotice record={record} />
         <RecordEvidence record={record} />
-        <p className="break-words text-xs text-muted-foreground">
+        <p className="break-words text-sm text-muted-foreground">
           Counts for <CountsFor item={item} byId={byId} />
           {metricsText(item.metrics)}
           {item.files?.length > 0 &&
             ` · ${item.files.length} ${item.files.length === 1 ? 'file' : 'files'}`}
         </p>
         <div className="flex flex-wrap gap-1">
-          <Button size="sm" variant="outline" className="h-7 px-2" onClick={onEdit}>
-            <Pencil className="mr-1 h-3 w-3" /> Edit
+          <Button size="sm" variant="outline" onClick={onEdit}>
+            <Pencil className="mr-1 h-4 w-4" /> Edit
           </Button>
           <Button
             size="sm"
             variant="outline"
-            className="h-7 px-2"
+
             disabled={busy}
             title={verified ? 'Mark unverified' : 'Mark verified'}
             onClick={() => onVerify(verified ? 'unverified' : 'verified')}
           >
-            <CheckCircle2 className="mr-1 h-3 w-3" /> {verified ? 'Unverify' : 'Verify'}
+            <CheckCircle2 className="mr-1 h-4 w-4" /> {verified ? 'Unverify' : 'Verify'}
           </Button>
           {url && (
             <a
               href={url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-7 items-center rounded-md border border-input px-2 text-xs hover:bg-accent"
+              className="inline-flex h-7 items-center rounded-md border border-input px-2 text-sm hover:bg-accent"
             >
-              <ExternalLink className="mr-1 h-3 w-3" /> Open
+              <ExternalLink className="mr-1 h-4 w-4" /> Open
             </a>
           )}
           <Button
             size="sm"
             variant="outline"
-            className="h-7 px-2 text-destructive"
+            className="text-destructive"
             disabled={busy}
             onClick={onDelete}
           >
-            <Trash2 className="h-3 w-3" />
+            <Trash2 className="h-4 w-4" />
             <span className="sr-only">Delete {item.title}</span>
           </Button>
         </div>

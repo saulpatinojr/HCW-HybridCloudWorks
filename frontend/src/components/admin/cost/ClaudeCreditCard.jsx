@@ -39,12 +39,12 @@ function Estimated({ credit, label }) {
         />
       </Figures>
       {credit.unpricedCallsSince > 0 ? (
-        <p className="text-xs text-warn">
+        <p className="text-sm text-warn">
           {credit.unpricedCallsSince} of those calls have no known price, so the true figure left is
           lower.
         </p>
       ) : null}
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         It cannot see use of the account outside this site, or credit added since. Type the balance
         again after you add credit.
       </p>
@@ -59,12 +59,12 @@ export default function ClaudeCreditCard({ provider, today, onSaved }) {
       {credit?.state === 'estimated' ? (
         <Estimated credit={credit} label={label} />
       ) : (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {STATE_TEXT[credit?.state] ?? STATE_TEXT['not-typed']}
         </p>
       )}
       {credit?.lastReadFailed ? (
-        <p className="text-xs text-warn">
+        <p className="text-sm text-warn">
           The last reading of the spend since then failed. Press Refresh on the Overview tab to try
           again.
         </p>
@@ -75,14 +75,14 @@ export default function ClaudeCreditCard({ provider, today, onSaved }) {
       </Figures>
       <ClaudeBalanceForm credit={credit} today={today} onSaved={onSaved} />
       {credit?.billingUrl ? (
-        <p className="text-xs">
+        <p className="text-sm">
           <a
             href={credit.billingUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 underline"
           >
-            Open the Claude billing page <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            Open the Claude billing page <ExternalLink className="h-4 w-4" aria-hidden="true" />
           </a>
         </p>
       ) : null}

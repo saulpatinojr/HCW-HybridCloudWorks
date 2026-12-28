@@ -1,5 +1,5 @@
 /**
- * The Newsletter Hub's tab list, which the page and the admin shell's Tabs
+ * The Newsletter hub's tab list, which the page and the admin shell's Tabs
  * sidebar both read (#1951). Moving it out of the page must not move any
  * link: every `?tab=` value written anywhere still opens the same tab.
  */
@@ -21,7 +21,7 @@ const LINKS = Object.freeze([
   // issue (with `&issue=`).
   ['published', 'published'],
   ['audience', 'audience'],
-  // Platform Settings' index and Content defaults, the Health page's fix
+  // Platform settings' index and Content defaults, the Health page's fix
   // link, and the Published tab's settings link.
   ['settings', 'settings'],
   // The connection check was its own tab before it joined Settings.
@@ -34,7 +34,7 @@ const LINKS = Object.freeze([
   [null, 'newsletter'],
 ]);
 
-describe('the Newsletter Hub tab list', () => {
+describe('the Newsletter hub tab list', () => {
   it('keeps every tab, in order, with its id and label', () => {
     expect(TABS.map((tab) => [tab.id, tab.label])).toEqual([
       ['newsletter', 'Newsletter'],

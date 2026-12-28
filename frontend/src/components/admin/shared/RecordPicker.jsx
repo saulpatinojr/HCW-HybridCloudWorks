@@ -197,7 +197,7 @@ export function describeError(err) {
 // `block`, so the pull-down starts a line of its own under its label at every
 // width, the way the search box sits under "Search titles".
 const SELECT =
-  'block h-8 min-w-0 w-full rounded-md border border-input bg-background px-2 text-xs sm:w-48';
+  'block h-8 min-w-0 w-full rounded-md border border-input bg-background px-2 text-sm sm:w-48';
 const FOCUS =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
 
@@ -362,7 +362,7 @@ function RowDetail({ id, words }) {
   return (
     <span
       id={id}
-      className="line-clamp-1 min-w-0 break-words text-xs font-normal text-muted-foreground"
+      className="line-clamp-1 min-w-0 break-words text-sm font-normal text-muted-foreground"
       title={words}
     >
       {words}
@@ -395,7 +395,7 @@ function CheckRow({ id, row, used, reason, checked, blocked, detail, onToggle })
           {row.title}
         </span>{' '}
         <RowDetail id={naming.detail} words={detail} />
-        <span id={naming.facts} className="text-xs text-muted-foreground">
+        <span id={naming.facts} className="text-sm text-muted-foreground">
           · {rowFacts(row, reason)}
         </span>
       </label>
@@ -433,7 +433,7 @@ function ChoiceRow({ id, row, reason, chosen, detail, onSelect }) {
           {row.title}
         </span>
         <RowDetail id={naming.detail} words={detail} />
-        <span id={naming.facts} className="text-xs font-normal text-muted-foreground">
+        <span id={naming.facts} className="text-sm font-normal text-muted-foreground">
           {rowFacts(row, reason, chosen && 'chosen')}
         </span>
       </button>
@@ -461,13 +461,11 @@ function PickerFilters({
   return (
     <div className="flex flex-wrap items-end gap-4">
       <div className="min-w-0 flex-1">
-        <Label className="text-xs" htmlFor={`${id}-search`}>
-          {searchWords}
-        </Label>
+        <Label htmlFor={`${id}-search`}>{searchWords}</Label>
         <Input
           id={`${id}-search`}
           type="search"
-          className="h-8 text-xs"
+
           value={search}
           maxLength={RECORD_QUERY_MAX_CHARS}
           onChange={(e) => onSearch(e.target.value)}
@@ -475,9 +473,7 @@ function PickerFilters({
       </div>
       {options.length > 0 && (
         <div className="min-w-0">
-          <Label className="text-xs" htmlFor={`${id}-technology`}>
-            Technology
-          </Label>
+          <Label htmlFor={`${id}-technology`}>Technology</Label>
           <select
             id={`${id}-technology`}
             className={SELECT}
@@ -718,7 +714,7 @@ function PickerBody({
         onTechnology={setTechnology}
         technologies={read.technologies}
       />
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
         <p role="status" className="mb-0 flex min-h-4 items-center gap-2">
           {read.reading && rows.length === 0 && (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -730,7 +726,7 @@ function PickerBody({
             type="button"
             aria-disabled={settling || undefined}
             className={cn(
-              'rounded underline aria-disabled:cursor-not-allowed aria-disabled:opacity-60',
+              'rounded-md underline aria-disabled:cursor-not-allowed aria-disabled:opacity-60',
               FOCUS
             )}
             onClick={() => {

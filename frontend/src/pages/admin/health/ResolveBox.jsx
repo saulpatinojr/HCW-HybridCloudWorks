@@ -85,7 +85,7 @@ export default function ResolveBox({ about, guides }) {
     <div
       role="group"
       aria-label={`How to resolve: ${about}`}
-      className="mt-2 space-y-2 rounded-xl border border-border/60 bg-muted/30 p-3 text-xs"
+      className="mt-2 space-y-2 rounded-xl border border-border/60 bg-muted/30 p-4 md:p-6 text-sm"
     >
       <p className="font-semibold">How to resolve</p>
       {problems.length ? <GuideList rows={problems} /> : null}
@@ -110,7 +110,7 @@ export function AlertResolve({ alert }) {
     <div
       role="group"
       aria-label={`How to resolve: ${getAlertName(alert)}`}
-      className="mt-3 space-y-2 rounded-xl border border-border/60 bg-muted/30 p-3 text-xs"
+      className="mt-3 space-y-2 rounded-xl border border-border/60 bg-muted/30 p-4 md:p-6 text-sm"
     >
       <p className="font-semibold">How to resolve</p>
       <p className="text-muted-foreground">{fix}</p>

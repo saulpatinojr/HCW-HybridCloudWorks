@@ -1,6 +1,6 @@
 /**
  * Changing the status of one of the owner's own events from its row on
- * Future Events, without opening the whole form (owner request 2026-12-23).
+ * Events to apply to, without opening the whole form (owner request 2026-12-23).
  *
  * It sends the status alone through the hub's own `upsertSpeakerEvent` merge,
  * so nothing else on the record is touched, and names the version the row was

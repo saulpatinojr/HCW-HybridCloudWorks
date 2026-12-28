@@ -1,5 +1,5 @@
 /**
- * Text the standard PDF fonts can draw (Latin-1 only), for the Doc Vault's
+ * Text the standard PDF fonts can draw (Latin-1 only), for the Doc vault's
  * "Download .pdf" (pdfExport.js).
  */
 

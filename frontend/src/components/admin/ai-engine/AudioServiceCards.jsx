@@ -1,5 +1,5 @@
 /**
- * The two audio services beside the chat providers on AI Services: ElevenLabs
+ * The two audio services beside the chat providers on AI services: ElevenLabs
  * reads aloud and Plaud turns recordings into text (ADR 0055).
  *
  * They are not providers a call falls through to, so a card has no switch, no
@@ -41,7 +41,7 @@ const SETUP = {
     {
       label: 'Its sign-in',
       to: '/admin/recording-hub?tab=settings',
-      text: 'Recording Hub → Settings',
+      text: 'Recording hub → Settings',
     },
   ],
 };
@@ -64,30 +64,30 @@ export function AudioServiceCard({ service, result, record, testing, onTest }) {
   const status = cardStatus(result, record);
   return (
     <Card className={accent.className} style={accent.style} data-service={service.id}>
-      <CardContent className="pt-4">
+      <CardContent className="pt-6">
         <div className="flex items-start gap-3">
           <ServiceMark service={service} />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-sm font-semibold">{service.name}</h3>
+              <h3 className="type-card-title">{service.name}</h3>
               <IntegrationBadge id={service.id} size="xs" />
               {status ? <SharedStatusBadge status={status} size="xs" /> : null}
             </div>
-            <p className="mb-0 mt-0.5 text-xs text-muted-foreground">{service.description}</p>
+            <p className="mb-0 mt-0.5 text-sm text-muted-foreground">{service.description}</p>
           </div>
           <div className="flex shrink-0 items-center gap-1">
             <Button
               size="sm"
               variant="outline"
-              className="h-7 px-2 text-xs"
+
               onClick={onTest}
               disabled={testing}
               aria-label={testing ? `Testing ${service.name}` : `Test ${service.name}`}
             >
               {testing ? (
-                <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               ) : (
-                <Play className="mr-1 h-3 w-3" aria-hidden="true" />
+                <Play className="mr-1 h-4 w-4" aria-hidden="true" />
               )}
               Test
             </Button>
@@ -110,7 +110,7 @@ export function AudioServiceCard({ service, result, record, testing, onTest }) {
           repeatsError={Boolean(result && !result.ok && result.message === record?.lastError)}
         />
 
-        <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+        <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
           <Fact term="Does here">{service.capabilities.join(' · ')}</Fact>
           <Fact term="Used in">{service.usedIn.join(', ')}</Fact>
           <Fact term="Cost">

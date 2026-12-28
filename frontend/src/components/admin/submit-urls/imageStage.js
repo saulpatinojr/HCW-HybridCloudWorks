@@ -298,10 +298,10 @@ export const EMPTY_SLOT_IDS = {
 
 /** The four slots, in the order they are offered and consumed. */
 export const IMAGE_SLOTS = [
-  { key: 'hero', label: 'Hero Image' },
-  { key: 'secondary1', label: 'Secondary Image 1' },
-  { key: 'secondary2', label: 'Secondary Image 2' },
-  { key: 'secondary3', label: 'Secondary Image 3' },
+  { key: 'hero', label: 'Hero image' },
+  { key: 'secondary1', label: 'Secondary image 1' },
+  { key: 'secondary2', label: 'Secondary image 2' },
+  { key: 'secondary3', label: 'Secondary image 3' },
 ];
 
 /** Where a slot's chosen image came from, for the operator-facing label. */

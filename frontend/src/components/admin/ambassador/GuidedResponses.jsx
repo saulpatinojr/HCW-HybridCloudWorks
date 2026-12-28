@@ -79,7 +79,7 @@ function TextAnswer({ id, question, text, onChange, error, mark }) {
         aria-describedby={describedBy(id, question, error, mark)}
       />
       {max && (
-        <p className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
+        <p className="text-sm text-muted-foreground tabular-nums" aria-live="polite">
           {text.length.toLocaleString()} / {max.toLocaleString()} characters
         </p>
       )}
@@ -149,7 +149,7 @@ function YesNoAnswer({ id, question, text, onChange, error, mark }) {
       aria-describedby={describedBy(id, question, error, mark)}
     >
       {YES_NO.map((option) => (
-        <label key={option} className="flex items-center gap-2 text-sm">
+        <label key={option} className="flex items-center gap-2 text-base">
           <input
             type="radio"
             name={id}
@@ -179,7 +179,7 @@ function ScaleAnswer({ id, question, text, onChange, error, mark }) {
         const rowId = `${id}-row-${index}`;
         return (
           <div key={row} className="grid grid-cols-[1fr_auto] items-center gap-2 text-sm">
-            <Label htmlFor={rowId} className="text-xs font-normal">
+            <Label htmlFor={rowId} className="font-normal">
               {row}
             </Label>
             <select
@@ -242,7 +242,7 @@ function LinksAnswer({ id, question, text, onChange, error, mark }) {
             type="button"
             size="sm"
             variant="ghost"
-            className="h-8 px-2 text-destructive"
+            className="text-destructive"
             aria-label={`Remove link ${index + 1}`}
             onClick={() => set(rows.filter((_, i) => i !== index))}
           >
@@ -293,13 +293,13 @@ function ActivitiesAnswer({ id, question, text, onChange, evidence, error, mark 
       aria-labelledby={`${id}-label`}
       aria-describedby={[describedBy(id, question, error, mark), howId].filter(Boolean).join(' ')}
     >
-      <p id={howId} className="text-xs text-muted-foreground">
+      <p id={howId} className="text-sm text-muted-foreground">
         Tag {max ? `up to ${max} ` : ''}activities from the past 12 months, from the evidence
         attached to this application
         {max ? ` · ${chosen.length} / ${max}` : ` · ${chosen.length}`}.
       </p>
       {evidence.length === 0 && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Nothing attached yet. Attach evidence from the requirement checklist above first.
         </p>
       )}
@@ -318,7 +318,7 @@ function ActivitiesAnswer({ id, question, text, onChange, evidence, error, mark 
                 />
                 <label htmlFor={`${id}-${item.id}`}>
                   {item.title}{' '}
-                  <span className="text-xs text-muted-foreground">· {item.date || 'undated'}</span>
+                  <span className="text-sm text-muted-foreground">· {item.date || 'undated'}</span>
                 </label>
               </li>
             );
@@ -365,12 +365,12 @@ function QuestionField({ question, text, onChange, error, evidence, evidenceById
     <div className="space-y-1" data-testid="guided-question">
       <div className="flex items-start justify-between gap-2">
         {labelled ? (
-          <p id={`${id}-label`} className="text-xs font-medium">
+          <p id={`${id}-label`} className="text-sm font-medium">
             {question.prompt}
             {question.required ? ' *' : ''}
           </p>
         ) : (
-          <Label htmlFor={id} className="text-xs">
+          <Label htmlFor={id}>
             {question.prompt}
             {question.required ? ' *' : ''}
           </Label>
@@ -382,7 +382,7 @@ function QuestionField({ question, text, onChange, error, evidence, evidenceById
         />
       </div>
       {question.hint && (
-        <p id={describeId(id)} className="text-xs text-muted-foreground">
+        <p id={describeId(id)} className="text-sm text-muted-foreground">
           {question.hint}
         </p>
       )}
@@ -438,10 +438,10 @@ export default function GuidedResponses({
     <section aria-labelledby="workspace-responses" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 id="workspace-responses" className="text-sm font-semibold">
+          <h3 id="workspace-responses" className="type-card-title">
             Application questions
           </h3>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {answered} of {questions.length} answered · the program&apos;s official questions in the
             form&apos;s order; copy each answer, or all of them, into the official form.
           </p>
@@ -456,7 +456,7 @@ export default function GuidedResponses({
       </div>
       {sections.map(({ section, questions: list }) => (
         <fieldset key={section} className="space-y-3 rounded-md border border-border p-3">
-          <legend className="px-1 text-xs font-medium">{section}</legend>
+          <legend className="px-1 text-sm font-medium">{section}</legend>
           {list.map((question) => (
             <QuestionField
               key={question.id}
@@ -473,8 +473,8 @@ export default function GuidedResponses({
       ))}
       {leftovers.length > 0 && (
         <fieldset className="space-y-2 rounded-md border border-dashed border-border p-3">
-          <legend className="px-1 text-xs font-medium">Other responses</legend>
-          <p className="text-xs text-muted-foreground">
+          <legend className="px-1 text-sm font-medium">Other responses</legend>
+          <p className="text-sm text-muted-foreground">
             Written before this program had its question list; kept as they are.
           </p>
           {leftovers.map((r) => (

@@ -1,5 +1,5 @@
 /**
- * The Social Hub's Publer client and its social-post records (#575 moved this
+ * The Social hub's Publer client and its social-post records (#575 moved this
  * out of SocialHubPage.jsx, which held it beside 900 lines of JSX).
  *
  * FINDING-04 (HIGH): API key removed from client. All Publer calls now route

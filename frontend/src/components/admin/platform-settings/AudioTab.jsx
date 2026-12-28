@@ -4,7 +4,7 @@
  *
  *   Podcast feeds          admin_config/podcast_feeds           read by timers/podcasts.js
  *   Listen & Learn voice   a line and a link: the model is the Listen & Learn speech
- *                          task's, chosen under AI Engine → Tasks (ADR 0034 slice 5,
+ *                          task's, chosen under AI engine → Tasks (ADR 0034 slice 5,
  *                          #860); the stored document this card used to edit is read
  *                          once by the router as the migration's input
  *   Podcast voice          GET cms/podcast/elevenlabs           ElevenLabs plan, credits and
@@ -80,10 +80,8 @@ export function PodcastFeedsCard({ value, onChange, onSave, saving, meta }) {
             onSave();
           }}
         >
-          <div className="space-y-1 rounded-xl border border-primary/40 bg-primary/5 p-4">
-            <Label htmlFor="feed-main" className="text-sm font-semibold">
-              Main feed
-            </Label>
+          <div className="space-y-1 rounded-xl border border-primary/40 bg-primary/5 p-4 md:p-6">
+            <Label htmlFor="feed-main">Main feed</Label>
             <Input
               aria-describedby="feed-main-hint"
               id="feed-main"
@@ -94,9 +92,9 @@ export function PodcastFeedsCard({ value, onChange, onSave, saving, meta }) {
               spellCheck={false}
               placeholder="https://podcast.hybridcloudworks.com/feed.xml"
               onChange={(event) => update({ mainFeedUrl: event.target.value })}
-              className="font-mono text-xs"
+              className="font-mono"
             />
-            <p id="feed-main-hint" className="text-xs text-muted-foreground">
+            <p id="feed-main-hint" className="text-sm text-muted-foreground">
               The site&apos;s show — not any one provider&apos;s.
             </p>
           </div>
@@ -116,7 +114,7 @@ export function PodcastFeedsCard({ value, onChange, onSave, saving, meta }) {
                     spellCheck={false}
                     placeholder="https://…/feed.xml"
                     onChange={(event) => setUrl(provider, event.target.value)}
-                    className="font-mono text-xs"
+                    className="font-mono"
                   />
                 </div>
               ))}
@@ -132,7 +130,7 @@ export function PodcastFeedsCard({ value, onChange, onSave, saving, meta }) {
 
 /**
  * Where the Listen & Learn voice is chosen (ADR 0034 slice 5, #860): under
- * AI Engine → Tasks, on the Listen & Learn speech row. The card this
+ * AI engine → Tasks, on the Listen & Learn speech row. The card this
  * replaced stored a Gemini model here; nothing is stored here now, so the
  * card holds one line and a link, and loads nothing.
  */
@@ -147,7 +145,7 @@ export function ListenAndLearnVoiceCard() {
         <p className="mb-0" data-testid="listen-and-learn-voice-note">
           The model is chosen under{' '}
           <a href={tabHref('routing')} className="text-primary underline underline-offset-4">
-            AI Engine → Tasks
+            AI engine → Tasks
           </a>
           , on the Listen &amp; Learn speech row. The voices are chosen under Learning voices below.
         </p>

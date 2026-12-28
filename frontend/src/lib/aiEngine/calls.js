@@ -1,5 +1,5 @@
 /**
- * AI Engine — the Azure Function calls: a chat through aiProxy, a provider
+ * AI engine — the Azure Function calls: a chat through aiProxy, a provider
  * test, an MCP tool sync and an MCP tool call. Imported through
  * `@/lib/aiEngine`, which re-exports it.
  */

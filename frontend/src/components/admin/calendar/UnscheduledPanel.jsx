@@ -39,7 +39,7 @@ export default function UnscheduledPanel({ items, loading, error, onRetry, onSch
       </CardHeading>
       <CardContent className="space-y-2">
         {loading && (
-          <p className="flex items-center gap-2 text-xs text-muted-foreground">
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> Loading…
           </p>
         )}
@@ -56,10 +56,10 @@ export default function UnscheduledPanel({ items, loading, error, onRetry, onSch
           <EmptyState
             compact
             title="Nothing waiting"
-            description="Approve content on the Review Queue and it appears here, ready for a date."
+            description="Approve content on the Review queue and it appears here, ready for a date."
             action={
               <Button asChild variant="outline" size="sm">
-                <Link to="/admin/review-queue?status=needs_review">Open the Review Queue</Link>
+                <Link to="/admin/review-queue?status=needs_review">Open the Review queue</Link>
               </Button>
             }
           />
@@ -81,7 +81,7 @@ export default function UnscheduledPanel({ items, loading, error, onRetry, onSch
             }}
             className="cursor-grab rounded-xl border border-border p-2 hover:bg-muted/40"
           >
-            <p className="mb-0 truncate text-xs font-medium" title={item.Title || item.title}>
+            <p className="mb-0 truncate text-sm font-medium" title={item.Title || item.title}>
               {/* The title opens the piece where it is worked on. Not draggable itself, so a
                   drag started on the title still moves the row. */}
               <AdminLink
@@ -94,25 +94,25 @@ export default function UnscheduledPanel({ items, loading, error, onRetry, onSch
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <StatusBadge content={item} size="xs" />
-              <span className="text-xs text-muted-foreground">
+              <span className="text-sm text-muted-foreground">
                 {item['Cloud Provider'] || item.cloudProvider || ''}
               </span>
               <Button
                 variant="ghost"
                 size="sm"
-                className="ml-auto h-6 gap-1 px-2 text-xs"
+                className="ml-auto gap-1"
                 onClick={() => onSchedule(item)}
               >
-                <CalendarPlus className="h-3 w-3" aria-hidden="true" /> Schedule…
+                <CalendarPlus className="h-4 w-4" aria-hidden="true" /> Schedule…
               </Button>
             </div>
           </div>
         ))}
         {items.length > MAX_SHOWN && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             +{items.length - MAX_SHOWN} more —{' '}
             <Link className="underline" to="/admin/review-queue?status=approved">
-              see them on the Review Queue
+              see them on the Review queue
             </Link>
           </p>
         )}

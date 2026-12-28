@@ -37,7 +37,7 @@ export function PromptText({ name, children }) {
       role="region"
       tabIndex={0}
       aria-label={name}
-      className="m-0 max-h-80 overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-muted p-3 font-sans text-sm"
+      className="m-0 max-h-80 overflow-auto whitespace-pre-wrap rounded-xl bg-low p-4 font-sans text-sm"
     >
       {children}
     </pre>

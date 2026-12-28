@@ -1,8 +1,8 @@
-/** Status and Display changed from a manual entry's row, saved at once. */
+/** Status and “On your site” changed from a talk's row, saved at once. */
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { ManualEntriesTable } from './EventTables';
+import { TalkRows } from './EventTables';
 import { NOT_GOING_NEEDS_SERVER } from './useManualStatus';
 import useQuickTalkEdit, { QUICK_EDIT_CHANGED } from './useQuickTalkEdit';
 
@@ -32,7 +32,7 @@ function Harness({ editingId = null, row = ROW }) {
   return (
     <>
       {quick.error && <p role="alert">{quick.error}</p>}
-      <ManualEntriesTable rows={[row]} editor={editor} />
+      <TalkRows label="Talks" rows={[row]} editor={editor} />
     </>
   );
 }
@@ -66,9 +66,9 @@ describe('the row’s own controls', () => {
     expect(refresh).toHaveBeenCalled();
   });
 
-  it('turns Display on with one press', async () => {
+  it('puts the talk on the site with one press', async () => {
     render(<Harness />);
-    fireEvent.click(screen.getByRole('button', { name: /^Hidden: Example Conf/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Off your site: Example Conf/ }));
     expect(postJSON.mock.calls[0][1].data).toEqual({ display: true });
     await waitFor(() => expect(refresh).toHaveBeenCalled());
   });
@@ -117,6 +117,6 @@ describe('the row’s own controls', () => {
   it('waits while the talk’s own form is open', () => {
     render(<Harness editingId="m1" />);
     expect(status()).toBeDisabled();
-    expect(screen.getByRole('button', { name: /^Hidden: Example Conf/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Off your site: Example Conf/ })).toBeDisabled();
   });
 });

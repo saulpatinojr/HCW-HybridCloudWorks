@@ -155,15 +155,10 @@ export function ProgramListBar({ filters, sort, choices, shown, total, onFilters
           ))}
         </FilterSelect>
       </div>
-      <p className="mb-0 text-xs text-muted-foreground" role="status">
+      <p className="mb-0 text-sm text-muted-foreground" role="status">
         Showing {shown} of {total} programs.
         {filtered && (
-          <Button
-            size="sm"
-            variant="link"
-            className="h-auto px-1 py-0 text-xs"
-            onClick={() => onFilters(NO_FILTERS)}
-          >
+          <Button size="sm" variant="link" className="h-auto" onClick={() => onFilters(NO_FILTERS)}>
             Clear filters
           </Button>
         )}

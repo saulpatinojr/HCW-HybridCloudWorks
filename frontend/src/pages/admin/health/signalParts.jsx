@@ -38,7 +38,7 @@ export function formatTimestamp(value) {
 export function CheckedFooter({ at, probeLabel }) {
   const age = describeAge(typeof at === 'string' ? at : null);
   return (
-    <p className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2 text-xs text-muted-foreground">
+    <p className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2 text-sm text-muted-foreground">
       <span>
         Checked {age ? `${age} · ` : ''}
         {formatTimestamp(at)}
@@ -60,7 +60,7 @@ export function CheckedFooter({ at, probeLabel }) {
 export function SignalCardHeader({ icon = null, title, status }) {
   return (
     <CardHeader className="flex-row items-start gap-3 space-y-0" data-slot="header">
-      <CardTitle className="flex min-w-0 flex-1 items-center gap-2 text-lg">
+      <CardTitle className="type-card-title flex min-w-0 flex-1 items-center gap-2">
         {icon}
         {title}
       </CardTitle>

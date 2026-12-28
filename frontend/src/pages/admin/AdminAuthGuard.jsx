@@ -34,9 +34,9 @@
  */
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
-import { ShieldAlert, ShieldQuestion, LogIn, RefreshCw } from 'lucide-react';
+import AdminGate from '@/components/admin/shell/AdminGate';
+import { useAdminPalette } from '@/hooks/useAdminPalette';
 import { useAdminAuth, ACCESS_STATE, UNKNOWN_REASON } from '@/hooks/useAdminAuth';
 import { AdminRoleProvider } from '@/hooks/useAdminRole';
 import { BrainAccessProvider } from '@/hooks/useBrainAccess';
@@ -58,7 +58,7 @@ import { LogoMark } from '@/components/admin/shared/OrganisationLogo';
 // knows. The hook has already spent its one automatic re-authentication by
 // the time this renders, so the recovery here is a button. Its own component
 // so the guard above stays readable (qlty complexity finding, #1527).
-function AccessUnknownCard({ unknownReason, onReauthenticate, onRecheck, onSignOut, message }) {
+function AccessUnknown({ unknownReason, onReauthenticate, onRecheck, onSignOut, message }) {
   const isSession = unknownReason === UNKNOWN_REASON.SESSION;
   // A configuration problem is the one `unknown` that a retry cannot help:
   // the token verified and was refused for what it lacks, so re-acquiring it
@@ -68,96 +68,65 @@ function AccessUnknownCard({ unknownReason, onReauthenticate, onRecheck, onSignO
 
   // The three texts and the one button, chosen once here instead of in a
   // nested ternary inside the markup (qlty complexity finding, #1527).
-  const title = isConfiguration ? 'Admin access is misconfigured' : 'Could not verify your access';
-  let description =
-    'The admin service did not answer, so your access could not be checked. This is not a refusal.';
+  const title = isConfiguration ? 'Admin needs a settings change' : 'Your access was not checked';
+  let description = 'The server did not answer, so nobody has said no. Try again in a moment.';
   if (isConfiguration) {
     description =
-      'Your sign-in worked. The API refused the token for what it is missing, so signing in again would produce the same result — this needs a configuration change, not another attempt.';
+      'Your sign-in worked, but the server refused what it carried. Signing in again would end the same way. The settings in Microsoft Entra need a change.';
   } else if (isSession) {
-    description = 'Your sign-in needs renewing before we can check your admin access.';
+    description = 'Your sign-in has run out. Sign in again and you come back to this page.';
   }
 
   // A configuration problem gets no button at all (see above). No busy
   // state on the retry button: the spinner branch above catches
-  // `adminStatusLoading` first, so this whole card is replaced by the
+  // `adminStatusLoading` first, so this whole screen is replaced by the
   // spinner for the duration of the retry. A "Checking..." label here
   // would never render.
   let actionButton = null;
   if (isSession) {
-    actionButton = (
-      <Button onClick={onReauthenticate} className="gap-2">
-        <LogIn className="h-4 w-4" />
-        Sign in again
-      </Button>
-    );
+    actionButton = <Button onClick={onReauthenticate}>Sign in again</Button>;
   } else if (!isConfiguration) {
-    actionButton = (
-      <Button onClick={onRecheck} className="gap-2">
-        <RefreshCw className="h-4 w-4" />
-        Try again
-      </Button>
-    );
+    actionButton = <Button onClick={onRecheck}>Try again</Button>;
   }
   return (
-    <div className="flex items-center justify-center min-h-[60vh]">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <ShieldQuestion className="h-12 w-12 mx-auto text-muted-foreground mb-2" />
-          <CardTitle>{title}</CardTitle>
-          <CardDescription>{description}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex items-center justify-center">
-          <div className="flex flex-col items-center gap-3">
-            {actionButton}
-            <Button variant="outline" onClick={onSignOut}>
-              Sign out
-            </Button>
-            {message && <p className="text-xs text-muted-foreground">{message}</p>}
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+    <AdminGate title={title} lead={description}>
+      <div className="flex flex-wrap gap-3">
+        {actionButton}
+        <Button variant="secondary" onClick={onSignOut}>
+          Sign out
+        </Button>
+      </div>
+      {message && <p className="m-0 text-sm text-muted-foreground">{message}</p>}
+    </AdminGate>
   );
 }
 
-/** The card a signed-out visitor sees, or the spinner while the gate signs in by itself. */
+/** What a signed-out visitor sees, or the spinner while the gate signs in by itself. */
 function SignedOutView({ signingInByItself, error, onSignIn, onChooseAccount }) {
   if (signingInByItself) {
-    return <Spinner size="lg" label="Signing you in" className="min-h-[60vh]" />;
+    return <Spinner size="lg" label="Signing you in" className="min-h-dvh" />;
   }
   return (
-    <div className="flex items-center justify-center min-h-[60vh]">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <ShieldAlert className="h-12 w-12 mx-auto text-muted-foreground mb-2" />
-          <CardTitle>Admin Access Required</CardTitle>
-          <CardDescription>Sign in with your Microsoft account to access the CMS.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col items-center gap-4">
-          <Button onClick={onSignIn} className="gap-2">
-            <LogoMark name="microsoft" className="h-4 w-4" />
-            Sign in with Microsoft
-          </Button>
-          {/* Sign-in reuses the Microsoft session the browser already has,
-              so this is the way to sign in as someone else. */}
-          <Button variant="link" size="sm" onClick={onChooseAccount}>
-            Use another account
-          </Button>
-          {/* The bad status colour, not the destructive one: this card is drawn
-              before the admin shell turns the admin palette on, so destructive
-              is still the public site's dark red, 1.9 to 1 on the dark card
-              (#1968). The bad colour is set for the whole page in both themes.
-              An alert, so a screen reader says the message when it appears:
-              the colour is not the only thing that tells a failed sign-in. */}
-          {error && (
-            <p role="alert" className="text-sm text-bad">
-              {error}
-            </p>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+    <AdminGate title="Sign in to Admin" lead="Use the Microsoft account that was given access.">
+      <div className="flex flex-wrap items-center gap-3">
+        <Button onClick={onSignIn} className="gap-2">
+          <LogoMark name="microsoft" className="h-5 w-5" />
+          Sign in with Microsoft
+        </Button>
+        {/* Sign-in reuses the Microsoft session the browser already has,
+            so this is the way to sign in as someone else. */}
+        <Button variant="link" onClick={onChooseAccount}>
+          Use another account
+        </Button>
+      </div>
+      {/* An alert, so a screen reader says the message when it appears: the
+          colour is not the only thing that tells a failed sign-in. */}
+      {error && (
+        <p role="alert" className="m-0 text-bad">
+          {error}
+        </p>
+      )}
+    </AdminGate>
   );
 }
 
@@ -206,7 +175,28 @@ function useOwnSignIn({ authReady, signedIn, setError }) {
   return signingInByItself;
 }
 
+/**
+ * What the server said to "Give me admin access". A refusal is the bad colour
+ * and an alert; a yes is the ok colour and a status line, so a screen reader
+ * says either when it appears (#2029).
+ */
+function AccessAnswer({ refused, children }) {
+  if (!children) return null;
+  return (
+    <p role={refused ? 'alert' : 'status'} className={`m-0 ${refused ? 'text-bad' : 'text-ok'}`}>
+      {children}
+    </p>
+  );
+}
+
+/** What the portal says once the server has given this account access. */
+const welcomeFor = (result) =>
+  result?.initialBootstrap
+    ? 'You are the first admin. Opening the portal…'
+    : 'You have access. Opening the portal…';
+
 export default function AdminAuthGuard({ children }) {
+  useAdminPalette();
   const {
     authReady,
     isAdmin,
@@ -264,18 +254,14 @@ export default function AdminAuthGuard({ children }) {
     setBootstrapMessage('');
     try {
       const result = await postJSON('bootstrapCurrentUserAdmin', { role: 'super_admin' });
-      setBootstrapMessage(
-        result?.initialBootstrap
-          ? 'Initial admin bootstrap completed. Refreshing session...'
-          : 'Role updated successfully. Refreshing session...'
-      );
+      setBootstrapMessage(welcomeFor(result));
       // The backend cleared its role cache; a reload re-runs the status check.
       setTimeout(() => {
         window.location.reload();
       }, 600);
     } catch (err) {
       setBootstrapDenied(true);
-      setBootstrapMessage(err.message || 'Unable to bootstrap admin access.');
+      setBootstrapMessage(err.message || 'The server did not give you access.');
     } finally {
       setBootstrapLoading(false);
     }
@@ -284,7 +270,7 @@ export default function AdminAuthGuard({ children }) {
   // A status role and a label (AP-F12, #936): the bare ring this was left a
   // screen reader on an empty page with nothing to announce.
   if (!authReady || (user && adminStatusLoading)) {
-    return <Spinner size="lg" label="Checking your access" className="min-h-[60vh]" />;
+    return <Spinner size="lg" label="Checking your access" className="min-h-dvh" />;
   }
 
   // Not signed in
@@ -301,7 +287,7 @@ export default function AdminAuthGuard({ children }) {
 
   if (accessState === ACCESS_STATE.UNKNOWN) {
     return (
-      <AccessUnknownCard
+      <AccessUnknown
         unknownReason={unknownReason}
         onReauthenticate={handleReauthenticate}
         onRecheck={recheck}
@@ -318,47 +304,22 @@ export default function AdminAuthGuard({ children }) {
     // what put the button in front of an owner who already held the record.
     const canBootstrap = adminStatus?.canBootstrap === true && !bootstrapDenied;
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Card className="w-full max-w-md">
-          <CardHeader className="text-center">
-            <ShieldAlert className="h-12 w-12 mx-auto text-bad mb-2" />
-            <CardTitle>Access Denied</CardTitle>
-            <CardDescription>
-              {user.email} is not authorized. Contact the site admin.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex items-center justify-center">
-            <div className="flex flex-col items-center gap-3">
-              {canBootstrap && (
-                <Button
-                  variant="secondary"
-                  onClick={handleBootstrapSelf}
-                  disabled={bootstrapLoading}
-                >
-                  {bootstrapLoading ? 'Provisioning admin access...' : 'Bootstrap My Admin Access'}
-                </Button>
-              )}
-              <Button variant="outline" onClick={handleSignOut}>
-                Sign out
-              </Button>
-              {/* A refused attempt is the bad colour and an alert; a granted one
-                  is the ok colour and a status line, so a screen reader says
-                  either when it appears (#2029). Both colours are set for the
-                  whole page, so they read before the admin palette is on. */}
-              {bootstrapMessage &&
-                (bootstrapDenied ? (
-                  <p role="alert" className="text-xs text-bad">
-                    {bootstrapMessage}
-                  </p>
-                ) : (
-                  <p role="status" className="text-xs text-ok">
-                    {bootstrapMessage}
-                  </p>
-                ))}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <AdminGate
+        title="This account can't open Admin"
+        lead={`You signed in as ${user.email}. Ask the site's owner for access, or sign out and use another account.`}
+      >
+        <div className="flex flex-wrap gap-3">
+          {canBootstrap && (
+            <Button onClick={handleBootstrapSelf} disabled={bootstrapLoading}>
+              {bootstrapLoading ? 'Giving you access…' : 'Give me admin access'}
+            </Button>
+          )}
+          <Button variant="secondary" onClick={handleSignOut}>
+            Sign out
+          </Button>
+        </div>
+        <AccessAnswer refused={bootstrapDenied}>{bootstrapMessage}</AccessAnswer>
+      </AdminGate>
     );
   }
 

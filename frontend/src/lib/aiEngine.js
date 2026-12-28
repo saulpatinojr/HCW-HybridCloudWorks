@@ -1,5 +1,5 @@
 /**
- * AI Engine — browser client library
+ * AI engine — browser client library
  *
  * Provides a unified interface for:
  *   • Calling any configured AI provider (via the Azure aiProxy RPC)

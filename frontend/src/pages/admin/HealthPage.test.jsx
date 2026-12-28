@@ -57,7 +57,7 @@ vi.mock('react-router', async () => {
       };
       return [params, set];
     },
-    // The Code and Security tab's not-configured notice links to Integrations.
+    // The Code and security tab's not-configured notice links to Integrations.
     Link: ({ to, children, ...rest }) => (
       <a href={to} {...rest}>
         {children}
@@ -323,19 +323,19 @@ describe('the hub', () => {
       hubTabs()
         .getAllByRole('tab')
         .map((tab) => tab.textContent)
-    ).toEqual(['Overview', 'Alerts', 'Checks', 'Code and Security', 'Security findings', 'Report']);
+    ).toEqual(['Overview', 'Alerts', 'Checks', 'Code and security', 'Security findings', 'Report']);
     expect(selectedTab()).toBe('Overview');
-    await screen.findByText('Queue SLA Breaches');
+    await screen.findByText('Queue SLA breaches');
   });
 
   it('renders what the estate reports and what this session can prove, a tab apart', async () => {
     renderAt();
 
     // Observed: written by a timer, read once, nobody asked.
-    expect(await screen.findByText('Queue SLA Breaches')).toBeTruthy();
-    expect(screen.getByText('Publishing Operations')).toBeTruthy();
+    expect(await screen.findByText('Queue SLA breaches')).toBeTruthy();
+    expect(screen.getByText('Publishing operations')).toBeTruthy();
     openTab('Alerts');
-    expect(screen.getByText('Workflow Alerts')).toBeTruthy();
+    expect(screen.getByText('Workflow alerts')).toBeTruthy();
 
     // Verified: nothing here was true until a button made it true.
     openTab('Checks');
@@ -343,7 +343,7 @@ describe('the hub', () => {
     expect(screen.getByText('Token claims')).toBeTruthy();
     expect(screen.getByText('Admin registry')).toBeTruthy();
     expect(screen.getByText('Labs no-op probe')).toBeTruthy();
-    expect(screen.queryByText('Queue SLA Breaches')).toBeNull();
+    expect(screen.queryByText('Queue SLA breaches')).toBeNull();
   });
 
   it('opens the tab named in ?tab=, a moved id where its content went, and writes clicks', async () => {
@@ -353,7 +353,7 @@ describe('the hub', () => {
     expect(screen.getByText('Copy report')).toBeTruthy();
     // Overview's cards and strip are not rendered behind it.
     expect(screen.queryByRole('group', { name: 'Health at a glance' })).toBeNull();
-    expect(screen.queryByText('Pipeline Readiness')).toBeNull();
+    expect(screen.queryByText('Pipeline readiness')).toBeNull();
     expect(screen.queryByText('Token claims')).toBeNull();
 
     // A click on the tab already open writes nothing.
@@ -361,23 +361,23 @@ describe('the hub', () => {
     expect(setSearchParams).not.toHaveBeenCalled();
     openTab('Alerts');
     expect(setSearchParams).toHaveBeenCalledWith({ tab: 'alerts' });
-    await waitFor(() => expect(screen.getByText('Workflow Alerts')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Workflow alerts')).toBeTruthy());
   });
 
   // The admin design system keeps explanations off the page (#1951): what a
   // tab or a card is for is behind the question mark beside its heading. One
   // row per explanation, so one that goes missing fails here.
   it.each([
-    [undefined, 'About this snapshot', /One read of the ops-health snapshot/],
+    [undefined, 'About these checks', /checks that run on a schedule/],
     ['alerts', 'About Alerts', /Alerts the workflows raised/],
     ['alerts', 'About Sent to your phone', /The last 50 alerts sent to Telegram/],
     ['checks', 'About Checks', /Nothing here is true until you press the button/],
     ['checks', 'About Every dependency', /one word each: \d+ probes across \d+ hubs/],
-    ['checks', 'About Pipeline Smoke Tests', /They are checks, not simulations/],
+    ['checks', 'About Pipeline smoke tests', /They are checks, not simulations/],
     ['checks', 'About Token claims', /or the token itself/],
     ['checks', 'About Admin registry', /Identifiers are compared, not shown/],
     ['checks', 'About Labs no-op probe', /cancels it so nothing is left queued/],
-    ['code', 'About Code and Security', /cached for ten minutes/],
+    ['code', 'About Code and security', /cached for ten minutes/],
     ['report', 'About Report', /What Copy report puts on the clipboard/],
   ])('%s: keeps the explanation behind "%s"', async (tab, name, says) => {
     renderAt(tab);
@@ -398,17 +398,17 @@ describe('the hub', () => {
     // Health page they sat among live counters and read as status.
     renderAt('checks');
     await identityLoaded();
-    expect(screen.getByText('Pipeline Smoke Tests')).toBeTruthy();
-    // By the tiles' own controls: "Reviewer Digest" names two different
+    expect(screen.getByText('Pipeline smoke tests')).toBeTruthy();
+    // By the tiles' own controls: "Reviewer digest" names two different
     // things in this hub — the action here, and the readiness row on Overview
     // that reports the digest the action wrote.
-    expect(screen.getByLabelText('Toggle RSS Fetch explanation')).toBeTruthy();
-    expect(screen.getByLabelText('Toggle Batch Inspect explanation')).toBeTruthy();
-    expect(screen.getByLabelText('Toggle Reviewer Digest explanation')).toBeTruthy();
+    expect(screen.getByLabelText('Toggle RSS fetch explanation')).toBeTruthy();
+    expect(screen.getByLabelText('Toggle Batch inspect explanation')).toBeTruthy();
+    expect(screen.getByLabelText('Toggle Reviewer digest explanation')).toBeTruthy();
 
     openTab('Overview');
-    await screen.findByText('Pipeline Readiness');
-    expect(screen.queryByText('Pipeline Smoke Tests')).toBeNull();
+    await screen.findByText('Pipeline readiness');
+    expect(screen.queryByText('Pipeline smoke tests')).toBeNull();
   });
 
   it('shows a live signal beside a probe verdict in the strip at the top of Overview', async () => {
@@ -444,25 +444,25 @@ describe('the hub', () => {
     const ALERT = { id: 'a1', alertType: 'link_rot_detected', status: 'open' };
     const cards = () =>
       [
-        'Pipeline Readiness',
-        'Publishing Operations',
-        'Operational Signals',
-        'Workflow Alerts',
+        'Pipeline readiness',
+        'Publishing operations',
+        'Operational signals',
+        'Workflow alerts',
         'Token claims',
         'Admin registry',
         'Labs no-op probe',
       ].filter((title) => screen.queryByRole('heading', { name: title }));
-    const EVERYTHING = ['Pipeline Readiness', 'Publishing Operations', 'Operational Signals'];
+    const EVERYTHING = ['Pipeline readiness', 'Publishing operations', 'Operational signals'];
 
     it.each([
-      [/^Runtime config/, 'runtime', ['Pipeline Readiness']],
-      [/^Open alerts/, 'alerts', ['Workflow Alerts']],
-      [/^Publish failures/, 'failures', ['Publishing Operations', 'Operational Signals']],
+      [/^Runtime config/, 'runtime', ['Pipeline readiness']],
+      [/^Open alerts/, 'alerts', ['Workflow alerts']],
+      [/^Publish failures/, 'failures', ['Publishing operations', 'Operational signals']],
       [/^Identity/, 'identity', ['Token claims', 'Admin registry']],
       [/^Labs probe/, 'labs', ['Labs no-op probe']],
     ])('%s shows only its own cards, and Reset shows them all', async (name, id, expected) => {
       renderAt();
-      await screen.findByText('Pipeline Readiness');
+      await screen.findByText('Pipeline readiness');
       expect(cards()).toEqual(EVERYTHING);
       expect(reset()).toHaveAttribute('aria-disabled', 'true');
 
@@ -485,8 +485,8 @@ describe('the hub', () => {
     it('opens on the filter the address names, and Reset shows everything', async () => {
       searchParams = 'tab=overview&show=runtime';
       render(<HealthPage />);
-      await screen.findByText('Pipeline Readiness');
-      expect(cards()).toEqual(['Pipeline Readiness']);
+      await screen.findByText('Pipeline readiness');
+      expect(cards()).toEqual(['Pipeline readiness']);
       expect(item(/^Runtime config/)).toBeChecked();
       fireEvent.click(reset());
       expect(cards()).toEqual(EVERYTHING);
@@ -508,7 +508,7 @@ describe('the hub', () => {
             }
       );
       renderAt();
-      const box = await screen.findByRole('group', { name: 'How to resolve: Operational Signals' });
+      const box = await screen.findByRole('group', { name: 'How to resolve: Operational signals' });
       // Three breaches on the card, so the box still says how to clear them.
       await waitFor(() =>
         expect(within(box).getByText('Review queue age').parentElement).toHaveTextContent(
@@ -542,7 +542,7 @@ describe('the hub', () => {
     it('ignores a filter it does not know', async () => {
       searchParams = 'tab=overview&show=nonsense';
       render(<HealthPage />);
-      await screen.findByText('Pipeline Readiness');
+      await screen.findByText('Pipeline readiness');
       expect(cards()).toEqual(EVERYTHING);
     });
 
@@ -602,7 +602,7 @@ describe('the hub', () => {
     // Ready" is gone from both.
     expect(screen.getAllByText('Runtime config').length).toBe(2);
     expect(screen.queryByText('Functions URL')).toBeNull();
-    expect(screen.getByText('Queue SLA Breaches')).toBeInTheDocument();
+    expect(screen.getByText('Queue SLA breaches')).toBeInTheDocument();
     expect(screen.getByText('18h')).toBeInTheDocument();
 
     openTab('Alerts');
@@ -677,7 +677,7 @@ describe('the hub', () => {
     // The card's own status is not Healthy over a section that could not look:
     // every other tile on the card is fine, so this is the export's doing.
     const card = screen
-      .getByRole('heading', { name: 'Operational Signals' })
+      .getByRole('heading', { name: 'Operational signals' })
       .closest('.rounded-xl');
     expect(card.querySelector('[data-slot="status"] [data-status]')).toHaveAttribute(
       'data-status',
@@ -816,7 +816,7 @@ describe('the hub', () => {
       /Each waits on the owner to create or buy it\. The nightly monitor reads the same list/
     );
     // Not a fault: the card's own status is not Critical.
-    const card = screen.getByRole('heading', { name: 'Pipeline Readiness' }).closest('.rounded-xl');
+    const card = screen.getByRole('heading', { name: 'Pipeline readiness' }).closest('.rounded-xl');
     expect(card.querySelector('[data-slot="status"] [data-status]')).toHaveAttribute(
       'data-status',
       'healthy'
@@ -837,7 +837,7 @@ describe('the hub', () => {
     expect(await screen.findByText('RESEND_API_KEY')).toBeInTheDocument();
     expect(screen.getByTestId('unresolved-unexpected-count')).toHaveTextContent('1');
     const redCard = screen
-      .getByRole('heading', { name: 'Pipeline Readiness' })
+      .getByRole('heading', { name: 'Pipeline readiness' })
       .closest('.rounded-xl');
     expect(redCard.querySelector('[data-slot="status"] [data-status]')).toHaveAttribute(
       'data-status',
@@ -874,7 +874,7 @@ describe('the hub', () => {
 
   it('labels the two staged numbers by what they count (#1512)', async () => {
     renderAt();
-    expect(await screen.findByText('Oldest Waiting to Go Live')).toBeInTheDocument();
+    expect(await screen.findByText('Oldest waiting to go live')).toBeInTheDocument();
     expect(screen.getByTestId('staged-waiting-count')).toHaveTextContent(
       '4 approved or published, not live, not scheduled'
     );
@@ -978,7 +978,7 @@ describe('the hub', () => {
     });
 
     renderAt();
-    expect(await screen.findByText('Failed Platform Jobs')).toBeInTheDocument();
+    expect((await screen.findAllByText('Failed platform jobs')).length).toBeGreaterThan(0);
     expect(screen.getByText(/forgeArticle \(job-forge-99\)/)).toBeInTheDocument();
     expect(screen.getByText('AI proxy returned HTTP 429: rate limit exceeded')).toBeInTheDocument();
   });
@@ -1009,7 +1009,7 @@ describe('a snapshot that fails to load', () => {
     renderAt();
     expect(screen.getByRole('heading', { level: 1, name: 'Health' })).toBeTruthy();
     expect((await screen.findByRole('alert')).textContent).toContain('Snapshot refused: HTTP 503');
-    expect(screen.queryByText('Queue SLA Breaches')).toBeNull();
+    expect(screen.queryByText('Queue SLA breaches')).toBeNull();
     // No default zeros standing in for counts nobody read.
     const glance = screen.getByRole('group', { name: 'Health at a glance' });
     expect(glance.textContent).not.toContain('Critical');
@@ -1018,7 +1018,7 @@ describe('a snapshot that fails to load', () => {
 
     openTab('Alerts');
     expect(screen.getByRole('alert').textContent).toContain('Snapshot refused: HTTP 503');
-    expect(screen.queryByText('Workflow Alerts')).toBeNull();
+    expect(screen.queryByText('Workflow alerts')).toBeNull();
   });
 
   it('leaves Checks running identity and rendering Token claims', async () => {
@@ -1036,7 +1036,7 @@ describe('a snapshot that fails to load', () => {
     await screen.findByRole('alert');
     postJSON.mockImplementation(snapshotAware(async () => ({})));
     fireEvent.click(screen.getByText('Try again'));
-    expect(await screen.findByText('Queue SLA Breaches')).toBeTruthy();
+    expect(await screen.findByText('Queue SLA breaches')).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 });
@@ -1084,7 +1084,7 @@ describe('the Alerts tab', () => {
     // The open filter no longer holds it once the re-read lands.
     await waitFor(() => expect(screen.getByText('No alerts in this filter.')).toBeTruthy());
     // Not on the smoke tests' card, which is not even on this tab.
-    expect(screen.queryByText('Pipeline Smoke Tests')).toBeNull();
+    expect(screen.queryByText('Pipeline smoke tests')).toBeNull();
   });
 
   it('shows a refused alert action as this tab’s error', async () => {
@@ -1350,7 +1350,7 @@ describe('the Checks tab', () => {
   });
 });
 
-// ── Code and Security ────────────────────────────────────────────────────────
+// ── Code and security ────────────────────────────────────────────────────────
 
 const codeQualityReads = () => getJSON.mock.calls.filter(([name]) => name === 'cms/code-quality');
 
@@ -1362,16 +1362,16 @@ const qltyAnswers = (answer) =>
     return answer;
   });
 
-describe('the Code and Security tab', () => {
+describe('the Code and security tab', () => {
   it('is not read on page load, only when the tab is first opened, and once', async () => {
     qltyAnswers(CODE_QUALITY);
     renderAt();
-    await screen.findByText('Queue SLA Breaches');
+    await screen.findByText('Queue SLA breaches');
     expect(codeQualityReads()).toHaveLength(0);
 
-    openTab('Code and Security');
+    openTab('Code and security');
     expect(await screen.findByRole('table', { name: 'Top rules' })).toBeTruthy();
-    for (const label of ['Overview', 'Code and Security']) openTab(label);
+    for (const label of ['Overview', 'Code and security']) openTab(label);
     await screen.findByRole('table', { name: 'Top rules' });
     expect(codeQualityReads()).toHaveLength(1);
   });
@@ -1379,7 +1379,7 @@ describe('the Code and Security tab', () => {
   it('opens from ?tab=code and from an alias', async () => {
     qltyAnswers(CODE_QUALITY);
     renderAt('qlty');
-    expect(selectedTab()).toBe('Code and Security');
+    expect(selectedTab()).toBe('Code and security');
     expect(await screen.findByRole('list', { name: 'Qlty grades' })).toBeTruthy();
   });
 
@@ -1409,16 +1409,16 @@ describe('the Code and Security tab', () => {
     qltyAnswers(CODE_QUALITY);
     renderAt('report');
     await waitFor(() => expect(copyButton().disabled).toBe(false));
-    expect(reportText()).toContain('Code and Security: not loaded in this session.');
-    expect(reportText()).not.toContain('### Code and Security');
+    expect(reportText()).toContain('Code and security: not loaded in this session.');
+    expect(reportText()).not.toContain('### Code and security');
 
-    openTab('Code and Security');
+    openTab('Code and security');
     await screen.findByRole('table', { name: 'Top rules' });
     openTab('Report');
-    expect(reportText()).toContain('### Code and Security — Qlty');
+    expect(reportText()).toContain('### Code and security — Qlty');
     expect(reportText()).toContain('- Security issues: 48');
     expect(reportText()).toContain('  - qlty:function-complexity (medium) — 400');
-    expect(reportText()).not.toContain('Code and Security: not loaded');
+    expect(reportText()).not.toContain('Code and security: not loaded');
     expectNoSecrets(reportText());
   });
 });
@@ -1439,7 +1439,7 @@ describe('the Security findings tab', () => {
   it('is not read on page load, only when the tab is first opened, and once', async () => {
     aikidoAnswers(SECURITY_FINDINGS);
     renderAt();
-    await screen.findByText('Queue SLA Breaches');
+    await screen.findByText('Queue SLA breaches');
     expect(findingsReads()).toHaveLength(0);
 
     openTab('Security findings');
@@ -1468,7 +1468,7 @@ describe('the Security findings tab', () => {
     expect(screen.queryByRole('alert')).toBeNull();
 
     openTab('Overview');
-    expect(await screen.findByText('Queue SLA Breaches')).toBeTruthy();
+    expect(await screen.findByText('Queue SLA breaches')).toBeTruthy();
   });
 
   it('shows a refused read as this tab’s error and comes back on Try again', async () => {

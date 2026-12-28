@@ -8,7 +8,7 @@
  *   Lines that start with a speaker's name and a colon …
  *
  * The box is an ordinary box: a transcript is pasted or typed into it as
- * before. The button opens the shared picker on the Recording Hub's stored
+ * before. The button opens the shared picker on the Recording hub's stored
  * recordings that have a transcript (components/admin/shared/
  * PickRecordButton.jsx). Pressing one reads that recording and fills the box
  * with its transcript, unless the owner has pasted or typed one, which is
@@ -55,7 +55,7 @@ export default function TranscriptField({ id, value, onChange, pick }) {
   return (
     <div>
       <div className="flex flex-wrap items-end justify-between gap-2">
-        <label htmlFor={boxId} className="text-sm font-medium">
+        <label htmlFor={boxId} className="font-semibold text-base">
           Transcript
         </label>
         {/* No `needsLink`: a stored recording has no link, and the form takes its transcript. */}
@@ -83,11 +83,11 @@ export default function TranscriptField({ id, value, onChange, pick }) {
           line existed. */}
       <PickNote id={noteId} className="mt-1 empty:mt-0">
         {pick.reading && (
-          <Loader2 className="mr-1 inline h-3 w-3 animate-spin" aria-hidden="true" />
+          <Loader2 className="mr-1 inline h-4 w-4 animate-spin" aria-hidden="true" />
         )}
         {pick.words}
       </PickNote>
-      <p id={hintId} className="mb-0 mt-1 text-xs text-muted-foreground">
+      <p id={hintId} className="mb-0 mt-1 text-sm text-muted-foreground">
         Lines that start with a speaker&apos;s name and a colon (for example &quot;Speaker 1:
         &quot;) are kept as that speaker.
       </p>

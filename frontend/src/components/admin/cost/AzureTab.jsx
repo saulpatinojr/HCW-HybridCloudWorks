@@ -81,7 +81,7 @@ function DailyChart({ daily }) {
 function ByServiceTable({ rows, scopeLabel }) {
   const [showAll, setShowAll] = useState(false);
   if (!rows?.length) {
-    return <p className="text-xs text-muted-foreground">No cost by service yet this month.</p>;
+    return <p className="text-sm text-muted-foreground">No cost by service yet this month.</p>;
   }
   const sorted = [...rows].sort((a, b) => b.cost - a.cost);
   const shown = showAll ? sorted : sorted.slice(0, SERVICE_ROWS);
@@ -119,7 +119,7 @@ function ByServiceTable({ rows, scopeLabel }) {
 function BudgetFigures({ budget }) {
   if (!budget) {
     return (
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         No Azure budget on this scope, so there is nothing to measure the spend against. A budget is
         created in the Azure portal under Cost Management, Budgets; the page reads it on the next
         refresh.
@@ -133,7 +133,7 @@ function BudgetFigures({ budget }) {
         forecastPercent={budget.percentForecast}
         label={`Budget ${budget.name}: ${fmtUsd(budget.amount)}`}
       />
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         Budget <span className="font-mono">{budget.name}</span>, {fmtUsd(budget.amount)} a month.
         Azure alerts at {budget.thresholds.map((t) => `${t}%`).join(', ') || 'no threshold'} of the
         spend
@@ -155,7 +155,7 @@ export function ScopeCard({ scope }) {
       title={
         <span className="flex flex-wrap items-baseline gap-2">
           {scope.label}
-          <span className="text-xs font-normal text-muted-foreground">
+          <span className="text-sm font-normal text-muted-foreground">
             {KIND_WORDS[scope.kind] ?? scope.kind}
             {scope.name ? ` · ${scope.name}` : ''}
           </span>
@@ -165,7 +165,7 @@ export function ScopeCard({ scope }) {
       {scope.error ? (
         <p
           role="alert"
-          className="flex items-start gap-2 rounded-xl border border-warn-border bg-warn-soft p-2 text-xs text-warn"
+          className="flex items-start gap-2 rounded-xl border border-warn-border bg-warn-soft p-2 text-sm text-warn"
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>This scope could not be read: {scope.error}</span>
@@ -174,7 +174,7 @@ export function ScopeCard({ scope }) {
       {scope.note ? (
         <p
           role="status"
-          className="flex items-start gap-2 rounded-xl border border-border bg-muted/40 p-2 text-xs text-muted-foreground"
+          className="flex items-start gap-2 rounded-xl border border-border bg-muted/40 p-2 text-sm text-muted-foreground"
         >
           <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{scope.note}</span>

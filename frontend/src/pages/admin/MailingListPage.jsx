@@ -1,5 +1,5 @@
 /**
- * Newsletter Hub (route `/admin/newsletter-hub`) — the weekly newsletter and its provider, Resend (ADR 0030, ADR 0033).
+ * Newsletter hub (route `/admin/newsletter-hub`) — the weekly newsletter and its provider, Resend (ADR 0030, ADR 0033).
  *
  * Resend replaced Klaviyo, which this page used to read through `klaviyoProxy`:
  * lists, profiles and campaigns, and nothing was ever written. The tabs follow
@@ -21,9 +21,7 @@
  *               emails and API logs
  *
  * The tab list, and where an old `?tab=` value lands, are in
- * components/admin/newsletter/tabs.js, which the admin shell's Tabs sidebar
- * reads too (#1951): while the sidebar is on screen the tab bar below is
- * hidden at the same width, and on a phone the tab bar stays.
+ * components/admin/newsletter/tabs.js.
  *
  * The test posts a NAME to `connectionProbe` and the server builds the call,
  * so `RESEND_API_KEY` never reaches the browser.
@@ -40,7 +38,7 @@ import PageHeader from '@/components/admin/shared/PageHeader';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import HubTabs from '@/components/admin/HubTabs';
 import { navItemById } from '@/config/adminNav';
-import { Mail, Loader2, RefreshCw, CheckCircle, AlertCircle, ExternalLink } from 'lucide-react';
+import { Loader2, RefreshCw, CheckCircle, AlertCircle, ExternalLink } from 'lucide-react';
 import { postJSON } from '@/lib/api';
 import { LINK_PARAMS } from '@/lib/itemLinks';
 import { countList, unwrapProxy } from '@/lib/proxyEnvelope';
@@ -58,11 +56,11 @@ import { TABS, resolveTab } from '@/components/admin/newsletter/tabs';
 // Kept short enough to open without scrolling on a 360 by 740 phone (#1951).
 const GLOSSARY = [
   <span key="publication">
-    <strong>Publication</strong> — this newsletter: one list, one sender, one weekly rhythm.
+    <strong>Publication</strong> : this newsletter, with one list, one sender and one issue a week.
   </span>,
   <span key="issue">
-    <strong>Issue</strong> (Resend: <strong>Campaign</strong> or <strong>Broadcast</strong>) — one
-    send: a subject, an intro and sections of items, to the whole list at once.
+    <strong>Issue</strong> (Resend: <strong>Campaign</strong> or <strong>Broadcast</strong>): one
+    send to the whole list, with a subject, an intro and sections of items.
   </span>,
   <span key="template">
     <strong>Template</strong> — the email&apos;s design, chosen on Settings.
@@ -161,7 +159,7 @@ function ConnectionCard({ onStatusChange }) {
             ) : (
               <RefreshCw className="h-4 w-4" />
             )}
-            Test Connection
+            Test connection
           </Button>
           <a
             href="https://resend.com/api-keys"
@@ -205,7 +203,7 @@ function ConnectionCard({ onStatusChange }) {
 function connectionStatus(connected) {
   if (connected === 'checking') return { system: 'unknown', text: 'Checking Resend…' };
   if (connected) return { system: 'healthy', text: 'Resend connected' };
-  return { system: 'offline', text: 'Resend not reachable — test it on Settings' };
+  return { system: 'offline', text: 'Resend can’t be reached. Test it on Settings.' };
 }
 
 // ── Main Page ─────────────────────────────────────────────────────────────────
@@ -235,7 +233,6 @@ export default function MailingListPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        icon={Mail}
         help={GLOSSARY}
         helpTitle="What the words mean"
         status={

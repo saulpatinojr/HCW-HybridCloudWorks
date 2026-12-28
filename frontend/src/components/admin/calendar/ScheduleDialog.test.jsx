@@ -16,7 +16,7 @@ describe('ScheduleDialog', () => {
   it('reads the empty-list line out with the Content pull-down', () => {
     show([]);
     expect(screen.getByLabelText('Content')).toHaveAccessibleDescription(
-      'Nothing is approved and unscheduled. Approve content on the Review Queue first.'
+      'Nothing is approved and unscheduled. Approve content on the Review queue first.'
     );
     expectDescriptionsResolve(document.body);
   });

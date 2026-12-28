@@ -1,12 +1,12 @@
 /**
- * What every Platform Settings Hub tab shares: the allowlists the server
+ * What every Platform settings Hub tab shares: the allowlists the server
  * enforces, the one route shape, and the load/save cycle of one setting.
  *
  * Each setting is one `admin_config` document behind
  * `cms/platform-settings/{setting}`, and the server normalizes every save to
  * exactly the shape its consumer reads (functions/src/lib/platform-settings.js).
  *
- * Race-safety, as hardened for the Newsletter Hub in #555:
+ * Race-safety, as hardened for the Newsletter hub in #555:
  *
  *   - each load carries a generation number and only the latest may write
  *     state, so a slow first load cannot land over a retry, and an unmounted
@@ -320,7 +320,7 @@ export function useSetting(name, authReady) {
 export function StoredState({ meta }) {
   if (meta.stored === 'invalid') {
     return (
-      <p className="flex items-start gap-2 rounded-md border border-warn-border bg-warn-soft px-3 py-2 text-xs">
+      <p className="flex items-start gap-2 rounded-md border border-warn-border bg-warn-soft px-3 py-2 text-sm">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" />
         <span>
           The stored document does not match the shape the code reads
@@ -330,10 +330,10 @@ export function StoredState({ meta }) {
     );
   }
   if (!meta.exists) {
-    return <p className="text-xs text-muted-foreground">Not stored yet — the feature is off.</p>;
+    return <p className="text-sm text-muted-foreground">Not stored yet — the feature is off.</p>;
   }
   return (
-    <p className="text-xs text-muted-foreground">
+    <p className="text-sm text-muted-foreground">
       Stored{meta.updatedAt ? ` · updated ${relativeTime(meta.updatedAt)}` : ''}
     </p>
   );
@@ -378,7 +378,7 @@ export function SettingSection({ setting, label, render }) {
     return (
       <div
         role="alert"
-        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm"
+        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-destructive/40 bg-destructive/5 p-4 md:p-6 text-sm"
       >
         <span>
           {label ? `${label}: ` : ''}

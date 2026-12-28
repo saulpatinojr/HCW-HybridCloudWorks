@@ -1,5 +1,5 @@
 /**
- * Speaking → Settings, "Future Events": the choices that tab follows. Each
+ * Speaking → Settings, "Events to apply to": the choices that tab follows. Each
  * saves the moment it is picked, through the same copy the tab's own Show and
  * Sort by pull-downs use (useFutureEventsSettings.js).
  */
@@ -49,12 +49,10 @@ function Choice({ field, value, onPick }) {
   const id = `future-events-${field.key}`;
   return (
     <div>
-      <Label className="text-xs" htmlFor={id}>
-        {field.label}
-      </Label>
+      <Label htmlFor={id}>{field.label}</Label>
       <select
         id={id}
-        className="mt-1 block h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
+        className="site-field mt-1"
         aria-describedby={`${id}-help`}
         value={String(value)}
         onChange={(e) =>
@@ -67,7 +65,7 @@ function Choice({ field, value, onPick }) {
           </option>
         ))}
       </select>
-      <p id={`${id}-help`} className="mb-0 mt-1 text-xs text-muted-foreground">
+      <p id={`${id}-help`} className="mb-0 mt-1 text-sm text-muted-foreground">
         {field.help}
       </p>
     </div>
@@ -82,13 +80,13 @@ function Choice({ field, value, onPick }) {
 export function SettingsNote({ settings }) {
   const { problem, saving } = settings;
   return (
-    <div className={problem ? 'flex flex-wrap items-center gap-2 text-xs text-warn' : 'sr-only'}>
+    <div className={problem ? 'flex flex-wrap items-center gap-2 text-sm text-warn' : 'sr-only'}>
       <span role="status">{problem}</span>
       {problem && (
         <Button
           size="sm"
           variant="outline"
-          className="h-7 text-xs"
+
           disabled={saving || settings.read.pending}
           onClick={settings.retry}
         >
@@ -102,10 +100,10 @@ export function SettingsNote({ settings }) {
 export default function FutureEventsCard({ settings }) {
   return (
     <Card>
-      <CardContent className="space-y-3 pt-4">
-        <SectionHeading title="Future Events">
-          How the Future Events tab opens and what it does by itself. Each choice is saved as soon
-          as you pick it, and stays after you sign out and on your other devices.
+      <CardContent className="space-y-3 pt-6">
+        <SectionHeading title="Events to apply to">
+          How the Events to apply to tab opens and what it does by itself. Each choice is saved as
+          soon as you pick it, and stays after you sign out and on your other devices.
         </SectionHeading>
         {FIELDS.map((field) => (
           <Choice

@@ -1,6 +1,6 @@
 /**
  * Create or edit a book or course (ADR 0033 §4): kind, title, author,
- * description, tags, a cover from the Image Gallery, and the voice it is
+ * description, tags, a cover from the Image gallery, and the voice it is
  * read in. One dialog for both because the fields are the same; only the
  * provider and the code are fixed once a book exists, since they are its
  * route and its blob path. The pure rules are bookForm.js.
@@ -25,7 +25,7 @@ import VoiceSettingsFields from './VoiceSettingsFields';
 import { bookPayload, catalogDefaults, emptyBookForm } from './bookForm';
 
 const field = 'h-9 w-full rounded-md border border-input bg-background px-3 text-sm';
-const labelClass = 'block space-y-1 text-xs font-medium';
+const labelClass = 'block space-y-1 text-sm font-medium';
 
 /**
  * @param {object} props
@@ -84,7 +84,7 @@ function BookForm({ book, catalog, onSave, onClose }) {
       {error && (
         <div
           role="alert"
-          className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+          className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-destructive"
         >
           {error}
         </div>
@@ -151,8 +151,8 @@ function KindAndProviderFields({ form, set, editing }) {
           value={form.kind}
           onChange={(e) => set({ kind: e.target.value })}
         >
-          <option value="book">Book — chapters from text</option>
-          <option value="course">Course — lessons from a study guide</option>
+          <option value="book">Book: chapters from text</option>
+          <option value="course">Course: lessons from a study guide</option>
         </select>
       </label>
       <label htmlFor="book-provider" className={labelClass}>
@@ -202,7 +202,7 @@ function AuthorAndTagsFields({ form, set, course }) {
 
 /**
  * The cover: a thumbnail or a placeholder, the button that picks one from the
- * Image Gallery, and Remove.
+ * Image gallery, and Remove.
  *
  * The gallery opens in a dialog of its own (the shared PickImageButton,
  * #1984), listing the pictures filed under the book's provider as it always
@@ -212,7 +212,7 @@ function AuthorAndTagsFields({ form, set, course }) {
 function CoverField({ form, set }) {
   return (
     <div className="space-y-2" role="group" aria-labelledby="book-cover-label">
-      <p id="book-cover-label" className="text-xs font-medium">
+      <p id="book-cover-label" className="text-sm font-medium">
         Cover
       </p>
       <div className="flex flex-wrap items-center gap-3">
@@ -261,7 +261,7 @@ function VoiceSection({ form, set, book, catalog }) {
         onClick={() => setShowVoice((v) => !v)}
         aria-expanded={showVoice}
         aria-controls="book-voice-fields"
-        className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium"
+        className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-medium"
       >
         {showVoice ? (
           <ChevronDown className="h-4 w-4" aria-hidden="true" />

@@ -66,7 +66,7 @@ function useTrafficStats(profileId) {
 /** No profile to ask about — a different problem from "no traffic". */
 function NoProfileNotice({ profileNotice }) {
   return (
-    <div className="flex items-center gap-2 p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-xs">
+    <div className="flex items-center gap-2 p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-sm">
       <AlertCircle className="h-4 w-4 shrink-0" />
       <span>{profileNotice || 'No Linkie profile selected — check the Settings tab.'}</span>
     </div>
@@ -89,7 +89,7 @@ function ReadFailed({ error, onRetry }) {
 function StatCards({ stats }) {
   if (stats.length === 0) {
     return (
-      <Card className="p-4 text-center text-sm text-muted-foreground">
+      <Card className="p-4 md:p-6 text-center text-sm text-muted-foreground">
         <BarChart3 className="h-6 w-6 mx-auto mb-2 opacity-60" />
         Analytics connected, but no summary metrics were returned.
       </Card>
@@ -98,9 +98,9 @@ function StatCards({ stats }) {
   return (
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
       {stats.map(({ label, value }) => (
-        <Card key={label} className="p-4 text-center">
+        <Card key={label} className="p-4 md:p-6 text-center">
           <p className="mb-0 text-2xl font-semibold">{value}</p>
-          <p className="mb-0 text-xs text-muted-foreground mt-1">{label}</p>
+          <p className="mb-0 text-sm text-muted-foreground mt-1">{label}</p>
         </Card>
       ))}
     </div>
@@ -111,7 +111,7 @@ function TrafficReport({ analytics }) {
   return (
     <div className="space-y-4">
       <StatCards stats={trafficStatCards(extractTrafficStats(analytics))} />
-      <details className="text-xs text-muted-foreground">
+      <details className="text-sm text-muted-foreground">
         <summary className="cursor-pointer">Raw analytics response</summary>
         <pre className="mt-2 p-3 rounded-lg bg-muted overflow-auto max-h-80">
           {JSON.stringify(analytics, null, 2)}

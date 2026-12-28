@@ -33,7 +33,7 @@ export function MapFilters({ kinds, onKinds, counts, switches, theme }) {
     <details
       data-map-filters=""
       open={startOpen}
-      className="group z-10 border-b p-3 text-xs sm:absolute sm:left-3 sm:top-3 sm:w-56 sm:rounded-md sm:border"
+      className="group z-10 border-b p-3 text-sm sm:absolute sm:left-3 sm:top-3 sm:w-56 sm:rounded-md sm:border"
       style={{ background: theme.glow, borderColor: theme.border, color: theme.text }}
     >
       <summary className="flex cursor-pointer list-none items-center justify-between font-semibold [&::-webkit-details-marker]:hidden">
@@ -103,7 +103,7 @@ function RecencyLegend({ range }) {
 export function MapLegend({ colourBy, colors, range, types, graph, theme }) {
   return (
     <div
-      className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t px-4 py-3 text-xs"
+      className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t px-4 py-3 text-sm"
       style={{ borderColor: theme.border, background: theme.background, color: theme.muted }}
     >
       {types.map((type) => {

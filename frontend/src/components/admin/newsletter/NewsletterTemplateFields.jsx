@@ -112,7 +112,7 @@ export default function NewsletterTemplateFields({ value, onChange }) {
   return (
     <fieldset
       aria-labelledby="nl-template-legend"
-      className="min-w-0 space-y-4 rounded-xl border p-4"
+      className="min-w-0 space-y-4 rounded-xl border p-4 md:p-6"
     >
       <legend className="px-1 text-sm font-semibold">
         <span className="flex items-center gap-2">
@@ -132,7 +132,7 @@ export default function NewsletterTemplateFields({ value, onChange }) {
         rel="noopener noreferrer"
         className="inline-flex items-center gap-1 text-sm underline"
       >
-        Open Resend templates <ExternalLink className="h-3 w-3" aria-hidden="true" />
+        Open Resend templates <ExternalLink className="h-4 w-4" aria-hidden="true" />
       </a>
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-0 flex-1 space-y-2 md:max-w-md">
@@ -150,7 +150,7 @@ export default function NewsletterTemplateFields({ value, onChange }) {
           type="button"
           variant="outline"
           size="sm"
-          className="h-9 gap-2"
+          className="gap-2"
           onClick={list.reload}
           disabled={list.loading}
         >
@@ -158,7 +158,7 @@ export default function NewsletterTemplateFields({ value, onChange }) {
         </Button>
       </div>
       {list.loading && (
-        <p className="text-xs text-muted-foreground last:mb-0">Loading your Resend templates…</p>
+        <p className="text-sm text-muted-foreground last:mb-0">Loading your Resend templates…</p>
       )}
       {list.error && (
         <p role="alert" className="text-sm text-destructive last:mb-0">
@@ -166,7 +166,7 @@ export default function NewsletterTemplateFields({ value, onChange }) {
         </p>
       )}
       {hasUnpublished && (
-        <p id="nl-template-hint" className="text-xs text-muted-foreground last:mb-0">
+        <p id="nl-template-hint" className="text-sm text-muted-foreground last:mb-0">
           Templates that are not published cannot be chosen. Publish them in Resend, then reload.
         </p>
       )}

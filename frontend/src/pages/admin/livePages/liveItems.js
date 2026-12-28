@@ -1,5 +1,5 @@
 /**
- * How Live Pages describes, selects and deletes a live record — pure
+ * How Live pages describes, selects and deletes a live record — pure
  * functions out of LivePagesPage.jsx so the page is a composition root with
  * one return (PR #841).
  */
@@ -26,7 +26,7 @@ const TYPE_LABELS = {
 
 /**
  * The type's name as a reader says it ("Coder Corner", not `coder_corner`).
- * Live Pages and the Editor list both show it, so a piece's type reads the
+ * Live pages and the Editor list both show it, so a piece's type reads the
  * same on both (#2064).
  */
 export function getTypeLabel(item) {

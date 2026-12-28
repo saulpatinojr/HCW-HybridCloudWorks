@@ -81,15 +81,15 @@ export function CopyButton({ value, label }) {
         type="button"
         size="sm"
         variant="ghost"
-        className="h-7 gap-1 px-2"
+        className="gap-1"
         onClick={copy}
         aria-label={label}
       >
-        {state === 'copied' ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+        {state === 'copied' ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
         {state === 'copied' ? 'Copied' : 'Copy'}
       </Button>
       {state === 'failed' && (
-        <span className="text-xs text-muted-foreground">
+        <span className="text-sm text-muted-foreground">
           Copy failed; select the value instead.
         </span>
       )}

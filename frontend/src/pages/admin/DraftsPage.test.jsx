@@ -1,7 +1,7 @@
 /**
  * /admin/drafts (owner request 2026-10-03): the list, the editor with its
  * live preview, the save state, delete with a confirm (and its refusal for a
- * live article), Send to In Review, Back to Drafts, the markdown upload,
+ * live article), Send for review, Back to Drafts, the markdown upload,
  * a conflict from another tab, and the warning before leaving with unsaved
  * changes.
  */
@@ -95,7 +95,7 @@ function respond({ drafts = [view(), DOCKER], open = {} } = {}) {
 }
 
 /**
- * The Drafts page with a link to the Review Queue beside it and a route for it,
+ * The Drafts page with a link to the Review queue beside it and a route for it,
  * so a navigation away from unsaved work has somewhere to land.
  */
 function renderPage(path = '/admin/drafts') {
@@ -106,7 +106,7 @@ function renderPage(path = '/admin/drafts') {
           path="/admin/drafts"
           element={
             <>
-              <Link to="/admin/review-queue">Review Queue</Link>
+              <Link to="/admin/review-queue">Review queue</Link>
               <DraftsPage />
             </>
           }
@@ -184,7 +184,7 @@ describe('DraftsPage', () => {
     expect(await screen.findByRole('heading', { name: 'Drafts', level: 1 })).toBeInTheDocument();
     const list = await screen.findByRole('list', { name: 'Drafts' });
     expect(within(list).getByText('Docker images, built')).toBeInTheDocument();
-    expect(within(list).getByText('In Review')).toBeInTheDocument();
+    expect(within(list).getByText('In review')).toBeInTheDocument();
 
     fireEvent.click(within(list).getByRole('button', { name: /Landing zones you can read/ }));
     expect(await screen.findByLabelText('Title')).toHaveValue(FIELDS.title);
@@ -298,7 +298,7 @@ describe('DraftsPage', () => {
 
     fireEvent.change(screen.getByLabelText('Body (markdown)'), { target: { value: 'New body' } });
     expect(screen.getByRole('status')).toHaveTextContent('Unsaved changes');
-    expect(screen.getByRole('button', { name: /Send to In Review/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Send for review/ })).toBeDisabled();
 
     fireEvent.click(screen.getByRole('button', { name: /^Save$/ }));
     await waitFor(() =>
@@ -314,7 +314,7 @@ describe('DraftsPage', () => {
       })
     );
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved'));
-    expect(screen.getByRole('button', { name: /Send to In Review/ })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /Send for review/ })).toBeEnabled();
   });
 
   it('saves the address topic chosen in the editor (#1628)', async () => {
@@ -431,15 +431,15 @@ describe('DraftsPage', () => {
     );
   });
 
-  it('says a delete of an article In Review takes the In Review item with it', async () => {
+  it('says a delete of an article In review takes the In review item with it', async () => {
     respond();
     renderPage();
     const list = await screen.findByRole('list', { name: 'Drafts' });
-    fireEvent.click(within(list).getByRole('button', { name: /^Docker images, built In Review/ }));
+    fireEvent.click(within(list).getByRole('button', { name: /^Docker images, built In review/ }));
     expect(await screen.findByLabelText('Title')).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: /^Delete$/ }));
     expect(
-      await screen.findByText('Delete this draft and its In Review item?')
+      await screen.findByText('Delete this draft and its In review item?')
     ).toBeInTheDocument();
   });
 
@@ -458,7 +458,7 @@ describe('DraftsPage', () => {
     expect(sendJSON).not.toHaveBeenCalled();
   });
 
-  it('sends a saved draft to In Review, after which it is read-only with Back to Drafts', async () => {
+  it('sends a saved draft to In review, after which it is read-only with Back to Drafts', async () => {
     respond();
     postJSON.mockResolvedValue({
       ok: true,
@@ -466,18 +466,18 @@ describe('DraftsPage', () => {
       reviewPath: '/admin/review-queue/d1',
     });
     await openFirstDraft();
-    fireEvent.click(screen.getByRole('button', { name: /Send to In Review/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Send for review/ }));
 
     await waitFor(() =>
       expect(postJSON).toHaveBeenCalledWith('cms/drafts/d1/send-to-review', { etag: '"e1"' })
     );
-    expect(await screen.findByText(/In Review on the Review Queue/)).toBeInTheDocument();
+    expect(await screen.findByText(/In review on the Review queue/)).toBeInTheDocument();
     expect(screen.getByLabelText('Title')).toBeDisabled();
     expect(screen.queryByRole('button', { name: /^Save$/ })).not.toBeInTheDocument();
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Sent to In Review' }));
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Sent for review' }));
   });
 
-  it('brings an imported Docker draft back from In Review from its list row', async () => {
+  it('brings an imported Docker draft back from In review from its list row', async () => {
     respond();
     postJSON.mockResolvedValue({
       ok: true,
@@ -706,7 +706,7 @@ describe('DraftsPage', () => {
       fireEvent.change(screen.getByLabelText('Body (markdown)'), { target: { value: 'edit' } });
       const list = screen.getByRole('list', { name: 'Drafts' });
       fireEvent.click(
-        within(list).getByRole('button', { name: /^Docker images, built In Review/ })
+        within(list).getByRole('button', { name: /^Docker images, built In review/ })
       );
       expect(await screen.findByText('Discard unsaved changes?')).toBeInTheDocument();
       expect(screen.getByLabelText('Body (markdown)')).toHaveValue('edit');
@@ -731,7 +731,7 @@ describe('DraftsPage', () => {
       respond();
       await openFirstDraft();
       fireEvent.change(screen.getByLabelText('Body (markdown)'), { target: { value: 'edit' } });
-      fireEvent.click(screen.getByRole('link', { name: 'Review Queue' }));
+      fireEvent.click(screen.getByRole('link', { name: 'Review queue' }));
       const dialog = await screen.findByRole('dialog', { name: 'Leave this page?' });
       expect(dialog).toHaveTextContent(/text that is not saved/);
       expect(screen.queryByText('Queue page')).not.toBeInTheDocument();
@@ -748,7 +748,7 @@ describe('DraftsPage', () => {
       respond();
       await openFirstDraft();
       fireEvent.change(screen.getByLabelText('Body (markdown)'), { target: { value: 'edit' } });
-      fireEvent.click(screen.getByRole('link', { name: 'Review Queue' }));
+      fireEvent.click(screen.getByRole('link', { name: 'Review queue' }));
       const dialog = await screen.findByRole('dialog', { name: 'Leave this page?' });
       fireEvent.click(within(dialog).getByRole('button', { name: 'Leave without saving' }));
       expect(await screen.findByText('Queue page')).toBeInTheDocument();
@@ -765,7 +765,7 @@ describe('the markdown upload wording', () => {
       describeMarkdownResult('a.md', {
         answer: { outcome: 'skipped', code: 'ALREADY_IMPORTED', stage: 'in_review' },
       })
-    ).toMatchObject({ kind: 'present', text: 'Already present — In Review' });
+    ).toMatchObject({ kind: 'present', text: 'Already present — In review' });
     expect(
       describeMarkdownResult('a.md', { answer: { outcome: 'skipped', code: 'ALREADY_IMPORTED' } })
         .text

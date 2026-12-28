@@ -31,7 +31,7 @@ function Harness({ dirty: initialDirty }) {
   const [linkShown, setLinkShown] = useState(true);
   return (
     <>
-      {linkShown && <Link to="/queue">Review Queue</Link>}
+      {linkShown && <Link to="/queue">Review queue</Link>}
       <a href="/drafts-preview-link">Preview link</a>
       <a href="https://example.test/elsewhere">Elsewhere</a>
       <span data-testid="leaving">{String(leave.leaving)}</span>
@@ -109,14 +109,14 @@ describe('useUnsavedGuard', () => {
 
   it('clean: a link is followed at once', () => {
     renderGuard(false);
-    fireEvent.click(screen.getByRole('link', { name: 'Review Queue' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Review queue' }));
     expect(screen.getByText('Queue page')).toBeInTheDocument();
   });
 
   it('dirty: the click is held as a pending leave, and Cancel keeps the page', () => {
     renderGuard(true);
     expect(screen.getByTestId('leaving')).toHaveTextContent('false');
-    fireEvent.click(screen.getByRole('link', { name: 'Review Queue' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Review queue' }));
     expect(screen.getByTestId('leaving')).toHaveTextContent('true');
     expect(screen.queryByText('Queue page')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'cancel' }));
@@ -126,23 +126,23 @@ describe('useUnsavedGuard', () => {
 
   it('dirty: confirm replays the click through the link', () => {
     renderGuard(true);
-    fireEvent.click(screen.getByRole('link', { name: 'Review Queue' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Review queue' }));
     fireEvent.click(screen.getByRole('button', { name: 'confirm' }));
     expect(screen.getByText('Queue page')).toBeInTheDocument();
   });
 
   it('dirty: with the link gone by the time of the answer, the route is taken anyway', () => {
     renderGuard(true);
-    fireEvent.click(screen.getByRole('link', { name: 'Review Queue' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Review queue' }));
     fireEvent.click(screen.getByRole('button', { name: 'hide link' }));
-    expect(screen.queryByRole('link', { name: 'Review Queue' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Review queue' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'confirm' }));
     expect(screen.getByText('Queue page')).toBeInTheDocument();
   });
 
   it('a save while the question is open withdraws it, and the next edit does not bring it back', () => {
     renderGuard(true);
-    fireEvent.click(screen.getByRole('link', { name: 'Review Queue' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Review queue' }));
     expect(screen.getByTestId('leaving')).toHaveTextContent('true');
     fireEvent.click(screen.getByRole('button', { name: 'save' }));
     expect(screen.getByTestId('leaving')).toHaveTextContent('false');
@@ -198,7 +198,7 @@ describe('useUnsavedGuard', () => {
   it('a confirmed leave the router takes in place stands nothing down', () => {
     renderGuardBesideRoutes();
     const inside = askInsideTheClick();
-    fireEvent.click(screen.getByRole('link', { name: 'Review Queue' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Review queue' }));
     fireEvent.click(screen.getByRole('button', { name: 'confirm' }));
     inside.stop();
     expect(screen.getByText('Queue page')).toBeInTheDocument();
@@ -210,7 +210,7 @@ describe('useUnsavedGuard', () => {
 
   it('a modified click or an off-site link is not held', () => {
     renderGuard(true);
-    const link = screen.getByRole('link', { name: 'Review Queue' });
+    const link = screen.getByRole('link', { name: 'Review queue' });
     fireEvent.click(link, { ctrlKey: true });
     expect(screen.getByTestId('leaving')).toHaveTextContent('false');
     const away = screen.getByRole('link', { name: 'Elsewhere' });

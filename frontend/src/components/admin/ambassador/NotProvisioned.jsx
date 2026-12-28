@@ -23,11 +23,11 @@ export default function NotProvisioned({ onRetry }) {
           which needs the owner&apos;s review. Preview the change first — PowerShell, from the
           repository root:
           <br />
-          <code className="mt-2 inline-block rounded bg-muted px-2 py-1 text-xs">
+          <code className="mt-2 inline-block rounded-md bg-muted px-2 py-1 text-xs">
             {PLAN_COMMAND}
           </code>
           <br />A successful plan lists one container to add and nothing to change or destroy.
-          Nothing else in ContentForge depends on this container.
+          Nothing else in Admin depends on this container.
         </>
       }
       onRetry={onRetry}

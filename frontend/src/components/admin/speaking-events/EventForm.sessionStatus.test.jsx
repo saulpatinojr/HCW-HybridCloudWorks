@@ -70,9 +70,9 @@ function Harness({ store }) {
 function openWithSession(store) {
   render(<Harness store={store} />);
   fireEvent.click(screen.getByRole('button', { name: 'Add a talk' }));
-  fireEvent.change(screen.getByLabelText(/Event Name/), { target: { value: 'Example Conf' } });
+  fireEvent.change(screen.getByLabelText(/Event name/), { target: { value: 'Example Conf' } });
   const sessions = screen.getByRole('group', { name: 'Sessions' });
-  fireEvent.click(within(sessions).getByRole('button', { name: /Add/ }));
+  fireEvent.click(within(sessions).getByRole('button', { name: 'Add a session' }));
   fireEvent.change(screen.getByLabelText('Session title'), {
     target: { value: 'Example Session' },
   });
@@ -118,7 +118,11 @@ describe('the session status pull-down', () => {
     expect(sessions[0]).toMatchObject({ title: 'Example Session', status: 'proposed' });
     expect(note()).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    fireEvent.click(
+      within(note().closest('[role="status"], [role="alert"], div')).getByRole('button', {
+        name: 'Dismiss',
+      })
+    );
     expect(note()).not.toBeInTheDocument();
   });
 
@@ -151,7 +155,7 @@ describe('the session status pull-down', () => {
     await save();
     expect(note()).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Add a talk' }));
-    fireEvent.change(screen.getByLabelText(/Event Name/), { target: { value: 'Second Conf' } });
+    fireEvent.change(screen.getByLabelText(/Event name/), { target: { value: 'Second Conf' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(note()).not.toBeInTheDocument());
   });

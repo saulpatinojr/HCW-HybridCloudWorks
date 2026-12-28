@@ -50,7 +50,7 @@ describe('QueuePage', () => {
     );
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Review Queue' })
+      await screen.findByRole('heading', { level: 1, name: 'Review queue' })
     ).toBeInTheDocument();
     await waitFor(() =>
       expect(postJSON).toHaveBeenCalledWith('getQueueSnapshot', {
@@ -62,7 +62,7 @@ describe('QueuePage', () => {
       })
     );
 
-    expect(screen.getByText('Showing 1 of 2 matching items.')).toBeInTheDocument();
+    expect(screen.getByText('Showing 1 of 2 items.')).toBeInTheDocument();
     expect(screen.getByText('First queued item')).toBeInTheDocument();
   });
 
@@ -191,15 +191,17 @@ describe('QueuePage', () => {
     );
 
     await screen.findByRole('link', { name: 'Open Drafts' });
-    expect(screen.queryByText('Rejected items decay automatically.')).toBeNull();
+    expect(screen.queryByText('What you reject is deleted after about eight days.')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Rejected' }));
     // A warning is not an explanation: it is on the page, beside Delete
     // Rejected Now, and not behind a question mark.
-    expect(await screen.findByText('Rejected items decay automatically.')).toBeInTheDocument();
     expect(
-      screen.getByText(/7-day\s+recovery window before permanent removal/)
+      await screen.findByText('What you reject is deleted after about eight days.')
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Delete Rejected Now' })).toBeInTheDocument();
+    expect(
+      screen.getByText(/A day after you reject something it moves to the bin, and a week later/)
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete rejected now' })).toBeInTheDocument();
   });
 
   it('says beside Delete Rejected Now to switch to Rejected first, until that filter is on', async () => {
@@ -214,8 +216,8 @@ describe('QueuePage', () => {
     );
 
     await screen.findByRole('link', { name: 'Open Drafts' });
-    const hint = 'Switch the status filter to Rejected first.';
-    const button = screen.getByRole('button', { name: 'Delete Rejected Now' });
+    const hint = 'Set the status to Rejected first.';
+    const button = screen.getByRole('button', { name: 'Delete rejected now' });
     expect(button).toHaveAttribute('aria-disabled', 'true');
     button.focus();
     expect(button).toHaveFocus();
@@ -226,10 +228,10 @@ describe('QueuePage', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Rejected' }));
-    await screen.findByText('Rejected items decay automatically.');
+    await screen.findByText('What you reject is deleted after about eight days.');
     expect(screen.queryByText(hint)).not.toBeInTheDocument();
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Delete Rejected Now' })).not.toHaveAttribute(
+      expect(screen.getByRole('button', { name: 'Delete rejected now' })).not.toHaveAttribute(
         'aria-disabled'
       )
     );
@@ -247,7 +249,7 @@ describe('QueuePage', () => {
     await screen.findByRole('link', { name: 'Open Drafts' });
     fireEvent.click(screen.getByRole('button', { name: 'Rejected' }));
     const line = await screen.findByText('Nothing is rejected, so there is nothing to delete.');
-    const button = screen.getByRole('button', { name: 'Delete Rejected Now' });
+    const button = screen.getByRole('button', { name: 'Delete rejected now' });
     expect(button).toHaveAttribute('aria-describedby', line.id);
     fireEvent.click(button);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -277,7 +279,7 @@ describe('QueuePage', () => {
     await screen.findByRole('link', { name: 'Open Drafts' });
     fireEvent.click(screen.getByRole('button', { name: 'Rejected' }));
     // The filter is on (its warning box is drawn) and the list is on its way.
-    await screen.findByText('Rejected items decay automatically.');
+    await screen.findByText('What you reject is deleted after about eight days.');
     await waitFor(() => expect(answerRejected).toBeTypeOf('function'));
     expect(screen.queryByText(line)).not.toBeInTheDocument();
 

@@ -139,7 +139,7 @@ describe('PlatformTab', () => {
     const deactivateButton = screen.getByRole('button', { name: 'Deactivate editor@hcw.dev' });
     fireEvent.click(deactivateButton);
 
-    expect(screen.getByText('Deactivate Administrator')).toBeTruthy();
+    expect(screen.getByText('Deactivate administrator')).toBeTruthy();
     expect(
       screen.getByText(
         'Are you sure you want to deactivate editor@hcw.dev? They will lose admin access immediately.'

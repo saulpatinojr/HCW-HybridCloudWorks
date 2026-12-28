@@ -15,7 +15,7 @@
  * to see whether the thing is broken now or merely was.
  *
  * Until #569 the merged page was one long scroll. It now has a tab per duty,
- * at the Newsletter Hub's standard (components/admin/HubTabs):
+ * at the Newsletter hub's standard (components/admin/HubTabs):
  *
  *   Overview  the strip, then one read of `getOpsHealthSnapshot`: readiness,
  *             publishing and operational signals. Reported, not asked for.
@@ -29,7 +29,7 @@
  *             dependency with the same five facts each, Test all, and under
  *             it the detailed identity, smoke-test and Labs cards those
  *             probes summarise.
- *   Code and Security
+ *   Code and security
  *             Qlty's grades and open issues, condensed (health/CodeQualityTab).
  *             Read the first time the tab opens, never on page load.
  *   Security findings
@@ -37,7 +37,7 @@
  *             (health/SecurityFindingsTab). Read the same way: once, when
  *             the tab first opens.
  *   Report    the Markdown summary of those checks and every probe's last
- *             status, plus the Code and Security and Security findings
+ *             status, plus the Code and security and Security findings
  *             summaries when those tabs were read, and Copy report.
  *
  * Deep links are `?tab=`; an unknown or moved id lands where its content went
@@ -79,7 +79,6 @@ import { navItemById } from '@/config/adminNav';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import { LINK_PARAMS } from '@/lib/itemLinks';
 import { hubStatus } from '@/lib/status';
-import { Activity } from 'lucide-react';
 
 import { alertsStatus, getAlertStatus } from './health/signals';
 import { buildReport, messageOf, useSmokeActions } from './health/probes';
@@ -101,10 +100,11 @@ import useStoredResults from './health/useStoredResults';
 import { PulseStrip, OverviewTab, AlertsTab, ChecksTab, ReportTab } from './health/HealthTabPanels';
 
 const HELP = [
+  'The sign-in token behind the checks is read here only for the names of what it holds. It is never shown, and only the summary on the Report tab is copied.',
   'Overview is what the platform wrote down while nobody watched: counts and ages from timers, with the time each block was read. Press an item in the strip to see only its cards, and Reset to see them all. Each card ends with how to resolve what it shows.',
   'Alerts are the workflow alerts those timers raised. Acknowledge, resolve with a note, or reopen; each writes to the alert and re-reads the snapshot.',
   'Checks is where you ask. One card per dependency, every hub, each with the same five facts: what it covers, how it is doing, when that was checked, what breaks, what to do. Test all runs everything that spends and writes nothing.',
-  'Code and Security reads Qlty once, when you open it, and Security findings reads Aikido the same way. Report is the Markdown record of all of the above, ready to copy.',
+  'Code and security reads Qlty once, when you open it, and Security findings reads Aikido the same way. Report is the Markdown record of all of the above, ready to copy.',
   'Every status is one of five words: Healthy, Degraded, Critical (it answered, but said no), Offline (it could not be reached, or went silent), and Unknown (not checked yet, checked too long ago to trust, could not be read, or nothing to judge, such as a key that was revoked on purpose). The filters at the top of Overview use only the first three. They mean the same thing on the Integrations page.',
   'Results are kept on the server, so they survive a reload and a new sign-in. The pulse re-checks what the server can check on its own every five minutes; the line above the tabs says when it last did.',
 ];
@@ -307,11 +307,7 @@ export default function HealthPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        icon={Activity}
-        description="What the platform reports about itself, and the checks you can run against it from this session. The token behind those checks is decoded here and reduced to claim names; it is never displayed, and only the summary on the Report tab is copied."
-        help={HELP}
-      />
+      <PageHeader help={HELP} />
 
       <PulseStrip
         pulse={stored.pulse}

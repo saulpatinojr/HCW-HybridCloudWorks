@@ -11,7 +11,7 @@
 
 export const DRAFTS_ROUTE = 'cms/drafts';
 export const draftRoute = (id) => `${DRAFTS_ROUTE}/${encodeURIComponent(id)}`;
-/** Where an article in review opens: its page on the Review Queue. */
+/** Where an article in review opens: its page on the Review queue. */
 export const reviewPath = (id) => `/admin/review-queue/${encodeURIComponent(id)}`;
 
 /** The template's two tracks (docs/content/blog-template.md), offered, not enforced. */
@@ -40,7 +40,7 @@ const FORM_KEYS = Object.keys(EMPTY_FORM);
 /** What the stage badge says. */
 export const STAGE_LABELS = Object.freeze({
   draft: 'Draft',
-  in_review: 'In Review',
+  in_review: 'In review',
   live: 'Live',
   past_review: 'Past review',
   new: 'New',
@@ -171,13 +171,13 @@ export function deleteRefusalMessage(draft) {
   return `This article is "${draft.contentStatus}", past review, so deleting it here is refused and nothing was changed.`;
 }
 
-/** The delete confirm's wording: an article In Review takes its queue item with it. */
+/** The delete confirm's wording: an article In review takes its queue item with it. */
 export function deleteConfirmCopy(draft) {
   if (draft?.stage === 'in_review') {
     return {
-      title: 'Delete this draft and its In Review item?',
+      title: 'Delete this draft and its In review item?',
       description:
-        'It has been sent to In Review. Deleting it removes it from Drafts and from the Review Queue. This cannot be undone.',
+        'It has been sent for review. Deleting it removes it from Drafts and from the Review queue. This cannot be undone.',
     };
   }
   return {

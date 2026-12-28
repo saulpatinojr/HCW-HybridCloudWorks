@@ -105,7 +105,7 @@ function RulesEditor({ phase, draft, setDraft, problem, busy, onReplace }) {
       <Textarea
         aria-label={`Rules for ${phase}`}
         aria-describedby={aboutId}
-        className="font-mono text-xs min-h-[16rem]"
+        className="font-mono min-h-[16rem]"
         value={draft}
         disabled={busy}
         onChange={(event) => setDraft(event.target.value)}
@@ -136,7 +136,7 @@ function RulesView({ ruleset, lock, onEdit }) {
   const hidden = holdsHiddenValue(rules);
   return (
     <>
-      <pre className="max-h-96 overflow-auto rounded-xl bg-muted p-4 text-xs">
+      <pre className="max-h-96 overflow-auto rounded-xl bg-muted p-4 text-sm">
         {JSON.stringify(rules, null, 2)}
       </pre>
       {!lock && hidden && <LockNote reason={HIDDEN_VALUE_NOTE} />}
@@ -194,7 +194,7 @@ function PhasePanel({ phase, lock, onClose, onReplaced }) {
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-2">
-            <CardTitle className="text-lg">
+            <CardTitle className="type-card-title">
               <code>{phase}</code>
             </CardTitle>
             <CardDescription>
@@ -298,7 +298,7 @@ function RulesetRow({ ruleset, status, onOpen }) {
         {/* A line of its own, so the lock note below never runs on from the name. */}
         <span className="block">{ruleset.name}</span>
         {ruleset.description ? (
-          <span className="block text-xs text-muted-foreground">{ruleset.description}</span>
+          <span className="block text-sm text-muted-foreground">{ruleset.description}</span>
         ) : null}
         {lock && <LockNote reason={lock} className="mt-1" />}
       </td>
@@ -389,7 +389,7 @@ export default function CloudflareRules({ status = null }) {
                 {managed.map((ruleset) => (
                   <li key={ruleset.id}>
                     {ruleset.name}{' '}
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-sm text-muted-foreground">
                       ({ruleset.kind}, <code>{ruleset.phase}</code>)
                     </span>
                   </li>

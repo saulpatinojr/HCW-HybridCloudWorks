@@ -5,7 +5,7 @@
  *
  *   prepaid       credit bought ahead; what is left is the site's estimate
  *   credits       the vendor says how many credits are left
- *   azure-budget  billed by Azure, with the detail on the Cloud Spend tab
+ *   azure-budget  billed by Azure, with the detail on the Cloud spend tab
  *   subscription  only the owner's sheet knows what it costs
  *   budget        a monthly budget the site enforces itself
  *   ledger, free  only the site's own usage estimate
@@ -25,13 +25,13 @@ import { BudgetBar, DateText, Figure, Figures, Money, SectionCard, fmtCount } fr
 
 /** The one line each provider card says under its figures. */
 function Note({ children }) {
-  return <p className="text-xs text-muted-foreground">{children}</p>;
+  return <p className="text-sm text-muted-foreground">{children}</p>;
 }
 
 function CreditsCard({ provider }) {
   if (provider.error) {
     return (
-      <p className="flex items-start gap-2 text-xs text-warn">
+      <p className="flex items-start gap-2 text-sm text-warn">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <span>Credits could not be read: {provider.error}</span>
       </p>
@@ -89,7 +89,7 @@ function AzureBudgetCard({ provider }) {
         {provider.note}{' '}
         {provider.scopeId ? (
           <Link to={tabHref('azure')} className="underline">
-            Open the Cloud Spend tab
+            Open the Cloud spend tab
           </Link>
         ) : null}
       </Note>
@@ -159,7 +159,7 @@ export default function AiProviderCard({ provider, items = [], today = '', onSav
           </span>
           {provider.label}
           {keyState ? (
-            <span className="text-xs font-normal text-muted-foreground">{keyState}</span>
+            <span className="text-sm font-normal text-muted-foreground">{keyState}</span>
           ) : null}
         </span>
       }

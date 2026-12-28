@@ -1,5 +1,5 @@
 /**
- * A talk's technologies in the Speaking Page's tables and on Future Events
+ * A talk's technologies in the Speaking page's list and on Events to apply to
  * (#1967): chips under the talk's name, in the words the form's tick boxes
  * use ('AWS', not the stored 'Aws'), and nothing at all for a talk that
  * names none.
@@ -10,7 +10,7 @@ import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import TechnologyChips from '@/components/admin/shared/TechnologyChips';
 import TechnologiesField from '@/components/admin/shared/TechnologiesField';
-import { LinksCell, ManualEntriesTable, SessionizeEventsTable } from './EventTables';
+import { TalkLinks, TalkRows } from './EventTables';
 import { ManualRow } from './ManualRows';
 import { manualRow } from './manualOpportunities';
 
@@ -76,10 +76,11 @@ describe('TechnologyChips', () => {
   });
 });
 
-describe('the Speaking tables', () => {
+describe('the Speaking list', () => {
   it('shows each manual entry’s technologies under its name: none, one and several', () => {
     render(
-      <ManualEntriesTable
+      <TalkRows
+        label="Talks"
         editor={editor}
         rows={[
           manualTalk('No Tech Talk'),
@@ -89,23 +90,20 @@ describe('the Speaking tables', () => {
         ]}
       />
     );
-    const rowOf = (name) => screen.getByText(name).closest('tr');
+    const rowOf = (name) => screen.getByText(name).closest('li');
     expect(chipsIn(rowOf('No Tech Talk'))).toEqual([]);
     expect(chipsIn(rowOf('Empty Tech Talk'))).toEqual([]);
     expect(chipsIn(rowOf('One Tech Talk'))).toEqual(['AWS']);
     expect(chipsIn(rowOf('Several Tech Talk'))).toEqual(['Azure', 'GitHub', 'Docker']);
-    // In the name's cell, not a column of their own.
-    const nameCell = screen.getByText('Several Tech Talk').closest('td');
-    expect(chipsIn(nameCell)).toEqual(['Azure', 'GitHub', 'Docker']);
-    expect(screen.queryByRole('columnheader', { name: /technolog/i })).toBeNull();
   });
 
   it('shows a Sessionize talk’s stored technologies under its name, and none without a stored record', () => {
     render(
-      <SessionizeEventsTable
+      <TalkRows
+        label="Talks"
         editor={editor}
         rows={[
-          { id: 101, name: 'Directory Only Talk', date: '2099-03-01' },
+          { id: 101, name: 'Directory Only Talk', date: '2099-03-01', _storedDoc: null },
           {
             id: 102,
             name: 'Enriched Talk',
@@ -115,12 +113,12 @@ describe('the Speaking tables', () => {
         ]}
       />
     );
-    expect(chipsIn(screen.getByText('Directory Only Talk').closest('td'))).toEqual([]);
-    expect(chipsIn(screen.getByText('Enriched Talk').closest('td'))).toEqual(['GCP', 'Terraform']);
+    expect(chipsIn(screen.getByText('Directory Only Talk').closest('li'))).toEqual([]);
+    expect(chipsIn(screen.getByText('Enriched Talk').closest('li'))).toEqual(['GCP', 'Terraform']);
   });
 });
 
-describe('the owner’s own rows on Future Events', () => {
+describe('the owner’s own rows on Events to apply to', () => {
   const draw = (entry) =>
     render(
       <MemoryRouter>
@@ -141,7 +139,7 @@ describe('the owner’s own rows on Future Events', () => {
   });
 });
 
-describe('the links a stored talk shows in the tables', () => {
+describe('the links a stored talk shows in the list', () => {
   const hidden = {
     title: 'Proposed Session',
     status: 'proposed',
@@ -156,7 +154,7 @@ describe('the links a stored talk shows in the tables', () => {
   };
 
   it('come from the first session a visitor may see, never from a session its own status hides', () => {
-    render(<LinksCell fd={{ sessions: [hidden, shown] }} />);
+    render(<TalkLinks fd={{ sessions: [hidden, shown] }} />);
     expect(screen.getByRole('link', { name: /Slides/ })).toHaveAttribute(
       'href',
       'https://example.com/slides'
@@ -168,16 +166,16 @@ describe('the links a stored talk shows in the tables', () => {
   });
 
   it('are none when the only session is hidden', () => {
-    render(<LinksCell fd={{ sessions: [hidden] }} />);
+    render(<TalkLinks fd={{ sessions: [hidden] }} />);
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
   it("pass over the talk's own slides link when a session is held back", () => {
     const own = 'https://example.com/own-slides';
-    const { unmount } = render(<LinksCell fd={{ presentationUrl: own, sessions: [hidden] }} />);
+    const { unmount } = render(<TalkLinks fd={{ presentationUrl: own, sessions: [hidden] }} />);
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
     unmount();
-    render(<LinksCell fd={{ presentationUrl: own, sessions: [shown] }} />);
+    render(<TalkLinks fd={{ presentationUrl: own, sessions: [shown] }} />);
     expect(screen.getByRole('link', { name: /Slides/ })).toHaveAttribute('href', own);
   });
 });

@@ -32,7 +32,7 @@
  * editor's `published → archived` (content-update.js), as it refuses the
  * edge back. The refusal is shown under the list like any other.
  *
- * Not every live row can be archived. Live Pages lists every `Live: true`
+ * Not every live row can be archived. Live pages lists every `Live: true`
  * document, and a live page can be in `editing` (sent back to the editor
  * while it stays up) or another status with no edge to `archived`; the API
  * answers that with a 400. So the button is offered only where the
@@ -145,7 +145,7 @@ export function useLivePageArchive() {
       try {
         result = await transitions.transition({ ...item, id: targetId }, 'published', {
           markLive: true,
-          reviewNotes: 'Undo: restored to live from Live Pages',
+          reviewNotes: 'Undo: restored to live from Live pages',
           label: 'Undo',
         });
       } finally {
@@ -191,7 +191,7 @@ export function useLivePageArchive() {
       try {
         result = await transitions.transition({ ...item, id: targetId }, ARCHIVED_STATUS, {
           markLive: false,
-          reviewNotes: 'Archived from Live Pages',
+          reviewNotes: 'Archived from Live pages',
           label: 'Archive',
         });
       } finally {

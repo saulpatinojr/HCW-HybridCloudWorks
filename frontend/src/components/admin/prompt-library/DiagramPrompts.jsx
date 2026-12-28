@@ -17,7 +17,7 @@ import {
 } from '@/data/diagramPrompts';
 import { CopyButton, PromptText } from './parts';
 
-const SELECT = 'mt-1 h-9 w-full rounded-md border border-input bg-card px-2 text-sm';
+const SELECT = 'site-field mt-1';
 
 /** The designs of the site as `[{ key, provider, design }]`, read when the page opens. */
 function useDesigns() {
@@ -82,7 +82,7 @@ function Example({ example }) {
         src={example.src}
         alt={example.alt}
         loading="lazy"
-        className="w-full rounded-lg border border-border"
+        className="w-full rounded-xl border border-border"
       />
     </a>
   );
@@ -103,13 +103,13 @@ function DiagramPrompt({ job, designs }) {
   };
 
   return (
-    <li className="space-y-4 rounded-lg border border-border p-4">
+    <li className="space-y-4 rounded-xl border border-border p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <h3 className="m-0 text-sm font-semibold">{job.name}</h3>
+          <h3 className="m-0 text-base font-semibold">{job.name}</h3>
           <p className="mb-0 text-sm text-muted-foreground">{job.use}</p>
-          <p className="mb-0 text-xs text-muted-foreground">
-            {job.size} · version {DIAGRAM_PROMPT_VERSION}
+          <p className="mb-0 text-sm text-muted-foreground">
+            {job.size}, version {DIAGRAM_PROMPT_VERSION}
           </p>
         </div>
         <CopyButton text={prompt} name={`the ${job.name} prompt`} />

@@ -164,18 +164,15 @@ export default function KeywordMatrixPanel() {
   return (
     <Card>
       <CardHeading
-        title="Keyword Matrix"
+        title="Keyword matrix"
         actions={
           <Button variant="outline" size="sm" onClick={reload}>
             <RotateCcw className="h-4 w-4 mr-2" /> Reload
           </Button>
         }
       >
-        The matrix collapses messy article wording into canonical concepts and adds a scene
-        directive when a keyword appears. It is applied, case-insensitively, to the title and
-        summary of whatever is being illustrated, by every generator: the AI cover from the review
-        queue and the change feed, the Submit URLs preview slots, curated news images, and a set
-        sample from this page.
+        When a keyword appears in a title or summary, its scene is added to the image prompt. Every
+        image the site makes uses this list.
       </CardHeading>
       <CardContent className="space-y-8">
         {/* What saving a change does stays in view (#1951). */}
@@ -191,7 +188,7 @@ export default function KeywordMatrixPanel() {
         <section>
           <div className="mb-3">
             <SectionHeading title="Synonyms" className="text-base">
-              Collapse raw tags into one canonical word.
+              Turn different words for the same thing into one.
             </SectionHeading>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-[200px_minmax(0,1fr)_auto_auto] gap-2 mb-3">
@@ -201,7 +198,7 @@ export default function KeywordMatrixPanel() {
               onChange={(e) => setSynDraft((d) => ({ ...d, canonical: e.target.value }))}
               aria-label="Canonical word"
               placeholder="Canonical (e.g., Database)"
-              className="px-3 py-2 rounded-lg border border-input bg-card text-sm"
+              className="site-field"
             />
             <input
               type="text"
@@ -209,7 +206,7 @@ export default function KeywordMatrixPanel() {
               onChange={(e) => setSynDraft((d) => ({ ...d, patternsCsv: e.target.value }))}
               aria-label="Synonym patterns, comma-separated"
               placeholder="patterns, comma-separated (aurora, mysql, postgres)"
-              className="px-3 py-2 rounded-lg border border-input bg-card text-sm"
+              className="site-field"
             />
             <Button
               onClick={handleSaveSyn}
@@ -231,9 +228,9 @@ export default function KeywordMatrixPanel() {
           <MatrixTable
             headers={
               <>
-                <th className="text-left p-2">Canonical</th>
-                <th className="text-left p-2">Patterns</th>
-                <th className="text-right p-2 w-32">Actions</th>
+                <th className="text-left p-3">Canonical</th>
+                <th className="text-left p-3">Patterns</th>
+                <th className="text-right p-3 w-32">Actions</th>
               </>
             }
             colSpan={3}
@@ -242,8 +239,8 @@ export default function KeywordMatrixPanel() {
           >
             {synonyms.map((s) => (
               <tr key={s.id} className={ROW_CLASS}>
-                <td className="p-2 font-semibold">{s.canonical}</td>
-                <td className="p-2 text-xs text-muted-foreground">{s.patterns.join(', ')}</td>
+                <td className="p-3 font-semibold">{s.canonical}</td>
+                <td className="p-3 text-sm text-muted-foreground">{s.patterns.join(', ')}</td>
                 <RowActions
                   className="p-2 text-right space-x-1"
                   onEdit={() => handleEditSyn(s)}
@@ -258,7 +255,7 @@ export default function KeywordMatrixPanel() {
         {/* Augmentations */}
         <section>
           <div className="mb-3">
-            <SectionHeading title="Scene Augmentations" className="text-base">
+            <SectionHeading title="Scene augmentations" className="text-base">
               Add a scene directive to the prompt when a keyword appears.
             </SectionHeading>
           </div>
@@ -269,7 +266,7 @@ export default function KeywordMatrixPanel() {
               onChange={(e) => setAugDraft((d) => ({ ...d, label: e.target.value }))}
               aria-label="Augmentation label"
               placeholder="Label (e.g., kiro)"
-              className="px-3 py-2 rounded-lg border border-input bg-card text-sm"
+              className="site-field"
             />
             <input
               type="text"
@@ -277,7 +274,7 @@ export default function KeywordMatrixPanel() {
               onChange={(e) => setAugDraft((d) => ({ ...d, patternsCsv: e.target.value }))}
               aria-label="Augmentation patterns, comma-separated"
               placeholder="patterns (kiro, aws kiro)"
-              className="px-3 py-2 rounded-lg border border-input bg-card text-sm"
+              className="site-field"
             />
             <textarea
               value={augDraft.directive}
@@ -285,7 +282,7 @@ export default function KeywordMatrixPanel() {
               aria-label="Scene directive"
               placeholder="Directive: Include the Kiro icon prominently..."
               rows={2}
-              className="px-3 py-2 rounded-lg border border-input bg-card text-sm"
+              className="site-field"
             />
             <div className="flex flex-col gap-1">
               <Button
@@ -309,10 +306,10 @@ export default function KeywordMatrixPanel() {
           <MatrixTable
             headers={
               <>
-                <th className="text-left p-2 w-32">Label</th>
-                <th className="text-left p-2 w-1/4">Patterns</th>
-                <th className="text-left p-2">Directive</th>
-                <th className="text-right p-2 w-32">Actions</th>
+                <th className="text-left p-3 w-32">Label</th>
+                <th className="text-left p-3 w-1/4">Patterns</th>
+                <th className="text-left p-3">Directive</th>
+                <th className="text-right p-3 w-32">Actions</th>
               </>
             }
             colSpan={4}
@@ -321,11 +318,11 @@ export default function KeywordMatrixPanel() {
           >
             {augmentations.map((a) => (
               <tr key={a.id} className={ROW_CLASS}>
-                <td className="p-2 font-semibold align-top">{a.label}</td>
-                <td className="p-2 text-xs text-muted-foreground align-top">
+                <td className="p-3 font-semibold align-top">{a.label}</td>
+                <td className="p-3 text-sm text-muted-foreground align-top">
                   {a.patterns.join(', ')}
                 </td>
-                <td className="p-2 text-xs align-top">{a.directive}</td>
+                <td className="p-3 text-sm align-top">{a.directive}</td>
                 <RowActions
                   className="p-2 text-right space-x-1 align-top"
                   onEdit={() => handleEditAug(a)}

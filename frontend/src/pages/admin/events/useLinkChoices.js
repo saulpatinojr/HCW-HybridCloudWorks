@@ -1,6 +1,6 @@
 /**
  * What an event can link to (#2228): the talks stored on Speaking and the
- * sessions in the Session Catalog, read once when the Events page opens, so
+ * sessions in the Session catalog, read once when the Events page opens, so
  * the form can offer them by name and the event can show their names.
  *
  * Both reads are best effort. A list that cannot be read leaves the event
@@ -21,7 +21,7 @@ export const talkChoice = (item) => ({
   date: typeof item.date === 'string' ? item.date.slice(0, 10) : '',
 });
 
-/** A Session Catalog entry as a choice. */
+/** A Session catalog entry as a choice. */
 export const sessionChoice = (item) => ({
   id: item.catalogId || item.id,
   name: item.title || item.id,

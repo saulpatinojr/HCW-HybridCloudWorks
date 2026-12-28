@@ -56,7 +56,7 @@ function SetField({ field, value, onChange }) {
   const hintId = `${field.id}-hint`;
   return (
     <div>
-      <label htmlFor={field.id} className="text-xs font-medium">
+      <label htmlFor={field.id} className="font-semibold text-base">
         {field.label}
         {field.required && (
           <>
@@ -72,7 +72,7 @@ function SetField({ field, value, onChange }) {
         describedBy={field.help ? hintId : undefined}
       />
       {field.help && (
-        <p id={hintId} className="mt-1 text-xs text-muted-foreground">
+        <p id={hintId} className="mt-1 text-sm text-muted-foreground">
           {field.help}
         </p>
       )}
@@ -91,7 +91,7 @@ function FieldRow({ row, fields, onChange }) {
 function NewSetName({ value, onChange }) {
   return (
     <div>
-      <label htmlFor="new-set-name" className="text-xs font-medium">
+      <label htmlFor="new-set-name" className="font-semibold text-base">
         Set name <span className="text-destructive">*</span>
       </label>
       <Input
@@ -124,7 +124,7 @@ function HistoryToggle({ history, showHistory, onToggle }) {
 
 function HistoryList({ history, onRestore }) {
   return (
-    <ol className="space-y-2 rounded-xl border border-border p-3 text-xs">
+    <ol className="space-y-2 rounded-xl border border-border p-4 md:p-6 text-sm">
       {history.map((entry) => (
         <li key={`${entry.version}-${entry.savedAt}`} className="space-y-1">
           <p className="font-medium">
@@ -132,14 +132,14 @@ function HistoryList({ history, onRestore }) {
             {entry.savedAt ? ` · ${new Date(entry.savedAt).toLocaleString()}` : ''}
             {entry.savedBy ? ` · ${entry.savedBy}` : ''}
           </p>
-          <pre className="whitespace-pre-wrap rounded bg-muted/40 p-2 text-xs">
+          <pre className="whitespace-pre-wrap rounded-md bg-muted/40 p-2 text-sm">
             {entry.primaryPrompt}
           </pre>
           <Button
             type="button"
             variant="outline"
             size="sm"
-            className="h-6 text-xs"
+
             onClick={() => onRestore(entry.primaryPrompt)}
           >
             Restore this text into the editor

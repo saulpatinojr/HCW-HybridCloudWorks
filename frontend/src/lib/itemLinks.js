@@ -41,11 +41,11 @@ export function contentItemHref(item) {
  * The query parameters admin pages read to open or highlight one item, by
  * what they name. Each page reads its parameter through hooks/useLinkedItem.
  *
- *   transcript   Recording Hub → Transcripts
- *   issue        Newsletter Hub → Newsletter, Drafts and Published
+ *   transcript   Recording hub → Transcripts
+ *   issue        Newsletter hub → Newsletter, Drafts and Published
  *   alert        Health Hub → Alerts
  *   check        Health Hub → Checks, with that check marked
- *   reminder     Platform Settings → Reminders
+ *   reminder     Platform settings → Reminders
  *   chapter      Listen & Learn → Review, with the book's `platform` and `exam`
  *   application  Ambassador Hub → Applications
  *   program      Ambassador Hub → Programs, with the program's details open (#1886)
@@ -54,7 +54,7 @@ export function contentItemHref(item) {
  *   certification  Certifications → the certification's editor open (#1886)
  *   zone         Networking → every tab acts on that managed zone (#1911)
  *   event        Events → that event open (#2228)
- *   session      Session Catalog → that entry open (#2228)
+ *   session      Session catalog → that entry open (#2228)
  *   service      Integrations → Services, with that service's card marked (with its `group`)
  *   subscription  Cost → Services, with that row of the subscriptions ledger open to fill in
  */
@@ -76,7 +76,7 @@ const LINK_PARAM_NAMES = [
   'zone',
   // One event on the Events page (#2228), opened from the Calendar.
   'event',
-  // One entry in the Session Catalog (#2228), opened from an event or a talk.
+  // One entry in the Session catalog (#2228), opened from an event or a talk.
   'session',
   // One service's card on Integrations → Services, marked and scrolled to.
   'service',
@@ -108,8 +108,8 @@ export const subscriptionHref = (id) =>
 
 /**
  * The Editor, open at one piece. This is where a LIVE piece is opened from a
- * list of live pieces (Live Pages' own "Open Editor", Social's Published tab,
- * the Link Hub), with the id livePages/liveItems.js `editorTargetId` gives.
+ * list of live pieces (Live pages' own "Open Editor", Social's Published tab,
+ * the Link hub), with the id livePages/liveItems.js `editorTargetId` gives.
  * `contentItemHref` above answers a different question: the page that works
  * a piece at its pipeline stage.
  */
@@ -124,12 +124,12 @@ export function certificationHref(id, { tab = null } = {}) {
   return `/admin/certifications?${at}${LINK_PARAMS.certification}=${enc(String(id))}`;
 }
 
-/** One draft lesson on the Audio Library's Review tab, with its book open and the lesson marked. */
+/** One draft lesson on the Audio library's Review tab, with its book open and the lesson marked. */
 export function episodeReviewHref({ platform, examCode, id }) {
   return `/admin/listen-and-learn?tab=review&${LINK_PARAMS.platform}=${enc(String(platform))}&${LINK_PARAMS.exam}=${enc(String(examCode))}&${LINK_PARAMS.chapter}=${enc(String(id))}`;
 }
 
-/** One image set open on the Image Prompts page. */
+/** One image set open on the Image prompts page. */
 export const imageSetHref = (name) => `/admin/image-prompts?set=${enc(String(name))}`;
 
 /** One application (or, once it is Accepted or Denied, the program's profile) open on the Ambassador Hub. */

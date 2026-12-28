@@ -174,14 +174,14 @@ function VersionHistory({ versions }) {
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-muted-foreground hover:text-foreground"
+        className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-medium text-muted-foreground hover:text-foreground"
       >
         <History className="h-4 w-4" aria-hidden="true" /> {versions.length} earlier version
         {versions.length === 1 ? '' : 's'}
       </button>
       {open && (
         <ol
-          className="space-y-1 border-t border-border/60 px-3 py-2 text-xs"
+          className="space-y-1 border-t border-border/60 px-3 py-2 text-sm"
           aria-label="Version history"
         >
           {versions.map((version) => (
@@ -226,7 +226,7 @@ function SubjectField({ value, onChange, busy, onSuggestSubjects }) {
         <Button
           variant="outline"
           size="sm"
-          className="gap-2 h-9"
+          className="gap-2"
           onClick={suggest}
           disabled={Boolean(busy)}
         >
@@ -368,7 +368,7 @@ function SendTimeField({ value, onChange, plan }) {
           </Button>
         )}
       </div>
-      <p id="nl-send-at-hint" className="mb-0 text-xs text-muted-foreground">
+      <p id="nl-send-at-hint" className="mb-0 text-sm text-muted-foreground">
         {sendTimeHint(value, plan, zone)}
       </p>
     </div>
@@ -434,7 +434,7 @@ function DraftEditor({
         <div className="space-y-2">
           <div className="flex items-baseline justify-between gap-2">
             <Label htmlFor="nl-preheader">Preview text (inbox preheader)</Label>
-            <span className="text-xs text-muted-foreground" aria-live="polite">
+            <span className="text-sm text-muted-foreground" aria-live="polite">
               {edits.preheader.length}/{MAX_PREHEADER}
             </span>
           </div>
@@ -460,11 +460,11 @@ function DraftEditor({
         <SendTimeField value={edits.sendAt} onChange={edits.setSendAt} plan={detail.sendPlan} />
         <ActionBar view={view} edits={edits} busy={busy} secondsLeft={secondsLeft} {...actions} />
         {/* Where a test goes stays beside the button that sends it (#1951). */}
-        <p className="mb-0 text-xs text-muted-foreground">
+        <p className="mb-0 text-sm text-muted-foreground">
           Send test to me sends one [TEST] copy to the reply-to address in Newsletter settings.
         </p>
         {edits.dirty && (
-          <p className="mb-0 text-xs text-muted-foreground">
+          <p className="mb-0 text-sm text-muted-foreground">
             Unsaved changes. The preview shows the saved version until you save.
           </p>
         )}
@@ -472,7 +472,7 @@ function DraftEditor({
       </div>
 
       {view === 'drafts' && (
-        <div className="rounded-xl border p-4">
+        <div className="rounded-xl border p-4 md:p-6">
           <ApprovalBox detail={detail} dirty={edits.dirty} busy={busy} onApprove={onApprove} />
         </div>
       )}
@@ -483,7 +483,7 @@ function DraftEditor({
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="text-sm font-semibold">
+            <h4 className="text-base font-semibold">
               Sections{' '}
               <span className="font-normal text-muted-foreground">
                 ({edits.sections.reduce((sum, section) => sum + (section.items?.length || 0), 0)}{' '}
@@ -494,7 +494,7 @@ function DraftEditor({
               type="button"
               variant="outline"
               size="sm"
-              className="gap-2 h-7"
+              className="gap-2"
               onClick={() => setAdding(true)}
               disabled={Boolean(busy)}
             >
@@ -528,14 +528,14 @@ export default function IssueDetail({ onReject, ...props }) {
   const isDraft = issue.status === 'draft';
 
   return (
-    <Card className="p-4 space-y-4">
+    <Card className="p-4 md:p-6 space-y-4">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <StatusBadge status={itemStatus({ status: issue.status })} />
         <span className="text-muted-foreground">{issue.itemCount} item(s) saved</span>
         {issue.scheduledAt && <span>Sends {formatWhen(issue.scheduledAt)}</span>}
         {issue.sentAt && <span>Sent {formatWhen(issue.sentAt)}</span>}
         {detail.fromAddress && (
-          <span className="text-xs text-muted-foreground" title="Set on the Settings tab">
+          <span className="text-sm text-muted-foreground" title="Set on the Settings tab">
             From {detail.fromAddress}
           </span>
         )}

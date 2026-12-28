@@ -348,7 +348,7 @@ describe('loadRecording, the one recording a form reads after a pick', () => {
     getJSON.mockReset();
   });
 
-  it('asks the Recording Hub’s own route for the id, encoded, and for nothing else', async () => {
+  it('asks the Recording hub’s own route for the id, encoded, and for nothing else', async () => {
     getJSON.mockResolvedValue({ success: true, item: { id: 'rec 1', transcript: 'Words.' } });
     await loadRecording('rec 1');
     expect(getJSON.mock.calls).toEqual([['cms/recordings/rec%201']]);

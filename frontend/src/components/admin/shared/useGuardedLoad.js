@@ -1,7 +1,7 @@
 /**
  * One race-safe read for every admin hub (ADR 0033 §2: one `useGuardedLoad`
  * under components/admin/shared/). Written for the Speaking Events Hub
- * (#573) and hardened the way the Newsletter Hub's reads were in #555 and
+ * (#573) and hardened the way the Newsletter hub's reads were in #555 and
  * the Health Hub's `useOpsSnapshot` is:
  *
  * - every read — the first, a refresh after a save or sync, a "Try again" —

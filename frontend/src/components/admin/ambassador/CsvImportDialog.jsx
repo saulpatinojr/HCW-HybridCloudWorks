@@ -98,7 +98,7 @@ export default function CsvImportDialog({
             >
               <Upload className="mr-1 h-4 w-4" /> Choose file
             </Button>
-            <span className="text-xs text-muted-foreground">
+            <span className="text-sm text-muted-foreground">
               {fileName ? `${fileName} · ` : ''}
               {rows} row{rows === 1 ? '' : 's'} under the header
             </span>

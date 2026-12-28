@@ -259,9 +259,9 @@ describe('generate', () => {
 describe('used by (#570)', () => {
   it('names the services that use the key, and says nothing when none do', () => {
     const { rerender } = render(
-      <SecretRow item={item({ usedBy: ['Publer', 'Social Hub'] })} onSubmit={vi.fn()} />
+      <SecretRow item={item({ usedBy: ['Publer', 'Social hub'] })} onSubmit={vi.fn()} />
     );
-    expect(screen.getByText('Publer, Social Hub')).toBeTruthy();
+    expect(screen.getByText('Publer, Social hub')).toBeTruthy();
 
     rerender(<SecretRow item={item({ usedBy: [] })} onSubmit={vi.fn()} />);
     expect(screen.queryByText(/Used by/)).toBeNull();

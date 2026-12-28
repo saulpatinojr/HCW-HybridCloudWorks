@@ -98,13 +98,13 @@ describe('ComposeTab with Agentic AI drafts', () => {
     serve('cloud');
     render(<ComposeTab contentId="c1" />);
     expect(await screen.findByText('From the computer')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /AI Caption/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /AI caption/ })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Use this caption' }));
     expect(screen.getByLabelText(/Write your caption/)).toHaveValue('From the computer');
     fireEvent.click(screen.getByRole('button', { name: /Example account/ }));
     publer.listSocialPosts.mockResolvedValue([]);
-    fireEvent.click(screen.getByRole('button', { name: /Post Now/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Post now/ }));
 
     await waitFor(() => expect(publer.saveSocialPost).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(publer.deleteSocialPostDoc).toHaveBeenCalledWith('d1'));
@@ -119,7 +119,7 @@ describe('ComposeTab with Agentic AI drafts', () => {
       target: { value: 'Typed by hand' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Example account/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Post Now/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Post now/ }));
     await waitFor(() => expect(publer.saveSocialPost).toHaveBeenCalledTimes(1));
     expect(publer.deleteSocialPostDoc).not.toHaveBeenCalled();
   });
@@ -130,12 +130,12 @@ describe('ComposeTab with Agentic AI drafts', () => {
     render(<ComposeTab contentId="c1" />);
     fireEvent.click(await screen.findByRole('button', { name: 'Use this caption' }));
     fireEvent.click(screen.getByRole('button', { name: /Example account/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Post Now/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Post now/ }));
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith(
         expect.objectContaining({ title: 'The Agentic AI draft is still listed' })
       )
     );
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Published via Publer!' }));
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Published in Publer.' }));
   });
 });

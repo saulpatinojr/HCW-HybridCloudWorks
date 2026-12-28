@@ -1,10 +1,10 @@
 /**
- * Search Insights' tabs, and where guessed addresses land (#1612).
+ * Search insights' tabs, and where guessed addresses land (#1612).
  *
  * Kept out of the page module, and out of lib/searchConsole.js (which turns
- * Google's codes into words and is only needed once the page is open), so
- * the admin shell's Tabs sidebar (config/adminTabs.js) can list them without
- * pulling either into the main bundle (#1951). It imports nothing.
+ * Google's codes into words and is only needed once the page is open), so a
+ * link elsewhere can name a tab without pulling either into the main bundle.
+ * It imports nothing.
  * lib/searchConsole.js passes these on, so code that read them there still
  * does.
  *

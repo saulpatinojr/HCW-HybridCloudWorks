@@ -54,7 +54,7 @@ describe('PlaudRecordingCard: Create Content', () => {
     const onCreateContent = vi.fn();
     draw({ onCreateContent });
 
-    fireEvent.click(screen.getByRole('button', { name: /Create Content/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Create content/ }));
 
     await waitFor(() =>
       expect(onCreateContent).toHaveBeenCalledWith({ id: 'stored-7', plaudId: 'plaud-1' })
@@ -79,7 +79,7 @@ describe('PlaudRecordingCard: Create Content', () => {
     const findStoredCopy = vi.fn((plaudId) => (plaudId === 'plaud-1' ? { id: 'stored-3' } : null));
     draw({ onCreateContent, findStoredCopy });
 
-    fireEvent.click(screen.getByRole('button', { name: /Create Content/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Create content/ }));
 
     await waitFor(() => expect(onCreateContent).toHaveBeenCalledWith({ id: 'stored-3' }));
     expect(findStoredCopy).toHaveBeenCalledWith('plaud-1');
@@ -97,7 +97,7 @@ describe('PlaudRecordingCard: Create Content', () => {
     const onCreateContent = vi.fn();
     draw({ onCreateContent });
 
-    fireEvent.click(screen.getByRole('button', { name: /Create Content/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Create content/ }));
 
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith(

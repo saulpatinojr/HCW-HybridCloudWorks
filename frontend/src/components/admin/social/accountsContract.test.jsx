@@ -1,5 +1,5 @@
 /**
- * The Social Hub's side of the Publer accounts contract (#397).
+ * The Social hub's side of the Publer accounts contract (#397).
  *
  * #575 split SocialHubPage.jsx into one component per tab and moved this file
  * beside them. The assertions are the #397 ones unchanged, except where the
@@ -284,7 +284,7 @@ describe('the Scheduled Queue tab', () => {
     });
     render(<QueueTab />);
     // No throw: the card renders with its fallbacks.
-    expect(await screen.findByText('Publer Queue')).toBeTruthy();
+    expect(await screen.findByText('Publer queue')).toBeTruthy();
     expect(screen.getAllByText('\u2014').length).toBeGreaterThan(0);
   });
 

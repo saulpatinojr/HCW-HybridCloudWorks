@@ -52,7 +52,7 @@ const starter = alert({
   dueDate: '2026-10-30',
   daysUntilDue: 4,
   link: 'https://www.example.com/program/application/',
-  note: 'Text is ready to paste in the Doc Vault note: Example Program application',
+  note: 'Text is ready to paste in the Doc vault note: Example Program application',
 });
 const domain = alert();
 const snoozed = alert({
@@ -124,7 +124,7 @@ describe('the list', () => {
     expect(screen.getByRole('region', { name: 'Calendar alerts' })).toHaveAttribute('id', 'alerts');
     expect(titles()).toEqual(['Submit the Example Program application', 'Renew the domain']);
     expect(screen.getByText('Due in 4 days')).toBeInTheDocument();
-    expect(screen.getByText(/Text is ready to paste in the Doc Vault note/)).toBeInTheDocument();
+    expect(screen.getByText(/Text is ready to paste in the Doc vault note/)).toBeInTheDocument();
   });
 
   it('says what each filter would show', async () => {

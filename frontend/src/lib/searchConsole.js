@@ -1,5 +1,5 @@
 /**
- * Search Console — the browser's side of the Search Insights page
+ * Search Console — the browser's side of the Search insights page
  * (`/admin/search-insights`, #1612; named Search Console until #1951).
  *
  * The page shows what Google Search knows about the public site,

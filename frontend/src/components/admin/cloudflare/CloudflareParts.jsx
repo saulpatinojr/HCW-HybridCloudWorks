@@ -178,7 +178,7 @@ export function useCloudflareWrite(refresh) {
 /** The note a locked row or phase shows in place of its edit control. */
 export function LockNote({ reason, className = '' }) {
   return (
-    <span className={`inline-flex items-start gap-2 text-xs text-muted-foreground ${className}`}>
+    <span className={`inline-flex items-start gap-2 text-sm text-muted-foreground ${className}`}>
       <Lock className="h-4 w-4 mt-0.5 shrink-0 text-warn" aria-hidden="true" />
       <span>
         <span className="font-medium text-foreground">Locked.</span> {reason}
@@ -187,5 +187,5 @@ export function LockNote({ reason, className = '' }) {
   );
 }
 
-export const TH = 'pb-2 pr-3 text-left text-xs font-medium text-muted-foreground';
+export const TH = 'pb-2 pr-3 text-left text-sm font-medium text-muted-foreground';
 export const TD = 'py-2 pr-3 align-top border-t border-border/60 text-sm';

@@ -41,9 +41,7 @@ export default function StageOneCard({
       </CardHeading>
       <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <Label htmlFor="stage-one-provider" className="text-xs">
-            Cloud Provider
-          </Label>
+          <Label htmlFor="stage-one-provider">Cloud provider</Label>
           <select
             // Each line under the pull-down is named only while it is drawn.
             aria-describedby={
@@ -57,7 +55,7 @@ export default function StageOneCard({
             id="stage-one-provider"
             value={provider}
             onChange={(e) => setProvider(e.target.value)}
-            className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
+            className="site-field mt-1"
           >
             {PROVIDER_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -66,26 +64,24 @@ export default function StageOneCard({
             ))}
           </select>
           {inferredProvider && !provider && (
-            <p id="stage-one-provider-hint" className="mb-0 text-xs text-muted-foreground mt-1">
+            <p id="stage-one-provider-hint" className="mb-0 text-sm text-muted-foreground mt-1">
               Auto-detected from URL: {inferredProvider}
             </p>
           )}
           {hasProviderMismatch && (
-            <p id="stage-one-provider-differs-hint" className="mb-0 text-xs text-destructive mt-1">
+            <p id="stage-one-provider-differs-hint" className="mb-0 text-sm text-destructive mt-1">
               Selected provider differs from URL signal ({inferredProvider}).
             </p>
           )}
         </div>
 
         <div>
-          <Label htmlFor="stage-one-content-type" className="text-xs">
-            Content Type
-          </Label>
+          <Label htmlFor="stage-one-content-type">Content type</Label>
           <select
             id="stage-one-content-type"
             value={contentType}
             onChange={(e) => setContentType(e.target.value)}
-            className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
+            className="site-field mt-1"
           >
             {CONTENT_TYPE_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -96,9 +92,7 @@ export default function StageOneCard({
         </div>
 
         <div>
-          <Label htmlFor="stage-one-target" className="text-xs">
-            Publish Target
-          </Label>
+          <Label htmlFor="stage-one-target">Goes to</Label>
           <Input
             id="stage-one-target"
             value={`${getPublishTargetLabel(contentType)} (locked)`}
@@ -107,16 +101,14 @@ export default function StageOneCard({
         </div>
 
         <div>
-          <Label htmlFor="stage-one-landing-zone" className="text-xs">
-            Blog Landing Zone
-          </Label>
+          <Label htmlFor="stage-one-landing-zone">Blog home</Label>
           <select
             aria-describedby="stage-one-landing-zone-hint"
             id="stage-one-landing-zone"
             value={blogLandingProvider}
             onChange={(e) => setBlogLandingProvider(e.target.value)}
             disabled={contentType !== 'blog'}
-            className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm disabled:opacity-60"
+            className="site-field mt-1 disabled:opacity-60"
           >
             {BLOG_LANDING_ZONE_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -124,29 +116,25 @@ export default function StageOneCard({
               </option>
             ))}
           </select>
-          <p id="stage-one-landing-zone-hint" className="mb-0 text-xs text-muted-foreground mt-1">
+          <p id="stage-one-landing-zone-hint" className="mb-0 text-sm text-muted-foreground mt-1">
             {contentType === 'blog'
-              ? `Subpage destination: /${(resolvedBlogLandingProvider || 'provider').toLowerCase()}/blog`
-              : 'Landing zone applies to blog content only.'}
+              ? `It will live under /${(resolvedBlogLandingProvider || 'provider').toLowerCase()}/blog`
+              : 'Only a blog post has one.'}
           </p>
         </div>
 
         <div>
-          <Label htmlFor="stage-one-title" className="text-xs">
-            Title (optional prefill)
-          </Label>
+          <Label htmlFor="stage-one-title">Title (optional)</Label>
           <Input
             id="stage-one-title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Optional title seed"
+            placeholder="A working title"
           />
         </div>
 
         <div>
-          <Label htmlFor="stage-one-date" className="text-xs">
-            Published Date
-          </Label>
+          <Label htmlFor="stage-one-date">Published date</Label>
           <Input
             id="stage-one-date"
             value={publishedDate}

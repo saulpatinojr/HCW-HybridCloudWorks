@@ -20,14 +20,14 @@ export function transcriptText(transcript) {
 export default function TranscriptPanel({ transcript }) {
   const text = transcriptText(transcript);
   return (
-    <Card role="region" aria-labelledby="interview-transcript" className="p-4">
+    <Card role="region" aria-labelledby="interview-transcript" className="p-4 md:p-6">
       <SectionHeading as="h2" id="interview-transcript" className="text-base" title="Transcript" />
       {text ? (
         <details className="mt-2">
           <summary className="cursor-pointer text-sm">
             Show transcript version {transcript.version} ({text.length.toLocaleString()} characters)
           </summary>
-          <pre className="mt-2 max-h-[32rem] overflow-auto whitespace-pre-wrap break-words rounded bg-muted p-3 text-sm">
+          <pre className="mt-2 max-h-[32rem] overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted p-3 text-sm">
             {text}
           </pre>
         </details>

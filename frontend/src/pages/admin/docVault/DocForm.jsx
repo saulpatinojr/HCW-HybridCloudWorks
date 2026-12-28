@@ -39,7 +39,7 @@ function Field({ id, label, hint, action, children }) {
       )}
       {children}
       {hint && (
-        <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+        <p id={`${id}-hint`} className="text-sm text-muted-foreground">
           {hint}
         </p>
       )}
@@ -82,7 +82,7 @@ export default function DocForm({
   return (
     <Card aria-labelledby="doc-form-heading" role="region">
       <CardHeader className="pb-3">
-        <CardTitle id="doc-form-heading" className="text-base">
+        <CardTitle className="type-card-title" id="doc-form-heading">
           {editing ? 'Edit this document' : 'Paste a document'}
         </CardTitle>
         <p className="text-sm text-muted-foreground">
@@ -166,12 +166,12 @@ export default function DocForm({
               onChange={field('body')}
               rows={16}
               spellCheck={false}
-              className="font-mono text-sm"
+              className="font-mono"
               aria-describedby="doc-form-body-hint doc-form-body-size"
             />
             <p
               id="doc-form-body-size"
-              className={`text-xs ${over ? 'text-destructive' : 'text-muted-foreground'}`}
+              className={`text-sm ${over ? 'text-destructive' : 'text-muted-foreground'}`}
             >
               {formatBytes(bytes)} of {MAX_BODY_BYTES / 1024} KB
             </p>

@@ -122,7 +122,7 @@ export const SORT_OPTIONS = {
     },
   },
   ingested: {
-    label: 'Ingested date',
+    label: 'Arrival date',
     compare: (a, b) => getIngestedMs(a) - getIngestedMs(b),
   },
   domain: {
@@ -199,9 +199,9 @@ export function getDecayBadge(item) {
         variant="outline"
         data-tone="warn"
         className="gap-1 text-xs font-mono border-warn-border text-warn"
-        title="Soft-deleted. Will be permanently removed when this counter reaches zero."
+        title="In the bin. It is deleted for good when this runs out."
       >
-        <Timer className="h-3 w-3" aria-hidden="true" />
+        <Timer className="h-4 w-4" aria-hidden="true" />
         purges in {formatRemaining(remaining)}
       </Badge>
     );
@@ -216,10 +216,10 @@ export function getDecayBadge(item) {
         variant="outline"
         data-tone="warn"
         className="gap-1 text-xs font-mono border-warn-border text-warn"
-        title="Rejected. Will be moved to soft-delete (7-day recovery) at the next 04:00 CT cron run."
+        title="Rejected. It moves to the bin at the next 4:00 AM Central clean-up, and you can bring it back for 7 days after that."
       >
-        <Timer className="h-3 w-3" aria-hidden="true" />
-        soft-delete in {formatRemaining(remaining)}
+        <Timer className="h-4 w-4" aria-hidden="true" />
+        moves to the bin in {formatRemaining(remaining)}
       </Badge>
     );
   }
@@ -284,8 +284,7 @@ export function getConfirmModalCopy(confirmTarget) {
   if (confirmTarget?.type === 'reject') {
     return {
       title: 'Reject content?',
-      description:
-        'Rejected items remain recoverable for ~8 days (24h grace, then 7-day soft-delete window) before being permanently removed.',
+      description: 'You can bring it back for about eight days. After that it is deleted for good.',
       confirmLabel: 'Reject',
       destructive: true,
     };
@@ -293,10 +292,10 @@ export function getConfirmModalCopy(confirmTarget) {
 
   if (confirmTarget?.type === 'bulkDelete') {
     return {
-      title: 'Move all rejected items to soft-delete?',
+      title: 'Move everything rejected to the bin?',
       description:
-        'All rejected items are marked for soft-delete now. They remain recoverable for 7 days, then are permanently removed. This batches what the nightly cron does automatically after 24h.',
-      confirmLabel: 'Soft-Delete All',
+        'You can bring each one back for 7 days. After that it is deleted for good. This happens by itself a day after you reject something; this does it now.',
+      confirmLabel: 'Move all to the bin',
       destructive: true,
     };
   }
@@ -305,8 +304,8 @@ export function getConfirmModalCopy(confirmTarget) {
     const count = confirmTarget.ids?.length || 0;
     return {
       title: `Reject ${count} items?`,
-      description: `These ${count} items will be marked rejected. Recoverable for ~8 days (24h grace, then 7-day soft-delete window) before permanent removal.`,
-      confirmLabel: 'Reject All',
+      description: `${count} items will be rejected. You can bring each one back for about eight days. After that it is deleted for good.`,
+      confirmLabel: 'Reject all',
       destructive: true,
     };
   }
@@ -315,8 +314,8 @@ export function getConfirmModalCopy(confirmTarget) {
     return {
       title: 'Delete rejected content permanently?',
       description:
-        'This removes the rejected item from the content store immediately. This cannot be undone — use soft-delete instead if you want a 7-day recovery window.',
-      confirmLabel: 'Delete Permanently',
+        'This deletes it for good, right now. It cannot be undone. Leave it rejected instead, and you have about eight days to change your mind.',
+      confirmLabel: 'Delete permanently',
       destructive: true,
     };
   }

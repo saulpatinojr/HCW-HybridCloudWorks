@@ -15,8 +15,8 @@ import { formatCount } from './resendFormat';
 
 function Tile({ label, value }) {
   return (
-    <Card className="p-4">
-      <p className="mb-1 text-xs text-muted-foreground">{label}</p>
+    <Card className="p-4 md:p-6">
+      <p className="mb-1 text-sm text-muted-foreground">{label}</p>
       <p className="mb-0 text-2xl font-semibold tabular-nums">{formatCount(value)}</p>
     </Card>
   );
@@ -39,7 +39,7 @@ export default function AudienceSummary({ summary, error }) {
         <Tile label="Unsubscribed" value={summary.unsubscribed} />
         <Tile label="Total" value={summary.total} />
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         {summary.cachedAt ? `As of ${formatWhen(summary.cachedAt)}.` : ''}
         {summary.truncated &&
           ' The list is larger than the server counts in one go, so these are a lower bound.'}

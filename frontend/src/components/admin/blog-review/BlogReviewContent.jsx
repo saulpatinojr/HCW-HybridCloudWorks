@@ -7,7 +7,7 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardHeader, CardSize, CardTitle, CardContent } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import BlogArticleBody from '@/components/templates/BlogArticleBody';
 import PreviewGuard from '@/components/admin/shared/PreviewGuard';
 import CardHeading from '@/components/admin/shared/CardHeading';
@@ -45,7 +45,7 @@ export function ExternalAnchor({ href, maxLength }) {
       className="text-sm text-foreground underline underline-offset-2 inline-flex items-center gap-1 break-all"
     >
       {truncate(href, maxLength)}
-      <ExternalLink className="h-3 w-3 shrink-0" />
+      <ExternalLink className="h-4 w-4 shrink-0" />
     </a>
   );
 }
@@ -53,8 +53,8 @@ export function ExternalAnchor({ href, maxLength }) {
 function SourceUrlCard({ sourceUrl }) {
   return (
     <Card>
-      <CardContent className="p-4">
-        <p className="text-xs font-medium text-muted-foreground mb-2">Source URL</p>
+      <CardContent className="p-4 md:p-6">
+        <p className="text-sm font-medium text-muted-foreground mb-2">Source URL</p>
         {sourceUrl ? (
           <ExternalAnchor href={sourceUrl} maxLength={80} />
         ) : (
@@ -69,7 +69,6 @@ function SourceUrlCard({ sourceUrl }) {
 export function CollapsibleHeader({
   icon: Icon,
   title,
-  titleClassName,
   expanded,
   onToggle,
   openIcon: OpenIcon,
@@ -84,7 +83,7 @@ export function CollapsibleHeader({
     // opens from the keyboard as well as the mouse; its after: layer covers
     // the whole header, so a click anywhere on it still toggles.
     <CardHeader className="relative hover:bg-muted/50 transition-colors flex flex-row items-center justify-between">
-      <CardTitle className={titleClassName}>
+      <CardTitle className="type-card-title">
         <button
           type="button"
           aria-expanded={expanded}
@@ -115,7 +114,6 @@ function SummaryCard({ summary, expanded, onToggle }) {
       <CollapsibleHeader
         icon={Newspaper}
         title="Summary"
-        titleClassName="text-base"
         expanded={expanded}
         onToggle={onToggle}
         openIcon={ChevronUp}
@@ -143,8 +141,8 @@ function KeyTopicsCard({
 }) {
   return (
     <Card>
-      <CardContent className="p-4">
-        <p className="text-xs font-medium text-muted-foreground mb-2">Key Topics</p>
+      <CardContent className="p-4 md:p-6">
+        <p className="text-sm font-medium text-muted-foreground mb-2">Key topics</p>
         <div className="flex flex-wrap gap-1 mb-2">
           {keyTopics.map((topic) => (
             <Badge
@@ -164,7 +162,7 @@ function KeyTopicsCard({
           onKeyDown={onAdd}
           aria-label="Add a key topic"
           placeholder="Add topic and press Enter"
-          className="w-full px-3 py-2 text-sm border border-input rounded-md bg-background"
+          className="site-field"
         />
         {onAddressTopicChange && (
           <ArticleTopicSelect
@@ -198,13 +196,13 @@ function ImageSlotButton({ slot, index, onExpand }) {
         />
       ) : (
         <div className="h-full w-full flex flex-col items-center justify-center gap-1 px-2 text-center">
-          <span className="text-xs font-medium text-foreground/80">{label}</span>
-          <span className="text-xs text-muted-foreground line-clamp-4">
+          <span className="text-sm font-medium text-foreground/80">{label}</span>
+          <span className="text-sm text-muted-foreground line-clamp-4">
             {describeImageSlot(slot)}
           </span>
         </div>
       )}
-      <span className="absolute left-2 top-2 rounded bg-foreground/80 px-2 py-0.5 text-xs font-medium text-background">
+      <span className="absolute left-2 top-2 rounded-md bg-foreground/80 px-2 py-0.5 text-sm font-medium text-background">
         {index + 1}
       </span>
     </button>
@@ -214,7 +212,7 @@ function ImageSlotButton({ slot, index, onExpand }) {
 function CoverStatusLines({ blog, isCoverGenerating }) {
   if (isCoverGenerating) {
     return (
-      <p className="last:mb-0 text-xs text-muted-foreground">
+      <p className="last:mb-0 text-sm text-muted-foreground">
         Hero cover regeneration is running. The new image will replace the Hero Cover slot when
         ready.
       </p>
@@ -223,12 +221,12 @@ function CoverStatusLines({ blog, isCoverGenerating }) {
   return (
     <>
       {blog.altCoverImageGeneratedAt && (
-        <p className="last:mb-0 text-xs text-ok">
+        <p className="last:mb-0 text-sm text-ok">
           Latest AI cover is available in the Hero Cover slot.
         </p>
       )}
       {blog.altCoverImageError && (
-        <p className="last:mb-0 text-xs text-destructive">
+        <p className="last:mb-0 text-sm text-destructive">
           AI cover generation failed: {blog.altCoverImageError}
         </p>
       )}
@@ -239,8 +237,8 @@ function CoverStatusLines({ blog, isCoverGenerating }) {
 function ImageSlotsCard({ blog, slots, isCoverGenerating, onExpand }) {
   return (
     <Card>
-      <CardContent className="p-4">
-        <p className="text-xs font-medium text-muted-foreground mb-2">Images</p>
+      <CardContent className="p-4 md:p-6">
+        <p className="text-sm font-medium text-muted-foreground mb-2">Images</p>
         <div className="grid grid-cols-2 gap-2">
           {slots.map((slot, index) => (
             <ImageSlotButton key={slot.key} slot={slot} index={index} onExpand={onExpand} />
@@ -257,7 +255,7 @@ function ImageSlotsCard({ blog, slots, isCoverGenerating, onExpand }) {
 function ImageManagerCard({ images, provider, saving, actions }) {
   return (
     <Card>
-      <CardHeading title="Publish Image Manager" titleClassName="text-sm" />
+      <CardHeading title="Publish image manager" />
       <CardContent className="space-y-3">
         <ImageOrderManager
           images={images}
@@ -268,7 +266,7 @@ function ImageManagerCard({ images, provider, saving, actions }) {
         />
         <ImageGalleryPicker
           provider={provider}
-          title="From Image Gallery"
+          title="From Image gallery"
           onSelect={actions.handleAttachReviewImage}
         />
         <Button
@@ -281,10 +279,10 @@ function ImageManagerCard({ images, provider, saving, actions }) {
           {saving ? (
             <>
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              Saving Image Order...
+              Saving image order...
             </>
           ) : (
-            'Save Image Order'
+            'Save image order'
           )}
         </Button>
       </CardContent>
@@ -305,7 +303,6 @@ function MarkdownCard({ icon, title, body, expanded, onToggle, contentClassName 
       <CollapsibleHeader
         icon={icon}
         title={title}
-        titleClassName="text-sm"
         expanded={expanded}
         onToggle={onToggle}
         openIcon={Minimize2}
@@ -319,9 +316,7 @@ function MarkdownCard({ icon, title, body, expanded, onToggle, contentClassName 
             // The public page's own view, so content blocks show as readers will
             // see them and a code sample is never read as a link.
             <PreviewGuard body={body}>
-              <CardSize size="site">
-                <BlogArticleBody body={body} />
-              </CardSize>
+              <BlogArticleBody body={body} />
             </PreviewGuard>
           ) : (
             empty
@@ -337,7 +332,7 @@ function GenerateNowEmpty({ onGenerate }) {
     <div className="flex flex-col gap-2 items-center justify-center p-8 text-center bg-muted/20 rounded-lg">
       <p className="mb-0 text-muted-foreground italic text-sm">No AI generated content yet.</p>
       <Button variant="outline" size="sm" onClick={onGenerate}>
-        <Wand2 className="h-3 w-3 mr-2" /> Generate Now
+        <Wand2 className="h-4 w-4 mr-2" /> Generate now
       </Button>
     </div>
   );
@@ -422,7 +417,7 @@ export function BlogReviewContent({
 
       <MarkdownCard
         icon={Wand2}
-        title="AI Generated Content"
+        title="AI generated content"
         body={blog.postContent}
         expanded={state.aiExpanded}
         onToggle={() => toggle('aiExpanded')}
@@ -431,7 +426,7 @@ export function BlogReviewContent({
 
       <MarkdownCard
         icon={Eye}
-        title="Original Content"
+        title="Original content"
         body={view.content}
         expanded={state.originalExpanded}
         onToggle={() => toggle('originalExpanded')}

@@ -1,5 +1,5 @@
 /**
- * The Doc Vault's "Download .pdf": the blocks docBlocks.js reads, written onto
+ * The Doc vault's "Download .pdf": the blocks docBlocks.js reads, written onto
  * PDF pages (pdfWriter.js lays out the text). docExport.js is the module the
  * page loads, and loads this one with it; jsPDF itself is loaded only when a
  * file is made.

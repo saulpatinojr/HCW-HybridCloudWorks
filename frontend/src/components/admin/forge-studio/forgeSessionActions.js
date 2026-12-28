@@ -171,7 +171,7 @@ export async function save(ctx) {
   return Boolean(res);
 }
 
-/** Drafts stage → In Review. Only a `drafting` document can take this edge. */
+/** Drafts stage → In review. Only a `drafting` document can take this edge. */
 export function sendToReview(ctx) {
   const { doc, contentId } = ctx.get();
   if (!doc) return Promise.resolve(null);
@@ -181,7 +181,7 @@ export function sendToReview(ctx) {
     if (!live()) return res;
     ctx.dispatch({
       type: 'notice',
-      notice: 'Sent to In Review. It is on the Review Queue; nothing was published.',
+      notice: 'Sent for review. It is in the Review queue, and nothing was published.',
     });
     return res;
   });

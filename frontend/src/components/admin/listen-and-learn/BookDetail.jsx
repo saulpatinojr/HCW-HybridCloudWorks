@@ -39,7 +39,7 @@ import {
 function PublishedList({ items }) {
   if (!items?.length) return null;
   return (
-    <ul className="mt-2 max-h-40 list-disc space-y-0.5 overflow-y-auto pl-4 text-xs">
+    <ul className="mt-2 max-h-40 list-disc space-y-0.5 overflow-y-auto pl-4 text-sm">
       {items.map((item) => (
         <li key={item.id} className="break-words">
           {item.title}
@@ -57,7 +57,7 @@ function BookHeader({ book, catalog, onAdd, onEdit, onArchive, onDelete }) {
     // The cover sits above the text on a phone; beside it, the text was
     // squeezed into a column a few words wide.
     <section
-      className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:flex-row"
+      className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 md:p-6 sm:flex-row"
       aria-labelledby="book-heading"
     >
       {book.coverImageUrl ? (
@@ -95,7 +95,7 @@ function BookHeader({ book, catalog, onAdd, onEdit, onArchive, onDelete }) {
             </Badge>
           ))}
         </div>
-        <h2 id="book-heading" className="break-words text-lg font-semibold">
+        <h2 id="book-heading" className="type-section-title break-words">
           {book.title}
         </h2>
         {book.author && (
@@ -104,7 +104,7 @@ function BookHeader({ book, catalog, onAdd, onEdit, onArchive, onDelete }) {
           </p>
         )}
         {book.description && <p className="text-sm text-muted-foreground">{book.description}</p>}
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {bookSummary(book)} · voice: {voiceSummary(book.voice, catalog)}
           {guide && (
             <>
@@ -252,7 +252,7 @@ function BookUnavailable({ hub }) {
   return (
     <div className="space-y-4">
       <Button variant="ghost" size="sm" onClick={hub.closeBook}>
-        <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" /> Back to the Library
+        <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" /> Back to the library
       </Button>
       <EmptyState
         variant="error"
@@ -322,7 +322,7 @@ function OpenBook({ hub }) {
   return (
     <div className="space-y-4">
       <Button variant="ghost" size="sm" onClick={hub.closeBook}>
-        <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" /> Back to the Library
+        <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" /> Back to the library
       </Button>
 
       <BookHeader
@@ -335,9 +335,9 @@ function OpenBook({ hub }) {
       />
 
       <section aria-labelledby="chapters-heading" className="space-y-3">
-        <h3 id="chapters-heading" className="flex items-center gap-2 text-sm font-semibold">
+        <h3 id="chapters-heading" className="type-card-title flex items-center gap-2">
           {noun.charAt(0).toUpperCase() + noun.slice(1)}
-          <span className="text-xs font-normal text-muted-foreground">
+          <span className="text-sm font-normal text-muted-foreground">
             {counts.published || 0} published · {counts.draft || 0} draft · {counts.failed || 0}{' '}
             failed
             {counts.archived ? ` · ${counts.archived} archived` : ''}

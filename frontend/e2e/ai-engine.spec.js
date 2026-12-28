@@ -109,7 +109,7 @@ test('usage separates missing costs from free calls and keeps tiny prices visibl
     ],
   });
   await identity.signIn('/admin/ai-engine');
-  await openTab(page, 'Usage & Cost');
+  await openTab(page, 'Usage & cost');
   await expect(
     page.getByText('1 call with unknown cost excluded; subtotal is incomplete')
   ).toBeVisible();

@@ -44,7 +44,7 @@ export default function PickNote({ id, className, children }) {
     <p
       id={id}
       role="status"
-      className={cn('mb-0 text-xs font-normal text-muted-foreground', className)}
+      className={cn('mb-0 text-sm font-normal text-muted-foreground', className)}
     >
       {children}
     </p>

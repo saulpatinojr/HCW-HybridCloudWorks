@@ -62,7 +62,7 @@ function jobOutcome(job) {
 function SourceLine({ line }) {
   if (line.error) {
     return (
-      <li className="flex items-start gap-2 text-xs text-destructive">
+      <li className="flex items-start gap-2 text-sm text-destructive">
         <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
         <span className="break-all">
           {line.url} {line.error}
@@ -72,7 +72,7 @@ function SourceLine({ line }) {
   }
   const Icon = line.kind === 'video' ? Video : FileText;
   return (
-    <li className="flex items-start gap-2 text-xs text-muted-foreground">
+    <li className="flex items-start gap-2 text-sm text-muted-foreground">
       <Icon className="h-4 w-4 mt-0.5 shrink-0" />
       <Badge variant="outline" className="text-xs px-1 py-0">
         {KIND_LABEL[line.kind]}
@@ -154,11 +154,11 @@ export function SourceGroundingPanel({ platform, examCode, certTitle, onDone }) 
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-3">
           {error && (
-            <div className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            <div className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-destructive">
               <LinkedSentence>{error}</LinkedSentence>
             </div>
           )}
-          <label className="text-xs font-medium space-y-1 block">
+          <label className="font-semibold space-y-1 block text-base">
             <span>Episode title</span>
             <Input
               value={title}
@@ -168,7 +168,7 @@ export function SourceGroundingPanel({ platform, examCode, certTitle, onDone }) 
               required
             />
           </label>
-          <label className="text-xs font-medium space-y-1 block">
+          <label className="font-semibold space-y-1 block text-base">
             <span>Sources, one URL per line</span>
             <Textarea
               value={urls}
@@ -197,12 +197,12 @@ export function SourceGroundingPanel({ platform, examCode, certTitle, onDone }) 
               )}
               Generate from sources
             </Button>
-            <span className="text-xs text-muted-foreground">
+            <span className="text-sm text-muted-foreground">
               {progress || (lines.length > 0 ? sourceSummary(pages, videos, invalid.length) : null)}
             </span>
           </div>
           {/* What the button does, so it stays beside the button. */}
-          <p id={whatHintId} className="last:mb-0 text-xs text-muted-foreground">
+          <p id={whatHintId} className="last:mb-0 text-sm text-muted-foreground">
             Makes one episode for {examText || 'the exam code above'} and saves it as a draft in
             that course. At most 20 pages and 10 videos. A video can be up to 2 hours long, and all
             videos of one episode 3 hours together; each hour of video costs about $0.20 to turn
@@ -226,7 +226,7 @@ export function EpisodeSources({ episode }) {
   const sources = Array.isArray(episode.sources) ? episode.sources : [];
   return (
     <div className="space-y-1">
-      <p className="last:mb-0 text-xs font-medium flex flex-wrap items-center gap-2">
+      <p className="last:mb-0 text-sm font-medium flex flex-wrap items-center gap-2">
         <Badge variant="secondary" className="text-xs px-1 py-0">
           Source-grounded
         </Badge>
@@ -239,7 +239,7 @@ export function EpisodeSources({ episode }) {
             return (
               <li
                 key={`${source.url}-${i}`}
-                className="flex items-start gap-2 text-xs text-muted-foreground"
+                className="flex items-start gap-2 text-sm text-muted-foreground"
               >
                 <Icon className="h-4 w-4 mt-0.5 shrink-0" />
                 <a
@@ -249,7 +249,7 @@ export function EpisodeSources({ episode }) {
                   className="underline-offset-2 hover:underline break-all inline-flex items-center gap-1"
                 >
                   {source.title || source.url}
-                  <ExternalLink className="h-3 w-3 shrink-0" />
+                  <ExternalLink className="h-4 w-4 shrink-0" />
                 </a>
               </li>
             );

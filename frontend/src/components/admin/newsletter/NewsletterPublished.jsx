@@ -190,13 +190,13 @@ function IssuePanel({ detail, busy, notice, onCancel, onReschedule, onRetry, onD
   const sendingOff = detail.sendingEnabled === false;
   const when = describeWhen(issue);
   return (
-    <Card className="space-y-3 p-4">
+    <Card className="space-y-3 p-4 md:p-6">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <StatusBadge status={itemStatus({ status: issue.status })} />
         <span className="min-w-0 break-words font-medium">{issue.subject}</span>
         <span className="text-muted-foreground">{when}</span>
         {issue.broadcastStatus === 'queued' && (
-          <span className="text-xs text-muted-foreground">Resend is delivering it now.</span>
+          <span className="text-sm text-muted-foreground">Resend is delivering it now.</span>
         )}
       </div>
       {issue.lastError && (
@@ -206,7 +206,7 @@ function IssuePanel({ detail, busy, notice, onCancel, onReschedule, onRetry, onD
         </p>
       )}
       {detail.reconcileWarning && (
-        <p role="status" className="text-xs text-muted-foreground">
+        <p role="status" className="text-sm text-muted-foreground">
           Resend could not confirm this issue’s state: {detail.reconcileWarning}.
         </p>
       )}
@@ -325,7 +325,7 @@ function IssuePanel({ detail, busy, notice, onCancel, onReschedule, onRetry, onD
 }
 
 /**
- * The Newsletter Hub's Published tab (see the header): the filtered calendar of
+ * The Newsletter hub's Published tab (see the header): the filtered calendar of
  * scheduled, sent and failed issues, the chosen issue as sent with its metrics,
  * and its actions.
  */
@@ -496,7 +496,7 @@ export default function NewsletterPublished({ initialIssueId = null, today }) {
         </Button>
       </div>
       {checkNotice && (
-        <p role="status" className="text-xs text-muted-foreground">
+        <p role="status" className="text-sm text-muted-foreground">
           {checkNotice}
         </p>
       )}

@@ -1,5 +1,5 @@
 /**
- * PickImageButton: pick an image link from the Image Gallery instead of
+ * PickImageButton: pick an image link from the Image gallery instead of
  * pasting it (#1951).
  *
  *   Event Image URL
@@ -86,7 +86,7 @@ function GalleryChoice({ absolute, provider, onPick, close }) {
         </p>
       )}
       <ImageGalleryPicker
-        title="Image Gallery"
+        title="Image gallery"
         provider={provider}
         selectLabel={USE_LABEL}
         onSelect={select}

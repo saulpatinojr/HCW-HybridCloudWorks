@@ -25,14 +25,14 @@ export default function MapNavigator({ nodes, neighbors, focusId, onPick, onOpen
   );
   return (
     <table className="w-full table-fixed text-sm" aria-label="Map items">
-      <thead className="sticky top-0 z-10 bg-card text-left text-xs text-muted-foreground shadow-[0_1px_0_hsl(var(--border))]">
+      <thead className="sticky top-0 z-10 bg-card text-left text-sm text-muted-foreground shadow-[0_1px_0_hsl(var(--border))]">
         <tr>
           {COLUMNS.map(([name, width]) => (
-            <th key={name} scope="col" className={`py-2 font-medium ${width}`}>
+            <th key={name} scope="col" className={`py-3 font-semibold ${width}`}>
               {name}
             </th>
           ))}
-          <th scope="col" className="w-11 py-2">
+          <th scope="col" className="w-11 py-3">
             <span className="sr-only">Open</span>
           </th>
         </tr>
@@ -45,9 +45,9 @@ export default function MapNavigator({ nodes, neighbors, focusId, onPick, onOpen
               key={node.id}
               className={`border-b last:border-0 hover:bg-muted/60 ${node.id === focusId ? 'bg-muted' : ''}`}
             >
-              <td className="py-1 pl-4">
+              <td className="py-3 pl-4">
                 <span
-                  className="inline-block w-8 rounded-sm py-0.5 text-center text-xs font-semibold tabular-nums"
+                  className="inline-block w-8 rounded-sm py-0.5 text-center text-sm font-semibold tabular-nums"
                   style={{ background: fill, color: inkOn(fill) }}
                 >
                   {links}
@@ -65,7 +65,7 @@ export default function MapNavigator({ nodes, neighbors, focusId, onPick, onOpen
                   {node.title}
                 </button>
               </td>
-              <td className="truncate text-xs text-muted-foreground">
+              <td className="truncate text-sm text-muted-foreground">
                 {node.type === 'conflict' ? 'Recovery' : NODE_TYPES[node.type]?.label}
               </td>
               <td>
@@ -74,7 +74,7 @@ export default function MapNavigator({ nodes, neighbors, focusId, onPick, onOpen
                   aria-label={`Open ${node.title}`}
                   title="Open"
                   onClick={() => onOpen(node.id)}
-                  className="rounded p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+                  className="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 </button>

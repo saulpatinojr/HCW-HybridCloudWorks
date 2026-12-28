@@ -94,7 +94,7 @@ export function startSetsRead(state) {
 /**
  * The speech catalogue — the task's model with its price, the voices, the
  * providers and which would run — read for the Generate tab, the Settings
- * tab and the voice dialog. The model itself is chosen under AI Engine →
+ * tab and the voice dialog. The model itself is chosen under AI engine →
  * Tasks (ADR 0034 slice 5); nothing here reads a stored default any more.
  */
 export function startSpeechRead(state) {

@@ -77,9 +77,7 @@ export default function PostImageField({ imageUrl, onImageChange, uploading, onU
 
   return (
     <div>
-      <Label className="text-xs" id="linkie-post-image-label">
-        Image (optional)
-      </Label>
+      <Label id="linkie-post-image-label">Image (optional)</Label>
       <div
         className="flex flex-wrap items-center gap-2 mt-1"
         role="group"
@@ -130,8 +128,8 @@ export default function PostImageField({ imageUrl, onImageChange, uploading, onU
           <Button
             type="button"
             variant="secondary"
-            size="icon"
-            className="absolute -top-2 -right-2 h-6 w-6 rounded-full"
+            size="icon-sm"
+            className="absolute -top-2 -right-2 rounded-full"
             aria-label="Remove image"
             title="Remove image"
             onClick={() => onImageChange('')}
@@ -144,12 +142,12 @@ export default function PostImageField({ imageUrl, onImageChange, uploading, onU
         <DialogContent className="max-w-3xl">
           <DialogHeader>
             <DialogTitle>Choose from gallery</DialogTitle>
-            <DialogDescription className="text-xs">
+            <DialogDescription className="text-sm">
               Only images with a public URL can be attached — Linkie fetches them itself.
             </DialogDescription>
           </DialogHeader>
           {galleryOpen && (
-            <ImageGalleryPicker title="Image Gallery" onSelect={handleGallerySelect} />
+            <ImageGalleryPicker title="Image gallery" onSelect={handleGallerySelect} />
           )}
         </DialogContent>
       </Dialog>

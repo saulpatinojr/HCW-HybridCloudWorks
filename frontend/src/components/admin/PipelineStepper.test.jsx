@@ -11,7 +11,7 @@ import { CONTENT_STATUS, toneClasses } from '@/lib/status';
 describe('PipelineStepper stages', () => {
   it('draws the six stages the dashboard draws, in its order', () => {
     expect(PIPELINE_STAGES.map((s) => s.label)).toEqual([
-      'New Content',
+      'New content',
       'Drafts',
       'Review',
       'Editor',

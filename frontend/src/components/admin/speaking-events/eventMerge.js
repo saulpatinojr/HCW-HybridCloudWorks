@@ -175,7 +175,7 @@ export const separateFrom = (talk, directoryId) => ({
 
 /**
  * The status to store with an entry that has none, so that it keeps its row
- * on Future Events once the directory's is gone. Only for a
+ * on Events to apply to once the directory's is gone. Only for a
  * hidden one: any other may be on the site, and storing Idea would take it off.
  */
 export const missingStatus = (stored) =>

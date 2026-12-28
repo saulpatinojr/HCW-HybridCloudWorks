@@ -14,7 +14,7 @@ const SELECT_CLASS =
 export default function ZonePicker({ zone, role = '', onPick }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <label htmlFor="cloudflare-zone" className="text-sm font-medium">
+      <label htmlFor="cloudflare-zone" className="font-semibold text-base">
         Zone
       </label>
       <select

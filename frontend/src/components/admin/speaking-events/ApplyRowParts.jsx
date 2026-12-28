@@ -1,5 +1,5 @@
 /**
- * The pieces every Future Events row shares, whoever's event it is: the
+ * The pieces every Events to apply to row shares, whoever's event it is: the
  * title line with its badges, and the words about what an event's dates
  * meet ("Clash", "If you go, these dates meet", "already speaking here").
  * Used by the directory rows (ApplyTab.jsx) and by the owner's own entries
@@ -41,7 +41,7 @@ export function RowHeader({ event, badge, origin }) {
       <div className="min-w-0">
         {/* `break-words`: a title that is one long word ran 225px past a
             phone's edge (#1951). */}
-        <h3 className="break-words text-sm font-semibold">
+        <h3 className="type-card-title break-words">
           {page ? (
             <a
               href={page}
@@ -51,13 +51,13 @@ export function RowHeader({ event, badge, origin }) {
               aria-label={`${event.title} (opens the event’s page in a new tab)`}
             >
               {event.title}
-              <ExternalLink className="ml-1 inline h-3 w-3" aria-hidden="true" />
+              <ExternalLink className="ml-1 inline h-4 w-4" aria-hidden="true" />
             </a>
           ) : (
             event.title
           )}
         </h3>
-        {event.tagline && <p className="mb-0 text-xs text-muted-foreground">{event.tagline}</p>}
+        {event.tagline && <p className="mb-0 text-sm text-muted-foreground">{event.tagline}</p>}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {event.cancelled && <StatusBadge status={CANCELLED} />}
@@ -75,7 +75,7 @@ export function Overlap({ overlap }) {
   const { clashes, wouldMeet = [], speakingHere } = overlap;
   if (clashes.length === 0 && wouldMeet.length === 0 && !speakingHere) return null;
   return (
-    <div className="space-y-1 text-xs">
+    <div className="space-y-1 text-sm">
       {wouldMeet.length > 0 && (
         // Not a clash: the owner has not marked this event. Plain grey words,
         // no warning sign, so a long list of unmarked events stays calm.
@@ -99,7 +99,7 @@ export function Overlap({ overlap }) {
           className="flex items-start gap-2 rounded-md border border-warn-border bg-warn-soft px-2 py-1 text-warn"
           data-testid="clash"
         >
-          <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <div>
             <span className="font-semibold">Clash:</span> these dates meet{' '}
             {overlap.clashes.map((clash, index) => (

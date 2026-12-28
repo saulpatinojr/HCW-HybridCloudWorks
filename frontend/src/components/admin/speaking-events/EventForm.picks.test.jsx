@@ -1,8 +1,8 @@
 /**
  * The two links of the talk form that can be picked instead of pasted
  * (#1951): the slides link from the live pieces, and the image link from the
- * Image Gallery. The form is drawn with its real editor (useEventEditor), so
- * "Unsaved changes" and the save are the ones the Page has.
+ * Image gallery. The form is drawn with its real editor (useEventEditor), so
+ * the words in the Save bar and the save are the ones the Page has.
  *
  * What must hold: a pick fills the field; it marks the form unsaved exactly
  * as typing does; the field stays an ordinary URL field that can still be
@@ -82,12 +82,12 @@ function Harness() {
 function openForm() {
   render(<Harness />);
   fireEvent.click(screen.getByRole('button', { name: 'Add a talk' }));
-  return screen.getByRole('form', { name: 'New Manual Entry' });
+  return screen.getByRole('form', { name: 'Add a talk' });
 }
 
-const slidesField = () => screen.getByLabelText('Presentation URL');
-const imageField = () => screen.getByLabelText('Event Image URL');
-const unsaved = () => screen.queryByText('Unsaved changes');
+const slidesField = () => screen.getByLabelText('Slides');
+const imageField = () => screen.getByLabelText('Picture');
+const unsaved = () => screen.queryByText('You have changes that aren’t saved.');
 const closed = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
 /** Press a Pick button and wait for its dialog. Answers the button and the dialog's queries. */
@@ -123,7 +123,7 @@ describe('the slides link, picked from the live pieces', () => {
     expect(unsaved()).toBeInTheDocument();
     await waitFor(() => expect(button).toHaveFocus());
     // Nothing but the link was taken: no other field changed.
-    expect(screen.getByLabelText('Event Name *')).toHaveValue('');
+    expect(screen.getByLabelText('Event name')).toHaveValue('');
     expect(imageField()).toHaveValue('');
   });
 
@@ -146,7 +146,7 @@ describe('the slides link, picked from the live pieces', () => {
 
   it('saves the picked link with the talk, through the form’s own Save', async () => {
     const form = openForm();
-    fireEvent.change(screen.getByLabelText('Event Name *'), { target: { value: 'Example Talk' } });
+    fireEvent.change(screen.getByLabelText('Event name'), { target: { value: 'Example Talk' } });
     const { dialog } = await openPicker('Pick a live piece');
     fireEvent.click(await dialog.findByRole('button', { name: /^Example Piece/ }));
     await closed();
@@ -191,7 +191,7 @@ describe('the slides link, picked from the live pieces', () => {
     await waitFor(() => expect(button).toHaveFocus());
 
     // The form is as it was, and typing works.
-    expect(screen.getByRole('form', { name: 'New Manual Entry' })).toBeInTheDocument();
+    expect(screen.getByRole('form', { name: 'Add a talk' })).toBeInTheDocument();
     expect(unsaved()).not.toBeInTheDocument();
     fireEvent.change(slidesField(), { target: { value: 'https://example.com/pasted-by-hand' } });
     expect(slidesField()).toHaveValue('https://example.com/pasted-by-hand');
@@ -211,11 +211,11 @@ describe('the slides link, picked from the live pieces', () => {
     fireEvent.click(dialog.getByRole('button', { name: 'Close' }));
     await closed();
     expect(postJSON).not.toHaveBeenCalled();
-    expect(screen.getByRole('form', { name: 'New Manual Entry' })).toBeInTheDocument();
+    expect(screen.getByRole('form', { name: 'Add a talk' })).toBeInTheDocument();
   });
 });
 
-describe('the image link, picked from the Image Gallery', () => {
+describe('the image link, picked from the Image gallery', () => {
   /** The "Use image" button on the card of the picture with this title. */
   async function addButton(dialog, title) {
     const name = await dialog.findByText(title);
@@ -273,9 +273,9 @@ describe('the two Pick buttons on the form', () => {
 
   it('leave every other field of the form as it was drawn before, with no wrapper around its input', () => {
     openForm();
-    const location = screen.getByLabelText('Location override');
+    const location = screen.getByLabelText('Topic');
     expect(location.parentElement).toContainElement(
-      screen.getByText('Location override', { selector: 'label' })
+      screen.getByText('Topic', { selector: 'label' })
     );
   });
 });
@@ -284,24 +284,24 @@ describe('the hints of the talk form are read with their boxes', () => {
   it('has each box, and each list of rows, named the hint drawn for it', () => {
     const form = openForm();
     // A box in a row with a Pick button, a plain box and a pull-down.
-    expect(screen.getByLabelText('CFP deadline')).toHaveAccessibleDescription(
-      'When the call for papers closes; the Calendar reads it.'
+    expect(screen.getByLabelText('Call for speakers closes')).toHaveAccessibleDescription(
+      'Your Calendar shows this day.'
     );
     const status = screen.getByLabelText('Status');
     expect(status).toHaveAttribute('aria-describedby', 'speaking-event-status-hint');
     expect(status).toHaveAccessibleDescription(
       document.getElementById('speaking-event-status-hint').textContent
     );
-    // The Evidence rows are one named group, described by the line under its name.
-    expect(screen.getByRole('group', { name: 'Evidence' })).toHaveAccessibleDescription(
-      'Links that prove the engagement — the Ambassador page imports them.'
+    // The Proof rows are one named group, described by the line under its name.
+    expect(screen.getByRole('group', { name: 'Proof' })).toHaveAccessibleDescription(
+      'Links that show it happened. The Ambassador page can use them.'
     );
     expect(screen.getByRole('group', { name: 'Sessions' })).toHaveAccessibleDescription(
-      /^Each talk given at this event/
+      /^Leave the status on “Same as the talk”/
     );
     // A box with no hint names nothing; a Pick button is not described by a box's hint.
-    expect(screen.getByLabelText('Location override')).not.toHaveAttribute('aria-describedby');
-    expect(slidesField()).not.toHaveAttribute('aria-describedby');
+    expect(screen.getByLabelText('Topic')).not.toHaveAttribute('aria-describedby');
+    expect(slidesField()).toHaveAccessibleDescription('A link to the deck, once you have it.');
     expect(unnamedLines(form)).toEqual([]);
     expect(danglingDescriptions(form)).toEqual([]);
   });

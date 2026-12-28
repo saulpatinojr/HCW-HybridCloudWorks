@@ -1,18 +1,16 @@
 /**
- * The Platform Settings Hub's frame (#571): one tab per concern, `?tab=` deep
+ * The Platform settings Hub's frame (#571): one tab per concern, `?tab=` deep
  * links, and each tab loading only its own settings when it is opened. What
  * each card sends on Save is tested beside the card, in
  * components/admin/platform-settings.
  */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
 
 import PlatformSettingsPage from './PlatformSettingsPage';
 import { TABS, resolveTab } from '@/components/admin/platform-settings/tabs';
-import { SidebarTabsContext } from '@/components/admin/shell/TabSidebar';
-import { tabsForPage } from '@/config/adminTabs';
 import { SETTINGS_INDEX } from '@/components/admin/platform-settings/AllSettingsTab';
 import { NAV_ITEMS } from '@/config/adminNav';
 import { settingRoute } from '@/components/admin/platform-settings/settingShared';
@@ -98,10 +96,10 @@ describe('tabs', () => {
 
   it('opens the All settings index with no ?tab=, reading nothing (ADR 0033)', async () => {
     renderAt('/admin/platform-settings');
-    expect(screen.getByRole('heading', { level: 1, name: 'Platform Settings' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Platform settings' })).toBeTruthy();
     // The tab bar carries the Page's own name, read from the nav registry
     // (#1960); it was "Platform settings", typed by hand.
-    expect(screen.getByRole('tablist', { name: 'Platform Settings' })).toBeTruthy();
+    expect(screen.getByRole('tablist', { name: 'Platform settings' })).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'All settings' }).getAttribute('aria-selected')).toBe(
       'true'
     );
@@ -323,50 +321,5 @@ describe('tabs', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Audio' }));
     await screen.findByText('Podcast feeds');
     expect(screen.queryByRole('alert')).toBeNull();
-  });
-});
-
-describe('inside the admin shell (#1951)', () => {
-  /** The page as the shell draws it on a desktop, with its Tabs sidebar listing this Page. */
-  const renderInShell = (url) => {
-    const held = { current: null };
-    const value = {
-      tabs: tabsForPage('platform-settings'),
-      registerSelect: (onSelect) => {
-        held.current = onSelect;
-        return () => {
-          if (held.current === onSelect) held.current = null;
-        };
-      },
-    };
-    render(
-      <MemoryRouter initialEntries={[url]}>
-        <SidebarTabsContext.Provider value={value}>
-          <PlatformSettingsPage />
-        </SidebarTabsContext.Provider>
-        <LocationProbe />
-      </MemoryRouter>
-    );
-    return held;
-  };
-
-  it('hides its own tab bar from md up, because the sidebar lists the same tabs', () => {
-    renderInShell('/admin/platform-settings?tab=content');
-    expect(screen.getByRole('tablist').className).toMatch(/(^|\s)md:hidden(\s|$)/);
-    // Still in the document, for a phone and for the panel's label.
-    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'platform-tab-content');
-  });
-
-  it('changes the tab the same way when the sidebar chooses one', async () => {
-    const held = renderInShell('/admin/platform-settings?tab=content');
-    await screen.findByText('Default covers');
-    expect(held.current).toBeTypeOf('function');
-    act(() => held.current('history'));
-    await waitFor(() =>
-      expect(screen.getByTestId('location').textContent).toBe(
-        '/admin/platform-settings?tab=history'
-      )
-    );
-    expect(await screen.findByText(/No settings changes recorded yet/)).toBeTruthy();
   });
 });

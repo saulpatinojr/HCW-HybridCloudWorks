@@ -1,5 +1,5 @@
 /**
- * /admin/doc-vault — the Doc Vault (owner request 2026-10-26): the owner's
+ * /admin/doc-vault — the Doc vault (owner request 2026-10-26): the owner's
  * own templates, applications, letters, agreements, certificates, invoices,
  * pictures and notes, kept in the site and shown to nobody else. Paste a
  * document or upload files of any of these kinds; open one to look at it, copy it (as saved, or as plain text for

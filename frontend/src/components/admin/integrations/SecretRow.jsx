@@ -30,7 +30,7 @@ function SecretStateLine({ item, busy }) {
   if (busy) {
     return (
       <span className="inline-flex items-center gap-2 font-medium text-muted-foreground">
-        <Loader2 className="h-3 w-3 animate-spin" />
+        <Loader2 className="h-4 w-4 animate-spin" />
         Saving…
       </span>
     );
@@ -98,15 +98,15 @@ export function SecretRow({ item, onSubmit, busy }) {
             <span className="font-medium">{item.label}</span>
             <code className="text-xs text-muted-foreground">{item.secret}</code>
           </div>
-          <p id={helpId} className="mt-0.5 text-xs text-muted-foreground">
+          <p id={helpId} className="mt-0.5 text-sm text-muted-foreground">
             {item.help}
           </p>
           {usedBy.length > 0 ? (
-            <p className="mt-0.5 text-xs text-muted-foreground">
+            <p className="mt-0.5 text-sm text-muted-foreground">
               Used by <span className="font-medium">{usedBy.join(', ')}</span>
             </p>
           ) : null}
-          <p className="mt-1 text-xs">
+          <p className="mt-1 text-sm">
             <SecretStateLine item={item} busy={busy} />
           </p>
         </div>
@@ -136,7 +136,7 @@ export function SecretRow({ item, onSubmit, busy }) {
           disabled={busy}
           placeholder={item.state === 'never' ? 'Paste key' : 'Paste to rotate'}
           onChange={(event) => setValue(event.target.value)}
-          className="w-full font-mono text-xs sm:w-64"
+          className="w-full font-mono sm:w-64"
           aria-label={`New value for ${item.label}`}
           aria-describedby={helpId}
         />

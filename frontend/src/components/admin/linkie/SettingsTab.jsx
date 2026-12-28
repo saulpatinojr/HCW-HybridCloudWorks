@@ -2,7 +2,7 @@
  * Settings — whether the Linkie key works, and where the rest is set (#577).
  *
  * This was the Connection tab. It is last now because that is where the
- * Newsletter Hub standard puts a provider's connection test: an operator comes
+ * Newsletter hub standard puts a provider's connection test: an operator comes
  * here when something is wrong, not while composing.
  *
  * A successful test re-resolves the profile, so a key fixed here takes effect
@@ -68,7 +68,7 @@ export default function SettingsTab({ onStatusChange }) {
               ) : (
                 <RefreshCw className="h-4 w-4" />
               )}
-              Test Connection
+              Test connection
             </Button>
             <a
               href="https://linkie.bio/dashboard"
@@ -95,7 +95,7 @@ export default function SettingsTab({ onStatusChange }) {
               <div className="min-w-0">
                 <p className="mb-0 break-words">{result.message}</p>
                 {result.ok && result.profile && (
-                  <pre className="mt-2 text-xs text-muted-foreground overflow-auto max-h-40">
+                  <pre className="mt-2 text-sm text-muted-foreground overflow-auto max-h-40">
                     {JSON.stringify(result.profile, null, 2)}
                   </pre>
                 )}

@@ -36,12 +36,12 @@ function renderEditingSurface({
   if (editorMode === 'raw') {
     return (
       <div className="space-y-2">
-        <p className="text-xs text-muted-foreground">Full raw draft</p>
+        <p className="text-sm text-muted-foreground">Full raw draft</p>
         <Textarea
           value={fields.draft}
           onChange={(e) => setField('draft', e.target.value)}
           aria-label="Full raw draft"
-          className="min-h-[400px] text-sm font-mono resize-y"
+          className="min-h-[400px] font-mono resize-y"
           placeholder="Full markdown draft..."
         />
       </div>
@@ -49,7 +49,7 @@ function renderEditingSurface({
   }
   if (editorMode === 'diff') {
     return (
-      <div className="rounded-xl border border-border p-4 text-xs text-muted-foreground">
+      <div className="rounded-xl border border-border p-4 md:p-6 text-sm text-muted-foreground">
         {DIFF_WHERE}
       </div>
     );
@@ -57,7 +57,7 @@ function renderEditingSurface({
   if (selectedSection) {
     return (
       <div className="space-y-2">
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Editing: <span className="text-foreground font-medium">{selectedSection.title}</span> ·
           Section {selectedSectionIndex + 1} of {sections.length}
         </p>
@@ -65,14 +65,14 @@ function renderEditingSurface({
           value={selectedSection.content}
           onChange={(e) => updateSelectedSection(e.target.value)}
           aria-label={`Content of section ${selectedSectionIndex + 1}: ${selectedSection.title}`}
-          className="min-h-[320px] text-sm font-mono resize-y"
+          className="min-h-[320px] font-mono resize-y"
           placeholder="Write section content in Markdown..."
         />
       </div>
     );
   }
   return (
-    <div className="rounded-xl border border-dashed border-border p-8 text-center text-muted-foreground text-sm">
+    <div className="rounded-xl bg-low p-4 text-muted-foreground md:p-6">
       Select a section above to start editing.
     </div>
   );
@@ -117,7 +117,7 @@ export function ContentTab() {
     <div className="space-y-4 max-w-4xl mx-auto">
       {/* Top bar: sections label + word count + view mode toggle */}
       <div className="flex items-center justify-between">
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Sections ({sections.length}) · {wordCount} words
         </p>
         <div className="flex items-center gap-1">
@@ -132,7 +132,7 @@ export function ContentTab() {
               type="button"
               variant={editorMode === key ? 'default' : 'ghost'}
               size="sm"
-              className="h-7 px-2 text-xs"
+
               onClick={() => setEditorMode(key)}
               title={label}
             >
@@ -171,40 +171,40 @@ export function ContentTab() {
           <Button
             variant="outline"
             size="sm"
-            className="h-7 px-2 text-xs"
+
             onClick={() => moveSelectedSection(-1)}
             disabled={selectedSectionIndex === 0}
           >
-            <ArrowUp className="h-3 w-3 mr-1" />
+            <ArrowUp className="h-4 w-4 mr-1" />
             Up
           </Button>
           <Button
             variant="outline"
             size="sm"
-            className="h-7 px-2 text-xs"
+
             onClick={() => moveSelectedSection(1)}
             disabled={selectedSectionIndex === sections.length - 1}
           >
-            <ArrowDown className="h-3 w-3 mr-1" />
+            <ArrowDown className="h-4 w-4 mr-1" />
             Down
           </Button>
           <Button
             variant="outline"
             size="sm"
-            className="h-7 px-2 text-xs"
+
             onClick={addSectionAfterSelected}
           >
-            <Plus className="h-3 w-3 mr-1" />
-            Add Below
+            <Plus className="h-4 w-4 mr-1" />
+            Add below
           </Button>
           <Button
             variant="outline"
             size="sm"
-            className="h-7 px-2 text-xs text-destructive hover:text-destructive"
+            className="text-destructive hover:text-destructive"
             onClick={removeSelectedSection}
             disabled={sections.length <= 1}
           >
-            <Trash2 className="h-3 w-3 mr-1" />
+            <Trash2 className="h-4 w-4 mr-1" />
             Delete
           </Button>
 
@@ -213,10 +213,10 @@ export function ContentTab() {
             <Button
               variant={frameState?.isTextFrame ? 'default' : 'outline'}
               size="sm"
-              className="h-7 px-2 text-xs"
+
               onClick={toggleSelectedSectionTextFrame}
             >
-              <PanelLeft className="h-3 w-3 mr-1" />
+              <PanelLeft className="h-4 w-4 mr-1" />
               {frameState?.isTextFrame ? 'Unframe' : 'Frame'}
             </Button>
             {frameState?.isTextFrame && (
@@ -226,7 +226,7 @@ export function ContentTab() {
                     key={a}
                     variant={frameState.align === a ? 'default' : 'outline'}
                     size="sm"
-                    className="h-7 px-2 text-xs"
+
                     onClick={() => toggleSelectedSectionFrameAlign(a)}
                   >
                     {a.charAt(0).toUpperCase() + a.slice(1)}
@@ -255,7 +255,7 @@ export function ContentTab() {
           {/* How to bring one back is behind the question mark (#1951). */}
           <SectionHeading
             title="Hidden sections"
-            className="text-xs font-normal text-muted-foreground"
+            className="text-sm font-normal text-muted-foreground"
           >
             Sections left out of the article without being deleted. Press one to put it back.
           </SectionHeading>
@@ -264,7 +264,7 @@ export function ContentTab() {
               <button
                 key={disIdx}
                 type="button"
-                className="rounded-md border border-dashed border-border px-3 py-1 text-xs text-muted-foreground hover:border-primary hover:text-foreground transition-colors"
+                className="rounded-md border border-dashed border-border px-3 py-1 text-sm text-muted-foreground hover:border-primary hover:text-foreground transition-colors"
                 onClick={() => enableDisabledSection(disIdx)}
                 title="Click to re-enable"
               >
@@ -278,17 +278,17 @@ export function ContentTab() {
       {/* Deleted sections */}
       {deletedSections.length > 0 && (
         <div className="space-y-2">
-          <p className="text-xs text-muted-foreground">Deleted sections</p>
+          <p className="text-sm text-muted-foreground">Deleted sections</p>
           <div className="flex flex-wrap gap-2">
             {deletedSections.map((section, delIdx) => (
               <Button
                 key={delIdx}
                 variant="outline"
                 size="sm"
-                className="h-7 px-2 text-xs text-muted-foreground"
+                className="text-muted-foreground"
                 onClick={() => restoreDeletedSection(delIdx)}
               >
-                <RotateCcw className="h-3 w-3 mr-1" />
+                <RotateCcw className="h-4 w-4 mr-1" />
                 {section.title}
               </Button>
             ))}

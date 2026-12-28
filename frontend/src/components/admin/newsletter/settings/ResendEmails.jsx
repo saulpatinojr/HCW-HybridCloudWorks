@@ -18,10 +18,10 @@ function EmailRow({ email }) {
   const recipients = Array.isArray(email.to) ? email.to.filter(Boolean) : [];
   return (
     <tr className="border-b border-border last:border-0">
-      <td className="py-2 pl-3 pr-3">{recipients.join(', ') || '—'}</td>
-      <td className="py-2 pr-3">{email.subject || '—'}</td>
-      <td className="whitespace-nowrap py-2 pr-3">{formatDateTime(email.created_at) || '—'}</td>
-      <td className="py-2 pr-3">
+      <td className="py-3 pl-3 pr-4">{recipients.join(', ') || '—'}</td>
+      <td className="py-3 pr-4">{email.subject || '—'}</td>
+      <td className="whitespace-nowrap py-3 pr-4">{formatDateTime(email.created_at) || '—'}</td>
+      <td className="py-3 pr-4">
         <StatusBadge status={email.last_event} />
       </td>
     </tr>
@@ -54,11 +54,11 @@ export default function ResendEmails() {
           <div className="overflow-x-auto rounded-xl border border-border">
             <table className="w-full min-w-[36rem] text-left text-sm">
               <thead>
-                <tr className="border-b border-border text-xs text-muted-foreground">
-                  <th className="py-2 pl-3 pr-3 font-medium">To</th>
-                  <th className="py-2 pr-3 font-medium">Subject</th>
-                  <th className="py-2 pr-3 font-medium">Created</th>
-                  <th className="py-2 pr-3 font-medium">Last event</th>
+                <tr className="border-b border-border text-sm text-muted-foreground">
+                  <th className="py-3 pl-3 pr-4 font-semibold">To</th>
+                  <th className="py-3 pr-4 font-semibold">Subject</th>
+                  <th className="py-3 pr-4 font-semibold">Created</th>
+                  <th className="py-3 pr-4 font-semibold">Last event</th>
                 </tr>
               </thead>
               <tbody>

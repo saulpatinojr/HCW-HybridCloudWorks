@@ -1,6 +1,6 @@
 /**
- * The fourth and last colour pass (#1951): AI Engine, Recording Hub, Labs,
- * Interviews, Newsletter Hub, Listen & Learn and Ambassador. Each decision
+ * The fourth and last colour pass (#1951): AI engine, Recording hub, Labs,
+ * Interviews, Newsletter hub, Listen & Learn and Ambassador. Each decision
  * taken in those seven folders is held here by drawing the real component and
  * looking at what it draws.
  *
@@ -120,7 +120,7 @@ const PROVIDER = {
   enabled: true,
 };
 
-describe('AI Engine: a key is ok or bad only once a test has run', () => {
+describe('AI engine: a key is ok or bad only once a test has run', () => {
   it('draws Connected as ok, Error as bad and Untested grey, each with its word', () => {
     const { rerender } = render(<KeyStatusBadge status="connected" />);
     expect(screen.getByText('Connected')).toHaveClass(
@@ -217,8 +217,8 @@ describe('AI Engine: a key is ok or bad only once a test has run', () => {
 
   it('shows which Playground mode is chosen by a filled button that says it is pressed', () => {
     inRouter(<PlaygroundTab providers={[]} servers={[]} />);
-    const ai = screen.getByRole('button', { name: 'AI Provider' });
-    const mcp = screen.getByRole('button', { name: 'MCP Tool' });
+    const ai = screen.getByRole('button', { name: 'AI provider' });
+    const mcp = screen.getByRole('button', { name: 'MCP tool' });
     expect(ai).toHaveAttribute('aria-pressed', 'true');
     expect(ai).toHaveClass('bg-primary', 'text-primary-foreground');
     expect(mcp).toHaveAttribute('aria-pressed', 'false');
@@ -267,7 +267,7 @@ describe('AI Engine: a key is ok or bad only once a test has run', () => {
   });
 });
 
-describe('Recording Hub: a state has its word and its tone; a measurement is grey', () => {
+describe('Recording hub: a state has its word and its tone; a measurement is grey', () => {
   it('draws published as ok, failed as bad and a draft as a plain outline', () => {
     const { rerender } = render(<TranscriptStatusBadge status="published" />);
     expect(screen.getByText('published')).toHaveClass(...box('ok'));
@@ -551,7 +551,7 @@ describe('Interviews: a stopped interview says why in the bad tone', () => {
   });
 });
 
-describe('Newsletter Hub: the open issue has an edge, and a Resend status has its tone', () => {
+describe('Newsletter hub: the open issue has an edge, and a Resend status has its tone', () => {
   it('rings the chosen issue and says it is pressed; the other has a plain edge', () => {
     const noop = () => {};
     render(

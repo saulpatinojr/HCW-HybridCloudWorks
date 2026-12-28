@@ -1,5 +1,5 @@
 /**
- * The name a Page shows for a Doc Vault file it keeps a reference to. The
+ * The name a Page shows for a Doc vault file it keeps a reference to. The
  * vault owns the name, so it is read from the vault's list each time; the
  * name kept on the record is shown only when the list cannot say. What must
  * hold:

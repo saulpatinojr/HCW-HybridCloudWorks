@@ -97,7 +97,7 @@ describe('Content-Security-Policy', () => {
   });
 
   // Every <audio> the site renders streams from the API's public media route
-  // (Listen & Learn episodes, the Recording Hub, the ElevenLabs live check) or
+  // (Listen & Learn episodes, the Recording hub, the ElevenLabs live check) or
   // from the show's enclosure hosts (EpisodePlayer on /:provider/audio).
   // Without media-src the default-src 'self' applied, and in the cross-origin
   // topology it blocked all of them before a byte loaded: the player showed

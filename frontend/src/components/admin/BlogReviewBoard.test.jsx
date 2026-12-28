@@ -47,7 +47,7 @@ describe('BlogReviewBoard provider picker', () => {
   it('offers Docker while the post has no provider, and holds the publish queue until one is set', () => {
     renderBoard({ contentStatus: 'inspected' });
     expect(screen.getByRole('button', { name: 'Docker' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Send to Publish Queue' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Send to Publish queue' })).toBeDisabled();
   });
 
   it('offers a button for every provider the site routes', () => {
@@ -81,7 +81,7 @@ describe('BlogReviewBoard provider picker', () => {
       'Cloud Provider': 'Docker',
       cloudProvider: 'Docker',
     });
-    expect(screen.getByRole('button', { name: 'Send to Publish Queue' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Send to Publish queue' })).toBeEnabled();
   });
 });
 
@@ -92,7 +92,7 @@ describe('BlogReviewBoard article text', () => {
       contentStatus: 'inspected',
       postContent: `Hello.\n\n<module type="fact">Ten is the limit.</module>\n\n<module type="code">${sample}</module>`,
     });
-    fireEvent.click(screen.getByRole('button', { name: /AI Generated Content/ }));
+    fireEvent.click(screen.getByRole('button', { name: /AI generated content/ }));
     expect(screen.getByText('Ten is the limit.')).toBeInTheDocument();
     expect(screen.getAllByText(/\[not a link\]/).length).toBeGreaterThan(0);
     expect(screen.queryByRole('link', { name: 'not a link' })).toBeNull();

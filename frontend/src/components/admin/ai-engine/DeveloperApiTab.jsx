@@ -1,5 +1,5 @@
 /**
- * Developer API — the AI Engine's organizer-key tab (ADR 0042).
+ * Developer API — the AI engine's organizer-key tab (ADR 0042).
  *
  * Event organizers reach the site's Developer API (`/api/developer/v1`) with
  * a key of their own. This tab is the only place those keys are made,
@@ -114,7 +114,7 @@ export function DeveloperSecretReveal({ secret, organizerName, onDismiss }) {
     <div
       role="region"
       aria-label="The organizer's new key"
-      className="rounded-xl border border-warn-border bg-warn-soft p-4 space-y-3"
+      className="rounded-xl border border-warn-border bg-warn-soft p-4 md:p-6 space-y-3"
     >
       <p className="flex items-start gap-2 text-sm font-medium text-warn">
         <ShieldAlert className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
@@ -126,7 +126,7 @@ export function DeveloperSecretReveal({ secret, organizerName, onDismiss }) {
       </p>
       <code
         data-testid="developer-secret"
-        className="block break-all rounded bg-card px-3 py-2 text-sm font-mono text-foreground"
+        className="block break-all rounded-md bg-card px-3 py-2 text-sm font-mono text-foreground"
       >
         {secret}
       </code>
@@ -154,10 +154,8 @@ function ScopeSwitches({ idPrefix, rows, disabledIds, heldHintId, onToggle }) {
       {rows.map((row) => (
         <div key={row.id} className="flex items-start justify-between gap-4 py-2">
           <div className="min-w-0">
-            <Label htmlFor={`${idPrefix}-${row.id}`} className="font-medium">
-              {row.label}
-            </Label>
-            <p id={`${idPrefix}-${row.id}-hint`} className="mb-0 text-xs text-muted-foreground">
+            <Label htmlFor={`${idPrefix}-${row.id}`}>{row.label}</Label>
+            <p id={`${idPrefix}-${row.id}-hint`} className="mb-0 text-sm text-muted-foreground">
               {row.description}
             </p>
           </div>
@@ -385,7 +383,7 @@ function KeyRow({ keyRecord, catalogue, busy, onScopes, onDetails, onRotate, onR
           {scopes.length === 1 && (
             <p
               id={`developer-scope-${keyRecord.keyId}-held-hint`}
-              className="text-xs text-muted-foreground"
+              className="text-sm text-muted-foreground"
             >
               A key needs at least one scope. To stop it doing anything, revoke it.
             </p>
@@ -458,7 +456,7 @@ function KeysCard({ data, busyIds, handlers }) {
             ))}
           </ul>
         )}
-        <p className="mt-4 flex items-start gap-2 text-xs text-muted-foreground">
+        <p className="mt-4 flex items-start gap-2 text-sm text-muted-foreground">
           <ShieldCheck className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
           <span>
             Rotating or revoking cuts the old key on its very next request; there is no cache in
@@ -488,7 +486,7 @@ function ConnectCard({ data }) {
               <dt className="text-muted-foreground">{row.field}</dt>
               <dd>
                 <code className="break-all">{row.value}</code>
-                <span className="block text-xs text-muted-foreground">{row.note}</span>
+                <span className="block text-sm text-muted-foreground">{row.note}</span>
               </dd>
             </div>
           ))}

@@ -15,10 +15,10 @@ export default function ProgramChecklist({ program }) {
   const { done, total } = checklistProgress(items);
   return (
     <div data-testid="program-checklist">
-      <p className="mb-1 text-xs font-medium">
+      <p className="mb-1 text-sm font-medium">
         Checklist: {done} of {total} done
       </p>
-      <ul className="grid gap-x-4 gap-y-1 text-xs sm:grid-cols-2" aria-label="Checklist">
+      <ul className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2" aria-label="Checklist">
         {items.map((item) => {
           const Mark = item.done ? CircleCheck : Circle;
           return (
@@ -42,14 +42,14 @@ export function ChecklistEditor({ rows, onChange }) {
     onChange(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
   return (
     <fieldset className="space-y-2 rounded-md border border-border p-3">
-      <legend className="px-1 text-xs font-medium">Checklist</legend>
-      <p className="text-xs text-muted-foreground">
+      <legend className="px-1 text-sm font-medium">Checklist</legend>
+      <p className="text-sm text-muted-foreground">
         Steps to tick off by hand, shown on the program&apos;s card. They do not change the
         readiness score or the program state.
       </p>
       {rows.map((item, index) => (
         <div key={index} className="flex items-end gap-3">
-          <label className="flex h-10 shrink-0 items-center gap-2 text-xs">
+          <label className="flex h-10 shrink-0 items-center gap-2 text-base">
             <input
               type="checkbox"
               className="h-4 w-4"

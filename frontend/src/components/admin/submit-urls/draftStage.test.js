@@ -456,7 +456,7 @@ describe('submitDraft', () => {
     const again = bag({ kbArticleUrls: ['https://a.com'], draftReady: true });
     await submitDraft(again, event());
     const [[second]] = again.setResult.mock.calls.slice(-1);
-    expect(second.message).toContain('regenerated');
+    expect(second.message).toContain('written again');
   });
 
   it('says so when the source was too long to read whole', async () => {

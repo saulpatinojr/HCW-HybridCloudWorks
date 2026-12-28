@@ -1,5 +1,5 @@
 /**
- * One Session Catalog entry, read-only, with a Copy button beside each field
+ * One Session catalog entry, read-only, with a Copy button beside each field
  * so it can be pasted into a conference's call-for-papers form. The internal
  * fields are marked "Internal" and kept in their own box at the end, so they
  * are not copied into a form by mistake.
@@ -15,13 +15,7 @@ function CopyButton({ label, text }) {
   const run = async () =>
     setState((await copyToClipboard(text)) ? 'Copied' : 'Select and copy by hand');
   return (
-    <Button
-      size="sm"
-      variant="ghost"
-      className="h-7 gap-1 px-2 text-xs"
-      onClick={run}
-      aria-label={`Copy ${label}`}
-    >
+    <Button size="sm" variant="ghost" className="gap-1" onClick={run} aria-label={`Copy ${label}`}>
       <Copy className="h-4 w-4" aria-hidden="true" />
       <span aria-live="polite">{state || 'Copy'}</span>
     </Button>
@@ -33,9 +27,9 @@ function Field({ label, text, note }) {
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-foreground">
+        <h3 className="type-card-title text-foreground">
           {label}
-          {note && <span className="ml-2 text-xs font-normal text-muted-foreground">{note}</span>}
+          {note && <span className="ml-2 text-sm font-normal text-muted-foreground">{note}</span>}
         </h3>
         <CopyButton label={label} text={text} />
       </div>
@@ -54,13 +48,13 @@ export default function EntryView({ item, onEdit, onDelete, busy }) {
   const speaker = item.speaker || {};
   return (
     <article
-      className="space-y-4 rounded-xl border border-border bg-card p-4"
+      className="space-y-4 rounded-xl border border-border bg-card p-4 md:p-6"
       aria-label={item.title}
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-foreground">{item.title}</h2>
-          <p className="text-xs text-muted-foreground">
+          <h2 className="type-section-title text-foreground">{item.title}</h2>
+          <p className="text-sm text-muted-foreground">
             {item.catalogId} · {item.status} · version {item.version}
             {item.updatedAt ? ` · updated ${new Date(item.updatedAt).toLocaleString()}` : ''}
           </p>
@@ -132,7 +126,7 @@ export default function EntryView({ item, onEdit, onDelete, busy }) {
         className="space-y-3 rounded-lg border border-dashed border-border p-3"
         aria-label="Internal fields"
       >
-        <h3 className="text-sm font-semibold text-foreground">
+        <h3 className="type-card-title text-foreground">
           Internal (never for a form or a committee)
         </h3>
         <Field label="Title rationale" text={item.titleRationale} />
@@ -149,8 +143,8 @@ export default function EntryView({ item, onEdit, onDelete, busy }) {
 
       {item.changeLog?.length > 0 && (
         <section aria-label="Change log" className="space-y-1">
-          <h3 className="text-sm font-semibold text-foreground">Change log</h3>
-          <ul className="space-y-0.5 text-xs text-muted-foreground">
+          <h3 className="type-card-title text-foreground">Change log</h3>
+          <ul className="space-y-0.5 text-sm text-muted-foreground">
             {[...item.changeLog].reverse().map((entry) => (
               <li key={entry.version}>{describeChange(entry)}</li>
             ))}

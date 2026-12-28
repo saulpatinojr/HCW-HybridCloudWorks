@@ -39,9 +39,9 @@ function RecordingSummary({ text }) {
   const summary = typeof text === 'string' ? text.trim() : '';
   if (!summary) return null;
   return (
-    <details className="text-xs">
+    <details className="text-sm">
       <summary className="cursor-pointer text-muted-foreground">Summary kept with it</summary>
-      <p className="mb-0 mt-2 max-h-48 overflow-y-auto whitespace-pre-wrap rounded bg-muted p-2 leading-relaxed">
+      <p className="mb-0 mt-2 max-h-48 overflow-y-auto whitespace-pre-wrap rounded-md bg-muted p-2 leading-relaxed">
         {summary}
       </p>
     </details>
@@ -75,13 +75,13 @@ function StoredRecordingCard({ rec, linked, onScriptThis, scripting }) {
       className={linked ? LINKED_CLASS : ''}
       {...(linked ? { 'data-linked': 'true', 'aria-current': 'true' } : {})}
     >
-      <CardContent className="p-3 space-y-3">
+      <CardContent className="p-4 md:p-6 space-y-3">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <div className="flex-1 min-w-0">
             <p className="mb-0 text-sm font-medium truncate" title={name}>
               {name}
             </p>
-            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
               <Badge variant="secondary">{sourceLabel(rec.source)}</Badge>
               {status && <span>{status}</span>}
               {(rec.durationMs || rec.duration) > 0 && (
@@ -94,16 +94,16 @@ function StoredRecordingCard({ rec, linked, onScriptThis, scripting }) {
             <Button
               size="sm"
               variant="outline"
-              className="h-7 text-xs px-2"
+
               aria-expanded={open}
               aria-controls={panelId}
               aria-label={`In the pipeline: ${name}`}
               onClick={() => setOpen((was) => !was)}
             >
               {open ? (
-                <ChevronDown className="mr-1 h-3 w-3" aria-hidden="true" />
+                <ChevronDown className="mr-1 h-4 w-4" aria-hidden="true" />
               ) : (
-                <ChevronRight className="mr-1 h-3 w-3" aria-hidden="true" />
+                <ChevronRight className="mr-1 h-4 w-4" aria-hidden="true" />
               )}
               In the pipeline
             </Button>
@@ -188,17 +188,17 @@ export function StoredRecordings({ onScriptThis, scripting, reloadKey, onLoaded 
       </SectionHeading>
       {loading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
       {linkedMissing && (
-        <p className="text-xs text-muted-foreground" role="status">
+        <p className="text-sm text-muted-foreground" role="status">
           The linked recording is not among the {STORED_LIST_LIMIT} newest stored recordings.
         </p>
       )}
       {readIn && failed && (
-        <p className="text-xs text-destructive" role="alert">
+        <p className="text-sm text-destructive" role="alert">
           Could not read the stored recordings.
         </p>
       )}
       {readIn && !failed && items.length === 0 && (
-        <p className="text-xs text-muted-foreground">Nothing stored yet.</p>
+        <p className="text-sm text-muted-foreground">Nothing stored yet.</p>
       )}
       <div className="space-y-2">
         {items.map((rec) => (

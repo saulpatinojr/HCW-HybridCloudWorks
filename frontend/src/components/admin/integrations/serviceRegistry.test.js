@@ -47,7 +47,7 @@ describe('the service registry', () => {
       'YouTube',
       'Plaud',
       'Sessionize',
-      // #1823: the directory behind Speaking → Future Events.
+      // #1823: the directory behind Speaking → Events to apply to.
       'Community Days',
       'Credly',
       'Microsoft Learn',
@@ -182,7 +182,7 @@ describe('the service registry', () => {
     expect(byId('elevenlabs').usedIn).toContain('Listen & Learn');
     expect(byId('plaud').usedIn).toContain('Interviews');
     expect(byId('gemini').description).toMatch(/Nothing uses it by itself/);
-    expect(byId('gemini').usedIn).toEqual(['AI Engine (the tasks you choose it for)']);
+    expect(byId('gemini').usedIn).toEqual(['AI engine (the tasks you choose it for)']);
     expect(byId('anthropic').description).toMatch(/first choice/);
     expect(byId('foundry').description).toMatch(/backup when Claude cannot/);
   });
@@ -396,7 +396,7 @@ describe('the service registry', () => {
       getJSON.mockReset();
     });
 
-    it('tests each language model through the AI Engine’s own testAiProvider', async () => {
+    it('tests each language model through the AI engine’s own testAiProvider', async () => {
       for (const id of ['gemini', 'anthropic', 'openai', 'nvidia']) {
         postJSON.mockResolvedValueOnce({ status: 'connected', latencyMs: 812 });
         await expect(runnerFor(id)()).resolves.toBe('Connected — answered in 812 ms.');
@@ -527,7 +527,7 @@ describe('the service registry', () => {
       await expect(runnerFor('hybrid-lab')()).rejects.toThrow(/did not answer/);
     });
 
-    it('sends Plaud’s Reconnect to the Recording Hub’s own sign-in', () => {
+    it('sends Plaud’s Reconnect to the Recording hub’s own sign-in', () => {
       const plaud = SERVICES.find((service) => service.id === 'plaud');
       expect(plaud.reconnectHref).toBe('/admin/recording-hub?tab=settings');
       expect(SERVICES.filter((service) => service.reconnectHref)).toHaveLength(1);
@@ -667,7 +667,7 @@ describe('the service registry', () => {
         group: 'content',
         name: 'Community Days',
         secrets: ['COMMUNITY-DAYS-API-KEY'],
-        usedIn: ['Speaking (Future Events)'],
+        usedIn: ['Speaking (Events to apply to)'],
         url: 'https://www.communitydays.org/developers',
       });
       expect(card().dataDirection).toMatch(/^Inbound only/);
@@ -841,7 +841,7 @@ describe('the service registry', () => {
       expect(card().keyGroups).toEqual([
         { title: 'Worker computer, engine and queue', panel: 'agenticAi' },
       ]);
-      expect(card().usedIn).toContain('Social Hub (Compose)');
+      expect(card().usedIn).toContain('Social hub (Compose)');
     });
 
     it('says why there is no Test button, what it costs and that only a fingerprint of the token is kept', () => {

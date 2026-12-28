@@ -40,7 +40,7 @@ export function TokenReveal({ reveal, onDismiss, toast }) {
     <div
       role="region"
       aria-label="New worker token"
-      className="space-y-3 rounded-xl border border-warn-border bg-warn-soft p-4"
+      className="space-y-3 rounded-xl border border-warn-border bg-warn-soft p-4 md:p-6"
     >
       <p className="flex items-start gap-2 text-sm font-medium text-warn">
         <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -55,7 +55,7 @@ export function TokenReveal({ reveal, onDismiss, toast }) {
       ) : null}
       <code
         data-testid="agentic-token"
-        className="block break-all rounded bg-card px-3 py-2 font-mono text-sm text-foreground"
+        className="block break-all rounded-md bg-card px-3 py-2 font-mono text-sm text-foreground"
       >
         {reveal.token}
       </code>
@@ -117,7 +117,7 @@ function MakeForm({ name, setName, taken, busy, onMake, onReplace }) {
       }}
     >
       <div className="space-y-1">
-        <Label htmlFor="agentic-worker-name" className="text-xs">
+        <Label htmlFor="agentic-worker-name">
           Worker name (lower-case letters, digits and dashes)
         </Label>
         <Input
@@ -125,7 +125,7 @@ function MakeForm({ name, setName, taken, busy, onMake, onReplace }) {
           value={name}
           onChange={(e) => setName(e.target.value.trim())}
           aria-describedby={exists ? 'agentic-worker-name-taken' : undefined}
-          className="h-8 w-56"
+          className="w-56"
         />
       </div>
       <RoleGate minRole="super_admin" reason={REASON}>
@@ -134,7 +134,7 @@ function MakeForm({ name, setName, taken, busy, onMake, onReplace }) {
         </Button>
       </RoleGate>
       {exists ? (
-        <p id="agentic-worker-name-taken" className="mb-0 w-full text-xs text-warn">
+        <p id="agentic-worker-name-taken" className="mb-0 w-full text-sm text-warn">
           {name} already has a token. Making one replaces it, and you are asked first.
         </p>
       ) : null}
@@ -186,7 +186,7 @@ export default function AgenticTokens({ status, busyIds, run, toast }) {
 
   return (
     <section className="space-y-2" aria-label="Worker token">
-      <h4 className="mb-0 text-sm font-semibold">Worker token</h4>
+      <h4 className="text-base font-semibold mb-0">Worker token</h4>
       {reveal ? (
         <TokenReveal reveal={reveal} onDismiss={() => setReveal(null)} toast={toast} />
       ) : null}
@@ -213,7 +213,7 @@ export default function AgenticTokens({ status, busyIds, run, toast }) {
         onMake={make}
         onReplace={(workerId) => setConfirm({ kind: 'replace', workerId })}
       />
-      <p className="mb-0 text-xs text-muted-foreground">
+      <p className="mb-0 text-sm text-muted-foreground">
         A token lasts 180 days. Replacing it stops the old one at once, so store the new one on the
         worker computer straight after. The local model’s own key stays on the worker computer; this
         site never sees or stores it.

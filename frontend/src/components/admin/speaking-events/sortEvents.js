@@ -1,5 +1,5 @@
 /**
- * The order of the rows on Speaking → Future Events, picked under Sort by.
+ * The order of the rows on Speaking → Events to apply to, picked under Sort by.
  *
  * `event` puts the soonest event first and one with no date last. It is
  * sorted here, not taken as given: the saved events Community Days no longer

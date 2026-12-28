@@ -122,18 +122,18 @@ function CandidateRow({ row, checked, onToggle, running }) {
         onChange={() => onToggle(row.id)}
         disabled={running}
         aria-label={`Select ${row.title}`}
-        className="mt-1 h-4 w-4 rounded border-input"
+        className="mt-1 h-4 w-4 rounded-md border-input"
       />
       {/* The label covers the title and its facts only: a link
           inside it would toggle the checkbox on every click. */}
       <label htmlFor={`rehost-${row.id}`} className="flex-1 min-w-0 cursor-pointer">
         <span className="block font-medium truncate">{row.title}</span>
-        <span className="block text-xs text-muted-foreground">
+        <span className="block text-sm text-muted-foreground">
           {row.urlCount} {row.urlCount === 1 ? 'image' : 'images'} · {(row.hosts || []).join(', ')}{' '}
           · in {(row.fields || []).join(', ')}
         </span>
         {row.lastRun && (
-          <span className="block text-xs text-muted-foreground">
+          <span className="block text-sm text-muted-foreground">
             Last run {shortDate(row.lastRun.at)}: {row.lastRun.rewritten} re-hosted,{' '}
             {row.lastRun.failed} failed
             {row.lastRun.failedHosts?.length ? ` (${row.lastRun.failedHosts.join(', ')})` : ''}
@@ -147,7 +147,7 @@ function CandidateRow({ row, checked, onToggle, running }) {
           target="_blank"
           rel="noreferrer"
           aria-label={`View ${row.title}`}
-          className="text-xs underline shrink-0"
+          className="text-sm underline shrink-0"
         >
           View
         </a>
@@ -162,24 +162,24 @@ function ResultsTable({ results }) {
     <div className="overflow-x-auto">
       <table className="w-full text-sm" aria-label="Re-host results">
         <thead>
-          <tr className="text-left text-xs text-muted-foreground border-b">
-            <th className="py-1 pr-3 font-medium">Article</th>
-            <th className="py-1 pr-3 font-medium">Rewritten</th>
-            <th className="py-1 pr-3 font-medium">Failed</th>
-            <th className="py-1 pr-3 font-medium">Failed hosts</th>
-            <th className="py-1 font-medium">Outcome</th>
+          <tr className="text-left text-sm text-muted-foreground border-b">
+            <th className="py-3 pr-4 font-semibold">Article</th>
+            <th className="py-3 pr-4 font-semibold">Rewritten</th>
+            <th className="py-3 pr-4 font-semibold">Failed</th>
+            <th className="py-3 pr-4 font-semibold">Failed hosts</th>
+            <th className="py-3 font-semibold">Outcome</th>
           </tr>
         </thead>
         <tbody>
           {results.map((row) => (
             <tr key={row.contentId} className="border-b last:border-0 align-top">
-              <td className="py-1 pr-3 max-w-[20rem] truncate">{row.title}</td>
-              <td className="py-1 pr-3">{row.rewritten ?? '—'}</td>
-              <td className="py-1 pr-3">{row.failed ?? '—'}</td>
-              <td className="py-1 pr-3">
+              <td className="py-3 pr-4 max-w-[20rem] truncate">{row.title}</td>
+              <td className="py-3 pr-4">{row.rewritten ?? '—'}</td>
+              <td className="py-3 pr-4">{row.failed ?? '—'}</td>
+              <td className="py-3 pr-4">
                 {row.failedHosts.length ? row.failedHosts.join(', ') : '—'}
               </td>
-              <td className={`py-1 ${row.outcome.startsWith('Error') ? 'text-destructive' : ''}`}>
+              <td className={`py-3 ${row.outcome.startsWith('Error') ? 'text-destructive' : ''}`}>
                 {row.outcome}
               </td>
             </tr>
@@ -330,7 +330,7 @@ export default function RehostImagesPanel() {
 
           {/* What the button does stays beside it: it is not an explanation
               to put behind the question mark (#1951). */}
-          <p id={aboutId} className="text-xs text-muted-foreground">
+          <p id={aboutId} className="text-sm text-muted-foreground">
             Re-hosting copies each image to this site and rewrites the article; nothing else about
             it changes.
           </p>
@@ -351,7 +351,7 @@ export default function RehostImagesPanel() {
                 Re-host selected ({selectedIds.length})
               </Button>
             </RoleGate>
-            {progress && <span className="text-xs text-muted-foreground">{progress}</span>}
+            {progress && <span className="text-sm text-muted-foreground">{progress}</span>}
           </div>
         </>
       )}

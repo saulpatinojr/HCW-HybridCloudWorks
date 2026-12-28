@@ -52,7 +52,7 @@ function Field({ id, label, hint, children }) {
       id={id}
       label={label}
       hint={hint}
-      hintClassName="mt-1 text-xs text-muted-foreground"
+      hintClassName="mt-1 text-sm text-muted-foreground"
     >
       {children}
     </AdminField>
@@ -265,9 +265,9 @@ function QueueRow({ entry, selected, onToggle, onOpenDocument, onRemove, busy })
           </a>
           <StatusBadge size="xs" status={status} />
         </div>
-        <p className="mb-0 truncate text-xs text-muted-foreground">{describeEntry(entry)}</p>
+        <p className="mb-0 truncate text-sm text-muted-foreground">{describeEntry(entry)}</p>
         {entry.status === 'failed' && entry.error && (
-          <p className="mb-0 break-words text-xs text-destructive">{entry.error}</p>
+          <p className="mb-0 break-words text-sm text-destructive">{entry.error}</p>
         )}
       </div>
       {entry.status === 'forged' && entry.contentId && (
@@ -386,7 +386,7 @@ function QueueList({ queue, selection, onOpenDocument }) {
           <div className="min-w-0 space-y-1">
             <SectionHeading
               title={`Forge Studio Queue · ${items.length} of ${queue.max}`}
-              about="Forge Studio Queue"
+              about="Forge Studio queue"
               className="text-base"
             >
               Select one entry to complete its fields, or several to set the shared fields once.
@@ -496,7 +496,7 @@ function QueueEditor({ queue, selection }) {
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="break-words text-base">
+        <CardTitle className="type-card-title break-words">
           {many
             ? `Shared fields for ${chosen.length} entries`
             : `Fields for ${shortUrl(chosen[0].url)}`}
@@ -547,7 +547,7 @@ function QueueEditor({ queue, selection }) {
           </div>
         </div>
         {/* What the two buttons do, beside them (#1951): Save spends AI calls. */}
-        <p className="text-xs text-muted-foreground last:mb-0" data-testid="queue-save-note">
+        <p className="text-sm text-muted-foreground last:mb-0" data-testid="queue-save-note">
           {many
             ? 'Save starts the forge for every selected entry not already forging; Save for later only stores the fields.'
             : 'Save starts the forge for this entry; Save for later only stores the fields.'}

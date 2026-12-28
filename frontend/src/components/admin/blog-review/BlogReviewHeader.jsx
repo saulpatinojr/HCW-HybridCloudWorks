@@ -25,7 +25,7 @@ function ProviderBadge({ hasProvider, selectedProvider, pickerOpen, onTogglePick
     <button
       type="button"
       onClick={onTogglePicker}
-      className={`min-w-0 rounded ${CUT_CHIP_WIDTH}`}
+      className={`min-w-0 rounded-md ${CUT_CHIP_WIDTH}`}
       aria-haspopup="listbox"
       aria-expanded={pickerOpen}
       aria-label={`Select cloud provider, current provider is ${selectedProvider}`}
@@ -90,16 +90,14 @@ function ScheduleInputs({ state, disabled, patch }) {
     <div className="grid grid-cols-2 gap-4">
       {SCHEDULE_INPUTS.map(({ id, label, type }) => (
         <div key={id} className="space-y-2">
-          <Label htmlFor={id} className="text-xs text-muted-foreground">
-            {label}
-          </Label>
+          <Label htmlFor={id}>{label}</Label>
           <input
             id={id}
             type={type}
             value={state[id]}
             onChange={(e) => patch({ [id]: e.target.value })}
             disabled={disabled}
-            className="w-full px-3 py-2 text-sm border border-input rounded-md bg-background"
+            className="site-field"
           />
         </div>
       ))}
@@ -119,7 +117,7 @@ function SaveScheduleLabel({ saving }) {
   return (
     <>
       <Save className="h-4 w-4 mr-2" />
-      Save Schedule
+      Save schedule
     </>
   );
 }
@@ -133,7 +131,7 @@ export function ScheduleCard({ state, hasProvider, patch, onSave }) {
     <Card className="bg-muted/50">
       <CardHeading
         icon={Calendar}
-        title="Publish Queue Schedule"
+        title="Publish queue schedule"
         titleClassName="text-sm"
         iconClassName="h-4 w-4"
       />
@@ -145,11 +143,11 @@ export function ScheduleCard({ state, hasProvider, patch, onSave }) {
             checked={instantPublish}
             onChange={(e) => patch({ instantPublish: e.target.checked })}
             disabled={!hasProvider}
-            className="h-4 w-4 rounded border border-input bg-background"
+            className="h-4 w-4 rounded-md border border-input bg-background"
           />
           <Label
             htmlFor="instantPublish"
-            className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+            className="leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
           >
             Ready for Immediate Publish (when executed from Publish pane)
           </Label>
@@ -161,9 +159,9 @@ export function ScheduleCard({ state, hasProvider, patch, onSave }) {
           <SaveScheduleLabel saving={savingSchedule} />
         </Button>
 
-        {scheduleMessage && <p className={`text-xs ${messageClass}`}>{scheduleMessage.text}</p>}
+        {scheduleMessage && <p className={`text-sm ${messageClass}`}>{scheduleMessage.text}</p>}
 
-        <p className="last:mb-0 text-xs text-muted-foreground">
+        <p className="last:mb-0 text-sm text-muted-foreground">
           {describeScheduleState({ hasProvider, instantPublish, scheduledDate, scheduledTime })}
         </p>
       </CardContent>

@@ -64,7 +64,7 @@ export default function RoleGate({ minRole, reason, className, children }) {
       data-role-gate={minRole}
     >
       <span className="inline-flex flex-wrap items-center gap-2">{gated}</span>
-      <span id={reasonId} className="text-xs text-muted-foreground">
+      <span id={reasonId} className="text-sm text-muted-foreground">
         {text}
       </span>
     </span>

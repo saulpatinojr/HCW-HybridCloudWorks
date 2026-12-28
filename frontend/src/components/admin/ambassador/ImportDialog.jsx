@@ -67,8 +67,8 @@ export default function ImportDialog({
         <DialogHeader>
           <DialogTitle>Import from {sourceLabel(sourceModule)}</DialogTitle>
           <DialogDescription>
-            Each chosen item becomes one evidence row with a snapshot of what the source says today.
-            Items already imported are marked and cannot be imported twice.
+            Each item you choose becomes one piece of evidence, with a copy of what the source says
+            today. Items already imported are marked and cannot be imported twice.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">

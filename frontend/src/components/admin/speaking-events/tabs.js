@@ -8,7 +8,7 @@
 export const SPEAKING_EVENTS_PATH = '/admin/speaking';
 
 export const TABS = Object.freeze([
-  { id: 'upcoming', label: 'Upcoming' },
+  { id: 'upcoming', label: 'Coming up' },
   { id: 'past', label: 'Past' },
   { id: 'sources', label: 'Sources' },
   { id: 'publishing', label: 'Publishing' },
@@ -16,7 +16,7 @@ export const TABS = Object.freeze([
   // people's events the owner could send a talk to (#1823). Named and placed
   // by the owner on 2026-11-24: a tab's name is one or two words, and this
   // one sits after Publishing. The id stays `apply`, so old links still work.
-  { id: 'apply', label: 'Future Events' },
+  { id: 'apply', label: 'Events to apply to' },
   { id: 'settings', label: 'Settings' },
 ]);
 

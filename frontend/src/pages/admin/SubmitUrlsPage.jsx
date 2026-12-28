@@ -1,7 +1,6 @@
 import React from 'react';
 import { getPublishTargetLabel } from '@/components/admin/submit-urls/pageMeta';
 import PageHeader from '@/components/admin/shared/PageHeader';
-import { FilePlus2 } from 'lucide-react';
 import StageOneCard from '@/components/admin/submit-urls/StageOneCard';
 import StageTwoCard from '@/components/admin/submit-urls/StageTwoCard';
 import StageThreeCard from '@/components/admin/submit-urls/StageThreeCard';
@@ -14,13 +13,13 @@ import { useSubmitUrlsState } from '@/components/admin/submit-urls/useSubmitUrls
 
 const SUBMIT_HELP = [
   'What this page is: the start of the pipeline. Paste a source URL (or several) and the builder drafts, illustrates and saves a new content item.',
-  'Stage 1 sets what the item will be: provider, content type, and its kind and idea origin (the classification downstream tools read).',
+  'Stage 1 sets what the item will be: its provider, its type and how it started.',
   'Stage 2 drafts from the source, Stage 3 picks or generates images, Stage 4 previews the page, checks readiness and saves. Nothing is published from here.',
-  'Where it goes next: the saved item lands in the Review Queue as Inspected, where it is approved or rejected; Create and Open Editor jumps straight to it.',
+  'Where it goes next: the saved item lands in the Review queue as Inspected, where it is approved or rejected; Create and Open Editor jumps straight to it.',
 ];
 
 /**
- * The New Content page: the stages from a source to a created item, with the
+ * The New content page: the stages from a source to a created item, with the
  * result banner beneath them.
  */
 export default function SubmitUrlsPage() {
@@ -135,7 +134,7 @@ export default function SubmitUrlsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader icon={FilePlus2} help={SUBMIT_HELP}>
+      <PageHeader help={SUBMIT_HELP}>
         <WorkflowHeader
           currentStep={currentStep}
           readinessComplete={readinessComplete}

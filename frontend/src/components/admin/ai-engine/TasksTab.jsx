@@ -35,7 +35,7 @@ import {
   withTaskEntry,
 } from './selectionModel';
 
-const BADGE = 'rounded border px-2 py-0.5 text-xs inline-block first-letter:uppercase';
+const BADGE = 'rounded-md border px-2 py-0.5 text-sm inline-block first-letter:uppercase';
 const BADGE_TONE = {
   public: 'border-border bg-muted text-foreground',
   warn: 'border-warn-border bg-warn-soft text-warn',
@@ -78,9 +78,9 @@ function ModeRadios({ task, draft, resolved, disabled, onMode }) {
               onChange={() => onMode(o.value)}
               className="mt-0.5"
             />
-            <label htmlFor={id} className="min-w-0 text-sm">
+            <label htmlFor={id} className="min-w-0 text-base">
               <span className="font-medium">{o.label}</span>
-              <span className="mt-1 block break-words text-xs leading-relaxed text-muted-foreground">
+              <span className="mt-1 block break-words text-sm leading-relaxed text-muted-foreground">
                 {o.note}
               </span>
             </label>
@@ -95,14 +95,14 @@ function ModeRadios({ task, draft, resolved, disabled, onMode }) {
 function ExcludeControls({ task, label, draft, providers, disabled, onToggle }) {
   return (
     <fieldset className="min-w-0 space-y-3 rounded-lg bg-muted/30 p-3" disabled={disabled}>
-      <legend className="text-xs text-muted-foreground">Never use for {label}:</legend>
+      <legend className="text-sm text-muted-foreground">Never use for {label}:</legend>
       {providers.length === 0 && (
-        <p className="text-xs text-muted-foreground">No supported provider for this task.</p>
+        <p className="text-sm text-muted-foreground">No supported provider for this task.</p>
       )}
       {providers.map((p) => {
         const id = `exclude-${task}-${p.id}`;
         return (
-          <label key={p.id} htmlFor={id} className="flex items-center gap-1 text-xs">
+          <label key={p.id} htmlFor={id} className="flex items-center gap-1 text-base">
             <input
               type="checkbox"
               id={id}
@@ -127,7 +127,7 @@ function TestResult({ result, providers }) {
   if (result.dryRun) {
     return (
       <div
-        className="rounded border border-border/60 bg-muted/30 p-2 text-xs"
+        className="rounded-md border border-border/60 bg-muted/30 p-2 text-sm"
         data-testid="task-test-result"
       >
         {result.wouldUse ? (
@@ -147,7 +147,7 @@ function TestResult({ result, providers }) {
   }
   return (
     <div
-      className="rounded border border-border/60 bg-muted/30 p-2 text-xs"
+      className="rounded-md border border-border/60 bg-muted/30 p-2 text-sm"
       data-testid="task-test-result"
     >
       {result.answeredBy ? (
@@ -184,18 +184,18 @@ function TestResult({ result, providers }) {
 function PlannedTaskRow({ task, resolved }) {
   return (
     <div
-      className="min-w-0 space-y-2 rounded-xl border border-dashed border-border p-4"
+      className="min-w-0 space-y-2 rounded-xl border border-dashed border-border p-4 md:p-6"
       data-task={task}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-sm font-medium">{resolved.label}</h3>
+        <h3 className="type-card-title">{resolved.label}</h3>
         <span className={`${BADGE} border-border text-muted-foreground`}>planned</span>
       </div>
-      <p className="text-xs text-muted-foreground">{resolved.description}</p>
+      <p className="text-sm text-muted-foreground">{resolved.description}</p>
       <p className="text-sm" data-testid={`effective-${task}`}>
         Not connected yet
       </p>
-      <p className="text-xs leading-relaxed text-muted-foreground last:mb-0">
+      <p className="text-sm leading-relaxed text-muted-foreground last:mb-0">
         This task has no connected implementation. Model routing and tests become available when it
         is connected.
       </p>
@@ -227,14 +227,14 @@ export function TaskRowHeader({ task, resolved, badges, rejection, providers }) 
             </span>
           ))}
         </div>
-        <div className="mt-0.5 text-xs text-muted-foreground">{resolved.description}</div>
+        <div className="mt-0.5 text-sm text-muted-foreground">{resolved.description}</div>
       </div>
       <div className="min-w-0 space-y-1 break-words rounded-lg bg-muted/30 p-3 lg:text-right">
-        <p className="text-xs font-medium last:mb-0" data-testid={`effective-${task}`}>
+        <p className="text-sm font-medium last:mb-0" data-testid={`effective-${task}`}>
           {describeEffective(resolved, providers)}
         </p>
         {rejection && (
-          <p className="text-xs text-muted-foreground last:mb-0" data-testid={`rejected-${task}`}>
+          <p className="text-sm text-muted-foreground last:mb-0" data-testid={`rejected-${task}`}>
             {rejection}
           </p>
         )}
@@ -247,7 +247,7 @@ export function TaskRowHeader({ task, resolved, badges, rejection, providers }) 
 function RoutingDetails({ resolved, providers }) {
   if (!(resolved.rejected?.length > 0 || resolved.flags?.length > 0)) return null;
   return (
-    <details className="min-w-0 text-xs text-muted-foreground">
+    <details className="min-w-0 text-sm text-muted-foreground">
       <summary className="cursor-pointer font-medium">Routing details</summary>
       <ul className="mt-2 space-y-2 break-words leading-relaxed">
         {(resolved.flags || []).map((flag) => (
@@ -302,7 +302,7 @@ function TaskRow({ task, resolved, selection, providers, availability, catalog, 
 
   return (
     <div
-      className="min-w-0 space-y-4 rounded-xl border border-border bg-background p-4"
+      className="min-w-0 space-y-4 rounded-xl border border-border bg-background p-4 md:p-6"
       data-task={task}
     >
       <TaskRowHeader
@@ -349,19 +349,19 @@ function TaskRow({ task, resolved, selection, providers, availability, catalog, 
       <div className="flex flex-wrap items-center gap-2">
         <Button
           size="sm"
-          className="h-7 text-xs"
+
           disabled={!dirty || saving}
           onClick={handleSave}
           aria-label={`Save ${resolved.label}`}
         >
-          {saving && dirty ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : null}
+          {saving && dirty ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null}
           Save
         </Button>
         {dirty && (
           <Button
             size="sm"
             variant="ghost"
-            className="h-7 text-xs"
+
             disabled={saving}
             onClick={() => {
               setDraft(draftEntry(resolved.entry));
@@ -375,26 +375,26 @@ function TaskRow({ task, resolved, selection, providers, availability, catalog, 
         <Button
           size="sm"
           variant="outline"
-          className="h-7 text-xs"
+
           disabled={testing || dirty}
           onClick={handleTest}
           aria-label={`Test ${resolved.label}`}
           title={testTitle}
         >
           {testing ? (
-            <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+            <Loader2 className="mr-1 h-4 w-4 animate-spin" />
           ) : (
-            <Play className="mr-1 h-3 w-3" />
+            <Play className="mr-1 h-4 w-4" />
           )}
           Test
         </Button>
         {media && (
-          <span className="text-xs text-muted-foreground">
+          <span className="text-sm text-muted-foreground">
             Test resolves the chain only; it makes no audio or image.
           </span>
         )}
         {error && (
-          <p className="text-xs text-destructive" role="alert" data-testid={`save-error-${task}`}>
+          <p className="text-sm text-destructive" role="alert" data-testid={`save-error-${task}`}>
             {error}
           </p>
         )}
@@ -490,7 +490,7 @@ export default function TasksTab({ providers = [], catalog = null, onOpenCatalog
       </div>
 
       {state.migrated && state.status === 'ready' && (
-        <p className="rounded-md border border-warn-border bg-warn-soft p-2 text-xs text-warn">
+        <p className="rounded-md border border-warn-border bg-warn-soft p-2 text-sm text-warn">
           These settings were derived from the previous controls and are not stored yet; the first
           save keeps them.
         </p>

@@ -70,17 +70,17 @@ describe('queuedMessage', () => {
         provider: 'gemini',
         model: null,
         modelSource: 'task',
-        modelNote: 'the model is chosen under AI Engine → Tasks (Listen & Learn speech)',
+        modelNote: 'the model is chosen under AI engine → Tasks (Listen & Learn speech)',
         episodes: 8,
         perEpisodeUsd: 0.44,
         estimatedCostUsd: 3.52,
       })
     ).toBe(
-      'Queued — speech by Gemini (the model is chosen under AI Engine → Tasks (Listen & Learn speech)), up to $3.52 (8 episodes × $0.44)'
+      'Queued — speech by Gemini (the model is chosen under AI engine → Tasks (Listen & Learn speech)), up to $3.52 (8 episodes × $0.44)'
     );
     expect(
       queuedMessage({ provider: 'gemini', model: null, modelSource: 'task', estimatedCostUsd: 1 })
-    ).toBe('Queued — speech by Gemini (the model is chosen under AI Engine → Tasks), up to $1.00');
+    ).toBe('Queued — speech by Gemini (the model is chosen under AI engine → Tasks), up to $1.00');
   });
 
   it('shows a model outside the pair as sent, and none at all without inventing one', () => {
@@ -140,7 +140,7 @@ describe('queuedMessage', () => {
   });
 });
 
-describe('the Audio Library words (ADR 0033 §4)', async () => {
+describe('the Audio library words (ADR 0033 §4)', async () => {
   const view = await import('./episodeView');
 
   it('summarises a book by its counts and duration, in the kind’s own noun', () => {
@@ -209,17 +209,17 @@ describe('the Audio Library words (ADR 0033 §4)', async () => {
       provider: 'elevenlabs',
       model: null,
       modelSource: 'task',
-      modelNote: 'the model is chosen under AI Engine → Tasks',
+      modelNote: 'the model is chosen under AI engine → Tasks',
       episodes: 2,
       perEpisodeUsd: 1.5,
       estimatedCostUsd: 3,
       credits: 36000,
     };
     expect(queuedMessage(speech)).toBe(
-      'Queued — speech by ElevenLabs (the model is chosen under AI Engine → Tasks), up to $3.00 (2 episodes × $1.50), about 36,000 credits'
+      'Queued — speech by ElevenLabs (the model is chosen under AI engine → Tasks), up to $3.00 (2 episodes × $1.50), about 36,000 credits'
     );
     expect(view.regenerateMessage({ ...speech, estimatedCostUsd: 1.5, credits: 18000 })).toBe(
-      'Queued — speech by ElevenLabs (the model is chosen under AI Engine → Tasks), up to $1.50, about 18,000 credits'
+      'Queued — speech by ElevenLabs (the model is chosen under AI engine → Tasks), up to $1.50, about 18,000 credits'
     );
   });
 

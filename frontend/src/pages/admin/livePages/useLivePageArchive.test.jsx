@@ -137,7 +137,7 @@ describe('useLivePageArchive', () => {
         contentId: 'c1',
         newStatus: ARCHIVED_STATUS,
         markLive: false,
-        reviewNotes: 'Archived from Live Pages',
+        reviewNotes: 'Archived from Live pages',
       })
     );
     expect(result.current.locallyArchivedKeys).toEqual({ [KEY]: true });
@@ -333,7 +333,7 @@ describe('useLivePageArchive', () => {
   });
 
   it('does not send a live editing page the API would answer 400 for', async () => {
-    // Live Pages lists every Live: true document, and `editing` has no edge
+    // Live pages lists every Live: true document, and `editing` has no edge
     // to `archived` (VALID_TRANSITIONS): the request would only fail.
     const { result } = renderHook(() => useLivePageArchive());
     const editing = { ...PAGE, contentStatus: 'editing' };

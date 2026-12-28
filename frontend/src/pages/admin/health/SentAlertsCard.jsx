@@ -60,12 +60,12 @@ function AlertRow({ alert, sending, onResend }) {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium [overflow-wrap:anywhere]">
-            <span className={`mr-2 text-xs font-semibold ${severity.className}`}>
+            <span className={`mr-2 text-sm font-semibold ${severity.className}`}>
               {severity.label}
             </span>
             {alert.title || 'Untitled alert'}
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {exact ? (
               <time dateTime={alert.at} title={exact}>
                 {agoLabel(alert.at) ?? exact} ({exact})
@@ -94,8 +94,8 @@ function AlertRow({ alert, sending, onResend }) {
       </div>
       {alert.message ? (
         <details className="mt-1">
-          <summary className="cursor-pointer text-xs text-primary">Show the text</summary>
-          <pre className="mt-1 whitespace-pre-wrap text-xs text-muted-foreground [overflow-wrap:anywhere]">
+          <summary className="cursor-pointer text-sm text-primary">Show the text</summary>
+          <pre className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground [overflow-wrap:anywhere]">
             {alert.message}
           </pre>
         </details>

@@ -17,14 +17,14 @@ import { IMAGE_SLOTS, SLOT_IMAGE_ACCEPT } from './imageStage';
 import { navItemById } from '@/config/adminNav';
 
 // The gallery's name and address come from the nav registry, so this card
-// calls it what the menu does. It said "AI Image Gallery" here while the menu
-// said "Image Gallery" (#2064).
+// calls it what the menu does. It said "AI Image gallery" here while the menu
+// said "Image gallery" (#2064).
 const GALLERY = navItemById('image-gallery');
 
 function renderGalleryContent({ galleryLoading, galleryItems, deleteGalleryItem }) {
   if (galleryLoading) {
     return (
-      <p className="last:mb-0 text-xs text-muted-foreground">Loading saved gallery items...</p>
+      <p className="last:mb-0 text-sm text-muted-foreground">Loading saved gallery items...</p>
     );
   }
 
@@ -32,7 +32,7 @@ function renderGalleryContent({ galleryLoading, galleryItems, deleteGalleryItem 
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {galleryItems.map((item) => (
-          <div key={item.id} className="rounded-xl border border-border p-4 space-y-2">
+          <div key={item.id} className="rounded-xl border border-border p-4 md:p-6 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <Badge variant="secondary" className="text-xs">
                 {item.slot || 'preview'}
@@ -51,10 +51,10 @@ function renderGalleryContent({ galleryLoading, galleryItems, deleteGalleryItem 
               <img
                 src={resolveMediaUrl(item.imageUrl)}
                 alt={item.slot || 'Saved gallery image'}
-                className="h-32 w-full rounded object-cover"
+                className="h-32 w-full rounded-md object-cover"
               />
             </a>
-            <p className="last:mb-0 text-xs text-muted-foreground truncate">{item.imageUrl}</p>
+            <p className="last:mb-0 text-sm text-muted-foreground truncate">{item.imageUrl}</p>
           </div>
         ))}
       </div>
@@ -62,8 +62,8 @@ function renderGalleryContent({ galleryLoading, galleryItems, deleteGalleryItem 
   }
 
   return (
-    <p className="last:mb-0 text-xs text-muted-foreground">
-      Generate images to save them here for inline review and deletion.
+    <p className="last:mb-0 text-sm text-muted-foreground">
+      Images you generate are saved here, where you can check or delete them.
     </p>
   );
 }
@@ -82,9 +82,7 @@ function SlotUploads({
     <>
       {IMAGE_SLOTS.map(({ key, label }) => (
         <div key={key} className="space-y-2">
-          <Label htmlFor={`stage-three-${key}`} className="text-xs">
-            {label}
-          </Label>
+          <Label htmlFor={`stage-three-${key}`}>{label}</Label>
           <div className="flex gap-2">
             <Input
               id={`stage-three-${key}`}
@@ -113,7 +111,7 @@ function SlotUploads({
           </div>
           {slotUrls[key] && (
             <div className="rounded-md border border-border px-2 py-1">
-              <label className="text-xs flex items-center gap-2 min-w-0">
+              <label className="flex items-center gap-2 min-w-0 text-base">
                 <input
                   type="checkbox"
                   checked={selectedUploaded[key]}
@@ -166,7 +164,7 @@ function GeneratedSlots({
               href={generatedImages[key]}
               target="_blank"
               rel="noreferrer"
-              className="text-xs text-foreground underline underline-offset-2 truncate"
+              className="text-sm text-foreground underline underline-offset-2 truncate"
             >
               {label}: {generatedImages[key]}
             </a>
@@ -197,14 +195,14 @@ function PromptLogs({ generationPromptLogs }) {
     <>
       {Object.keys(generationPromptLogs).length > 0 && (
         <div className="border-t border-border pt-4 space-y-4">
-          <SectionHeading as="h4" title="Generation Prompt Payloads">
+          <SectionHeading as="h4" title="Generation prompt payloads">
             The exact instructions that were sent for each picture the last time it was generated on
             this page.
           </SectionHeading>
           <div className="space-y-4">
             {Object.entries(generationPromptLogs).map(([slot, info]) => (
               <div key={slot} className="space-y-1">
-                <Label htmlFor={`stage-three-prompt-log-${slot}`} className="text-xs">
+                <Label htmlFor={`stage-three-prompt-log-${slot}`}>
                   {info.slotLabel || slot} · template {info.templateVersion || 'v1'}
                 </Label>
                 <Textarea
@@ -212,7 +210,6 @@ function PromptLogs({ generationPromptLogs }) {
                   value={info.prompt || ''}
                   readOnly
                   rows={5}
-                  className="text-xs"
                 />
               </div>
             ))}
@@ -227,10 +224,10 @@ function PromptLogs({ generationPromptLogs }) {
 function AiImageTargets({ aiTargets, setAiTargets }) {
   return (
     <div>
-      <Label className="text-xs">Image Targets</Label>
+      <Label>Images to make</Label>
       <div className="grid grid-cols-2 gap-2 mt-2">
         {IMAGE_SLOTS.map(({ key, label }) => (
-          <label key={key} className="text-xs flex items-center gap-2">
+          <label key={key} className="flex items-center gap-2 text-base">
             <input
               type="checkbox"
               checked={aiTargets[key]}
@@ -245,7 +242,7 @@ function AiImageTargets({ aiTargets, setAiTargets }) {
 }
 
 /**
- * The saved Prompt Set and Prompt Name assigned to this page.
+ * The saved Prompt set and Prompt name assigned to this page.
  *
  * Choosing either saves the assignment immediately — promptStage.js does the
  * writing; this only shows what is chosen and what the last attempt said.
@@ -263,9 +260,7 @@ function PromptLibraryPicker({
 }) {
   return (
     <div>
-      <Label id="stage-three-prompt-library-label" className="text-xs">
-        Prompt Library
-      </Label>
+      <Label id="stage-three-prompt-library-label">Prompt library</Label>
       {/* The two pull-downs are one group that names the lines under it, so a
           screen reader reads them with the group. */}
       <div
@@ -283,9 +278,9 @@ function PromptLibraryPicker({
           value={selectedPromptSet}
           onChange={(e) => handleSelectPromptSet(e.target.value)}
           disabled={promptLibraryLoading}
-          className="flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
+          className="site-field flex-1"
         >
-          <option value="">Select Prompt Set...</option>
+          <option value="">Select Prompt set...</option>
           {promptSets.map((item) => (
             <option key={item} value={item}>
               {item}
@@ -297,9 +292,9 @@ function PromptLibraryPicker({
           value={selectedPromptName}
           onChange={(e) => handleSelectPromptName(e.target.value)}
           disabled={promptLibraryLoading || !selectedPromptSet}
-          className="flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
+          className="site-field flex-1"
         >
-          <option value="">Select Prompt Name...</option>
+          <option value="">Select Prompt name...</option>
           {promptNames.map((item) => (
             <option key={item} value={item}>
               {item}
@@ -307,13 +302,13 @@ function PromptLibraryPicker({
           ))}
         </select>
       </div>
-      <p id="stage-three-prompt-library-hint" className="mb-0 mt-1 text-xs text-muted-foreground">
+      <p id="stage-three-prompt-library-hint" className="mb-0 mt-1 text-sm text-muted-foreground">
         {promptLibraryLoading
           ? 'Loading prompt library...'
-          : promptLibraryStatus || 'Select a saved Prompt Set and Prompt Name for this page.'}
+          : promptLibraryStatus || 'Select a saved Prompt set and Prompt name for this page.'}
       </p>
       {promptLibraryError && (
-        <p id="stage-three-prompt-library-error" className="mb-0 mt-1 text-xs text-destructive">
+        <p id="stage-three-prompt-library-error" className="mb-0 mt-1 text-sm text-destructive">
           {promptLibraryError}
         </p>
       )}
@@ -353,11 +348,11 @@ function GenerateControls({
       </Button>
       {/* What pressing Generate does stays beside the button; until #1951
           it was the second sentence under the card's heading. */}
-      <p id="stage-three-generate-hint" className="last:mb-0 text-xs text-muted-foreground">
+      <p id="stage-three-generate-hint" className="last:mb-0 text-sm text-muted-foreground">
         {`Generated images are saved to the ${GALLERY.label} automatically.`}
       </p>
       {(generationStatus || generationError) && (
-        <div className="rounded-md border border-border px-3 py-2 text-xs space-y-1">
+        <div className="rounded-md border border-border px-3 py-2 text-sm space-y-1">
           {generationStatus && <p className="last:mb-0">{generationStatus}</p>}
           {generationError && <p className="last:mb-0 text-destructive">{generationError}</p>}
         </div>
@@ -416,9 +411,9 @@ export default function StageThreeCard({
       </CardHeading>
       <CardContent className="space-y-4">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="space-y-4 rounded-xl border border-border p-4 bg-card/40">
-            <h3 className="text-sm font-semibold flex items-center gap-2">
-              <Upload className="h-4 w-4" /> Upload Images
+          <div className="space-y-4 rounded-xl border border-border p-4 md:p-6 bg-card/40">
+            <h3 className="type-card-title flex items-center gap-2">
+              <Upload className="h-4 w-4" /> Upload images
             </h3>
             <SlotUploads
               slotFiles={slotFiles}
@@ -431,9 +426,9 @@ export default function StageThreeCard({
             />
           </div>
 
-          <div className="space-y-4 rounded-xl border border-border p-4 bg-card/40">
-            <h3 className="text-sm font-semibold flex items-center gap-2">
-              <Sparkles className="h-4 w-4" /> AI Image Creation
+          <div className="space-y-4 rounded-xl border border-border p-4 md:p-6 bg-card/40">
+            <h3 className="type-card-title flex items-center gap-2">
+              <Sparkles className="h-4 w-4" /> AI image creation
             </h3>
 
             <AiImageTargets aiTargets={aiTargets} setAiTargets={setAiTargets} />
@@ -451,9 +446,7 @@ export default function StageThreeCard({
             />
 
             <div>
-              <Label htmlFor="stage-three-summary-prompt" className="text-xs">
-                Summary Prompt
-              </Label>
+              <Label htmlFor="stage-three-summary-prompt">Summary prompt</Label>
               <Textarea
                 id="stage-three-summary-prompt"
                 value={summaryPrompt}
@@ -465,9 +458,7 @@ export default function StageThreeCard({
             </div>
 
             <div>
-              <Label htmlFor="stage-three-details-prompt" className="text-xs">
-                Details Prompt
-              </Label>
+              <Label htmlFor="stage-three-details-prompt">Details prompt</Label>
               <Textarea
                 id="stage-three-details-prompt"
                 value={detailsPrompt}
@@ -490,11 +481,11 @@ export default function StageThreeCard({
         </div>
 
         <div className="border-t border-border pt-4 space-y-4">
-          <h4 className="text-sm font-semibold">Newly Created Images</h4>
+          <h4 className="text-base font-semibold">Newly created images</h4>
 
           {generatedSlots.length === 0 ? (
-            <p className="last:mb-0 text-xs text-muted-foreground">
-              Generated image links appear here after clicking Generate.
+            <p className="last:mb-0 text-sm text-muted-foreground">
+              New images appear here after you press Generate.
             </p>
           ) : (
             <div className="space-y-2">

@@ -142,7 +142,7 @@ describe('AIEngineUsageTab', () => {
 
       await waitFor(() => {
         expect(screen.getByText('Est. Cost (USD)')).toBeInTheDocument();
-        expect(screen.getByText('Total Tokens')).toBeInTheDocument();
+        expect(screen.getByText('Total tokens')).toBeInTheDocument();
         expect(screen.getAllByText('Admin playground').length).toBeGreaterThanOrEqual(1);
         expect(screen.getAllByText('google').length).toBeGreaterThanOrEqual(1);
       });
@@ -181,8 +181,8 @@ describe('unknown and very small costs', () => {
     // What the figures are, and why one task row holds most of an audio
     // run's cost, are behind the question marks (#1951).
     for (const [name, words] of [
-      ['About Usage & Cost', /not a provider invoice/],
-      ['About Breakdown by Task', /What spent the money/],
+      ['About Usage & cost', /not a provider invoice/],
+      ['About Breakdown by task', /What spent the money/],
     ]) {
       expect(screen.queryByText(words)).toBeNull();
       fireEvent.click(screen.getByRole('button', { name }));

@@ -1,30 +1,32 @@
 /**
- * Decision Center — the dashboard's "Needs a decision", grown from the
- * newest Review Queue items into every decision waiting across the platform
- * (#1013, #1014). One read, POST getDecisionCenter
- * (functions/src/lib/decision-center.js), in six tabs:
+ * Waiting for you: everything across the platform that waits on a decision,
+ * newest first, at the top of Home (#1013, #1014). One read, POST
+ * getDecisionCenter (functions/src/lib/decision-center.js), which Home makes
+ * and hands down, because its own title counts the same items.
  *
- *   Needs a Decision  everything, newest first
+ * Each row opens that item at its stage (lib/itemLinks.js decisionHref). When
+ * the items are of more than one kind, chips above the rows show one kind
+ * alone; the choice is in the address as `?decisions=`, so Back from an item
+ * returns to the same rows:
+ *
+ *   Everything        all of it, newest first
  *   Frameworks        framework items awaiting review
- *   Queues            the Review Queue (in_review included) and Editor work
+ *   Queues            the Review queue (in_review included) and Editor work
  *   Pipelines         forge-ready and staged content, transcripts, chapters,
  *                     newsletter issues, social posts, Forge Studio failures
  *   Governance        open workflow alerts, unresolved Key Vault references,
  *                     cost warnings, server changes waiting for a deploy
- *   Other Actions     Coder Corner reviews, due reminders, Ambassador deadlines
+ *   Other actions     Coder Corner reviews, due reminders, Ambassador deadlines
  *
- * Each row opens that item at its stage (lib/itemLinks.js decisionHref), and
- * the selected tab lives in the address as `?decisions=`, so Back from the
- * item returns to the dashboard on the same tab. A source that could not be
- * read is named above the rows, with its own page to open instead; the rest
- * still show.
+ * A source that could not be read is named above the rows, with its own page
+ * to open instead; the rest still show.
  */
 import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { AlertTriangle, CheckCircle, ListChecks, Loader2, RefreshCw } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { AlertTriangle, CheckCircle, Loader2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import HubTabs from '@/components/admin/HubTabs';
+import { Row, Rows } from '@/components/admin/shared/Rows';
+import FilterChips from '@/components/shared/FilterChips';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import useGuardedLoad from '@/components/admin/shared/useGuardedLoad';
 import { postJSON } from '@/lib/api';
@@ -41,6 +43,7 @@ import {
   resolveDecisionTab,
   sourcesForTab,
   stageLabel,
+  stageVerb,
   waitingLabel,
 } from './decisionCenterModel';
 
@@ -53,7 +56,7 @@ function PriorityCue({ priority }) {
   if (priority === 'high') {
     return (
       <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-destructive/40 bg-destructive/5 px-2 py-0.5 text-xs font-medium text-destructive">
-        <AlertTriangle className="h-3 w-3" aria-hidden="true" /> High
+        <AlertTriangle className="h-4 w-4" aria-hidden="true" /> High
       </span>
     );
   }
@@ -68,51 +71,51 @@ function PriorityCue({ priority }) {
 }
 
 /**
- * A row's link: inside the admin, a router link; the one outside page an
+ * A row's button: inside the admin, a router link; the one outside page an
  * item may open (the server deploy workflow on GitHub, #1971), a plain link
- * in a new tab, so the dashboard stays open behind it.
+ * in a new tab, so Home stays open behind it.
  */
-function RowLink({ href, className, children }) {
-  if (isAllowedOutsideLink(href)) {
-    return (
-      <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
-        {children}
-        <span className="sr-only"> (opens GitHub in a new tab)</span>
-      </a>
-    );
-  }
+function RowButton({ item }) {
+  const href = decisionHref(item);
+  const verb = stageVerb(item.stage);
+  const outside = isAllowedOutsideLink(href);
   return (
-    <Link to={href} className={className}>
-      {children}
-    </Link>
+    <Button asChild variant="outline" size="sm">
+      {outside ? (
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`${verb}: ${item.title} (opens GitHub in a new tab)`}
+        >
+          {verb}
+        </a>
+      ) : (
+        <Link to={href} aria-label={`${verb}: ${item.title}`}>
+          {verb}
+        </Link>
+      )}
+    </Button>
   );
 }
 
 function DecisionRow({ item, nowMs }) {
-  const waiting = waitingLabel(item.waitingSince, nowMs);
-  const context = [kindLabel(item.kind), stageLabel(item.stage), item.detail]
+  const line = [
+    kindLabel(item.kind),
+    stageLabel(item.stage),
+    item.detail,
+    waitingLabel(item.waitingSince, nowMs),
+  ]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
   return (
-    <li>
-      <RowLink
-        href={decisionHref(item)}
-        className="group flex items-center gap-3 rounded-lg px-3 py-3 transition-colors hover:bg-muted/50"
-      >
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium transition-colors group-hover:text-primary">
-            {item.title}
-          </p>
-          <p className="truncate text-xs text-muted-foreground">{context}</p>
-        </div>
-        <PriorityCue priority={item.priority} />
-        {waiting && (
-          <span className="shrink-0 whitespace-nowrap text-xs text-muted-foreground">
-            {waiting}
-          </span>
-        )}
-      </RowLink>
-    </li>
+    <Row
+      title={item.title}
+      facts={item.priority === 'normal' ? null : <PriorityCue priority={item.priority} />}
+      actions={<RowButton item={item} />}
+    >
+      {line}
+    </Row>
   );
 }
 
@@ -147,7 +150,7 @@ function SourceErrors({ rows, onRetry }) {
 function MoreThanShown({ rows }) {
   if (rows.length === 0) return null;
   return (
-    <p className="text-xs text-muted-foreground">
+    <p className="text-sm text-muted-foreground">
       Showing the newest items from{' '}
       {rows.map((row, index) => (
         <React.Fragment key={row.id}>
@@ -165,7 +168,7 @@ function MoreThanShown({ rows }) {
 function RestrictedNote({ rows }) {
   if (rows.length === 0) return null;
   return (
-    <p className="text-xs text-muted-foreground">
+    <p className="text-sm text-muted-foreground">
       Not shown for your role: {rows.map((row) => row.label).join(', ')}.
     </p>
   );
@@ -182,30 +185,17 @@ function DecisionList({ items, tab, nowMs }) {
   const shown = expanded ? items : items.slice(0, VISIBLE_ROWS);
   return (
     <>
-      <ul className="divide-y divide-border/50" aria-label="Decisions waiting">
+      <Rows label="Waiting for you">
         {shown.map((item) => (
           <DecisionRow key={item.id} item={item} nowMs={nowMs} />
         ))}
-      </ul>
+      </Rows>
       {items.length > shown.length && (
-        <div className="flex justify-center pt-2">
-          <Button variant="ghost" size="sm" onClick={() => setExpanded(true)}>
-            Show all {items.length}
-          </Button>
-        </div>
+        <Button variant="outline" size="sm" onClick={() => setExpanded(true)}>
+          Show all {items.length}
+        </Button>
       )}
     </>
-  );
-}
-
-function TabLabel({ label, count }) {
-  return (
-    <span className="inline-flex items-center gap-2">
-      {label}
-      <span className="min-w-5 rounded-full bg-muted px-2 text-xs font-semibold text-muted-foreground">
-        {count}
-      </span>
-    </span>
   );
 }
 
@@ -231,7 +221,7 @@ function DecisionBody({ load, tab, nowMs }) {
   }
   const rows = sourcesForTab(data.sources || [], tab);
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <SourceErrors rows={rows.filter((row) => row.error)} onRetry={load.refresh} />
       <DecisionList key={tab} items={itemsForTab(data.items || [], tab)} tab={tab} nowMs={nowMs} />
       <MoreThanShown rows={rows.filter((row) => row.truncated)} />
@@ -240,17 +230,37 @@ function DecisionBody({ load, tab, nowMs }) {
   );
 }
 
+/** Home's read of the decisions waiting; Home passes the answer to DecisionCenter. */
+export function useDecisions(enabled = true) {
+  return useGuardedLoad(loadDecisions, { enabled, empty: EMPTY, describeError });
+}
+
+/** The kinds that hold something, and the one chosen, as chips; none when all are one kind. */
+function KindChips({ tab, counts, onSelect }) {
+  const kinds = DECISION_TABS.filter(
+    ({ id }) => id === DEFAULT_DECISION_TAB || id === tab || counts[id] > 0
+  );
+  if (kinds.length < 3 && tab === DEFAULT_DECISION_TAB) return null;
+  return (
+    <FilterChips
+      label="Show"
+      value={tab}
+      onChange={onSelect}
+      options={kinds.map(({ id, label }) => ({ value: id, label: `${label} ${counts[id] ?? 0}` }))}
+    />
+  );
+}
+
 /**
- * @param {{ enabled?: boolean, now?: () => number }} props `now` is for tests
+ * @param {{ load: object, now?: () => number }} props `load` is `useDecisions()`; `now` is for tests
  */
-export default function DecisionCenter({ enabled = true, now = Date.now }) {
+export default function DecisionCenter({ load, now = Date.now }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = resolveDecisionTab(searchParams.get(DECISIONS_PARAM));
-  const load = useGuardedLoad(loadDecisions, { enabled, empty: EMPTY, describeError });
   const counts = (load.data || EMPTY).counts || {};
 
-  // Replace, not push: Back from an item lands on the dashboard at this tab
-  // without first stepping back through every tab clicked on the way.
+  // Replace, not push: Back from an item lands on Home with this choice
+  // without first stepping back through every one made on the way.
   const selectTab = (id) => {
     setSearchParams(
       (current) => {
@@ -263,50 +273,22 @@ export default function DecisionCenter({ enabled = true, now = Date.now }) {
     );
   };
 
-  const tabs = DECISION_TABS.map(({ id, label }) => ({
-    id,
-    label: <TabLabel label={label} count={counts[id] ?? 0} />,
-  }));
-
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-start justify-between gap-3 pb-3">
-        <div>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <ListChecks className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-            Needs a decision
-          </CardTitle>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Everything across the platform waiting on you, newest first. Open one to decide it where
-            it waits; Back returns here.
-          </p>
-        </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={load.refresh}
-          disabled={load.pending}
-          aria-label="Refresh the decisions"
-        >
+    <section aria-labelledby="home-waiting" className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="home-waiting" className="type-section-title m-0 text-ink">
+          Waiting for you
+        </h2>
+        <Button variant="ghost" size="sm" onClick={load.refresh} disabled={load.pending}>
           <RefreshCw
-            className={`h-4 w-4 ${load.pending ? 'animate-spin' : ''}`}
+            className={`mr-2 h-4 w-4 ${load.pending ? 'animate-spin' : ''}`}
             aria-hidden="true"
           />
+          Look again
         </Button>
-      </CardHeader>
-      <CardContent>
-        <HubTabs
-          tabs={tabs}
-          active={tab}
-          onSelect={selectTab}
-          idPrefix="decisions"
-          label="Decisions by area"
-        >
-          <div className="pt-3">
-            <DecisionBody load={load} tab={tab} nowMs={now()} />
-          </div>
-        </HubTabs>
-      </CardContent>
-    </Card>
+      </div>
+      <KindChips tab={tab} counts={counts} onSelect={selectTab} />
+      <DecisionBody load={load} tab={tab} nowMs={now()} />
+    </section>
   );
 }

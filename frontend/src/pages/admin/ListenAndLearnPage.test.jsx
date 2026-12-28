@@ -190,11 +190,11 @@ describe('the header and tabs', () => {
     ).toEqual(['Library', 'Generate', 'Review', 'Settings']);
     expect(selectedTab()).toBe('Library');
     // The help panel explains the three nouns.
-    fireEvent.click(screen.getByRole('button', { name: /How the Audio Library works/ }));
+    fireEvent.click(screen.getByRole('button', { name: /How the Audio library works/ }));
     expect(screen.getByText(/A book or course is a set of audio chapters/)).toBeInTheDocument();
     expect(screen.getByText(/A version is one take/)).toBeInTheDocument();
     // The status line names the provider that would run and the task's model
-    // (chosen under AI Engine → Tasks, ADR 0034 slice 5).
+    // (chosen under AI engine → Tasks, ADR 0034 slice 5).
     expect(
       await screen.findByText(/Speech by Gemini · model gemini-2.5-flash-preview-tts/)
     ).toBeInTheDocument();
@@ -363,7 +363,7 @@ describe('the Generate tab', () => {
           provider: 'gemini',
           model: null,
           modelSource: 'task',
-          modelNote: 'the model is chosen under AI Engine → Tasks (Listen & Learn speech)',
+          modelNote: 'the model is chosen under AI engine → Tasks (Listen & Learn speech)',
           episodes: 8,
           perEpisodeUsd: 0.44,
           estimatedCostUsd: 3.52,
@@ -378,7 +378,7 @@ describe('the Generate tab', () => {
     // on the form with where it is chosen, and no longer a field of its own.
     const line = form.getByTestId('voice-model-line');
     expect(line).toHaveTextContent(`This run is read with ${ECONOMY} via Gemini.`);
-    expect(within(line).getByRole('link', { name: 'AI Engine → Tasks' })).toHaveAttribute(
+    expect(within(line).getByRole('link', { name: 'AI engine → Tasks' })).toHaveAttribute(
       'href',
       '/admin/ai-engine?tab=routing'
     );
@@ -391,7 +391,7 @@ describe('the Generate tab', () => {
 
     expect(
       await screen.findByText(
-        'Queued — speech by Gemini (the model is chosen under AI Engine → Tasks (Listen & Learn speech)), up to $3.52 (8 episodes × $0.44)'
+        'Queued — speech by Gemini (the model is chosen under AI engine → Tasks (Listen & Learn speech)), up to $3.52 (8 episodes × $0.44)'
       )
     ).toBeInTheDocument();
     const [[call]] = generateEpisodes.mock.calls;
@@ -500,11 +500,11 @@ describe('the Settings tab', () => {
     expect(
       screen.getByText(/voices in use are shown here once the server update is in/)
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'AI Engine → Tasks' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'AI engine → Tasks' })).toHaveAttribute(
       'href',
       '/admin/ai-engine?tab=routing'
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Providers and fallback' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Speech providers' }));
     expect(screen.getByText('runs today')).toBeInTheDocument();
     expect(screen.getByText(/not for Listen & Learn — podcast only/)).toBeInTheDocument();
     expect(screen.getByText(/not configured — needs AZURE_SPEECH_KEY/)).toBeInTheDocument();
@@ -525,7 +525,7 @@ describe('the Settings tab', () => {
       /read by ElevenLabs, from the same monthly credits as the podcast.*There is no second provider/
     );
     expect(explanationOf('Voices')).toHaveTextContent(/chosen once, under Settings, Audio/);
-    expect(explanationOf('Providers and fallback')).toHaveTextContent(
+    expect(explanationOf('Speech providers')).toHaveTextContent(
       /A pin that names a provider that is not set up makes a run fail/
     );
     // The card that only explained grounding is on the Generate tab's question marks now.
@@ -600,7 +600,7 @@ describe('Learning read by ElevenLabs (ADR 0055)', () => {
     expect(screen.getByTestId('task-model-line')).toHaveTextContent(
       'at up to $1.50 (about 18,000 credits) an episode'
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Providers and fallback' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Speech providers' }));
     expect(screen.getByText(/still holds an older value/)).toHaveTextContent('gemini');
   });
 

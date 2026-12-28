@@ -5,7 +5,7 @@ import { test, expect } from './fixtures/entra.js';
  *
  * - An open draft with one long unbroken word as its title pushed the Drafts
  *   Page 774 pixels wide.
- * - The model catalogue on AI Engine ran 27 pixels past the screen, its
+ * - The model catalogue on AI engine ran 27 pixels past the screen, its
  *   "Refresh now" and Hide buttons ending at 362.
  *
  * Signed in through the credential-free identity in fixtures/entra.js, with
@@ -137,7 +137,7 @@ test.describe('admin screens on a 360-pixel phone (#2064)', () => {
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
       await expect(page.locator('[data-kind]').first()).toBeVisible();
       expect(await overflowPastScreen(page)).toBeLessThanOrEqual(0);
-      for (const name of ['Save Draft', 'Publish']) {
+      for (const name of ['Save draft', 'Publish']) {
         const button = page.getByRole('button', { name, exact: true });
         // These two boards always draw both buttons, and they are the ones the
         // layout fix keeps on the screen, so a missing button fails the test.

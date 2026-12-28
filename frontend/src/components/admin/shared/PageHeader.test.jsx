@@ -28,7 +28,7 @@ describe('PageHeader', () => {
     (label, to) => {
       renderAt(to);
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(label);
-      expect(document.title).toBe(`${label} · ContentForge`);
+      expect(document.title).toBe(`${label} · Admin`);
     }
   );
 
@@ -62,62 +62,51 @@ describe('PageHeader', () => {
     );
   });
 
-  it('draws the registry icon when the page passes none', () => {
-    const { container } = renderAt('/admin/live-pages');
-    expect(container.querySelector('h1 svg')).not.toBeNull();
-  });
-
   /**
-   * The explanation is one press away, not on the page (#1951): the sentence
-   * saying what the page is for and the help lines are in the info card the
-   * question mark beside the title opens.
+   * What the page is for is on the page, as the lead under the title, the way
+   * a public page opens (owner decision 2026-12-28). The help lines for a
+   * first-time user stay one press away, in the info card.
    */
-  describe('the info card beside the title', () => {
+  describe('the sentence under the title and the info card beside it', () => {
     const health = navItemById('health');
     const infoCard = () => document.querySelector('[data-info-card]');
+
+    it('uses the public heading and lead, with no icon and no label above', () => {
+      renderAt(health.to);
+      const heading = screen.getByRole('heading', { level: 1 });
+      expect(heading).toHaveClass('type-page-title');
+      expect(heading.querySelector('svg')).toBeNull();
+      expect(heading).toHaveAccessibleName('Health');
+      expect(screen.getByText(health.description)).toHaveClass('type-lead');
+      // The group's name is in the row of pages above, so it is not repeated.
+      expect(screen.queryByText('Platform')).not.toBeInTheDocument();
+    });
 
     it('shows the whole of a long record title, wrapped, never cut', () => {
       const long = 'Ten things nobody tells you about moving a busy site between regions';
       renderAt('/admin/editor/abc123', { title: long });
       const heading = screen.getByRole('heading', { level: 1 });
       expect(heading).toHaveTextContent(long);
-      expect(heading.innerHTML).not.toContain('truncate');
-      expect(heading.querySelector('span').className).toContain('break-words');
+      expect(heading).not.toHaveClass('truncate');
+      expect(heading).toHaveClass('break-words');
     });
 
-    it('keeps the page’s sentence off the page until the question mark is pressed', () => {
-      renderAt(health.to);
-      expect(screen.queryByText(health.description)).not.toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'About Health' }));
-      expect(infoCard()).toHaveTextContent(health.description);
-    });
-
-    it('holds the help lines too, numbered, under the name the page gives them', () => {
+    it('holds the help lines in the card, numbered, under the name the page gives them', () => {
       renderAt(health.to, { help: ['First do this.', 'Then that.'], helpTitle: 'How this works' });
       expect(screen.queryByText('First do this.')).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'How this works: Health' }));
       const card = infoCard();
-      expect(card).toHaveTextContent(health.description);
       expect(card).toHaveTextContent('How this works');
-      expect(card).toHaveTextContent('1.First do this.');
-      expect(card).toHaveTextContent('2.Then that.');
+      expect([...card.querySelectorAll('ol > li')].map((line) => line.textContent)).toEqual([
+        'First do this.',
+        'Then that.',
+      ]);
+      expect(card).not.toHaveTextContent(health.description);
     });
 
-    it('draws no question mark where there is nothing to explain', () => {
-      // A route off the registry that passes only a title has no sentence and no help.
-      renderAt('/admin/somewhere-else', { title: 'A record' });
-      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('A record');
+    it('draws no question mark where there is no help to give', () => {
+      renderAt(health.to);
       expect(screen.queryByRole('button')).not.toBeInTheDocument();
-    });
-
-    it('is a sibling of the heading, so the heading’s name is the title alone', () => {
-      renderAt(health.to);
-      expect(screen.getByRole('heading', { level: 1 })).toHaveAccessibleName('Health');
-    });
-
-    it('shows the Blade’s name above the title only on a phone, since the top bar has it from md up', () => {
-      renderAt(health.to);
-      expect(screen.getByText('Platform').className).toMatch(/(^|\s)md:hidden(\s|$)/);
     });
   });
 

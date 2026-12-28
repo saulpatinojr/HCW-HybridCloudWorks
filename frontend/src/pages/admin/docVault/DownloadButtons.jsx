@@ -71,11 +71,11 @@ export default function DownloadButtons({ title, body, version = null, makeFile 
         {button('docx', 'Download .docx')}
         {button('pdf', 'Download .pdf')}
       </div>
-      <p id={hintId} className="text-xs text-muted-foreground">
+      <p id={hintId} className="text-sm text-muted-foreground">
         Makes a Word or PDF file of the text shown, in this browser. Headings, bold, italic, lists
         and links are kept.
       </p>
-      <p role="status" aria-live="polite" className="text-xs text-destructive">
+      <p role="status" aria-live="polite" className="text-sm text-destructive">
         {failed ? DOWNLOAD_FAILED : ''}
       </p>
     </div>

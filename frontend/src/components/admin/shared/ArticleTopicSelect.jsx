@@ -37,9 +37,7 @@ export default function ArticleTopicSelect({
   const unknown = current && !ARTICLE_TOPICS.includes(current) ? [current] : [];
   return (
     <div className={className}>
-      <Label htmlFor={id} className="text-xs">
-        Address topic
-      </Label>
+      <Label htmlFor={id}>Address topic</Label>
       <select
         id={id}
         value={current}
@@ -55,7 +53,7 @@ export default function ArticleTopicSelect({
           </option>
         ))}
       </select>
-      <p id={hintId} className="mt-1 mb-0 text-xs text-muted-foreground">
+      <p id={hintId} className="mt-1 mb-0 text-sm text-muted-foreground">
         {hint}
       </p>
     </div>

@@ -33,9 +33,9 @@ function Reference({ reference, ticked, present, disabled, onToggle }) {
       <div className="min-w-0 [overflow-wrap:anywhere]">
         <a href={url} target="_blank" rel="noopener noreferrer" className="underline">
           {title || url}
-          <ExternalLink className="ml-1 inline h-3 w-3" />
+          <ExternalLink className="ml-1 inline h-4 w-4" />
         </a>
-        <p className="mb-0 text-xs text-muted-foreground">
+        <p className="mb-0 text-sm text-muted-foreground">
           {present ? 'Already in the article' : ORIGIN_WORDS[origin] || ''}
           {!works && (
             <span className="text-warn"> · {problem} Open it yourself before you use it.</span>
@@ -99,7 +99,7 @@ export default function ReferencePicker({
 
   return (
     <section aria-label="References" className="space-y-3 border-t pt-4">
-      <h3 className="mb-0 text-sm font-semibold">References</h3>
+      <h3 className="type-card-title mb-0">References</h3>
       {references.length > 0 && (
         <>
           <p id={tickHintId} className="mb-0 text-sm text-muted-foreground">
@@ -147,7 +147,7 @@ export default function ReferencePicker({
           aria-describedby={problem ? problemId : undefined}
         />
         {problem && (
-          <p id={problemId} className="mb-0 text-xs text-destructive">
+          <p id={problemId} className="mb-0 text-sm text-destructive">
             {problem}
           </p>
         )}
@@ -172,7 +172,7 @@ export default function ReferencePicker({
           Find references
         </Button>
         {blocked && (
-          <span id={blockedId} className="text-xs text-muted-foreground">
+          <span id={blockedId} className="text-sm text-muted-foreground">
             {blocked}
           </span>
         )}

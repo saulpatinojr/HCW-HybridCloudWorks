@@ -15,7 +15,7 @@ import { AlertCircle, CheckCircle, Link2, Loader2 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardSize } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import CardHeading from '@/components/admin/shared/CardHeading';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -97,28 +97,24 @@ function LivePreview({
             a broken picture (#2030). */}
         {heroUrl && <MediaImage src={heroUrl} alt="" className="w-full h-48 object-cover" />}
         <div className="p-4 space-y-3">
-          <div className="text-xs text-muted-foreground">{previewPath}</div>
-          <h3 className="text-xl font-semibold">
-            {draftTitle || title || 'Untitled content draft'}
-          </h3>
+          <div className="text-sm text-muted-foreground">{previewPath}</div>
+          <h3 className="type-card-title">{draftTitle || title || 'Untitled content draft'}</h3>
           <p className="text-sm text-muted-foreground">{draftSummary || 'No summary yet.'}</p>
           <TopicBadges topics={draftTopics} limit={6} />
           <div className="prose prose-sm dark:prose-invert max-w-none border-t border-border pt-3 max-h-105 overflow-y-auto">
             {/* A guard, not a visible change: this renderer draws no shared
                 card today. If a later one draws a card inside the preview, the
                 card keeps the public site's size, not the admin's (#2054). */}
-            <CardSize size="site">
-              <ReactMarkdown
-                remarkPlugins={[remarkGfm]}
-                components={{
-                  img: ({ src, alt = '', ...rest }) => (
-                    <MediaImage src={src} alt={alt} loading="lazy" {...rest} />
-                  ),
-                }}
-              >
-                {draftContent || '_Draft content preview appears here._'}
-              </ReactMarkdown>
-            </CardSize>
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              components={{
+                img: ({ src, alt = '', ...rest }) => (
+                  <MediaImage src={src} alt={alt} loading="lazy" {...rest} />
+                ),
+              }}
+            >
+              {draftContent || '_Draft content preview appears here._'}
+            </ReactMarkdown>
           </div>
         </div>
       </CardContent>
@@ -143,7 +139,7 @@ function ReadinessRow({ check }) {
         <p className={`mb-0 ${check.done ? 'text-foreground' : 'text-muted-foreground'}`}>
           {check.label}
         </p>
-        {!check.done && <p className="mb-0 text-xs text-muted-foreground">{hint}</p>}
+        {!check.done && <p className="mb-0 text-sm text-muted-foreground">{hint}</p>}
       </div>
     </div>
   );
@@ -152,7 +148,7 @@ function ReadinessRow({ check }) {
 function ReadinessChecklist({ readinessChecks }) {
   return (
     <Card className="border-border/60">
-      <CardHeading title="Publish Readiness Checklist" titleClassName="text-sm" />
+      <CardHeading title="Publish readiness checklist" titleClassName="text-sm" />
       <CardContent className="space-y-2">
         {readinessChecks.map((check) => (
           <ReadinessRow key={check.key} check={check} />
@@ -165,10 +161,10 @@ function ReadinessChecklist({ readinessChecks }) {
 /** The three gate readouts, plus a link to whatever was last saved. */
 function SaveStatusLines({ draftReady, canPreview, readinessComplete, savedContentId }) {
   return (
-    <div className="text-xs text-muted-foreground space-y-1">
+    <div className="text-sm text-muted-foreground space-y-1">
       <p className="last:mb-0">Draft ready: {draftReady ? 'Yes' : 'No'}</p>
-      <p className="last:mb-0">Images selected/uploaded: {canPreview ? 'Yes' : 'No'}</p>
-      <p className="last:mb-0">Readiness complete: {readinessComplete ? 'Yes' : 'No'}</p>
+      <p className="last:mb-0">Images added: {canPreview ? 'Yes' : 'No'}</p>
+      <p className="last:mb-0">All checks passed: {readinessComplete ? 'Yes' : 'No'}</p>
       {savedContentId && (
         <p className="last:mb-0">
           Saved content:{' '}
@@ -214,7 +210,7 @@ function SaveActions({
         ) : (
           <Link2 className="h-4 w-4" />
         )}
-        Create + Open Editor
+        Create and open the Editor
       </Button>
       <Button type="submit" disabled={blocked} className="gap-1">
         {previewSaving ? (
@@ -261,9 +257,7 @@ export default function StageFourCard({
       </CardHeading>
       <CardContent className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="stage-four-title" className="text-xs">
-            Generated Title
-          </Label>
+          <Label htmlFor="stage-four-title">Generated title</Label>
           <Input
             id="stage-four-title"
             value={draftTitle}
@@ -274,9 +268,7 @@ export default function StageFourCard({
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="stage-four-summary" className="text-xs">
-            Generated Summary
-          </Label>
+          <Label htmlFor="stage-four-summary">Generated summary</Label>
           <Textarea
             id="stage-four-summary"
             value={draftSummary}
@@ -290,14 +282,12 @@ export default function StageFourCard({
         <div className="space-y-2">
           {/* The buttons are one group that names this caption and the line
               under it, so a screen reader reads both with the group. */}
-          <Label id="stage-four-section-blocks-label" className="text-xs">
-            Schema Section Blocks
-          </Label>
+          <Label id="stage-four-section-blocks-label">Sections to add</Label>
           <p
             id="stage-four-section-blocks-hint"
-            className="last:mb-0 text-xs text-muted-foreground"
+            className="last:mb-0 text-sm text-muted-foreground"
           >
-            Use these buttons to insert the required sections named in the readiness checklist.
+            Add the sections that the checklist asks for.
           </p>
           <SectionBlockButtons
             sectionBlocks={sectionBlocks}
@@ -309,16 +299,14 @@ export default function StageFourCard({
 
         <TopicBadges topics={draftTopics} />
         {draftTopic && (
-          <p className="last:mb-0 text-xs text-muted-foreground">
+          <p className="last:mb-0 text-sm text-muted-foreground">
             Address topic: {draftTopic}. It can be changed on the review board before publishing.
           </p>
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 border-t border-border pt-4">
           <div className="space-y-2">
-            <Label htmlFor="stage-four-content" className="text-xs">
-              Editor (Markdown)
-            </Label>
+            <Label htmlFor="stage-four-content">Editor (Markdown)</Label>
             <Textarea
               id="stage-four-content"
               value={draftContent}
@@ -330,7 +318,7 @@ export default function StageFourCard({
             />
           </div>
           <div className="space-y-2">
-            <Label className="text-xs">Final Page Preview (Live-style)</Label>
+            <Label>How the page will look</Label>
             <LivePreview
               resolveSlotImage={resolveSlotImage}
               previewPath={previewPath}

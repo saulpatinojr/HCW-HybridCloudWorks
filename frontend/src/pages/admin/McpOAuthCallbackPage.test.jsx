@@ -1,7 +1,7 @@
 /**
  * The page an MCP vendor's sign-in returns to (2026-10-08). It succeeds by
  * leaving: so each case renders it under a real router at the callback URL
- * and asserts where it went and what it carried — the MCP Servers tab, with
+ * and asserts where it went and what it carried — the MCP servers tab, with
  * the result for the banner, the code-bearing address replaced.
  */
 import React, { StrictMode } from 'react';
@@ -48,7 +48,7 @@ beforeEach(() => {
 });
 
 describe('McpOAuthCallbackPage', () => {
-  it('completes with the code and state, then shows the result on the MCP Servers tab', async () => {
+  it('completes with the code and state, then shows the result on the MCP servers tab', async () => {
     completeMcpOAuth.mockResolvedValue({
       connected: true,
       serverId: 'hostinger-mcp',
@@ -133,7 +133,7 @@ describe('the result sentences', () => {
     ).toEqual({
       tone: 'warning',
       message:
-        'Replicate MCP is connected, but its tool sync failed: SSE MCP request timed out Press Sync Tools on its card to try again.',
+        'Replicate MCP is connected, but its tool sync failed: SSE MCP request timed out Press Sync tools on its card to try again.',
     });
   });
 

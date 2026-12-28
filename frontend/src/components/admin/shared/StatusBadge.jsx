@@ -59,7 +59,7 @@ export default function StatusBadge({
   const info = statusFromProps({ system, content, status });
   const tone = TONES[info.tone] || TONES.muted;
   const { Icon } = tone;
-  const sizing = size === 'xs' ? 'px-2 py-0 text-xs gap-1' : 'px-2 py-0.5 text-xs gap-2';
+  const sizing = size === 'xs' ? 'px-2 py-0 text-sm gap-1' : 'px-2 py-0.5 text-sm gap-2';
   return (
     <span
       className={`inline-flex items-center rounded-full border font-medium whitespace-nowrap transition-colors duration-300 motion-reduce:transition-none ${sizing} ${tone.className} ${className}`}
@@ -68,7 +68,7 @@ export default function StatusBadge({
       data-tone={toneOf(info.tone)}
     >
       {showIcon && (
-        <Icon className={size === 'xs' ? 'h-2.5 w-2.5' : 'h-3 w-3'} aria-hidden="true" />
+        <Icon className={size === 'xs' ? 'h-2.5 w-2.5' : 'h-4 w-4'} aria-hidden="true" />
       )}
       {info.label}
     </span>

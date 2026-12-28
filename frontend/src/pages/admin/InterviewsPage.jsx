@@ -31,7 +31,7 @@ export function Row({ item }) {
   return (
     <li>
       {/* One interview is one card, the same card every admin list draws. */}
-      <Card className="space-y-1 p-4">
+      <Card className="space-y-1 p-4 md:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <Link
             to={`/admin/interviews/${encodeURIComponent(item.id)}`}
@@ -39,7 +39,7 @@ export function Row({ item }) {
           >
             {item.title || 'Untitled interview'}
           </Link>
-          <span className="text-xs text-muted-foreground">
+          <span className="text-sm text-muted-foreground">
             {STATUS_LABELS[item.contentStatus] || item.contentStatus}
             {item.live ? ' · on the site' : ''}
           </span>
@@ -49,9 +49,9 @@ export function Row({ item }) {
           {item.guest?.role ? `, ${item.guest.role}` : ''}
         </p>
         <p
-          className={`last:mb-0 flex items-start gap-1 text-xs ${failed ? toneClasses('bad').text : ''}`}
+          className={`last:mb-0 flex items-start gap-1 text-sm ${failed ? toneClasses('bad').text : ''}`}
         >
-          {failed && <XCircle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />}
+          {failed && <XCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />}
           <span>
             {STAGE_LABELS[item.stage] || item.stage}
             {failed && item.stageError ? `: ${item.stageError}` : ''}

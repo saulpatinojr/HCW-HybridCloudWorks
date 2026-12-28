@@ -36,9 +36,9 @@ const ON_OFF = new Map([
 const onOff = (value) => ON_OFF.get(value) ?? '?';
 
 function TrackingSummary({ detail }) {
-  if (!detail) return <span className="text-xs text-muted-foreground">Tracking: open to see</span>;
+  if (!detail) return <span className="text-sm text-muted-foreground">Tracking: open to see</span>;
   return (
-    <span className="text-xs text-muted-foreground">
+    <span className="text-sm text-muted-foreground">
       Open tracking {onOff(detail.open_tracking)} · Click tracking {onOff(detail.click_tracking)}
     </span>
   );
@@ -58,7 +58,7 @@ function DomainItem({ domain, detail, open, onToggle, onDetail }) {
         <Chevron className="h-4 w-4 shrink-0" />
         <span className="min-w-0 break-words font-medium">{domain.name || domain.id}</span>
         <StatusBadge status={detail?.status ?? domain.status} />
-        <span className="text-xs text-muted-foreground">{domain.region || '—'}</span>
+        <span className="text-sm text-muted-foreground">{domain.region || '—'}</span>
         <TrackingSummary detail={detail} />
       </button>
       {open && (
@@ -171,7 +171,7 @@ export default function ResendDomains() {
           </ul>
         )}
         <DomainAddForm onAdded={added} />
-        <p className="text-xs text-muted-foreground last:mb-0">
+        <p className="text-sm text-muted-foreground last:mb-0">
           Deleting a domain is done in Resend, because it stops the newsletter sending:{' '}
           <a
             href="https://resend.com/domains"
@@ -179,7 +179,7 @@ export default function ResendDomains() {
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 underline"
           >
-            resend.com/domains <ExternalLink className="h-3 w-3" />
+            resend.com/domains <ExternalLink className="h-4 w-4" />
           </a>
         </p>
       </CardContent>

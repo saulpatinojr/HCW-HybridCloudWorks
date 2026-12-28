@@ -2,7 +2,7 @@
  * The Technologies field of the talk form. What must hold: it offers the
  * portal's provider list as tick boxes, any number of them; ticking and
  * unticking hand back the new list in the list's own order; its label is
- * short and its explanation is one press away, not a line on the form.
+ * short and one line under it says what the ticks are for.
  */
 import React, { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -73,19 +73,12 @@ describe('the Technologies field', () => {
     expect(ticked()).toEqual([]);
   });
 
-  it('keeps its label to three words and its explanation in the question-mark card', () => {
+  it('says under the label what the ticks are for and who sees them', () => {
     render(<Field />);
     const field = screen.getByRole('group', { name: 'Technologies' });
-    const label = document.getElementById(field.getAttribute('aria-labelledby')).textContent;
-    expect(label.trim().split(/\s+/).length).toBeLessThanOrEqual(3);
-    // Nothing explains the field on the form itself.
-    expect(screen.queryByText(/not shown on the public site/)).toBeNull();
-    const about = screen.getByRole('button', { name: 'About technologies' });
-    expect(about).toHaveAttribute('aria-expanded', 'false');
-    // A plain button, so pressing it never sends the form it sits in.
-    expect(about).toHaveAttribute('type', 'button');
-    fireEvent.click(about);
-    expect(about).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText(/not shown on the public site/)).toBeInTheDocument();
+    expect(field).toHaveAccessibleDescription(
+      /^Pick any that fit, or none\. .*visitors do not see/
+    );
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });

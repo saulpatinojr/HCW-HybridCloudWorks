@@ -1,5 +1,5 @@
 /**
- * HubTabs — the one tab bar every admin hub uses (#578: the Newsletter Hub
+ * HubTabs — the one tab bar every admin hub uses (#578: the Newsletter hub
  * standard), so the accessibility contract is written once:
  *
  *   - `role="tablist"` with a label; each tab is `role="tab"` with an `id`,
@@ -10,27 +10,14 @@
  *
  * Selection is the caller's (usually `?tab=`), so the bar holds no state.
  *
- * Every tab is always on screen. The bar is one rounded tray laid out as a
- * grid of equal cells, rather than a strip that scrolls sideways and hides
- * the last tabs behind a scrollbar (it did on Platform Settings). The grid
- * fits as many columns as the width allows, so the cells line up in columns
- * on every row and a short last row keeps the same cell width. When there
- * are fewer tabs than columns (`auto-fit`), the cells share the whole width.
- *
- * The smallest cell is a fixed width, not measured from the labels: 11.5rem
- * fits the longest label we have ("Content types & origins") on one line, and
- * on a phone 9rem keeps two columns, even in a card. A label longer than its cell wraps onto
- * a second, centred line rather than being cut off. A dropdown was ruled out
- * on phones because it hides the other tabs, and some pages put a count
- * beside a label, which a plain dropdown cannot show.
- *
- * The selected tab is the one filled in the page's main ink colour (dark in
- * the light theme, white in the dark one), so it stands out by shape and
- * brightness, not by colour alone. Only colours animate, and not at all for
- * someone who has asked their system for reduced motion.
+ * Every tab is always on screen: a row that is too long wraps onto a second
+ * line and never scrolls sideways, which hid the last tabs (Platform settings
+ * did). The selected tab has a line under it and bold words, so it is told by
+ * shape and weight, not by colour alone. A page's place among its neighbours
+ * is the row of filled pills above (shell/BladePages.jsx); a line under a word
+ * is always a part of the page you are on.
  */
-import React, { useContext, useEffect, useRef } from 'react';
-import { SidebarTabsContext } from '@/components/admin/shell/TabSidebar';
+import React, { useRef } from 'react';
 
 /** The tab index a key moves to, or null for a key the pattern ignores. */
 export function nextTabIndex(key, current, count) {
@@ -41,32 +28,13 @@ export function nextTabIndex(key, current, count) {
   return null;
 }
 
-// The tray: a grid whose columns are each at least 9rem (11.5rem from the
-// `sm` width up) and share out what is left equally.
-const LIST =
-  'grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-1 rounded-xl bg-muted p-1 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,11.5rem),1fr))]';
-
-// Shared by every tab. The text is centred and may wrap; the outline is the
-// keyboard focus ring, offset so it shows even round the filled tab.
+const LIST = 'flex flex-wrap gap-x-6 border-b border-border';
 const TAB_BASE =
-  'flex min-h-9 items-center justify-center rounded-lg px-3 py-2 text-center text-sm leading-tight transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
-const TAB_SELECTED = 'bg-card font-semibold text-foreground shadow-sm';
-const TAB_IDLE = 'font-medium text-muted-foreground hover:bg-background hover:text-foreground';
+  'flex min-h-12 items-center border-b-4 py-2 text-left text-base transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
+const TAB_SELECTED = 'border-primary font-semibold text-foreground';
+const TAB_IDLE = 'border-transparent font-medium text-muted-foreground hover:text-foreground';
 
-/**
- * Whether the admin shell is already listing exactly these tabs in its Tabs
- * sidebar. Compared by id, in order, so a second tab bar inside a tab (or a
- * page whose list the shell does not know) is never mistaken for it.
- */
-export function listedInSidebar(sidebarTabs, tabs) {
-  return (
-    Array.isArray(sidebarTabs) &&
-    sidebarTabs.length === tabs.length &&
-    sidebarTabs.every((tab, index) => tab.id === tabs[index].id)
-  );
-}
-
-/** One tab, one cell of the grid. */
+/** One tab. */
 function HubTab({ tab, selected, tabRef, onKeyDown, onSelect, tabId, panelId }) {
   return (
     <button
@@ -97,17 +65,6 @@ function HubTab({ tab, selected, tabRef, onKeyDown, onSelect, tabId, panelId }) 
  */
 export default function HubTabs({ tabs, active, onSelect, idPrefix, label, children }) {
   const tabRefs = useRef([]);
-  // From `md` up the shell's Tabs sidebar lists these tabs, so the tray is
-  // hidden there and the tabs are on screen once. It stays in the document:
-  // the panel below is still labelled by its tab, and a phone still uses it.
-  const sidebar = useContext(SidebarTabsContext);
-  const inSidebar = listedInSidebar(sidebar?.tabs, tabs);
-  // Hand the sidebar this Page's own `onSelect`, so a tab chosen there does
-  // exactly what a tab chosen here does (which parameters stay in the address
-  // is the Page's decision, not the shell's). Registered again on every render
-  // so the sidebar never calls a stale handler, and withdrawn when this bar goes.
-  const registerSelect = inSidebar ? sidebar.registerSelect : null;
-  useEffect(() => registerSelect?.(onSelect));
   const tabId = (id) => `${idPrefix}-tab-${id}`;
   const panelId = `${idPrefix}-tabpanel`;
 
@@ -124,7 +81,7 @@ export default function HubTabs({ tabs, active, onSelect, idPrefix, label, child
 
   return (
     <>
-      <div role="tablist" aria-label={label} className={inSidebar ? `${LIST} md:hidden` : LIST}>
+      <div role="tablist" aria-label={label} className={LIST}>
         {tabs.map((tab, index) => (
           <HubTab
             key={tab.id}

@@ -35,7 +35,7 @@ export const DESKTOP_STATUS_KEY = 'labs:admin:coder-status';
 
 function Concept({ icon: Icon, title, body, status, detail, href, hrefLabel }) {
   return (
-    <Card className="p-4 flex flex-col gap-2" data-concept={title.toLowerCase()}>
+    <Card className="p-4 md:p-6 flex flex-col gap-2" data-concept={title.toLowerCase()}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SectionHeading
           about={title}
@@ -51,8 +51,8 @@ function Concept({ icon: Icon, title, body, status, detail, href, hrefLabel }) {
         </SectionHeading>
         {status}
       </div>
-      {detail ? <p className="mb-0 text-xs">{detail}</p> : null}
-      <a href={href} className="text-xs underline underline-offset-4 hover:text-primary self-start">
+      {detail ? <p className="mb-0 text-sm">{detail}</p> : null}
+      <a href={href} className="text-sm underline underline-offset-4 hover:text-primary self-start">
         {hrefLabel}
       </a>
     </Card>
@@ -80,7 +80,7 @@ export default function ConceptsPanel({ agents, now }) {
 
   return (
     <section aria-labelledby="labs-concepts-heading" className="space-y-2">
-      <h2 id="labs-concepts-heading" className="text-sm font-semibold">
+      <h2 id="labs-concepts-heading" className="type-card-title">
         Concepts
       </h2>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

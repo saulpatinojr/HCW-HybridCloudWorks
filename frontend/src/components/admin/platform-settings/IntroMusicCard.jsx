@@ -125,7 +125,7 @@ function MakeForm({ intro, error, busy, act, prompt, setPrompt }) {
           aria-describedby="intro-prompt-hint"
           onChange={(event) => setPrompt(event.target.value)}
         />
-        <p id="intro-prompt-hint" className="mb-0 text-xs text-muted-foreground">
+        <p id="intro-prompt-hint" className="mb-0 text-sm text-muted-foreground">
           Say the mood and the instruments, in {limits.minPrompt} characters or more. Do not name an
           artist, a band or a song: ElevenLabs refuses those.
         </p>
@@ -155,7 +155,7 @@ function MakeForm({ intro, error, busy, act, prompt, setPrompt }) {
         </Button>
         <p
           id="intro-seconds-note"
-          className="mb-0 text-xs text-muted-foreground"
+          className="mb-0 text-sm text-muted-foreground"
           role={making ? 'status' : undefined}
         >
           {making ? 'This takes a minute or two.' : lengthNote}
@@ -172,9 +172,9 @@ function MakeForm({ intro, error, busy, act, prompt, setPrompt }) {
 
 function Track({ track, title, children }) {
   return (
-    <section aria-label={title} className="space-y-2 rounded-xl border border-border p-4">
-      <h4 className="mb-0 text-sm font-medium">{title}</h4>
-      <p className="mb-0 text-xs text-muted-foreground">
+    <section aria-label={title} className="space-y-2 rounded-xl border border-border p-4 md:p-6">
+      <h4 className="text-base font-semibold mb-0">{title}</h4>
+      <p className="mb-0 text-sm text-muted-foreground">
         {track.source === 'upload' ? 'From your own file' : track.prompt}
       </p>
       <PrivateAudio route={trackRoute(track.id)} label={title} />
@@ -190,7 +190,7 @@ function Describe({ track, intro, busy, act, box }) {
     const used = box.prompt === track.description;
     return (
       <div className="space-y-2">
-        <p className="mb-0 text-xs text-muted-foreground">
+        <p className="mb-0 text-sm text-muted-foreground">
           {used
             ? 'Its description is in the box above. Edit it there, then press Make for new music in this style.'
             : `Its description: ${track.description}`}
@@ -230,7 +230,7 @@ function Describe({ track, intro, busy, act, box }) {
         )}
         {describing ? 'Describing…' : 'Describe it'}
       </Button>
-      <p id={noteId} className="mb-0 text-xs text-muted-foreground">
+      <p id={noteId} className="mb-0 text-sm text-muted-foreground">
         Fills in the description above, so you can make new music in this style. Uses about{' '}
         {credits} credits. ElevenLabs checks the file for copyrighted music and keeps half the
         credits if it finds some.
@@ -256,7 +256,7 @@ function Switches({ intro, busy, act }) {
           <Label htmlFor={`intro-${key}`}>{label}</Label>
         </div>
       ))}
-      <p className="mb-0 text-xs text-muted-foreground">
+      <p className="mb-0 text-sm text-muted-foreground">
         {intro.saved
           ? 'Episodes you already have do not change.'
           : 'Save some music first, then turn it on.'}

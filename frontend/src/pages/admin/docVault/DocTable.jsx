@@ -83,11 +83,11 @@ function Tags({ tags = [] }) {
   return (
     <span className="mt-1 flex flex-wrap gap-1">
       {tags.slice(0, SHOWN_TAGS).map((tag) => (
-        <span key={tag} className="rounded bg-muted px-2 py-0.5 text-xs">
+        <span key={tag} className="rounded-md bg-muted px-2 py-0.5 text-sm">
           {tag}
         </span>
       ))}
-      {extra > 0 && <span className="text-xs text-muted-foreground">+{extra} more</span>}
+      {extra > 0 && <span className="text-sm text-muted-foreground">+{extra} more</span>}
     </span>
   );
 }
@@ -96,11 +96,11 @@ function IconAction({ label, icon: Icon, busy = false, ...props }) {
   return (
     <Button
       type="button"
-      size="sm"
+      size="icon-sm"
       variant="ghost"
       aria-label={label}
       title={label}
-      className="h-8 w-8 p-0"
+
       {...props}
     >
       {busy ? (
@@ -184,7 +184,7 @@ const Category = ({ name }) => (
 function Second({ children }) {
   if (!children) return null;
   return (
-    <span className="text-xs md:block">
+    <span className="text-sm md:block">
       <span className="md:hidden"> · </span>
       {children}
     </span>
@@ -202,7 +202,7 @@ function Row({ doc, byDocument, inTrash, actions, busyId, locked }) {
       <OpenButton doc={doc} Icon={facts.Icon} onOpen={actions.onOpen}>
         <Tags tags={doc.tags} />
       </OpenButton>
-      <span className="order-3 col-span-2 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground md:order-none md:contents md:text-sm">
+      <span className="order-3 col-span-2 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground md:order-none md:contents md:text-sm">
         <span>
           <Category name={doc.category} />
         </span>
@@ -240,9 +240,9 @@ function Tile({ doc, byDocument, inTrash, actions, busyId, locked }) {
   return (
     <li className="flex min-w-0 flex-col gap-2 rounded-lg border p-3 text-sm hover:bg-muted/40">
       <OpenButton doc={doc} Icon={facts.Icon} onOpen={actions.onOpen}>
-        <span className="mt-0.5 block text-xs text-muted-foreground">{line}</span>
+        <span className="mt-0.5 block text-sm text-muted-foreground">{line}</span>
         {inTrash && doc.purgeAt && (
-          <span className="block text-xs text-muted-foreground">
+          <span className="block text-sm text-muted-foreground">
             gone for good {formatWhen(doc.purgeAt)}
           </span>
         )}
@@ -268,12 +268,12 @@ function Toolbar({ filters, onFilters, tags, sort, onSort, layout, onLayout }) {
   const layoutButton = (name, label, Icon) => (
     <Button
       type="button"
-      size="sm"
+      size="icon-sm"
       variant={layout === name ? 'default' : 'outline'}
       aria-pressed={layout === name}
       aria-label={label}
       title={label}
-      className="h-10 w-10 p-0"
+
       onClick={() => onLayout(name)}
     >
       <Icon className="h-4 w-4" aria-hidden="true" />
@@ -410,13 +410,13 @@ export default function DocTable({
   return (
     <section
       aria-labelledby="doc-list-heading"
-      className="min-w-0 space-y-3 rounded-xl border bg-card p-4"
+      className="min-w-0 space-y-3 rounded-xl border bg-card p-4 md:p-6"
     >
       <h2
         id="doc-list-heading"
         ref={headingRef}
         tabIndex={-1}
-        className="mb-0 text-base font-semibold focus-visible:outline-none"
+        className="type-section-title mb-0 focus-visible:outline-none"
       >
         {heading}
         {!loading && (
@@ -445,7 +445,7 @@ export default function DocTable({
         </p>
       )}
       {!loading && shown.length === 0 && (
-        <p className="mb-0 rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+        <p className="mb-0 rounded-xl bg-low p-4 text-muted-foreground md:p-6">
           {emptyMessage({ filtered, inTrash })}
         </p>
       )}
@@ -454,7 +454,7 @@ export default function DocTable({
           {layout !== 'tiles' && (
             <div
               aria-hidden="true"
-              className={`hidden border-b bg-muted/40 md:grid px-3 py-2 text-xs font-medium text-muted-foreground ${ROW_GRID}`}
+              className={`hidden border-b bg-muted/40 md:grid px-3 py-2 text-sm font-medium text-muted-foreground ${ROW_GRID}`}
             >
               {HEADINGS.map((name) => (
                 <span key={name}>{name}</span>
@@ -481,7 +481,7 @@ export default function DocTable({
         </div>
       )}
       {truncated && (
-        <p className="mb-0 text-xs text-muted-foreground">
+        <p className="mb-0 text-sm text-muted-foreground">
           The vault holds more than {LIST_LIMIT} documents; only the newest {LIST_LIMIT} are listed.
         </p>
       )}

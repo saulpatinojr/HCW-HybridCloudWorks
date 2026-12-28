@@ -2,7 +2,7 @@ import React, { useId, useState, lazy, Suspense } from 'react';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardSize } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Eye, Code, BookOpen, Layers, ExternalLink, Activity } from 'lucide-react';
 import ReviewBoardShell, {
   MetadataSelect,
@@ -60,7 +60,7 @@ export function initialFrameworkForm(blog) {
 const PILLAR_LISTS = [
   {
     field: 'keyPillars',
-    title: 'Key Pillars',
+    title: 'Key pillars',
     ariaLabel: 'Key pillars, one per line',
     className: 'min-h-37.5 font-mono text-sm',
     placeholder:
@@ -69,7 +69,7 @@ const PILLAR_LISTS = [
   },
   {
     field: 'patterns',
-    title: 'Architecture Patterns',
+    title: 'Architecture patterns',
     ariaLabel: 'Architecture patterns, one per line',
     className: 'min-h-25 font-mono text-sm',
     placeholder: 'Event-Driven\nMicroservices\nMulti-Region',
@@ -77,7 +77,7 @@ const PILLAR_LISTS = [
   },
   {
     field: 'frameworkConcepts',
-    title: 'Framework Concepts (Interactive Nodes)',
+    title: 'Framework concepts (interactive nodes)',
     ariaLabel: 'Framework concepts, one per line',
     className: 'min-h-32.5 font-mono text-sm',
     placeholder: 'Security posture\nReliability guardrails\nCost governance',
@@ -121,7 +121,7 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
     labels: Object.keys(formData.maturityScores),
     datasets: [
       {
-        label: 'Maturity Level',
+        label: 'Maturity level',
         data: Object.values(formData.maturityScores),
         backgroundColor: ink(0.15),
         borderColor: ink(1),
@@ -137,7 +137,7 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
       <Card className="bg-card/50">
         <CardHeading
           icon={Eye}
-          title="Framework Preview"
+          title="Framework preview"
           titleClassName="text-sm font-semibold"
           iconClassName="h-4 w-4"
         />
@@ -152,9 +152,7 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
             >
               {/* A preview of the public chart, so its card keeps the public
                   site's size, not the admin's (#2054). */}
-              <CardSize size="site">
-                <FrameworkRadar data={radarData} title="Maturity Model Preview" />
-              </CardSize>
+              <FrameworkRadar data={radarData} title="Maturity model preview" />
             </Suspense>
           </div>
         </CardContent>
@@ -164,14 +162,14 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
       <Card className="bg-card/50">
         <CardHeading
           icon={Activity}
-          title="Maturity Scoring"
+          title="Maturity scoring"
           titleClassName="text-sm font-semibold"
           iconClassName="h-4 w-4"
         />
         <CardContent className="space-y-4">
           {Object.entries(formData.maturityScores).map(([pillar, score]) => (
             <div key={pillar}>
-              <div className="flex justify-between text-xs mb-1">
+              <div className="flex justify-between text-sm mb-1">
                 <label htmlFor={`fw-score-${pillar}`}>{pillar}</label>
                 <span className="font-mono">{score}/5</span>
               </div>
@@ -199,7 +197,7 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
         <CardContent className="space-y-4">
           <MetadataSelect
             id="fw-cloud-provider"
-            label="Cloud Provider"
+            label="Cloud provider"
             value={formData.cloudProvider}
             onChange={(value) => handleChange('cloudProvider', value)}
             options={['AWS', 'Azure', 'GCP', 'FinOps']}
@@ -212,14 +210,14 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
             options={['Foundation', 'Intermediate', 'Advanced']}
           />
           <div>
-            <label htmlFor="fw-category" className="text-xs font-medium text-muted-foreground">
+            <label htmlFor="fw-category" className="font-semibold text-muted-foreground text-base">
               Category
             </label>
             <Input
               id="fw-category"
               value={formData.category}
               onChange={(e) => handleChange('category', e.target.value)}
-              className="mt-1 h-8"
+              className="mt-1"
               placeholder="Architecture, Security, FinOps..."
             />
           </div>
@@ -261,21 +259,21 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
                 id="fw-overview"
                 value={formData.overviewHtml}
                 onChange={(e) => handleChange('overviewHtml', e.target.value)}
-                className="w-full min-h-65 border-none resize-none p-0 font-mono text-sm"
+                className="w-full min-h-65 border-none resize-none p-0 font-mono"
                 placeholder="HTML overview content for the Overview tab..."
               />
               <div>
                 <label
                   htmlFor="framework-architecture-recommendation"
-                  className="text-xs font-medium text-muted-foreground"
+                  className="font-semibold text-muted-foreground text-base"
                 >
-                  Architecture Recommendation
+                  Architecture recommendation
                 </label>
                 <Textarea
                   id="framework-architecture-recommendation"
                   value={formData.architectureRecommendation}
                   onChange={(e) => handleChange('architectureRecommendation', e.target.value)}
-                  className="min-h-22.5 mt-2 text-sm"
+                  className="min-h-22.5 mt-2"
                   placeholder="Recommendation pane content shown under concept selections."
                 />
               </div>
@@ -308,13 +306,13 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
       content: (
         <>
           <Card>
-            <CardHeading title="CLI Command Example" titleClassName="text-sm" />
+            <CardHeading title="CLI command example" titleClassName="text-sm" />
             <CardContent>
               <Textarea
                 value={formData.commandExample}
                 onChange={(e) => handleChange('commandExample', e.target.value)}
                 aria-label="CLI command example"
-                className="min-h-20 font-mono text-sm"
+                className="min-h-20 font-mono"
                 placeholder="aws wellarchitected list-workloads --region us-east-1"
               />
             </CardContent>
@@ -331,7 +329,7 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
                 value={formData.terraformCode}
                 onChange={(e) => handleChange('terraformCode', e.target.value)}
                 aria-label="Terraform code"
-                className="w-full min-h-75 rounded-t-none rounded-b-[15px] border-none resize-none p-4 font-mono text-sm bg-muted text-foreground"
+                className="w-full min-h-75 rounded-t-none rounded-b-[15px] border-none resize-none p-4 font-mono bg-muted text-foreground"
                 placeholder="# Resource definitions..."
                 spellCheck={false}
               />
@@ -347,30 +345,30 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
       content: (
         <>
           <Card>
-            <CardHeading title="Official Documentation URL" titleClassName="text-sm" />
+            <CardHeading title="Official documentation URL" titleClassName="text-sm" />
             <CardContent>
               <Input
                 value={formData.docLink}
                 onChange={(e) => handleChange('docLink', e.target.value)}
                 aria-label="Official documentation URL"
                 aria-describedby={docLinkHintId}
-                className="font-mono text-xs"
+                className="font-mono"
                 placeholder="https://docs.provider.com/framework/welcome.html"
               />
-              <p id={docLinkHintId} className="mt-2 mb-0 text-xs text-muted-foreground">
+              <p id={docLinkHintId} className="mt-2 mb-0 text-sm text-muted-foreground">
                 This appears on the Resources tab and the header button.
               </p>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeading title="Official Source URLs" titleClassName="text-sm" />
+            <CardHeading title="Official source URLs" titleClassName="text-sm" />
             <CardContent>
               <Textarea
                 value={lines('frameworkSourceUrls')}
                 onChange={setLines('frameworkSourceUrls')}
                 aria-label="Official source URLs, one per line"
-                className="min-h-30 font-mono text-xs"
+                className="min-h-30 font-mono"
                 placeholder="https://learn.microsoft.com/...
 https://docs.aws.amazon.com/..."
               />
@@ -378,7 +376,7 @@ https://docs.aws.amazon.com/..."
           </Card>
 
           <Card>
-            <CardHeading title="AI/Scraping Prompt Metadata" titleClassName="text-sm" />
+            <CardHeading title="AI and scraping prompt metadata" titleClassName="text-sm" />
             <CardContent className="space-y-3">
               {[
                 ['frameworkKnowledgePrompt', 'framework-knowledge-prompt', 'Knowledge Prompt'],
@@ -386,14 +384,14 @@ https://docs.aws.amazon.com/..."
                 ['frameworkImagePrompt', 'framework-image-prompt', 'Image Prompt'],
               ].map(([field, id, label]) => (
                 <div key={field}>
-                  <label htmlFor={id} className="text-xs font-medium text-muted-foreground">
+                  <label htmlFor={id} className="font-semibold text-muted-foreground text-base">
                     {label}
                   </label>
                   <Textarea
                     id={id}
                     value={formData[field]}
                     onChange={(e) => handleChange(field, e.target.value)}
-                    className="min-h-17.5 mt-1 text-xs"
+                    className="min-h-17.5 mt-1"
                   />
                 </div>
               ))}

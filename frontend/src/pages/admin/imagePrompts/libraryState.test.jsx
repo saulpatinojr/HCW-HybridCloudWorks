@@ -1,5 +1,5 @@
 /**
- * The Image Prompts page's state and handlers, out of the page (PR #841):
+ * The Image prompts page's state and handlers, out of the page (PR #841):
  * the library load with its retry, the two derived views, and the toast-
  * and-reload wrapper every write goes through.
  */

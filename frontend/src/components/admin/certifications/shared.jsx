@@ -45,14 +45,14 @@ export function DeleteCertDialog({ cert, busy, onCancel, onConfirm }) {
   return (
     <div className="fixed inset-0 bg-scrim flex items-center justify-center p-4 z-50">
       <Card className="w-full max-w-sm" role="alertdialog" aria-label="Delete this certification?">
-        <CardContent className="pt-4 space-y-3">
+        <CardContent className="pt-6 space-y-3">
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-5 w-5 text-bad" />
             <p className="mb-0 font-semibold">Delete this certification?</p>
           </div>
-          <p className="break-words text-xs text-muted-foreground">
+          <p className="break-words text-sm text-muted-foreground">
             <strong>{cert.name}</strong> will be permanently removed. The Certifications page keeps
-            showing it until you run Update Cert Catalog in the page header.
+            showing it until you press Update cert catalog at the top of the page.
           </p>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={onCancel} disabled={busy}>

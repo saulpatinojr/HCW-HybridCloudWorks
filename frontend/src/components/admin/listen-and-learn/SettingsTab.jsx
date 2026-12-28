@@ -56,7 +56,7 @@ export function ProviderRow({ provider, wouldRun }) {
           runs today
         </Badge>
       )}
-      <span className="text-xs text-muted-foreground">{note}</span>
+      <span className="text-sm text-muted-foreground">{note}</span>
     </li>
   );
 }
@@ -170,7 +170,7 @@ export default function SettingsTab({ hub }) {
         <CardHeading title="Voice and cost" titleClassName="text-base">
           Listen &amp; Learn is read by ElevenLabs, from the same monthly credits as the podcast.
           There is no second provider: when the credits run out, a run stops and keeps the lessons
-          it has finished. On the AI Engine&apos;s Tasks tab the model is on the Listen &amp; Learn
+          it has finished. On the AI engine&apos;s Tasks tab the model is on the Listen &amp; Learn
           speech row.
         </CardHeading>
         <CardContent className="space-y-3 text-sm">
@@ -180,7 +180,7 @@ export default function SettingsTab({ hub }) {
           <p className="last:mb-0">
             The model is chosen under{' '}
             <Link to={tabHref('routing')} className="text-primary underline underline-offset-4">
-              AI Engine → Tasks
+              AI engine → Tasks
             </Link>
             .
           </p>
@@ -209,7 +209,7 @@ export default function SettingsTab({ hub }) {
 
       <Card>
         <CardHeading
-          about="Providers and fallback"
+          about="Speech providers"
           titleClassName="text-base"
           title={
             <button
@@ -224,7 +224,7 @@ export default function SettingsTab({ hub }) {
               ) : (
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
               )}
-              Providers and fallback
+              Speech providers
             </button>
           }
         >

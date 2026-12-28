@@ -194,7 +194,7 @@ describe('a probe card', () => {
       'href',
       '/admin/networking?tab=rules'
     );
-    const runbook = within(card).getByRole('link', { name: /Runbook, Part 4/ });
+    const runbook = within(card).getByRole('link', { name: /Runbook, part 4/ });
     expect(runbook.getAttribute('href')).toMatch(/#part-4-making-the-api-rate-limit-rule$/);
     expect(runbook).toHaveAttribute('target', '_blank');
   });
@@ -266,10 +266,10 @@ describe('the Overview and Alerts cards', () => {
       </>
     );
     const expected = {
-      'Pipeline Readiness': 'critical',
-      'Publishing Operations': 'unknown',
-      'Operational Signals': 'degraded',
-      'Workflow Alerts': 'healthy',
+      'Pipeline readiness': 'critical',
+      'Publishing operations': 'unknown',
+      'Operational signals': 'degraded',
+      'Workflow alerts': 'healthy',
     };
     for (const [title, status] of Object.entries(expected)) {
       const element = card(title);
@@ -290,7 +290,7 @@ describe('the Overview and Alerts cards', () => {
     };
     const statusOf = (signals) => {
       const { unmount } = render(<OperationalSignalsCard signals={signals} judge={unread} />);
-      const slot = expectStatusTopRight(card('Operational Signals'));
+      const slot = expectStatusTopRight(card('Operational signals'));
       const status = slot.querySelector('[data-status]').getAttribute('data-status');
       unmount();
       return status;

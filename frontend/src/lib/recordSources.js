@@ -26,7 +26,7 @@
  *
  * A RECORDING'S TRANSCRIPT IS NOT IN ITS ROW. It is private and can be
  * long, so a form that needs it reads the one recording picked, by id, with
- * `loadRecording` below (the Recording Hub's own route).
+ * `loadRecording` below (the Recording hub's own route).
  *
  *   id      the name in the route and in a stored reference
  *   page    the nav id (config/adminNav.js) of the Page that owns the records

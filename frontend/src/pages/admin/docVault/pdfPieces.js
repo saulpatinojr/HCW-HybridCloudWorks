@@ -1,5 +1,5 @@
 /**
- * Cuts a Doc Vault document's text into measured pieces and wraps them into
+ * Cuts a Doc vault document's text into measured pieces and wraps them into
  * lines, for pdfWriter.js. Every function takes the jsPDF document, because
  * a piece's width depends on the font set on it.
  */

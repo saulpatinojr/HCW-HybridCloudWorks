@@ -76,7 +76,7 @@ export default function ClaudeBalanceForm({ credit, today, onSaved, save = saveC
           id="claude-balance-amount"
           label="Balance now (USD)"
           className="space-y-1"
-          labelClassName="text-xs text-muted-foreground"
+          labelClassName="text-sm text-muted-foreground"
           hint="As the Claude billing page shows it."
         >
           <Input
@@ -93,7 +93,7 @@ export default function ClaudeBalanceForm({ credit, today, onSaved, save = saveC
           id="claude-balance-date"
           label="Read on"
           className="space-y-1"
-          labelClassName="text-xs text-muted-foreground"
+          labelClassName="text-sm text-muted-foreground"
           hint="The day you looked. Spending is counted from then."
         >
           <Input
@@ -123,12 +123,12 @@ export default function ClaudeBalanceForm({ credit, today, onSaved, save = saveC
           </Button>
         ) : null}
         {state.phase === 'saved' ? (
-          <span role="status" className="text-xs text-ok">
+          <span role="status" className="text-sm text-ok">
             Saved.
           </span>
         ) : null}
         {state.phase === 'failed' ? (
-          <span role="alert" className="text-xs text-destructive">
+          <span role="alert" className="text-sm text-destructive">
             {state.message}
           </span>
         ) : null}
@@ -141,7 +141,7 @@ export default function ClaudeBalanceForm({ credit, today, onSaved, save = saveC
 export function ClaudeBalanceUnavailable() {
   return (
     <SectionCard title="Claude credit" className="h-full">
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         The site’s server needs its next update before it can estimate the Claude credit left and
         list the other AI subscriptions here.
       </p>

@@ -1,5 +1,5 @@
 /**
- * A certification's evidence kept in the Doc Vault: what the editor holds in
+ * A certification's evidence kept in the Doc vault: what the editor holds in
  * its form (`evidenceFiles`) and what a save sends. Each entry is a
  * REFERENCE, `{ name, vault: { documentId, attachmentId? } }`; the file stays
  * in the vault (shared/vault-files/vaultFiles.js). The server's rule is
@@ -118,7 +118,7 @@ export const publishRoleRefused = (error, form) =>
   Number(error?.status) === 403 && docRows(form?.evidenceFiles).some((row) => row.public === true);
 
 export const PUBLISH_ROLE_NEEDED =
-  'Showing a Doc Vault document on the public site needs the publisher role: ticking Public on a ' +
+  'Showing a Doc vault document on the public site needs the publisher role: ticking Public on a ' +
   'document, or showing a certification on the Certifications page while one of its documents is ticked. ' +
   'Untick the documents, then save; a link can be ticked by an editor.';
 
@@ -152,6 +152,6 @@ export const PUBLIC_TICKS_NOT_YET =
   'them yet. It can after its next deploy. Tick them again then.';
 
 export const EVIDENCE_FILES_NOT_YET =
-  'The server has not been updated to keep Doc Vault evidence on a certification yet. ' +
+  'The server has not been updated to keep Doc vault evidence on a certification yet. ' +
   'It can after its next deploy. To save the rest now, put the documents under Evidence back as ' +
   'they were (remove the ones you added), then save.';

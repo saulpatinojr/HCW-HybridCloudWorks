@@ -1,5 +1,5 @@
 /**
- * What the Doc Vault page does around a change to the owner's folders: add,
+ * What the Doc vault page does around a change to the owner's folders: add,
  * remove and rename (useVaultFolders.js and useFolderRename.js send the
  * requests). A folder's name is held in more places than the rail: the
  * list's filter, an open form's Category, and the open document. When a

@@ -85,7 +85,7 @@ function ReferralForm({ setting }) {
         />
         <p
           id="labs-host-referral-help"
-          className="mb-0 text-xs text-muted-foreground"
+          className="mb-0 text-sm text-muted-foreground"
           aria-live="polite"
         >
           {savable
@@ -104,7 +104,7 @@ export default function HostReferralCard() {
   const label = SETTING_LABELS[LABS_PUBLIC_SETTING];
 
   return (
-    <Card className="space-y-3 p-4">
+    <Card className="space-y-3 p-4 md:p-6">
       <SectionHeading as="h2" title="Host referral link">
         {EXPLANATION}
       </SectionHeading>

@@ -5,7 +5,7 @@
  * the clipboard refused) and heard (a status region a screen reader reads).
  * When the clipboard is refused the text is left on the page to select by hand.
  *
- * This is the Doc Vault's own, not the Ambassador hub's CopyButton: that one is
+ * This is the Doc vault's own, not the Ambassador hub's CopyButton: that one is
  * a small ghost button for one answer among many, with no fallback. This one
  * is the main action on a document, so it is large, and it falls back to the
  * older copy command where the clipboard API is missing (clipboard.js).
@@ -65,7 +65,7 @@ export default function CopyButton({
         {state === 'copied' ? <Check className="h-4 w-4" /> : <Icon className="h-4 w-4" />}
         {state === 'copied' ? 'Copied' : children}
       </Button>
-      <span role="status" className={state === 'failed' ? 'text-xs text-destructive' : 'sr-only'}>
+      <span role="status" className={state === 'failed' ? 'text-sm text-destructive' : 'sr-only'}>
         {state === 'copied' && `${label}: done.`}
         {state === 'failed' &&
           'The browser did not allow copying. Select the text and press Ctrl+C instead.'}

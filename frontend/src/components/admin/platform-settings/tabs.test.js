@@ -1,5 +1,5 @@
 /**
- * Platform Settings' tab list, which the page and the admin shell's Tabs
+ * Platform settings' tab list, which the page and the admin shell's Tabs
  * sidebar both read (#1951). Moving it out of the page must not move any
  * link: every `?tab=` value written anywhere still opens the same tab.
  */
@@ -16,7 +16,7 @@ const LINKS = Object.freeze([
   ['reminders', 'reminders'],
   // A runbook's link to the list of jobs on a clock.
   ['schedules', 'schedules'],
-  // The Recording Hub's settings, the server's voice picker link, a runbook.
+  // The Recording hub's settings, the server's voice picker link, a runbook.
   ['audio', 'audio'],
   // The Health page's fix link for the content defaults probe.
   ['content', 'content'],
@@ -31,7 +31,7 @@ const LINKS = Object.freeze([
   [null, 'index'],
 ]);
 
-describe('the Platform Settings tab list', () => {
+describe('the Platform settings tab list', () => {
   it('keeps every tab, in order, with its id and label', () => {
     expect(TABS.map((tab) => [tab.id, tab.label])).toEqual([
       ['index', 'All settings'],

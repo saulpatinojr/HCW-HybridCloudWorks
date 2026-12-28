@@ -30,7 +30,7 @@ function AttachmentRow({ item, busy, canRemove, onView, onDownload, onRemove }) 
         <span className="flex items-center gap-1 break-all font-medium">
           <FileText className="h-4 w-4 shrink-0" aria-hidden="true" /> {item.name}
         </span>
-        <span className="block text-xs text-muted-foreground">
+        <span className="block text-sm text-muted-foreground">
           {[kindLabel(item.kind), formatFileSize(item.bytes), formatWhen(item.addedAt)]
             .filter(Boolean)
             .join(' · ')}
@@ -135,7 +135,7 @@ function PanelBody({ files, inTrash, onView, onAsk }) {
           ))}
         </ul>
       ) : (
-        <p className="text-xs text-muted-foreground">No files attached yet.</p>
+        <p className="text-sm text-muted-foreground">No files attached yet.</p>
       )}
       {!inTrash && (
         <div className="flex flex-wrap items-center gap-2">
@@ -164,7 +164,7 @@ function PanelBody({ files, inTrash, onView, onAsk }) {
             {files.busy === 'upload' ? 'Attaching…' : 'Attach a file'}
           </Button>
           {full && (
-            <span id={fullId} className="text-xs text-muted-foreground">
+            <span id={fullId} className="text-sm text-muted-foreground">
               This document holds {files.limit} files, the most it can. Remove one to attach
               another.
             </span>
@@ -172,7 +172,7 @@ function PanelBody({ files, inTrash, onView, onAsk }) {
         </div>
       )}
       {inTrash && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           This document is in Trash: its files can be downloaded, not changed. Put it back to attach
           or remove files.
         </p>
@@ -200,11 +200,11 @@ export default function AttachmentsPanel({ documentId, inTrash, isFile = false, 
   return (
     <Card aria-labelledby="doc-files-heading" role="region">
       <CardHeader className="pb-2">
-        <CardTitle id="doc-files-heading" className="flex items-center gap-2 text-base">
+        <CardTitle id="doc-files-heading" className="type-card-title flex items-center gap-2">
           <Paperclip className="h-4 w-4" aria-hidden="true" />{' '}
           {isFile ? 'The file' : 'Attached files'}
         </CardTitle>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Files kept with this document, as private as its text
           {/* The limits come from the server; while it cannot answer, they are not shown. */}
           {files.status === 'unavailable'

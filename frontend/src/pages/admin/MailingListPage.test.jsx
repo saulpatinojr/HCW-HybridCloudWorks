@@ -16,8 +16,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
 import MailingListPage from './MailingListPage';
-import { SidebarTabsContext } from '@/components/admin/shell/TabSidebar';
-import { tabsForPage } from '@/config/adminTabs';
 
 const postJSON = vi.fn();
 const runJob = vi.fn();
@@ -60,15 +58,15 @@ beforeEach(() => {
 });
 
 describe('the page header', () => {
-  it('names the page Newsletter Hub, matching the menu (#566)', () => {
+  it('names the page Newsletter hub, matching the menu (#566)', () => {
     postJSON.mockResolvedValue(envelope(true, 200, domains([])));
     render(<MailingListPage />);
-    expect(screen.getByText('Newsletter Hub')).toBeInTheDocument();
+    expect(screen.getByText('Newsletter hub')).toBeInTheDocument();
     expect(screen.queryByText('Mailing List')).not.toBeInTheDocument();
   });
 });
 
-describe('Test Connection', () => {
+describe('Test connection', () => {
   it('asks the server by name, never by path', async () => {
     postJSON.mockResolvedValue(envelope(true, 200, domains([])));
     render(<MailingListPage />);
@@ -306,52 +304,11 @@ describe('the Resend connection card (#1951)', () => {
   });
 });
 
-describe('inside the admin shell (#1951)', () => {
-  /** The page as the shell draws it on a desktop, with its Tabs sidebar listing this Page. */
-  const renderInShell = () => {
-    const held = { current: null };
-    const value = {
-      tabs: tabsForPage('newsletter-hub'),
-      registerSelect: (onSelect) => {
-        held.current = onSelect;
-        return () => {
-          if (held.current === onSelect) held.current = null;
-        };
-      },
-    };
-    render(
-      <SidebarTabsContext.Provider value={value}>
-        <MailingListPage />
-      </SidebarTabsContext.Provider>
-    );
-    return held;
-  };
-
-  it('hides its own tab bar from md up, because the sidebar lists the same tabs', () => {
-    searchParams = 'tab=audience';
-    postJSON.mockResolvedValue(envelope(true, 200, domains([])));
-    renderInShell();
-    expect(screen.getByRole('tablist').className).toMatch(/(^|\s)md:hidden(\s|$)/);
-    expect(screen.getByRole('tabpanel')).toHaveAttribute(
-      'aria-labelledby',
-      'newsletter-tab-audience'
-    );
-  });
-
-  it('lands an old `?tab=connection` on Settings, as the sidebar marks it', () => {
+describe('the tab an old link names', () => {
+  it('lands an old `?tab=connection` on Settings', () => {
     searchParams = 'tab=connection';
     postJSON.mockResolvedValue(envelope(true, 200, domains([])));
-    renderInShell();
+    render(<MailingListPage />);
     expect(screen.getByRole('tab', { name: 'Settings' })).toHaveAttribute('aria-selected', 'true');
-  });
-
-  it('changes the tab the same way when the sidebar chooses one', () => {
-    searchParams = 'tab=newsletter&issue=issue-2026-09-08';
-    postJSON.mockResolvedValue(envelope(true, 200, domains([])));
-    const held = renderInShell();
-    expect(held.current).toBeTypeOf('function');
-    held.current('drafts');
-    // The page's own rule: a new tab drops the open issue, as its tab bar does.
-    expect(setSearchParams).toHaveBeenCalledWith({ tab: 'drafts' });
   });
 });

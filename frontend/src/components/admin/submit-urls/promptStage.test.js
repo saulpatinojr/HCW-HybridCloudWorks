@@ -52,7 +52,7 @@ describe('the status lines', () => {
     // Each of these was built twice inline, so the two could drift.
     expect(assignedStatus('Set A', 'Prompt 1')).toBe('Assigned: Set A / Prompt 1');
     expect(assignedStatus('Set A', '')).toBe('Assigned: Set A');
-    expect(noAssignmentStatus('/azure/blog')).toBe('No Prompt Set assigned to /azure/blog yet.');
+    expect(noAssignmentStatus('/azure/blog')).toBe('No Prompt set assigned to /azure/blog yet.');
   });
 });
 

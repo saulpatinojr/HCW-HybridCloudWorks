@@ -7,7 +7,7 @@ import {
   knownSettings,
 } from './futureEventsSettings';
 
-describe('the Future Events settings', () => {
+describe('the Events to apply to settings', () => {
   it('offer exactly what the server accepts', () => {
     expect(FUTURE_EVENTS_CHOICES).toEqual(SERVER_CHOICES);
   });

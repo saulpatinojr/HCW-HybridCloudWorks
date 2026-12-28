@@ -86,8 +86,8 @@ const count = (value) => (Number.isFinite(value) ? value : 0);
 
 function Tile({ label, value, tone = '', children }) {
   return (
-    <div role="listitem" className="h-full rounded-xl border bg-card p-4">
-      <p className="text-xs text-muted-foreground">{label}</p>
+    <div role="listitem" className="h-full rounded-xl border bg-card p-4 md:p-6">
+      <p className="text-sm text-muted-foreground">{label}</p>
       <p className={`mt-1 text-2xl font-semibold tabular-nums ${tone}`}>{value}</p>
       {children}
     </div>
@@ -104,7 +104,7 @@ function SeverityTiles({ data }) {
     >
       <Tile label="Open findings" value={count(data.total)}>
         {count(data.unclassified) > 0 ? (
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground">
             Without a severity: {data.unclassified}
           </p>
         ) : null}
@@ -121,7 +121,7 @@ function SeverityTiles({ data }) {
         );
       })}
       <Tile label="Past due" value={overdue} tone={overdue > 0 ? toneClasses('bad').text : ''}>
-        <p className="mt-1 text-xs text-muted-foreground">Open past their fix-by date</p>
+        <p className="mt-1 text-sm text-muted-foreground">Open past their fix-by date</p>
       </Tile>
     </div>
   );
@@ -160,14 +160,14 @@ function TopTable({ title, headings, rows, rowKey, name, label, nameClass = '', 
     <TableCard title={title} label={title} headings={headings}>
       {rowsOf(rows).map((row) => (
         <tr key={rowKey(row)}>
-          <td className={`py-2 pr-3 ${nameClass}`}>
+          <td className={`py-3 pr-4 ${nameClass}`}>
             <ExternalAnchor href={href}>{name(row)}</ExternalAnchor>
           </td>
-          <td className="py-2 pr-3 text-muted-foreground">{label(row)}</td>
-          <td className="py-2 pr-3">
+          <td className="py-3 pr-4 text-muted-foreground">{label(row)}</td>
+          <td className="py-3 pr-4">
             <SeverityBadge severity={row.severity} />
           </td>
-          <td className="py-2 font-mono tabular-nums">{row.count}</td>
+          <td className="py-3 font-mono tabular-nums">{row.count}</td>
         </tr>
       ))}
     </TableCard>
@@ -204,20 +204,20 @@ function Provenance({ data }) {
   const asOf = data.fetchedAt || data.cachedAt;
   const workspace = typeof data.workspace?.name === 'string' ? data.workspace.name : '';
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
       {workspace ? <span>Workspace: {workspace}</span> : null}
       {asOf ? <span>As of {new Date(asOf).toLocaleString()}</span> : null}
       <ExternalAnchor href={data.dashboardUrl} className="text-primary">
-        <ShieldAlert className="h-3 w-3" /> Open in Aikido <ExternalLink className="h-3 w-3" />
+        <ShieldAlert className="h-4 w-4" /> Open in Aikido <ExternalLink className="h-4 w-4" />
       </ExternalAnchor>
       {safeHref(data.issuesUrl) ? (
         <ExternalAnchor href={data.issuesUrl} className="text-primary">
-          Open the issue list <ExternalLink className="h-3 w-3" />
+          Open the issue list <ExternalLink className="h-4 w-4" />
         </ExternalAnchor>
       ) : null}
       {note ? (
         <span role="note" className="flex items-center gap-1 text-warn">
-          <AlertTriangle className="h-3 w-3" /> {note}
+          <AlertTriangle className="h-4 w-4" /> {note}
         </span>
       ) : null}
     </div>

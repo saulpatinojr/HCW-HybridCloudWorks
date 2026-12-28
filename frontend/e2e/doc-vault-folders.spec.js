@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures/entra.js';
 
 /**
- * The Doc Vault's two additions of 2026-12-24, in a real browser: a folder
+ * The Doc vault's two additions of 2026-12-24, in a real browser: a folder
  * the owner adds on the rail and files a document in, and "Write notes with
  * AI" in the Edit form of a stored file. Then the same page against a server
  * from before both (no folder list in its answer, a bare 404 on the new

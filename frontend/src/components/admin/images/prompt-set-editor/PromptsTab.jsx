@@ -17,7 +17,7 @@ function PromptList({ prompts, promptName, onChoose, onNew }) {
         New prompt
       </Button>
       {prompts.length === 0 && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           No prompts yet. A prompt is a named variation of the set; the hero slot template is what
           the AI cover uses.
         </p>
@@ -33,7 +33,7 @@ function PromptList({ prompts, promptName, onChoose, onNew }) {
             >
               {prompt.name}
               {hasSlotTemplates(prompt) && (
-                <span className="ml-1 text-xs text-muted-foreground">· slot templates</span>
+                <span className="ml-1 text-sm text-muted-foreground">· slot templates</span>
               )}
             </button>
           </li>
@@ -48,7 +48,7 @@ function SlotTemplateFields({ slotTemplates, onChange }) {
     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
       {SLOT_TEMPLATE_FIELDS.map((field) => (
         <div key={field.key}>
-          <label htmlFor={`slot-${field.key}`} className="text-xs font-medium">
+          <label htmlFor={`slot-${field.key}`} className="font-semibold text-base">
             {field.label} template
           </label>
           <Textarea
@@ -68,7 +68,7 @@ function PromptForm({ promptFields, selectedPrompt, busy, actions }) {
   return (
     <div className="space-y-3">
       <div>
-        <label htmlFor="prompt-name" className="text-xs font-medium">
+        <label htmlFor="prompt-name" className="font-semibold text-base">
           Prompt name <span className="text-destructive">*</span>
         </label>
         <Input
@@ -81,13 +81,13 @@ function PromptForm({ promptFields, selectedPrompt, busy, actions }) {
           disabled={Boolean(selectedPrompt)}
         />
         {selectedPrompt && (
-          <p id="prompt-name-hint" className="mt-1 text-xs text-muted-foreground">
+          <p id="prompt-name-hint" className="mt-1 text-sm text-muted-foreground">
             Names are the prompt&apos;s id; to rename, create a new prompt and delete this one.
           </p>
         )}
       </div>
       <div>
-        <label htmlFor="prompt-params" className="text-xs font-medium">
+        <label htmlFor="prompt-params" className="font-semibold text-base">
           Additional parameters
         </label>
         <Textarea
@@ -102,7 +102,7 @@ function PromptForm({ promptFields, selectedPrompt, busy, actions }) {
         slotTemplates={promptFields.slotTemplates}
         onChange={actions.setSlotTemplate}
       />
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         The hero template is used by the AI cover (review queue and change feed) and by set samples;
         the secondary templates by the Submit URLs preview slots.
       </p>

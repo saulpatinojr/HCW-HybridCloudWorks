@@ -65,7 +65,7 @@ const FUNCTION_TIMEOUT_MS = {
   // with its own retries, an upload and a second read. Deliberately absent
   // from SAFE_RETRY_FUNCTIONS: a client retry would render, and bill, twice.
   'cms/podcast/elevenlabs/sample': 120000,
-  // The AI Engine's Test and Playground (ADR 0033). The server caps the Test
+  // The AI engine's Test and Playground (ADR 0033). The server caps the Test
   // at 45 s (proxy.js TEST_TIMEOUT_MS) and a Playground call at the
   // provider's own 120 s chat timeout; the client sits above each so the
   // server's named error arrives instead of a client-side "timed out".
@@ -76,14 +76,14 @@ const FUNCTION_TIMEOUT_MS = {
   'cms/ai-model-catalog/refresh': 35000,
   aiProxy: 125000,
   // The MCP OAuth callback: the code exchange (8 s cap) and then the same
-  // tool sync Sync Tools runs (30 s cap, SSE 25 s), in one request. Under
+  // tool sync Sync tools runs (30 s cap, SSE 25 s), in one request. Under
   // the 20 s default a slow sync would read as a failed sign-in.
   'cms/mcp/oauth/complete': 60000,
   // Forge Studio's AI actions: the handler runs under a 90 s budget
   // (forge-studio/assist.js FORGE_ASSIST_HTTP_BUDGET_MS); sync-budgets.test.js in
   // functions pins this value above it.
   'cms/forge/assist': 95000,
-  // The Doc Vault's list (which first clears expired Trash) and its adds: a
+  // The Doc vault's list (which first clears expired Trash) and its adds: a
   // paste, or one uploaded file of at most ~272 KB, found by title, archived
   // and written, so more than one store round trip. Above the default so a slow
   // store answers instead of timing out; not retried, as adding the same text
@@ -105,7 +105,7 @@ const FUNCTION_TIMEOUT_MS = {
   // the admin's patience. Edit, snooze and delete use the per-alert route
   // and the default.
   'cms/calendar-alerts': 10000,
-  // Speaking → Future Events (#1823). Opening the tab or pressing
+  // Speaking → Events to apply to (#1823). Opening the tab or pressing
   // Refresh may make the server read the outside directory: up to seven
   // requests of at most 8 s each, one after another
   // (functions/src/lib/community-days/client.js), though one or two is the
@@ -126,7 +126,7 @@ const FUNCTION_TIMEOUT_MS = {
   // A bulk action on gallery pictures. A permanent delete checks every page and record for
   // each picture first, so it is sent a few at a time (lib/bulkDeleteImages.js). Not retried.
   'cms/images/bulk': 60000,
-  // Style packs on Image Prompts: a zip of at most 5 MB, sent as about 6.7 MB of base64, checked and
+  // Style packs on Image prompts: a zip of at most 5 MB, sent as about 6.7 MB of base64, checked and
   // drawn once before it is kept. Not retried.
   'cms/style-packs': 60000,
   // The Security findings tab: the server may take 15 s to sign in to Aikido,
@@ -157,7 +157,7 @@ const PATTERN_TIMEOUT_MS = [
   [/^cms\/cloudflare\/settings\/[^/]+$/, 50000],
   [/^cms\/cloudflare\/dns\/[^/]+$/, 50000],
   [/^cms\/cloudflare\/rulesets\/phases\/[^/]+$/, 50000],
-  // A Doc Vault attached file: up to 20 MB each way (about 26.7 MB as the
+  // A Doc vault attached file: up to 20 MB each way (about 26.7 MB as the
   // base64 an upload sends), over a slow uplink. Not retried: an upload sent
   // twice would attach the file twice.
   [/^cms\/doc-vault\/[^/]+\/attachments(\/[^/]+)?$/, 120000],
@@ -176,7 +176,7 @@ const PATTERN_TIMEOUT_MS = [
 
 export function timeoutForFunction(fnName) {
   // The route alone decides: `cms/cloudflare/dns?zone=…&page=2` waits as
-  // long as `cms/cloudflare/dns` (#1907). This also gives the Doc Vault's
+  // long as `cms/cloudflare/dns` (#1907). This also gives the Doc vault's
   // trash list (`cms/doc-vault?view=trash`) the `cms/doc-vault` wait, 45 s,
   // where it had the 20 s default before.
   const [route] = String(fnName).split('?');
@@ -384,7 +384,7 @@ function callError(fnName, res, errData) {
   const detailText = errData?.details ? ` Details: ${JSON.stringify(errData.details)}` : '';
   // `message` is where the API puts the actual cause. Several handlers
   // answer `{ error: 'Failed to generate caption', message: <why> }`, and
-  // this used to throw only `error` — so the Social Hub toast read "Failed
+  // this used to throw only `error` — so the Social hub toast read "Failed
   // to generate caption" and nothing else while the sentence that named the
   // real problem was discarded one line away. The same shape that cost
   // #358 two days on Publer, reproduced inside this client (#498).

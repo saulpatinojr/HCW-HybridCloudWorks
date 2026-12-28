@@ -32,11 +32,11 @@ export const learningVoicesSaved = (setting) =>
 /** What nothing chosen means, in one line. */
 function NothingChosen({ podcastVoices }) {
   return hasBothHosts(podcastVoices) ? (
-    <p className="last:mb-0 text-xs text-muted-foreground">
+    <p className="last:mb-0 text-sm text-muted-foreground">
       Nothing chosen here, so Learning is read in the podcast voices.
     </p>
   ) : (
-    <p className="last:mb-0 text-xs text-warn">
+    <p className="last:mb-0 text-sm text-warn">
       Nothing chosen here and no podcast voices saved, so a Learning run is refused until one of the
       two is saved.
     </p>
@@ -87,7 +87,7 @@ function LearningForm({ setting, podcastVoices, voices, player }) {
         />
       </div>
       {same ? (
-        <p className="last:mb-0 text-xs text-destructive">
+        <p className="last:mb-0 text-sm text-destructive">
           Maya and Elena need different voices, so a listener can tell the hosts apart.
         </p>
       ) : null}
@@ -134,7 +134,7 @@ export default function LearningVoices({ setting, podcastVoices, voiceList }) {
   return (
     <section
       aria-labelledby="learning-voices-heading"
-      className="space-y-3 rounded-xl border border-border p-4"
+      className="space-y-3 rounded-xl border border-border p-4 md:p-6"
     >
       <SectionHeading
         as="h4"
@@ -168,7 +168,7 @@ export default function LearningVoices({ setting, podcastVoices, voiceList }) {
         />
       ) : null}
       {player.error ? (
-        <p className="last:mb-0 text-xs text-destructive">Preview: {player.error}</p>
+        <p className="last:mb-0 text-sm text-destructive">Preview: {player.error}</p>
       ) : null}
     </section>
   );

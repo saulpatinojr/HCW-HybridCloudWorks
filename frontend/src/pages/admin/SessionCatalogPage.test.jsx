@@ -230,7 +230,7 @@ describe('SessionCatalogPage', () => {
   it('says what to do before the container exists', async () => {
     getJSON.mockRejectedValue(refusal(503, 'NOT_PROVISIONED', 'not set up'));
     renderPage();
-    expect(await screen.findByText('The Session Catalog has no storage yet')).toBeInTheDocument();
+    expect(await screen.findByText('The Session catalog has no storage yet')).toBeInTheDocument();
   });
 
   it('says the server is not updated yet when it has no catalog routes, and recovers once it has', async () => {
@@ -239,7 +239,7 @@ describe('SessionCatalogPage', () => {
     getJSON.mockRejectedValue(refusal(404, undefined, 'cms/session-catalog failed with HTTP 404.'));
     renderPage();
     expect(
-      await screen.findByText('The server has not been updated for the Session Catalog yet')
+      await screen.findByText('The server has not been updated for the Session catalog yet')
     ).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.queryByText(/HTTP 404/)).not.toBeInTheDocument();
@@ -253,7 +253,7 @@ describe('SessionCatalogPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /Try again/ }));
     expect(await screen.findByText('Placeholder Session Title')).toBeInTheDocument();
     expect(
-      screen.queryByText('The server has not been updated for the Session Catalog yet')
+      screen.queryByText('The server has not been updated for the Session catalog yet')
     ).not.toBeInTheDocument();
   });
 
@@ -266,13 +266,13 @@ describe('SessionCatalogPage', () => {
     fireEvent.click(await screen.findByText('Placeholder Session Title'));
     expect(await screen.findByText('No catalog entry has that id.')).toBeInTheDocument();
     expect(
-      screen.queryByText('The server has not been updated for the Session Catalog yet')
+      screen.queryByText('The server has not been updated for the Session catalog yet')
     ).not.toBeInTheDocument();
   });
 
   it.each(['viewer', 'editor', 'publisher'])('asks a %s for nothing and says why', async (role) => {
     renderPage({ role });
-    expect(await screen.findByText("The Session Catalog is the owner's alone")).toBeInTheDocument();
+    expect(await screen.findByText("The Session catalog is the owner's alone")).toBeInTheDocument();
     expect(getJSON).not.toHaveBeenCalled();
   });
 });

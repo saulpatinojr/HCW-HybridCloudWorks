@@ -26,14 +26,14 @@ export const INTEGRATIONS = (group) => ({
   label: 'Integrations',
 });
 export const KEYS = { to: '/admin/integrations?tab=keys', label: 'Keys' };
-/** A fix link to one Platform Settings tab. */
+/** A fix link to one Platform settings tab. */
 export const SETTINGS = (tab) => ({
   to: `/admin/platform-settings?tab=${tab}`,
-  label: 'Platform Settings',
+  label: 'Platform settings',
 });
-export const AI_ENGINE = { to: '/admin/ai-engine', label: 'AI Engine' };
+export const AI_ENGINE = { to: '/admin/ai-engine', label: 'AI engine' };
 /**
- * An agent key's own tab on the Agents page (it was on the AI Engine until
+ * An agent key's own tab on the Agents page (it was on the AI engine until
  * #1905): the key, its switches and the route list (ADR 0037, 0038).
  */
 export const AGENT_KEY_TAB = (agent) => ({
@@ -43,11 +43,11 @@ export const AGENT_KEY_TAB = (agent) => ({
 /** Koda's tab, the one the Content agent probe links. */
 export const KODA = AGENT_KEY_TAB(KODA_KEY_TAB);
 export const LABS = { to: '/admin/labs?tab=agents', label: 'Labs' };
-export const NEWSLETTER = { to: '/admin/newsletter-hub?tab=settings', label: 'Newsletter Hub' };
-export const QUEUE = { to: '/admin/review-queue', label: 'Review Queue' };
-export const GALLERY = { to: '/admin/image-gallery', label: 'Image Gallery' };
+export const NEWSLETTER = { to: '/admin/newsletter-hub?tab=settings', label: 'Newsletter hub' };
+export const QUEUE = { to: '/admin/review-queue', label: 'Review queue' };
+export const GALLERY = { to: '/admin/image-gallery', label: 'Image gallery' };
 export const FORGE = { to: '/admin/forge-studio', label: 'Forge Studio' };
-export const LIVE_PAGES = { to: '/admin/live-pages', label: 'Live Pages' };
+export const LIVE_PAGES = { to: '/admin/live-pages', label: 'Live pages' };
 export const ALERTS = { to: '/admin/health?tab=alerts', label: 'Alerts' };
 export const IDENTITY = { to: '/admin/integrations?tab=identity', label: 'Identity' };
 

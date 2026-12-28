@@ -1,9 +1,8 @@
 /**
- * The Newsletter Hub's tabs, and where old addresses land (#578).
+ * The Newsletter hub's tabs, and where old addresses land (#578).
  *
- * Kept out of the page module so the admin shell's Tabs sidebar
- * (config/adminTabs.js) can list them without pulling the lazily loaded page
- * into the main bundle (#1951). It imports nothing.
+ * Kept out of the page module so a link elsewhere can name a tab without
+ * pulling the lazily loaded page into the main bundle. It imports nothing.
  *
  * The ids are the `?tab=` values links already use: the Dashboard's
  * "waiting on you" list (`newsletter`, `drafts`), the Calendar

@@ -62,11 +62,11 @@ export default function DomainAddForm({ onAdded }) {
   };
 
   return (
-    <form onSubmit={submit} className="space-y-2 rounded-xl border border-border p-4">
+    <form onSubmit={submit} className="space-y-2 rounded-xl border border-border p-4 md:p-6">
       <p className="text-sm font-medium">Add a domain</p>
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-[12rem] flex-1 space-y-1">
-          <label htmlFor="resend-domain-name" className="text-xs font-medium">
+          <label htmlFor="resend-domain-name" className="font-semibold text-base">
             Domain name
           </label>
           <Input
@@ -78,14 +78,14 @@ export default function DomainAddForm({ onAdded }) {
           />
         </div>
         <div className="space-y-1">
-          <label htmlFor="resend-domain-region" className="block text-xs font-medium">
+          <label htmlFor="resend-domain-region" className="block font-semibold text-base">
             Region
           </label>
           <select
             id="resend-domain-region"
             value={region}
             onChange={(event) => setRegion(event.target.value)}
-            className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+            className="site-field"
           >
             {DOMAIN_REGIONS.map((option) => (
               <option key={option} value={option}>
@@ -104,7 +104,7 @@ export default function DomainAddForm({ onAdded }) {
           Add domain
         </Button>
       </div>
-      <p id="resend-domain-add-hint" className="text-xs text-muted-foreground last:mb-0">
+      <p id="resend-domain-add-hint" className="text-sm text-muted-foreground last:mb-0">
         Publisher only. Resend returns the DNS records to add once the domain is created.
       </p>
       {error && <Notice>{error}</Notice>}

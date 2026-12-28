@@ -1,5 +1,5 @@
 /**
- * Image Prompts as a library of image sets (ADR 0033). What these pin:
+ * Image prompts as a library of image sets (ADR 0033). What these pin:
  *
  * - the grid shows every set with its prompt, image and page counts;
  * - a set's pages tab lists every provider section the server allows,

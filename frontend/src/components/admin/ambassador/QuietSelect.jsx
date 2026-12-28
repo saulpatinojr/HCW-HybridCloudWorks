@@ -10,7 +10,7 @@ export default function QuietSelect({ label, value, onChange, options }) {
   return (
     <select
       aria-label={label}
-      className="h-8 max-w-full cursor-pointer rounded-md border-0 bg-background px-1 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="h-8 max-w-full cursor-pointer rounded-md border-0 bg-background px-1 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       value={value}
       onChange={(event) => onChange(event.target.value)}
     >

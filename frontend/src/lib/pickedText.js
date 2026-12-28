@@ -1,7 +1,7 @@
 /**
  * What a box of a form holds after a pick (#1984).
  *
- * Some forms fill several boxes from one picked record: a Link Hub post
+ * Some forms fill several boxes from one picked record: a Link hub post
  * takes a live piece's link and its title as the caption; a newsletter block
  * takes a live piece's link, title and summary; the study guide form takes a
  * certification's exam code, study guide link and title; the interview form

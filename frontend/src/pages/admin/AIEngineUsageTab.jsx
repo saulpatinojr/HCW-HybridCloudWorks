@@ -43,7 +43,7 @@ function UsedCell({ tokens, audioSeconds, webSearches, className = '' }) {
   const extras = describeExtras({ audioSeconds, webSearches });
   const showTokens = tokens > 0 || extras.length === 0;
   return (
-    <td className={`py-2 text-right ${className}`}>
+    <td className={`py-3 text-right ${className}`}>
       {showTokens && fmtTokens(tokens)}
       {extras.map((extra) => (
         <span
@@ -87,12 +87,12 @@ export const SOURCE_LABELS = {
   'podcast:sample': 'Podcast voice — live check',
   'article:audio': 'Articles read aloud',
   'intro-music': 'Intro music',
-  'podcast:recording-transcript': 'Recording Hub, upload to text',
-  admin_test: 'AI Engine — Test',
-  'ai-engine:probe': 'AI Engine — weekly check',
+  'podcast:recording-transcript': 'Recording hub, upload to text',
+  admin_test: 'AI engine — Test',
+  'ai-engine:probe': 'AI engine — weekly check',
   // The Tasks tab's per-task Test (ADR 0034 slice 4): the same one-word
   // prompt, sent down a task's chain until a candidate answers.
-  'ai-engine:task-test': 'AI Engine — task Test',
+  'ai-engine:task-test': 'AI engine — task Test',
   // Replicate image generation (2026-10-05): one row per output image, priced per image.
   'images:cover': 'Cover images (Replicate)',
   'images:manual': 'Images made on the Images pages (Replicate)',
@@ -199,12 +199,12 @@ export default function AIEngineUsageTab() {
 
   return (
     <div className="space-y-4">
-      <SectionHeading as="h2" title="Usage & Cost" className="text-lg">
+      <SectionHeading as="h2" title="Usage & cost" className="text-lg">
         Estimates for the last 200 recorded calls, not a provider invoice. Unknown costs are
         excluded from subtotals. The cost of Claude’s web searches is already in its figures. Plaud
         publishes no price per minute, so its rows show minutes and no dollars.
       </SectionHeading>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         A Claude call this site stopped waiting for is listed as timed out, with no cost; Claude may
         still charge for it. Other providers leave no row for one. The provider’s own page has the
         final figure.
@@ -212,8 +212,8 @@ export default function AIEngineUsageTab() {
 
       <div className="grid gap-4 sm:grid-cols-3">
         {[
-          { label: 'Total Calls', value: totalCalls.toLocaleString(), icon: Activity },
-          { label: 'Total Tokens', value: fmtTokens(totalTokens), icon: Zap },
+          { label: 'Total calls', value: totalCalls.toLocaleString(), icon: Activity },
+          { label: 'Total tokens', value: fmtTokens(totalTokens), icon: Zap },
           {
             label: 'Est. Cost (USD)',
             value: fmtCost(totalCost),
@@ -225,12 +225,12 @@ export default function AIEngineUsageTab() {
           },
         ].map(({ label, value, icon: Icon, note }) => (
           <Card key={label}>
-            <CardContent className="flex items-center gap-3 pt-4">
+            <CardContent className="flex items-center gap-3 pt-6">
               <Icon className="h-5 w-5 text-muted-foreground shrink-0" aria-hidden="true" />
               <div>
-                <p className="mb-0 text-xs text-muted-foreground">{label}</p>
+                <p className="mb-0 text-sm text-muted-foreground">{label}</p>
                 <p className="mb-0 text-lg font-semibold">{value}</p>
-                {note && <p className={`mb-0 mt-1 text-xs ${WARN.text}`}>{note}</p>}
+                {note && <p className={`mb-0 mt-1 text-sm ${WARN.text}`}>{note}</p>}
               </div>
             </CardContent>
           </Card>
@@ -239,7 +239,7 @@ export default function AIEngineUsageTab() {
 
       {chartData.length > 0 && (
         <Card>
-          <CardHeading title="Tokens by Provider" titleClassName="text-sm" />
+          <CardHeading title="Tokens by provider" titleClassName="text-sm" />
           <CardContent>
             <ResponsiveContainer width="100%" height={180}>
               <BarChart data={chartData} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
@@ -268,15 +268,15 @@ export default function AIEngineUsageTab() {
 
       {chartData.length > 0 && (
         <Card>
-          <CardHeading title="Breakdown by Provider" titleClassName="text-sm" />
+          <CardHeading title="Breakdown by provider" titleClassName="text-sm" />
           <CardContent>
-            <table className="w-full text-xs">
+            <table className="w-full text-sm">
               <thead>
                 <tr className="text-muted-foreground border-b">
-                  <th className="text-left pb-1 font-medium">Provider</th>
-                  <th className="text-right pb-1 font-medium">Calls</th>
-                  <th className="text-right pb-1 font-medium">Tokens</th>
-                  <th className="text-right pb-1 font-medium">Est. Cost</th>
+                  <th className="text-left pb-3 font-semibold">Provider</th>
+                  <th className="text-right pb-3 font-semibold">Calls</th>
+                  <th className="text-right pb-3 font-semibold">Tokens</th>
+                  <th className="text-right pb-3 font-semibold">Est. Cost</th>
                 </tr>
               </thead>
               <tbody>
@@ -284,10 +284,10 @@ export default function AIEngineUsageTab() {
                   .sort((a, b) => b.tokens - a.tokens)
                   .map((row) => (
                     <tr key={row.provider} className="border-b border-border">
-                      <td className="py-2 font-medium">{row.provider}</td>
-                      <td className="py-2 text-right text-muted-foreground">{row.calls}</td>
+                      <td className="py-3 font-medium">{row.provider}</td>
+                      <td className="py-3 text-right text-muted-foreground">{row.calls}</td>
                       <UsedCell {...row} />
-                      <td className="py-2 text-right font-mono">
+                      <td className="py-3 text-right font-mono">
                         {fmtCost(row.cost)}
                         {row.unpriced > 0 && <span className={`ml-1 ${WARN.text}`}>+ unknown</span>}
                       </td>
@@ -301,24 +301,24 @@ export default function AIEngineUsageTab() {
 
       {sourceRows.length > 0 && (
         <Card>
-          <CardHeading title="Breakdown by Task" titleClassName="text-sm">
+          <CardHeading title="Breakdown by task" titleClassName="text-sm">
             What spent the money, rather than who was paid. Reading an episode aloud costs many
             times what writing it does, so a run&apos;s cost sits almost entirely in one row.
           </CardHeading>
           <CardContent>
-            <table className="w-full text-xs">
+            <table className="w-full text-sm">
               <thead>
                 <tr className="text-muted-foreground border-b">
-                  <th className="text-left pb-1 font-medium">Feature</th>
-                  <th className="text-right pb-1 font-medium">Calls</th>
-                  <th className="text-right pb-1 font-medium">Tokens</th>
-                  <th className="text-right pb-1 font-medium">Est. Cost</th>
+                  <th className="text-left pb-3 font-semibold">Feature</th>
+                  <th className="text-right pb-3 font-semibold">Calls</th>
+                  <th className="text-right pb-3 font-semibold">Tokens</th>
+                  <th className="text-right pb-3 font-semibold">Est. Cost</th>
                 </tr>
               </thead>
               <tbody>
                 {sourceRows.map((row) => (
                   <tr key={row.source} className="border-b border-border">
-                    <td className="py-2 font-medium">
+                    <td className="py-3 font-medium">
                       {labelForSource(row.source, catalogue)}
                       {row.unpriced > 0 && (
                         <span
@@ -338,9 +338,9 @@ export default function AIEngineUsageTab() {
                         </span>
                       )}
                     </td>
-                    <td className="py-2 text-right text-muted-foreground">{row.calls}</td>
+                    <td className="py-3 text-right text-muted-foreground">{row.calls}</td>
                     <UsedCell {...row} />
-                    <td className="py-2 text-right font-mono">
+                    <td className="py-3 text-right font-mono">
                       {fmtCost(row.cost)}
                       {row.unpriced > 0 && <span className={`ml-1 ${WARN.text}`}>+ unknown</span>}
                     </td>
@@ -354,26 +354,26 @@ export default function AIEngineUsageTab() {
 
       {records.length > 0 && (
         <Card>
-          <CardHeading title="Recent Calls" titleClassName="text-sm" />
+          <CardHeading title="Recent calls" titleClassName="text-sm" />
           <CardContent className="p-0">
             <div className="overflow-x-auto">
-              <table className="w-full text-xs">
+              <table className="w-full text-sm">
                 <thead>
                   <tr className="text-muted-foreground border-b">
-                    <th className="text-left px-4 py-2 font-medium">Provider / Model</th>
-                    <th className="text-left px-4 py-2 font-medium">Source</th>
-                    <th className="text-right px-4 py-2 font-medium">Tokens</th>
-                    <th className="text-right px-4 py-2 font-medium">Cost</th>
-                    <th className="text-right px-4 py-2 font-medium">When</th>
+                    <th className="text-left px-4 py-3 font-semibold">Provider / model</th>
+                    <th className="text-left px-4 py-3 font-semibold">Source</th>
+                    <th className="text-right px-4 py-3 font-semibold">Tokens</th>
+                    <th className="text-right px-4 py-3 font-semibold">Cost</th>
+                    <th className="text-right px-4 py-3 font-semibold">When</th>
                   </tr>
                 </thead>
                 <tbody>
                   {records.slice(0, 20).map((record) => (
                     <tr key={record.id} className="border-b border-border hover:bg-muted">
-                      <td className="px-4 py-2 font-mono">
+                      <td className="px-4 py-3 font-mono">
                         {record.provider}/{record.model}
                       </td>
-                      <td className="px-4 py-2 text-muted-foreground">
+                      <td className="px-4 py-3 text-muted-foreground">
                         {labelForSource(record.source, catalogue)}
                         {record.timedOut ? ' (timed out)' : ''}
                       </td>
@@ -383,14 +383,14 @@ export default function AIEngineUsageTab() {
                         webSearches={record.webSearches}
                         className="px-4"
                       />
-                      <td className="px-4 py-2 text-right font-mono">
+                      <td className="px-4 py-3 text-right font-mono">
                         {!hasKnownCost(record) ? (
                           <span title="Cost is unknown; excluded from the subtotal">unpriced</span>
                         ) : (
                           fmtCost(record.estimatedCostUsd)
                         )}
                       </td>
-                      <td className="px-4 py-2 text-right text-muted-foreground">
+                      <td className="px-4 py-3 text-right text-muted-foreground">
                         {timeAgo(record.timestamp)}
                       </td>
                     </tr>

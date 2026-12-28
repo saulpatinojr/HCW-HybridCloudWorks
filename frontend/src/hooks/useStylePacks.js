@@ -1,5 +1,5 @@
 /**
- * The style packs of Image Prompts (functions/src/lib/style-packs/): the list,
+ * The style packs of Image prompts (functions/src/lib/style-packs/): the list,
  * and the calls that change it. Every change answers the whole list again, so
  * the page never shows a guess. A server that has no style packs yet answers
  * without a list, and `available` stays false.

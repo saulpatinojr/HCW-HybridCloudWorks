@@ -9,7 +9,7 @@
  * Each section is independent on the server and stays so here: a section
  * whose read failed shows its own sentence in place, and the others render.
  * The chart is recharts, the one charting library the admin already carries
- * (AI Engine → Usage), in the same bar-chart shape.
+ * (AI engine → Usage), in the same bar-chart shape.
  *
  * Admin page: Podbean is named. The public pages never are (vendor-guard
  * tests), and nothing here reaches them.
@@ -52,7 +52,7 @@ function RangePicker({ range, onChange, disabled }) {
           key={option.id}
           size="sm"
           variant={option.id === range ? 'default' : 'outline'}
-          className="h-7 text-xs px-2"
+
           aria-pressed={option.id === range}
           onClick={() => onChange(option.id)}
           disabled={disabled}
@@ -68,7 +68,7 @@ function RangePicker({ range, onChange, disabled }) {
 function SectionError({ error }) {
   if (!error) return null;
   return (
-    <p className="mb-0 text-xs text-warn">Could not read this from Podbean: {error.message}</p>
+    <p className="mb-0 text-sm text-warn">Could not read this from Podbean: {error.message}</p>
   );
 }
 
@@ -78,15 +78,15 @@ export function RankedList({ title, map, error, nameOf = (name) => name }) {
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm">{title}</CardTitle>
+        <CardTitle className="type-card-title">{title}</CardTitle>
       </CardHeader>
       <CardContent>
         <SectionError error={error} />
         {!error && rows.length === 0 && (
-          <p className="mb-0 text-xs text-muted-foreground">Nothing yet.</p>
+          <p className="mb-0 text-sm text-muted-foreground">Nothing yet.</p>
         )}
         {rows.length > 0 && (
-          <ol className="space-y-1 text-xs" aria-label={title}>
+          <ol className="space-y-1 text-sm" aria-label={title}>
             {rows.map((row) => (
               <li key={row.name} className="space-y-0.5">
                 <div className="flex items-baseline justify-between gap-2">
@@ -99,9 +99,9 @@ export function RankedList({ title, map, error, nameOf = (name) => name }) {
                     {row.count.toLocaleString()} · {row.share}%
                   </span>
                 </div>
-                <div className="h-1 rounded bg-muted" aria-hidden="true">
+                <div className="h-1 rounded-md bg-muted" aria-hidden="true">
                   <div
-                    className="h-1 rounded bg-foreground"
+                    className="h-1 rounded-md bg-foreground"
                     style={{ width: `${Math.max(row.share, 1)}%` }}
                   />
                 </div>
@@ -123,14 +123,14 @@ function DownloadsCard({ data }) {
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm">Downloads</CardTitle>
+        <CardTitle className="type-card-title">Downloads</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         <SectionError error={data.errors?.downloads} />
         {typeof total === 'number' && (
           <p className="text-lg font-semibold" aria-label="Total downloads">
             {total.toLocaleString()}
-            <span className="text-xs font-normal text-muted-foreground">
+            <span className="text-sm font-normal text-muted-foreground">
               {' '}
               over {RANGES.find((option) => option.id === data.range)?.label || data.range}
             </span>
@@ -166,18 +166,18 @@ function RetentionCard({ retention, error }) {
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm">Listener retention</CardTitle>
+        <CardTitle className="type-card-title">Listener retention</CardTitle>
       </CardHeader>
       <CardContent>
         <SectionError error={error} />
         {rows.length > 0 && (
-          <table className="w-full text-xs">
+          <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-muted-foreground">
-                <th className="py-1 pr-2 font-medium">Cohort</th>
-                <th className="py-1 pr-2 font-medium">Listeners</th>
+                <th className="py-3 pr-4 font-semibold">Cohort</th>
+                <th className="py-3 pr-4 font-semibold">Listeners</th>
                 {Array.from({ length: width }, (_, i) => (
-                  <th key={i} className="py-1 pr-2 font-medium">
+                  <th key={i} className="py-3 pr-4 font-semibold">
                     +{i}
                   </th>
                 ))}
@@ -186,10 +186,10 @@ function RetentionCard({ retention, error }) {
             <tbody>
               {rows.map((row) => (
                 <tr key={row.cohort} className="border-t">
-                  <td className="py-1 pr-2">{row.cohort}</td>
-                  <td className="py-1 pr-2">{row.listeners.toLocaleString()}</td>
+                  <td className="py-3 pr-4">{row.cohort}</td>
+                  <td className="py-3 pr-4">{row.listeners.toLocaleString()}</td>
                   {Array.from({ length: width }, (_, i) => (
-                    <td key={i} className="py-1 pr-2 text-muted-foreground">
+                    <td key={i} className="py-3 pr-4 text-muted-foreground">
                       {row.points[i]?.retentionPct === null || row.points[i] === undefined
                         ? '–'
                         : `${row.points[i].retentionPct}%`}
@@ -218,14 +218,14 @@ function AudienceCard({ audience, error }) {
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm">Audience</CardTitle>
+        <CardTitle className="type-card-title">Audience</CardTitle>
       </CardHeader>
       <CardContent>
         <SectionError error={error} />
         <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {tiles.map((tile) => (
             <div key={tile.label}>
-              <dt className="text-xs text-muted-foreground">{tile.label}</dt>
+              <dt className="text-sm text-muted-foreground">{tile.label}</dt>
               <dd className="text-lg font-semibold">{tile.value}</dd>
             </div>
           ))}
@@ -238,7 +238,7 @@ function AudienceCard({ audience, error }) {
 /** When Podbean was last read for this range, and the Refresh. */
 function FetchedLine({ data, loading, onRefresh }) {
   return (
-    <p className="text-xs text-muted-foreground flex items-center gap-2 flex-wrap" role="status">
+    <p className="text-sm text-muted-foreground flex items-center gap-2 flex-wrap" role="status">
       <span>
         Podbean read {fmtWhen(data.fetchedAt) || 'just now'}
         {data.cached ? ' (cached)' : ''}.
@@ -246,15 +246,15 @@ function FetchedLine({ data, loading, onRefresh }) {
       <Button
         size="sm"
         variant="ghost"
-        className="h-6 text-xs px-2"
+
         onClick={onRefresh}
         disabled={loading}
         aria-label="Refresh from Podbean"
       >
         {loading ? (
-          <Loader2 className="h-3 w-3 animate-spin mr-1" />
+          <Loader2 className="h-4 w-4 animate-spin mr-1" />
         ) : (
-          <RefreshCw className="h-3 w-3 mr-1" />
+          <RefreshCw className="h-4 w-4 mr-1" />
         )}
         Refresh
       </Button>
@@ -297,7 +297,7 @@ function Body({ stats }) {
   const { data, loading, error } = stats;
   if (error) {
     return (
-      <p className="text-xs text-bad" role="alert">
+      <p className="text-sm text-bad" role="alert">
         Could not read Podbean: {error}
       </p>
     );
@@ -311,7 +311,7 @@ function Body({ stats }) {
   }
   if (data.configured === false) {
     return (
-      <p className="text-xs text-muted-foreground" role="status">
+      <p className="text-sm text-muted-foreground" role="status">
         {data.reason || 'Podbean is not configured, so there are no statistics to show.'}
       </p>
     );
@@ -337,7 +337,7 @@ export default function StatsTab() {
             Downloads, where listeners are, what they listen on and through, retention and the
             audience counts, read from Podbean for the range picked beside this heading.
           </SectionHeading>
-          <p className="mb-0 text-xs text-muted-foreground">Podbean counts up to yesterday.</p>
+          <p className="mb-0 text-sm text-muted-foreground">Podbean counts up to yesterday.</p>
         </div>
         <RangePicker range={range} onChange={setRange} disabled={stats.loading} />
       </div>

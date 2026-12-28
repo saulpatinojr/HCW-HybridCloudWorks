@@ -64,7 +64,7 @@ function ArticleForm({ setting, voices, player }) {
             aria-invalid={credits === null}
             onChange={(event) => update({ monthlyCredits: event.target.value })}
           />
-          <p id="article-monthly-credits-hint" className="mb-0 text-xs text-muted-foreground">
+          <p id="article-monthly-credits-hint" className="mb-0 text-sm text-muted-foreground">
             {credits === null
               ? 'Type a whole number, for example 20000.'
               : 'For articles only. A character read is about one credit.'}
@@ -88,7 +88,7 @@ export default function ArticleVoice({ setting, voiceList }) {
   return (
     <section
       aria-labelledby="article-voice-heading"
-      className="space-y-3 rounded-xl border border-border p-4"
+      className="space-y-3 rounded-xl border border-border p-4 md:p-6"
     >
       <SectionHeading
         as="h4"
@@ -96,7 +96,7 @@ export default function ArticleVoice({ setting, voiceList }) {
         className="font-medium"
         title="Article voice"
       >
-        The voice that reads an article when you press Audio on Live Pages. To use your own, make an
+        The voice that reads an article when you press Audio on Live pages. To use your own, make an
         Instant Voice Clone under My Voices at ElevenLabs; it then appears first in this list. The
         limit keeps articles from using up what the podcast and Learning need.
       </SectionHeading>
@@ -116,7 +116,7 @@ export default function ArticleVoice({ setting, voiceList }) {
         <ArticleForm setting={setting} voices={voicesOf(voiceList.list)} player={player} />
       ) : null}
       {player.error ? (
-        <p className="mb-0 text-xs text-destructive">Preview: {player.error}</p>
+        <p className="mb-0 text-sm text-destructive">Preview: {player.error}</p>
       ) : null}
     </section>
   );

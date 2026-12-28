@@ -68,7 +68,7 @@ function DecisionBlocks({ flagged, accepted, unclassified, ownerAccepted }) {
             container(s) an archive keeps hold a field that would remain and is named like a secret
             or contact details
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             That decision was for each container as the dry run showed it, not for each name one by
             one. The names and the kinds of value are listed every time, so one that appears later
             is seen.
@@ -88,7 +88,7 @@ function DecisionBlocks({ flagged, accepted, unclassified, ownerAccepted }) {
           <p className="text-sm font-medium">
             Waiting for you: {unclassified.length} container(s) to classify
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Nothing in the code says what these hold, so they stay out of the archive until you say.
             Counts and field names only; no record is shown. A field name is listed only when it is
             common and plain, so a name that is really an id is not shown.
@@ -158,7 +158,7 @@ export function ReportBody({ latest, ownerAccepted }) {
   const leftOutWhole = Array.isArray(report.leftOutWhole) ? report.leftOutWhole : [];
   return (
     <div className="space-y-3" data-testid="archive-report">
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         Dry run finished {utcMinute(report.completedAt) || 'at an unrecorded time'}, from the weekly
         backup of {report.sourceBackup?.runId || 'an unknown date'}.
       </p>
@@ -174,13 +174,13 @@ export function ReportBody({ latest, ownerAccepted }) {
         <Badge variant="outline">{number(totals.leftOut)}</Badge>
       </Row>
       {totals.mismatched ? (
-        <p className="text-xs text-destructive" data-testid="archive-mismatch">
+        <p className="text-sm text-destructive" data-testid="archive-mismatch">
           {number(totals.mismatched)} container(s) held a different number of records than the
           backup’s own list says. Do not switch the archive on; the runbook says what to check.
         </p>
       ) : null}
       {totals.unreadable ? (
-        <p className="text-xs text-destructive">
+        <p className="text-sm text-destructive">
           {number(totals.unreadable)} line(s) of the backup could not be read as a record.
         </p>
       ) : null}
@@ -191,26 +191,26 @@ export function ReportBody({ latest, ownerAccepted }) {
         ownerAccepted={ownerAccepted}
       />
       <details>
-        <summary className="cursor-pointer text-xs text-primary">
+        <summary className="cursor-pointer text-sm text-primary">
           Every container ({read.length} read, {leftOutWhole.length} left out whole)
         </summary>
-        <table className="mt-2 w-full text-left text-xs">
+        <table className="mt-2 w-full text-left text-sm">
           <caption className="sr-only">What the dry run found, container by container</caption>
           <ColumnHeads className="text-muted-foreground" columns={CONTAINER_COLUMNS} />
           <tbody>
             {read.map((part) => (
               <tr key={part.container} className="border-t border-border/60 align-top">
-                <td className="py-1 pr-2 font-mono">{part.container}</td>
-                <td className="py-1 pr-2">{number(part.kept)}</td>
-                <td className="py-1 pr-2">
+                <td className="py-3 pr-4 font-mono">{part.container}</td>
+                <td className="py-3 pr-4">{number(part.kept)}</td>
+                <td className="py-3 pr-4">
                   {number(part.changed)}
                   {part.changed ? ` (${Object.keys(part.removed || {}).join(', ')})` : ''}
                 </td>
-                <td className="py-1 pr-2">
+                <td className="py-3 pr-4">
                   {number(part.leftOut)}
                   {part.leftOut ? ` (${reasonWords(part.leftOutBy)})` : ''}
                 </td>
-                <td className="py-1">
+                <td className="py-3">
                   <CutShortLine part={part} />
                   <FieldNames part={part} />
                   <SensitiveLine part={part} />
@@ -219,13 +219,13 @@ export function ReportBody({ latest, ownerAccepted }) {
             ))}
             {leftOutWhole.map((part) => (
               <tr key={part.container} className="border-t border-border/60 align-top">
-                <td className="py-1 pr-2 font-mono">{part.container}</td>
-                <td className="py-1 pr-2">0</td>
-                <td className="py-1 pr-2">0</td>
-                <td className="py-1 pr-2">
+                <td className="py-3 pr-4 font-mono">{part.container}</td>
+                <td className="py-3 pr-4">0</td>
+                <td className="py-3 pr-4">0</td>
+                <td className="py-3 pr-4">
                   all {number(part.backupDocs)} ({REASONS[part.reason] || part.reason})
                 </td>
-                <td className="py-1 text-muted-foreground">not read</td>
+                <td className="py-3 text-muted-foreground">not read</td>
               </tr>
             ))}
           </tbody>

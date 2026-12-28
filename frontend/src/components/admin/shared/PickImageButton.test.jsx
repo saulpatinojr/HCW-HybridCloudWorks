@@ -240,7 +240,7 @@ describe('the words on each picture’s button', () => {
     await openPicker();
     const buttons = await dialog().findAllByRole('button', { name: /Use image/ });
     expect(buttons).toHaveLength(3);
-    expect(dialog().queryByRole('button', { name: /Add Image/ })).not.toBeInTheDocument();
+    expect(dialog().queryByRole('button', { name: /Add image/ })).not.toBeInTheDocument();
     expect(dialog().getByText(/Press one to use it/)).toBeInTheDocument();
   });
 });

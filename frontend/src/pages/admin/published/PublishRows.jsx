@@ -59,7 +59,7 @@ function ViewLiveButton({ item }) {
     publicUrl && (
       <Button size="sm" variant="outline" asChild>
         <a href={publicUrl} target="_blank" rel="noreferrer">
-          View Live
+          View live
         </a>
       </Button>
     )
@@ -80,7 +80,7 @@ function StagedImagesPanel({ item, displayItem, images }) {
       <div className="mt-3">
         <ImageGalleryPicker
           provider={getItemProvider(displayItem)}
-          title="From Image Gallery"
+          title="From Image gallery"
           onSelect={(galleryItem) =>
             images.attachDraftImage(item.id, displayItem, galleryItem.imageUrl)
           }
@@ -93,7 +93,7 @@ function StagedImagesPanel({ item, displayItem, images }) {
           disabled={images.savingImageId === item.id}
         >
           {images.savingImageId === item.id && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-          Apply Image Order
+          Apply image order
         </Button>
         <Button size="sm" variant="outline" asChild>
           <Link to={ADMIN_ROUTES.EDITOR.replace(':id', item.id)}>Open Editor</Link>
@@ -113,7 +113,7 @@ export function StagedRow({ item, images, workflow, imagesOpen, onToggleImages, 
   const working = workflow.publishingId === item.id || workflow.validatingId === item.id;
   const title = displayItem.Title || displayItem.title;
   return (
-    <div className="rounded-xl border p-4 space-y-3 hover:bg-muted/40">
+    <div className="rounded-xl border p-4 md:p-6 space-y-3 hover:bg-muted/40">
       <div className={ROW}>
         <div className={ROW_SUBJECT}>
           <CoverThumb item={displayItem} />
@@ -124,7 +124,7 @@ export function StagedRow({ item, images, workflow, imagesOpen, onToggleImages, 
             </p>
             <div className="flex flex-wrap items-center gap-2 mt-1">
               <StatusBadge content={displayItem} />
-              <BrandChip name={getItemProvider(displayItem)} className="text-xs" />
+              <BrandChip name={getItemProvider(displayItem)} className="text-sm" />
               <Badge variant="secondary" className="text-xs">
                 {getItemTypeLabel(displayItem)}
               </Badge>
@@ -178,9 +178,9 @@ export function PublishedRow({ blog, slugOpen, onToggleSlug, onSlugApplied, tran
             </p>
             <div className="flex flex-wrap items-center gap-2 mt-1">
               <StatusBadge content={blog} />
-              <BrandChip name={getItemProvider(blog)} className="text-xs" />
+              <BrandChip name={getItemProvider(blog)} className="text-sm" />
               <TaxonomyChips item={blog} className="max-w-full" />
-              <span className="text-xs text-muted-foreground">
+              <span className="text-sm text-muted-foreground">
                 {formatPostDate(blog.blogPublishedAt)}
               </span>
             </div>

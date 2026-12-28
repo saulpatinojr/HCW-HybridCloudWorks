@@ -77,7 +77,7 @@ export function PublerQueueCard({ post, deleting, onDelete }) {
   const provider = firstText([post.network, post.provider]);
   const accts = Array.isArray(post.accounts) ? post.accounts : [];
   return (
-    <Card className="p-4">
+    <Card className="p-4 md:p-6">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
         <div className="flex-1 min-w-0">
           <p className="mb-0 break-words text-sm font-medium line-clamp-2" title={text}>
@@ -90,8 +90,8 @@ export function PublerQueueCard({ post, deleting, onDelete }) {
                 {firstText([a?.name, a?.id], 'account')}
               </Badge>
             ))}
-            <span className="text-xs text-muted-foreground flex items-center gap-1">
-              <Clock className="h-3 w-3" />
+            <span className="text-sm text-muted-foreground flex items-center gap-1">
+              <Clock className="h-4 w-4" />
               {fmtDate(post.scheduled_at)}
             </span>
           </div>
@@ -119,7 +119,7 @@ export function PublerQueueCard({ post, deleting, onDelete }) {
 function LocalRecordCard({ post, deleting, onDelete, onEdit }) {
   const editable = post.status !== 'published';
   return (
-    <Card className="p-4">
+    <Card className="p-4 md:p-6">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
         <div className="flex-1 min-w-0">
           <p
@@ -133,13 +133,13 @@ function LocalRecordCard({ post, deleting, onDelete, onEdit }) {
               <PlatformBadge key={platform} provider={platform} />
             ))}
             {post.scheduledAt && (
-              <span className="text-xs text-muted-foreground flex items-center gap-1">
-                <Clock className="h-3 w-3" />
+              <span className="text-sm text-muted-foreground flex items-center gap-1">
+                <Clock className="h-4 w-4" />
                 {fmtDate(post.scheduledAt)}
               </span>
             )}
             {post.syncStatus === 'pending' && (
-              <span className="text-xs text-muted-foreground">Publer update pending</span>
+              <span className="text-sm text-muted-foreground">Publer update pending</span>
             )}
           </div>
         </div>
@@ -148,8 +148,8 @@ function LocalRecordCard({ post, deleting, onDelete, onEdit }) {
           {editable && (
             <Button
               variant="ghost"
-              size="icon"
-              className="h-7 w-7"
+              size="icon-sm"
+
               aria-label={`Edit post ${(post.caption || '').slice(0, 40)}`}
               title="Edit the caption or move the time"
               onClick={() => onEdit(post)}
@@ -173,8 +173,8 @@ function DeleteButton({ label, busy, disabled = false, onClick }) {
   return (
     <Button
       variant="ghost"
-      size="icon"
-      className="h-7 w-7 text-destructive hover:bg-destructive/10"
+      size="icon-sm"
+      className="text-destructive hover:bg-destructive/10"
       disabled={disabled || busy}
       aria-label={label}
       onClick={onClick}
@@ -325,21 +325,21 @@ function QueueLists({
       {/* Publer live queue */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold">
-            Publer Queue
+          <h3 className="type-card-title">
+            Publer queue
             {totalPubler > 0 && (
               <Badge variant="secondary" className="ml-2 text-xs">
                 {totalPubler}
               </Badge>
             )}
           </h3>
-          <Button variant="ghost" size="sm" onClick={refresh} className="gap-2 h-7">
+          <Button variant="ghost" size="sm" onClick={refresh} className="gap-2">
             <RefreshCw className="h-4 w-4" /> Refresh
           </Button>
         </div>
 
         {publerNotice && (
-          <p className="flex items-center gap-2 text-xs text-muted-foreground" role="status">
+          <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
             <AlertCircle className="h-4 w-4 shrink-0" />
             {publerNotice}
           </p>
@@ -366,8 +366,8 @@ function QueueLists({
       {/* Local social-post records */}
       {totalLocal > 0 && (
         <div className="space-y-3">
-          <h3 className="text-sm font-semibold">
-            Local Records
+          <h3 className="type-card-title">
+            Local records
             <Badge variant="secondary" className="ml-2 text-xs">
               {totalLocal}
             </Badge>

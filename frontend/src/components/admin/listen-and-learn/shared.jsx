@@ -33,7 +33,7 @@ export function SetPicker({ sets, selected, onOpen }) {
             onClick={() => onOpen(set.provider, set.examCode)}
           >
             <span className="truncate">{name}</span>
-            <span className="ml-2 shrink-0 text-xs font-normal">{set.provider}</span>
+            <span className="ml-2 shrink-0 text-sm font-normal">{set.provider}</span>
           </Button>
         );
       })}
@@ -83,7 +83,7 @@ export function EpisodeList({
 /** "3 published · 2 draft · 0 failed" for the chosen book. */
 export function CountsLine({ counts }) {
   return (
-    <span className="text-xs font-normal text-muted-foreground">
+    <span className="text-sm font-normal text-muted-foreground">
       {counts.published || 0} published · {counts.draft || 0} draft · {counts.failed || 0} failed
       {counts.archived ? ` · ${counts.archived} archived` : ''}
     </span>

@@ -1,5 +1,5 @@
 /**
- * What Live Pages lists (PR #841): live records that hold something an
+ * What Live pages lists (PR #841): live records that hold something an
  * address could come from, one row per URL, minus the ones archived since
  * load, matching the search, newest first.
  *

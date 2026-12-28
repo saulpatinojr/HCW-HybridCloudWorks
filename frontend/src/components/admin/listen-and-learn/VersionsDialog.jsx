@@ -48,7 +48,7 @@ export default function VersionsDialog({ open, chapter, busy, onActivate, onDele
         </DialogHeader>
         {versions.length === 0 ? (
           <p className="mb-0 text-sm text-muted-foreground">
-            No audio yet — Regenerate makes the first take.
+            No audio yet. Press Regenerate to make it.
           </p>
         ) : (
           <ol className="space-y-3" aria-label="Audio versions, oldest first">
@@ -60,7 +60,7 @@ export default function VersionsDialog({ open, chapter, busy, onActivate, onDele
                   className={`rounded-lg border p-3 ${active ? 'border-primary/50 bg-primary/5' : 'border-border'}`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="min-w-0 space-y-0.5 text-xs">
+                    <div className="min-w-0 space-y-0.5 text-sm">
                       <p className="font-medium">
                         Take {index + 1}
                         {active ? ' · active' : ''}

@@ -1,5 +1,5 @@
 /**
- * The Doc Vault page's shared words and small pure functions (route
+ * The Doc vault page's shared words and small pure functions (route
  * /admin/doc-vault, owner request 2026-10-26). The server half, and the rules
  * these mirror, is functions/src/lib/doc-vault/model.js; the API is the rule,
  * and this only spares a request the API would refuse.

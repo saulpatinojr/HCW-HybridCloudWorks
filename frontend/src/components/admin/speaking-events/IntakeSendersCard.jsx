@@ -129,7 +129,7 @@ function SenderRow({ row, disabled, onToggle, onRemove }) {
   return (
     <li className="flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
       <span className="font-mono break-all">{senderLabel(row)}</span>
-      <span className="text-xs text-muted-foreground">{senderDetail(row)}</span>
+      <span className="text-sm text-muted-foreground">{senderDetail(row)}</span>
       <span className="ml-auto flex gap-1">
         <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={onToggle}>
           {row.enabled ? 'Switch off' : 'Switch on'}
@@ -138,7 +138,7 @@ function SenderRow({ row, disabled, onToggle, onRemove }) {
           type="button"
           size="sm"
           variant="ghost"
-          className="h-8 px-2 text-destructive"
+          className="text-destructive"
           aria-label={`Remove ${row.value}`}
           disabled={disabled}
           onClick={onRemove}
@@ -210,7 +210,10 @@ function AddSenderForm({ busy, onAdd }) {
       aria-label="Add an email intake sender"
     >
       <div className="space-y-1">
-        <label htmlFor="intake-sender-kind" className="text-xs font-medium text-muted-foreground">
+        <label
+          htmlFor="intake-sender-kind"
+          className="font-semibold text-muted-foreground text-base"
+        >
           Kind
         </label>
         <select
@@ -227,7 +230,10 @@ function AddSenderForm({ busy, onAdd }) {
         </select>
       </div>
       <div className="space-y-1">
-        <label htmlFor="intake-sender-value" className="text-xs font-medium text-muted-foreground">
+        <label
+          htmlFor="intake-sender-value"
+          className="font-semibold text-muted-foreground text-base"
+        >
           {kind === 'email' ? 'Email address' : 'Domain'}
         </label>
         <input
@@ -240,7 +246,10 @@ function AddSenderForm({ busy, onAdd }) {
         />
       </div>
       <div className="space-y-1">
-        <label htmlFor="intake-sender-note" className="text-xs font-medium text-muted-foreground">
+        <label
+          htmlFor="intake-sender-note"
+          className="font-semibold text-muted-foreground text-base"
+        >
           Note (optional)
         </label>
         <input
@@ -265,7 +274,7 @@ function AddSenderForm({ busy, onAdd }) {
 
 function ReceiptSwitch({ checked, disabled, onChange }) {
   return (
-    <label className="flex items-start gap-2 text-sm">
+    <label className="flex items-start gap-2 text-base">
       <input
         type="checkbox"
         className="mt-1"
@@ -275,7 +284,7 @@ function ReceiptSwitch({ checked, disabled, onChange }) {
       />
       <span>
         Send a receipt by email
-        <span className="block text-xs text-muted-foreground">
+        <span className="block text-sm text-muted-foreground">
           When on, a listed sender whose email adds or accepts a talk gets a short “received” email,
           sent from the newsletter’s address through Resend. Nobody else is ever emailed. Off unless
           you turn it on.
@@ -337,7 +346,7 @@ export default function IntakeSendersCard() {
 
   return (
     <Card className="md:col-span-2">
-      <CardContent className="pt-4 space-y-3">
+      <CardContent className="pt-6 space-y-3">
         <SectionHeading title="Email intake senders">
           Speaking opportunities and acceptances can arrive by email. Only the senders listed here
           create anything: a new opportunity becomes a hidden talk with status Idea, and an

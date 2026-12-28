@@ -2,8 +2,16 @@ import { clsx } from 'clsx';
 import { extendTailwindMerge } from 'tailwind-merge';
 
 // `rounded-btn` is a corner of ours (index.css), so a caller's own `rounded-*`
-// has to be told that it replaces it.
-const twMerge = extendTailwindMerge({ extend: { theme: { radius: ['btn'] } } });
+// has to be told that it replaces it. The `type-*` classes there set a text
+// size, so one of them and a `text-lg` replace each other too.
+const twMerge = extendTailwindMerge({
+  extend: {
+    theme: { radius: ['btn'] },
+    classGroups: {
+      'font-size': [{ type: ['display', 'page-title', 'lead', 'section-title', 'card-title'] }],
+    },
+  },
+});
 
 export function cn(...inputs) {
   return twMerge(clsx(inputs));

@@ -1,6 +1,6 @@
 /**
  * Every piece a visitor can open, read once for the admin pages that list
- * them: Live Pages and the Link Hub (#1992).
+ * them: Live pages and the Link hub (#1992).
  *
  * The server answers `public=true` by the public site's own rule
  * (isPublicDocument), ordered by `_ts`, the time Cosmos last wrote the

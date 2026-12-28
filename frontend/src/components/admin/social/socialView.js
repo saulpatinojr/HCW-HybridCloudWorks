@@ -1,5 +1,5 @@
 /**
- * The Social Hub's pure view helpers and its platform table (#575).
+ * The Social hub's pure view helpers and its platform table (#575).
  *
  * Everything here is a function of its arguments — no React, no fetch — so a
  * tab component can be read for what it renders rather than for how it derives

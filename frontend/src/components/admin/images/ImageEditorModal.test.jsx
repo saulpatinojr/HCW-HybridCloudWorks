@@ -119,7 +119,7 @@ describe('ImageEditorModal component', () => {
       />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: '16:9 Hero' }));
+    fireEvent.click(screen.getByRole('button', { name: '16:9 hero' }));
     fireEvent.click(screen.getByRole('button', { name: 'Rotate 90 degrees right' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save new version' }));
 

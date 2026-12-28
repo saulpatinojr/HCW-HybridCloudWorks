@@ -186,8 +186,8 @@ function WhereTheMoneyGoes({ summary }) {
             </tr>
           ))}
           <tr className="font-semibold">
-            <td className="py-2">Total so far</td>
-            <td className="py-2 pl-4 text-right">
+            <td className="py-3">Total so far</td>
+            <td className="py-3 pl-4 text-right">
               <Money value={total} />
             </td>
             <td />
@@ -241,7 +241,7 @@ export function SourcesLine({ summary, pending, onRefresh }) {
   const failed = summary.sources.filter((s) => !s.ok);
   const okNames = summary.sources.filter((s) => s.ok).map((s) => sourceName(s.id));
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-border bg-muted/30 p-4 text-xs">
+    <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-border bg-muted/30 p-4 md:p-6 text-sm">
       <div className="space-y-1">
         <p>
           Read {okNames.length ? okNames.join(', ') : 'nothing'}
@@ -291,7 +291,7 @@ export default function OverviewTab({ summary, pending, onRefresh }) {
       {summary.stale ? (
         <p
           role="status"
-          className="flex items-start gap-2 rounded-xl border border-warn-border bg-warn-soft p-4 text-sm text-warn"
+          className="flex items-start gap-2 rounded-xl border border-warn-border bg-warn-soft p-4 md:p-6 text-sm text-warn"
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>

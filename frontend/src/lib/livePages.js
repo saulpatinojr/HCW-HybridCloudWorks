@@ -2,7 +2,7 @@
  * What counts as a published live page, and where it lives.
  *
  * One rule, in one place, because three surfaces have to agree about it: the
- * Live Pages report, the Social Hub's composer and the Link Hub's push list
+ * Live pages report, the Social hub's composer and the Link hub's push list
  * all answer "which pages exist" and would be wrong in different ways if they
  * drifted. Until #577 each carried its own copy, with a comment in two of them
  * asserting they matched LivePagesPage — a coupling nothing enforced.
@@ -11,7 +11,7 @@
  * 2026-10-03 LivePagesPage kept its own resolver with one more step than the
  * hubs had: when no explicit URL field is set, derive the URL from the
  * record's provider and slug (`getContentPublicPath`). A page reachable only
- * that way appeared on the Live Pages report and was invisible to the
+ * that way appeared on the Live pages report and was invisible to the
  * composer and the push list. Decided for the fallback: a live record with a
  * provider and a slug IS served at that path (the site's blog, framework,
  * architecture and code routes are built from exactly those two fields), so
@@ -130,13 +130,13 @@ export const PUBLIC_STATUSES = new Set([
  * ONE RULE SINCE #1992. Until then this function had its own answer: a bare
  * `published` status was not live, every `published_*` status was, and a
  * draft marked Live was live. The public site answered the other way round
- * on all three, so Live Pages, the Link Hub and the Social Hub could list a
+ * on all three, so Live pages, the Link hub and the Social hub could list a
  * different set of pages from the ones a visitor could open and the ones the
- * pickers, the evidence import and the next-step links offered. Live Pages
+ * pickers, the evidence import and the next-step links offered. Live pages
  * lists what a visitor can open, so it does not list a record that is marked
  * live but that the public site does not serve (a draft marked Live, or an
  * unknown `published_*` status without the flag): such a record is not a
- * page anyone can reach, and the Editor and the Review Queue still show it.
+ * page anyone can reach, and the Editor and the Review queue still show it.
  */
 export function isLiveRecord(item) {
   if (!item || item.softDeletedAt || item.softDeleteExpiresAt) return false;
@@ -156,7 +156,7 @@ export function isLiveRecord(item) {
  *
  * A list read with `.find` rather than a chain of `||` feeding a ternary:
  * that chain is the one expression `qlty:boolean-logic` objects to, and it
- * was flagged on the Social Hub's copy in #623 while the Linkie copy carried
+ * was flagged on the Social hub's copy in #623 while the Linkie copy carried
  * the identical defect unnoticed.
  */
 export function getLiveUrl(item) {
@@ -175,7 +175,7 @@ export function getLiveUrl(item) {
  * `getLiveUrl` can still answer '' for such a record, when what it holds is
  * not a web address.
  *
- * Live Pages decides what to list with this, not with `getLiveUrl` (#1976).
+ * Live pages decides what to list with this, not with `getLiveUrl` (#1976).
  * Before #1976 a record with anything in those places had an answer and was
  * listed. A live page whose stored address is not a web address is still a
  * page a visitor can open, so it must stay on the list, where it can be seen

@@ -95,14 +95,14 @@ describe('CalendarPage', () => {
     expect(screen.getByTestId('unscheduled-panel')).toBeInTheDocument();
     expect(screen.getByText('Unscheduled items count: 2')).toBeInTheDocument();
     expect(screen.getByText('Unscheduled')).toBeInTheDocument();
-    expect(screen.getByText('Instant Ready')).toBeInTheDocument();
+    expect(screen.getByText('Instant ready')).toBeInTheDocument();
   });
 
   it('navigates when a summary link button is clicked', () => {
     renderPage();
 
     const unscheduledButton = screen.getByRole('button', {
-      name: /Unscheduled: 2\. Approved content with no publish time, on the Review Queue/i,
+      name: /Unscheduled: 2\. Approved content with no publish time, on the Review queue/i,
     });
     fireEvent.click(unscheduledButton);
     expect(mockNavigate).toHaveBeenCalledWith('/admin/review-queue?status=approved');

@@ -4,8 +4,8 @@ import { cva } from 'class-variance-authority';
 import React from 'react';
 
 // The height, the side space and the corner are the scheme's own (`--h-control`,
-// `--px-control` and `--r-btn` in index.css): 48px and round on the public
-// site, 40px in the admin portal, square on Terraform's pages.
+// `--px-control` and `--r-btn` in index.css): 48px and round on HCW's pages and
+// in the admin portal, square on Terraform's.
 //
 // Under a finger (`pointer-coarse`) every size is at least 44px tall, and an
 // icon button 44px wide too. A mouse keeps the smaller sizes. See
@@ -24,8 +24,9 @@ const buttonVariants = cva(
       },
       size: {
         default: 'h-(--h-control) px-(--px-control) py-2 pointer-coarse:min-h-11',
-        sm: 'pointer-coarse:min-h-11 h-9 px-3',
+        sm: 'pointer-coarse:min-h-11 h-(--h-control-sm) px-4',
         lg: 'h-(--h-control-lg) px-8',
+        'icon-sm': 'size-(--h-control-sm) shrink-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11',
         icon: 'size-(--h-control) pointer-coarse:min-h-11 pointer-coarse:min-w-11',
       },
     },

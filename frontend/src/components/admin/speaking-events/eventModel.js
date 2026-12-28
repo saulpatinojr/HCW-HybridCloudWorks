@@ -50,7 +50,7 @@ export const EMPTY_EVIDENCE = Object.freeze({ label: '', url: '' });
 
 /**
  * The technologies a talk can name, and the rules the form keeps them by.
- * A program on the Ambassador Page names technologies the same way, so the
+ * A program on the Ambassador page names technologies the same way, so the
  * list and its rules are in lib/technologies.js and handed on here under the
  * names this hub has always used.
  */
@@ -91,6 +91,14 @@ export function formatShortDate(dateValue) {
   const month = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return `${month}/${day}/${d.getFullYear()}`;
+}
+
+const LONG_DATE = new Intl.DateTimeFormat('en-US', { dateStyle: 'long' });
+
+/** "January 14, 2027", or '' with no date. */
+export function formatLongDate(dateValue) {
+  const d = parseDateValue(dateValue);
+  return d ? LONG_DATE.format(d) : '';
 }
 
 // Safely convert any value to a display string — handles structured location objects.
@@ -179,6 +187,16 @@ export function sessionizeRowStatus(ev, now = new Date()) {
 /** The status a manual row shows: its own, or idea (delivered once past). */
 export function manualRowStatus(fd, now = new Date()) {
   return derivedStatus(fd, { sessionizeBacked: false, now });
+}
+
+/** The status a row of either kind shows. */
+const rowStatus = (row, now) =>
+  Object.hasOwn(row, '_storedDoc') ? sessionizeRowStatus(row, now) : manualRowStatus(row, now);
+
+/** The statuses these rows show, in the usual order, and `chosen` even when no row has it. */
+export function statusesIn(rows, chosen = '', now = new Date()) {
+  const has = new Set(rows.map((row) => rowStatus(row, now)));
+  return SPEAKING_STATUSES.filter((id) => has.has(id) || id === chosen);
 }
 
 /**

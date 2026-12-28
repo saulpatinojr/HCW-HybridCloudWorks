@@ -47,7 +47,7 @@ function OutlineSection({ section }) {
     <li>
       <span className="font-medium">{section.heading}</span>
       {bullets.length > 0 && (
-        <ul className="list-disc pl-4 text-xs text-muted-foreground">
+        <ul className="list-disc pl-4 text-sm text-muted-foreground">
           {bullets.map((bullet, i) => (
             <li key={i}>{bullet}</li>
           ))}
@@ -96,7 +96,7 @@ function TitlesResult({ result, onApply }) {
       {titles.map((title) => (
         <li
           key={title}
-          className="flex items-center justify-between gap-2 rounded border border-border/60 px-3 py-2 text-sm"
+          className="flex items-center justify-between gap-2 rounded-md border border-border/60 px-3 py-2 text-sm"
         >
           <span>{title}</span>
           <Button size="sm" variant="ghost" onClick={() => onApply({ type: 'title', text: title })}>
@@ -113,7 +113,7 @@ function MetadataRow({ label, value, action, onAction }) {
   return (
     <div className="flex items-start justify-between gap-2">
       <span>
-        <span className="text-xs text-muted-foreground">{label}</span>
+        <span className="text-sm text-muted-foreground">{label}</span>
         <br />
         {value}
       </span>
@@ -160,7 +160,7 @@ function MetadataResult({ result, onApply }) {
 
 /**
  * The social assist's drafts, one card per network with a copy button, and a
- * link that opens the Social Hub composer with this piece selected.
+ * link that opens the Social hub composer with this piece selected.
  */
 function SocialResult({ result, contentId }) {
   const posts = listOf(result?.posts);
@@ -169,7 +169,7 @@ function SocialResult({ result, contentId }) {
       {posts.map((post, index) => (
         <div
           key={`${post.network}-${index}`}
-          className="rounded border border-border/60 p-3 text-sm"
+          className="rounded-md border border-border/60 p-3 text-sm"
         >
           <div className="mb-1 flex items-center justify-between">
             <Badge variant="secondary" className="capitalize">
@@ -180,13 +180,13 @@ function SocialResult({ result, contentId }) {
           <p className="whitespace-pre-wrap">{post.text}</p>
         </div>
       ))}
-      <p className="text-xs text-muted-foreground">
-        Paste one into the Social Hub composer:{' '}
+      <p className="text-sm text-muted-foreground">
+        Paste one into the Social hub composer:{' '}
         <Link
           className="text-primary underline"
           to={`/admin/social-hub?tab=compose&contentId=${encodeURIComponent(contentId)}`}
         >
-          open the Social Hub with this piece selected
+          open the Social hub with this piece selected
         </Link>
         .
       </p>
@@ -202,10 +202,10 @@ function ClaimsResult({ result }) {
   return (
     <ul className="space-y-2">
       {claims.map((claim, index) => (
-        <li key={index} className="rounded border border-warn-border bg-warn-soft p-3 text-sm">
+        <li key={index} className="rounded-md border border-warn-border bg-warn-soft p-3 text-sm">
           <p className="font-medium">“{claim.claim}”</p>
-          {claim.why && <p className="text-xs text-muted-foreground">Why: {claim.why}</p>}
-          {claim.suggestion && <p className="text-xs">Suggestion: {claim.suggestion}</p>}
+          {claim.why && <p className="text-sm text-muted-foreground">Why: {claim.why}</p>}
+          {claim.suggestion && <p className="text-sm">Suggestion: {claim.suggestion}</p>}
         </li>
       ))}
     </ul>
@@ -231,7 +231,7 @@ function TextResult({ text, hasSelection, onEdit, onApply }) {
         rows={10}
         value={text}
         onChange={(event) => onEdit(event.target.value)}
-        className="font-mono text-xs"
+        className="font-mono"
       />
       <div className="flex flex-wrap gap-2">
         <Button size="sm" onClick={() => onApply({ type: 'replace', text })}>
@@ -272,7 +272,7 @@ export function AssistResult({
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <CardTitle className="flex items-center gap-2 text-base">
+            <CardTitle className="type-card-title flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" /> {label}
             </CardTitle>
             <CardDescription>

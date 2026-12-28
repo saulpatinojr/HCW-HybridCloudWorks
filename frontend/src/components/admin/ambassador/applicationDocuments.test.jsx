@@ -1,6 +1,6 @@
 /**
  * The Documents section of the application window with its real parts: a file
- * is chosen from the Doc Vault or uploaded into it, and the application keeps
+ * is chosen from the Doc vault or uploaded into it, and the application keeps
  * a reference with what the file is. Only the requests are stand-ins. What
  * must hold besides:
  *
@@ -248,14 +248,14 @@ describe('the files kept', () => {
     });
   });
 
-  it('link a vault file to its document in the Doc Vault, in a new tab', async () => {
+  it('link a vault file to its document in the Doc vault, in a new tab', async () => {
     draw([
       { name: 'Example agreement.pdf', vault: { documentId: 'doc 1', attachmentId: '0_att-1' } },
     ]);
     const link = await screen.findByRole('link', { name: /^Example agreement\.pdf/ });
     expect(link.getAttribute('href')).toBe('/admin/doc-vault?document=doc%201');
     expect(link.getAttribute('target')).toBe('_blank');
-    expect(link.textContent).toMatch(/opens its document in the Doc Vault/);
+    expect(link.textContent).toMatch(/opens its document in the Doc vault/);
   });
 
   it('leave the name plain for a reader whose role cannot open the vault', () => {

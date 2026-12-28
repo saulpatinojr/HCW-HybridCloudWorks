@@ -1,5 +1,5 @@
 /**
- * The owner's own speaking ideas as Future Events rows: which entries are
+ * The owner's own speaking ideas as Events to apply to rows: which entries are
  * listed, that none doubles a directory row, and that slotting them in never
  * reorders the directory's rows.
  */

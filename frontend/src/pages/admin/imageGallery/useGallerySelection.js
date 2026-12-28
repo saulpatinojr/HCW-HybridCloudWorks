@@ -1,5 +1,5 @@
 /**
- * What the operator has picked on the Image Gallery (split out of
+ * What the operator has picked on the Image gallery (split out of
  * ImageGalleryPage.jsx for PR #841): the ticked tiles, the tile whose details
  * are open, the ids an action is still working on, and the one URL just
  * copied.

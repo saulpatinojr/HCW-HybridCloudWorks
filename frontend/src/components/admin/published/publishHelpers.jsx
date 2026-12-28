@@ -12,7 +12,7 @@ export const MIN_BODY_CHARS = 200;
 export function getPrePublishFailures(item) {
   const failures = [];
   if (!getCoverImageUrl(item)) {
-    failures.push('Hero image is missing — add one via the Images panel.');
+    failures.push('The hero image is missing. Add one under Images.');
   }
   if (!String(item.Title || item.title || '').trim()) {
     failures.push('Title is empty.');
@@ -73,14 +73,14 @@ export function getItemTypeLabel(item) {
 }
 
 export const PUBLISH_HELP = [
-  'What arrives here: items approved in the Review Queue or sent from the Editor (Approved, Forge ready, or Published but not yet live).',
-  'What to do: open Images to set the hero and order, check the slug, then Publish. The pre-publish checklist names anything missing before it goes out.',
+  'What arrives here: items approved in the Review queue or sent from the Editor (Approved, Forge ready, or Published but not yet live).',
+  'Set the hero image and the order under Images, check the address, then press Publish. A checklist names anything still missing.',
   'Publishing writes the public page and sets Live. Schedule from the Calendar when it should go out later.',
   // This Page lists only pages that are not live yet, so it has no Unpublish
   // of its own; the two Pages that take a live page off the site are named
   // from the menu list (#2064).
   `To take a live page off the site, use Unpublish on its row in the ${navItemById('editor').label} list, or Archive on ${navItemById('live-pages').label}.`,
-  'Where it goes next: a live page appears on Live Pages with its URL, can be read aloud as a podcast transcript, and is picked up by the newsletter and social tools.',
+  'Where it goes next: a live page appears on Live pages with its URL, can be read aloud as a podcast transcript, and is picked up by the newsletter and social tools.',
 ];
 
 export const sortByUpdatedAtDesc = byNewest('updatedAt');

@@ -3,10 +3,10 @@
  * server (pieceAddress, functions/src/lib/cms/piece-address.js, the source
  * of the rule) for the record picker's rows and the evidence import, and in
  * the browser (getLiveUrl, lib/livePages.js, this build's copy) for Live
- * Pages, the Link Hub's push list and the other screens that list live
+ * Pages, the Link hub's push list and the other screens that list live
  * pages. The two must give the same answer for every shape a stored piece
- * can have. When they did not, a piece had a link on Live Pages and none in
- * a picker, and the Link Hub knew one piece by two addresses.
+ * can have. When they did not, a piece had a link on Live pages and none in
+ * a picker, and the Link hub knew one piece by two addresses.
  *
  * Four things are held here:
  *
@@ -14,9 +14,9 @@
  *   2. the two halves answer alike over every combination of the fields;
  *   3. the browser's answer did not change for a piece whose fields hold
  *      whole web addresses (the rule it had before #1976 is kept below, as
- *      it was, to compare against), and Live Pages lists exactly the pieces
+ *      it was, to compare against), and Live pages lists exactly the pieces
  *      it listed before;
- *   4. the Link Hub's two ways of making a post now name a piece by one
+ *   4. the Link hub's two ways of making a post now name a piece by one
  *      address, and what happens while the server is still the older one.
  *
  * The server file is in functions/src/lib/cms/, a folder the frontend row
@@ -285,7 +285,7 @@ function liveUrlBefore1976(item) {
   return derived ? `${SITE_ORIGIN}${derived}` : '';
 }
 
-describe('the address Live Pages and the Link Hub show, before and after', () => {
+describe('the address Live pages and the Link hub show, before and after', () => {
   const isWhole = (value) => value !== '' && wholeAddress(value) === value;
   /** The site's address joined to a whole address: `https://site/https://...`. */
   const isDoubled = (value) => /^https?:\/\/[^/]+\/https?:/i.test(String(value));
@@ -337,8 +337,8 @@ describe('the address Live Pages and the Link Hub show, before and after', () =>
     ).toBe(true);
   });
 
-  it('leaves Live Pages listing exactly the pieces it listed: the ones the earlier rule gave any answer', () => {
-    // Live Pages lists a live piece when hasAnyAddressValue says so (liveItems.js).
+  it('leaves Live pages listing exactly the pieces it listed: the ones the earlier rule gave any answer', () => {
+    // Live pages lists a live piece when hasAnyAddressValue says so (liveItems.js).
     const differing = TABLE.filter(
       ({ piece }) => hasAnyAddressValue(piece) !== Boolean(liveUrlBefore1976(piece))
     );
@@ -354,7 +354,7 @@ describe('the address Live Pages and the Link Hub show, before and after', () =>
   });
 });
 
-// ── 4. The Link Hub: one piece, one address ─────────────────────────────────
+// ── 4. The Link hub: one piece, one address ─────────────────────────────────
 
 /** The fields the server's query for live pieces selects, read from the query itself. */
 const SELECTED = [
@@ -403,7 +403,7 @@ const AT_RISK = Object.freeze({
   },
 });
 
-describe('the Link Hub names a piece by one address, whichever way the post is made', () => {
+describe('the Link hub names a piece by one address, whichever way the post is made', () => {
   const read = { canWrite: true, loading: false, error: '', pushing: false };
 
   it('reads from the server every field the rule needs', () => {

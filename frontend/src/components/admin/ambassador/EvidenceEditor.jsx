@@ -70,7 +70,7 @@ export function evidenceForm(item) {
     requirementId: formRequirementId(e),
     verificationStatus: e.verificationStatus || 'unverified',
     metrics: metricsForm(e.metrics),
-    // A file kept in storage (the Doc Vault, or an older private upload) goes
+    // A file kept in storage (the Doc vault, or an older private upload) goes
     // through a save as it is; only a plain link is a row that can be typed in.
     files: (e.files || []).filter(isStored),
     links: (e.files || [])
@@ -227,7 +227,7 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
             </DialogDescription>
           </DialogHeader>
           {imported && item.snapshot && (
-            <p className="rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
+            <p className="rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">
               Imported from {sourceLabel(item.sourceModule)} on{' '}
               {item.snapshot.capturedAt?.slice(0, 10)}: “{item.snapshot.title}”{' '}
               {item.snapshot.date ? `(${item.snapshot.date})` : ''}
@@ -364,7 +364,7 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
               onChange={set('requirementId')}
             />
             <section aria-labelledby="evidence-files" className="space-y-2 md:col-span-2">
-              <h3 id="evidence-files" className="text-sm font-medium">
+              <h3 id="evidence-files" className="type-card-title">
                 Files
               </h3>
               <FileShelf

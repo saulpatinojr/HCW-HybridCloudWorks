@@ -84,7 +84,7 @@ function DriftLine({ applied, drift }) {
       )}
       {drift?.summary && (
         <p
-          className={`last:mb-0 text-xs ${DRIFT_TONES[drift.status] || 'text-muted-foreground'}`}
+          className={`last:mb-0 text-sm ${DRIFT_TONES[drift.status] || 'text-muted-foreground'}`}
           data-testid="agent-drift"
           data-status={drift.status}
         >
@@ -120,7 +120,7 @@ function CertificateLine({ certificateExpiresAt, now }) {
   }
 
   return (
-    <p className={`mb-0 mt-0.5 text-xs ${tone}`} data-testid="agent-cert-expiry">
+    <p className={`mb-0 mt-0.5 text-sm ${tone}`} data-testid="agent-cert-expiry">
       {label}
     </p>
   );
@@ -161,7 +161,7 @@ export function AgentCard({ agent, now, actions = null, registry = false }) {
   const certDaysLeft = computeCertDaysLeft(agent.certificateExpiresAt, nowMs);
 
   return (
-    <Card className="p-4">
+    <Card className="p-4 md:p-6">
       {/* Below 1024 wide the buttons go on a line of their own under the
           text; beside it they squeezed the text into a narrow column. */}
       <div className="flex flex-wrap items-start gap-3">
@@ -182,7 +182,7 @@ export function AgentCard({ agent, now, actions = null, registry = false }) {
             )}
             <CertWarningBadge certDaysLeft={certDaysLeft} />
           </div>
-          <p className="mb-0 mt-1 break-words text-xs text-muted-foreground">
+          <p className="mb-0 mt-1 break-words text-sm text-muted-foreground">
             {agent.hostname || 'unknown host'} · last seen {formatTime(agent.lastSeenAt)}
             {online && agent.status ? ` · ${agent.status}` : ''}
           </p>

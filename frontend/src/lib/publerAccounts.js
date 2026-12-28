@@ -3,9 +3,9 @@
  * for it.
  *
  * It lives here because it was written twice and only landed once: the Platform
- * settings page unwrapped the proxy envelope (#391) while the Social Hub still
+ * settings page unwrapped the proxy envelope (#391) while the Social hub still
  * tested the response with `Array.isArray`, which an envelope never satisfies,
- * so the Social Hub's account list was empty on a fully connected estate
+ * so the Social hub's account list was empty on a fully connected estate
  * (#397). A second copy would have drifted the same way, so there is one.
  */
 
@@ -15,7 +15,7 @@ export const PUBLER_NOT_CONFIGURED = 'INTEGRATION_NOT_CONFIGURED';
  * The first sentence out of Publer's `{ "errors": [...] }` error body.
  *
  * The proxy passes upstream bodies through untouched, so this is available on
- * every failed envelope and was being thrown away — leaving the Social Hub and
+ * every failed envelope and was being thrown away — leaving the Social hub and
  * the Connections card showing `Publer answered 401` and nothing else while
  * Publer was naming the cause in the body (#463 item 4).
  *

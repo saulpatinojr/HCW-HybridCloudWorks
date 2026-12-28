@@ -14,7 +14,7 @@
  *             switches and audit trail: the one place the key is made,
  *             switched, rotated and revoked (ADR 0037).
  *
- * The key tabs were on the AI Engine page until #1905; an old address such
+ * The key tabs were on the AI engine page until #1905; an old address such
  * as `/admin/ai-engine?tab=koda` redirects here, to the matching tab
  * (ai-engine/tabs.js agentsPageRedirect).
  *

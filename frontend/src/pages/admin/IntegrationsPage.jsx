@@ -5,7 +5,7 @@
  * It replaced two pages about one subject from opposite ends: Connections
  * could tell you Publer was refusing calls, API Keys could rotate
  * `PUBLER-API-KEY`, and neither could do the other. Until #570 the merged page
- * was one long scroll. It now has a tab per duty, at the Newsletter Hub's
+ * was one long scroll. It now has a tab per duty, at the Newsletter hub's
  * standard (components/admin/integrations):
  *
  *   Overview  every service on one grid, broken and not-configured first, with
@@ -44,7 +44,6 @@
 import { LINK_PARAMS } from '@/lib/itemLinks';
 import React from 'react';
 import { useSearchParams } from 'react-router';
-import { Plug } from 'lucide-react';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import IntegrationsOverview from '@/components/admin/integrations/IntegrationsOverview';
 import IntegrationsDirectory from '@/components/admin/integrations/IntegrationsDirectory';
@@ -58,6 +57,7 @@ import HubTabs from '@/components/admin/HubTabs';
 import { navItemById } from '@/config/adminNav';
 
 const HELP = [
+  'Keys are held in Azure Key Vault. They can be written here, and nothing here can read one back.',
   'Overview lists every service worst first. A red word is the one to look at; press Test all to ask every safe service at once, one at a time.',
   'Services groups the cards. Each says what the service does for the site, where it is used, which way data flows and what its key can reach, with a beaker to test it.',
   'Keys is the only place a credential is written. Paste a new value to rotate; nothing here can read one back. Disconnecting a key-based service means replacing or revoking its key.',
@@ -84,11 +84,7 @@ export default function IntegrationsPage() {
     setSearchParams({ tab: 'services', group: service.group, [LINK_PARAMS.service]: service.id });
   return (
     <div className="space-y-6">
-      <PageHeader
-        icon={Plug}
-        description="Every third-party service, whether it is answering, and the keys it answers with; the Directory explains what each one is and brings. Keys are held in Azure Key Vault and can be written here but never read back."
-        help={HELP}
-      />
+      <PageHeader help={HELP} />
 
       <HubTabs
         tabs={TABS}

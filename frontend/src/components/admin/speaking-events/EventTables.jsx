@@ -1,64 +1,44 @@
 /**
- * The two event tables (#573), moved from SpeakingEventsPage.jsx: Sessionize
- * events with their stored override, and manual (stored-only) entries. Each
- * tab passes the rows it owns; Past adds a column of slide and event links.
- * Every row shows its status through the shared StatusBadge (ADR 0033 §2).
- * A talk's technologies are chips under its name, not a column of their own
- * (owner decision 2026-12-04, #1967): the tables were already wide.
+ * The talks as rows (#573): Sessionize events with what is stored for them,
+ * and talks added by hand, in one list by date, drawn with the shared Rows.
+ * Each row says when, what, where it stands and whether visitors see it. A
+ * delivered talk adds its slides, recording and event page as links. A talk's
+ * technologies are chips under its name (owner decision 2026-12-04, #1967).
  */
 
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import TechnologyChips from '@/components/admin/shared/TechnologyChips';
+import { Row, Rows } from '@/components/admin/shared/Rows';
+import { hasHiddenSession, sessionIsListed } from '@/lib/speakingPage';
+import { Eye, EyeOff, Loader2, Trash2 } from 'lucide-react';
+import { QuickDisplay, QuickStatus } from './TalkQuickEdit';
+import { DIRECTORY } from './eventDuplicates';
+import { separateFrom } from './eventMerge';
 import {
-  Check,
-  ExternalLink,
-  Eye,
-  EyeOff,
-  Image as ImageIcon,
-  ImageOff,
-  Link as LinkIcon,
-  Loader2,
-  Pencil,
-  Trash2,
-} from 'lucide-react';
-import {
-  formatShortDate,
+  formatLongDate,
   httpUrl,
   manualRowStatus,
+  parseDateValue,
   safeString,
   sessionizeRowStatus,
   speakingStatusInfo,
 } from './eventModel';
-import { DIRECTORY } from './eventDuplicates';
-import { separateFrom } from './eventMerge';
-import { QuickDisplay, QuickStatus } from './TalkQuickEdit';
-import { hasHiddenSession, sessionIsListed } from '@/lib/speakingPage';
-
-const TH = 'text-left px-4 py-3 font-medium text-muted-foreground';
-
-// A plain heading over a table of events. Named apart from the shared
-// SectionHeading (shared/CardHeading.jsx), which draws a question mark, so an
-// editor's auto-import cannot pick the wrong one (#2054, item 5).
-export function TableGroupHeading({ children }) {
-  return <h2 className="mb-3 text-lg font-semibold">{children}</h2>;
-}
 
 /** `label` names the row, so each delete control has its own accessible name. */
 function DeleteButton({ docId, editor, label }) {
   const busy = editor.deleting === docId;
   return (
     <Button
-      size="sm"
+      size="icon-sm"
       variant="ghost"
-      className="h-7 px-2 text-xs text-destructive hover:text-destructive"
+      className="text-destructive hover:text-destructive"
       onClick={() => editor.requestRemove(docId)}
       disabled={busy}
       aria-label={label}
     >
-      {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Trash2 className="h-3 w-3" />}
+      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
     </Button>
   );
 }
@@ -77,225 +57,106 @@ function slidesOf(fd, listed) {
   return own || httpUrl(listed[0]?.slidesUrl);
 }
 
-/** Slides and event page, as links, for a delivered session. */
-export function LinksCell({ fd }) {
+const LINK = 'font-semibold text-link underline decoration-1 underline-offset-4';
+
+/** Slides, recording and event page, as links, for a delivered talk. */
+export function TalkLinks({ fd, website }) {
   // Only http(s) becomes a link: a stored `javascript:` value must not run.
   // Only from sessions a visitor may see (lib/speakingPage.js): what the public pages link.
   const listed = listedSessions(fd);
-  const slides = slidesOf(fd, listed);
-  const video = httpUrl(listed.find((s) => httpUrl(s.videoUrl))?.videoUrl);
-  const event = httpUrl(fd?.eventUrl);
-  if (!slides && !event && !video) {
-    return <span className="text-xs text-muted-foreground">—</span>;
-  }
+  const links = [
+    ['Slides', slidesOf(fd, listed)],
+    ['Recording', httpUrl(listed.find((s) => httpUrl(s.videoUrl))?.videoUrl)],
+    ['Event page', httpUrl(fd?.eventUrl) || httpUrl(website)],
+  ].filter(([, href]) => href);
+  if (links.length === 0) return null;
   return (
-    <div className="flex flex-col gap-0.5 text-xs">
-      {slides && (
-        <a href={slides} target="_blank" rel="noopener noreferrer" className="underline">
-          Slides
+    <p className="m-0 mt-1 flex flex-wrap gap-x-4">
+      {links.map(([label, href]) => (
+        <a key={label} className={LINK} href={href} target="_blank" rel="noopener noreferrer">
+          {label}
         </a>
-      )}
-      {video && (
-        <a href={video} target="_blank" rel="noopener noreferrer" className="underline">
-          Recording
-        </a>
-      )}
-      {event && (
-        <a href={event} target="_blank" rel="noopener noreferrer" className="underline">
-          Event page
-        </a>
-      )}
-    </div>
+      ))}
+    </p>
+  );
+}
+
+const DAY = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric' });
+
+/** "January 14" over "2027", or that there is no date yet. */
+function When({ date }) {
+  const day = parseDateValue(date);
+  if (!day) return <span className="text-ink-2">No date yet</span>;
+  return (
+    <>
+      {DAY.format(day)}
+      <span className="font-normal text-ink-2 lg:block"> {day.getFullYear()}</span>
+    </>
   );
 }
 
 /**
- * Whether a talk has a stored record of its own ("Enriched") or is read from
- * the speaker directory alone ("API only"). Both are kinds of row, not
- * states, so both are grey: one has a tick, the other has none.
+ * Whether visitors get the talk, in words and an icon. It is what is saved: the
+ * page changes at the next publish. A talk that is switched on while its
+ * status keeps it off (an idea, a proposal, a no) says so.
  */
-export function OverrideCell({ fd }) {
-  if (!fd) {
-    return (
-      <Badge variant="outline" className="text-xs text-muted-foreground w-fit">
-        API only
-      </Badge>
-    );
-  }
-  return (
-    <div className="flex flex-col gap-1">
-      <Badge variant="outline" className="text-xs text-foreground w-fit gap-1">
-        <Check className="h-3 w-3" aria-hidden="true" /> Enriched
-      </Badge>
-      <div className="flex gap-2">
-        {/* "No image" is a different icon, not the same one drawn faintly. */}
-        {fd.eventImageUrl ? (
-          <ImageIcon className="h-3 w-3 text-muted-foreground" title="Has image" />
-        ) : (
-          <ImageOff className="h-3 w-3 text-muted-foreground" title="No image" />
-        )}
-        {fd.eventUrl && (
-          <LinkIcon className="h-3 w-3 text-muted-foreground" title="Has event URL" />
-        )}
-        {fd.presentationUrl && (
-          <ExternalLink className="h-3 w-3 text-muted-foreground" title="Has presentation" />
-        )}
-        {fd.display === false && (
-          <Badge variant="outline" className="text-xs text-muted-foreground ml-0.5">
-            hidden publicly
-          </Badge>
-        )}
-      </div>
-    </div>
-  );
-}
-
-// The row being edited: a grey fill and a dark edge, so it is told apart by
-// an edge and not by a shade alone. The edge is on the row's cells, because
-// some browsers do not draw an outline or a border on a table row itself.
-export const EDITING_ROW =
-  'bg-muted [&>td]:border-y [&>td]:border-muted-foreground [&>td:first-child]:border-l [&>td:last-child]:border-r';
-
-/**
- * "Show on site" as the row shows it. It is the stored setting, not proof the
- * talk is on the public page (that page reads the last published snapshot),
- * so it is a kind and is grey. The two differ by their icon and their word.
- */
-export function DisplayBadge({ shown }) {
+export function OnSite({ on, status }) {
+  const shown = on && sessionIsListed({ status });
   const Icon = shown ? Eye : EyeOff;
+  const words = on && !shown ? 'Not on your site yet' : 'Not on your site';
   return (
-    <Badge
-      variant="outline"
-      className={`text-xs w-fit gap-1 ${shown ? 'text-foreground' : 'text-muted-foreground'}`}
-    >
-      <Icon className="h-3 w-3" aria-hidden="true" /> {shown ? 'Visible' : 'Hidden'}
-    </Badge>
+    <span className="inline-flex items-center gap-2">
+      <Icon className="h-4 w-4" aria-hidden="true" />
+      {shown ? 'On your site' : words}
+    </span>
   );
 }
+
+/** The one line under the name: what it is about, and where. */
+const aboutLine = (fd, location) =>
+  [safeString(fd?.topic), safeString(fd?.location) || safeString(location)]
+    .filter(Boolean)
+    .join(', ');
 
 function SessionizeRow({ ev, editor, showLinks }) {
   const fd = ev._storedDoc;
-  const isEditing = editor.editingEvent?.id === ev.id;
+  const status = sessionizeRowStatus(ev);
+  const name = safeString(ev.name) || `Sessionize #${ev.id}`;
   return (
-    <tr className={`transition-colors ${isEditing ? EDITING_ROW : 'hover:bg-muted/30'}`}>
-      <td className="px-4 py-3 text-muted-foreground font-mono text-xs">{ev.id}</td>
-      <td className="px-4 py-3 text-muted-foreground whitespace-nowrap text-xs">
-        {formatShortDate(fd?.date || ev.date)}
-      </td>
-      <td className="px-4 py-3">
-        <div className="font-medium leading-snug">{ev.name}</div>
-        {fd?.description && (
-          <div className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{fd.description}</div>
-        )}
-        <TechnologyChips values={fd?.technologies} />
-      </td>
-      <td className="px-4 py-3">
-        <StatusBadge size="xs" status={speakingStatusInfo(sessionizeRowStatus(ev))} />
-      </td>
-      <td className="px-4 py-3 text-muted-foreground hidden lg:table-cell text-xs max-w-44 truncate">
-        {safeString(fd?.location) || safeString(ev.location) || '—'}
-      </td>
-      <td className="px-4 py-3">
-        <OverrideCell fd={fd} />
-      </td>
-      {showLinks && (
-        <td className="px-4 py-3">
-          <LinksCell fd={fd} />
-        </td>
-      )}
-      <td className="px-4 py-3 text-right">
-        <div className="flex items-center gap-1 justify-end">
+    <Row
+      lead={<When date={fd?.date || ev.date} />}
+      title={name}
+      facts={
+        <>
+          <StatusBadge status={speakingStatusInfo(status)} />
+          <OnSite on={fd?.display !== false} status={status} />
+        </>
+      }
+      actions={
+        <>
           <Button
             size="sm"
-            variant={fd ? 'ghost' : 'outline'}
-            className="h-7 px-3 text-xs"
+            variant="outline"
             onClick={() => editor.openEnrich(ev)}
-            disabled={isEditing}
+            aria-label={`Edit ${name}`}
           >
-            <Pencil className="h-3 w-3 mr-1" />
-            {fd ? 'Edit' : 'Enrich'}
+            Edit
           </Button>
           {fd && (
             <DeleteButton
               docId={fd._docId}
               editor={editor}
-              label={`Delete stored override for ${safeString(ev.name) || `Sessionize #${ev.id}`}`}
+              label={`Delete what you added to ${name}`}
             />
           )}
-        </div>
-      </td>
-    </tr>
-  );
-}
-
-export function SessionizeEventsTable({ rows, editor, showLinks = false }) {
-  return (
-    <div className="rounded-xl border border-border overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead className="bg-muted/50">
-          <tr>
-            <th className={`${TH} w-16`}>ID</th>
-            <th className={`${TH} w-28`}>Date</th>
-            <th className={TH}>Event Name</th>
-            <th className={`${TH} w-28`}>Status</th>
-            <th className={`${TH} hidden lg:table-cell w-44`}>Location</th>
-            <th className={`${TH} w-28`}>Stored override</th>
-            {showLinks && <th className={`${TH} w-28`}>Links</th>}
-            <th className="px-4 py-3 w-24" />
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {rows.map((ev) => (
-            <SessionizeRow key={ev.id} ev={ev} editor={editor} showLinks={showLinks} />
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-/**
- * Status and Display of a manual entry: controls that save at once when the
- * table is given the hub's editor (`editor.quick`), else plain badges.
- */
-function StateCells({ fd: stored, editor }) {
-  const { quick } = editor;
-  const fd = quick ? quick.withPending(stored) : stored;
-  const status = manualRowStatus(fd);
-  const shown = Boolean(fd.display);
-  const display = <DisplayBadge shown={shown} />;
-  const controls = quick && {
-    name: safeString(fd.eventName) || safeString(fd.name) || fd._docId,
-    busy: quick.busyIds.has(fd._docId),
-    locked: editor.editingId === fd._docId,
-  };
-  return (
-    <>
-      <td className="px-4 py-3">
-        {controls ? (
-          <QuickStatus
-            {...controls}
-            status={status}
-            onChange={(next) => quick.change(stored, { status: next })}
-          />
-        ) : (
-          <StatusBadge size="xs" status={speakingStatusInfo(status)} />
-        )}
-      </td>
-      <td className="px-4 py-3">
-        {controls ? (
-          <QuickDisplay
-            {...controls}
-            shown={shown}
-            onChange={(next) => quick.change(stored, { display: next })}
-          >
-            {display}
-          </QuickDisplay>
-        ) : (
-          display
-        )}
-      </td>
-    </>
+        </>
+      }
+    >
+      {aboutLine(fd, ev.location)}
+      {!fd && <p className="m-0">Straight from Sessionize. You have added nothing yet.</p>}
+      <TechnologyChips values={fd?.technologies} />
+      {showLinks && <TalkLinks fd={fd} website={ev.website} />}
+    </Row>
   );
 }
 
@@ -310,7 +171,7 @@ function MergedNames({ fd, editor }) {
   return refs.map((ref) => {
     const name = safeString(ref?.title) || 'another entry';
     return (
-      <div key={`${ref?.source}:${ref?.id}`} className="mt-0.5 text-xs text-muted-foreground">
+      <div key={`${ref?.source}:${ref?.id}`} className="mt-0.5 text-sm text-muted-foreground">
         Merged with {name}
         {quick && ref?.source === DIRECTORY && (
           <>
@@ -332,69 +193,94 @@ function MergedNames({ fd, editor }) {
   });
 }
 
-function ManualRow({ fd, editor, showLinks }) {
+/**
+ * Status and "On your site" of a talk added by hand: controls that save at
+ * once when the list is given the hub's editor (`editor.quick`), else words.
+ */
+function ManualFacts({ fd: stored, editor, name }) {
+  const { quick } = editor;
+  const fd = quick ? quick.withPending(stored) : stored;
+  const status = manualRowStatus(fd);
+  const shown = Boolean(fd.display);
+  const words = <OnSite on={shown} status={status} />;
+  if (!quick) {
+    return (
+      <>
+        <StatusBadge status={speakingStatusInfo(status)} />
+        {words}
+      </>
+    );
+  }
+  const controls = {
+    name,
+    busy: quick.busyIds.has(fd._docId),
+    locked: editor.editingId === fd._docId,
+  };
   return (
-    <tr className="hover:bg-muted/30 transition-colors">
-      <td className="px-4 py-3 text-muted-foreground whitespace-nowrap text-xs">
-        {formatShortDate(fd.date)}
-      </td>
-      <td className="px-4 py-3 font-medium">
-        {fd.eventName || fd.name || '—'}
-        {fd.cfpDeadline && (
-          <div className="text-xs text-muted-foreground mt-0.5">
-            CFP closes {formatShortDate(fd.cfpDeadline)}
-          </div>
-        )}
-        <MergedNames fd={fd} editor={editor} />
-        <TechnologyChips values={fd.technologies} />
-      </td>
-      <StateCells fd={fd} editor={editor} />
-      {showLinks && (
-        <td className="px-4 py-3">
-          <LinksCell fd={fd} />
-        </td>
-      )}
-      <td className="px-4 py-3 text-right">
-        <div className="flex items-center gap-1 justify-end">
-          <Button
-            size="sm"
-            variant="ghost"
-            className="h-7 px-3 text-xs"
-            onClick={() => editor.openEditManual(fd)}
-          >
-            <Pencil className="h-3 w-3 mr-1" /> Edit
-          </Button>
-          <DeleteButton
-            docId={fd._docId}
-            editor={editor}
-            label={`Delete manual entry ${safeString(fd.eventName) || safeString(fd.name) || fd._docId}`}
-          />
-        </div>
-      </td>
-    </tr>
+    <>
+      <QuickStatus
+        {...controls}
+        status={status}
+        onChange={(next) => quick.change(stored, { status: next })}
+      />
+      <QuickDisplay
+        {...controls}
+        shown={shown}
+        onChange={(next) => quick.change(stored, { display: next })}
+      >
+        {words}
+      </QuickDisplay>
+    </>
   );
 }
 
-export function ManualEntriesTable({ rows, editor, showLinks = false }) {
+function ManualRow({ fd, editor, showLinks }) {
+  const name = safeString(fd.eventName) || safeString(fd.name) || fd._docId;
   return (
-    <div className="rounded-xl border border-border overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead className="bg-muted/50">
-          <tr>
-            <th className={`${TH} w-28`}>Date</th>
-            <th className={TH}>Name</th>
-            <th className={`${TH} w-28`}>Status</th>
-            <th className={TH}>Display</th>
-            {showLinks && <th className={TH}>Links</th>}
-            <th className="px-4 py-3" />
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {rows.map((fd) => (
-            <ManualRow key={fd._docId} fd={fd} editor={editor} showLinks={showLinks} />
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Row
+      lead={<When date={fd.date} />}
+      title={name}
+      facts={<ManualFacts fd={fd} editor={editor} name={name} />}
+      actions={
+        <>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => editor.openEditManual(fd)}
+            aria-label={`Edit ${name}`}
+          >
+            Edit
+          </Button>
+          <DeleteButton docId={fd._docId} editor={editor} label={`Delete ${name}`} />
+        </>
+      }
+    >
+      {aboutLine(fd)}
+      {fd.cfpDeadline && (
+        <p className="m-0">The call for speakers closes {formatLongDate(fd.cfpDeadline)}.</p>
+      )}
+      <MergedNames fd={fd} editor={editor} />
+      <TechnologyChips values={fd.technologies} />
+      {showLinks && <TalkLinks fd={fd} />}
+    </Row>
+  );
+}
+
+/**
+ * @param {object} props
+ * @param {string} props.label names the list
+ * @param {object[]} props.rows Sessionize events (with `_storedDoc`) and stored talks, in order
+ */
+export function TalkRows({ label, rows, editor, showLinks = false }) {
+  return (
+    <Rows label={label}>
+      {rows.map((row) =>
+        Object.hasOwn(row, '_storedDoc') ? (
+          <SessionizeRow key={`s-${row.id}`} ev={row} editor={editor} showLinks={showLinks} />
+        ) : (
+          <ManualRow key={row._docId} fd={row} editor={editor} showLinks={showLinks} />
+        )
+      )}
+    </Rows>
   );
 }

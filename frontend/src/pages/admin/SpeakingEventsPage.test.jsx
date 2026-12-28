@@ -12,6 +12,7 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 
+import { navItemById } from '@/config/adminNav';
 import SpeakingEventsPage from './SpeakingEventsPage';
 
 const getJSON = vi.fn();
@@ -112,23 +113,29 @@ beforeEach(() => {
 const hubTabs = () => within(screen.getByRole('tablist', { name: 'Speaking' }));
 const selectedTab = () => hubTabs().getByRole('tab', { selected: true }).textContent;
 const panel = () => within(screen.getByRole('tabpanel'));
+/** The talk form, which takes the whole page while it is open. */
+const form = () => within(screen.getByRole('form'));
+const formClosed = () => waitFor(() => expect(screen.queryByRole('form')).toBeNull());
+const UNSAVED = 'You have changes that aren’t saved.';
+const editMeetup = async () =>
+  fireEvent.click(await panel().findByRole('button', { name: 'Edit Local Meetup' }));
 
 describe('the header and tabs', () => {
-  it('names the hub in the header and Sessionize in its info card, and offers six tabs with Settings last', () => {
+  it('says what the page is for under its name, holds the rest in the card beside it, and offers six tabs with Settings last', () => {
     render(<SpeakingEventsPage />);
     expect(screen.getByRole('heading', { level: 1, name: 'Speaking' })).toBeTruthy();
-    // The page's sentence is one press away, in the card beside the title (#1951).
-    fireEvent.click(screen.getByRole('button', { name: /Speaking$/ }));
-    expect(screen.getByText('Sessionize', { selector: 'strong' })).toBeTruthy();
+    expect(screen.getByText(navItemById('speaking').description)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'How this works: Speaking' }));
+    expect(screen.getByText(/^Update from Sessionize adds the talks listed there/)).toBeTruthy();
     expect(
       hubTabs()
         .getAllByRole('tab')
         .map((tab) => tab.textContent)
-    ).toEqual(['Upcoming', 'Past', 'Sources', 'Publishing', 'Future Events', 'Settings']);
+    ).toEqual(['Coming up', 'Past', 'Sources', 'Publishing', 'Events to apply to', 'Settings']);
   });
 
   it.each([
-    ['upcoming', 'Upcoming'],
+    ['upcoming', 'Coming up'],
     ['past', 'Past'],
     ['sources', 'Sources'],
     ['publishing', 'Publishing'],
@@ -144,8 +151,8 @@ describe('the header and tabs', () => {
     ['sync', 'Sources'],
     ['snapshot', 'Publishing'],
     ['speaker', 'Settings'],
-    ['constructor', 'Upcoming'],
-    ['no-such-tab', 'Upcoming'],
+    ['constructor', 'Coming up'],
+    ['no-such-tab', 'Coming up'],
   ])('sends the moved or unknown tab id %s to %s', (tab, label) => {
     searchParams = `tab=${tab}`;
     render(<SpeakingEventsPage />);
@@ -157,18 +164,24 @@ describe('the header and tabs', () => {
     fireEvent.click(hubTabs().getByRole('tab', { name: 'Sources' }));
     expect(setSearchParams).toHaveBeenCalledWith({ tab: 'sources' });
     setSearchParams.mockClear();
-    fireEvent.click(hubTabs().getByRole('tab', { name: 'Upcoming' }));
+    fireEvent.click(hubTabs().getByRole('tab', { name: 'Coming up' }));
     expect(setSearchParams).not.toHaveBeenCalled();
   });
 });
 
-describe('Upcoming and Past', () => {
-  it('shows a loading state, then future Sessionize and manual rows on Upcoming', async () => {
+describe('Coming up and Past', () => {
+  it('shows a loading state, then future Sessionize and added rows on Coming up, soonest first', async () => {
     render(<SpeakingEventsPage />);
-    expect(panel().getByText(/Loading upcoming sessions/)).toBeTruthy();
+    expect(panel().getByText(/Loading your talks/)).toBeTruthy();
     expect(await panel().findByText('Future Conf')).toBeTruthy();
     expect(panel().getByText('Local Meetup')).toBeTruthy();
     expect(panel().queryByText('Old Conf')).toBeNull();
+    // One list by date, wherever a talk came from.
+    expect(
+      within(panel().getByRole('list', { name: 'Talks coming up' }))
+        .getAllByRole('heading')
+        .map((heading) => heading.textContent)
+    ).toEqual(['Local Meetup', 'Future Conf']);
     expect(fetch).toHaveBeenCalledWith('https://sessionize.com/api/speaker/json/speaker-42');
   });
 
@@ -194,19 +207,54 @@ describe('Upcoming and Past', () => {
     );
   });
 
-  it('opens the enrich form from a row', async () => {
+  it('opens a Sessionize talk’s form in place of the page, and comes back to the same button', async () => {
     render(<SpeakingEventsPage />);
-    fireEvent.click(await panel().findByRole('button', { name: /Enrich/ }));
-    expect(panel().getByText('New Override')).toBeTruthy();
-    expect(panel().getByText(/Sessionize #101/)).toBeTruthy();
+    const edit = await panel().findByRole('button', { name: 'Edit Future Conf' });
+    edit.focus();
+    fireEvent.click(edit);
+    const heading = screen.getByRole('heading', { level: 1, name: 'Future Conf' });
+    expect(heading).toHaveFocus();
+    expect(screen.getByRole('form', { name: 'Add a talk' })).toBeTruthy();
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(form().getByText(/The name and date come from Sessionize/)).toHaveTextContent('101');
+    fireEvent.click(form().getByRole('button', { name: 'Cancel' }));
+    await formClosed();
+    expect(edit).toHaveFocus();
   });
 
-  it('titles a manual entry as one, not as an override of a Sessionize row', async () => {
-    searchParams = 'tab=sources';
+  it('adds a talk by hand from the header, with its own name and date', async () => {
     render(<SpeakingEventsPage />);
-    fireEvent.click(await panel().findByRole('button', { name: /Manual Entry/ }));
-    expect(panel().getByText('New Manual Entry')).toBeTruthy();
-    expect(panel().queryByText('New Override')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Add a talk' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Add a talk' })).toBeTruthy();
+    expect(form().getByLabelText('Event name')).toBeTruthy();
+    expect(form().queryByText(/come from Sessionize/)).toBeNull();
+  });
+
+  it('shows the visitor’s card as it is typed, and says when a talk stays off the site', async () => {
+    render(<SpeakingEventsPage />);
+    await editMeetup();
+    const preview = within(screen.getByTestId('talk-preview'));
+    fireEvent.change(form().getByLabelText('What it’s about'), {
+      target: { value: 'How a small team runs three clouds.' },
+    });
+    expect(preview.getByText('How a small team runs three clouds.')).toBeTruthy();
+    const onPage = form().getByRole('switch', { name: 'On your Speaking page' });
+    expect(onPage).not.toBeChecked();
+    expect(onPage).toHaveAccessibleDescription('Only you can see this talk.');
+    fireEvent.change(form().getByLabelText('Status'), { target: { value: 'accepted' } });
+    fireEvent.click(onPage);
+    expect(onPage).toHaveAccessibleDescription('Visitors can see this talk.');
+  });
+
+  it('says after a save that visitors get the change once it is published', async () => {
+    render(<SpeakingEventsPage />);
+    await editMeetup();
+    fireEvent.change(form().getByLabelText('Status'), { target: { value: 'accepted' } });
+    fireEvent.click(form().getByRole('switch', { name: 'On your Speaking page' }));
+    fireEvent.click(form().getByRole('button', { name: 'Save' }));
+    const saved = (await screen.findByText('Saved.')).closest('[role="status"]');
+    expect(saved).toHaveTextContent('Publish to show the change on your Speaking page.');
+    expect(within(saved).getByRole('button', { name: 'Publish' })).toBeTruthy();
   });
 });
 
@@ -263,7 +311,7 @@ describe('a talk in the Pipeline (#1886)', () => {
   it('starts a draft for a manual talk, with the talk as its origin', async () => {
     postJSON.mockResolvedValue({ ok: true, draft: { id: 'draft-1' } });
     render(<SpeakingEventsPage />);
-    fireEvent.click(await panel().findByRole('button', { name: 'Edit' }));
+    await editMeetup();
     const pipeline = await screen.findByTestId('record-pipeline');
     fireEvent.click(
       within(pipeline).getByRole('button', { name: 'Draft a piece for Local Meetup' })
@@ -285,8 +333,8 @@ describe('a talk in the Pipeline (#1886)', () => {
 
   it('asks for a save first on a talk that has no stored record yet', async () => {
     render(<SpeakingEventsPage />);
-    fireEvent.click(await panel().findByRole('button', { name: /Enrich/ }));
-    expect(panel().getByText(/Save this talk first/)).toBeTruthy();
+    fireEvent.click(await panel().findByRole('button', { name: 'Edit Future Conf' }));
+    expect(screen.getByText(/Save this talk first/)).toBeTruthy();
     expect(screen.queryByTestId('record-pipeline')).toBeNull();
   });
 });
@@ -312,7 +360,7 @@ describe('a talk’s technologies', () => {
     });
   }
 
-  const field = () => within(panel().getByRole('group', { name: 'Technologies' }));
+  const field = () => within(form().getByRole('group', { name: 'Technologies' }));
   const ticked = () =>
     field()
       .getAllByRole('checkbox')
@@ -324,13 +372,13 @@ describe('a talk’s technologies', () => {
   it('saves the ones ticked on the form, and shows them ticked when the talk is opened again', async () => {
     rememberSaves();
     render(<SpeakingEventsPage />);
-    fireEvent.click(await panel().findByRole('button', { name: 'Edit' }));
+    await editMeetup();
     // A talk saved before the field existed opens with none.
     expect(ticked()).toEqual([]);
     fireEvent.click(field().getByRole('checkbox', { name: 'Terraform' }));
     fireEvent.click(field().getByRole('checkbox', { name: 'Azure' }));
-    expect(panel().getByText('Unsaved changes')).toBeTruthy();
-    fireEvent.click(panel().getByRole('button', { name: 'Save' }));
+    expect(form().getByText(UNSAVED)).toBeTruthy();
+    fireEvent.click(form().getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(savedData()).toBeTruthy());
     expect(savedData()).toMatchObject({
@@ -339,9 +387,9 @@ describe('a talk’s technologies', () => {
       data: { technologies: ['Azure', 'Terraform'] },
     });
     // The form closes once the save lands and the list has been read again.
-    await waitFor(() => expect(panel().queryByRole('group', { name: 'Technologies' })).toBeNull());
+    await formClosed();
 
-    fireEvent.click(await panel().findByRole('button', { name: 'Edit' }));
+    await editMeetup();
     expect(ticked()).toEqual(['Azure', 'Terraform']);
   });
 
@@ -358,8 +406,8 @@ describe('a talk’s technologies', () => {
   it('saves an older talk with nothing ticked without naming the field at all', async () => {
     rememberSaves();
     render(<SpeakingEventsPage />);
-    fireEvent.click(await panel().findByRole('button', { name: 'Edit' }));
-    fireEvent.click(panel().getByRole('button', { name: 'Save' }));
+    await editMeetup();
+    fireEvent.click(form().getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(savedData()).toBeTruthy());
     expect(sentKey()).toBe(false);
     // Its other fields are sent as they were: nothing is filled in for it.
@@ -369,31 +417,31 @@ describe('a talk’s technologies', () => {
   it('leaves the field out when a talk that names some is saved with another field changed', async () => {
     rememberSaves(withTechnologies());
     render(<SpeakingEventsPage />);
-    fireEvent.click(await panel().findByRole('button', { name: 'Edit' }));
+    await editMeetup();
     expect(ticked()).toEqual(['Azure', 'Terraform']);
-    fireEvent.change(panel().getByLabelText('Topic'), { target: { value: 'Example Topic' } });
-    fireEvent.click(panel().getByRole('button', { name: 'Save' }));
+    fireEvent.change(form().getByLabelText('Topic'), { target: { value: 'Example Topic' } });
+    fireEvent.click(form().getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(savedData()).toBeTruthy());
     expect(sentKey()).toBe(false);
     expect(savedData().data.topic).toBe('Example Topic');
     // The stored list is untouched by the merge: it is still there on reopening.
-    await waitFor(() => expect(panel().queryByRole('group', { name: 'Technologies' })).toBeNull());
-    fireEvent.click(await panel().findByRole('button', { name: 'Edit' }));
+    await formClosed();
+    await editMeetup();
     expect(ticked()).toEqual(['Azure', 'Terraform']);
   });
 
   it('marks the form unsaved when a box changes, and sends the new list when one is added', async () => {
     rememberSaves(withTechnologies());
     render(<SpeakingEventsPage />);
-    fireEvent.click(await panel().findByRole('button', { name: 'Edit' }));
-    expect(panel().queryByText('Unsaved changes')).toBeNull();
+    await editMeetup();
+    expect(form().queryByText(UNSAVED)).toBeNull();
     fireEvent.click(field().getByRole('checkbox', { name: 'Docker' }));
-    expect(panel().getByText('Unsaved changes')).toBeTruthy();
+    expect(form().getByText(UNSAVED)).toBeTruthy();
     // Unticking it again leaves the form as it was opened.
     fireEvent.click(field().getByRole('checkbox', { name: 'Docker' }));
-    expect(panel().queryByText('Unsaved changes')).toBeNull();
+    expect(form().queryByText(UNSAVED)).toBeNull();
     fireEvent.click(field().getByRole('checkbox', { name: 'Docker' }));
-    fireEvent.click(panel().getByRole('button', { name: 'Save' }));
+    fireEvent.click(form().getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(savedData()).toBeTruthy());
     expect(savedData().data.technologies).toEqual(['Azure', 'Terraform', 'Docker']);
   });
@@ -401,14 +449,14 @@ describe('a talk’s technologies', () => {
   it('sends an empty list when the last box is unticked, and the talk reopens with none', async () => {
     rememberSaves(withTechnologies());
     render(<SpeakingEventsPage />);
-    fireEvent.click(await panel().findByRole('button', { name: 'Edit' }));
+    await editMeetup();
     fireEvent.click(field().getByRole('checkbox', { name: 'Azure' }));
     fireEvent.click(field().getByRole('checkbox', { name: 'Terraform' }));
-    fireEvent.click(panel().getByRole('button', { name: 'Save' }));
+    fireEvent.click(form().getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(savedData()).toBeTruthy());
     expect(savedData().data.technologies).toEqual([]);
-    await waitFor(() => expect(panel().queryByRole('group', { name: 'Technologies' })).toBeNull());
-    fireEvent.click(await panel().findByRole('button', { name: 'Edit' }));
+    await formClosed();
+    await editMeetup();
     expect(ticked()).toEqual([]);
   });
 
@@ -416,21 +464,21 @@ describe('a talk’s technologies', () => {
     rememberSaves();
     searchParams = 'tab=sources';
     render(<SpeakingEventsPage />);
-    fireEvent.click(await panel().findByRole('button', { name: /Manual Entry/ }));
-    fireEvent.change(panel().getByLabelText('Event Name *'), { target: { value: 'Example Talk' } });
-    fireEvent.click(panel().getByRole('button', { name: 'Save' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add a talk' }));
+    fireEvent.change(form().getByLabelText('Event name'), { target: { value: 'Example Talk' } });
+    fireEvent.click(form().getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(savedData()).toBeTruthy());
     expect(savedData().data.eventName).toBe('Example Talk');
     expect(sentKey()).toBe(false);
 
-    await waitFor(() => expect(panel().queryByRole('group', { name: 'Technologies' })).toBeNull());
+    await formClosed();
     postJSON.mockClear();
-    fireEvent.click(await panel().findByRole('button', { name: /Manual Entry/ }));
-    fireEvent.change(panel().getByLabelText('Event Name *'), {
+    fireEvent.click(screen.getByRole('button', { name: 'Add a talk' }));
+    fireEvent.change(form().getByLabelText('Event name'), {
       target: { value: 'Another Example Talk' },
     });
     fireEvent.click(field().getByRole('checkbox', { name: 'GitHub' }));
-    fireEvent.click(panel().getByRole('button', { name: 'Save' }));
+    fireEvent.click(form().getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(savedData()).toBeTruthy());
     expect(savedData().data).toMatchObject({
       eventName: 'Another Example Talk',
@@ -443,12 +491,12 @@ describe('a talk’s technologies', () => {
     rememberSaves();
     postJSON.mockRejectedValue(new Error('Unknown speaker event field(s): technologies'));
     render(<SpeakingEventsPage />);
-    fireEvent.click(await panel().findByRole('button', { name: 'Edit' }));
+    await editMeetup();
     fireEvent.click(field().getByRole('checkbox', { name: 'Azure' }));
-    fireEvent.click(panel().getByRole('button', { name: 'Save' }));
-    const alert = await panel().findByRole('alert');
+    fireEvent.click(form().getByRole('button', { name: 'Save' }));
+    const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain(
-      'Save failed: Unknown speaker event field(s): technologies'
+      'This was not saved: Unknown speaker event field(s): technologies'
     );
     // Nothing typed or ticked is lost.
     expect(ticked()).toEqual(['Azure']);
@@ -469,9 +517,7 @@ describe('Sources', () => {
   it('names the entry in the question before a delete', async () => {
     searchParams = 'tab=sources';
     render(<SpeakingEventsPage />);
-    fireEvent.click(
-      await panel().findByRole('button', { name: 'Delete manual entry Local Meetup' })
-    );
+    fireEvent.click(await panel().findByRole('button', { name: 'Delete Local Meetup' }));
     expect(screen.getByText(/^“Local Meetup”, /)).toBeInTheDocument();
   });
 
@@ -487,24 +533,23 @@ describe('Sources', () => {
         expect.objectContaining({ docId: 'manual-1', data: { status: 'proposed' } })
       )
     );
-    expect(panel().queryByText('Edit Event')).toBeNull();
+    expect(screen.queryByRole('form')).toBeNull();
   });
 
-  it('says what a sync would create before it runs', async () => {
+  it('says what an update would add before it runs', async () => {
     searchParams = 'tab=sources';
     render(<SpeakingEventsPage />);
-    expect(await panel().findByText(/A sync would create 1 record/)).toBeTruthy();
+    expect(await panel().findByText(/An update would add 1 talk/)).toBeTruthy();
     expect(panel().getByText('Future Conf')).toBeTruthy();
-    // Was "Manual Entries — Stored Only" (#1951: three words at most).
-    expect(panel().getByRole('heading', { name: 'Manual entries (1)' })).toBeTruthy();
+    expect(panel().getByRole('heading', { name: 'Added by hand (1)' })).toBeTruthy();
   });
 
-  it('syncs the missing event and re-reads the store', async () => {
+  it('updates from the header, adds the missing talk and reads the store again', async () => {
     searchParams = 'tab=sources';
     render(<SpeakingEventsPage />);
-    await panel().findByText(/A sync would create/);
-    fireEvent.click(panel().getByRole('button', { name: /Sync from Sessionize/ }));
-    expect(await panel().findByText(/Sync complete/)).toBeTruthy();
+    await panel().findByText(/An update would add/);
+    fireEvent.click(screen.getByRole('button', { name: 'Update from Sessionize' }));
+    expect(await panel().findByText(/^Updated from Sessionize/)).toBeTruthy();
     expect(postJSON).toHaveBeenCalledWith(
       'upsertSpeakerEvent',
       expect.objectContaining({ docId: 'event-101', merge: false })
@@ -514,7 +559,7 @@ describe('Sources', () => {
 });
 
 describe('per-tab loading and error isolation', () => {
-  it('shows a Sessionize failure with Try again on Upcoming, and recovers', async () => {
+  it('shows a Sessionize failure with Try again on Coming up, and recovers', async () => {
     sessionizeResponse = async () => ({ ok: false, status: 503 });
     render(<SpeakingEventsPage />);
     const alert = await panel().findByRole('alert');
@@ -539,7 +584,7 @@ describe('per-tab loading and error isolation', () => {
     expect((await panel().findByRole('alert')).textContent).toContain(
       'Failed to load stored event data: store refused'
     );
-    expect(panel().getByRole('button', { name: /Publish snapshot/ })).toBeTruthy();
+    expect(panel().getByRole('button', { name: 'Publish' })).toBeTruthy();
     unmount();
 
     searchParams = 'tab=settings';
@@ -554,7 +599,7 @@ describe('per-tab loading and error isolation', () => {
   });
 });
 
-describe('Upcoming when Sessionize is down, search, and the delete dialog', () => {
+describe('Coming up when Sessionize is down, search, and the delete dialog', () => {
   it('still lists every stored row beside the Sessionize error', async () => {
     sessionizeResponse = async () => ({ ok: false, status: 503 });
     render(<SpeakingEventsPage />);
@@ -565,15 +610,22 @@ describe('Upcoming when Sessionize is down, search, and the delete dialog', () =
   it('filters the list by search text and by status', async () => {
     render(<SpeakingEventsPage />);
     await panel().findByText('Future Conf');
-    fireEvent.change(panel().getByLabelText('Search sessions'), { target: { value: 'local' } });
+    fireEvent.change(panel().getByLabelText('Search your talks'), { target: { value: 'local' } });
     expect(panel().queryByText('Future Conf')).toBeNull();
     expect(panel().getByText('Local Meetup')).toBeTruthy();
-    fireEvent.change(panel().getByLabelText('Search sessions'), { target: { value: '' } });
-    fireEvent.change(panel().getByLabelText('Status'), { target: { value: 'accepted' } });
+    fireEvent.change(panel().getByLabelText('Search your talks'), { target: { value: '' } });
+    const chips = within(panel().getByRole('group', { name: 'Status' }));
+    // Only the statuses the talks here have, so no chip leads to an empty list.
+    expect(chips.getAllByRole('button').map((chip) => chip.textContent)).toEqual([
+      'All',
+      'Idea',
+      'Accepted',
+    ]);
+    fireEvent.click(chips.getByRole('button', { name: 'Accepted' }));
     expect(panel().getByText('Future Conf')).toBeTruthy();
     expect(panel().queryByText('Local Meetup')).toBeNull();
-    fireEvent.change(panel().getByLabelText('Status'), { target: { value: 'declined' } });
-    expect(panel().getByText('No sessions match these filters.')).toBeTruthy();
+    fireEvent.change(panel().getByLabelText('Search your talks'), { target: { value: 'local' } });
+    expect(panel().getByText('No talks match.')).toBeTruthy();
   });
 
   it('leaves out an entry declined over 30 days ago, says so, and shows it by its status', async () => {
@@ -599,8 +651,10 @@ describe('Upcoming when Sessionize is down, search, and the delete dialog', () =
     render(<SpeakingEventsPage />);
     expect(await panel().findByText('Just Declined Conf')).toBeTruthy();
     expect(panel().queryByText('Long Gone Conf')).toBeNull();
-    expect(panel().getByText(/1 declined or not going entry is not listed/)).toBeTruthy();
-    fireEvent.change(panel().getByLabelText('Status'), { target: { value: 'declined' } });
+    expect(
+      panel().getByText(/^One talk you were declined for or are not going to is not listed/)
+    ).toBeTruthy();
+    fireEvent.click(panel().getByRole('button', { name: 'Declined' }));
     expect(panel().getByText('Long Gone Conf')).toBeTruthy();
   });
 
@@ -608,9 +662,9 @@ describe('Upcoming when Sessionize is down, search, and the delete dialog', () =
     searchParams = 'tab=past';
     render(<SpeakingEventsPage />);
     await panel().findByText('Old Conf');
-    fireEvent.click(panel().getByRole('button', { name: /^Delete stored override for Old Conf/ }));
+    fireEvent.click(panel().getByRole('button', { name: /^Delete what you added to Old Conf/ }));
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByText('Delete this stored event?')).toBeTruthy();
+    expect(within(dialog).getByText('Delete this talk?')).toBeTruthy();
     expect(postJSON).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
     await waitFor(() =>
@@ -625,10 +679,8 @@ describe('Publishing and Settings', () => {
     searchParams = 'tab=publishing';
     render(<SpeakingEventsPage />);
     expect(await panel().findByText(/Would publish 1 event; 1 stored row not shown/)).toBeTruthy();
-    expect(
-      await panel().findByText(/cannot confirm whether it differs from stored events/)
-    ).toBeTruthy();
-    expect(panel().queryByText(/The snapshot and the store differ/)).toBeNull();
+    expect(await panel().findByText(/came back empty, so it can.t be compared/)).toBeTruthy();
+    expect(panel().queryByText(/The public page is behind what is saved here/)).toBeNull();
     expect(fetchPublicSnapshotItems).toHaveBeenCalledWith('speakerevents');
   });
 
@@ -637,7 +689,7 @@ describe('Publishing and Settings', () => {
     searchParams = 'tab=publishing';
     render(<SpeakingEventsPage />);
     expect(await panel().findByText(/Would publish 1 event; 1 stored row not shown/)).toBeTruthy();
-    expect(await panel().findByText(/The snapshot and the store differ/)).toBeTruthy();
+    expect(await panel().findByText(/The public page is behind what is saved here/)).toBeTruthy();
     expect(fetchPublicSnapshotItems).toHaveBeenCalledWith('speakerevents');
   });
 

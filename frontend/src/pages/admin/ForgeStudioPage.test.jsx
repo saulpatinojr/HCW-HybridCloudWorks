@@ -211,12 +211,12 @@ describe('the workspace', () => {
       target: { value: 'Hub and spoke' },
     });
     // Nothing to work from yet: Continue stays off until the brief says something.
-    expect(screen.getByRole('button', { name: /Continue to Draft/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Continue to draft/ })).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Objective'), { target: { value: 'Teach hub-spoke' } });
     fireEvent.change(screen.getByLabelText('SEO keywords'), {
       target: { value: 'azure, hub-spoke' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /Continue to Draft/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Continue to draft/ }));
     expect(selectedTab()).toBe('Draft');
 
     fireEvent.click(screen.getByRole('button', { name: /Generate the first draft/ }));
@@ -258,11 +258,11 @@ describe('the workspace', () => {
       'href',
       '/admin/editor/c1'
     );
-    expect(screen.getByRole('link', { name: 'Open the Social Hub' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Open the Social hub' })).toHaveAttribute(
       'href',
       '/admin/social-hub?tab=compose&contentId=c1'
     );
-    expect(screen.getByRole('link', { name: 'Open Image Prompts' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Open Image prompts' })).toHaveAttribute(
       'href',
       '/admin/image-prompts?contentId=c1'
     );
@@ -275,7 +275,7 @@ describe('the workspace', () => {
       '/admin/publish'
     );
     // Staged by the forge, so review happens on the Queue rather than through the Drafts edge.
-    expect(screen.getByRole('link', { name: 'Open on the Review Queue' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Open on the Review queue' })).toHaveAttribute(
       'href',
       '/admin/review-queue/c1'
     );
@@ -368,7 +368,7 @@ describe('the workspace', () => {
     // not always enough (PR #841).
     const button = await screen.findByRole(
       'button',
-      { name: /Send to In Review/ },
+      { name: /Send for review/ },
       { timeout: 5000 }
     );
     fireEvent.click(button);
@@ -376,7 +376,7 @@ describe('the workspace', () => {
       () => expect(postJSON).toHaveBeenCalledWith('cms/drafts/c1/send-to-review', { etag: 'e1' }),
       { timeout: 5000 }
     );
-    expect(await screen.findByText(/Sent to In Review/, {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByText(/Sent for review/, {}, { timeout: 5000 })).toBeInTheDocument();
     // The three waits above allow 5 s each, and vitest's own limit for a test
     // is 5 s, so under load the test was killed before its waits could be
     // used (CI on acbbd716, 2026-10-08). The limit has to cover all three.
@@ -410,7 +410,7 @@ describe('Voice & profile (the configuration, moved whole)', () => {
     open();
     await screen.findByLabelText(/Word soup/);
     fireEvent.change(screen.getByLabelText(/Publish threshold/), { target: { value: '85' } });
-    fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Save changes/ }));
     await waitFor(() => expect(postJSON).toHaveBeenCalled());
     expect(postJSON.mock.calls[0][0]).toBe('updateForgeConfig');
     expect(postJSON.mock.calls[0][1].prompts.publishThreshold).toBe(85);
@@ -431,7 +431,7 @@ describe('Voice & profile (the configuration, moved whole)', () => {
     fireEvent.change(screen.getByLabelText(/Publish threshold/), { target: { value: '0' } });
     fireEvent.change(screen.getByLabelText(/Daily limit/), { target: { value: '0' } });
     fireEvent.click(screen.getByRole('button', { name: 'Remove row 1' }));
-    fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Save changes/ }));
     await waitFor(() => expect(postJSON).toHaveBeenCalled());
     const [[, payload]] = postJSON.mock.calls;
     expect(payload.prompts.publishThreshold).toBe(0);
@@ -507,7 +507,7 @@ describe('Voice & profile (the configuration, moved whole)', () => {
       expect(runJob).toHaveBeenCalledWith('voice-calibration', {}, expect.any(Object))
     );
     await waitFor(() => expect(getJSON).toHaveBeenCalledWith('getForgeConfig'));
-    expect(await screen.findByText(/Calibration complete/)).toBeInTheDocument();
+    expect(await screen.findByText(/Calibration is done/)).toBeInTheDocument();
   });
 
   it('shows the error with a retry when the configuration cannot be read', async () => {
@@ -750,7 +750,7 @@ describe('the spacing pass (#1951)', () => {
     await screen.findAllByTestId('queue-row');
     expect(screen.getByText('1 forging now; the list refreshes on its own.')).toBeInTheDocument();
     expect(
-      explanation('About Forge Studio Queue', /Select one entry to complete its fields/)
+      explanation('About Forge Studio queue', /Select one entry to complete its fields/)
     ).toMatch(/the brief rides on the job/);
     const boxes = screen.getAllByRole('checkbox', { name: /^Select / });
     fireEvent.click(boxes[0]);
@@ -775,7 +775,7 @@ describe('the spacing pass (#1951)', () => {
   it('Voice & profile: the cards explain behind question marks; what accepting and Auto-Forge do stays', async () => {
     renderPage('/admin/forge-studio?tab=voice');
     await screen.findByRole('heading', { name: 'Voice profile' });
-    expect(screen.getByText(/Accepting a chip saves the whole form/)).toBeInTheDocument();
+    expect(screen.getByText(/Accepting one saves the whole form/)).toBeInTheDocument();
     expect(
       screen.getByText(
         'Auto-Forge is honoured by the scheduled forge timer; a daily limit of 0 pauses it without switching it off.'

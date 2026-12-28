@@ -106,9 +106,9 @@ function VersionRow({ version, restoringId, onRestore }) {
     <li className="flex flex-col gap-2 rounded-xl border border-border px-4 py-3 text-sm sm:flex-row sm:items-start sm:justify-between sm:gap-3">
       <div className="min-w-0">
         <p className="font-medium">{when || 'Unknown time'}</p>
-        <p className="truncate text-xs text-muted-foreground">{describeVersion(version)}</p>
+        <p className="truncate text-sm text-muted-foreground">{describeVersion(version)}</p>
         {version.title && (
-          <p className="truncate text-xs text-muted-foreground">“{version.title}”</p>
+          <p className="truncate text-sm text-muted-foreground">“{version.title}”</p>
         )}
       </div>
       <Button

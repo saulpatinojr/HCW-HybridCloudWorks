@@ -2,7 +2,7 @@ import { test, expect } from './fixtures/entra.js';
 import { SETTINGS, SERVICES_ANSWER, SUMMARY } from '../src/components/admin/cost/fixture.js';
 
 /**
- * Platform Settings, Agents and Cost on a small phone, 360 wide and 740 tall
+ * Platform settings, Agents and Cost on a small phone, 360 wide and 740 tall
  * (#2054, item 10). The other four Platform Pages were measured at this size
  * in the spacing pass; these three were not. Every Tab of each is opened and
  * checked for three things:
@@ -16,7 +16,7 @@ import { SETTINGS, SERVICES_ANSWER, SUMMARY } from '../src/components/admin/cost
  *
  * What was found, before the fixes: on Agents the explanation of agent keys
  * needed 502 px where 360 were free, Claude Publisher's key 374 and Claude
- * Network Guy's key 469; on Platform Settings the All settings table's Open
+ * Network Guy's key 469; on Platform settings the All settings table's Open
  * links sat at 644 to 691 px and the Administrators table's role pull-down
  * and Deactivate button at 582 to 776 px, behind a sideways scroll.
  *
@@ -46,11 +46,11 @@ const CATALOGUE = [
   ['drafts.write', 'Create and edit drafts'],
   ['drafts.review', 'Send to review and back'],
   ['published.read', 'Read published posts'],
-  ['admin.pipeline', 'Pipeline (New Content, Drafts, Review Queue, Editor, Live Pages)'],
+  ['admin.pipeline', 'Pipeline (New content, Drafts, Review queue, Editor, Live pages)'],
   ['admin.enhanced', 'Enhanced (Listen & Learn, Labs, Frameworks, Coder Corner, Blogs)'],
   ['admin.brain', 'Second Brain'],
-  ['admin.spotlight', 'Spotlight (Speaking, Certifications, Doc Vault)'],
-  ['admin.platform', 'Platform (Health, Integrations, Cost, Search Insights, Settings and alerts)'],
+  ['admin.spotlight', 'Spotlight (Speaking, Certifications, Doc vault)'],
+  ['admin.platform', 'Platform (Health, Integrations, Cost, Search insights, Settings and alerts)'],
   ['admin.cloudflare', 'Cloudflare: read'],
   ['admin.cloudflare.settings', 'Cloudflare: change zone settings and purge the cache'],
   ['admin.cloudflare.dns', 'Cloudflare: add and edit DNS records'],

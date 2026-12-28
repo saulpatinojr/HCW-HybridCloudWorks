@@ -1,5 +1,5 @@
 /**
- * The left column of the Future Events tab: the filters, the rows in their
+ * The left column of the Events to apply to tab: the filters, the rows in their
  * sections, and the line that says how many events were taken off. ApplyTab
  * owns the state and draws each row; this file decides which rows each
  * section shows.
@@ -21,12 +21,10 @@ import { sortEvents, sortLabel } from './sortEvents';
 function ListChoice({ id, label, value, choices, words, onPick, width }) {
   return (
     <div>
-      <Label className="text-xs" htmlFor={id}>
-        {label}
-      </Label>
+      <Label htmlFor={id}>{label}</Label>
       <select
         id={id}
-        className={`mt-1 block h-8 rounded-md border border-input bg-background px-2 text-xs ${width}`}
+        className={`site-field mt-1 ${width}`}
         value={value}
         onChange={(e) => onPick(e.target.value)}
       >
@@ -45,12 +43,10 @@ function Filters({ search, setSearch, status, setStatus, sort, setSort }) {
   return (
     <div className="flex flex-wrap items-end gap-2">
       <div className="min-w-48 flex-1">
-        <Label className="text-xs" htmlFor="apply-search">
-          Search events
-        </Label>
+        <Label htmlFor="apply-search">Search events</Label>
         <Input
           id="apply-search"
-          className="mt-1 h-8 text-xs"
+          className="mt-1"
           placeholder="Name, city, country, kind…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -82,7 +78,7 @@ function Filters({ search, setSearch, status, setStatus, sort, setSort }) {
 function TopicsLine({ topics, canEstimate }) {
   const count = `${topics.count} talk topic${topics.count === 1 ? '' : 's'}`;
   return (
-    <p className="text-xs text-muted-foreground" data-testid="topics-line">
+    <p className="text-sm text-muted-foreground" data-testid="topics-line">
       {canEstimate
         ? `An estimate compares an event’s page with your ${count}${topics.hasBio ? ' and your bio' : ''} (from: ${topics.from.join('; ')}). ${ESTIMATE_LABEL}; it is made only when you press Estimate.`
         : 'No talk topics were found, so Estimate is off. Add a topic or session titles to an event on the Upcoming tab (Enrich), or a bio on the Settings tab.'}
@@ -96,7 +92,7 @@ function EventList({ list, shown, elsewhere, filtered, children }) {
   // the owner's own (ApplyTab passes the merged list).
   if (shown.length > 0) {
     return (
-      <ul className="space-y-3" aria-label="Future Events">
+      <ul className="space-y-3" aria-label="Events to apply to">
         {children}
       </ul>
     );
@@ -143,7 +139,7 @@ export function sectionsFor({ events, saved, today, search, status, sort, daysKe
 function LeftNote({ count, daysKept }) {
   if (count === 0) return null;
   return (
-    <p className="mb-0 text-xs text-muted-foreground">
+    <p className="mb-0 text-sm text-muted-foreground">
       {count} declined or not going {count === 1 ? 'event was' : 'events were'} taken off this list
       after {daysKept} days.{' '}
       <Link to={tabHref('settings')} className="underline">
@@ -179,7 +175,7 @@ export default function Lists({
           {/* About the estimate, which only directory events have. */}
           {list.keySet && <TopicsLine topics={list.topics} canEstimate={canEstimate} />}
           {/* A changed row may move to another section, so the change is said here too. */}
-          <p role="status" className={doneText ? 'mb-0 text-xs text-muted-foreground' : 'sr-only'}>
+          <p role="status" className={doneText ? 'mb-0 text-sm text-muted-foreground' : 'sr-only'}>
             {doneText}
           </p>
           <EventList

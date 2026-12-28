@@ -30,7 +30,7 @@ export function WorkflowHeader({ currentStep, readinessComplete, readinessScore,
         </Badge>
       ))}
       <Badge variant={readinessComplete ? 'default' : 'outline'}>
-        Readiness {readinessScore}/{readinessTotal}
+        {readinessScore} of {readinessTotal} checks passed
       </Badge>
     </div>
   );
@@ -46,8 +46,8 @@ export function SelectionSummaryCard({
   const resolvedProvider = provider || inferredProvider || 'Auto-detect';
   return (
     <Card className="border-border/60">
-      <CardHeading title="Current Builder Selections" titleClassName="text-sm">
-        These values carry into draft, images, and final save.
+      <CardHeading title="Your choices so far" titleClassName="text-sm">
+        The draft, the images and the saved item all use these.
       </CardHeading>
       <CardContent className="flex flex-wrap gap-2">
         <Badge variant="outline">Provider: {resolvedProvider}</Badge>
@@ -56,7 +56,7 @@ export function SelectionSummaryCard({
         <Badge variant="outline">Type: {getPublishTargetLabel(contentType)}</Badge>
         {contentType === 'blog' && (
           <Badge variant="outline">
-            Landing: {resolvedBlogLandingProvider || 'Match provider'}
+            Blog home: {resolvedBlogLandingProvider || 'Match provider'}
           </Badge>
         )}
         {publishedDate && <Badge variant="outline">Date: {publishedDate}</Badge>}
@@ -67,7 +67,7 @@ export function SelectionSummaryCard({
 
 /**
  * The result banner under the stages: success or error and its message, and on
- * success a link to the new item in the Review Queue.
+ * success a link to the new item in the Review queue.
  */
 export default function FeedbackCard({ variant, message, contentId }) {
   const isSuccess = variant === 'success';
@@ -77,7 +77,7 @@ export default function FeedbackCard({ variant, message, contentId }) {
 
   return (
     <Card className={borderClass}>
-      <CardContent className="p-4 flex items-start gap-3">
+      <CardContent className="p-4 md:p-6 flex items-start gap-3">
         <Icon className={`h-5 w-5 shrink-0 mt-0.5 ${iconClass}`} />
         <div className="text-sm space-y-1">
           <p className="last:mb-0 font-medium">{isSuccess ? 'Success' : 'Error'}</p>
@@ -87,7 +87,7 @@ export default function FeedbackCard({ variant, message, contentId }) {
               href={getQueueReviewPath(contentId)}
               className="text-foreground underline underline-offset-2"
             >
-              Open in Review Queue
+              Open in Review queue
             </a>
           )}
         </div>

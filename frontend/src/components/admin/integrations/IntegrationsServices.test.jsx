@@ -241,9 +241,9 @@ describe('the service cards', () => {
 
   it('puts the Sessionize speaker id on the Sessionize card, beside the test that uses it', async () => {
     render(<Harness group="content" />);
-    const speakerInput = await screen.findByLabelText('Sessionize Speaker ID');
+    const speakerInput = await screen.findByLabelText('Sessionize speaker ID');
     await waitFor(() => expect(speakerInput.value).toBe('speaker-42'));
-    expect(within(cardFor('Sessionize')).getByLabelText('Sessionize Speaker ID')).toBe(
+    expect(within(cardFor('Sessionize')).getByLabelText('Sessionize speaker ID')).toBe(
       speakerInput
     );
   });
@@ -253,7 +253,7 @@ describe('the service cards', () => {
     vi.stubGlobal('fetch', fetchMock);
     try {
       render(<Harness group="content" />);
-      const input = await screen.findByLabelText('Sessionize Speaker ID');
+      const input = await screen.findByLabelText('Sessionize speaker ID');
       await waitFor(() => expect(input.disabled).toBe(false));
       const test = within(cardFor('Sessionize')).getByRole('button', { name: /^Test Sessionize$/ });
 
@@ -278,7 +278,7 @@ describe('the service cards', () => {
     let finish;
     saveIntegrationSettings.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     render(<Harness group="content" />);
-    const input = await screen.findByLabelText('Sessionize Speaker ID');
+    const input = await screen.findByLabelText('Sessionize speaker ID');
     await waitFor(() => expect(input.disabled).toBe(false));
 
     const save = within(cardFor('Sessionize')).getByRole('button', { name: /Save/ });
@@ -294,7 +294,7 @@ describe('the service cards', () => {
   it('still reports a failed save when the rejection carries no Error', async () => {
     saveIntegrationSettings.mockRejectedValue(undefined);
     render(<Harness group="content" />);
-    const input = await screen.findByLabelText('Sessionize Speaker ID');
+    const input = await screen.findByLabelText('Sessionize speaker ID');
     await waitFor(() => expect(input.disabled).toBe(false));
     fireEvent.click(within(cardFor('Sessionize')).getByRole('button', { name: /Save/ }));
     await waitFor(() =>
@@ -311,7 +311,7 @@ describe('the service cards', () => {
     // The note must explain the OTHER sign-in without naming a database
     // document, an issue number or a file path.
     expect(card.textContent).toContain('12 hours');
-    expect(card.textContent).toContain('Recording Hub');
+    expect(card.textContent).toContain('Recording hub');
     expect(card.textContent).not.toMatch(/mcp_servers|#\d{3}|\.js\b/);
   });
 });
@@ -371,16 +371,16 @@ describe('what a card says about itself (ADR 0033)', () => {
     // The most recent verdict is the badge, with nothing tested this session.
     expect(within(card).getByText('Critical')).toBeTruthy();
     expect(within(card).getByText('Used in')).toBeTruthy();
-    expect(within(card).getByText('Newsletter Hub, Speaking')).toBeTruthy();
+    expect(within(card).getByText('Newsletter hub, Speaking')).toBeTruthy();
     expect(within(card).getByText(/cannot delete from it/)).toBeTruthy();
     fireEvent.click(within(card).getByRole('button', { name: /Rotate or replace the key/ }));
     expect(onOpenKeys).toHaveBeenCalled();
   });
 
-  it('offers Reconnect only on Plaud, and sends it to the Recording Hub', async () => {
+  it('offers Reconnect only on Plaud, and sends it to the Recording hub', async () => {
     render(<Harness group="content" />);
     const plaud = await waitFor(() => cardFor('Plaud'));
-    const link = within(plaud).getByRole('link', { name: /Reconnect in Recording Hub/ });
+    const link = within(plaud).getByRole('link', { name: /Reconnect in Recording hub/ });
     expect(link.getAttribute('href')).toBe('/admin/recording-hub?tab=settings');
     expect(within(cardFor('Podbean')).queryByText(/Reconnect/)).toBeNull();
   });

@@ -31,7 +31,7 @@ import useJobWatch from './useJobWatch';
 function PollErrorNotice({ pollError }) {
   if (!pollError) return null;
   return (
-    <p className="text-xs text-warn" role="status">
+    <p className="text-sm text-warn" role="status">
       Can&apos;t reach the status endpoint ({pollError}). The job is still running — retrying.
     </p>
   );
@@ -57,7 +57,7 @@ function CancelButton({ status, cancelling, onCancel }) {
       disabled={cancelling}
       className="gap-1 ml-auto"
     >
-      {cancelling ? <Loader2 className="h-3 w-3 animate-spin" /> : <Ban className="h-3 w-3" />}
+      {cancelling ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ban className="h-4 w-4" />}
       Cancel
     </Button>
   );
@@ -73,7 +73,7 @@ function CancelButton({ status, cancelling, onCancel }) {
 function JobHeader({ activeJobId, activeJob, cancelling, onCancel }) {
   const { status, agentId, exitCode } = activeJob || {};
   return (
-    <div className="flex items-center gap-2 flex-wrap text-xs">
+    <div className="flex items-center gap-2 flex-wrap text-sm">
       <span className="font-mono text-muted-foreground">{activeJobId}</span>
       <StatusBadge status={status || 'queued'} />
       {agentId && <span className="text-muted-foreground">on {agentId}</span>}
@@ -110,7 +110,7 @@ function JobOutputPane({ activeJobId, activeJob, cancelling, onCancel, pollError
           (isTerminal ? '(no output)' : 'Waiting for the agent to pick this up…')}
       </pre>
       {isTerminal && (
-        <p className="last:mb-0 text-xs text-muted-foreground">
+        <p className="last:mb-0 text-sm text-muted-foreground">
           Finished {formatTime(activeJob?.finishedAt)} · duration {formatDuration(activeJob || {})}
         </p>
       )}
@@ -129,15 +129,13 @@ function SubmitJobForm({ jobTypes, type, spec, payload, submitting, onType, onPa
       <CardHeading title="Submit a job" titleClassName="text-base" />
       <CardContent className="space-y-4">
         <div>
-          <Label className="text-xs" htmlFor="labs-job-type">
-            Job type
-          </Label>
+          <Label htmlFor="labs-job-type">Job type</Label>
           <select
             aria-describedby={spec?.description ? 'labs-job-type-hint' : undefined}
             id="labs-job-type"
             value={type}
             onChange={(e) => onType(e.target.value)}
-            className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            className="site-field mt-1"
           >
             {jobTypes.map((jt) => (
               <option key={jt.type} value={jt.type}>
@@ -146,15 +144,13 @@ function SubmitJobForm({ jobTypes, type, spec, payload, submitting, onType, onPa
             ))}
           </select>
           {spec?.description && (
-            <p id="labs-job-type-hint" className="mb-0 mt-1 text-xs text-muted-foreground">
+            <p id="labs-job-type-hint" className="mb-0 mt-1 text-sm text-muted-foreground">
               {spec.description}
             </p>
           )}
         </div>
         <div>
-          <Label className="text-xs" htmlFor="labs-job-payload">
-            Payload
-          </Label>
+          <Label htmlFor="labs-job-payload">Payload</Label>
           <Textarea
             aria-describedby={spec?.maxPayloadBytes ? 'labs-job-payload-hint' : undefined}
             id="labs-job-payload"
@@ -162,10 +158,10 @@ function SubmitJobForm({ jobTypes, type, spec, payload, submitting, onType, onPa
             onChange={(e) => onPayload(e.target.value)}
             rows={10}
             placeholder={PAYLOAD_PLACEHOLDERS[type] || 'hello vps'}
-            className="mt-1 font-mono text-xs"
+            className="mt-1 font-mono"
           />
           {spec?.maxPayloadBytes && (
-            <p id="labs-job-payload-hint" className="mb-0 mt-1 text-xs text-muted-foreground">
+            <p id="labs-job-payload-hint" className="mb-0 mt-1 text-sm text-muted-foreground">
               Max {Math.round(spec.maxPayloadBytes / 1024)} KB
             </p>
           )}
@@ -181,7 +177,7 @@ function SubmitJobForm({ jobTypes, type, spec, payload, submitting, onType, onPa
             )}
             Submit job
           </Button>
-          <p className="last:mb-0 text-xs text-muted-foreground">
+          <p className="last:mb-0 text-sm text-muted-foreground">
             Job types come from a list the server allows. The agent only ever runs fixed, sandboxed
             commands, and the payload is handed to the command as a read-only file.
           </p>

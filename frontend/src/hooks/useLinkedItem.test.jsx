@@ -98,7 +98,7 @@ describe('each linked page focuses its item', () => {
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
   });
 
-  it('Platform Settings → Reminders: ?reminder=<id> rings that reminder', () => {
+  it('Platform settings → Reminders: ?reminder=<id> rings that reminder', () => {
     visit('/admin/platform-settings?tab=reminders&reminder=r2');
     const { container } = render(
       <ReminderList
@@ -124,7 +124,7 @@ describe('each linked page focuses its item', () => {
     expect(rows[0]).toHaveTextContent('Re-verify the catalogue');
   });
 
-  it('Recording Hub → Transcripts: ?transcript=<id> rings that transcript', () => {
+  it('Recording hub → Transcripts: ?transcript=<id> rings that transcript', () => {
     visit('/admin/recording-hub?tab=transcripts&transcript=article_b');
     const hub = {
       items: [

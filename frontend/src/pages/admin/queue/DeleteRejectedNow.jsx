@@ -1,5 +1,5 @@
 /**
- * Review Queue's Delete Rejected Now button, with the reason under it when it
+ * Review queue's Delete Rejected Now button, with the reason under it when it
  * cannot be used (#2064).
  *
  * The button deletes every rejected item, by status and not by selection, so
@@ -30,7 +30,7 @@ import { cn } from '@/lib/utils';
 const DELETE_ROLE = 'publisher';
 
 /** What to do when the filter is why the button is off. */
-export const SWITCH_FILTER_HINT = 'Switch the status filter to Rejected first.';
+export const SWITCH_FILTER_HINT = 'Set the status to Rejected first.';
 
 /** What is said when the list for the filter on screen could not be read. */
 export const LIST_FAILED_HINT = 'The rejected list could not be read. Refresh the page first.';
@@ -124,11 +124,11 @@ export default function DeleteRejectedNow({
           )}
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-          Delete Rejected Now
+          Delete rejected now
         </Button>
       </RoleGate>
       {hint && (
-        <p id={hintId} className="mb-0 text-right text-xs text-muted-foreground">
+        <p id={hintId} className="mb-0 text-right text-sm text-muted-foreground">
           {hint}
         </p>
       )}

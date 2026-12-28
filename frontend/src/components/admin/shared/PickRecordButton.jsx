@@ -18,7 +18,7 @@
  * slides link, a post's address) is filled with the row's link: pass
  * `needsLink`, and read the link with `recordLink(row)` (lib/recordSources.js).
  * A row with no link is then shown, marked "without a link", and cannot be
- * picked. A form with a further rule of its own (the Link Hub refuses a
+ * picked. A form with a further rule of its own (the Link hub refuses a
  * piece that is already a post) passes it as `blockedReason`. For a link
  * field nothing else about the record is copied. A field that names a
  * record (which talk, which certification) keeps a reference instead, the
@@ -197,7 +197,7 @@ export function PickDialogButton({
           type="button"
           size="sm"
           variant="outline"
-          className="h-auto min-h-9 shrink-0 gap-2 self-stretch aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+          className="h-auto shrink-0 gap-2 self-stretch aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
           aria-label={label}
           aria-describedby={describedBy}
           aria-disabled={busy || undefined}

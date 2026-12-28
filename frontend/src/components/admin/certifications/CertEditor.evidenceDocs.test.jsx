@@ -1,11 +1,11 @@
 /**
  * The certification editor's Evidence box has two ways in: "From URL" (a
- * label and a link) and "From Docs" (a document kept in the Doc Vault). What
+ * label and a link) and "From docs" (a document kept in the Doc vault). What
  * must hold:
  *
  *   - both buttons are there, and "From URL" still adds a link row;
- *   - "From Docs" opens the vault's list, and what is ticked there becomes a
- *     row that links to the document in the Doc Vault;
+ *   - "From docs" opens the vault's list, and what is ticked there becomes a
+ *     row that links to the document in the Doc vault;
  *   - the certification keeps a reference, never a copy, each once;
  *   - a save names the list only when the owner changed it, so a server that
  *     does not know the field yet is never sent it by a save that left the
@@ -94,7 +94,7 @@ const patched = () => {
 /** Open the vault's list from the editor and tick the rows named. */
 async function pickFromDocs(...names) {
   await act(async () => {
-    fireEvent.click(within(evidence()).getByRole('button', { name: /From Docs/ }));
+    fireEvent.click(within(evidence()).getByRole('button', { name: /From docs/ }));
   });
   const picker = await screen.findByRole('dialog', { name: 'Choose from the vault' });
   for (const name of names)
@@ -111,15 +111,15 @@ describe('the Evidence box: From URL and From Docs', () => {
     expect(within(box).queryByRole('button', { name: /Add evidence/ })).toBeNull();
     fireEvent.click(within(box).getByRole('button', { name: 'From URL' }));
     expect(within(box).getByLabelText('URL')).toBeInTheDocument();
-    expect(within(box).getByRole('button', { name: /From Docs/ })).toBeEnabled();
+    expect(within(box).getByRole('button', { name: /From docs/ })).toBeEnabled();
     // The other list keeps its own button.
     expect(screen.getByRole('button', { name: 'Add related learning' })).toBeInTheDocument();
   });
 
-  it('adds what is ticked in the vault as rows that link to the Doc Vault, and saves references', async () => {
+  it('adds what is ticked in the vault as rows that link to the Doc vault, and saves references', async () => {
     openEditor(STORED);
     await pickFromDocs('Score report.pdf', 'Cover note');
-    const list = within(evidence()).getByRole('list', { name: 'Evidence from the Doc Vault' });
+    const list = within(evidence()).getByRole('list', { name: 'Evidence from the Doc vault' });
     const link = within(list).getByRole('link', { name: /Score report\.pdf/ });
     expect(link).toHaveAttribute('href', '/admin/doc-vault?document=doc-1');
     expect(within(list).getByRole('link', { name: /Cover note/ })).toBeInTheDocument();
@@ -139,7 +139,7 @@ describe('the Evidence box: From URL and From Docs', () => {
       openEditor({ ...STORED, evidenceFiles: [{ name: 'Score report.pdf', vault: REPORT_REF }] });
     });
     fireEvent.click(screen.getByRole('button', { name: 'Remove document Score report.pdf' }));
-    expect(screen.queryByRole('list', { name: 'Evidence from the Doc Vault' })).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Evidence from the Doc vault' })).toBeNull();
     await pressSave();
     expect(patched().evidenceFiles).toEqual([]);
     expect(sendJSON.mock.calls.every(([, method]) => method === 'PATCH')).toBe(true);
@@ -148,7 +148,7 @@ describe('the Evidence box: From URL and From Docs', () => {
   it('shows the name the vault gives a document today, and saves nothing for it', async () => {
     const kept = [{ name: 'Old cover note', vault: { documentId: 'doc-2' } }];
     openEditor({ ...STORED, evidenceFiles: kept });
-    const list = within(evidence()).getByRole('list', { name: 'Evidence from the Doc Vault' });
+    const list = within(evidence()).getByRole('list', { name: 'Evidence from the Doc vault' });
     // Until the vault's list lands, the name kept on the certification is shown.
     expect(within(list).getByRole('link', { name: /Old cover note/ })).toBeInTheDocument();
     const link = await within(list).findByRole('link', { name: /^Cover note/ });
@@ -171,7 +171,7 @@ describe('the Evidence box: From URL and From Docs', () => {
         { name: 'Old cover note', vault: { documentId: 'doc-2' } },
       ],
     });
-    const list = within(evidence()).getByRole('list', { name: 'Evidence from the Doc Vault' });
+    const list = within(evidence()).getByRole('list', { name: 'Evidence from the Doc vault' });
     await act(async () => {});
     expect(within(list).getByRole('link', { name: /Old cover note/ })).toBeInTheDocument();
     expect(within(list).queryByText(/Not in the vault/)).toBeNull();
@@ -231,7 +231,7 @@ describe('From Docs on a form with no Upload files button', () => {
     getJSON.mockRejectedValue(Object.assign(new Error('Forbidden'), { status: 403 }));
     openEditor(STORED);
     await act(async () => {
-      fireEvent.click(within(evidence()).getByRole('button', { name: /From Docs/ }));
+      fireEvent.click(within(evidence()).getByRole('button', { name: /From docs/ }));
     });
     const picker = await screen.findByRole('dialog', { name: 'Choose from the vault' });
     const note = await within(picker).findByRole('note');
@@ -244,10 +244,10 @@ describe('From Docs on a form with no Upload files button', () => {
     getJSON.mockResolvedValue({ files: [], documents: [], truncated: false });
     openEditor(STORED);
     await act(async () => {
-      fireEvent.click(within(evidence()).getByRole('button', { name: /From Docs/ }));
+      fireEvent.click(within(evidence()).getByRole('button', { name: /From docs/ }));
     });
     const picker = await screen.findByRole('dialog', { name: 'Choose from the vault' });
-    expect(await within(picker).findByText(/Add a file on the Doc Vault page first/)).toBeTruthy();
+    expect(await within(picker).findByText(/Add a file on the Doc vault page first/)).toBeTruthy();
     expect(within(picker).queryByText(/press Upload files/)).toBeNull();
   });
 
@@ -257,7 +257,7 @@ describe('From Docs on a form with no Upload files button', () => {
       vault: { documentId: `doc-full-${i}` },
     }));
     openEditor({ ...STORED, evidenceFiles: full });
-    const button = within(evidence()).getByRole('button', { name: /From Docs/ });
+    const button = within(evidence()).getByRole('button', { name: /From docs/ });
     expect(button).toBeDisabled();
     expect(within(evidence()).getByText(/keeps at most 50 documents/)).toBeTruthy();
     expect(button).toHaveAccessibleDescription(/keeps at most 50 documents/);

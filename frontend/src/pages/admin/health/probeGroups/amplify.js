@@ -6,9 +6,9 @@ import { runNewsletterBuild } from '../probeRunners';
 export const AMPLIFY_PROBES = [
   fromService('publer', {
     hub: 'amplify',
-    covers: 'Social autoposting and the Social Hub.',
+    covers: 'Social autoposting and the Social hub.',
     impact: 'Live publishes produce no social posts.',
-    action: 'Check the key and workspace id lights on Keys; the Social Hub lists refused posts.',
+    action: 'Check the key and workspace id lights on Keys; the Social hub lists refused posts.',
   }),
   fromService('resend', {
     hub: 'amplify',
@@ -22,7 +22,7 @@ export const AMPLIFY_PROBES = [
     hub: 'amplify',
     covers: 'Whether a weekly issue has been built on schedule.',
     impact: 'No issue to review or send this week.',
-    action: 'Check the send day in Newsletter Hub Settings and build an issue by hand.',
+    action: 'Check the send day in Newsletter hub Settings and build an issue by hand.',
     href: NEWSLETTER,
     run: runNewsletterBuild,
   }),
@@ -63,8 +63,8 @@ export const AMPLIFY_PROBES = [
   fromService('plaud', {
     hub: 'amplify',
     covers: 'Recordings and transcripts from the voice recorder.',
-    impact: 'The Recording Hub shows no new recordings.',
-    action: 'Reconnect from Recording Hub → Settings; the sign-in renews every 12 hours.',
+    impact: 'The Recording hub shows no new recordings.',
+    action: 'Reconnect from Recording hub → Settings; the sign-in renews every 12 hours.',
   }),
   fromService('youtube', {
     hub: 'amplify',

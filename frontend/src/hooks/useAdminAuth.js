@@ -37,7 +37,7 @@ const ADMIN_STATUS_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
  * into the first is what put "Access Denied — not authorized" in front of an
  * owner whose registry record was fine the whole time (#503), and it is the
  * same defect this codebase has now recorded three times: `unknown` versus
- * `disconnected` on the Recording Hub, and 401 versus 403 on Publer (#358).
+ * `disconnected` on the Recording hub, and 401 versus 403 on Publer (#358).
  */
 export const ACCESS_STATE = {
   AUTHORIZED: 'authorized',

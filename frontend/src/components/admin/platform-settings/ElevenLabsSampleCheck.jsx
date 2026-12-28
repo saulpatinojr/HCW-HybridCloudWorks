@@ -48,11 +48,11 @@ function SampleResult({ sample }) {
   return (
     <div className="space-y-1">
       {sample.audioUrl ? (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Kept as the Last sample above, to replay for nothing.
         </p>
       ) : (
-        <p className="text-xs text-warn">{sample.audioError ?? 'No audio was returned.'}</p>
+        <p className="text-sm text-warn">{sample.audioError ?? 'No audio was returned.'}</p>
       )}
       <p className="text-sm">
         {`Characters billed: ${count(sample.charactersBilled)}`}
@@ -90,7 +90,7 @@ function SampleButton({ product, characters, disabled, running, onRun }) {
 
 function LiveCheck({ characters, configured, voicesChosen, learning, running, onRun, sample }) {
   return (
-    <div className="space-y-2 rounded-xl border border-border p-4">
+    <div className="space-y-2 rounded-xl border border-border p-4 md:p-6">
       <SectionHeading as="h4" className="font-medium" title="Live check">
         Renders a fixed two-turn sample of {count(characters)} characters through the real provider,
         about {count(characters)} credits, in the saved podcast voices or the ones Learning uses. It
@@ -98,7 +98,7 @@ function LiveCheck({ characters, configured, voicesChosen, learning, running, on
         asks before it spends.
       </SectionHeading>
       {configured && !voicesChosen ? (
-        <p className="text-xs text-warn">
+        <p className="text-sm text-warn">
           Choose the podcast voices first: save a voice for each host above.
         </p>
       ) : null}

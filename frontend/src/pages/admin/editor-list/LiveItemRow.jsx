@@ -1,6 +1,6 @@
 /**
- * One row of the Editor list's live board: cover, title, badges and date,
- * with View live page, Edit, Unpublish and Archive. Its own module so the
+ * One row of the Editor list's live board: cover, title, what it is
+ * and when it went live, with View, Edit, Unpublish and Archive. Its own module so the
  * page's truncation tests can stand a trivial element in for it (#1194): the
  * banner reads only how long each board came back, and five hundred full
  * rows in jsdom cost seconds a loaded machine does not have.
@@ -8,24 +8,19 @@
 import React, { useId } from 'react';
 import MediaImage from '@/components/shared/MediaImage';
 import { Link } from 'react-router';
-import { Archive, ExternalLink, EyeOff, Loader2, PenLine } from 'lucide-react';
+import { Loader2, PenLine } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Row } from '@/components/admin/shared/Rows';
 import RoleGate from '@/components/admin/RoleGate';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import TaxonomyChips from '@/components/admin/shared/TaxonomyChips';
-import { getResolvedCoverImageUrl, formatPostDate } from '@/lib/blogUtils';
+import { getResolvedCoverImageUrl } from '@/lib/blogUtils';
+import { toDate } from '@/lib/dateUtils';
 import { OFF_SITE_REASON, OFF_SITE_ROLE, UNPUBLISH_HINT } from '@/lib/offSiteWords';
 import { safeUrl } from '@/lib/safeUrl';
 import { contentStatusInfo } from '@/lib/status';
 import { ARCHIVABLE_STATUSES } from '../livePages/useLivePageArchive';
-import {
-  TYPE_BADGE,
-  getContentType,
-  getProviderDisplay,
-  getPublicUrl,
-  getTypeLabel,
-} from './editorItems';
-import BrandChip from '@/components/admin/shared/BrandChip';
+import { getProviderDisplay, getPublicUrl, getTypeLabel } from './editorItems';
 
 /**
  * The statuses the server unpublishes from: published and approved, under
@@ -47,7 +42,7 @@ export const UNPUBLISHABLE_STATUSES = Object.freeze([
  * Why Unpublish and Archive cannot be used on this live row, as one
  * sentence, or '' when both can. A row can be live while its stage is
  * Editing (sent back to the editor while it stays up), and the server
- * refuses both buttons from there for every role. Live Pages disables its
+ * refuses both buttons from there for every role. Live pages disables its
  * Archive the same way (archiveBlockedReason, #2064). The status is read on
  * its own, not as "Live", which is what the row's badge shows.
  */
@@ -70,6 +65,21 @@ export function offSiteBlockedReason(item) {
   return `Archive needs a published or rejected page; ${status(['published', 'rejected'])}.`;
 }
 
+const SINCE = new Intl.DateTimeFormat('en-US', { dateStyle: 'long' });
+
+/** "Azure, Blog, live since October 1, 2026": what is known of the three. */
+function whatAndSince(item) {
+  const provider = getProviderDisplay(item);
+  const liveAt = toDate(item.blogPublishedAt);
+  return [
+    provider === '—' ? '' : provider,
+    getTypeLabel(item),
+    liveAt && `live since ${SINCE.format(liveAt)}`,
+  ]
+    .filter(Boolean)
+    .join(', ');
+}
+
 /**
  * A live item, with its public link, Edit, and Unpublish and Archive, each of
  * which the page confirms first. Unpublish and Archive need the publisher
@@ -77,9 +87,7 @@ export function offSiteBlockedReason(item) {
  */
 export default function LiveItemRow({ item, onArchive, onUnpublish, actionId }) {
   const coverUrl = getResolvedCoverImageUrl(item);
-  const type = getContentType(item);
   const publicUrl = getPublicUrl(item);
-  const provider = getProviderDisplay(item);
   const title = item.Title || item.title || 'Untitled';
   const isActing = actionId === item.id;
   const blockedReason = offSiteBlockedReason(item);
@@ -89,111 +97,91 @@ export default function LiveItemRow({ item, onArchive, onUnpublish, actionId }) 
   const reasonId = useId();
 
   return (
-    // On a narrow screen the buttons go on a line of their own under the
-    // title. In one row they took the whole width, so the title was squeezed
-    // to nothing and the row ran off the side of a phone (#2054).
-    <div className="flex flex-col gap-3 px-4 py-3 rounded-xl border bg-card hover:bg-muted/40 transition-colors lg:flex-row lg:items-center">
-      <div className="flex min-w-0 flex-1 items-center gap-3">
+    <Row
+      picture={
         <MediaImage
           src={coverUrl}
           alt=""
-          className="h-12 w-16 object-cover rounded shrink-0"
+          className="h-14 w-20 shrink-0 rounded-md object-cover"
           loading="lazy"
           fallback={
-            <div className="h-12 w-16 rounded bg-muted shrink-0 flex items-center justify-center">
-              <PenLine className="h-4 w-4 text-muted-foreground" />
+            <div className="flex h-14 w-20 shrink-0 items-center justify-center rounded-md bg-mid">
+              <PenLine className="h-5 w-5 text-ink-2" aria-hidden="true" />
             </div>
           }
         />
-
-        <div className="flex-1 min-w-0">
-          <p className="font-medium text-sm truncate" title={title}>
-            {title}
-          </p>
-          <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-            <StatusBadge content={item} size="xs" />
-            <BrandChip name={provider} className="text-xs" />
-            <span
-              className={`inline-flex px-2 py-0.5 rounded text-xs font-medium ${TYPE_BADGE[type] || TYPE_BADGE.blog}`}
+      }
+      title={title}
+      facts={<StatusBadge content={item} />}
+      actions={
+        <>
+          {publicUrl && (
+            <Button asChild variant="outline" size="sm">
+              <a
+                href={safeUrl(publicUrl)}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`View ${title} on your site (opens in a new tab)`}
+              >
+                View
+              </a>
+            </Button>
+          )}
+          <Button asChild variant="outline" size="sm">
+            <Link to={`/admin/editor/${item.id}`} aria-label={`Edit ${title}`}>
+              Edit
+            </Link>
+          </Button>
+          {/* Both buttons take a page off the site, which the server allows
+              from the publisher role up: Unpublish is a publisher route, and
+              Archive is refused below publisher for a page that is on the
+              site. Below that role the row says so here, before the confirm
+              step, with the same line Live pages uses (#2064). Below 1024px
+              the reason may be wider than the buttons, so it wraps inside the
+              row and does not push the Page sideways. */}
+          <RoleGate
+            minRole={OFF_SITE_ROLE}
+            reason={OFF_SITE_REASON}
+            className="min-w-0 lg:shrink-0"
+          >
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={isActing || unpublishBlocked}
+              aria-describedby={unpublishBlocked ? reasonId : undefined}
+              onClick={() => onUnpublish(item)}
+              title={unpublishBlocked ? blockedReason : UNPUBLISH_HINT}
             >
-              {getTypeLabel(item)}
-            </span>
-            <TaxonomyChips item={item} className="max-w-full" />
-            <span className="text-xs text-muted-foreground">
-              {formatPostDate(item.blogPublishedAt)}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap">
-        {publicUrl && (
-          <a
-            href={safeUrl(publicUrl)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="p-2 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-            title="View live page"
-          >
-            <ExternalLink className="h-4 w-4" />
-          </a>
-        )}
-        <Link
-          to={`/admin/editor/${item.id}`}
-          className="flex items-center gap-2 px-3 py-2 rounded-md bg-primary/10 text-primary hover:bg-primary/20 text-xs font-medium transition-colors"
-        >
-          <PenLine className="h-4 w-4" />
-          Edit
-        </Link>
-        {/* Both buttons take a page off the site, which the server allows
-            from the publisher role up: Unpublish is a publisher route, and
-            Archive is refused below publisher for a page that is on the
-            site. Below that role the row says so here, before the confirm
-            step, with the same line Live Pages uses (#2064). Below 1024px
-            the reason may be wider than the buttons, so it wraps inside the
-            row and does not push the Page sideways. */}
-        <RoleGate minRole={OFF_SITE_ROLE} reason={OFF_SITE_REASON} className="min-w-0 lg:shrink-0">
-          <Button
-            size="sm"
-            variant="outline"
-            className="gap-1 text-xs"
-            disabled={isActing || unpublishBlocked}
-            aria-describedby={unpublishBlocked ? reasonId : undefined}
-            onClick={() => onUnpublish(item)}
-            title={unpublishBlocked ? blockedReason : UNPUBLISH_HINT}
-          >
-            {isActing ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <EyeOff className="h-4 w-4" />
-            )}
-            Unpublish
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            className="gap-1 text-xs text-muted-foreground hover:text-foreground"
-            disabled={isActing || archiveBlocked}
-            aria-describedby={archiveBlocked ? reasonId : undefined}
-            onClick={() => onArchive(item)}
-            title={archiveBlocked ? blockedReason : 'Archive — move to archive board'}
-          >
-            {isActing ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Archive className="h-4 w-4" />
-            )}
-            Archive
-          </Button>
-        </RoleGate>
-        {/* A stage the server refuses both ways from, said once beside the
-            buttons it switches off, as RoleGate says a missing role. */}
-        {blockedReason && (
-          <p id={reasonId} className="mb-0 w-full text-xs text-muted-foreground lg:max-w-xs">
-            {blockedReason}
-          </p>
-        )}
-      </div>
-    </div>
+              {isActing && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+              Unpublish
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={isActing || archiveBlocked}
+              aria-describedby={archiveBlocked ? reasonId : undefined}
+              onClick={() => onArchive(item)}
+              title={
+                archiveBlocked
+                  ? blockedReason
+                  : 'Takes it off your site and keeps it in the archive'
+              }
+            >
+              Archive
+            </Button>
+          </RoleGate>
+          {/* A stage the server refuses both ways from, said once beside the
+              buttons it switches off, as RoleGate says a missing role. */}
+          {blockedReason && (
+            <p id={reasonId} className="m-0 w-full text-sm text-ink-2 lg:max-w-xs">
+              {blockedReason}
+            </p>
+          )}
+        </>
+      }
+    >
+      <p className="m-0">{whatAndSince(item)}</p>
+      <TaxonomyChips item={item} className="max-w-full" />
+    </Row>
   );
 }

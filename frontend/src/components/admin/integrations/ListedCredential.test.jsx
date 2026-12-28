@@ -53,10 +53,10 @@ describe('a listed credential', () => {
     ['Replicate', ReplicateMcpNote],
     ['Hostinger', HostingerMcpNote],
   ])(
-    'sends the %s connection to the AI Engine’s MCP tab to test and reconnect it',
+    'sends the %s connection to the AI engine’s MCP tab to test and reconnect it',
     (vendor, Note) => {
       renderNote(Note);
-      const links = screen.getAllByRole('link', { name: 'AI Engine → MCP Servers' });
+      const links = screen.getAllByRole('link', { name: 'AI engine → MCP servers' });
       expect(links).toHaveLength(2);
       for (const link of links) expect(link).toHaveAttribute('href', MCP_SERVERS_HREF);
       const replace = screen.getByText('Replace').nextElementSibling;

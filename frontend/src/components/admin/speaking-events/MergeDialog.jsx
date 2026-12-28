@@ -44,7 +44,7 @@ function Choice({ row, side, label, picked, onPick, children }) {
         className="mt-1 shrink-0"
       />
       <span className="min-w-0">
-        <span className="block text-xs text-muted-foreground">{label}</span>
+        <span className="block text-sm text-muted-foreground">{label}</span>
         {children}
       </span>
     </label>
@@ -56,10 +56,10 @@ function MergeRow({ row, pair, pick, setPick }) {
   if (row.same || row.options.length === 1) {
     return (
       <div className="space-y-1">
-        <p className="mb-0 text-xs font-semibold">{row.label}</p>
+        <p className="mb-0 text-sm font-semibold">{row.label}</p>
         <p className={VALUE}>
           {row.shown[row.options[0]]}{' '}
-          <span className="text-xs text-muted-foreground">
+          <span className="text-sm text-muted-foreground">
             ({row.same ? 'the same in both' : 'only one has it'})
           </span>
         </p>
@@ -68,7 +68,7 @@ function MergeRow({ row, pair, pick, setPick }) {
   }
   return (
     <fieldset className="min-w-0 space-y-1">
-      <legend className="text-xs font-semibold">{row.label}</legend>
+      <legend className="text-sm font-semibold">{row.label}</legend>
       <div className="grid gap-2 sm:grid-cols-2">
         {['a', 'b'].map((side) => (
           <Choice

@@ -65,7 +65,7 @@ function TemplatePicker({ formats, onPick }) {
         >
           <span>
             <span className="font-medium">{format.label}</span>
-            <span className="ml-2 text-xs text-muted-foreground">
+            <span className="ml-2 text-sm text-muted-foreground">
               {format.wordRange?.[0]}–{format.wordRange?.[1]} words
             </span>
           </span>
@@ -125,13 +125,13 @@ function ExistingPicker({ onPick }) {
     <div className="space-y-2">
       <div className="relative">
         <Search
-          className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
+          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
           aria-hidden="true"
         />
         <Input
           aria-label="Search content by title"
           placeholder="Search by title"
-          className="pl-8"
+          className="pl-12"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
@@ -304,7 +304,7 @@ function UrlIntake({ onStart, onQueueAdd, queueBusy }) {
             >
               <Upload className="h-4 w-4" aria-hidden="true" /> Import .html
             </Button>
-            {notice && <span className="text-xs text-muted-foreground">{notice}</span>}
+            {notice && <span className="text-sm text-muted-foreground">{notice}</span>}
           </div>
         </form>
 
@@ -339,7 +339,7 @@ function UrlIntake({ onStart, onQueueAdd, queueBusy }) {
               </div>
             </div>
             {detected.length > DETECTED_ROWS_SHOWN && (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 Showing the first {DETECTED_ROWS_SHOWN}; Add all adds every one of the{' '}
                 {detected.length}.
               </p>
@@ -426,24 +426,24 @@ export default function StartTab({
               type="button"
               aria-pressed={active}
               onClick={() => pick(mode.id)}
-              className={`flex h-full flex-col items-start gap-2 rounded-xl border p-4 text-left transition-colors hover:border-primary hover:bg-primary/5 ${
+              className={`flex h-full flex-col items-start gap-2 rounded-xl border p-4 md:p-6 text-left transition-colors hover:border-primary hover:bg-primary/5 ${
                 active ? 'border-primary bg-primary/5' : 'border-border'
               }`}
             >
               <Icon className="h-5 w-5 text-primary" aria-hidden="true" />
               <span className="font-medium">{mode.label}</span>
-              <span className="text-xs text-muted-foreground">{mode.description}</span>
+              <span className="text-sm text-muted-foreground">{mode.description}</span>
             </button>
           );
         })}
         <button
           type="button"
           onClick={onOpenQueue}
-          className="flex h-full flex-col items-start gap-2 rounded-xl border border-border p-4 text-left transition-colors hover:border-primary hover:bg-primary/5"
+          className="flex h-full flex-col items-start gap-2 rounded-xl border border-border p-4 md:p-6 text-left transition-colors hover:border-primary hover:bg-primary/5"
         >
           <ListOrdered className="h-5 w-5 text-primary" aria-hidden="true" />
           <span className="font-medium">Queue{queueCount > 0 ? ` · ${queueCount}` : ''}</span>
-          <span className="text-xs text-muted-foreground">
+          <span className="text-sm text-muted-foreground">
             The URLs waiting for their fields. Complete them one at a time or several at once, then
             send them into the forge.
           </span>

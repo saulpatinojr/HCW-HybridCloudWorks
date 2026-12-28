@@ -1,5 +1,5 @@
 /**
- * "Given at" under an open Session Catalog entry (#2228): the events on the
+ * "Given at" under an open Session catalog entry (#2228): the events on the
  * owner's private Events page whose talks give this session, each a link to
  * the event, with the talks on Speaking that give it there. One session can
  * be given at many events. Read only: the link is made on the event.
@@ -49,9 +49,9 @@ export default function GivenAtBox({ sessionId }) {
   return (
     <section
       aria-label="Given at"
-      className="space-y-2 rounded-xl border border-border p-4 text-sm"
+      className="space-y-2 rounded-xl border border-border p-4 md:p-6 text-sm"
     >
-      <h3 className="text-sm font-semibold">Given at</h3>
+      <h3 className="type-card-title">Given at</h3>
       {rows === null && <p className="text-muted-foreground">Loading…</p>}
       {message && <p role="status">{message}</p>}
       {rows?.length === 0 && !message && <p className="text-muted-foreground">{GIVEN_AT_EMPTY}</p>}

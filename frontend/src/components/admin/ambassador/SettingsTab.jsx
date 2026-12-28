@@ -47,12 +47,12 @@ function RequirementsEditor({ rows, onChange }) {
     onChange(rows.map((r, i) => (i === index ? { ...r, ...patch } : r)));
   return (
     <fieldset className="space-y-3 rounded-md border border-border p-3">
-      <legend className="px-1 text-xs font-medium">Requirements</legend>
-      <p className="text-xs text-muted-foreground">
+      <legend className="px-1 text-sm font-medium">Requirements</legend>
+      <p className="text-sm text-muted-foreground">
         Each is met when the count of relevant evidence of its types reaches the minimum; weight is
         its share of the readiness score.
       </p>
-      {rows.length === 0 && <p className="text-xs text-muted-foreground">No requirements yet.</p>}
+      {rows.length === 0 && <p className="text-sm text-muted-foreground">No requirements yet.</p>}
       {rows.map((req, index) => (
         <div key={index} className="space-y-2 rounded-md border border-border/60 p-3">
           <div className="grid gap-2 md:grid-cols-[2fr_1fr_1fr_auto] md:items-end">
@@ -123,8 +123,8 @@ function CustomFieldsEditor({ rows, onChange }) {
     onChange(rows.map((r, i) => (i === index ? { ...r, ...patch } : r)));
   return (
     <fieldset className="space-y-2 rounded-md border border-border p-3">
-      <legend className="px-1 text-xs font-medium">Custom fields</legend>
-      <p className="text-xs text-muted-foreground">
+      <legend className="px-1 text-sm font-medium">Custom fields</legend>
+      <p className="text-sm text-muted-foreground">
         Extra values an application for this program records (an id, a label and a type).
       </p>
       {rows.map((f, index) => (
@@ -558,7 +558,7 @@ export default function SettingsTab({ hub, nav }) {
             : `Set ${asking?.program.name || 'it'} back to Preparing?`
         }
         description={MOVE_WORDS[asking?.status] || ''}
-        confirmLabel={asking?.status === 'submitted' ? 'Confirm submitted' : 'Back to Preparing'}
+        confirmLabel={asking?.status === 'submitted' ? 'Confirm submitted' : 'Back to preparing'}
         destructive={false}
         onCancel={() => setAsking(null)}
         onConfirm={async () => {

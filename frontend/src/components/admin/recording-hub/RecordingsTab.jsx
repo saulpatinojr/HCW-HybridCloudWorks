@@ -8,7 +8,7 @@
  * of this one instead — the live library first, then what is stored, then the
  * two ways to add something.
  *
- * "Script this" queues a ContentForge job; the transcript it produces appears
+ * "Script this" queues a job; the transcript it produces appears
  * on the Transcripts tab. That routing is unchanged.
  *
  * The live library needs a connected Plaud MCP token. When there is none this
@@ -135,25 +135,21 @@ function LibraryFilters({ search, dateFrom, dateTo, loading, onSearch, onFrom, o
         onChange={onSearch}
       />
       <div>
-        <Label htmlFor="recordings-from" className="text-xs">
-          From
-        </Label>
+        <Label htmlFor="recordings-from">From</Label>
         <Input
           id="recordings-from"
           type="date"
-          className="h-8 text-xs mt-1 w-36"
+          className="mt-1 w-36"
           value={dateFrom}
           onChange={(e) => onFrom(e.target.value)}
         />
       </div>
       <div>
-        <Label htmlFor="recordings-to" className="text-xs">
-          To
-        </Label>
+        <Label htmlFor="recordings-to">To</Label>
         <Input
           id="recordings-to"
           type="date"
-          className="h-8 text-xs mt-1 w-36"
+          className="mt-1 w-36"
           value={dateTo}
           onChange={(e) => onTo(e.target.value)}
         />
@@ -161,7 +157,7 @@ function LibraryFilters({ search, dateFrom, dateTo, loading, onSearch, onFrom, o
       <Button
         size="sm"
         variant="outline"
-        className="h-8"
+
         onClick={onRefresh}
         disabled={loading}
         aria-label="Refresh recordings"
@@ -206,7 +202,7 @@ function LibraryTab({ isConnected, reloadKey, onStored, findStoredCopy, onStored
         <div className="text-center py-10 space-y-3">
           <Link className="h-10 w-10 text-muted-foreground mx-auto" aria-hidden="true" />
           <p className="text-sm text-muted-foreground">Connect your Plaud account first.</p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Go to the <strong>Settings</strong> tab and paste your OAuth token.
           </p>
         </div>
@@ -270,7 +266,7 @@ function LibraryTab({ isConnected, reloadKey, onStored, findStoredCopy, onStored
               >
                 Previous
               </Button>
-              <span className="text-xs self-center text-muted-foreground">Page {page}</span>
+              <span className="text-sm self-center text-muted-foreground">Page {page}</span>
               <Button variant="outline" size="sm" onClick={() => setPage((p) => p + 1)}>
                 Next
               </Button>

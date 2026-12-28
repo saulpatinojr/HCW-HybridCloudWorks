@@ -1,5 +1,5 @@
 /**
- * The Social Hub's pure view helpers (#575).
+ * The Social hub's pure view helpers (#575).
  *
  * The three that are new here are the ones worth guarding: `selectLivePages`
  * is what keeps one page out of the composer's picker twice, `groupByDay` is

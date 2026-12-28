@@ -25,7 +25,6 @@
  */
 import React from 'react';
 import { useSearchParams } from 'react-router';
-import { FlaskConical } from 'lucide-react';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
@@ -108,7 +107,6 @@ export default function LabsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        icon={FlaskConical}
         status={
           <>
             <span className="text-muted-foreground">Agent</span>

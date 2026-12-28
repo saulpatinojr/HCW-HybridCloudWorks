@@ -161,7 +161,7 @@ for (const theme of ['light', 'dark']) {
 
 /**
  * The application window, on made-up data: the program's one application is
- * opened from its card, a file is previewed and chosen from the Doc Vault,
+ * opened from its card, a file is previewed and chosen from the Doc vault,
  * and what is typed survives a visit to another tab.
  */
 test('a file is previewed and chosen from the vault inside the application window', async ({

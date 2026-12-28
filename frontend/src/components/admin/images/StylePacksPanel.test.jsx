@@ -1,5 +1,5 @@
 /**
- * Style packs on Image Prompts. What these pin:
+ * Style packs on Image prompts. What these pin:
  *
  * - nothing is shown while the server has no style packs;
  * - a file that is not a zip, or is too large, is never sent;

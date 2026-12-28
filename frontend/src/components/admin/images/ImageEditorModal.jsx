@@ -84,7 +84,7 @@ function FilePreviewCanvas({ file, previewTransform, onLoaded }) {
 }
 
 function EditorPreviewPane({ file, itemUrl, alt, previewTransform, output, format, onLoaded }) {
-  let content = <p className="text-xs text-muted-foreground">No image loaded</p>;
+  let content = <p className="text-sm text-muted-foreground">No image loaded</p>;
   if (file) {
     content = (
       <FilePreviewCanvas file={file} previewTransform={previewTransform} onLoaded={onLoaded} />
@@ -106,10 +106,10 @@ function EditorPreviewPane({ file, itemUrl, alt, previewTransform, output, forma
     );
   }
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border bg-muted/40 p-3 min-h-60 overflow-hidden">
+    <div className="flex flex-col items-center justify-center rounded-xl border bg-muted/40 p-4 md:p-6 min-h-60 overflow-hidden">
       {content}
       {output.width > 0 && output.height > 0 && (
-        <p className="mt-2 text-xs text-muted-foreground">
+        <p className="mt-2 text-sm text-muted-foreground">
           Output:{' '}
           <span className="font-mono font-medium text-foreground">
             {output.width} × {output.height} px
@@ -124,14 +124,12 @@ function EditorPreviewPane({ file, itemUrl, alt, previewTransform, output, forma
 function EditorSelect({ id, label, value, onChange, options }) {
   return (
     <div>
-      <Label htmlFor={id} className="text-xs">
-        {label}
-      </Label>
+      <Label htmlFor={id}>{label}</Label>
       <select
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-xs"
+        className="site-field mt-1"
       >
         {options.map((opt) => (
           <option key={opt.label} value={opt.value}>
@@ -165,7 +163,7 @@ function EditorControlsPane({
   return (
     <div className="space-y-3 text-sm">
       <div>
-        <Label className="text-xs">Aspect ratio crop</Label>
+        <Label>Aspect ratio crop</Label>
         <div className="mt-1 flex flex-wrap gap-2">
           {ASPECT_PRESETS.map((preset) => (
             <Button
@@ -182,7 +180,7 @@ function EditorControlsPane({
       </div>
 
       <div>
-        <Label className="text-xs">Orientation</Label>
+        <Label>Orientation</Label>
         <div className="mt-1 flex flex-wrap gap-2">
           <Button
             type="button"
@@ -240,9 +238,7 @@ function EditorControlsPane({
 
       {format !== 'png' && (
         <div>
-          <Label htmlFor="editor-quality" className="text-xs">
-            Quality: {quality}%
-          </Label>
+          <Label htmlFor="editor-quality">Quality: {quality}%</Label>
           <input
             id="editor-quality"
             type="range"
@@ -256,7 +252,7 @@ function EditorControlsPane({
       )}
 
       {showPropagate && (
-        <label className="flex items-center gap-2 text-xs cursor-pointer">
+        <label className="flex items-center gap-2 cursor-pointer text-base">
           <input
             type="checkbox"
             checked={propagateToContent}
@@ -266,7 +262,7 @@ function EditorControlsPane({
         </label>
       )}
 
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {error && <p className="text-sm text-destructive">{error}</p>}
     </div>
   );
 }
@@ -380,7 +376,7 @@ export default function ImageEditorModal({
             Edit image{editorTitleSuffix(file, item)}
           </DialogTitle>
           <DialogDescription>
-            Crop, rotate, flip, resize, and optimize. EXIF metadata is stripped automatically.
+            Crop, rotate, flip or resize the image. Hidden details such as its location are removed.
           </DialogDescription>
         </DialogHeader>
 

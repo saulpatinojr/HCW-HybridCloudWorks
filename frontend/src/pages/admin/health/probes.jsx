@@ -120,7 +120,7 @@ function Row({ label, children }) {
 
 function Note({ children }) {
   return (
-    <p className="text-xs text-warn" role="status">
+    <p className="text-sm text-warn" role="status">
       {children}
     </p>
   );
@@ -153,7 +153,7 @@ function TokenClaimsBody({ identity }) {
           {expectations?.expectedAudience ? ` (${expectations.expectedAudience})` : ''}
         </Verdict>
         <Verdict pass={token.hasAdminRole}>
-          App Role <code>{expectations?.adminAppRole ?? 'Admin'}</code> present in{' '}
+          App role <code>{expectations?.adminAppRole ?? 'Admin'}</code> present in{' '}
           <code>roles</code>
         </Verdict>
         <Verdict pass={token.hasRequiredScope}>

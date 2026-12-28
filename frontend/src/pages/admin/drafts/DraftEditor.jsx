@@ -8,14 +8,14 @@
  * The AI button beside Title and Subtitle offers new ones to pick from, and a
  * caret on the body and on the preview shows that one alone.
  *
- * An article that is In Review or further on is shown read-only: it is saved
+ * An article that is In review or further on is shown read-only: it is saved
  * from the review board now, and Back to Drafts is how it comes back here.
  */
 import React, { useDeferredValue, useRef } from 'react';
 import { Link } from 'react-router';
 import { Loader2, Save, Send, Trash2, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardSize } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import BlogArticleBody from '@/components/templates/BlogArticleBody';
@@ -50,7 +50,7 @@ function StageNote({ draft }) {
   if (draft.stage === 'in_review') {
     return (
       <p className={`last:mb-0 rounded-md border px-3 py-2 text-sm ${toneClasses('warn').box}`}>
-        In Review on the Review Queue, where the provider is set and it goes on to the Publish
+        In review on the Review queue, where the provider is set and it goes on to the Publish
         Queue. It is read-only here; use <strong>Back to Drafts</strong> to edit it again.{' '}
         <Link to={reviewPath(draft.id)} className="underline">
           Open it in review
@@ -91,7 +91,7 @@ function Field({ id, label, beside, hint, className = '', children }) {
       beside={beside}
       hint={hint}
       className={`space-y-1 ${className}`}
-      hintClassName="last:mb-0 text-xs text-muted-foreground"
+      hintClassName="last:mb-0 text-sm text-muted-foreground"
     >
       {children}
     </AdminField>
@@ -99,7 +99,7 @@ function Field({ id, label, beside, hint, className = '', children }) {
 }
 
 /**
- * Save, Send to In Review, Back to Drafts and Delete, as the stage allows.
+ * Save, Send for review, Back to Drafts and Delete, as the stage allows.
  * Delete stays visible on a live or past-review article so pressing it can
  * say why it is refused, rather than the button silently not being there.
  */
@@ -128,7 +128,7 @@ function ActionBar({ draft, dirty, busy, onSave, onSendToReview, onDelete, onBac
             className="gap-1"
           >
             {icon('send', Send)}
-            Send to In Review
+            Send for review
           </Button>
         )}
         {actions.backToDrafts && (
@@ -157,8 +157,8 @@ function ActionBar({ draft, dirty, busy, onSave, onSendToReview, onDelete, onBac
         )}
       </div>
       {canSend && dirty && (
-        <p className="last:mb-0 text-xs text-muted-foreground">
-          Save your changes first; Send to In Review sends the saved version.
+        <p className="last:mb-0 text-sm text-muted-foreground">
+          Save your changes first; Send for review sends the saved version.
         </p>
       )}
     </>
@@ -211,7 +211,7 @@ export default function DraftEditor({
 
   return (
     <Card>
-      <CardContent className="space-y-4 pt-4">
+      <CardContent className="space-y-4 pt-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
             <StageBadge stage={draft.id ? draft.stage : 'new'} />
@@ -394,7 +394,7 @@ export default function DraftEditor({
               }}
               rows={28}
               spellCheck
-              className="min-h-96 font-mono text-sm"
+              className="min-h-96 font-mono"
             />
           </Field>
           <section aria-label="Preview" className={`space-y-1 ${view === 'body' ? 'hidden' : ''}`}>
@@ -404,9 +404,7 @@ export default function DraftEditor({
             </div>
             <div className="min-h-96 overflow-auto rounded-md border bg-background p-4">
               {form.title && (
-                <h1 className="mb-2 text-2xl font-semibold [overflow-wrap:anywhere]">
-                  {form.title}
-                </h1>
+                <h1 className="type-page-title mb-2 [overflow-wrap:anywhere]">{form.title}</h1>
               )}
               {form.subtitle && (
                 <p className="mb-4 text-muted-foreground [overflow-wrap:anywhere]">
@@ -417,13 +415,11 @@ export default function DraftEditor({
                 // The preview shows the public look, so a card inside it keeps
                 // the public site's size, not the admin's (#2054).
                 <PreviewGuard body={previewBody}>
-                  <CardSize size="site">
-                    <BlogArticleBody body={previewBody} />
-                  </CardSize>
+                  <BlogArticleBody body={previewBody} />
                 </PreviewGuard>
               ) : (
                 <p className="last:mb-0 text-sm text-muted-foreground">
-                  The rendered article appears here.
+                  The finished article appears here.
                 </p>
               )}
             </div>

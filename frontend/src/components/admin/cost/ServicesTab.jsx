@@ -103,9 +103,7 @@ export function fieldsOf(draft) {
 function Field({ id, label, children, className = '' }) {
   return (
     <div className={`space-y-1 ${className}`}>
-      <Label htmlFor={id} className="text-xs text-muted-foreground">
-        {label}
-      </Label>
+      <Label htmlFor={id}>{label}</Label>
       {children}
     </div>
   );
@@ -160,7 +158,7 @@ export function ServiceForm({ initial, heading, submitLabel, saving, onSubmit, o
     <form
       onSubmit={submit}
       aria-label={heading}
-      className="space-y-3 rounded-xl border border-border p-4"
+      className="space-y-3 rounded-xl border border-border p-4 md:p-6"
     >
       <p className="text-sm font-medium">{heading}</p>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -265,9 +263,7 @@ export function ServiceForm({ initial, heading, submitLabel, saving, onSubmit, o
             disabled={saving}
             onCheckedChange={(autoRenew) => edit({ autoRenew })}
           />
-          <Label htmlFor={id('auto')} className="text-xs">
-            Renews on its own
-          </Label>
+          <Label htmlFor={id('auto')}>Renews on its own</Label>
         </div>
         <Field
           id={id('link')}
@@ -280,7 +276,7 @@ export function ServiceForm({ initial, heading, submitLabel, saving, onSubmit, o
             disabled={saving}
             spellCheck={false}
             placeholder="https://"
-            className="font-mono text-xs"
+            className="font-mono"
             onChange={(e) => edit({ link: e.target.value })}
           />
         </Field>
@@ -296,7 +292,7 @@ export function ServiceForm({ initial, heading, submitLabel, saving, onSubmit, o
         </Field>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs text-muted-foreground">
+        <span className="text-sm text-muted-foreground">
           {problem ? (
             <span role="alert" className="text-destructive">
               {problem}
@@ -357,17 +353,17 @@ function ServiceRow({ item, saving, onEdit, onRemove, linkable = false }) {
     <li
       ref={ref}
       {...linkedProps}
-      className={`flex flex-wrap items-start gap-3 rounded-xl border border-border p-4 ${linkedClassName}`}
+      className={`flex flex-wrap items-start gap-3 rounded-xl border border-border p-4 md:p-6 ${linkedClassName}`}
     >
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-medium">{item.name}</span>
           <StatusBadge status={statusInfo(item.status)} size="xs" />
           {item.autoRenew ? null : (
-            <span className="text-xs text-muted-foreground">does not renew on its own</span>
+            <span className="text-sm text-muted-foreground">does not renew on its own</span>
           )}
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           <VendorAndPlan vendor={item.vendor} plan={item.plan} />
           {item.amount === null
             ? 'amount unknown'
@@ -376,7 +372,7 @@ function ServiceRow({ item, saving, onEdit, onRemove, linkable = false }) {
           {fmtUsd(item.monthlyEquivalent)} a month
           {item.paymentMethod ? ` · ${item.paymentMethod}` : ''}
         </p>
-        <p className={`text-xs ${overdue ? 'text-bad' : 'text-muted-foreground'}`}>
+        <p className={`text-sm ${overdue ? 'text-bad' : 'text-muted-foreground'}`}>
           {item.nextRenewal ? (
             <>
               Renews <DateText value={item.nextRenewal} /> ({renewalLabel(item.daysUntilRenewal)})
@@ -393,7 +389,7 @@ function ServiceRow({ item, saving, onEdit, onRemove, linkable = false }) {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 underline"
               >
-                Billing page <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                Billing page <ExternalLink className="h-4 w-4" aria-hidden="true" />
               </a>
             </>
           ) : null}
@@ -480,7 +476,7 @@ export function ledgerFigures(items) {
 function LedgerTotals({ ledger, summary, figures }) {
   const { perMonth, next } = figures;
   return (
-    <Figures className="rounded-xl border border-border p-4">
+    <Figures className="rounded-xl border border-border p-4 md:p-6">
       <Figure
         label="Per month"
         value={
@@ -571,7 +567,7 @@ export default function ServicesTab({ summary, onChanged }) {
       <LinkedRowGone ledger={ledger} />
 
       {ledger.suggestions.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="text-muted-foreground">
             Configured on the site but not in the ledger yet:
           </span>
@@ -581,11 +577,11 @@ export default function ServicesTab({ summary, onChanged }) {
               type="button"
               variant="outline"
               size="sm"
-              className="h-7 text-xs"
+
               aria-label={`Add ${s.name}`}
               onClick={() => setPrefill(s)}
             >
-              <Plus className="mr-1 h-3 w-3" aria-hidden="true" /> {s.name}
+              <Plus className="mr-1 h-4 w-4" aria-hidden="true" /> {s.name}
             </Button>
           ))}
         </div>
@@ -661,17 +657,17 @@ export default function ServicesTab({ summary, onChanged }) {
         </SectionCard>
       ))}
 
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         Changes here reach the Overview and the Calendar at once.
         <Button
           type="button"
           variant="link"
           size="sm"
-          className="h-auto px-1 text-xs"
+          className="h-auto"
           onClick={() => ledger.refresh()}
           disabled={saving}
         >
-          <RefreshCw className="mr-1 h-3 w-3" aria-hidden="true" /> Re-read the ledger
+          <RefreshCw className="mr-1 h-4 w-4" aria-hidden="true" /> Re-read the ledger
         </Button>
       </p>
 

@@ -19,11 +19,11 @@ import { tabHref } from './tabs';
 
 function Stat({ icon: Icon, value, label }) {
   return (
-    <Card className="p-4 flex items-center gap-3">
+    <Card className="p-4 md:p-6 flex items-center gap-3">
       <Icon className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
       <div>
         <p className="mb-0 text-lg font-semibold leading-none">{value}</p>
-        <p className="mb-0 mt-1 text-xs text-muted-foreground">{label}</p>
+        <p className="mb-0 mt-1 text-sm text-muted-foreground">{label}</p>
       </div>
     </Card>
   );
@@ -40,7 +40,7 @@ export default function DashboardTab({ hub }) {
   return (
     <div className="space-y-4">
       {error && (
-        <p className="text-xs text-destructive" role="alert">
+        <p className="text-sm text-destructive" role="alert">
           Live subscription error: {error}
         </p>
       )}
@@ -56,14 +56,14 @@ export default function DashboardTab({ hub }) {
       <ConceptsPanel agents={agents} now={now} />
 
       <div>
-        <h2 className="text-sm font-semibold mb-2">Agents</h2>
+        <h2 className="type-card-title mb-2">Agents</h2>
         {agents.length === 0 ? (
           <EmptyState
             compact
             title="No agent has ever connected"
             description="An agent appears here with its first heartbeat. The Settings tab has the provisioning steps, and the Agents tab registers it."
             action={
-              <a href={tabHref('settings')} className="text-xs underline underline-offset-4">
+              <a href={tabHref('settings')} className="text-sm underline underline-offset-4">
                 Provisioning steps
               </a>
             }

@@ -24,7 +24,7 @@ export function VerifiedScore({ readiness }) {
   const score = verifiedScoreOf(readiness);
   if (score === null) return null;
   return (
-    <span className="text-xs text-muted-foreground" data-testid="readiness-verified-score">
+    <span className="text-sm text-muted-foreground" data-testid="readiness-verified-score">
       <span className="font-semibold tabular-nums text-foreground">{score}%</span> on verified
       evidence only
     </span>
@@ -40,7 +40,7 @@ export function ScoredPeriod({ readiness, askedPeriod }) {
   const text = scoredPeriodText(readiness, askedPeriod);
   if (!text) return null;
   return (
-    <p className="mb-0 text-xs text-muted-foreground" data-testid="readiness-period">
+    <p className="mb-0 text-sm text-muted-foreground" data-testid="readiness-period">
       {text}.
     </p>
   );
@@ -51,7 +51,7 @@ export function UnverifiedNote({ requirement }) {
   const text = unverifiedNote(requirement);
   if (!text) return null;
   return (
-    <p className="mb-0 w-full text-xs text-warn" data-testid="readiness-unverified-note">
+    <p className="mb-0 w-full text-sm text-warn" data-testid="readiness-unverified-note">
       {text}
     </p>
   );
@@ -98,7 +98,7 @@ export function UnfiledList({ readiness, compact = false }) {
   if (rows.length + more === 0) return null;
   if (compact) {
     return (
-      <p className="mb-0 text-xs" data-testid="readiness-unfiled">
+      <p className="mb-0 text-sm" data-testid="readiness-unfiled">
         <AdminLink to={tabHref('evidence')}>
           {rows.length + more} to file on the Evidence tab
         </AdminLink>
@@ -106,7 +106,7 @@ export function UnfiledList({ readiness, compact = false }) {
     );
   }
   return (
-    <div className="space-y-2 text-xs" data-testid="readiness-unfiled">
+    <div className="space-y-2 text-sm" data-testid="readiness-unfiled">
       {UNFILED_HEADINGS.map(([reason, heading]) => (
         <UnfiledGroup
           key={reason}

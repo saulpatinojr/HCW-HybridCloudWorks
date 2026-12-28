@@ -29,7 +29,7 @@ const splitList = (text, separator) =>
 
 export function HeadingField({ heading, invalid, helpId, onChange }) {
   return (
-    <label className="block space-y-1 text-sm">
+    <label className="block space-y-1 text-base">
       <span>Short heading (1–4 words)</span>
       <input
         className={inputClass}
@@ -40,10 +40,10 @@ export function HeadingField({ heading, invalid, helpId, onChange }) {
         aria-invalid={invalid}
         onChange={(e) => onChange(e.target.value)}
       />
-      <span id={helpId} className="block text-xs text-muted-foreground">
+      <span id={helpId} className="block text-sm text-muted-foreground">
         Used on the map and synced as the Markdown heading property.
       </span>
-      {invalid && <span className="block text-xs text-destructive">Use 1–4 words.</span>}
+      {invalid && <span className="block text-sm text-destructive">Use 1–4 words.</span>}
     </label>
   );
 }
@@ -72,7 +72,7 @@ export function BodyField({ body, onChange }) {
       {preview ? (
         <Markdown>{body}</Markdown>
       ) : (
-        <label className="block space-y-1 text-sm">
+        <label className="block space-y-1 text-base">
           <span>Markdown</span>
           <textarea
             className={`${inputClass} min-h-72 font-mono`}
@@ -88,7 +88,7 @@ export function BodyField({ body, onChange }) {
 /** Tags as comma-separated text; the editor keeps the text and the list. */
 export function TagsField({ tagText, onText, onTags }) {
   return (
-    <label className="block space-y-1 text-sm">
+    <label className="block space-y-1 text-base">
       <span>Tags, separated by commas</span>
       <input
         className={inputClass}
@@ -104,7 +104,7 @@ export function TagsField({ tagText, onText, onTags }) {
 
 export function UrlsField({ urls, onChange }) {
   return (
-    <label className="block space-y-1 text-sm">
+    <label className="block space-y-1 text-base">
       <span>Source URLs, one per line</span>
       <textarea
         className={inputClass}
@@ -118,12 +118,12 @@ export function UrlsField({ urls, onChange }) {
 /** The topics and projects this note belongs to, as checkboxes. */
 export function CollectionsField({ collections, itemId, chosen, onChange }) {
   return (
-    <fieldset className="space-y-2 rounded-xl border p-3">
+    <fieldset className="space-y-2 rounded-xl border p-4 md:p-6">
       <legend className="px-1 text-sm">Topics & projects</legend>
       {collections
         .filter((c) => c.id !== itemId && !c.archived)
         .map((c) => (
-          <label className="mr-4 inline-flex items-center gap-2 text-sm" key={c.id}>
+          <label className="mr-4 inline-flex items-center gap-2 text-base" key={c.id}>
             <input
               type="checkbox"
               checked={chosen.includes(c.id)}
@@ -147,7 +147,7 @@ export function CollectionsField({ collections, itemId, chosen, onChange }) {
 export function LinksField({ links, candidates, itemId, onChange, onSelect }) {
   return (
     <>
-      <label className="block space-y-1 text-sm">
+      <label className="block space-y-1 text-base">
         <span>Link a note or content item from the loaded library</span>
         <select
           className={inputClass}
@@ -217,7 +217,7 @@ export function HistoryList({ history, before, onOlder, onLoad }) {
         </Button>
       )}
       {history.map((entry) => (
-        <details className="rounded-xl border p-3" key={entry.id}>
+        <details className="rounded-xl border p-4 md:p-6" key={entry.id}>
           <summary className="cursor-pointer text-sm">
             Version {entry.result.version} · {new Date(entry.result.updatedAt).toLocaleString()}
           </summary>
@@ -234,7 +234,7 @@ export function HistoryList({ history, before, onOlder, onLoad }) {
 export function BacklinksList({ backlinks, onSelect }) {
   return (
     <div>
-      <h3 className="text-sm font-semibold">Linked from</h3>
+      <h3 className="type-card-title">Linked from</h3>
       <ul>
         {backlinks.map((n) => (
           <li key={n.id}>

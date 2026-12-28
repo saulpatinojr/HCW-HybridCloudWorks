@@ -1,6 +1,6 @@
 /**
  * One admin write, the same way on every page that saves through the API
- * with a version stamp (the Session Catalog, Events). Shared so the pages
+ * with a version stamp (the Session catalog, Events). Shared so the pages
  * cannot drift apart.
  *
  * The website goes live when it merges and the server only when the owner

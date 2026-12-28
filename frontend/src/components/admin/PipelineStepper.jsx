@@ -4,7 +4,7 @@ import { contentStatusInfo, toneClasses } from '@/lib/status';
 
 /**
  * PipelineStepper — where one item is in the pipeline, as the dashboard's
- * Pipeline card draws it (ADR 0033 §1, §7): New Content → Drafts → Review →
+ * Pipeline card draws it (ADR 0033 §1, §7): New content → Drafts → Review →
  * Editor → Publish → Live. The stage comes from `contentStatusInfo().stage`
  * (lib/status.js), the one status vocabulary, so this and the dashboard
  * cannot disagree about which stage a status belongs to.
@@ -14,7 +14,7 @@ import { contentStatusInfo, toneClasses } from '@/lib/status';
  */
 
 export const PIPELINE_STAGES = Object.freeze([
-  { id: 'new', label: 'New Content' },
+  { id: 'new', label: 'New content' },
   { id: 'drafts', label: 'Drafts' },
   { id: 'review', label: 'Review' },
   { id: 'editor', label: 'Editor' },

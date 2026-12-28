@@ -1,5 +1,5 @@
 /**
- * The small month calendar on the "Future Events" tab (#1823, ADR 0045).
+ * The small month calendar on the "Events to apply to" tab (#1823, ADR 0045).
  *
  * It marks, for one month: the days of each event the owner marked
  * Interested, Applied or Accepted, the days of the owner's own talks that are
@@ -60,7 +60,7 @@ export function CalendarLegend() {
   );
   return (
     <ul
-      className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
+      className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground"
       aria-label="Calendar legend"
     >
       {item(SHAPES.event, 'Event you marked Interested, Applied or Accepted (square)')}
@@ -68,7 +68,7 @@ export function CalendarLegend() {
       {item(SHAPES.talk, 'Your talk, sent or accepted (diamond)')}
       {item(SHAPES.deadline, 'A call closes (ring)')}
       <li className="flex items-center gap-2">
-        <AlertTriangle className="h-3 w-3 text-warn" aria-hidden="true" /> Clash (warning sign)
+        <AlertTriangle className="h-4 w-4 text-warn" aria-hidden="true" /> Clash (warning sign)
       </li>
     </ul>
   );
@@ -80,11 +80,11 @@ export const UNMARKED_SHOWN = 6;
 function DayDetails({ day, mark }) {
   if (!day) {
     return (
-      <p className="text-xs text-muted-foreground">Choose a marked day to see what is on it.</p>
+      <p className="text-sm text-muted-foreground">Choose a marked day to see what is on it.</p>
     );
   }
   return (
-    <div className="space-y-1 text-xs" aria-live="polite">
+    <div className="space-y-1 text-sm" aria-live="polite">
       <p className="font-medium">
         {formatDay(day)}
         {mark?.overlap ? ' (clash)' : ''}
@@ -192,40 +192,40 @@ export default function ApplyCalendar({ month, onMonth, marks, today }) {
   };
   return (
     <section
-      className="space-y-3 rounded-xl border border-border p-4"
+      className="space-y-3 rounded-xl border border-border p-4 md:p-6"
       aria-label="Calendar of events and your talks"
     >
       <div className="flex items-center justify-between gap-2">
         <Button
           variant="outline"
           size="sm"
-          className="h-7 px-2"
+
           onClick={() => move(-1)}
           aria-label="Previous month"
         >
           <ChevronLeft className="h-4 w-4" />
         </Button>
-        <h3 className="text-sm font-semibold" aria-live="polite">
+        <h3 className="type-card-title" aria-live="polite">
           {title}
         </h3>
         <Button
           variant="outline"
           size="sm"
-          className="h-7 px-2"
+
           onClick={() => move(1)}
           aria-label="Next month"
         >
           <ChevronRight className="h-4 w-4" />
         </Button>
       </div>
-      <table className="w-full table-fixed border-collapse text-center text-xs">
+      <table className="w-full table-fixed border-collapse text-center text-sm">
         <caption className="sr-only">
           {title}: events to apply to, your talks and closing calls
         </caption>
         <thead>
           <tr>
             {WEEKDAYS.map((weekday) => (
-              <th key={weekday} scope="col" className="pb-1 font-medium text-muted-foreground">
+              <th key={weekday} scope="col" className="pb-3 font-semibold text-muted-foreground">
                 {weekday}
               </th>
             ))}
@@ -256,7 +256,7 @@ export default function ApplyCalendar({ month, onMonth, marks, today }) {
       </table>
       <CalendarLegend />
       <DayDetails day={selected} mark={selected ? marks.get(selected) : null} />
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         Days are each event’s own local days, compared as written. A clash is two of your own things
         on one day: your talks, and events you marked Interested, Applied or Accepted. A cancelled
         or postponed event is left off, and so is one you marked Not going or Declined.

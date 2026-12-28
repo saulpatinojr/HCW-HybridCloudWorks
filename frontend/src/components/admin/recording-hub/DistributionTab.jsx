@@ -91,7 +91,7 @@ export function LiveLine({ row, days }) {
   const href = liveHref(row);
   const downloads = describeDownloads(row, days);
   return (
-    <p className="text-xs text-muted-foreground flex items-center gap-2 flex-wrap">
+    <p className="text-sm text-muted-foreground flex items-center gap-2 flex-wrap">
       <span>Podbean:</span>
       <Badge variant={row.hostStatus === 'publish' ? 'ok' : 'outline'} className="text-xs">
         {liveStatusLabel(row.hostStatus)}
@@ -103,7 +103,7 @@ export function LiveLine({ row, days }) {
           rel="noopener noreferrer"
           className="inline-flex items-center gap-0.5 hover:underline"
         >
-          Episode page <ExternalLink className="h-3 w-3" />
+          Episode page <ExternalLink className="h-4 w-4" />
         </a>
       )}
       {downloads && <span>{downloads}</span>}
@@ -117,7 +117,7 @@ function TranscriptHostCard({ item, onRetry, retrying, overview }) {
   const live = hostState(item) === 'published' ? liveRowFor(overview?.data, item) : null;
   return (
     <Card>
-      <CardContent className="p-3 space-y-1">
+      <CardContent className="p-4 md:p-6 space-y-1">
         {/* `break-words`: a title that is one long word ran 200px past a
             phone's edge (#1951). */}
         <p className="break-words text-sm font-medium">{item.title || item.id}</p>
@@ -132,14 +132,14 @@ function Group({ group, items, onRetry, busyKey, overview }) {
   if (items.length === 0) return null;
   return (
     <section className="space-y-2" aria-label={group.title}>
-      <h3 className={`font-semibold text-sm flex items-center gap-2 ${group.tone}`}>
+      <h3 className={`type-card-title flex items-center gap-2 ${group.tone}`}>
         {group.title}
         <Badge variant="secondary" className="text-xs">
           {items.length}
         </Badge>
       </h3>
       {group.state === 'none' ? (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {items.length} transcript{items.length === 1 ? '' : 's'} nothing has been asked to publish
           yet. Approve one on the Transcripts tab to send it.
         </p>
@@ -178,11 +178,11 @@ function AlsoOnPodbean({ overview }) {
       </SectionHeading>
       {rows.map((row) => (
         <Card key={row.episodeId}>
-          <CardContent className="p-3 space-y-1">
+          <CardContent className="p-4 md:p-6 space-y-1">
             <p className="break-words text-sm font-medium">
               {row.title || row.episodeId}
               {row.publishTime ? (
-                <span className="text-xs text-muted-foreground font-normal">
+                <span className="text-sm text-muted-foreground font-normal">
                   {' '}
                   · {fmtDate(row.publishTime)}
                 </span>
@@ -205,28 +205,28 @@ function OverviewLine({ overview, onRefresh }) {
   const { data, loading, error } = overview;
   if (error) {
     return (
-      <p className="text-xs text-bad" role="alert">
+      <p className="text-sm text-bad" role="alert">
         Could not read Podbean: {error}
       </p>
     );
   }
   if (!data) {
     return (
-      <p className="text-xs text-muted-foreground flex items-center gap-1" role="status">
-        <Loader2 className="h-3 w-3 animate-spin" /> Reading Podbean…
+      <p className="text-sm text-muted-foreground flex items-center gap-1" role="status">
+        <Loader2 className="h-4 w-4 animate-spin" /> Reading Podbean…
       </p>
     );
   }
   if (data.configured === false) {
     return (
-      <p className="text-xs text-muted-foreground" role="status">
+      <p className="text-sm text-muted-foreground" role="status">
         {data.reason || 'Podbean is not configured, so there is nothing live to show.'}
       </p>
     );
   }
   const notes = overviewNotes(data);
   return (
-    <p className="text-xs text-muted-foreground flex items-center gap-2 flex-wrap" role="status">
+    <p className="text-sm text-muted-foreground flex items-center gap-2 flex-wrap" role="status">
       <span>
         Podbean read {fmtWhen(data.fetchedAt) || 'just now'}
         {data.cached ? ' (cached)' : ''}
@@ -240,15 +240,15 @@ function OverviewLine({ overview, onRefresh }) {
       <Button
         size="sm"
         variant="ghost"
-        className="h-6 text-xs px-2"
+
         onClick={onRefresh}
         disabled={loading}
         aria-label="Refresh from Podbean"
       >
         {loading ? (
-          <Loader2 className="h-3 w-3 animate-spin mr-1" />
+          <Loader2 className="h-4 w-4 animate-spin mr-1" />
         ) : (
-          <RefreshCw className="h-3 w-3 mr-1" />
+          <RefreshCw className="h-4 w-4 mr-1" />
         )}
         Refresh
       </Button>
@@ -270,22 +270,22 @@ function Header({ feedUrl, loading, onReload }) {
             href={feedUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-xs text-muted-foreground hover:underline inline-flex items-center gap-1"
+            className="text-sm text-muted-foreground hover:underline inline-flex items-center gap-1"
           >
-            Feed <ExternalLink className="h-3 w-3" />
+            Feed <ExternalLink className="h-4 w-4" />
           </a>
         )}
         <Button
           size="sm"
           variant="ghost"
-          className="h-7 text-xs"
+
           onClick={onReload}
           disabled={loading}
         >
           {loading ? (
-            <Loader2 className="h-3 w-3 animate-spin" />
+            <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
-            <RefreshCw className="h-3 w-3" />
+            <RefreshCw className="h-4 w-4" />
           )}
         </Button>
       </div>

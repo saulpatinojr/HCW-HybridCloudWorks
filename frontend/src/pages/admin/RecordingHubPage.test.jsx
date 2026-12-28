@@ -793,7 +793,7 @@ describe('Plaud tab', () => {
     await screen.findByText('State backends, spoken');
     openRecordings();
     expect(screen.getByText('Paste a transcript')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Save Recording' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save recording' })).toBeInTheDocument();
   });
 });
 
@@ -801,7 +801,7 @@ describe('the duty tabs (#576)', () => {
   it('opens on Transcripts when there is no ?tab=', async () => {
     renderPage();
     expect(await screen.findByText('State backends, spoken')).toBeInTheDocument();
-    const selected = within(screen.getByRole('tablist', { name: 'Recording Hub' }))
+    const selected = within(screen.getByRole('tablist', { name: 'Recording hub' }))
       .getAllByRole('tab')
       .find((tab) => tab.getAttribute('aria-selected') === 'true');
     expect(selected).toHaveTextContent('Transcripts');
@@ -1026,7 +1026,7 @@ describe('a stored recording in the Pipeline (#1951 phase 4)', () => {
     expect(sendJSON).not.toHaveBeenCalled();
   });
 
-  it('against a server without the Recording Hub hand-off, says so and the Page still works', async () => {
+  it('against a server without the Recording hub hand-off, says so and the Page still works', async () => {
     const older = 'originRef.page must be one of: ambassador, speaking, certifications';
     routeGets({
       connected: false,
@@ -1076,7 +1076,7 @@ describe('a stored recording in the Pipeline (#1951 phase 4)', () => {
     routeGets({ connected: true, stored: [copy], pieces: [] });
     renderAt('tab=recordings');
     await toggleOf('Landing zone review');
-    fireEvent.click(await screen.findByRole('button', { name: /Create Content/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Create content/ }));
     const toggle = await toggleOf('Landing zone review');
     await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'true'));
     expect(postJSON).not.toHaveBeenCalledWith('cms/recordings', expect.anything());
@@ -1114,7 +1114,7 @@ describe('a stored recording in the Pipeline (#1951 phase 4)', () => {
       return { ok: true };
     });
     renderAt('tab=recordings');
-    fireEvent.click(await screen.findByRole('button', { name: /Create Content/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Create content/ }));
     const toggle = await toggleOf('Landing zone review');
     await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'true'));
     await waitFor(() =>
@@ -1212,7 +1212,7 @@ describe('Create Content pressed twice before the list is read again (review W-2
         <RecordingHubPage />
       </MemoryRouter>
     );
-    const create = await screen.findByRole('button', { name: /Create Content/ });
+    const create = await screen.findByRole('button', { name: /Create content/ });
     fireEvent.click(create);
     await waitFor(() =>
       expect(postJSON.mock.calls.filter(([route]) => route === 'cms/recordings')).toHaveLength(1)

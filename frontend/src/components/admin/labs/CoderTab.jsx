@@ -87,7 +87,7 @@ export default function CoderTab() {
       <CardContent className="space-y-3">
         {/* What to press when the frame asks for a sign-in, so it stays
             beside the two buttons it names. */}
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           If the frame shows Coder&apos;s sign-in page, use Sign in with GitHub, which opens in a
           new tab, then Reload.
         </p>
@@ -128,7 +128,7 @@ export default function CoderTab() {
             </Button>
           </span>
         </div>
-        <p className="text-xs text-muted-foreground">{page.why}</p>
+        <p className="text-sm text-muted-foreground">{page.why}</p>
         <iframe
           key={`${page.id}-${generation}`}
           src={src}

@@ -1,14 +1,14 @@
 /**
- * AI Engine — Admin Page  (/admin/ai-engine)
+ * AI engine — Admin Page  (/admin/ai-engine)
  *
  * Six tabs (components/admin/ai-engine/tabs.js), selected by `?tab=`:
- *   1. AI Services   — the Priority list (ADR 0034 §4), feature switches,
+ *   1. AI services   — the Priority list (ADR 0034 §4), feature switches,
  *                      provider cards with status, enable toggle, the
  *                      catalogue's model list, Test
  *   2. Tasks         — one row per AI task: its mode (Recommended / Global /
  *                      Custom), the effective model the router will use,
  *                      and a per-task Test (ADR 0034 §4)
- *   3. MCP Servers   — server cards with tool browser, Sync, Add Server form,
+ *   3. MCP servers   — server cards with tool browser, Sync, Add Server form,
  *                      and Connect for servers that sign in with OAuth
  *                      (components/admin/ai-engine/McpOAuth.jsx)
  *   4. Playground    — one provider or MCP tool, a prompt, the answer and cost
@@ -35,7 +35,7 @@ import { toneClasses } from '@/lib/status';
 import { Navigate, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
-import { Bot, Loader2, RefreshCw, AlertTriangle, X } from 'lucide-react';
+import { Loader2, RefreshCw, AlertTriangle, X } from 'lucide-react';
 import { withCatalogModels } from '@/lib/aiEngine/catalog';
 import HubTabs from '@/components/admin/HubTabs';
 import { navItemById } from '@/config/adminNav';
@@ -76,9 +76,9 @@ const UsageTab = lazy(() => import('@/pages/admin/AIEngineUsageTab'));
  * on those cards, so these lines only say what each tab is for.
  */
 const HELP = [
-  'AI Services holds the Priority list: a call goes to P1 first and falls to the next provider when one cannot answer. Its switches turn an AI task off entirely.',
+  'AI services holds the Priority list: a call goes to P1 first and falls to the next provider when one cannot answer. Its switches turn an AI task off entirely.',
   'Tasks shows the model each AI task uses right now, and lets a task follow the list, take the site’s choice or name its own chain.',
-  'MCP Servers are tool servers the Playground and the bots can call. Their keys stay on the server and never reach the browser.',
+  'MCP servers are tool servers the Playground and the bots can call. Their keys stay on the server and never reach the browser.',
   'Usage & Cost lists every recorded call. Developer API makes the keys event organizers use. The agent keys are on the Agents page.',
 ];
 
@@ -92,19 +92,19 @@ function CatalogNotice({ error, onRetry, onDismiss }) {
   return (
     <div
       role="alert"
-      className={`p-4 border rounded-xl text-sm flex items-start gap-2 ${toneClasses('warn').box}`}
+      className={`p-4 md:p-6 border rounded-xl text-sm flex items-start gap-2 ${toneClasses('warn').box}`}
     >
       <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
       <div className="flex-1 min-w-0 space-y-2">
         <p className="font-medium">The model catalogue could not be loaded.</p>
         <p className="text-xs font-mono break-words">{error}</p>
-        <p className="text-xs">
+        <p className="text-sm">
           The provider cards and the Tasks tab show the model lists their stored documents carry,
           and every tab still works. The Model catalogue drawer, hiding a model and refreshing the
           lists need the catalogue.
         </p>
-        <Button size="sm" variant="outline" className="h-7 text-xs px-2" onClick={onRetry}>
-          <RefreshCw className="h-3 w-3 mr-1" aria-hidden="true" /> Try again
+        <Button size="sm" variant="outline" onClick={onRetry}>
+          <RefreshCw className="h-4 w-4 mr-1" aria-hidden="true" /> Try again
         </Button>
       </div>
       <button
@@ -148,7 +148,7 @@ function SeedGate({ seed, onRetry, panel }) {
 }
 
 /**
- * The AI Engine page. An address naming an agent key tab, which moved to the
+ * The AI engine page. An address naming an agent key tab, which moved to the
  * Agents page (#1905), is replaced there first, so the AI configuration is
  * not read for a page the owner is not going to see.
  */
@@ -160,7 +160,7 @@ export default function AIEnginePage() {
 }
 
 /**
- * The AI Engine's tabs: seeds the configuration, reads the catalogue, and
+ * The AI engine's tabs: seeds the configuration, reads the catalogue, and
  * holds the writes its tabs and the drawer share, so no tab keeps a list of
  * its own.
  */
@@ -234,7 +234,6 @@ function AIEngineHub() {
     // tidied Pages do (#1951, #2054).
     <div className="space-y-6">
       <PageHeader
-        icon={Bot}
         status={
           seed.status === 'ready' ? (
             <span className="text-muted-foreground">

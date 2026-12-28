@@ -3,11 +3,11 @@
  * Sessionize, enriched and published from here; the Spotlight hub the
  * Ambassador hub imports speaking evidence from (ADR 0033 §5).
  *
- * A tab per duty, at the Newsletter Hub's standard (#573, #578;
+ * A tab per duty, at the Newsletter hub's standard (#573, #578;
  * components/admin/speaking-events):
  *
- *   Upcoming    sessions today or later, with Enrich / Edit / Delete, search
- *               and a status filter
+ *   Coming up   talks today or later, with Edit and Delete, search and a
+ *               status filter
  *   Past        delivered sessions, with slides and event links, still editable
  *   Events to   other people's events with an open call for speakers, read by
  *   apply to    the server from the Community Days directory, with the
@@ -15,7 +15,7 @@
  *               and a small calendar that marks clashes with the owner's own
  *               talks (#1823; the tab reads its own list while it is open)
  *   Sources     Sessionize (last read, what a sync would change, Sync) and
- *               manual entries (Manual Entry)
+ *               manual entries (Add a talk)
  *   Publishing  the public snapshot, what a publish would write, Publish
  *   Settings    the Sessionize speaker ID (read here, saved on the Integrations
  *               Hub's Sessionize card), the speaker profile, the display rules
@@ -39,10 +39,11 @@
  * JSON, as the Integrations Hub's Sessionize test does.
  */
 
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router';
-import { Mic } from 'lucide-react';
 import { useAuthReady } from '@/hooks/useAuthReady';
+import { Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import HubTabs from '@/components/admin/HubTabs';
 import { navItemById, satisfiesRole } from '@/config/adminNav';
 import { useAdminRole } from '@/hooks/useAdminRole';
@@ -51,6 +52,8 @@ import ConfirmModal from '@/components/admin/ConfirmModal';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import { TABS, resolveTab } from '@/components/admin/speaking-events/tabs';
 import { PastTab, UpcomingTab, canListRows } from '@/components/admin/speaking-events/SessionsTab';
+import EventForm from '@/components/admin/speaking-events/EventForm';
+import { allLanded } from '@/components/admin/speaking-events/TabParts';
 import ApplyTab from '@/components/admin/speaking-events/ApplyTab';
 import SourcesTab from '@/components/admin/speaking-events/SourcesTab';
 import PublishingTab from '@/components/admin/speaking-events/PublishingTab';
@@ -88,11 +91,33 @@ const PANELS = {
  * scrolling (#1951); each tab says the rest behind its own question marks.
  */
 const HELP = [
-  'Sync from Sessionize, on Sources, makes a stored row for each event so you can enrich it.',
-  'Enrich a row with its status, sessions, slides, recording and evidence links; the Ambassador Page imports them as evidence.',
-  'Future Events lists other events with an open call for speakers. An estimate of the chance of acceptance is made only when you press Estimate.',
-  'Only rows with Show on site ticked are public. Visitors see changes after Publish snapshot on the Publishing tab.',
+  'Update from Sessionize adds the talks listed there and fills empty fields. It never changes what you wrote.',
+  'Edit a talk to add its status, sessions, slides, recording and proof. The Ambassador page can use them.',
+  'Events to apply to lists other events that take talk proposals now. A guess at your chance is made only when you press Estimate.',
+  'Visitors see only the talks you switched on, once you press Publish.',
 ];
+
+/**
+ * Opening the form starts at its top with the focus on its title; closing it
+ * goes back to where the list was, and to the button that opened it.
+ */
+function useFormPlace(open) {
+  const formRef = useRef(null);
+  const back = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const scroller = document.getElementById('admin-main');
+    back.current = { from: document.activeElement, top: scroller?.scrollTop ?? 0 };
+    if (scroller) scroller.scrollTop = 0;
+    formRef.current?.querySelector('h1')?.focus({ preventScroll: true });
+    return () => {
+      const { from, top } = back.current;
+      if (scroller) scroller.scrollTop = top;
+      if (from?.isConnected) from.focus({ preventScroll: true });
+    };
+  }, [open]);
+  return formRef;
+}
 
 export default function SpeakingEventsPage() {
   const { authReady } = useAuthReady();
@@ -142,33 +167,63 @@ export default function SpeakingEventsPage() {
   // Named in the question, because two rows can look alike (duplicate entries).
   const deleting = stored.data?.find((row) => row._docId === editor.pendingDelete);
 
-  return (
-    <div className="space-y-6">
-      <PageHeader
-        icon={Mic}
-        description={
-          <>
-            Sessions from <strong>Sessionize</strong>, with their ID, name and date. Use{' '}
-            <strong>Enrich</strong> to add a status, sessions, an image and links.
-          </>
-        }
-        help={HELP}
-      />
+  // The form takes the page. The list behind it stays as it was, so closing the
+  // form is back at the same row, search and scroll. On Events to apply to the
+  // form opens in the row itself (ManualRows.jsx).
+  const formOpen = editor.isOpen && activeTab !== 'apply';
+  const formRef = useFormPlace(formOpen);
+  const addTalk = () => {
+    if (activeTab === 'apply') setTab('upcoming');
+    editor.openManual();
+  };
+  const reads = [sessionize, stored];
+  const updateFromSessionize = () => {
+    setTab('sources');
+    sync.sync();
+  };
 
-      <HubTabs
-        tabs={TABS}
-        active={activeTab}
-        onSelect={setTab}
-        idPrefix="speaking-events"
-        label={navItemById('speaking').label}
-      >
-        <ActivePanel
-          data={{ sessionize, stored, rows }}
-          editor={editor}
-          sync={sync}
-          settings={settings}
+  return (
+    <>
+      {formOpen && (
+        <div ref={formRef}>
+          <EventForm editor={editor} wide />
+        </div>
+      )}
+      <div className="space-y-6" hidden={formOpen}>
+        <PageHeader
+          help={HELP}
+          actions={
+            <>
+              <Button onClick={addTalk}>Add a talk</Button>
+              <Button
+                variant="outline"
+                onClick={updateFromSessionize}
+                disabled={sync.syncing || !allLanded(reads)}
+              >
+                {sync.syncing && (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                )}
+                Update from Sessionize
+              </Button>
+            </>
+          }
         />
-      </HubTabs>
+
+        <HubTabs
+          tabs={TABS}
+          active={activeTab}
+          onSelect={setTab}
+          idPrefix="speaking-events"
+          label={navItemById('speaking').label}
+        >
+          <ActivePanel
+            data={{ sessionize, stored, rows }}
+            editor={editor}
+            sync={sync}
+            settings={settings}
+          />
+        </HubTabs>
+      </div>
 
       <ConfirmModal
         open={Boolean(editor.pendingDelete)}
@@ -186,10 +241,10 @@ export default function SpeakingEventsPage() {
         open={editor.pendingDiscard}
         title={DISCARD_CONFIRM.title}
         description={DISCARD_CONFIRM.description}
-        confirmLabel="Discard changes"
+        confirmLabel="Leave without saving"
         onConfirm={editor.confirmDiscard}
         onCancel={editor.cancelConfirm}
       />
-    </div>
+    </>
   );
 }

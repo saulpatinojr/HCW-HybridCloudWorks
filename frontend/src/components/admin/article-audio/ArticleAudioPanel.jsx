@@ -30,15 +30,15 @@ const planIsShort = ({ plan, text }) =>
 
 function Take({ contentId, take, title, children }) {
   return (
-    <section aria-label={title} className="space-y-2 rounded-xl border border-border p-4">
+    <section aria-label={title} className="space-y-2 rounded-xl border border-border p-4 md:p-6">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="mb-0 text-sm font-medium">{title}</h3>
-        <span className="text-xs text-muted-foreground">{formatSeconds(take.durationSeconds)}</span>
+        <h3 className="type-card-title mb-0">{title}</h3>
+        <span className="text-sm text-muted-foreground">{formatSeconds(take.durationSeconds)}</span>
         {take.outOfDate ? <Badge variant="outline">Audio is out of date</Badge> : null}
       </div>
       <PrivateAudio route={takeRoute(contentId, take.id)} label={title} onDemand />
       {take.outOfDate ? (
-        <p className="mb-0 text-xs text-warn">
+        <p className="mb-0 text-sm text-warn">
           The article was edited after this was made. Make the audio again to match it.
         </p>
       ) : null}
@@ -51,7 +51,7 @@ function Newest({ contentId, take, busy, act }) {
   return (
     <Take contentId={contentId} take={take} title="Newest audio, not live yet">
       {take.licenceProblem ? (
-        <p className="mb-0 text-xs text-warn">
+        <p className="mb-0 text-sm text-warn">
           <LinkedSentence>{take.licenceProblem}</LinkedSentence>
         </p>
       ) : null}
@@ -76,14 +76,14 @@ function Costs({ status }) {
       <p className="mb-0">
         Reading this article uses about <strong>{count(text.creditsNeeded)} credits</strong>.
       </p>
-      <p className="mb-0 text-xs text-muted-foreground">
+      <p className="mb-0 text-sm text-muted-foreground">
         Articles have used {count(month.creditsUsed)} of the {count(month.creditsAllowed)} credits
         you allow them this month.{' '}
         {plan.creditsError
           ? plan.creditsError
           : `Your ElevenLabs plan has ${count(plan.creditsLeft)} left.`}
       </p>
-      {skipped ? <p className="mb-0 text-xs text-muted-foreground">{skipped}</p> : null}
+      {skipped ? <p className="mb-0 text-sm text-muted-foreground">{skipped}</p> : null}
     </div>
   );
 }
@@ -93,7 +93,10 @@ function Make({ status, error, busy, act }) {
   const short = planIsShort(status);
   const label = status.take ? 'Make it again' : 'Make audio';
   return (
-    <section aria-label="Make audio" className="space-y-3 rounded-xl border border-border p-4">
+    <section
+      aria-label="Make audio"
+      className="space-y-3 rounded-xl border border-border p-4 md:p-6"
+    >
       <Costs status={status} />
       {status.reason && !making ? <p className="mb-0 text-sm text-warn">{status.reason}</p> : null}
       {short ? (
@@ -121,7 +124,7 @@ function Make({ status, error, busy, act }) {
         {making ? 'Making the audio…' : label}
       </Button>
       {making ? (
-        <p role="status" className="mb-0 text-xs text-muted-foreground">
+        <p role="status" className="mb-0 text-sm text-muted-foreground">
           This takes a few minutes. You can close this window; the audio is kept here when it is
           done.
         </p>

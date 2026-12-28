@@ -1,6 +1,6 @@
 /**
  * The prompt library (split from useImagePrompts for PR #841): every set as
- * the Image Prompts page shows it, built from the config tree that
+ * the Image prompts page shows it, built from the config tree that
  * hooks/imagePromptTree.js reads. Pure over the tree.
  */
 import {
@@ -117,7 +117,7 @@ function sortLibrarySet(set) {
 }
 
 /**
- * Every set as the Image Prompts page shows it: the set document with its
+ * Every set as the Image prompts page shows it: the set document with its
  * prompts, the pages assigned to it and the generated images carrying its
  * lineage. Legacy per-page sets appear too, flagged `legacy`, so nothing an
  * older page configured goes missing from the grid. Pure over the tree.

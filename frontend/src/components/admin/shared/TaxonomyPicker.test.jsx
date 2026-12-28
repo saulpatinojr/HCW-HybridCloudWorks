@@ -30,7 +30,7 @@ describe('TaxonomyPicker', () => {
     const onChange = vi.fn();
     render(<TaxonomyPicker kind="article" ideaOrigin="manual" onChange={onChange} />);
 
-    const kind = screen.getByLabelText('Kind (what it becomes)');
+    const kind = screen.getByLabelText('What it becomes');
     await waitFor(() => expect(kind).not.toBeDisabled());
     expect(screen.getByRole('option', { name: 'Article' })).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: 'Haiku' })).not.toBeInTheDocument();
@@ -40,11 +40,11 @@ describe('TaxonomyPicker', () => {
     // reader reads what the chosen entry means with the pull-down.
     // The sentence under both is about both, so each reads it after its own line.
     expect(kind).toHaveAccessibleDescription(`A written piece. ${WHY_IT_MATTERS}`);
-    expect(screen.getByLabelText('Idea origin (how it started)')).toHaveAccessibleDescription(
+    expect(screen.getByLabelText('How it started')).toHaveAccessibleDescription(
       `Typed in. ${WHY_IT_MATTERS}`
     );
 
-    fireEvent.change(screen.getByLabelText('Idea origin (how it started)'), {
+    fireEvent.change(screen.getByLabelText('How it started'), {
       target: { value: 'manual' },
     });
     expect(onChange).toHaveBeenCalledWith({ kind: 'article', ideaOrigin: 'manual' });
@@ -64,8 +64,8 @@ describe('TaxonomyPicker', () => {
       <TaxonomyPicker kind="article" ideaOrigin="manual" onChange={() => {}} {...props} />
     );
     const { rerender } = render(view());
-    const kind = screen.getByLabelText('Kind (what it becomes)');
-    const origin = screen.getByLabelText('Idea origin (how it started)');
+    const kind = screen.getByLabelText('What it becomes');
+    const origin = screen.getByLabelText('How it started');
     await waitFor(() => expect(kind).not.toBeDisabled());
     expect(origin).toHaveAccessibleDescription(WHY_IT_MATTERS);
 
@@ -82,7 +82,7 @@ describe('TaxonomyPicker', () => {
   it('falls back to the defaults when the taxonomy cannot be read', async () => {
     getJSON.mockRejectedValue(new Error('offline'));
     render(<TaxonomyPicker kind="tutorial" ideaOrigin="rss-feed" onChange={() => {}} />);
-    const kind = screen.getByLabelText('Kind (what it becomes)');
+    const kind = screen.getByLabelText('What it becomes');
     await waitFor(() => expect(kind).not.toBeDisabled());
     expect(kind).toHaveValue('tutorial');
     expect(screen.getByRole('option', { name: 'Audiobook chapter' })).toBeInTheDocument();
@@ -91,13 +91,11 @@ describe('TaxonomyPicker', () => {
   it('shows a stored id the lists no longer offer, named, rather than changing it', async () => {
     getJSON.mockResolvedValue({ value: null });
     render(<TaxonomyPicker kind="retired-kind" ideaOrigin="manual" onChange={() => {}} />);
-    await waitFor(() => expect(screen.getByLabelText('Kind (what it becomes)')).not.toBeDisabled());
+    await waitFor(() => expect(screen.getByLabelText('What it becomes')).not.toBeDisabled());
     expect(screen.getByRole('option', { name: 'retired-kind (disabled)' })).toBeInTheDocument();
     // No line of its own is drawn for an entry the lists do not have, so the
     // pull-down names only the sentence it shares with the other one.
-    expect(screen.getByLabelText('Kind (what it becomes)')).toHaveAccessibleDescription(
-      WHY_IT_MATTERS
-    );
+    expect(screen.getByLabelText('What it becomes')).toHaveAccessibleDescription(WHY_IT_MATTERS);
   });
 });
 

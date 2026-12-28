@@ -58,7 +58,7 @@ describe('PrePublishModal with a long title', () => {
   it('Publish Now still closes the dialog and publishes the piece it was opened for', () => {
     const { onPublishNow, onClose } = renderModal();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Publish Now' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Publish now' }));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onPublishNow).toHaveBeenCalledWith({ id: 'piece-1', Title: LONG_TITLE });
   });

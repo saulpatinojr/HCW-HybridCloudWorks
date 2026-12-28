@@ -1,5 +1,5 @@
 /**
- * The Session Catalog page's rules (#2161): a stored entry survives the form
+ * The Session catalog page's rules (#2161): a stored entry survives the form
  * unchanged. That its fixed lists are the server's is held by
  * functions/src/lib/session-catalog/lists-mirror.test.js.
  */

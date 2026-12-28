@@ -132,7 +132,7 @@ async function runSchedule(state, form) {
     await retireUsedDraft(state, form.usedDraftId);
     state.setJobStatus('done');
     state.toast({
-      title: scheduledTime ? 'Scheduled via Publer!' : 'Published via Publer!',
+      title: scheduledTime ? 'Scheduled in Publer.' : 'Published in Publer.',
       description: `Sent to ${form.selectedAccountIds.length} account(s).`,
     });
     state.reset();
@@ -162,7 +162,7 @@ function ContentRow({ item, selected, onSelect }) {
         >
           {item.Title || item.title || 'Untitled'}
         </p>
-        {provider && <p className="mb-0 text-xs text-muted-foreground">{provider}</p>}
+        {provider && <p className="mb-0 text-sm text-muted-foreground">{provider}</p>}
       </div>
       {selected && <CheckCircle className="h-4 w-4 text-primary shrink-0" />}
     </button>
@@ -206,10 +206,10 @@ function ContentPicker({
   const deepLinked = deepLinkedId ? items.find((item) => item.id === deepLinkedId) : null;
   return (
     <div className="min-w-0 space-y-4">
-      <Label className="text-sm font-semibold block">1. Pick published content</Label>
+      <Label className="block">1. Pick published content</Label>
 
       {accountsStatus === 'not_configured' && (
-        <div className="flex items-start gap-2 p-3 rounded-lg bg-warn-soft border border-warn-border text-warn text-xs">
+        <div className="flex items-start gap-2 p-3 rounded-lg bg-warn-soft border border-warn-border text-warn text-sm">
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
           <span>
             <strong>Scheduling is paused until Publer connects.</strong> See the Accounts tab.
@@ -217,7 +217,7 @@ function ContentPicker({
         </div>
       )}
       {accountsStatus === 'error' && (
-        <div className="flex items-start gap-2 p-3 rounded-lg bg-warn-soft border border-warn-border text-warn text-xs">
+        <div className="flex items-start gap-2 p-3 rounded-lg bg-warn-soft border border-warn-border text-warn text-sm">
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
           <span>
             <strong>Publer could not be reached.</strong> Scheduling is off until the accounts call
@@ -227,7 +227,7 @@ function ContentPicker({
       )}
 
       {deepLinkedId && (
-        <p className="flex items-start gap-2 text-xs text-muted-foreground" role="status">
+        <p className="flex items-start gap-2 text-sm text-muted-foreground" role="status">
           <Link2 className="h-4 w-4 shrink-0 mt-0.5" />
           <DeepLinkNotice deepLinked={deepLinked} loading={loading} />
         </p>
@@ -369,7 +369,7 @@ export default function ComposeTab({ ready = true, contentId = '' }) {
       <div className="min-w-0 space-y-4">
         {/* Step 2 — Account picker */}
         <div>
-          <Label className="text-sm font-semibold block mb-2">2. Choose Publer accounts</Label>
+          <Label className="block mb-2">2. Choose Publer accounts</Label>
           {accounts.length > 0 ? (
             <div className="flex flex-wrap gap-2">
               {accounts.map((a) => (
@@ -389,9 +389,7 @@ export default function ComposeTab({ ready = true, contentId = '' }) {
         {/* Step 3 — Caption */}
         <div>
           <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
-            <Label htmlFor="compose-caption" className="text-sm font-semibold">
-              3. Write your caption
-            </Label>
+            <Label htmlFor="compose-caption">3. Write your caption</Label>
             <CaptionAiControls
               key={selectedContent?.id || 'none'}
               content={selectedContent}
@@ -417,7 +415,7 @@ export default function ComposeTab({ ready = true, contentId = '' }) {
             placeholder="Write your post caption here…"
             className="min-h-32 resize-none"
           />
-          <p className="mb-0 text-xs text-muted-foreground mt-1 text-right">
+          <p className="mb-0 text-sm text-muted-foreground mt-1 text-right">
             {captionEngine && caption ? `Written by ${captionEngine} · ` : ''}
             {caption.length} chars
           </p>
@@ -425,7 +423,7 @@ export default function ComposeTab({ ready = true, contentId = '' }) {
 
         {/* Step 4 — Schedule time */}
         <div>
-          <Label htmlFor="compose-schedule" className="text-sm font-semibold block mb-2">
+          <Label htmlFor="compose-schedule" className="block mb-2">
             4. Schedule (optional)
           </Label>
           <Input
@@ -435,7 +433,7 @@ export default function ComposeTab({ ready = true, contentId = '' }) {
             value={scheduledAt}
             onChange={(e) => setScheduledAt(e.target.value)}
           />
-          <p id="compose-schedule-hint" className="mb-0 text-xs text-muted-foreground mt-1">
+          <p id="compose-schedule-hint" className="mb-0 text-sm text-muted-foreground mt-1">
             Leave blank to post immediately.
           </p>
         </div>

@@ -24,7 +24,7 @@ export default function OriginChip({ originRef, asLink = true, className = '' })
   const text = `${link.pageLabel} · ${link.label}`;
   const body = (
     <>
-      {Icon && <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />}
+      {Icon && <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />}
       <span className="truncate">{text}</span>
     </>
   );

@@ -6,7 +6,7 @@
  * publisher role up. The row used to offer both to everyone: someone signed
  * in as editor got the confirm step and only then the server's refusal. Now
  * the buttons are shown switched off below publisher, with the same line
- * Live Pages shows. For publisher and above nothing changes.
+ * Live pages shows. For publisher and above nothing changes.
  */
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -94,11 +94,11 @@ describe('the Editor list’s live row', () => {
     renderRow('publisher');
     expect(screen.getByRole('button', { name: 'Unpublish' })).toHaveAttribute(
       'title',
-      'Unpublish: takes the page off the live site and sends it back to the Review Queue'
+      'Unpublish: takes the page off the live site and sends it back to the Review queue'
     );
   });
 
-  it('asks for the same role, in the same words, as the Live Pages row', () => {
+  it('asks for the same role, in the same words, as the Live pages row', () => {
     render(
       <MemoryRouter>
         <AdminRoleProvider value="editor">

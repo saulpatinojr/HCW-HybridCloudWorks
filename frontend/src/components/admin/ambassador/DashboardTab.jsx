@@ -43,10 +43,10 @@ import { cn } from '@/lib/utils';
 function Stat({ label, value, hint }) {
   return (
     <Card>
-      <CardContent className="pt-4">
-        <p className="mb-0 text-xs text-muted-foreground">{label}</p>
+      <CardContent className="pt-6">
+        <p className="mb-0 text-sm text-muted-foreground">{label}</p>
         <p className="mb-0 text-2xl font-semibold tabular-nums">{value}</p>
-        {hint && <p className="mb-0 text-xs text-muted-foreground">{hint}</p>}
+        {hint && <p className="mb-0 text-sm text-muted-foreground">{hint}</p>}
       </CardContent>
     </Card>
   );
@@ -67,7 +67,7 @@ function ProgramReadiness({ program, application, hidden, onLoaded, onOpen }) {
     >
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2 space-y-0 pb-2">
         <div className="min-w-0">
-          <CardTitle className="break-words text-base leading-snug">
+          <CardTitle className="type-card-title break-words">
             <RecordLink
               href={applicationHref(application.id)}
               onOpen={() => onOpen(application.id)}
@@ -90,7 +90,7 @@ function ProgramReadiness({ program, application, hidden, onLoaded, onOpen }) {
         {readiness.error && <p className="mb-0 text-sm text-destructive">{readiness.error}</p>}
         {readiness.loaded && <ReadinessPanel readiness={readiness.data} compact />}
         {readiness.loaded && readiness.data.missing.length > 0 && (
-          <p className="mb-0 mt-2 text-xs text-muted-foreground">
+          <p className="mb-0 mt-2 text-sm text-muted-foreground">
             Missing:{' '}
             {readiness.data.missing
               .map((m) => `${m.shortfall} more ${m.label.toLowerCase()}`)
@@ -117,7 +117,7 @@ function ReadinessSection({ pursued, byId, readinessById, onLoaded, nav }) {
   return (
     <section className="space-y-3" aria-labelledby="ambassador-readiness-heading">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <h2 id="ambassador-readiness-heading" className="text-lg font-semibold">
+        <h2 id="ambassador-readiness-heading" className="type-section-title">
           {/* Was "Readiness per pursued program" (#1951: three words at most). */}
           Readiness by program
         </h2>
@@ -172,7 +172,7 @@ function DatedList({ title, items, empty, render }) {
   return (
     <Card className="min-w-0">
       <CardHeader className="pb-2">
-        <CardTitle className="truncate text-base leading-normal" title={title}>
+        <CardTitle className="type-card-title truncate" title={title}>
           {title}
         </CardTitle>
       </CardHeader>
@@ -292,7 +292,7 @@ export default function DashboardTab({ hub, nav }) {
                       {item.label}
                     </RecordLink>
                   )}
-                  <span className="text-xs text-muted-foreground whitespace-nowrap">
+                  <span className="text-sm text-muted-foreground whitespace-nowrap">
                     {whenText(item.date, today)}
                   </span>
                 </li>
@@ -322,7 +322,7 @@ export default function DashboardTab({ hub, nav }) {
                   >
                     {item.title}
                   </RecordLink>
-                  <span className="text-xs text-muted-foreground whitespace-nowrap">
+                  <span className="text-sm text-muted-foreground whitespace-nowrap">
                     {item.date}
                   </span>
                 </li>
@@ -341,11 +341,11 @@ export default function DashboardTab({ hub, nav }) {
                     >
                       {item.title}
                     </RecordLink>{' '}
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-sm text-muted-foreground">
                       · {sourceLabel(item.sourceModule)}
                     </span>
                   </span>
-                  <span className="text-xs text-muted-foreground whitespace-nowrap">
+                  <span className="text-sm text-muted-foreground whitespace-nowrap">
                     {item.date || '—'}
                   </span>
                 </li>
@@ -354,7 +354,7 @@ export default function DashboardTab({ hub, nav }) {
           </div>
 
           <section aria-labelledby="ambassador-status-heading" className="space-y-2">
-            <h2 id="ambassador-status-heading" className="text-lg font-semibold">
+            <h2 id="ambassador-status-heading" className="type-section-title">
               Status overview
             </h2>
             <div className="flex flex-wrap gap-2">

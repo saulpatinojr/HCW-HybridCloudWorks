@@ -47,7 +47,10 @@ function loadErrorText(error) {
 function AlertRow({ alert, busy, actions }) {
   const done = alert.state === 'done';
   return (
-    <li className="space-y-3 rounded-xl border border-border bg-card p-4" data-state={alert.state}>
+    <li
+      className="space-y-3 rounded-xl border border-border bg-card p-4 md:p-6"
+      data-state={alert.state}
+    >
       <AlertBody alert={alert} titleAs="h3" />
       <div className="flex flex-wrap items-center gap-2">
         {done ? (
@@ -285,7 +288,10 @@ export default function CalendarAlertsPanel({ state }) {
       <Card>
         <CardHeader className="gap-3 sm:flex-row sm:items-start sm:justify-between sm:space-y-0">
           <div className="flex min-w-0 items-center gap-2">
-            <CardTitle id="calendar-alerts-heading" className="flex items-center gap-2 text-base">
+            <CardTitle
+              id="calendar-alerts-heading"
+              className="type-card-title flex items-center gap-2"
+            >
               <BellRing className="h-4 w-4" aria-hidden="true" />
               Calendar alerts
             </CardTitle>
@@ -320,7 +326,7 @@ export default function CalendarAlertsPanel({ state }) {
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p id={icsHintId} className="text-xs text-muted-foreground">
+          <p id={icsHintId} className="text-sm text-muted-foreground">
             “Download .ics” saves your open alerts as a calendar file for your own calendar. It is
             made in your browser and saved to your computer; it has no web address. If you import it
             into an online calendar, the alerts in it are then held by that calendar and no longer

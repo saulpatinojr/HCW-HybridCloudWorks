@@ -1,6 +1,6 @@
 /**
  * One summary read for a Health tab whose route is slow and cached on the
- * server: Code and Security (`cms/code-quality`, #569) and Security findings
+ * server: Code and security (`cms/code-quality`, #569) and Security findings
  * (`cms/security-findings`). Each tab's hook is this with its route and its
  * fallback sentence.
  *

@@ -48,11 +48,11 @@ function Tiles({ totals }) {
   return (
     <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
       {metricTiles(totals).map((tile) => (
-        <div key={tile.label} className="rounded-xl border border-border p-3">
-          <dt className="text-xs text-muted-foreground">{tile.label}</dt>
+        <div key={tile.label} className="rounded-xl border border-border p-4 md:p-6">
+          <dt className="text-sm text-muted-foreground">{tile.label}</dt>
           <dd className="text-xl font-semibold tabular-nums">{formatCount(tile.value)}</dd>
           {tile.rate && (
-            <dd className="text-xs text-muted-foreground">
+            <dd className="text-sm text-muted-foreground">
               {tile.rate} {tile.rateLabel}
             </dd>
           )}
@@ -66,7 +66,7 @@ function TopLinks({ links }) {
   if (!links.length) return null;
   return (
     <div className="space-y-1">
-      <h4 className="text-sm font-medium">Top links</h4>
+      <h4 className="text-base font-semibold">Top links</h4>
       <ol className="divide-y divide-border rounded-xl border border-border text-sm">
         {links.slice(0, TOP_LINKS).map((link, index) => (
           <li
@@ -74,7 +74,7 @@ function TopLinks({ links }) {
             className="flex flex-wrap justify-between gap-2 px-3 py-2"
           >
             <span className="min-w-0 break-words">{link.url}</span>
-            <span className="whitespace-nowrap text-xs text-muted-foreground">
+            <span className="whitespace-nowrap text-sm text-muted-foreground">
               {formatCount(link.clicks)} clicks, {formatCount(link.unique_clicks)} unique
             </span>
           </li>
@@ -117,7 +117,7 @@ function SentMetrics({ issue }) {
   return (
     <section aria-label="Metrics" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="mb-0 text-xs text-muted-foreground">
+        <p className="mb-0 text-sm text-muted-foreground">
           Resend refreshes these numbers about every 15 minutes.
         </p>
         <Button

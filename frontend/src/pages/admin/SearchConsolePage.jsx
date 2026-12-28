@@ -1,5 +1,5 @@
 /**
- * Search Insights (route `/admin/search-insights`, #1612) — what Google Search
+ * Search insights (route `/admin/search-insights`, #1612) — what Google Search
  * knows about the public site, so the owner does not have to open Google's
  * Search Console or wait for its emails.
  *
@@ -24,23 +24,12 @@
  * that setup the report says `not_configured` and the page says what to do.
  *
  * Deep links are `?tab=`; an unknown or guessed id lands where its content is
- * (components/admin/search-console/tabs.js, resolveTab). The admin shell's
- * Tabs sidebar lists the same tabs from that file (#1951); while it is on
- * screen the tab bar below is hidden at the same width, and on a phone the
- * tab bar stays.
+ * (components/admin/search-console/tabs.js, resolveTab).
  */
 import React from 'react';
 import { toneClasses } from '@/lib/status';
 import { useSearchParams } from 'react-router';
-import {
-  AlertTriangle,
-  ExternalLink,
-  Info,
-  Loader2,
-  Play,
-  SearchCheck,
-  Settings2,
-} from 'lucide-react';
+import { AlertTriangle, ExternalLink, Info, Loader2, Play, Settings2 } from 'lucide-react';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import HubTabs from '@/components/admin/HubTabs';
@@ -87,7 +76,7 @@ function OpenInGoogle({ children = 'Open Search Console' }) {
       className="inline-flex items-center gap-1 text-primary hover:underline"
     >
       {children}
-      <ExternalLink className="h-3 w-3" aria-hidden="true" />
+      <ExternalLink className="h-4 w-4" aria-hidden="true" />
     </a>
   );
 }
@@ -136,7 +125,7 @@ function RunMessage({ report }) {
     return (
       <p
         role="alert"
-        className={`flex items-start gap-2 rounded-xl border p-4 text-sm ${toneClasses('warn').box}`}
+        className={`flex items-start gap-2 rounded-xl border p-4 md:p-6 text-sm ${toneClasses('warn').box}`}
       >
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <span>
@@ -151,7 +140,7 @@ function RunMessage({ report }) {
     <p
       role="status"
       data-testid="run-note"
-      className={`flex items-start gap-2 rounded-xl border p-4 text-sm ${toneClasses('neutral').box}`}
+      className={`flex items-start gap-2 rounded-xl border p-4 md:p-6 text-sm ${toneClasses('neutral').box}`}
     >
       <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
       <span>Note from the last run: {report.run.message}</span>
@@ -177,7 +166,7 @@ function NotAvailableNote({ items }) {
             </li>
           ))}
         </ul>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           <OpenInGoogle>Open these in Search Console</OpenInGoogle>. What the API does offer is
           listed in{' '}
           <a
@@ -240,7 +229,7 @@ export default function SearchConsolePage() {
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
           >
-            Open the Search Insights runbook
+            Open the Search insights runbook
             <ExternalLink className="h-4 w-4" aria-hidden="true" />
           </a>
         }
@@ -276,7 +265,6 @@ export default function SearchConsolePage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        icon={SearchCheck}
         help={HELP}
         status={<LastRunLine report={report} />}
         actions={

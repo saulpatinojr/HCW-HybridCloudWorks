@@ -33,7 +33,7 @@ beforeEach(() => {
 
 /** The pickers read the taxonomy; wait for it so nothing updates after the test. */
 const settled = () =>
-  waitFor(() => expect(screen.getByLabelText('Kind (what it becomes)')).not.toBeDisabled());
+  waitFor(() => expect(screen.getByLabelText('What it becomes')).not.toBeDisabled());
 
 describe('the brief form', () => {
   it('has each box named the hint under it', async () => {

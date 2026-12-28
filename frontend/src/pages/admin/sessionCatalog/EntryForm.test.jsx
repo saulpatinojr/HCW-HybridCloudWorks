@@ -1,5 +1,5 @@
 /**
- * The Session Catalog form names each hint as its box's description
+ * The Session catalog form names each hint as its box's description
  * (`aria-describedby`), so a screen reader reads the hint with the box.
  */
 import React from 'react';
@@ -16,7 +16,7 @@ const draw = (mode = 'new') =>
     <EntryForm mode={mode} form={emptyForm()} onChange={noop} onSubmit={noop} onCancel={noop} />
   );
 
-describe('the Session Catalog form and its hints', () => {
+describe('the Session catalog form and its hints', () => {
   it('describes a text row by the hint under it', () => {
     draw();
     expect(screen.getByLabelText('Solution areas')).toHaveAccessibleDescription('One per line.');

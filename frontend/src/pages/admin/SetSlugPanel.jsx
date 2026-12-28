@@ -127,7 +127,7 @@ export function describeSetSlugResult(result = {}) {
     const what = fields.length ? `Repaired ${fields.join(', ')}.` : 'Repaired its published URLs.';
     return {
       tone: 'ok',
-      message: `Slug unchanged ("${result.slug}") — its published URLs had drifted from it. ${what}`,
+      message: `Slug unchanged ("${result.slug}"). Its published pages had moved away from it. ${what}`,
       publicUrl: result.publicUrl || '',
     };
   }
@@ -199,7 +199,7 @@ export default function SetSlugPanel({ item, onApplied }) {
         in a way a title that has been overwritten cannot. Rendered only when
         present, because an authored article has none.
       */}
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         Article: <code>{item.id}</code>
         {sourceHref ? (
           <>
@@ -216,8 +216,8 @@ export default function SetSlugPanel({ item, onApplied }) {
         ) : null}
       </p>
 
-      <p className="text-xs text-muted-foreground">
-        Current slug: <code>{current || 'none'}</code>
+      <p className="text-sm text-muted-foreground">
+        Slug now: <code>{current || 'none'}</code>
       </p>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -236,12 +236,12 @@ export default function SetSlugPanel({ item, onApplied }) {
           onChange={(e) => setValue(e.target.value)}
           disabled={saving}
           placeholder="article-url-slug"
-          className="flex-1 min-w-[16rem] rounded-md border border-input bg-background px-2 py-1 font-mono text-xs"
+          className="site-field flex-1 min-w-[16rem] font-mono"
         />
         {/* The route republishes, so it is publisher (lib/cms/set-slug.js). */}
         <RoleGate
           minRole="publisher"
-          reason="Setting a slug republishes the page, which needs the publisher role."
+          reason="Changing the slug publishes the page again, so you need the publisher role."
         >
           <Button
             size="sm"
@@ -256,7 +256,7 @@ export default function SetSlugPanel({ item, onApplied }) {
       </div>
 
       {suggested && suggested !== value && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {/* Only the words are the box's description; the button is not in it. */}
           <span id={`${aboutId}-suggested`}>
             Suggested (this article&apos;s own <code>Slug</code> field): <code>{suggested}</code>
@@ -272,7 +272,7 @@ export default function SetSlugPanel({ item, onApplied }) {
         </p>
       )}
 
-      <p id={aboutId} className="text-xs text-muted-foreground">
+      <p id={aboutId} className="text-sm text-muted-foreground">
         Writes the slug and moves the article&apos;s URLs in one step. A slug another article holds
         is refused, and the value is normalised the way the publish pipeline would.
       </p>

@@ -25,7 +25,7 @@
  * dialog read and listed the pieces itself. The rules are in
  * manualBlockForm.js.
  *
- * THE IMAGE is picked from the Image Gallery with the shared button
+ * THE IMAGE is picked from the Image gallery with the shared button
  * (PickImageButton), whose gallery opens in a dialog of its own. Until #1984
  * the gallery was drawn inside this form, where Enter in its search box
  * could send the form. The picture's link goes with the block exactly as the
@@ -70,7 +70,7 @@ const PICK_NOTE_ID = 'nl-block-pick-note';
 
 /**
  * The block's picture: the one chosen, the button that picks one from the
- * Image Gallery, and a button to take the picture away.
+ * Image gallery, and a button to take the picture away.
  *
  * The Pick button stays where it is once a picture is chosen. Focus goes
  * back to it when the gallery closes, so it must still be there, and the
@@ -82,7 +82,11 @@ function ImageField({ imageUrl, onChange }) {
       <Label id="nl-block-image-label">Image (optional)</Label>
       <div className="flex flex-wrap items-center gap-2">
         {imageUrl && (
-          <img src={resolveMediaUrl(imageUrl)} alt="" className="h-12 w-20 rounded object-cover" />
+          <img
+            src={resolveMediaUrl(imageUrl)}
+            alt=""
+            className="h-12 w-20 rounded-md object-cover"
+          />
         )}
         {/* In a box of its own: the button grows to its row's height, and this row is as tall as the picture. */}
         <div>
@@ -226,7 +230,7 @@ export default function ManualBlockDialog({ sections, onAdd, onClose }) {
             id="nl-block-section"
             value={target}
             onChange={(event) => setTarget(event.target.value)}
-            className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+            className="site-field"
           >
             {sections.map((section) => (
               <option key={section.id} value={section.id}>

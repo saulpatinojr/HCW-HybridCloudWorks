@@ -359,7 +359,7 @@ export async function submitDraft(state, event) {
     // longer exists, so they go rather than being silently carried forward.
     state.resetGeneratedDraftAssets();
     const done = isRegeneration
-      ? 'Draft regenerated in memory with the latest KB articles, document URLs, files, and prompt. Review Stage 3 images before saving.'
+      ? 'Your draft was written again from what you added. Look at the images in Stage 3 before you save it.'
       : 'Draft generated in memory. Continue to Stages 3 and 4.';
     state.setResult({
       stage: 2,

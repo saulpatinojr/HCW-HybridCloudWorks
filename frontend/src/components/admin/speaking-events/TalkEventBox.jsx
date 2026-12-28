@@ -1,7 +1,7 @@
 /**
  * The "Event" box under a stored talk's form (#2228), shown to the owner
  * only: the event (or events) on the private Events page that this talk
- * belongs to, the Session Catalog sessions the talk gives there, and the
+ * belongs to, the Session catalog sessions the talk gives there, and the
  * note to finish a talk that was made from an event. When no event holds
  * the talk yet, "Make its event" makes one from what the talk holds.
  *
@@ -48,8 +48,8 @@ function LinkedEvent({ event, talkId, onDone, busy, choices }) {
       </p>
       {entry?.sessionIds?.length > 0 && (
         <div>
-          <p className="text-xs font-medium text-muted-foreground">
-            Sessions from your Session Catalog given here
+          <p className="text-sm font-medium text-muted-foreground">
+            Sessions from your Session catalog given here
           </p>
           <ul className="text-sm">
             {entry.sessionIds.map((id) => (
@@ -185,9 +185,12 @@ export default function TalkEventBox({ talkId }) {
   const { message, made, missing } = state;
 
   return (
-    <section aria-label="Event" className="space-y-2 rounded-xl border border-border p-4 text-sm">
-      <h3 className="text-sm font-semibold">Event</h3>
-      <p className="text-xs text-muted-foreground">
+    <section
+      aria-label="Event"
+      className="space-y-2 rounded-xl border border-border p-4 md:p-6 text-sm"
+    >
+      <h3 className="type-card-title">Event</h3>
+      <p className="text-sm text-muted-foreground">
         The event on your private Events page that this talk belongs to: its dates, trip, costs and
         who pays. Only you can see this box.
       </p>

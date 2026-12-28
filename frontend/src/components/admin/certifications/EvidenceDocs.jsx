@@ -1,5 +1,5 @@
 /**
- * Evidence "From Docs": the documents and files in the Doc Vault that a
+ * Evidence "From Docs": the documents and files in the Doc vault that a
  * certification points at, and the button that adds more. The certification
  * keeps a reference to each (evidenceDocs.js); nothing is copied, and Remove
  * takes the document off this certification only.
@@ -36,8 +36,8 @@ import { EVIDENCE_DOCS_MAX, notViewableReason, withDocs, withPublic } from './ev
 /** The certification editor has no Upload files button, so the picker's two sentences that name one are replaced. */
 const PICKER_WORDS = Object.freeze({
   denied:
-    'Opening the Doc Vault needs the publisher role. A link can still be added with From URL.',
-  empty: 'The vault holds nothing to choose yet. Add a file on the Doc Vault page first.',
+    'Opening the Doc vault needs the publisher role. A link can still be added with From URL.',
+  empty: 'The vault holds nothing to choose yet. Add a file on the Doc vault page first.',
 });
 
 /** Is the document a row points at known to be gone? Said only from a whole list that has landed. */
@@ -105,7 +105,7 @@ export function PublicTick({ id, checked, onChange, blocked = '', name }) {
   return (
     <label
       htmlFor={id}
-      className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground"
+      className="flex shrink-0 items-center gap-1 text-muted-foreground text-base"
       title={blocked || 'Show this on the public Certifications page'}
     >
       <input
@@ -128,11 +128,11 @@ export function PublicTick({ id, checked, onChange, blocked = '', name }) {
   );
 }
 
-/** The documents this certification points at, each a link to its place in the Doc Vault. */
+/** The documents this certification points at, each a link to its place in the Doc vault. */
 export function EvidenceDocRows({ docs }) {
   if (docs.rows.length === 0) return null;
   return (
-    <ul aria-label="Evidence from the Doc Vault" className="space-y-2">
+    <ul aria-label="Evidence from the Doc vault" className="space-y-2">
       {docs.rows.map((row, index) => {
         const key = refKey(row.vault);
         const gone = isGone(row, docs.library);
@@ -143,7 +143,7 @@ export function EvidenceDocRows({ docs }) {
             className="flex items-center justify-between gap-2 rounded-md border border-border p-2 text-sm"
           >
             <span className="min-w-0 flex-1">
-              <span className="mr-2 text-xs text-muted-foreground">Doc Vault</span>
+              <span className="mr-2 text-sm text-muted-foreground">Doc vault</span>
               {gone ? (
                 <span className="break-words font-medium">{name}</span>
               ) : (
@@ -152,14 +152,14 @@ export function EvidenceDocRows({ docs }) {
                   target="_blank"
                   rel="noreferrer"
                   className="break-words font-medium underline decoration-dotted underline-offset-4"
-                  title="Open this document in the Doc Vault (new tab)"
+                  title="Open this document in the Doc vault (new tab)"
                 >
                   {name}
-                  <span className="sr-only"> (opens in the Doc Vault, in a new tab)</span>
+                  <span className="sr-only"> (opens in the Doc vault, in a new tab)</span>
                 </AdminLink>
               )}
               {gone && (
-                <span className="ml-2 text-xs text-warn">
+                <span className="ml-2 text-sm text-warn">
                   Not in the vault: it was moved to Trash or deleted there.
                 </span>
               )}
@@ -175,7 +175,7 @@ export function EvidenceDocRows({ docs }) {
               type="button"
               size="sm"
               variant="ghost"
-              className="h-8 px-2 text-bad"
+              className="text-bad"
               aria-label={`Remove document ${name}`}
               onClick={() => docs.remove(key)}
             >
@@ -197,15 +197,15 @@ export function EvidenceDocsButton({ docs }) {
         size="sm"
         variant="outline"
         disabled={docs.full}
-        title="Add evidence kept in the Doc Vault"
+        title="Add evidence kept in the Doc vault"
         aria-describedby={docs.full ? 'cert-evidence-docs-full' : undefined}
         onClick={docs.open}
       >
-        <FolderOpen className="h-4 w-4 mr-1" aria-hidden="true" /> From Docs
-        <span className="sr-only">: add evidence from the Doc Vault</span>
+        <FolderOpen className="h-4 w-4 mr-1" aria-hidden="true" /> From docs
+        <span className="sr-only">: add evidence from the Doc vault</span>
       </Button>
       {docs.full && (
-        <span id="cert-evidence-docs-full" className="text-xs text-muted-foreground">
+        <span id="cert-evidence-docs-full" className="text-sm text-muted-foreground">
           A certification keeps at most {EVIDENCE_DOCS_MAX} documents. Remove one to add another.
         </span>
       )}

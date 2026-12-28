@@ -16,12 +16,7 @@ import ApplyCalendar, {
   CalendarLegend,
   SELECTED_DAY,
 } from '@/components/admin/speaking-events/ApplyCalendar';
-import {
-  DisplayBadge,
-  EDITING_ROW,
-  OverrideCell,
-  SessionizeEventsTable,
-} from '@/components/admin/speaking-events/EventTables';
+import { OnSite } from '@/components/admin/speaking-events/EventTables';
 import ErrorNote from '@/pages/admin/brain/ErrorNote';
 import { HistoryList, VIEWING_VERSION } from '@/pages/admin/docVault/DocViewer';
 
@@ -60,84 +55,36 @@ describe('Certifications: the issuer list carries no colour', () => {
   });
 });
 
-describe('Speaking: Enriched and Visible are kinds of row, drawn grey with their own icon', () => {
-  it('draws Enriched and API only without a status colour, told apart by the tick', () => {
-    const { container, unmount } = render(<OverrideCell fd={{ eventImageUrl: 'x' }} />);
-    const enriched = screen.getByText('Enriched');
-    expect(enriched.className).not.toMatch(STATUS_CLASS);
-    expect(enriched.querySelector('svg')).toBeInTheDocument();
-    expect(classesIn(container)).not.toMatch(STATUS_CLASS);
+describe('Speaking: whether visitors see a talk is said in words and an icon, not a colour', () => {
+  /** The words and the icon one talk's row shows. */
+  const draw = (props) => {
+    const { container, unmount } = render(<OnSite {...props} />);
+    const seen = {
+      words: container.textContent,
+      icon: container.querySelector('svg').getAttribute('class'),
+      classes: classesIn(container),
+    };
     unmount();
+    return seen;
+  };
 
-    render(<OverrideCell fd={null} />);
-    const apiOnly = screen.getByText('API only');
-    expect(apiOnly.className).not.toMatch(STATUS_CLASS);
-    expect(apiOnly.querySelector('svg')).toBeNull();
-  });
-
-  it('shows "no image" with its own icon, not the image icon drawn faintly', () => {
-    const { container, unmount } = render(<OverrideCell fd={{ eventImageUrl: '' }} />);
-    expect(container.querySelector('svg.lucide-image-off')).toBeInTheDocument();
-    expect(container.querySelector('svg.lucide-image')).toBeNull();
-    expect(classesIn(container)).not.toMatch(FADING);
-    unmount();
-
-    const withImage = render(<OverrideCell fd={{ eventImageUrl: 'https://example.com/a.png' }} />);
-    expect(withImage.container.querySelector('svg.lucide-image')).toBeInTheDocument();
-    expect(withImage.container.querySelector('svg.lucide-image-off')).toBeNull();
-  });
-
-  it('draws Visible and Hidden grey, each with its word and a different eye', () => {
-    const shown = render(<DisplayBadge shown />);
-    const visible = screen.getByText('Visible');
-    expect(visible.className).not.toMatch(STATUS_CLASS);
-    const openEye = visible.querySelector('svg').getAttribute('class');
-    shown.unmount();
-
-    render(<DisplayBadge shown={false} />);
-    const hidden = screen.getByText('Hidden');
-    expect(hidden.className).not.toMatch(STATUS_CLASS);
-    expect(hidden.className).not.toMatch(FADING);
-    const closedEye = hidden.querySelector('svg').getAttribute('class');
-    expect(closedEye).not.toBe(openEye);
-    expect(closedEye).toContain('lucide-eye-off');
-  });
-});
-
-describe('Speaking: the row being edited has an edge on its cells', () => {
-  const editor = (editingId) => ({
-    editingEvent: editingId ? { id: editingId } : null,
-    deleting: null,
-    openEnrich() {},
-    requestRemove() {},
-  });
-  const rows = [
-    { id: 1, name: 'Example Event One', date: '2099-03-06', _storedDoc: { _docId: 'd1' } },
-    { id: 2, name: 'Example Event Two', date: '2099-04-06', _storedDoc: null },
-  ];
-
-  it('puts the edge on the cells of the edited row and on no other row', () => {
-    // A border or outline on the row element itself is not drawn by every
-    // browser, so the classes reach the cells through the row.
-    expect(EDITING_ROW).toContain('[&>td]:border-y');
-    expect(EDITING_ROW).toContain('[&>td]:border-muted-foreground');
-    expect(EDITING_ROW).not.toMatch(/(?<![\w>:-])outline/);
-    expect(EDITING_ROW).not.toMatch(STATUS_CLASS);
-
-    render(<SessionizeEventsTable rows={rows} editor={editor(1)} />);
-    const edited = screen.getByText('Example Event One').closest('tr');
-    const other = screen.getByText('Example Event Two').closest('tr');
-    expect(edited).toHaveClass(...EDITING_ROW.split(' '));
-    expect(edited.querySelectorAll(':scope > td').length).toBeGreaterThan(2);
-    expect(other).not.toHaveClass('bg-muted');
-    expect(other.className).not.toContain('[&>td]:border-y');
-  });
-
-  it('marks no row when nothing is being edited', () => {
-    render(<SessionizeEventsTable rows={rows} editor={editor(null)} />);
-    for (const row of screen.getAllByRole('row')) {
-      expect(row.className).not.toContain('[&>td]:border-y');
+  it('tells the two apart by the words and a different eye, both in the text colour', () => {
+    const on = draw({ on: true, status: 'accepted' });
+    const off = draw({ on: false, status: 'accepted' });
+    expect(on.words).toBe('On your site');
+    expect(off.words).toBe('Not on your site');
+    expect(on.icon).not.toBe(off.icon);
+    expect(off.icon).toContain('lucide-eye-off');
+    for (const { classes } of [on, off]) {
+      expect(classes).not.toMatch(STATUS_CLASS);
+      expect(classes).not.toMatch(FADING);
     }
+  });
+
+  it('says a talk that is switched on is not there yet while its status keeps it off', () => {
+    const waiting = draw({ on: true, status: 'proposed' });
+    expect(waiting.words).toBe('Not on your site yet');
+    expect(waiting.icon).toContain('lucide-eye-off');
   });
 });
 
@@ -275,7 +222,7 @@ describe('Images: a tile with a request under way says so in a word', () => {
   });
 });
 
-describe('Search Insights: a total takes a tone only above zero', () => {
+describe('Search insights: a total takes a tone only above zero', () => {
   const figure = (testId) => screen.getByTestId(testId).querySelector('span');
 
   it('draws every total in plain ink when it is zero, Indexed included', () => {
@@ -295,7 +242,7 @@ describe('Search Insights: a total takes a tone only above zero', () => {
   });
 });
 
-describe('Doc Vault: the version being read is marked on its button', () => {
+describe('Doc vault: the version being read is marked on its button', () => {
   const doc = { version: 3, updatedAt: '2026-11-28T10:00:00.000Z', bodyBytes: 1800 };
   const versions = [
     { version: 2, savedAt: '2026-11-20T10:00:00.000Z', bodyBytes: 1500, source: 'typed' },
@@ -348,7 +295,7 @@ describe('Second Brain: a failure is a red box with an icon and its sentence', (
   });
 });
 
-describe('Social Hub: Scheduled is drawn one way, and a chosen account says it is pressed', () => {
+describe('Social hub: Scheduled is drawn one way, and a chosen account says it is pressed', () => {
   it('gives a post in the outside queue the same badge a local record gets', () => {
     const local = recordStatus({ status: 'scheduled' });
     expect(local.tone).toBe('warn');

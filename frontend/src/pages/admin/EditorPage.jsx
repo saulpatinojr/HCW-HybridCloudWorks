@@ -3,7 +3,6 @@ import ArticleAudioButton, {
   canHaveAudio,
 } from '@/components/admin/article-audio/ArticleAudioButton';
 import BrainContextPanel from '@/components/admin/BrainContextPanel';
-import { PenTool } from 'lucide-react';
 import { EditorProvider, useEditor } from '@/features/editor/context/EditorContext';
 import { EditorLayout } from '@/features/editor/components/EditorLayout';
 import PipelineStepper from '@/components/admin/PipelineStepper';
@@ -13,7 +12,7 @@ import TaxonomyChips from '@/components/admin/shared/TaxonomyChips';
 import { isLiveRecord } from '@/lib/livePages';
 
 const EDITOR_HELP = [
-  'What this is: the article open for editing — its text (Content), its reusable blocks (Modules), its title, summary, tags, images and dates (Metadata), and a Board view of the whole.',
+  'The article you are editing: its text (Content), its reusable blocks (Modules), its title, summary, tags, images and dates (Metadata), and all of it at once (Board).',
   'Save Draft keeps your work and writes a version; History on the Metadata tab lists every version and can restore one.',
   'Send to Publish moves an approved article to the Publish page; a live article is republished in place when you Save Live.',
   'If someone else saved while you were editing, the save is blocked until you Reload or Force Save; nothing is overwritten silently.',
@@ -24,10 +23,7 @@ function EditorHeader() {
   const { blog, loading } = useEditor();
   return (
     <PageHeader
-      icon={PenTool}
       title={blog?.Title || blog?.title || (loading ? 'Loading…' : 'Editor')}
-      eyebrow="Pipeline · Editor"
-      description="Polish this draft: text, metadata, images, and the publish date."
       help={EDITOR_HELP}
       status={
         blog ? (
@@ -43,7 +39,7 @@ function EditorHeader() {
         <div className="flex flex-wrap items-center gap-2">
           <ArticleAudioButton item={blog} title={blog.Title || blog.title || 'This article'} />
           {canHaveAudio(blog) ? (
-            <p className="mb-0 text-xs text-muted-foreground">
+            <p className="mb-0 text-sm text-muted-foreground">
               Save your changes first: the audio is made from the saved article.
               {blog.listenAudio
                 ? ' Readers can listen to this article now; open Audio to see whether that audio is out of date.'

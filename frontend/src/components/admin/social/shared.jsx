@@ -1,5 +1,5 @@
 /**
- * The small pieces more than one Social Hub tab renders (#575).
+ * The small pieces more than one Social hub tab renders (#575).
  *
  * `PublerAccountsNotice` is the reason this file exists: Compose, Accounts and
  * Settings each show the account list, and until #397 each of them described an
@@ -117,14 +117,14 @@ export function ScheduleButtonContent({ submitting, jobStatus, scheduledAt }) {
   if (scheduledAt) {
     return (
       <>
-        <Calendar className="h-4 w-4" /> Schedule Post
+        <Calendar className="h-4 w-4" /> Schedule post
       </>
     );
   }
 
   return (
     <>
-      <Send className="h-4 w-4" /> Post Now
+      <Send className="h-4 w-4" /> Post now
     </>
   );
 }

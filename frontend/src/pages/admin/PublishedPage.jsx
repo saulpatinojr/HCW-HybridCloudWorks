@@ -5,7 +5,7 @@ import { useAuthReady } from '@/hooks/useAuthReady';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { Calendar, Rocket } from 'lucide-react';
+import { Calendar } from 'lucide-react';
 import CardHeading from '@/components/admin/shared/CardHeading';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import PageHeader from '@/components/admin/shared/PageHeader';
@@ -46,7 +46,7 @@ const toggleId = (id) => (current) => (current === id ? '' : id);
 /**
  * The Publish stage, where content goes live, read as one snapshot; its
  * Publish button is gated because the route behind it is publisher. A live
- * page is taken off the site from the Editor list (Unpublish) or Live Pages
+ * page is taken off the site from the Editor list (Unpublish) or Live pages
  * (Archive), not here (#2064).
  */
 export default function PublishedPage() {
@@ -108,7 +108,6 @@ export default function PublishedPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        icon={Rocket}
         help={PUBLISH_HELP}
         status={
           <span className="text-muted-foreground">
@@ -145,10 +144,10 @@ export default function PublishedPage() {
             <EmptyState
               compact
               title="No items are currently staged for publishing."
-              description="Approve an item in the Review Queue, or Send to Publish from the Editor, and it appears here."
+              description="Approve an item in the Review queue, or Send to Publish from the Editor, and it appears here."
               action={
                 <Button variant="outline" size="sm" asChild>
-                  <Link to={ADMIN_ROUTES.QUEUE}>Open Review Queue</Link>
+                  <Link to={ADMIN_ROUTES.QUEUE}>Open Review queue</Link>
                 </Button>
               }
             />

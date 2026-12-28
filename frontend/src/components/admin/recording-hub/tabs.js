@@ -1,5 +1,5 @@
 /**
- * The Recording Hub's tabs, and where old addresses land (#576).
+ * The Recording hub's tabs, and where old addresses land (#576).
  *
  * The page had one tab per PROVIDER — Podcast and Plaud — with Plaud carrying
  * three sub-tabs of its own. These are duties instead, so "where do I approve a

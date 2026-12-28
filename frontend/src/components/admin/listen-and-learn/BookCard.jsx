@@ -39,7 +39,7 @@ export default function BookCard({ book, onOpen }) {
             <Badge variant="outline" className="text-xs">
               {BOOK_KIND_LABEL[book.kind] || book.kind}
             </Badge>
-            <BrandChip name={book.provider} className="text-xs" />
+            <BrandChip name={book.provider} className="text-sm" />
             {book.examCode && book.kind === 'course' && (
               <Badge variant="secondary" className="text-xs">
                 {book.examCode}
@@ -54,10 +54,10 @@ export default function BookCard({ book, onOpen }) {
           <p className="mb-0 line-clamp-2 break-words text-sm font-semibold" title={book.title}>
             {book.title}
           </p>
-          {book.author && <p className="mb-0 text-xs text-muted-foreground">{book.author}</p>}
-          <p className="mb-0 mt-auto text-xs text-muted-foreground">{bookSummary(book)}</p>
+          {book.author && <p className="mb-0 text-sm text-muted-foreground">{book.author}</p>}
+          <p className="mb-0 mt-auto text-sm text-muted-foreground">{bookSummary(book)}</p>
           {counts.failed > 0 && (
-            <p className="mb-0 text-xs text-destructive">{counts.failed} failed</p>
+            <p className="mb-0 text-sm text-destructive">{counts.failed} failed</p>
           )}
         </div>
       </button>

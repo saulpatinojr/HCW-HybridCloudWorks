@@ -1,5 +1,5 @@
 /**
- * The Doc Vault page's fixed words: the private line that stays on screen in
+ * The Doc vault page's fixed words: the private line that stays on screen in
  * every state, the two states with nothing else to show (no storage yet, not
  * a publisher), and the alert strip.
  */
@@ -29,7 +29,7 @@ export function NotProvisioned({ onRetry }) {
   return (
     <EmptyState
       icon={Database}
-      title="The Doc Vault has no storage yet"
+      title="The Doc vault has no storage yet"
       onRetry={onRetry}
       description={
         <>
@@ -53,7 +53,7 @@ export function NeedsPublisher() {
   return (
     <EmptyState
       icon={ShieldAlert}
-      title="The Doc Vault is for publishers and above"
+      title="The Doc vault is for publishers and above"
       description="It holds private letters, applications and notes, so it needs the publisher role. Ask the owner if you need access."
     />
   );

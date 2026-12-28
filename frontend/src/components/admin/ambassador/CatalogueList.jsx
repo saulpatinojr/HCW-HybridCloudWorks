@@ -50,7 +50,7 @@ const COLUMNS = [
   '',
 ];
 
-const ROW_SELECT = 'h-8 rounded-md border border-input bg-background px-2 text-xs';
+const ROW_SELECT = 'h-8 rounded-md border border-input bg-background px-2 text-sm';
 
 /** The date a program's state is waiting on, in a few words; '' when there is none. */
 function programStateNote(membership) {
@@ -70,7 +70,7 @@ function ProgramStateCell({ program }) {
   return (
     <div data-testid="program-state">
       <StatusBadge size="xs" status={MEMBERSHIP_STATUS[membershipOf(program)]} />
-      {note && <div className="mt-1 text-xs text-muted-foreground">{note}</div>}
+      {note && <div className="mt-1 text-sm text-muted-foreground">{note}</div>}
     </div>
   );
 }
@@ -84,7 +84,7 @@ function ProgramStateCell({ program }) {
  */
 function ApplicationStateSelect({ program, application, busy, onChange }) {
   if (!application) {
-    return <span className="text-xs text-muted-foreground">No application</span>;
+    return <span className="text-sm text-muted-foreground">No application</span>;
   }
   const value = currentState(application.status);
   const allowed = new Set([...allowedTransitions(application), ...allowedCorrections(application)]);
@@ -178,9 +178,9 @@ export function ProgramSettingsRow({
       <td className="px-4 py-3">
         <div title={orderTitle} className="flex items-center gap-1">
           <Button
-            size="sm"
+            size="icon-sm"
             variant="ghost"
-            className="h-7 w-7 p-0"
+
             aria-label={`Move ${program.name} up`}
             disabled={busy || arranged || index === 0}
             onClick={() => onMove(index, -1)}
@@ -188,9 +188,9 @@ export function ProgramSettingsRow({
             <ArrowUp className="h-4 w-4" />
           </Button>
           <Button
-            size="sm"
+            size="icon-sm"
             variant="ghost"
-            className="h-7 w-7 p-0"
+
             aria-label={`Move ${program.name} down`}
             disabled={busy || arranged || index === count - 1}
             onClick={() => onMove(index, 1)}
@@ -213,17 +213,17 @@ export function ProgramSettingsRow({
             >
               {program.name}
             </RecordLink>
-            <div className="text-xs text-muted-foreground">
+            <div className="text-sm text-muted-foreground">
               {program.provider}
               {gateNote(gate)}
             </div>
           </div>
         </div>
       </td>
-      <td className="px-4 py-3 text-xs">
+      <td className="px-4 py-3 text-sm">
         {(program.requirements || []).length} · {evidenceSummary(program)}
       </td>
-      <td className="px-4 py-3 text-xs text-muted-foreground">
+      <td className="px-4 py-3 text-sm text-muted-foreground">
         {program.reminders?.daysBeforeDeadline ?? 14}d before a deadline ·{' '}
         {program.reminders?.daysBeforeRenewal ?? 30}d before a renewal
       </td>
@@ -249,15 +249,15 @@ export function ProgramSettingsRow({
           <Button
             size="sm"
             variant="outline"
-            className="h-7 shrink-0 whitespace-nowrap px-2"
+            className="shrink-0 whitespace-nowrap"
             onClick={() => onEdit(program)}
           >
-            <Pencil className="mr-1 h-3 w-3" /> Edit
+            <Pencil className="mr-1 h-4 w-4" /> Edit
           </Button>
           <Button
             size="sm"
             variant="outline"
-            className={`h-7 shrink-0 whitespace-nowrap px-2 ${TOGGLE_WIDTH}`}
+            className={`shrink-0 whitespace-nowrap ${TOGGLE_WIDTH}`}
             disabled={busy}
             onClick={() => onPatch({ enabled: disabled })}
           >
@@ -266,11 +266,11 @@ export function ProgramSettingsRow({
           <Button
             size="sm"
             variant="outline"
-            className="h-7 shrink-0 px-2 text-destructive"
+            className="shrink-0 text-destructive"
             disabled={busy}
             onClick={() => onDelete(program)}
           >
-            <Trash2 className="h-3 w-3" />
+            <Trash2 className="h-4 w-4" />
             <span className="sr-only">Delete {program.name}</span>
           </Button>
         </div>
@@ -301,7 +301,7 @@ function CatalogueTools({ view, arranged, shown, total, onView }) {
     search.current?.focus();
   };
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
       <div className="relative">
         <Search
           aria-hidden="true"
@@ -312,7 +312,7 @@ function CatalogueTools({ view, arranged, shown, total, onView }) {
           type="search"
           aria-label="Search the catalogue"
           placeholder="Search"
-          className="h-8 w-44 rounded-md border border-transparent bg-background pl-8 pr-2 text-xs text-foreground placeholder:text-muted-foreground hover:border-input focus-visible:border-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-8 w-44 rounded-md border border-transparent bg-background pl-8 pr-2 text-sm text-foreground placeholder:text-muted-foreground hover:border-input focus-visible:border-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           value={view.text}
           onChange={(event) => onView({ text: event.target.value })}
         />
@@ -325,7 +325,7 @@ function CatalogueTools({ view, arranged, shown, total, onView }) {
       />
       <span role="status">{arranged ? `${shown} of ${total} shown` : ''}</span>
       {arranged && (
-        <Button size="sm" variant="link" className="h-auto p-0 text-xs" onClick={clear}>
+        <Button size="sm" variant="link" className="h-auto p-0" onClick={clear}>
           Clear
         </Button>
       )}

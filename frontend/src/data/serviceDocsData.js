@@ -1,7 +1,7 @@
 /**
  * serviceDocsData.js
  *
- * Documentation content for every AI provider and MCP server in the AI Engine.
+ * Documentation content for every AI provider and MCP server in the AI engine.
  * Content is sourced from official documentation pages.
  *
  * Sources:
@@ -97,7 +97,7 @@ export const SERVICE_DOCS = {
           },
           {
             heading: '4. Test it',
-            body: 'Press Test on the Claude card under AI Engine → AI Services.',
+            body: 'Press Test on the Claude card under AI engine → AI services.',
             codes: [],
           },
           {
@@ -126,7 +126,7 @@ export const SERVICE_DOCS = {
           },
           {
             heading: 'Choose what each task uses',
-            body: 'AI Engine → Tasks shows the model each task uses now. The Second Brain, the Draft writer and the Document reader stay on Microsoft Foundry and cannot be moved here.',
+            body: 'AI engine → Tasks shows the model each task uses now. The Second Brain, the Draft writer and the Document reader stay on Microsoft Foundry and cannot be moved here.',
             codes: [],
           },
         ],
@@ -136,7 +136,7 @@ export const SERVICE_DOCS = {
         steps: [
           {
             heading: 'Switch it off',
-            body: 'Turn Claude off on AI Engine → AI Services. Writing moves to Microsoft Foundry. The Deep review, Source grounding and reference search stop.',
+            body: 'Turn Claude off on AI engine → AI services. Writing moves to Microsoft Foundry. The Deep review, Source grounding and reference search stop.',
             codes: [],
           },
           {
@@ -192,14 +192,14 @@ export const SERVICE_DOCS = {
     hcwUses: [
       {
         feature: 'Podcast episodes',
-        usage: 'The two hosts’ voices, picked on Platform Settings → Audio.',
+        usage: 'The two hosts’ voices, picked on Platform settings → Audio.',
         files: ['functions/src/lib/podcast/generate.js'],
         status: HCW_STATUS.ACTIVE,
       },
       {
         feature: 'Listen & Learn classes',
         usage:
-          'The class voices, picked on Platform Settings → Audio. When none is picked, the podcast voices read the classes too.',
+          'The class voices, picked on Platform settings → Audio. When none is picked, the podcast voices read the classes too.',
         files: ['functions/src/lib/listen-and-learn/speech/elevenlabs.js'],
         status: HCW_STATUS.ACTIVE,
       },
@@ -234,7 +234,7 @@ export const SERVICE_DOCS = {
           },
           {
             heading: '3. Pick the voices',
-            body: 'On Platform Settings → Audio choose the podcast voices, and the class voices if they should differ. Play a sample of each.',
+            body: 'On Platform settings → Audio choose the podcast voices, and the class voices if they should differ. Play a sample of each.',
             codes: [],
           },
         ],
@@ -308,7 +308,7 @@ export const SERVICE_DOCS = {
         steps: [
           {
             heading: 'Check the key',
-            body: 'Open AI Engine → AI Services and press Test on the Gemini card. The card must also be switched on.',
+            body: 'Open AI engine → AI services and press Test on the Gemini card. The card must also be switched on.',
             codes: [],
           },
         ],
@@ -318,12 +318,12 @@ export const SERVICE_DOCS = {
         steps: [
           {
             heading: 'For one task',
-            body: 'Open AI Engine → Tasks, choose the task, set it to Custom and add Gemini to its list. Put it first to use it, or last to keep it as a backup.',
+            body: 'Open AI engine → Tasks, choose the task, set it to Custom and add Gemini to its list. Put it first to use it, or last to keep it as a backup.',
             codes: [],
           },
           {
             heading: 'For every task that follows the list',
-            body: 'Open AI Engine → AI Services and add Gemini to the Priority list.',
+            body: 'Open AI engine → AI services and add Gemini to the Priority list.',
             codes: [],
           },
           {
@@ -338,7 +338,7 @@ export const SERVICE_DOCS = {
         steps: [
           {
             heading: 'Switch it off',
-            body: 'Turn off the Gemini card on AI Engine → AI Services. A task you chose it for then uses the next model in its list. The weekly one-word check of the key goes on.',
+            body: 'Turn off the Gemini card on AI engine → AI services. A task you chose it for then uses the next model in its list. The weekly one-word check of the key goes on.',
             codes: [],
           },
         ],
@@ -366,7 +366,7 @@ export const SERVICE_DOCS = {
       },
       {
         label: 'Entra admin access',
-        detail: 'Required to use the authenticated AI Engine routes',
+        detail: 'Required to use the authenticated AI engine routes',
         required: true,
       },
       {
@@ -377,14 +377,14 @@ export const SERVICE_DOCS = {
     ],
     hcwUses: [
       {
-        feature: 'ContentForge Pipeline',
+        feature: 'Admin pipeline',
         usage:
-          'A later backup in the default order (Claude, Microsoft Foundry, OpenAI, NVIDIA), and the backup for the public “explain” buttons. AI Engine → Tasks shows and changes the order.',
+          'A later backup in the default order (Claude, Microsoft Foundry, OpenAI, NVIDIA), and the backup for the public “explain” buttons. AI engine → Tasks shows and changes the order.',
         files: ['functions/src/lib/ai/router.js', 'functions/src/lib/ai/ai-config.js'],
         status: HCW_STATUS.ACTIVE,
       },
       {
-        feature: 'AI Engine Playground and Test',
+        feature: 'AI engine Playground and Test',
         usage:
           'Available through the authenticated Azure aiProxy and testAiProvider routes; the weekly probe runs the Test every Monday at 06:15 UTC and records the latency on the card.',
         files: ['functions/src/lib/ai/proxy.js', 'functions/src/lib/timers/ai-provider-probe.js'],
@@ -444,8 +444,8 @@ export const SERVICE_DOCS = {
             ],
           },
           {
-            heading: 'Use the AI Engine Playground',
-            body: 'Navigate to /admin/ai-engine → AI Services or Playground → select "OpenAI" → choose a model → click Test or Send. Requests are authenticated with Entra and proxied by Azure Functions.',
+            heading: 'Use the AI engine Playground',
+            body: 'Navigate to /admin/ai-engine → AI services or Playground → select "OpenAI" → choose a model → click Test or Send. Requests are authenticated with Entra and proxied by Azure Functions.',
             codes: [],
           },
         ],
@@ -454,7 +454,7 @@ export const SERVICE_DOCS = {
         title: 'Disconnect',
         steps: [
           {
-            heading: 'Disable in AI Engine',
+            heading: 'Disable in AI engine',
             body: 'Turn OpenAI off or change the provider order in /admin/ai-engine. The Azure API honors the stored provider configuration on every request.',
             codes: [],
           },
@@ -514,7 +514,7 @@ export const SERVICE_DOCS = {
       },
       {
         label: 'Entra admin access',
-        detail: 'Required to use the authenticated AI Engine routes',
+        detail: 'Required to use the authenticated AI engine routes',
         required: true,
       },
       {
@@ -525,14 +525,14 @@ export const SERVICE_DOCS = {
     ],
     hcwUses: [
       {
-        feature: 'ContentForge Pipeline',
+        feature: 'Admin pipeline',
         usage:
-          'The backup for owner-triggered content (drafting, grading, the inspector, captions, Listen & Learn and podcast scripts) after the paid providers, unless AI Engine → Tasks places it first. Never used for the anonymous public explain route, and a call that names no feature never uses it.',
+          'The backup for owner-triggered content (drafting, grading, the inspector, captions, Listen & Learn and podcast scripts) after the paid providers, unless AI engine → Tasks places it first. Never used for the anonymous public explain route, and a call that names no feature never uses it.',
         files: ['functions/src/lib/ai/router.js', 'functions/src/lib/ai/ai-config.js'],
         status: HCW_STATUS.ACTIVE,
       },
       {
-        feature: 'AI Engine Test and the weekly probe',
+        feature: 'AI engine Test and the weekly probe',
         usage:
           "The card's Test and the Monday 06:15 UTC probe record its latency; the probe is the evidence for placing it first for a feature.",
         files: ['functions/src/lib/ai/proxy.js', 'functions/src/lib/timers/ai-provider-probe.js'],
@@ -596,8 +596,8 @@ export const SERVICE_DOCS = {
             ],
           },
           {
-            heading: 'Use the AI Engine Playground',
-            body: 'Navigate to /admin/ai-engine → AI Services or Playground → select "NVIDIA API" → click Test or Send. The Test caps max_tokens and the timeout so a reasoning model proves it answers in seconds rather than thinking past the edge limit.',
+            heading: 'Use the AI engine Playground',
+            body: 'Navigate to /admin/ai-engine → AI services or Playground → select "NVIDIA API" → click Test or Send. The Test caps max_tokens and the timeout so a reasoning model proves it answers in seconds rather than thinking past the edge limit.',
             codes: [],
           },
           {
@@ -611,7 +611,7 @@ export const SERVICE_DOCS = {
         title: 'Disconnect',
         steps: [
           {
-            heading: 'Disable in AI Engine',
+            heading: 'Disable in AI engine',
             body: 'Turn NVIDIA off, or change its placement under Where AI is used, in /admin/ai-engine. The Azure API honors the stored configuration on every request.',
             codes: [],
           },
@@ -675,20 +675,20 @@ export const SERVICE_DOCS = {
       },
       {
         label: 'Entra admin access',
-        detail: 'Required to use the authenticated AI Engine routes',
+        detail: 'Required to use the authenticated AI engine routes',
         required: true,
       },
     ],
     hcwUses: [
       {
-        feature: 'ContentForge Pipeline',
+        feature: 'Admin pipeline',
         usage:
           'The backup when Claude cannot write or check, and the only provider for the private tools: the Second Brain, the Draft writer and the Document reader. Never used for the public “explain” buttons or for web research.',
         files: ['functions/src/lib/ai/router.js', 'functions/src/lib/ai/features-catalogue.js'],
         status: HCW_STATUS.ACTIVE,
       },
       {
-        feature: 'AI Engine Test and the weekly probe',
+        feature: 'AI engine Test and the weekly probe',
         usage:
           "The card's Test and the Monday 06:15 UTC probe record its latency; Usage & Cost prices every call at the Global Standard rates.",
         files: ['functions/src/lib/ai/proxy.js', 'functions/src/lib/timers/ai-provider-probe.js'],
@@ -735,8 +735,8 @@ export const SERVICE_DOCS = {
             ],
           },
           {
-            heading: 'Use the AI Engine Playground',
-            body: 'Navigate to /admin/ai-engine → AI Services or Playground → select "Microsoft Foundry" → click Test or Send. Requests are authenticated with Entra and proxied by Azure Functions, which signs in to Foundry with its own identity.',
+            heading: 'Use the AI engine Playground',
+            body: 'Navigate to /admin/ai-engine → AI services or Playground → select "Microsoft Foundry" → click Test or Send. Requests are authenticated with Entra and proxied by Azure Functions, which signs in to Foundry with its own identity.',
             codes: [],
           },
           {
@@ -750,7 +750,7 @@ export const SERVICE_DOCS = {
         title: 'Disconnect',
         steps: [
           {
-            heading: 'Disable in AI Engine',
+            heading: 'Disable in AI engine',
             body: 'Turn Foundry off, or change its placement under Where AI is used, in /admin/ai-engine. The Azure API honors the stored configuration on every request.',
             codes: [],
           },
@@ -803,7 +803,7 @@ export const SERVICE_DOCS = {
       },
       {
         label: 'Azure OpenAI resource',
-        detail: 'Created in Azure Portal → AI Services → Azure OpenAI',
+        detail: 'Created in Azure Portal → AI services → Azure OpenAI',
         required: true,
       },
       {
@@ -819,7 +819,7 @@ export const SERVICE_DOCS = {
     ],
     hcwUses: [
       {
-        feature: 'AI Engine Playground',
+        feature: 'AI engine Playground',
         usage:
           'GPT-4o via enterprise Azure endpoint — for testing Microsoft Copilot-equivalent capabilities',
         files: ['functions/index.js (aiProxy)'],
@@ -860,8 +860,8 @@ export const SERVICE_DOCS = {
             ],
           },
           {
-            heading: '5. Enable in AI Engine',
-            body: 'Go to /admin/ai-engine → AI Services → Microsoft Azure OpenAI → toggle On → Test.',
+            heading: '5. Enable in AI engine',
+            body: 'Go to /admin/ai-engine → AI services → Microsoft Azure OpenAI → toggle On → Test.',
             codes: [],
           },
         ],
@@ -882,7 +882,7 @@ export const SERVICE_DOCS = {
             ],
           },
           {
-            heading: 'Via the AI Engine Playground',
+            heading: 'Via the AI engine Playground',
             body: 'Select "Microsoft Azure OpenAI" — the model shown will be your configured deployment. The interface is identical to the OpenAI playground.',
             codes: [],
           },
@@ -893,7 +893,7 @@ export const SERVICE_DOCS = {
         steps: [
           {
             heading: 'Remove env vars and disable',
-            body: 'Toggle off in AI Engine, remove the local AZURE_OPENAI_* settings and any Azure Function App / Key Vault settings, and optionally delete the Azure OpenAI resource in the Azure Portal to stop any charges.',
+            body: 'Toggle off in AI engine, remove the local AZURE_OPENAI_* settings and any Azure Function App / Key Vault settings, and optionally delete the Azure OpenAI resource in the Azure Portal to stop any charges.',
             codes: [],
           },
         ],
@@ -964,7 +964,7 @@ export const SERVICE_DOCS = {
     ],
     hcwUses: [
       {
-        feature: 'AI Engine Playground',
+        feature: 'AI engine Playground',
         usage: 'Very low cost inference for bulk or experimental tasks — Nova Lite is near-free',
         files: ['functions/index.js (aiProxy)'],
         status: HCW_STATUS.AVAILABLE,
@@ -1027,8 +1027,8 @@ export const SERVICE_DOCS = {
             ],
           },
           {
-            heading: '5. Enable in AI Engine',
-            body: 'Go to /admin/ai-engine → AI Services → AWS Bedrock (Nova) → toggle On → Test.',
+            heading: '5. Enable in AI engine',
+            body: 'Go to /admin/ai-engine → AI services → AWS Bedrock (Nova) → toggle On → Test.',
             codes: [],
           },
         ],
@@ -1081,7 +1081,7 @@ export const SERVICE_DOCS = {
         steps: [
           {
             heading: 'Remove credentials and disable',
-            body: 'Toggle off in AI Engine, remove the local AWS settings and any production Function App / Key Vault configuration. In the AWS Console, deactivate or delete the IAM access key.',
+            body: 'Toggle off in AI engine, remove the local AWS settings and any production Function App / Key Vault configuration. In the AWS Console, deactivate or delete the IAM access key.',
             codes: [],
           },
         ],
@@ -1142,7 +1142,7 @@ export const SERVICE_DOCS = {
     ],
     hcwUses: [
       {
-        feature: 'AI Engine',
+        feature: 'AI engine',
         usage: 'Reserved slot — integration will be added when Google releases a public API',
         files: [],
         status: HCW_STATUS.PLANNED,
@@ -1154,7 +1154,7 @@ export const SERVICE_DOCS = {
         steps: [
           {
             heading: 'No public API',
-            body: 'Checked 2026-09-29: consumer NotebookLM at notebooklm.google.com still has no public REST API or MCP server. Google’s enterprise edition, now called Gemini Notebook Enterprise, documents a v1alpha API for notebooks and their sources (docs.cloud.google.com/gemini/enterprise/notebooklm-enterprise/docs/api-notebooks), which needs a Google Cloud project and a Gemini Enterprise licence. This slot stays reserved in the AI Engine until the consumer product opens programmatic access or HCW takes the enterprise licence.',
+            body: 'Checked 2026-09-29: consumer NotebookLM at notebooklm.google.com still has no public REST API or MCP server. Google’s enterprise edition, now called Gemini Notebook Enterprise, documents a v1alpha API for notebooks and their sources (docs.cloud.google.com/gemini/enterprise/notebooklm-enterprise/docs/api-notebooks), which needs a Google Cloud project and a Gemini Enterprise licence. This slot stays reserved in the AI engine until the consumer product opens programmatic access or HCW takes the enterprise licence.',
             codes: [],
           },
           {
@@ -1203,14 +1203,14 @@ export const SERVICE_DOCS = {
     ],
     hcwUses: [
       {
-        feature: 'Recording Hub — Plaud tab, Library',
+        feature: 'Recording hub — Plaud tab, Library',
         usage:
           'Live list of all recordings via list_files; load transcripts on demand via get_transcript',
         files: ['src/components/admin/recording-hub/RecordingsTab.jsx'],
         status: HCW_STATUS.ACTIVE,
       },
       {
-        feature: 'Recording Hub — Plaud tab, Connect',
+        feature: 'Recording hub — Plaud tab, Connect',
         usage: 'OAuth token setup and connection test',
         files: ['src/components/admin/recording-hub/RecordingsTab.jsx'],
         status: HCW_STATUS.ACTIVE,
@@ -1223,13 +1223,13 @@ export const SERVICE_DOCS = {
         status: HCW_STATUS.ACTIVE,
       },
       {
-        feature: 'ContentForge Pipeline',
+        feature: 'Admin pipeline',
         usage: 'Route a recording transcript into a content draft via createContentFromRecording',
         files: ['src/components/admin/recording-hub/RecordingsTab.jsx', 'functions/index.js'],
         status: HCW_STATUS.ACTIVE,
       },
       {
-        feature: 'AI Engine Playground',
+        feature: 'AI engine Playground',
         usage:
           'Call Plaud tools (list_files, get_transcript, get_note) directly from the Playground',
         files: ['src/pages/admin/AIEnginePage.jsx'],
@@ -1301,12 +1301,12 @@ export const SERVICE_DOCS = {
             ],
           },
           {
-            heading: 'Recording Hub — Plaud tab, Library',
+            heading: 'Recording hub — Plaud tab, Library',
             body: 'Once connected, navigate to /admin/recording-hub → Plaud tab → Library. Your recordings appear immediately. Search by keyword or date range, expand any card to read the transcript, click "Script this" to queue a podcast episode draft (it lands on the Podcast tab), or click "Create Content" to route a transcript through the ContentForge pipeline. The Upload sub-tab sends an audio file to the Plaud Embedded Transcription API — a separate key pair, seeded in Key Vault — and stores the transcript under Stored recordings.',
             codes: [],
           },
           {
-            heading: 'Via the AI Engine Playground',
+            heading: 'Via the AI engine Playground',
             body: 'Go to /admin/ai-engine → Playground → MCP Tool mode → select Plaud → list_files. Pass arguments as JSON.',
             codes: [
               {
@@ -1345,7 +1345,7 @@ export const SERVICE_DOCS = {
         steps: [
           {
             heading: 'Remove OAuth token from HCW',
-            body: 'In /admin/ai-engine → MCP Servers → Plaud → toggle Off. To delete the stored token, clear the oauthToken field from the mcp_servers/plaud document in Cosmos DB.',
+            body: 'In /admin/ai-engine → MCP servers → Plaud → toggle Off. To delete the stored token, clear the oauthToken field from the mcp_servers/plaud document in Cosmos DB.',
             codes: [],
           },
           {
@@ -1478,7 +1478,7 @@ export const SERVICE_DOCS = {
         status: HCW_STATUS.ACTIVE,
       },
       {
-        feature: 'AI Engine MCP',
+        feature: 'AI engine MCP',
         usage: 'Firecrawl’s tools, reached through mcpProxy for the Playground',
         files: ['src/pages/admin/AIEnginePage.jsx'],
         status: HCW_STATUS.AVAILABLE,
@@ -1501,7 +1501,7 @@ export const SERVICE_DOCS = {
           },
           {
             heading: 'Enable via MCP (for Playground access)',
-            body: 'On the AI Engine’s MCP Servers tab, switch Firecrawl on and press Sync Tools. The server sends the key as a bearer header (a line of the request), only to Firecrawl’s own addresses.',
+            body: 'On the AI engine’s MCP servers tab, switch Firecrawl on and press Sync tools. The server sends the key as a bearer header (a line of the request), only to Firecrawl’s own addresses.',
             codes: [
               {
                 lang: 'text',
@@ -1559,7 +1559,7 @@ export const SERVICE_DOCS = {
         steps: [
           {
             heading: 'Disable the MCP server',
-            body: 'Toggle off in /admin/ai-engine → MCP Servers → Firecrawl. The blog listings timer calls the API directly, so it keeps working.',
+            body: 'Toggle off in /admin/ai-engine → MCP servers → Firecrawl. The blog listings timer calls the API directly, so it keeps working.',
             codes: [],
           },
           {
@@ -1637,14 +1637,14 @@ export const SERVICE_DOCS = {
     ],
     hcwUses: [
       {
-        feature: 'AI Engine Playground',
+        feature: 'AI engine Playground',
         usage: 'Live web search results for research and fact-checking content',
         files: ['src/pages/admin/AIEnginePage.jsx (mcpProxy)'],
         status: HCW_STATUS.AVAILABLE,
       },
       {
         feature: 'Content Research',
-        usage: 'Could be integrated into ContentForge to auto-research topics before AI drafting',
+        usage: 'Could be used in Admin to auto-research topics before AI drafting',
         files: [],
         status: HCW_STATUS.PLANNED,
       },
@@ -1675,8 +1675,8 @@ export const SERVICE_DOCS = {
             ],
           },
           {
-            heading: '4. Enable in AI Engine',
-            body: 'Go to /admin/ai-engine → MCP Servers → Brave Search → toggle On → Sync Tools.',
+            heading: '4. Enable in AI engine',
+            body: 'Go to /admin/ai-engine → MCP servers → Brave Search → toggle On → Sync tools.',
             codes: [],
           },
         ],
@@ -1707,7 +1707,7 @@ export const SERVICE_DOCS = {
         steps: [
           {
             heading: 'Disable and remove key',
-            body: 'Toggle off in AI Engine → MCP Servers → Brave Search. Remove BRAVE_API_KEY from the Azure Function App settings / Key Vault and revoke the application in the Brave Search API Dashboard.',
+            body: 'Toggle off in AI engine → MCP servers → Brave Search. Remove BRAVE_API_KEY from the Azure Function App settings / Key Vault and revoke the application in the Brave Search API Dashboard.',
             codes: [],
           },
         ],
@@ -1761,7 +1761,7 @@ export const SERVICE_DOCS = {
     ],
     hcwUses: [
       {
-        feature: 'AI Engine Playground',
+        feature: 'AI engine Playground',
         usage:
           'Look up current docs for any library used in HCW (React, Azure Functions, Vite, Cosmos DB, etc.) without leaving the admin UI',
         files: ['src/pages/admin/AIEnginePage.jsx (mcpProxy)'],
@@ -1780,8 +1780,8 @@ export const SERVICE_DOCS = {
         title: 'Enable (no credentials required)',
         steps: [
           {
-            heading: 'Toggle on in AI Engine',
-            body: "Go to /admin/ai-engine → MCP Servers → Context7 → toggle On → click Sync Tools. No API key or account is required — it's a free public server.",
+            heading: 'Toggle on in AI engine',
+            body: "Go to /admin/ai-engine → MCP servers → Context7 → toggle On → click Sync tools. No API key or account is required — it's a free public server.",
             codes: [],
           },
           {
@@ -1854,7 +1854,7 @@ export const SERVICE_DOCS = {
         steps: [
           {
             heading: 'Toggle off',
-            body: 'Go to /admin/ai-engine → MCP Servers → Context7 → toggle Off. No credentials to revoke.',
+            body: 'Go to /admin/ai-engine → MCP servers → Context7 → toggle Off. No credentials to revoke.',
             codes: [],
           },
         ],
@@ -1909,7 +1909,7 @@ export const SERVICE_DOCS = {
     ],
     hcwUses: [
       {
-        feature: 'AI Engine Playground',
+        feature: 'AI engine Playground',
         usage:
           'Query and retrieve official AWS documentation and architecture patterns directly inside the playground',
         files: ['src/pages/admin/AIEnginePage.jsx'],
@@ -1931,7 +1931,7 @@ export const SERVICE_DOCS = {
         title: 'Use',
         steps: [
           {
-            heading: 'Via the AI Engine Playground',
+            heading: 'Via the AI engine Playground',
             body: 'Go to /admin/ai-engine → Playground → MCP Tool → AWS Knowledge Base, select a tool and query.',
             codes: [
               {
@@ -1948,7 +1948,7 @@ export const SERVICE_DOCS = {
         steps: [
           {
             heading: 'Toggle Off',
-            body: 'Go to /admin/ai-engine → MCP Servers → AWS Knowledge Base → toggle Off.',
+            body: 'Go to /admin/ai-engine → MCP servers → AWS Knowledge Base → toggle Off.',
             codes: [],
           },
         ],
@@ -1977,7 +1977,7 @@ export const SERVICE_DOCS = {
     ],
     hcwUses: [
       {
-        feature: 'AI Engine Playground',
+        feature: 'AI engine Playground',
         usage: 'Query Microsoft Learn modules and platform references directly from the playground',
         files: ['src/pages/admin/AIEnginePage.jsx'],
         status: HCW_STATUS.AVAILABLE,
@@ -1998,7 +1998,7 @@ export const SERVICE_DOCS = {
         title: 'Use',
         steps: [
           {
-            heading: 'Via the AI Engine Playground',
+            heading: 'Via the AI engine Playground',
             body: 'Go to /admin/ai-engine → Playground → MCP Tool → Microsoft Learn / Docs, select a tool and query.',
             codes: [
               {
@@ -2015,7 +2015,7 @@ export const SERVICE_DOCS = {
         steps: [
           {
             heading: 'Toggle Off',
-            body: 'Go to /admin/ai-engine → MCP Servers → Microsoft Learn / Docs → toggle Off.',
+            body: 'Go to /admin/ai-engine → MCP servers → Microsoft Learn / Docs → toggle Off.',
             codes: [],
           },
         ],
@@ -2045,7 +2045,7 @@ export const SERVICE_DOCS = {
     ],
     hcwUses: [
       {
-        feature: 'AI Engine Playground',
+        feature: 'AI engine Playground',
         usage:
           'Create and update diagrams or generate diagram XML structures directly using MCP tools',
         files: ['src/pages/admin/AIEnginePage.jsx'],
@@ -2085,7 +2085,7 @@ export const SERVICE_DOCS = {
         steps: [
           {
             heading: 'Toggle Off',
-            body: 'Go to /admin/ai-engine → MCP Servers → Draw.io (Diagrams.net) → toggle Off.',
+            body: 'Go to /admin/ai-engine → MCP servers → Draw.io (Diagrams.net) → toggle Off.',
             codes: [],
           },
         ],
@@ -2118,7 +2118,7 @@ export const SERVICE_DOCS = {
     ],
     hcwUses: [
       {
-        feature: 'AI Engine Playground',
+        feature: 'AI engine Playground',
         usage:
           'Query VPS details and manage DNS zones and domains from the Playground. Nothing on this platform calls a Hostinger tool on its own.',
         files: ['src/pages/admin/AIEnginePage.jsx'],
@@ -2131,7 +2131,7 @@ export const SERVICE_DOCS = {
         steps: [
           {
             heading: '1. Connect',
-            body: 'Go to /admin/ai-engine?tab=mcp → Hostinger MCP → Connect (super_admin). The browser goes to Hostinger; sign in and approve the “mcp:use” access. You return to the MCP Servers tab with “Hostinger MCP is connected. N tools synced.”',
+            body: 'Go to /admin/ai-engine?tab=mcp → Hostinger MCP → Connect (super_admin). The browser goes to Hostinger; sign in and approve the “mcp:use” access. You return to the MCP servers tab with “Hostinger MCP is connected. N tools synced.”',
             codes: [],
           },
           {
@@ -2146,7 +2146,7 @@ export const SERVICE_DOCS = {
         steps: [
           {
             heading: 'Query VPS info',
-            body: 'Playground → MCP Tool → Hostinger MCP → a VPS list tool. The tool list comes from Sync Tools after Connect.',
+            body: 'Playground → MCP Tool → Hostinger MCP → a VPS list tool. The tool list comes from Sync tools after Connect.',
             codes: [{ lang: 'json', label: 'Arguments example', content: '{}' }],
           },
         ],
@@ -2187,7 +2187,7 @@ export const SERVICE_DOCS = {
     ],
     hcwUses: [
       {
-        feature: 'AI Engine Playground',
+        feature: 'AI engine Playground',
         usage:
           'Search and run models from the Playground. Cover images do not use this server; they call Replicate’s REST API with REPLICATE_API_KEY.',
         files: ['src/pages/admin/AIEnginePage.jsx'],
@@ -2200,7 +2200,7 @@ export const SERVICE_DOCS = {
         steps: [
           {
             heading: '1. Connect',
-            body: 'Go to /admin/ai-engine?tab=mcp → Replicate MCP → Connect (super_admin). Sign in at Replicate and approve. You return to the MCP Servers tab with “Replicate MCP is connected. N tools synced.”',
+            body: 'Go to /admin/ai-engine?tab=mcp → Replicate MCP → Connect (super_admin). Sign in at Replicate and approve. You return to the MCP servers tab with “Replicate MCP is connected. N tools synced.”',
             codes: [],
           },
           {
@@ -2253,13 +2253,13 @@ export const SERVICE_DOCS = {
       },
       {
         label: 'PUBLER_API_KEY',
-        detail: 'The Social Hub key, seeded on the Keys tab. The MCP reads it server-side.',
+        detail: 'The Social hub key, seeded on the Keys tab. The MCP reads it server-side.',
         required: true,
       },
     ],
     hcwUses: [
       {
-        feature: 'AI Engine Playground',
+        feature: 'AI engine Playground',
         usage:
           'Read the Publer account, connected accounts, drafts and analytics. Nothing on this platform calls a Publer MCP tool on its own.',
         files: ['src/pages/admin/AIEnginePage.jsx'],
@@ -2272,12 +2272,12 @@ export const SERVICE_DOCS = {
         steps: [
           {
             heading: '1. Key',
-            body: 'PUBLER_API_KEY is already the Social Hub key. Its light on Integrations → Keys must say "Live". Do not paste Publer’s “Server URL”: it carries the key as ?api_key=, and the URL field refuses a query string on mcp.publer.com.',
+            body: 'PUBLER_API_KEY is already the Social hub key. Its light on Integrations → Keys must say "Live". Do not paste Publer’s “Server URL”: it carries the key as ?api_key=, and the URL field refuses a query string on mcp.publer.com.',
             codes: [],
           },
           {
             heading: '2. Sync',
-            body: 'Go to /admin/ai-engine?tab=mcp → Publer MCP → Sync Tools. About 47 tools is right. Sync succeeds even with a bad key, so it proves the connection, not the key.',
+            body: 'Go to /admin/ai-engine?tab=mcp → Publer MCP → Sync tools. About 47 tools is right. Sync succeeds even with a bad key, so it proves the connection, not the key.',
             codes: [],
           },
           {
@@ -2307,7 +2307,7 @@ export const SERVICE_DOCS = {
         steps: [
           {
             heading: 'Disable',
-            body: 'Toggle Publer MCP off in the AI Engine. The key stays: the Social Hub and the calendar sync still use it.',
+            body: 'Toggle Publer MCP off in the AI engine. The key stays: the Social hub and the calendar sync still use it.',
             codes: [],
           },
         ],

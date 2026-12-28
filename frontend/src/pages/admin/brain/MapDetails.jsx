@@ -42,7 +42,7 @@ function Connections({ model, focusId, onFocus, fillFor }) {
   const connected = model.links.filter((e) => e.from === focusId || e.to === focusId);
   return (
     <div className="border-t pt-3">
-      <h4 className="mb-1 text-sm font-semibold">Connections · {connected.length}</h4>
+      <h4 className="text-base font-semibold mb-1">Connections · {connected.length}</h4>
       {!connected.length && (
         <p className="mb-0 text-sm text-muted-foreground">
           No visible links yet. Open the note to link research or add it to a topic. Items in the
@@ -62,7 +62,7 @@ function Connections({ model, focusId, onFocus, fillFor }) {
                 <NodeBadge type={other.type} fill={fillFor(other)} className="mt-0.5 h-5 w-5" />
                 <span className="min-w-0">
                   <span className="block break-words text-sm">{labelText(other)}</span>
-                  <span className="block text-xs text-muted-foreground">
+                  <span className="block text-sm text-muted-foreground">
                     {LINK_WORDS[edge.kind]}, {linkLabel(edge, model.byId)}
                   </span>
                 </span>
@@ -79,7 +79,7 @@ function Connections({ model, focusId, onFocus, fillFor }) {
 function Overview({ subjects, theme, onSubject }) {
   return (
     <div className="flex flex-col gap-3">
-      <h3 className="font-semibold">Follow an idea</h3>
+      <h3 className="type-card-title">Follow an idea</h3>
       <p className="mb-0 text-sm leading-relaxed text-muted-foreground">
         Select a node to see what it connects to. Drag one to move it, drag the background to pan,
         and pinch or Ctrl + scroll to zoom.
@@ -127,9 +127,7 @@ export default function MapDetails({
     <div className="flex flex-col gap-4">
       <div className="flex items-start gap-3">
         <NodeBadge type={item.type} fill={fillFor(item)} className="h-9 w-9" />
-        <h3 className="min-w-0 flex-1 break-words text-base font-semibold leading-snug">
-          {heading}
-        </h3>
+        <h3 className="type-card-title min-w-0 flex-1 break-words">{heading}</h3>
         <Button
           size="icon"
           variant="ghost"
@@ -150,7 +148,7 @@ export default function MapDetails({
           <Fact name="Tags">{item.tags.map((tag) => `#${tag}`).join(' ')}</Fact>
         )}
         <Fact name="Id">
-          <span className="break-all text-xs text-muted-foreground">{item.id}</span>
+          <span className="break-all text-sm text-muted-foreground">{item.id}</span>
         </Fact>
       </dl>
       <Button size="sm" className="self-start" onClick={() => onSelect(item.id)}>

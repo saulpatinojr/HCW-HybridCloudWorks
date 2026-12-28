@@ -1,5 +1,5 @@
 /**
- * AI Engine — feature switches and the selection document (ADR 0034 §2 and
+ * AI engine — feature switches and the selection document (ADR 0034 §2 and
  * §4). Imported through `@/lib/aiEngine`, which re-exports it.
  *
  * The per-feature placement (`setAiPlacement`) and the v1 route per task

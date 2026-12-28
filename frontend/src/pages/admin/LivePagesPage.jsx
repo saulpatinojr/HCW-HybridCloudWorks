@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { toneClasses } from '@/lib/status';
-import { Globe, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import { usePublicData } from '@/hooks/usePublicData';
 import { fetchPublicContentList } from '@/lib/publicApi';
@@ -25,7 +25,7 @@ const LIVE_PAGES_HELP = [
 
 /**
  * The live pages: every page a visitor can open (#1992), read through
- * fetchPublicPieces (lib/publicPieces.js), which the Link Hub shares. It asks
+ * fetchPublicPieces (lib/publicPieces.js), which the Link hub shares. It asks
  * the server for the public site's own rule ordered by `_ts`, and against a
  * server from before #1992 falls back to the Live flag and the published
  * statuses together. The page orders the rows newest first itself
@@ -33,7 +33,7 @@ const LIVE_PAGES_HELP = [
  */
 
 /**
- * The Live Pages page: every page the site serves, newest first, each with Open
+ * The Live pages page: every page the site serves, newest first, each with Open
  * Editor, Archive (a publisher's, with ten seconds of Undo) and Open Live Page.
  */
 export default function LivePagesPage() {
@@ -83,9 +83,9 @@ export default function LivePagesPage() {
 
   const renderSearchCard = () => (
     <Card>
-      <CardContent className="pt-4">
+      <CardContent className="pt-6">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <label htmlFor="live-pages-search" className="sr-only">
             Search live pages
           </label>
@@ -94,31 +94,31 @@ export default function LivePagesPage() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search by title, provider, type, or live URL"
-            className="pl-10"
+            className="pl-12"
           />
         </div>
         {/* What the box does is behind the question mark beside it (#1951).
             The question mark is outside the label: inside it, a screen
             reader would read the button's name as part of the box's name. */}
         <div className="mt-3 flex items-center gap-2">
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
+          <label className="flex items-center gap-2 text-muted-foreground text-base">
             <input
               type="checkbox"
               checked={includeLegacyPages}
               onChange={(event) => setIncludeLegacyPages(event.target.checked)}
-              className="h-4 w-4 rounded border-input"
+              className="h-4 w-4 rounded-md border-input"
             />
-            Include legacy `blogs` pages
+            Include pages from the old blog
           </label>
-          <InfoCard label="About legacy pages">
-            Legacy pages are older records from the retired blogs collection. They are left out
-            unless this box is ticked, and they are read-only here.
+          <InfoCard label="About the old blog">
+            These are older pages from the site&apos;s first blog. Tick the box to list them. You
+            can&apos;t change them here.
           </InfoCard>
         </div>
         <LegacyStatusCleanup />
-        <p className="mb-0 mt-3 text-xs text-muted-foreground">{renderStatusMessage()}</p>
+        <p className="mb-0 mt-3 text-sm text-muted-foreground">{renderStatusMessage()}</p>
         {archiveError && (
-          <p role="alert" className={`mt-2 text-xs ${toneClasses('bad').text}`}>
+          <p role="alert" className={`mt-2 text-sm ${toneClasses('bad').text}`}>
             {archiveError}
           </p>
         )}
@@ -128,7 +128,7 @@ export default function LivePagesPage() {
 
   const renderLoadingCard = () => (
     <Card>
-      <CardContent className="pt-4 text-sm text-muted-foreground">
+      <CardContent className="pt-6 text-sm text-muted-foreground">
         Loading live pages...
       </CardContent>
     </Card>
@@ -166,7 +166,7 @@ export default function LivePagesPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader icon={Globe} help={LIVE_PAGES_HELP} />
+      <PageHeader help={LIVE_PAGES_HELP} />
 
       {renderSearchCard()}
 
@@ -175,7 +175,7 @@ export default function LivePagesPage() {
       {!loading && !contentError && (contentItems ?? []).length >= 500 && (
         <p
           role="status"
-          className={`mb-0 rounded-md border px-3 py-2 text-xs ${toneClasses('warn').box}`}
+          className={`mb-0 rounded-md border px-3 py-2 text-sm ${toneClasses('warn').box}`}
         >
           The first 500 items are shown. Anything older is not in this list or its search.
         </p>

@@ -1,7 +1,7 @@
 /**
  * The one calendar (ADR 0033 §2: "Calendar aggregates newsletter sends; the
  * hub keeps its month view as a filtered embed"). The Calendar page renders
- * it over every kind; the Newsletter Hub renders it with `kinds=['newsletter']`
+ * it over every kind; the Newsletter hub renders it with `kinds=['newsletter']`
  * and its own `onSelectItem`, so both read the same items the same way.
  *
  * It owns the view, the cursor and the filters, reads through
@@ -46,7 +46,7 @@ function CalendarBody({ view, read, visible, viewProps, onMore }) {
       description={
         filtered
           ? 'Clear a filter to see the rest.'
-          : 'Schedule content from the Unscheduled panel, or approve an issue in the Newsletter Hub.'
+          : 'Schedule content from the Unscheduled panel, or approve an issue in the Newsletter hub.'
       }
     />
   );
@@ -82,7 +82,7 @@ function CalendarContent({ read, view, visible, viewProps, onMore }) {
         onMore={onMore}
       />
       {allHidden && (
-        <p className="pt-2 text-xs text-muted-foreground">
+        <p className="pt-2 text-sm text-muted-foreground">
           Every item is hidden by the filters above.
         </p>
       )}
@@ -106,7 +106,7 @@ function SourceWarning({ warnings }) {
   return (
     <p
       role="status"
-      className="flex items-start gap-2 rounded-md border border-warn-border bg-warn-soft px-3 py-2 text-xs text-warn"
+      className="flex items-start gap-2 rounded-md border border-warn-border bg-warn-soft px-3 py-2 text-sm text-warn"
     >
       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
       <span>Some sources could not be read, so their items are missing: {warnings.join('; ')}</span>
@@ -121,7 +121,7 @@ export const OLDER_SERVER_NOTE =
 function OlderServerNote({ items }) {
   if (!items.some((item) => item.meta?.olderServer)) return null;
   return (
-    <p role="status" className="rounded-md border px-3 py-2 text-xs text-muted-foreground">
+    <p role="status" className="rounded-md border px-3 py-2 text-sm text-muted-foreground">
       {OLDER_SERVER_NOTE}
     </p>
   );

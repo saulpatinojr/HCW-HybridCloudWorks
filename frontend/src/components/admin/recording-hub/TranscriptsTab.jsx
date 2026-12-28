@@ -40,7 +40,7 @@ export function TranscriptRow({ item, onOpen, onReview, onRetry, busy }) {
   const { ref, linkedProps, linkedClassName } = useLinkedItem(LINK_PARAMS.transcript, item.id);
   return (
     <Card ref={ref} {...linkedProps} className={linkedClassName}>
-      <CardContent className="p-4 space-y-2">
+      <CardContent className="p-4 md:p-6 space-y-2">
         {/* `flex-wrap`, and the buttons a full line below 1024px wide, so they
             go under the title on a phone instead of off its edge (#1951). */}
         <div className="flex flex-wrap items-start gap-3">
@@ -60,29 +60,29 @@ export function TranscriptRow({ item, onOpen, onReview, onRetry, busy }) {
                   audio failed
                 </Badge>
               )}
-              <span className="text-xs text-muted-foreground">{fmtDate(item.generatedAt)}</span>
+              <span className="text-sm text-muted-foreground">{fmtDate(item.generatedAt)}</span>
             </div>
-            {item.audioError && <p className="text-xs text-bad">{item.audioError}</p>}
+            {item.audioError && <p className="text-sm text-bad">{item.audioError}</p>}
             {item.error && item.status === 'failed' && (
-              <p className="text-xs text-bad">{item.error}</p>
+              <p className="text-sm text-bad">{item.error}</p>
             )}
             <HostLine item={item} onRetry={onRetry} retrying={busy === `retry:${item.id}`} />
           </div>
           <div className="flex w-full flex-wrap gap-2 lg:w-auto lg:shrink-0">
             {audio && (
-              <Button size="sm" variant="outline" className="h-7 text-xs px-2" asChild>
+              <Button size="sm" variant="outline" asChild>
                 <a href={audio} download={`${item.id}.mp3`}>
-                  <Download className="h-3 w-3 mr-1" /> Download MP3
+                  <Download className="h-4 w-4 mr-1" /> Download MP3
                 </a>
               </Button>
             )}
             <Button
               size="sm"
               variant="outline"
-              className="h-7 text-xs px-2"
+
               onClick={() => onOpen(item.id)}
             >
-              <FileText className="h-3 w-3 mr-1" /> Review
+              <FileText className="h-4 w-4 mr-1" /> Review
             </Button>
             {/* The review route is publisher either way (lib/podcast/handlers.js
                 reviewTranscript): approving queues the host publish and
@@ -102,20 +102,20 @@ export function TranscriptRow({ item, onOpen, onReview, onRetry, busy }) {
                   <Button
                     size="sm"
                     variant="outline"
-                    className="h-7 text-xs px-2"
+
                     onClick={() => onReview(item, 'draft')}
                     disabled={busy === `review:${item.id}`}
                   >
-                    <Undo2 className="h-3 w-3 mr-1" /> Return to draft
+                    <Undo2 className="h-4 w-4 mr-1" /> Return to draft
                   </Button>
                 ) : (
                   <Button
                     size="sm"
-                    className="h-7 text-xs px-2"
+
                     onClick={() => onReview(item, 'published')}
                     disabled={busy === `review:${item.id}`}
                   >
-                    <CheckCircle className="h-3 w-3 mr-1" /> Approve
+                    <CheckCircle className="h-4 w-4 mr-1" /> Approve
                   </Button>
                 )}
               </RoleGate>
@@ -144,20 +144,20 @@ export function TranscriptDetail({ item, onBack }) {
   const leaks = Array.isArray(item.attributionLeaks) ? item.attributionLeaks : [];
   return (
     <div className="space-y-4">
-      <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={onBack}>
-        <ArrowLeft className="h-3 w-3 mr-1" /> Back to transcripts
+      <Button size="sm" variant="ghost" onClick={onBack}>
+        <ArrowLeft className="h-4 w-4 mr-1" /> Back to transcripts
       </Button>
       <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
         <Card>
-          <CardContent className="p-4 space-y-3">
+          <CardContent className="p-4 md:p-6 space-y-3">
             <div>
-              <h3 className="font-semibold text-base">{item.title}</h3>
+              <h3 className="type-card-title">{item.title}</h3>
               {item.summary && <p className="text-sm text-muted-foreground">{item.summary}</p>}
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge status={item.status} />
               {item.truncated && <Badge variant="warn">truncated</Badge>}
-              <span className="text-xs text-muted-foreground">{fmtDate(item.generatedAt)}</span>
+              <span className="text-sm text-muted-foreground">{fmtDate(item.generatedAt)}</span>
             </div>
             {safeUrl(item.audioUrl) && (
               // eslint-disable-next-line jsx-a11y/media-has-caption
@@ -168,7 +168,7 @@ export function TranscriptDetail({ item, onBack }) {
                 className="w-full h-8"
               />
             )}
-            {item.audioError && <p className="text-xs text-bad">Audio: {item.audioError}</p>}
+            {item.audioError && <p className="text-sm text-bad">Audio: {item.audioError}</p>}
             <ol className="space-y-2 text-sm" aria-label="Transcript">
               {(item.transcript || []).map((turn, i) => (
                 <li key={i} className="grid grid-cols-[6rem_1fr] gap-2">
@@ -180,8 +180,8 @@ export function TranscriptDetail({ item, onBack }) {
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-4 space-y-3 text-sm">
-            <h4 className="font-semibold">Source</h4>
+          <CardContent className="p-4 md:p-6 space-y-3 text-sm">
+            <h4 className="text-base font-semibold">Source</h4>
             <SourceChip item={item} />
             {isArticle ? (
               <>
@@ -225,10 +225,10 @@ export function TranscriptDetail({ item, onBack }) {
                 {leaks.length > 0 ? (
                   <div
                     role="alert"
-                    className="p-2 rounded border border-warn-border bg-warn-soft text-warn text-xs space-y-1"
+                    className="p-2 rounded-md border border-warn-border bg-warn-soft text-warn text-sm space-y-1"
                   >
                     <p className="font-semibold flex items-center gap-1">
-                      <AlertTriangle className="h-3 w-3" /> Attribution check
+                      <AlertTriangle className="h-4 w-4" /> Attribution check
                     </p>
                     <p>
                       The dialogue repeats {leaks.length} speaker label
@@ -245,7 +245,7 @@ export function TranscriptDetail({ item, onBack }) {
                     </ul>
                   </div>
                 ) : (
-                  <p className="text-xs text-ok">
+                  <p className="text-sm text-ok">
                     Attribution check: no transcript speaker label appears in the dialogue.
                   </p>
                 )}
@@ -277,18 +277,18 @@ export default function TranscriptsTab({ hub }) {
   return (
     <div className="space-y-2">
       <div className="flex items-baseline justify-between">
-        <h3 className="font-semibold text-sm">Transcripts</h3>
+        <h3 className="type-card-title">Transcripts</h3>
         <Button
           size="sm"
           variant="ghost"
-          className="h-7 text-xs"
+
           onClick={reload}
           disabled={loading}
         >
           {loading ? (
-            <Loader2 className="h-3 w-3 animate-spin" />
+            <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
-            <RefreshCw className="h-3 w-3" />
+            <RefreshCw className="h-4 w-4" />
           )}
         </Button>
       </div>

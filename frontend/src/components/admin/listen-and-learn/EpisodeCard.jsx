@@ -31,7 +31,7 @@ function EpisodeAudio({ episode }) {
     // Saying which setting is missing turns "no player" into a task.
     if (!episode.audioError) return null;
     return (
-      <p className="flex items-center gap-2 text-xs text-muted-foreground">
+      <p className="flex items-center gap-2 text-sm text-muted-foreground">
         <VolumeX className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span>
           No audio — <LinkedSentence>{episode.audioError}</LinkedSentence>
@@ -51,7 +51,7 @@ function EpisodeAudio({ episode }) {
       {/* Which voice read it. Provenance for AI-generated study content, and
           the only thing that answers "why does this one sound different"
           after a provider or model change. */}
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         {versionSummary(episode) || episode.speechModel || episode.speechProvider}
       </p>
     </>
@@ -87,13 +87,13 @@ export default function EpisodeCard({ episode, busy, onReview, onRetry, onKeepCu
     <div
       ref={ref}
       {...linkedProps}
-      className={`space-y-3 rounded-xl border border-border p-4 ${linkedClassName}`}
+      className={`space-y-3 rounded-xl border border-border p-4 md:p-6 ${linkedClassName}`}
     >
       {/* The badges go under the title when the two do not fit on one line. */}
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 space-y-1">
           <p className="break-words text-sm font-semibold">{episode.title || episode.areaName}</p>
-          <p className="last:mb-0 text-xs text-muted-foreground">
+          <p className="last:mb-0 text-sm text-muted-foreground">
             {episode.areaName}
             {episode.weightLabel ? ` · ${episode.weightLabel} of exam` : ''}
           </p>
@@ -101,7 +101,7 @@ export default function EpisodeCard({ episode, busy, onReview, onRetry, onKeepCu
         <EpisodeBadges episode={episode} />
       </div>
 
-      {episode.summary && <p className="text-xs text-muted-foreground">{episode.summary}</p>}
+      {episode.summary && <p className="text-sm text-muted-foreground">{episode.summary}</p>}
 
       <EpisodeSources episode={episode} />
 
@@ -111,7 +111,7 @@ export default function EpisodeCard({ episode, busy, onReview, onRetry, onKeepCu
         onRetry={episode.kind === 'recording' ? undefined : onRetry}
         onKeepCurrent={onKeepCurrent}
       />
-      {failedOnly && <p className="last:mb-0 text-xs text-destructive">{episode.error}</p>}
+      {failedOnly && <p className="last:mb-0 text-sm text-destructive">{episode.error}</p>}
 
       <EpisodeAudio episode={episode} />
 
@@ -132,7 +132,7 @@ export default function EpisodeCard({ episode, busy, onReview, onRetry, onKeepCu
             </Button>
           </RoleGate>
           {published && episode.approvedAt && (
-            <span className="text-xs text-muted-foreground">
+            <span className="text-sm text-muted-foreground">
               Approved {new Date(episode.approvedAt).toLocaleDateString()}
             </span>
           )}

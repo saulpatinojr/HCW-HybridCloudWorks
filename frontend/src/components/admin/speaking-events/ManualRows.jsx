@@ -1,5 +1,5 @@
 /**
- * The owner's own speaking events on the Future Events tab (owner request
+ * The owner's own speaking events on the Events to apply to tab (owner request
  * 2026-11-25): the row for one entry, its Edit button, "Add an event", and
  * the hub's form when it is open on this tab. Which entries are listed is
  * decided in manualOpportunities.js; this file only draws them.
@@ -57,21 +57,21 @@ function ManualEdit({ event, onEdit, busy, buttonRef }) {
       <Button
         size="sm"
         variant="outline"
-        className="h-7 text-xs"
+
         onClick={onEdit}
         // A form opened now would hold the status from before the change on its way.
         disabled={busy}
         ref={buttonRef}
         aria-label={label}
       >
-        <Pencil className="mr-1 h-3 w-3" /> Edit event
+        <Pencil className="mr-1 h-4 w-4" /> Edit event
       </Button>
     );
   }
   return (
-    <Button asChild size="sm" variant="outline" className="h-7 text-xs">
+    <Button asChild size="sm" variant="outline">
       <Link to={manualEditHref(event)} aria-label={label}>
-        <Pencil className="mr-1 h-3 w-3" /> Edit event
+        <Pencil className="mr-1 h-4 w-4" /> Edit event
       </Link>
     </Button>
   );
@@ -99,13 +99,13 @@ function ManualStatus({ event, statuses, busy }) {
   return (
     <div>
       <div className="flex items-center gap-2">
-        <label htmlFor={id} className="text-xs text-muted-foreground">
+        <label htmlFor={id} className="text-muted-foreground text-base">
           Your status
         </label>
         <select
           id={id}
           aria-label={`Your status for ${event.title}`}
-          className="block h-7 w-32 rounded-md border border-input bg-background px-2 text-xs"
+          className="site-field w-32"
           value={sending ?? choice ?? event.talkStatus}
           disabled={busy}
           onKeyDown={() => {
@@ -125,7 +125,7 @@ function ManualStatus({ event, statuses, busy }) {
         {choice !== null && choice !== event.talkStatus && sending === undefined && (
           <Button
             size="sm"
-            className="h-7 text-xs"
+
             onClick={() => save(choice)}
             aria-label={`Save the status of ${event.title}`}
           >
@@ -133,11 +133,11 @@ function ManualStatus({ event, statuses, busy }) {
           </Button>
         )}
         {sending !== undefined && (
-          <Loader2 className="h-3 w-3 animate-spin" aria-label="Saving the status" />
+          <Loader2 className="h-4 w-4 animate-spin" aria-label="Saving the status" />
         )}
       </div>
       {error && (
-        <p role="alert" className="mb-0 mt-1 text-xs text-destructive">
+        <p role="alert" className="mb-0 mt-1 text-sm text-destructive">
           {error}
         </p>
       )}
@@ -248,11 +248,11 @@ export function ManualRow({
     wasOpen.current = open;
   }, [open]);
   return (
-    <li className="space-y-2 rounded-xl border border-border p-4" data-event={event.id}>
+    <li className="space-y-2 rounded-xl border border-border p-4 md:p-6" data-event={event.id}>
       <RowHeader event={event} badge={speakingStatusInfo(event.talkStatus)} origin={MANUAL_BADGE} />
       {/* The talk’s technologies, under its name as in the hub’s tables (#1967); the row’s own spacing sets the gap. */}
-      <TechnologyChips values={event.technologies} className="" />
-      <dl className="grid gap-x-4 gap-y-1 text-xs sm:grid-cols-[8rem_1fr]">
+      <TechnologyChips values={event.technologies} />
+      <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[8rem_1fr]">
         <dt className="text-muted-foreground">Where</dt>
         <dd>{locationLine(event)}</dd>
         <dt className="text-muted-foreground">When</dt>

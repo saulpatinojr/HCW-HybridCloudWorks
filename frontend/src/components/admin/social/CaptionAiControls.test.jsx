@@ -90,7 +90,7 @@ describe('CaptionAiControls under Cloud AI', () => {
       aiEngine: { id: 'cloud', label: 'Cloud AI (Foundry)' },
     });
     const onCaption = renderControls();
-    fireEvent.click(await screen.findByRole('button', { name: /AI Caption/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /AI caption/ }));
     await waitFor(() => expect(onCaption).toHaveBeenCalledWith('Hello', 'Cloud AI (Foundry)'));
     const [[route, body]] = api.postJSON.mock.calls;
     expect(route).toBe('generateSocialCaption');
@@ -101,7 +101,7 @@ describe('CaptionAiControls under Cloud AI', () => {
   it('keeps the cloud button against a server without Agentic AI', async () => {
     serve({ statusError: Object.assign(new Error('HTTP 404'), { status: 404 }) });
     renderControls();
-    expect(await screen.findByRole('button', { name: /AI Caption/ })).toBeEnabled();
+    expect(await screen.findByRole('button', { name: /AI caption/ })).toBeEnabled();
     expect(screen.queryByRole('button', { name: /Queue for Agentic AI/ })).toBeNull();
   });
 
@@ -120,7 +120,7 @@ describe('CaptionAiControls under Cloud AI', () => {
       Object.assign(new Error('agentic-engine-selected — queue it'), { status: 409 })
     );
     renderControls();
-    fireEvent.click(await screen.findByRole('button', { name: /AI Caption/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /AI caption/ }));
     expect(await screen.findByRole('button', { name: /Queue for Agentic AI/ })).toBeInTheDocument();
   });
 });

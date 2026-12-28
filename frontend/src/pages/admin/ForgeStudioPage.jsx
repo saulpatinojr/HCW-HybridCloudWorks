@@ -9,7 +9,7 @@
  *   Draft            the document, the forge job that writes the first
  *                    draft, the editable text and the AI actions
  *   Finish           where it goes next: Drafts, review, Editor, Publish,
- *                    Social Hub, Image Prompts, Listen & Learn
+ *                    Social hub, Image prompts, Listen & Learn
  *   Queue            the Forge Studio Queue: many URLs, their "From a URL"
  *                    fields completed singly or in bulk, each sent into
  *                    the forge-from-url job with its brief
@@ -24,7 +24,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { toneClasses } from '@/lib/status';
 import { useSearchParams } from 'react-router';
-import { Flame, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import { getJSON } from '@/lib/api';
 import HubTabs from '@/components/admin/HubTabs';
@@ -262,7 +262,7 @@ export default function ForgeStudioPage() {
   return (
     // No width of its own: the Page fills the admin's content column (#1951).
     <div className="space-y-6">
-      <PageHeader icon={Flame} status={headerStatus} help={HELP} />
+      <PageHeader status={headerStatus} help={HELP} />
 
       {session.error && (
         <div

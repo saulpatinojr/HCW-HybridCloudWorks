@@ -1,5 +1,5 @@
 /**
- * Link Hub (route `/admin/link-hub`) — the link-in-bio profile: its posts, the
+ * Link hub (route `/admin/link-hub`) — the link-in-bio profile: its posts, the
  * published pages pushed onto it, and what the traffic looks like.
  *
  * The Page was named Linkie Hub until #1951 (no Page is named for a vendor;
@@ -14,7 +14,7 @@
  *   Analytics  the traffic Linkie reports, read-only
  *   Settings   whether the key works, and where the rest is set
  *
- * The third tab was "Connection". The Newsletter Hub standard puts a provider's
+ * The third tab was "Connection". The Newsletter hub standard puts a provider's
  * connection test on Settings — an operator opens it when something is wrong,
  * not while composing — so it moved, and `?tab=connection` lands there
  * (linkie/tabs.js).
@@ -29,7 +29,6 @@
  */
 import React from 'react';
 import { useSearchParams } from 'react-router';
-import { Link2 } from 'lucide-react';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import { Label } from '@/components/ui/label';
 import PageHeader from '@/components/admin/shared/PageHeader';
@@ -74,15 +73,13 @@ function ProfilePicker({ profiles, profileId, onSelect }) {
   if (profiles.length <= 1) return null;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Label className="text-xs" htmlFor="linkie-profile">
-        Profile
-      </Label>
+      <Label htmlFor="linkie-profile">Profile</Label>
       <select
         aria-describedby="linkie-profile-hint"
         id="linkie-profile"
         value={profileId || ''}
         onChange={(e) => onSelect(e.target.value)}
-        className="h-9 min-w-0 max-w-full rounded-md border border-input bg-background px-2 text-sm"
+        className="site-field min-w-0 max-w-full"
       >
         {profiles.map((profile) => (
           <option key={profile._id} value={profile._id}>
@@ -90,7 +87,7 @@ function ProfilePicker({ profiles, profileId, onSelect }) {
           </option>
         ))}
       </select>
-      <span id="linkie-profile-hint" className="text-xs text-muted-foreground">
+      <span id="linkie-profile-hint" className="text-sm text-muted-foreground">
         Posts and analytics are scoped to this profile.
       </span>
     </div>
@@ -120,7 +117,6 @@ export default function LinkiePage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        icon={Link2}
         help={HELP}
         status={
           <>

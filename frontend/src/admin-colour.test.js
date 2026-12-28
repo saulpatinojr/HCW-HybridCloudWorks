@@ -509,7 +509,7 @@ describe('admin files name no colour of their own', () => {
     ).toEqual([]);
   });
 
-  it('never puts status-coloured text on the rail, a filled button or the ink chip', () => {
+  it('never puts status-coloured text on the midnight frame, a filled button or the ink chip', () => {
     // The status text colours are checked on the card, the canvas, the hover
     // fill and their own soft background. On these three dark (or, in the
     // dark theme, light) fills they are too faint, so the pair is refused.
@@ -635,13 +635,13 @@ describe('the theme keeps a class for every token the portal uses', () => {
 });
 
 describe('the scrim behind a hand-made overlay dims the page in both themes', () => {
-  // The three overlays the portal draws by hand used the rail colour, which
+  // The three overlays the portal draws by hand used the frame's colour, which
   // in the dark theme is almost the page's own colour (1.03 to 1), so the
   // page behind was not dimmed. They use one token now: black at part
   // strength, the same in both themes.
   it('maps the class and holds the token as black at part strength', () => {
     expect(declarations('\n@theme inline {')['color-scrim']).toBe('var(--admin-scrim)');
-    const scrim = declarations('\n:root {\n  --admin-rail')['admin-scrim'];
+    const scrim = declarations('\n:root {\n  /*\n   * The scrim')['admin-scrim'];
     const strength = Number(/^rgb\(0 0 0 \/ (0\.\d+)\)$/.exec(scrim)?.[1]);
     expect(strength, scrim).toBeGreaterThanOrEqual(0.5);
     expect(strength, scrim).toBeLessThanOrEqual(0.8);
@@ -650,9 +650,9 @@ describe('the scrim behind a hand-made overlay dims the page in both themes', ()
     }
   });
 
-  // The Recording Hub's routing box was the third; it became a real dialog
+  // The Recording hub's routing box was the third; it became a real dialog
   // (DraftFromRecordingButton.jsx) in #1951 phase 4.
-  it('is what the two overlays use, and none uses the rail colour for it', () => {
+  it('is what the two overlays use, and none uses the frame’s colour for it', () => {
     const overlays = [
       'components/admin/certifications/shared.jsx',
       'components/admin/blog-review/BlogReviewContent.jsx',
@@ -670,7 +670,7 @@ describe('the public site’s tab strip takes the look of the page it is on', ()
   // The tab strip (components/ui/tabs.jsx) reads tokens. Outside the portal
   // they are the look's own roles, so the strip follows HCW's colours or a
   // provider's; inside it they are the portal's greys (checked above).
-  const site = declarations('\n:root {\n  --admin-rail');
+  const site = declarations('\n:root {\n  /*\n   * The scrim');
 
   it('names the look’s roles at the root, not colours of its own', () => {
     expect({
@@ -870,12 +870,8 @@ describe('the sign-in cards show their error in a red that can be read', () => {
   });
 
   it('shows the bootstrap message in bad when refused and ok when granted (#2029)', () => {
-    expect(guard).toMatch(
-      /role="alert" className="[^"]*\btext-bad\b[^"]*">\s*\{bootstrapMessage\}/
-    );
-    expect(guard).toMatch(
-      /role="status" className="[^"]*\btext-ok\b[^"]*">\s*\{bootstrapMessage\}/
-    );
+    expect(guard).toContain("role={refused ? 'alert' : 'status'}");
+    expect(guard).toContain("${refused ? 'text-bad' : 'text-ok'}");
   });
 
   for (const [theme, { site, status }] of Object.entries(PUBLIC)) {

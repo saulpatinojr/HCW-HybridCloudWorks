@@ -6,14 +6,14 @@
  *
  * A tab is one entry here plus its panel in HealthPage's `PANELS`; nothing
  * else keys on the list, so a new duty is an addition rather than an edit, as
- * the Code and Security tab was.
+ * the Code and security tab was.
  */
 
 export const TABS = Object.freeze([
   { id: 'overview', label: 'Overview' },
   { id: 'alerts', label: 'Alerts' },
   { id: 'checks', label: 'Checks' },
-  { id: 'code', label: 'Code and Security' },
+  { id: 'code', label: 'Code and security' },
   { id: 'security-findings', label: 'Security findings' },
   { id: 'report', label: 'Report' },
 ]);

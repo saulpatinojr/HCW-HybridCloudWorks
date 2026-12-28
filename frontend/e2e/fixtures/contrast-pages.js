@@ -14,7 +14,7 @@
  * chosen to draw each state the Page can show (a failed item, an expired
  * one, a switched-off one). The records are invented: no real person,
  * program, certificate, directory or address appears in this file. The one
- * exception is the five AI providers on the AI Engine, which carry their
+ * exception is the five AI providers on the AI engine, which carry their
  * real ids and names, because the vendor badge beside each is drawn from
  * the id and would not appear for a made-up one. This file is test code;
  * no public page reads it.
@@ -25,7 +25,7 @@
  * never appears (the Page is still loading, or shows an error where that
  * part should be) the Page is reported under "Route errors" and not counted
  * as clean. One entry is not enough for a Page that makes several requests:
- * with a single entry, the AI Engine was counted clean while its switches
+ * with a single entry, the AI engine was counted clean while its switches
  * had failed to load (found in review of #1953). An entry is a CSS selector
  * looked for inside the Page (`#admin-main`), with Playwright's `:has-text()`
  * where only the words tell one answer from another.
@@ -56,7 +56,7 @@ const hoursAgo = (hours) => new Date(Date.now() - hours * 60 * 60 * 1000).toISOS
  * calendar alerts on sign-in. An empty body is not the shape it expects, so
  * it put a notice in the bottom left corner of every Page: "Calendar alerts
  * could not be loaded just now", with two buttons, drawn over the last two
- * buttons of the rail. The owner does not normally see that notice. This is
+ * buttons of the side bar. The owner does not normally see that notice. This is
  * the answer for "no alerts", so each Page is scanned as the owner sees it.
  * Nothing under the notice was being skipped (each Page simply had three
  * more pieces of text checked: the sentence and the two buttons). The price
@@ -66,7 +66,7 @@ const noAlerts = () => ({ today: dayFromNow(0), alerts: [] });
 
 const SHELL_API = Object.freeze({ 'cms/calendar-alerts': noAlerts });
 
-// ── Home: Dashboard ──────────────────────────────────────────────────────────
+// ── Home ───────────────────────────────────────────────────────────────────
 
 /** One content type's buckets in the stats document (useDashboardCounts.js). */
 const typeStats = (needsReview, inProgress, published) => ({
@@ -149,7 +149,7 @@ const decisionCenter = () => ({
   items: DECISIONS,
   counts: { all: 4, frameworks: 1, queues: 1, pipelines: 1, governance: 1, other: 0 },
   sources: [
-    decisionSource('review-queue', 'Review Queue', 'queues', { truncated: true }),
+    decisionSource('review-queue', 'Review queue', 'queues', { truncated: true }),
     decisionSource('frameworks', 'Frameworks awaiting review', 'frameworks'),
     decisionSource('newsletters', 'Newsletter issues', 'pipelines'),
     decisionSource('workflow-alerts', 'Open workflow alerts', 'governance'),
@@ -161,8 +161,8 @@ const decisionCenter = () => ({
 const DASHBOARD_PAGE = {
   route: '/admin',
   ready: [
-    '[data-testid="stat-tile"][aria-label^="Rejected: 2"]', // getAdminDashboardSnapshot
-    'ul[aria-label="Decisions waiting"] li:has-text("Example workflow alert")', // getDecisionCenter
+    'a[aria-label="Rejected: 2"]', // getAdminDashboardSnapshot
+    'ul[aria-label="Waiting for you"] li:has-text("Example workflow alert")', // getDecisionCenter
   ],
   api: {
     getAdminDashboardSnapshot: DASHBOARD_SNAPSHOT,
@@ -170,7 +170,7 @@ const DASHBOARD_PAGE = {
   },
 };
 
-// ── Pipeline: Review Queue ───────────────────────────────────────────────────
+// ── Pipeline: Review queue ───────────────────────────────────────────────────
 
 /**
  * One item waiting for review. No cover picture, so the card draws its grey
@@ -288,7 +288,7 @@ const LABS_PAGE = {
   api: { getLabsSnapshot: labsSnapshot },
 };
 
-// ── Creative: AI Engine ──────────────────────────────────────────────────────
+// ── Creative: AI engine ──────────────────────────────────────────────────────
 
 /** One provider card. `id` is one the vendor badge knows, so its mark is drawn. */
 const provider = (id, name, order, extra = {}) => ({
@@ -707,7 +707,7 @@ const HEALTH_PAGE = {
  * `{ route, ready?, notices?, api? }`, in the sidebar's order: Home,
  * Pipeline, Enhanced, Creative, Amplify, Spotlight, Platform. `route` is the
  * Page's own address in the nav registry. Every Page is given records
- * (the Dashboard, the Review Queue and Health since #2041), so its tables
+ * (the Dashboard, the Review queue and Health since #2041), so its tables
  * and chips are drawn and checked, not only its "nothing here yet" lines.
  */
 export const SCANNED_ADMIN_PAGES = Object.freeze([

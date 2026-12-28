@@ -37,7 +37,7 @@ export function NotesOutcome({ notes }) {
   const { message, suggestion } = notes;
   return (
     <div className="space-y-2">
-      <p id="doc-form-notes-about" className="text-xs text-muted-foreground">
+      <p id="doc-form-notes-about" className="text-sm text-muted-foreground">
         Write notes with AI reads the stored file and suggests short notes: what it is, who issued
         it, its dates and numbers, and anything that expires. Nothing is saved until you press Save
         changes.
@@ -55,7 +55,7 @@ export function NotesOutcome({ notes }) {
           aria-label="Suggested notes"
           className="space-y-2 rounded-md border bg-muted/30 p-3"
         >
-          <h3 className="text-sm font-medium">Suggested notes</h3>
+          <h3 className="type-card-title">Suggested notes</h3>
           <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words font-mono text-xs">
             {suggestion}
           </pre>

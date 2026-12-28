@@ -6,7 +6,7 @@
  *               (Social compose with ?contentId=) · failed: Retry on Publish
  *   social      Edit caption · Reschedule · Duplicate (compose with the same
  *               content) · Cancel (deletes the record and its Publer post)
- *   newsletter  Open the issue in the Newsletter Hub (cancel and reschedule
+ *   newsletter  Open the issue in the Newsletter hub (cancel and reschedule
  *               live there, beside the preview)
  *   alert       The owner's own alert: Done or Reopen · Snooze · Open link ·
  *               Edit · Delete (calendar-alerts/AlertPreviewBody.jsx). Not
@@ -318,7 +318,7 @@ export default function ItemPreviewDialog({ item, onClose, onDone, onReschedule 
               <span className="text-muted-foreground">{item.meta.platforms.join(', ')}</span>
             )}
             {item.meta?.contentStatus && (
-              <span className="text-xs text-muted-foreground">
+              <span className="text-sm text-muted-foreground">
                 ({item.meta.contentStatus.replace(/_/g, ' ')})
               </span>
             )}
@@ -334,7 +334,7 @@ export default function ItemPreviewDialog({ item, onClose, onDone, onReschedule 
           )}
 
           {item.kind === 'social' && item.meta?.url && (
-            <p className="truncate text-xs text-muted-foreground" title={item.meta.url}>
+            <p className="truncate text-sm text-muted-foreground" title={item.meta.url}>
               {item.meta.url}
             </p>
           )}

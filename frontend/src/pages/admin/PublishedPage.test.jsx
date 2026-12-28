@@ -11,7 +11,7 @@ const toast = vi.fn();
 
 // One function for every render, as the real hook gives (its `toast` is a
 // module export). A new one each render can make a callback that lists it
-// change every render; on the Recording Hub's test that looped (#2098).
+// change every render; on the Recording hub's test that looped (#2098).
 const stableToast = (...args) => toast(...args);
 vi.mock('@/components/ui/use-toast', () => ({
   useToast: () => ({ toast: stableToast }),
@@ -35,7 +35,7 @@ vi.mock('@/components/admin/ImageOrderManager', () => ({
 }));
 
 vi.mock('@/components/admin/ImageGalleryPicker', () => ({
-  ImageGalleryPicker: () => <div>Image Gallery Picker</div>,
+  ImageGalleryPicker: () => <div>Image gallery Picker</div>,
 }));
 
 const sampleSnapshot = {
@@ -79,14 +79,14 @@ const sampleSnapshot = {
 /**
  * Drive the publish flow as an admin does since the pre-publish checklist
  * landed: the row button VALIDATES (fetching the full document for the body
- * check) and opens a modal; the modal's "Publish Now" is what publishes. A
+ * check) and opens a modal; the modal's "Publish now" is what publishes. A
  * test that clicked the row button and expected publishContent was asserting
  * a flow that no longer exists (T-320).
  */
 async function publishFirstCandidate() {
   fireEvent.click(screen.getAllByRole('button', { name: 'Publish' })[0]);
   expect(await screen.findByText('Ready to publish')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Publish Now' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Publish now' }));
 }
 
 describe('getPrePublishFailures — the modal gate', () => {
@@ -135,7 +135,7 @@ describe('slugRowOverride — an absent field is not a new value (#400)', () => 
 
   it('omits the fields the response did not carry, rather than blanking them', () => {
     // The bug: `|| ''` wrote empty strings over URLs the row already had, so
-    // getPublicUrl fell through to the client-derived path and "View Live"
+    // getPublicUrl fell through to the client-derived path and "View live"
     // vanished or pointed somewhere the server never said.
     expect(slugRowOverride({ changed: true, slug: 'new-slug' })).toEqual({
       slug: 'new-slug',
@@ -242,7 +242,7 @@ describe('PublishedPage', () => {
       })
     );
 
-    expect(screen.getByText('Latest Publish Diagnostics')).toBeInTheDocument();
+    expect(screen.getByText('Latest publish diagnostics')).toBeInTheDocument();
     expect(
       screen.getByText(
         'Expected URL: https://hybridcloudworks.com/azure/blog/azure-publish-candidate'
@@ -340,7 +340,7 @@ describe('PublishedPage', () => {
 
   it("sets a published article's slug from its own row, and the row's live link follows (#400)", async () => {
     // The placement decision, pinned: the control is in the ALREADY-LIVE list,
-    // beside the "View Live" link it changes — not in the editor, and not in
+    // beside the "View live" link it changes — not in the editor, and not in
     // the staged list where the article is not yet on a URL at all.
     postJSON.mockImplementation(async (endpoint, body) => {
       if (endpoint === 'getPublishSnapshot') return sampleSnapshot;
@@ -375,7 +375,7 @@ describe('PublishedPage', () => {
     await waitFor(() =>
       expect(
         screen
-          .getAllByRole('link', { name: 'View Live' })
+          .getAllByRole('link', { name: 'View live' })
           .some(
             (link) =>
               link.getAttribute('href') ===
@@ -385,9 +385,9 @@ describe('PublishedPage', () => {
     );
   });
 
-  /** Every "View Live" href on the page, for the row-repaint assertions. */
+  /** Every "View live" href on the page, for the row-repaint assertions. */
   const liveHrefs = () =>
-    screen.getAllByRole('link', { name: 'View Live' }).map((link) => link.getAttribute('href'));
+    screen.getAllByRole('link', { name: 'View live' }).map((link) => link.getAttribute('href'));
 
   it("a response with no URL fields leaves the row's existing ones intact (#400)", async () => {
     // A Functions app that predates the no-path refusal can still answer
@@ -530,7 +530,7 @@ describe('PublishedPage', () => {
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith({
         title: 'Podcast transcript queued',
-        description: 'Listed under Recording Hub → Podcast when generated.',
+        description: 'Listed under Recording hub → Podcast when generated.',
       })
     );
     expect(logAdminAction).toHaveBeenCalledWith('podcast_transcript_queued', {
@@ -568,7 +568,7 @@ describe('PublishedPage', () => {
     await waitFor(() => expect(logAdminAction).toHaveBeenCalledTimes(1));
     expect(toast).toHaveBeenCalledWith({
       title: 'Podcast transcript queued',
-      description: 'Listed under Recording Hub → Podcast when generated.',
+      description: 'Listed under Recording hub → Podcast when generated.',
     });
     expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive' }));
     await waitFor(() => expect(warn).toHaveBeenCalledTimes(1));

@@ -10,14 +10,14 @@ import { pageRowState, promptOptions } from './promptSetEditorModel';
 
 function PageRow({ page, groupLabel, row, options, locked, busy, onChoose, onAssign, onUnassign }) {
   return (
-    <li className="flex flex-wrap items-center gap-2 px-3 py-2 text-xs">
+    <li className="flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
       <span className="min-w-[9rem] font-medium">{page.label}</span>
       <span className="text-muted-foreground">{row.label}</span>
       <div className="ml-auto flex items-center gap-1">
         <select
           value={row.choice}
           onChange={(e) => onChoose(page.path, e.target.value)}
-          className="rounded border border-input bg-background px-2 py-0.5 text-xs"
+          className="site-field py-0.5"
           aria-label={`Prompt for ${groupLabel} ${page.label}`}
           disabled={locked}
         >
@@ -30,7 +30,7 @@ function PageRow({ page, groupLabel, row, options, locked, busy, onChoose, onAss
         <Button
           type="button"
           size="sm"
-          className="h-6 px-2 text-xs"
+
           disabled={locked}
           onClick={() => onAssign(page.path, row.choice)}
         >
@@ -41,7 +41,7 @@ function PageRow({ page, groupLabel, row, options, locked, busy, onChoose, onAss
             type="button"
             size="sm"
             variant="ghost"
-            className="h-6 px-2 text-xs"
+
             disabled={busy}
             onClick={() => onUnassign(page.path)}
           >
@@ -70,20 +70,20 @@ export default function PagesTab({
   const unassign = (path) => onAssignPage(path, '', '');
   return (
     <>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         A page assigned to this set generates its AI covers, previews and curated images from it.
         Choose a prompt and press Assign; changing the dropdown alone saves nothing. A page can have
         one set at a time, so assigning here replaces another set&apos;s assignment.
       </p>
       {archived && (
-        <p className="text-xs text-destructive">
+        <p className="text-sm text-destructive">
           This set is archived; restore it before assigning pages.
         </p>
       )}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">
         {groups.map((group) => (
           <div key={group.provider} className="rounded-xl border border-border">
-            <p className="border-b border-border px-3 py-2 text-xs font-semibold">{group.label}</p>
+            <p className="border-b border-border px-3 py-2 text-sm font-semibold">{group.label}</p>
             <ul className="divide-y divide-border/60">
               {group.pages.map((page) => (
                 <PageRow

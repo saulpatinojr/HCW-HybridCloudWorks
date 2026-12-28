@@ -110,7 +110,7 @@ function AttachRecords({ application, evidence, technology, busy, onAttach, onDo
   return (
     <div className="space-y-4">
       <RecordSourceSwitch sources={ATTACH_SOURCES} value={source} onChange={changeSource} />
-      {note && <p className="text-xs text-muted-foreground">{note}</p>}
+      {note && <p className="text-sm text-muted-foreground">{note}</p>}
       <RecordChoiceList
         source={source}
         choice={choice}

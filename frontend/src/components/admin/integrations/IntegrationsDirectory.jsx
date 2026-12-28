@@ -61,10 +61,10 @@ export function filterDirectory(
 function DirectoryCard({ entry }) {
   const presentation = SERVICE_STATUS[entry.statusKey] ?? SERVICE_STATUS.untested;
   return (
-    <Card className="flex h-full flex-col gap-3 p-4">
+    <Card className="flex h-full flex-col gap-3 p-4 md:p-6">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 space-y-1">
-          <h3 className="text-sm font-semibold">{entry.name}</h3>
+          <h3 className="type-card-title">{entry.name}</h3>
           <div className="flex flex-wrap items-center gap-2">
             <IntegrationBadge id={entry.id} size="xs" />
             <span className="rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">
@@ -75,7 +75,7 @@ function DirectoryCard({ entry }) {
         <StatusBadge status={presentation.badge} size="xs" />
       </div>
       <p className="text-sm">{entry.summary}</p>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
         <dt className="text-muted-foreground">Powers</dt>
         <dd className="min-w-0">{entry.powers}</dd>
         {entry.usedIn.length > 0 ? (
@@ -180,7 +180,7 @@ export default function IntegrationsDirectory({ tests }) {
       <div className="flex flex-col gap-3">
         <label className="relative block max-w-md">
           <Search
-            className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
+            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
             aria-hidden="true"
           />
           <Input
@@ -189,7 +189,7 @@ export default function IntegrationsDirectory({ tests }) {
             placeholder="Search by name, what it does, or where it is used"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            className="pl-8"
+            className="pl-12"
           />
         </label>
         <Chips label="Category" options={categories} value={category} onChange={setCategory} />
@@ -210,7 +210,7 @@ export default function IntegrationsDirectory({ tests }) {
       />
 
       {shown.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+        <p className="rounded-xl bg-low p-4 text-muted-foreground md:p-6">
           No integration matches. Clear the search or a filter.
         </p>
       ) : (

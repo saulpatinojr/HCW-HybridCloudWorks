@@ -9,7 +9,7 @@
  * entry's description is the helper text under each select, and one sentence
  * says why the choice matters — the classification decides which downstream
  * tools fit (an audiobook chapter goes to Listen & Learn, a social post to
- * the Social Hub, a newsletter block to the Newsletter Hub).
+ * the Social hub, a newsletter block to the Newsletter hub).
  *
  * Loading: the selects are disabled and say so. Error: the defaults are
  * offered and the error is shown; nothing is blocked.
@@ -21,7 +21,7 @@ import { enabledEntries } from '@/lib/taxonomy';
 import { useTaxonomy } from './useTaxonomy';
 
 export const WHY_IT_MATTERS =
-  'The classification decides which tools fit downstream: an audiobook chapter goes to Listen & Learn, a social post to the Social Hub, a newsletter block to the Newsletter Hub.';
+  'This decides which tools you can use next. An audiobook chapter goes to Listen & Learn, a social post to the Social hub, and a newsletter block to the Newsletter hub.';
 
 const SELECT_CLASS =
   'mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-60';
@@ -36,9 +36,7 @@ function Picker({ id, label, value, entries, loading, disabled, onChange, compac
   const about = !compact && current?.description ? `${id}-hint` : undefined;
   return (
     <div className={compact ? 'min-w-40' : ''}>
-      <Label htmlFor={id} className="text-xs">
-        {label}
-      </Label>
+      <Label htmlFor={id}>{label}</Label>
       <select
         id={id}
         value={value || ''}
@@ -58,7 +56,7 @@ function Picker({ id, label, value, entries, loading, disabled, onChange, compac
           ))}
       </select>
       {about && (
-        <p id={about} className="mt-1 mb-0 text-xs text-muted-foreground">
+        <p id={about} className="mt-1 mb-0 text-sm text-muted-foreground">
           {current.description}
         </p>
       )}
@@ -84,8 +82,8 @@ export default function TaxonomyPicker({
   disabled = false,
   compact = false,
   showWhy = true,
-  kindLabel = 'Kind (what it becomes)',
-  ideaOriginLabel = 'Idea origin (how it started)',
+  kindLabel = 'What it becomes',
+  ideaOriginLabel = 'How it started',
   className = '',
 }) {
   const baseId = useId();
@@ -122,12 +120,12 @@ export default function TaxonomyPicker({
         />
       </div>
       {whyId && (
-        <p id={whyId} className="mt-2 mb-0 text-xs text-muted-foreground">
+        <p id={whyId} className="mt-2 mb-0 text-sm text-muted-foreground">
           {WHY_IT_MATTERS}
         </p>
       )}
       {error && (
-        <p role="status" className={`mt-1 mb-0 text-xs ${toneClasses('warn').text}`}>
+        <p role="status" className={`mt-1 mb-0 text-sm ${toneClasses('warn').text}`}>
           {error}
         </p>
       )}

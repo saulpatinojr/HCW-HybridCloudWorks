@@ -1,5 +1,5 @@
 /**
- * The pieces more than one Recording Hub tab renders (#576).
+ * The pieces more than one Recording hub tab renders (#576).
  *
  * `HostLine` is why this file exists: it is the Podbean record for one
  * transcript, and it now appears both under a transcript on **Transcripts**
@@ -32,7 +32,7 @@ export function SourceChip({ item }) {
         ? `/${item.sourceProvider}/blog/${item.sourceSlug}`
         : null;
     return (
-      <span className="inline-flex items-center gap-2 text-xs">
+      <span className="inline-flex items-center gap-2 text-sm">
         <Badge variant="secondary">article</Badge>
         {item.sourceId && (
           <Link to={`/admin/editor/${encodeURIComponent(item.sourceId)}`} className="underline">
@@ -47,14 +47,14 @@ export function SourceChip({ item }) {
             className="inline-flex items-center gap-0.5 text-muted-foreground hover:underline"
             aria-label={`Open ${item.sourceTitle || item.sourceSlug} on the site`}
           >
-            <ExternalLink className="h-3 w-3" />
+            <ExternalLink className="h-4 w-4" />
           </a>
         )}
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-2 text-xs">
+    <span className="inline-flex items-center gap-2 text-sm">
       <Badge variant="secondary">{item.sourceKind || 'recording'}</Badge>
       {/* A stored recording opens on the Recordings tab; any other source has no record here. */}
       {item.sourceKind === 'recording' && item.sourceId ? (
@@ -83,8 +83,8 @@ export function StatusBadge({ status }) {
 /** Approval queued publish-podcast-transcript (#437 slice 2); it says so until the job writes. */
 function HostPending({ host }) {
   return (
-    <p className="text-xs text-muted-foreground flex items-center gap-1">
-      <Loader2 className="h-3 w-3 animate-spin" /> Host: publishing…
+    <p className="text-sm text-muted-foreground flex items-center gap-1">
+      <Loader2 className="h-4 w-4 animate-spin" /> Host: publishing…
       {host.jobId ? ` (job ${host.jobId})` : ''}
     </p>
   );
@@ -99,8 +99,8 @@ function episodeHref(host) {
 function HostPublished({ host }) {
   const href = episodeHref(host);
   return (
-    <p className="text-xs text-ok flex items-center gap-1">
-      <CheckCircle className="h-3 w-3" /> Host: Published to Podbean
+    <p className="text-sm text-ok flex items-center gap-1">
+      <CheckCircle className="h-4 w-4" /> Host: Published to Podbean
       {host.publishedAt ? ` (${fmtDate(host.publishedAt)})` : ''}
       {href && (
         <a
@@ -110,7 +110,7 @@ function HostPublished({ host }) {
           className="inline-flex items-center gap-0.5 hover:underline"
           aria-label="Open the episode on Podbean"
         >
-          <ExternalLink className="h-3 w-3" />
+          <ExternalLink className="h-4 w-4" />
         </a>
       )}
     </p>
@@ -120,21 +120,21 @@ function HostPublished({ host }) {
 /** The host's refusal with Retry beside it, so a failed Podbean publish is retried from the row rather than from the logs. */
 function HostError({ host, item, onRetry, retrying }) {
   return (
-    <p className="text-xs text-bad flex items-center gap-2 flex-wrap">
+    <p className="text-sm text-bad flex items-center gap-2 flex-wrap">
       <span>Host: {hostErrorMessage(host)}</span>
       {/* publishTranscript is publisher (lib/podcast/handlers.js). */}
       <RoleGate minRole="publisher" reason="Retrying the host publish needs the publisher role.">
         <Button
           size="sm"
           variant="outline"
-          className="h-6 text-xs px-2"
+
           onClick={() => onRetry(item)}
           disabled={retrying}
         >
           {retrying ? (
-            <Loader2 className="h-3 w-3 animate-spin mr-1" />
+            <Loader2 className="h-4 w-4 animate-spin mr-1" />
           ) : (
-            <RefreshCw className="h-3 w-3 mr-1" />
+            <RefreshCw className="h-4 w-4 mr-1" />
           )}
           Retry
         </Button>
@@ -144,7 +144,7 @@ function HostError({ host, item, onRetry, retrying }) {
 }
 
 function HostSkipped({ host }) {
-  return <p className="text-xs text-muted-foreground">Host: skipped — {describeSkip(host)}</p>;
+  return <p className="text-sm text-muted-foreground">Host: skipped — {describeSkip(host)}</p>;
 }
 
 /** One renderer per state `hostState` names. `none` has none, and renders nothing. */
@@ -177,9 +177,9 @@ export function HostLine({ item, onRetry, retrying }) {
  */
 
 export function TranscriptToggleIcon({ loading, expanded }) {
-  if (loading) return <Loader2 className="h-3 w-3 animate-spin" />;
-  if (expanded) return <ChevronDown className="h-3 w-3" />;
-  return <ChevronRight className="h-3 w-3" />;
+  if (loading) return <Loader2 className="h-4 w-4 animate-spin" />;
+  if (expanded) return <ChevronDown className="h-4 w-4" />;
+  return <ChevronRight className="h-4 w-4" />;
 }
 
 /**
@@ -201,7 +201,7 @@ export function ReadState({ loading, loadError, empty, emptyMessage }) {
   }
   if (loadError) {
     return (
-      <p className="text-xs text-bad" role="alert">
+      <p className="text-sm text-bad" role="alert">
         Could not load transcripts: {loadError}
       </p>
     );
@@ -213,7 +213,7 @@ export function ReadState({ loading, loadError, empty, emptyMessage }) {
 }
 
 /**
- * "Script this" — queues a ContentForge job for one recording.
+ * "Script this" — queues a job for one recording.
  *
  * The same button sits on a live Plaud recording and on a stored one, and they
  * differ only in what identifies the recording: Qlty counted 16 duplicated
@@ -225,12 +225,12 @@ export function ScriptThisButton({ label, payload, busyKey, busy, onScriptThis, 
     <Button
       size="sm"
       variant="outline"
-      className={`h-7 text-xs px-2 ${className}`}
+      className={` ${className}`}
       onClick={() => onScriptThis(payload, busyKey)}
       disabled={busy}
       aria-label={`Script this: ${label}`}
     >
-      {busy ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <Mic className="h-3 w-3 mr-1" />}
+      {busy ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Mic className="h-4 w-4 mr-1" />}
       Script this
     </Button>
   );

@@ -97,7 +97,7 @@ function useEventList(authReady, setError, setServerMissing) {
   }, [setError, setServerMissing]);
 
   useEffect(() => {
-    // Started from an async function, as the Session Catalog's list is: the
+    // Started from an async function, as the Session catalog's list is: the
     // list's own setState calls come after the request, not in the effect.
     if (authReady) {
       (async () => {

@@ -78,7 +78,7 @@ function DayHeading({ day, today, onAdd, outside = false }) {
   }).format(day);
   return (
     <div className="flex items-center justify-between">
-      <span className={`text-xs font-medium ${dayNumberLook(day, today, outside)}`}>
+      <span className={`text-sm font-medium ${dayNumberLook(day, today, outside)}`}>
         {day.getDate()}
       </span>
       {!past && onAdd && (
@@ -87,9 +87,9 @@ function DayHeading({ day, today, onAdd, outside = false }) {
           onClick={() => onAdd(day)}
           aria-label={`Schedule something on ${label}`}
           title="Schedule content on this day"
-          className="rounded p-0.5 text-muted-foreground opacity-0 hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100"
+          className="rounded-md p-0.5 text-muted-foreground opacity-0 hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100"
         >
-          <Plus className="h-3 w-3" aria-hidden="true" />
+          <Plus className="h-4 w-4" aria-hidden="true" />
         </button>
       )}
     </div>
@@ -105,7 +105,7 @@ export function MonthGrid({ cursor, days, conflicts, today, onSelect, onAdd, onD
           <div
             key={name}
             role="columnheader"
-            className="py-1 text-center text-xs font-semibold text-muted-foreground"
+            className="py-1 text-center text-sm font-semibold text-muted-foreground"
           >
             {name}
           </div>
@@ -162,7 +162,7 @@ function MonthDay({ day, cursor, days, conflicts, today, onSelect, onAdd, onDrop
           <button
             type="button"
             onClick={() => onMore?.(day)}
-            className="text-xs text-muted-foreground underline"
+            className="text-sm text-muted-foreground underline"
           >
             +{items.length - MONTH_MAX_CHIPS} more
           </button>
@@ -186,13 +186,13 @@ export function WeekView({ cursor, days, conflicts, today, onSelect, onAdd, onDr
               {...dropProps(day, onDrop)}
               className="group min-h-[28rem] rounded-md border border-border p-2"
             >
-              <p className="text-xs font-semibold text-muted-foreground">
+              <p className="text-sm font-semibold text-muted-foreground">
                 {WEEKDAYS[day.getDay()]}
               </p>
               <DayHeading day={day} today={today} onAdd={onAdd} />
               <div className="mt-2 space-y-1">
                 {items.length === 0 && (
-                  <p className="text-xs text-muted-foreground">Nothing scheduled</p>
+                  <p className="text-sm text-muted-foreground">Nothing scheduled</p>
                 )}
                 {items.map((item) => (
                   <CalendarItemChip

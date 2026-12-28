@@ -17,23 +17,22 @@ function EpisodeList({ episodes, feedUrl, loading }) {
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SectionHeading title="Show episodes">
-          What the feed already carries, read from the ingested show. Season and episode details are
-          edited on the host, not here.
+          The episodes already in the feed. Change their details at the podcast host, not here.
         </SectionHeading>
         {feedUrl && (
           <a
             href={feedUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-xs text-muted-foreground hover:underline inline-flex items-center gap-1"
+            className="text-sm text-muted-foreground hover:underline inline-flex items-center gap-1"
           >
-            RSS feed <ExternalLink className="h-3 w-3" />
+            RSS feed <ExternalLink className="h-4 w-4" />
           </a>
         )}
       </div>
       {loading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
       {!loading && episodes.length === 0 && (
-        <p className="text-xs text-muted-foreground">No episodes ingested for the show yet.</p>
+        <p className="text-sm text-muted-foreground">No episodes ingested for the show yet.</p>
       )}
       {episodes.length > 0 && (
         <ul className="divide-y border rounded-xl text-sm">
@@ -42,7 +41,7 @@ function EpisodeList({ episodes, feedUrl, loading }) {
               <span className="flex-1 min-w-0 truncate" title={ep.title}>
                 {ep.title}
               </span>
-              <span className="text-xs text-muted-foreground shrink-0">
+              <span className="text-sm text-muted-foreground shrink-0">
                 {fmtDate(ep.publishedAt || ep.pubDate || ep.date)}
               </span>
             </li>
@@ -59,7 +58,7 @@ export default function EpisodesTab({ hub }) {
   return (
     <div className="space-y-2">
       {episodesError && (
-        <p className="text-xs text-bad" role="alert">
+        <p className="text-sm text-bad" role="alert">
           Could not load episodes: {episodesError}
         </p>
       )}

@@ -4,7 +4,7 @@
  * the diff on Publishing, so it lives at page level: switching tabs never
  * refetches, and an edit on one tab is on every other.
  *
- * Race-safe the way the Newsletter Hub hardened it in #555 (and the Health
+ * Race-safe the way the Newsletter hub hardened it in #555 (and the Health
  * Hub's useOpsSnapshot does):
  *
  * - every read goes through one generation counter, so a slow read that

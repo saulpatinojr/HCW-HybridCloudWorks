@@ -272,7 +272,9 @@ export function useQueueActions({ items, setItems, statusFilter, contentTypeFilt
       const deletedCount = await deleteAllRejected();
       await logAdminAction('bulk_delete_rejected', { deletedCount, mode: 'soft' });
       setItems([]);
-      setBulkDeleteMessage(`Soft-deleted ${deletedCount} rejected items. Recoverable for 7 days.`);
+      setBulkDeleteMessage(
+        `Moved ${deletedCount} rejected items to the bin. You can bring them back for 7 days.`
+      );
     } catch (err) {
       console.error('Delete rejected error:', err);
       setBulkDeleteError(`Delete rejected failed: ${err.message}`);

@@ -54,7 +54,7 @@ function LinkForm({ story, onStory, saving, onSaving, onWrite }) {
             value={url}
             onChange={(event) => onStory({ ...story, url: event.target.value })}
           />
-          <p id="new-draft-link-hint" className="mb-0 text-xs text-muted-foreground">
+          <p id="new-draft-link-hint" className="mb-0 text-sm text-muted-foreground">
             The page to write from. The writer puts it in your own voice and adds content blocks.
           </p>
         </div>
@@ -111,7 +111,7 @@ export default function NewDraftDialog({ open, story, onStory, onClose, onBlank,
             <FilePen className="h-4 w-4" /> Start blank
           </Button>
         </div>
-        <h3 className="mb-0 text-base font-semibold">Or start from a web link</h3>
+        <h3 className="type-card-title mb-0">Or start from a web link</h3>
         <LinkForm
           story={story}
           onStory={onStory}

@@ -3,7 +3,7 @@
  * usage ledger, what the owner typed about the subscriptions, one card per
  * service in the server's order (AiProviderCard, drawn by what that vendor can
  * tell us), then the ledger by provider and by what spent it. The full ledger,
- * call by call, is the AI Engine's Usage tab.
+ * call by call, is the AI engine's Usage tab.
  */
 import React from 'react';
 import { Link } from 'react-router';
@@ -30,7 +30,7 @@ export const USAGE_LEDGER_HREF = '/admin/ai-engine?tab=usage';
 
 /** One plain line under a table or a set of figures. */
 function Note({ children }) {
-  return <p className="text-xs text-muted-foreground">{children}</p>;
+  return <p className="text-sm text-muted-foreground">{children}</p>;
 }
 
 function ProvidersTable({ rows }) {
@@ -112,7 +112,7 @@ function SubscriptionFigures({ facts }) {
         above: a plan such as ElevenLabs pays for calls that the estimate also prices, so one total
         would count them twice.
       </SectionHeading>
-      <Figures className="rounded-xl border border-border p-4 sm:grid-cols-3">
+      <Figures className="rounded-xl border border-border p-4 md:p-6 sm:grid-cols-3">
         <Figure
           label="Known, per month"
           value={<Money value={facts.monthlySubscriptionsKnownUsd} />}
@@ -164,7 +164,7 @@ export default function AiTab({ summary, onRefresh }) {
         priced at the published rate when one is known. Calls with no known price are counted but
         not costed.
       </SectionHeading>
-      <Figures className="rounded-xl border border-border p-4">
+      <Figures className="rounded-xl border border-border p-4 md:p-6">
         <Figure
           label="Estimated spend"
           value={<Money value={spent} />}
@@ -218,7 +218,7 @@ export default function AiTab({ summary, onRefresh }) {
         <Note>
           <Link to={USAGE_LEDGER_HREF} className="inline-flex items-center gap-1 underline">
             Open the full ledger, call by call{' '}
-            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            <ExternalLink className="h-4 w-4" aria-hidden="true" />
           </Link>
         </Note>
       </SectionCard>

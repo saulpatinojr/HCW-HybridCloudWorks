@@ -35,7 +35,7 @@ const TONE = {
   muted: 'bg-muted text-muted-foreground border-border',
 };
 
-const TH = 'pb-2 pr-4 text-left text-xs font-medium text-muted-foreground';
+const TH = 'pb-2 pr-4 text-left text-sm font-medium text-muted-foreground';
 const TD = 'py-3 pr-4 align-top border-t border-border/60 text-sm';
 
 /**
@@ -106,7 +106,7 @@ function KeyCell({ summary }) {
         {summary.state.label}
       </span>
       {summary.lastUsed && (
-        <span className="text-xs text-muted-foreground">Last used {summary.lastUsed}</span>
+        <span className="text-sm text-muted-foreground">Last used {summary.lastUsed}</span>
       )}
     </span>
   );
@@ -127,7 +127,7 @@ function AgentKeyExplanation() {
       {/* Kept short enough to open without scrolling on a 360 by 740 phone
           (#2054, item 10): what an agent is, the Page's own question mark
           says. */}
-      <p className="mb-1 text-xs font-semibold text-muted-foreground">What an agent key is</p>
+      <p className="mb-1 text-sm font-semibold text-muted-foreground">What an agent key is</p>
       <p className="mb-2">The long password the site makes for one agent to sign in with.</p>
       <ul className="mb-2 list-disc space-y-2 pl-4">
         <li>
@@ -200,7 +200,7 @@ export default function AgentsOverview() {
               const summary = keySummary(agent, loaded ? data?.[agent.id] : undefined);
               return (
                 <tr key={agent.id} data-testid={`agent-row-${agent.id}`}>
-                  <th scope="row" className={`${TD} text-left font-medium`}>
+                  <th scope="row" className={`${TD} text-left font-semibold`}>
                     <Link to={tabHref(agent.id)} className="underline underline-offset-2">
                       {agent.displayName}
                     </Link>

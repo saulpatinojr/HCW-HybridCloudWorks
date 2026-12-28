@@ -66,8 +66,8 @@ import { Label } from '@/components/ui/label';
 import { joinIds } from '@/lib/ariaIds';
 import { cn } from '@/lib/utils';
 
-const HINT = 'text-xs text-muted-foreground';
-const ERROR = 'text-xs text-bad';
+const HINT = 'text-sm text-muted-foreground';
+const ERROR = 'text-sm text-bad';
 
 /**
  * The id of the line that describes a control, for `aria-describedby`: the

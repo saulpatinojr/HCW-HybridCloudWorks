@@ -2,7 +2,7 @@
  * Everything the Listen & Learn Hub reads and writes, in one place, so the
  * four tabs show the same books and the same chapters (#574, ADR 0033 §4).
  *
- * Race-safe the way the Newsletter Hub hardened it in #555:
+ * Race-safe the way the Newsletter hub hardened it in #555:
  *
  * - every chapter read goes through one generation counter, so opening book
  *   B while book A is still loading paints B — an A that answers late is

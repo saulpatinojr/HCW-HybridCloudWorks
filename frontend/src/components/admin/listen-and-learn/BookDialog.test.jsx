@@ -1,6 +1,6 @@
 /**
  * The book dialog's cover (#1984). What must hold: the cover is picked from
- * the Image Gallery in a dialog of its own, which lists the pictures filed
+ * the Image gallery in a dialog of its own, which lists the pictures filed
  * under the book's provider as the form always did; the picture chosen is
  * shown, saved with the book, and can be taken away; and Enter in the
  * gallery's search box cannot send the book's form.

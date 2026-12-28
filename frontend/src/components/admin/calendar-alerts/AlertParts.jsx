@@ -66,7 +66,7 @@ export function SnoozeButtons({ alert, busy, onSnooze }) {
       className="flex flex-wrap items-center gap-1"
     >
       <span
-        className="inline-flex items-center gap-1 text-xs text-muted-foreground"
+        className="inline-flex items-center gap-1 text-sm text-muted-foreground"
         aria-hidden="true"
       >
         <AlarmClock className="h-4 w-4" />

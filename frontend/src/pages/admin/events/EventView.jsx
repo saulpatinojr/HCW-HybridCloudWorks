@@ -6,7 +6,7 @@
  * books or pays for anything.
  *
  * The "Speaking" box is the event's side of the circle: each talk it holds
- * links to Speaking, each session given there to the Session Catalog, and
+ * links to Speaking, each session given there to the Session catalog, and
  * both of those link back here. An event made from a talk, or a talk made
  * from this event, carries a note until the owner presses Done.
  *
@@ -49,7 +49,7 @@ function Detail({ label, children }) {
   if (!children) return null;
   return (
     <div className="text-sm">
-      <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+      <dt className="text-sm font-medium text-muted-foreground">{label}</dt>
       <dd className="text-foreground">{children}</dd>
     </div>
   );
@@ -64,7 +64,7 @@ function OutsideLink({ href, children }) {
       rel="noopener noreferrer"
       className="inline-flex items-center gap-1 underline"
     >
-      {children} (new tab) <ExternalLink className="h-3 w-3" aria-hidden="true" />
+      {children} (new tab) <ExternalLink className="h-4 w-4" aria-hidden="true" />
     </a>
   );
 }
@@ -76,17 +76,17 @@ function CostTable({ event }) {
     <table className="w-full text-sm">
       <caption className="mb-2 text-left text-base font-semibold">Costs</caption>
       <thead>
-        <tr className="text-left text-xs text-muted-foreground">
-          <th scope="col" className="py-1 pr-2 font-medium">
+        <tr className="text-left text-sm text-muted-foreground">
+          <th scope="col" className="py-3 pr-4 font-semibold">
             Cost
           </th>
-          <th scope="col" className="py-1 pr-2 font-medium">
+          <th scope="col" className="py-3 pr-4 font-semibold">
             Estimate
           </th>
-          <th scope="col" className="py-1 pr-2 font-medium">
+          <th scope="col" className="py-3 pr-4 font-semibold">
             Actual
           </th>
-          <th scope="col" className="py-1 font-medium">
+          <th scope="col" className="py-3 font-semibold">
             Who pays
           </th>
         </tr>
@@ -94,20 +94,20 @@ function CostTable({ event }) {
       <tbody>
         {COST_LINES.map((line) => (
           <tr key={line} className="border-t border-border">
-            <th scope="row" className="py-1 pr-2 text-left font-medium">
+            <th scope="row" className="py-3 pr-4 text-left font-semibold">
               {COST_LINE_LABELS[line]}
             </th>
-            <td className="py-1 pr-2">{money(event.costs[line].estimate)}</td>
-            <td className="py-1 pr-2">{money(event.costs[line].actual)}</td>
-            <td className="py-1">{PAYER_LABELS[payerOfLine(event, line)]}</td>
+            <td className="py-3 pr-4">{money(event.costs[line].estimate)}</td>
+            <td className="py-3 pr-4">{money(event.costs[line].actual)}</td>
+            <td className="py-3">{PAYER_LABELS[payerOfLine(event, line)]}</td>
           </tr>
         ))}
         <tr className="border-t border-border font-semibold">
-          <th scope="row" className="py-1 pr-2 text-left">
+          <th scope="row" className="py-3 pr-4 text-left">
             Total
           </th>
-          <td className="py-1 pr-2">{money(totals.estimate)}</td>
-          <td className="py-1 pr-2">{money(totals.actual)}</td>
+          <td className="py-3 pr-4">{money(totals.estimate)}</td>
+          <td className="py-3 pr-4">{money(totals.actual)}</td>
           <td />
         </tr>
       </tbody>
@@ -119,7 +119,7 @@ function PriceWindows({ event }) {
   if (event.priceWindows.length === 0) return null;
   return (
     <div className="space-y-1">
-      <h3 className="text-sm font-semibold">Registration prices</h3>
+      <h3 className="type-card-title">Registration prices</h3>
       <ul className="space-y-0.5 text-sm">
         {event.priceWindows.map((entry, index) => (
           // Price windows have no id of their own; their order is the event's.
@@ -138,7 +138,7 @@ function KeyDates({ event }) {
   if (event.keyDates.length === 0) return null;
   return (
     <div className="space-y-1">
-      <h3 className="text-sm font-semibold">Reminders</h3>
+      <h3 className="type-card-title">Reminders</h3>
       <ul className="space-y-0.5 text-sm">
         {event.keyDates.map((entry, index) => (
           <li key={index}>
@@ -361,7 +361,7 @@ function TalkEntry({ event, talk, choices, data }) {
           ))}
         </ul>
       ) : (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           No sessions from your library linked yet. Edit the event to add them.
         </p>
       )}
@@ -398,7 +398,7 @@ function SpeakingBox({ event, choices, data }) {
   };
   return (
     <section className="space-y-2" aria-label="Speaking">
-      <h3 className="text-sm font-semibold">Speaking</h3>
+      <h3 className="type-card-title">Speaking</h3>
       {talks.length > 0 ? (
         <ul className="space-y-2">
           {talks.map((talk) => (
@@ -422,7 +422,7 @@ export default function EventView({ event, events, data, choices, onEdit, onDele
     <article className="space-y-4" aria-label={event.name}>
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="flex items-center gap-2 text-lg font-semibold">
+          <h2 className="type-section-title flex items-center gap-2">
             {event.color && (
               <span
                 className={`h-3 w-3 shrink-0 rounded-full ${COLOR_SWATCH[event.color]}`}
@@ -487,7 +487,7 @@ export default function EventView({ event, events, data, choices, onEdit, onDele
           )}
         </Detail>
         <Detail label="Sponsor">{event.sponsor}</Detail>
-        <Detail label="Colour on the Calendar">{COLOR_LABELS[event.color]}</Detail>
+        <Detail label="Colour on the calendar">{COLOR_LABELS[event.color]}</Detail>
         <Detail label="Event web page">
           <OutsideLink href={event.websiteUrl}>Event web page</OutsideLink>
         </Detail>
@@ -504,7 +504,7 @@ export default function EventView({ event, events, data, choices, onEdit, onDele
       <PriceWindows event={event} />
       {event.reimbursementNotes && (
         <div className="space-y-1">
-          <h3 className="text-sm font-semibold">Reimbursement notes</h3>
+          <h3 className="type-card-title">Reimbursement notes</h3>
           <p className="whitespace-pre-wrap text-sm">{event.reimbursementNotes}</p>
         </div>
       )}

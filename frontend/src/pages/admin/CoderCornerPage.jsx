@@ -5,7 +5,6 @@
  * the card is CoderCornerReviewBoard.
  */
 import React from 'react';
-import { Code2 } from 'lucide-react';
 import TypedReviewList from '@/components/admin/TypedReviewList';
 import { CoderCornerReviewBoard } from '@/components/admin/CoderCornerReviewBoard';
 
@@ -20,7 +19,6 @@ export default function CoderCornerPage() {
   return (
     <TypedReviewList
       type="coder_corner"
-      icon={Code2}
       help={CODER_CORNER_HELP}
       nouns={{ singular: 'coder corner item', plural: 'coder corner items' }}
       renderCard={({ navigate: _navigate, ...props }) => (

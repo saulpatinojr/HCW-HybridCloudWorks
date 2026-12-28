@@ -1,5 +1,5 @@
 /**
- * The Doc Vault's "Download .docx" and "Download .pdf" (owner decision
+ * The Doc vault's "Download .docx" and "Download .pdf" (owner decision
  * 2026-12-05): a Word or PDF file made in the browser from the text on the
  * screen. Nothing is sent anywhere; the file is made here and handed to the
  * browser's own download.

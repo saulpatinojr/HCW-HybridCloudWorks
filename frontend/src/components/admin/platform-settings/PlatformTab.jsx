@@ -49,7 +49,7 @@ function getModalProps(target) {
 
   if (newActive) {
     return {
-      title: 'Activate Administrator',
+      title: 'Activate administrator',
       description: `Are you sure you want to activate ${adminName}? They will regain admin access.`,
       confirmLabel: 'Activate',
       destructive: false,
@@ -57,7 +57,7 @@ function getModalProps(target) {
   }
 
   return {
-    title: 'Deactivate Administrator',
+    title: 'Deactivate administrator',
     description: `Are you sure you want to deactivate ${adminName}? They will lose admin access immediately.`,
     confirmLabel: 'Deactivate',
     destructive: true,
@@ -85,11 +85,11 @@ function AdminTableRow({ admin, onRoleSelect, onStatusClick }) {
             {admin.role?.replace('_', ' ')}
           </Badge>
           {admin.active ? (
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-ok">
+            <span className="inline-flex items-center gap-1 text-sm font-medium text-ok">
               <UserCheck className="h-4 w-4" /> Active
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
+            <span className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground">
               <UserX className="h-4 w-4" /> Inactive
             </span>
           )}
@@ -105,7 +105,7 @@ function AdminTableRow({ admin, onRoleSelect, onStatusClick }) {
             value={admin.role}
             onChange={(e) => onRoleSelect(admin, e.target.value)}
             aria-label={`Change role for ${adminLabel}`}
-            className="h-8 rounded-md border border-input bg-background px-2 py-1 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="site-field"
           >
             {AVAILABLE_ROLES.map((r) => (
               <option key={r} value={r}>
@@ -117,7 +117,7 @@ function AdminTableRow({ admin, onRoleSelect, onStatusClick }) {
           <Button
             variant={admin.active ? 'ghost' : 'outline'}
             size="sm"
-            className="h-8 px-2 text-xs"
+
             onClick={() => onStatusClick(admin)}
             aria-label={toggleLabel}
           >
@@ -295,7 +295,7 @@ export default function PlatformTab() {
           {!loading && admins.length > 0 && (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm" aria-label="Administrators">
-                <thead className="border-b border-border text-xs text-muted-foreground">
+                <thead className="border-b border-border text-sm text-muted-foreground">
                   <ColumnHeads
                     labels={['Administrator', 'Actions']}
                     cellClassName="py-3 px-4 font-medium"

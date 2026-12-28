@@ -1,5 +1,5 @@
 /**
- * The old-label clean-up on Live Pages: the button runs a dry run, the list
+ * The old-label clean-up on Live pages: the button runs a dry run, the list
  * is shown before anything changes, the apply is a second press, and a server
  * that does not have the route yet is said plainly.
  */

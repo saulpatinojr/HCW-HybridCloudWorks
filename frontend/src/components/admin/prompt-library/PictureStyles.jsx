@@ -14,9 +14,9 @@ import { CopyButton, PartError, PartNote, PromptText } from './parts';
 
 function StylePack({ pack }) {
   return (
-    <li className="space-y-1 rounded-lg border border-border p-4">
+    <li className="space-y-1 rounded-xl border border-border p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h4 className="m-0 text-sm font-semibold">{pack.name}</h4>
+        <h4 className="m-0 text-base font-semibold">{pack.name}</h4>
         <Badge variant="secondary">{pack.active}</Badge>
         {pack.isDefault && <Badge>Default</Badge>}
         {!pack.on && <Badge variant="secondary">Off</Badge>}
@@ -28,15 +28,15 @@ function StylePack({ pack }) {
 
 function ImageSet({ row }) {
   return (
-    <li className="space-y-3 rounded-lg border border-border p-4">
+    <li className="space-y-3 rounded-xl border border-border p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <h4 className="m-0 text-sm font-semibold">
+          <h4 className="m-0 text-base font-semibold">
             <AdminLink to={imageSetHref(row.name)}>{row.name}</AdminLink>
           </h4>
           {row.use && <PartNote>{row.use}</PartNote>}
-          <p className="mb-0 text-xs text-muted-foreground">
-            Version {row.version} · {row.variations} variation{row.variations === 1 ? '' : 's'}
+          <p className="mb-0 text-sm text-muted-foreground">
+            Version {row.version}, {row.variations} variation{row.variations === 1 ? '' : 's'}
           </p>
         </div>
         {row.prompt && <CopyButton text={row.prompt} name={`the prompt of ${row.name}`} />}
@@ -71,11 +71,11 @@ export default function PictureStyles({ packs, packsError, sets, setsError, load
       <CardHeading
         icon={Palette}
         title="Pictures in a style"
-        actions={<AdminLink to="/admin/image-prompts">Open Image Prompts</AdminLink>}
+        actions={<AdminLink to="/admin/image-prompts">Open Image prompts</AdminLink>}
       >
         Covers, small article pictures and social pictures. A style pack is a whole drawing style,
         and its instructions stay private. An image set is a prompt that every picture made from it
-        shares. Both are changed on Image Prompts, and a sample is made there too.
+        shares. Both are changed on Image prompts, and a sample is made there too.
       </CardHeading>
       <CardContent className="space-y-6">
         {packsError ? (

@@ -1,5 +1,5 @@
 /**
- * The Search Insights page (#1612; named Search Console until #1951): one
+ * The Search insights page (#1612; named Search Console until #1951): one
  * read of the saved report shared by every tab, each of the report's states (ok, not set up, never run, last
  * run failed) and a failed read, Run now's answers, and the words the page
  * puts on Google's codes. The report is a made-up fixture
@@ -11,8 +11,6 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { MemoryRouter } from 'react-router';
 
 import SearchConsolePage from './SearchConsolePage';
-import { SidebarTabsContext } from '@/components/admin/shell/TabSidebar';
-import { tabsForPage } from '@/config/adminTabs';
 import { REPORT } from '@/components/admin/search-console/fixture';
 import {
   POLL_EVERY_MS,
@@ -74,7 +72,7 @@ beforeEach(() => {
 
 describe('the registry entry', () => {
   it('sits under Platform at /admin/search-insights for editors', () => {
-    const item = NAV_ITEMS.find((entry) => entry.label === 'Search Insights');
+    const item = NAV_ITEMS.find((entry) => entry.label === 'Search insights');
     expect(item).toMatchObject({
       id: 'search-insights',
       to: '/admin/search-insights',
@@ -87,7 +85,7 @@ describe('the registry entry', () => {
 describe('SearchConsolePage with a report', () => {
   it('reads the report once, with the registry title and the link to Google', async () => {
     renderAt();
-    expect(screen.getByRole('heading', { level: 1, name: 'Search Insights' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Search insights' })).toBeTruthy();
     await loaded();
     expect(getJSON.mock.calls).toEqual([[SEARCH_CONSOLE_ROUTE]]);
     expect(SEARCH_CONSOLE_ROUTE).toBe('cms/search-console');
@@ -102,7 +100,7 @@ describe('SearchConsolePage with a report', () => {
   it('opens on Performance, the first tab, with Indexing second', async () => {
     renderAt();
     await loaded();
-    const tabs = within(screen.getByRole('tablist', { name: 'Search Insights' })).getAllByRole(
+    const tabs = within(screen.getByRole('tablist', { name: 'Search insights' })).getAllByRole(
       'tab'
     );
     expect(tabs.map((tab) => tab.textContent)).toEqual(['Performance', 'Indexing', 'Sitemaps']);
@@ -318,7 +316,7 @@ describe('SearchConsolePage states', () => {
     renderAt();
     expect(await screen.findByText('Google sign-in is not set up yet')).toBeTruthy();
     expect(
-      screen.getByRole('link', { name: /Open the Search Insights runbook/ }).getAttribute('href')
+      screen.getByRole('link', { name: /Open the Search insights runbook/ }).getAttribute('href')
     ).toBe(SEARCH_CONSOLE_RUNBOOK_URL);
     expect(screen.queryByRole('button', { name: /Run now/ })).toBeNull();
     expect(screen.queryByRole('tablist')).toBeNull();
@@ -578,46 +576,5 @@ describe('Run now', () => {
     await waitFor(() => expect(toast).toHaveBeenCalledTimes(1));
     expect(toast.mock.calls[0][0].title).toBe('The run could not be started');
     expect(toast.mock.calls[0][0].description).toMatch(/^The run could not be queued\./);
-  });
-});
-
-describe('inside the admin shell (#1951)', () => {
-  /** The page as the shell draws it on a desktop, with its Tabs sidebar listing this Page. */
-  const renderInShell = (url) => {
-    const held = { current: null };
-    const value = {
-      tabs: tabsForPage('search-insights'),
-      registerSelect: (onSelect) => {
-        held.current = onSelect;
-        return () => {
-          if (held.current === onSelect) held.current = null;
-        };
-      },
-    };
-    render(
-      <MemoryRouter initialEntries={[url]}>
-        <SidebarTabsContext.Provider value={value}>
-          <SearchConsolePage />
-        </SidebarTabsContext.Provider>
-      </MemoryRouter>
-    );
-    return held;
-  };
-
-  it('hides its own tab bar from md up, because the sidebar lists the same tabs', async () => {
-    renderInShell(INDEXING);
-    await loaded();
-    const pageBar = screen
-      .getAllByRole('tablist')
-      .find((list) => list.getAttribute('aria-label') === 'Search Insights');
-    expect(pageBar.className).toMatch(/(^|\s)md:hidden(\s|$)/);
-  });
-
-  it('changes the tab the same way when the sidebar chooses one', async () => {
-    const held = renderInShell('/admin/search-insights?tab=coverage');
-    await loaded();
-    expect(screen.getByRole('tab', { name: 'Indexing' })).toHaveAttribute('aria-selected', 'true');
-    act(() => held.current('sitemaps'));
-    expect(screen.getByRole('tab', { name: 'Sitemaps' })).toHaveAttribute('aria-selected', 'true');
   });
 });

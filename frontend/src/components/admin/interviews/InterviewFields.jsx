@@ -18,12 +18,12 @@ export function Field({ label, hint, problem, children }) {
   const describedBy = [hint ? hintId : '', problem ? problemId : ''].filter(Boolean).join(' ');
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="text-sm font-medium">
+      <label htmlFor={id} className="font-semibold text-base">
         {label}
       </label>
       {children({ id, describedBy: describedBy || undefined, invalid: Boolean(problem) })}
       {hint && (
-        <p id={hintId} className="last:mb-0 text-xs text-muted-foreground">
+        <p id={hintId} className="last:mb-0 text-sm text-muted-foreground">
           {hint}
         </p>
       )}
@@ -100,7 +100,7 @@ export function DetailsFields({ form, onChange, problems = {} }) {
 export function ConsentField({ form, onChange, problem }) {
   const id = useId();
   return (
-    <fieldset className="space-y-4 rounded-xl border p-4">
+    <fieldset className="space-y-4 rounded-xl border p-4 md:p-6">
       <legend className="mb-0 px-1 text-sm font-semibold">The guest’s agreement (required)</legend>
       <div className="flex items-start gap-3">
         <input
@@ -111,12 +111,12 @@ export function ConsentField({ form, onChange, problem }) {
           aria-describedby={problem ? `${id}-problem` : undefined}
           onChange={(event) => onChange({ consentConfirmed: event.target.checked })}
         />
-        <label htmlFor={`${id}-box`} className="text-sm">
+        <label htmlFor={`${id}-box`} className="text-base">
           {CONSENT_WORDING_V2}
         </label>
       </div>
       <div className="max-w-xs space-y-1">
-        <label htmlFor={`${id}-date`} className="text-sm font-medium">
+        <label htmlFor={`${id}-date`} className="font-semibold text-base">
           Date the guest agreed
         </label>
         <Input
@@ -134,7 +134,7 @@ export function ConsentField({ form, onChange, problem }) {
           {problem}
         </p>
       )}
-      <p className="last:mb-0 text-xs text-muted-foreground">
+      <p className="last:mb-0 text-sm text-muted-foreground">
         Your name is recorded as the person who confirmed it. The record is never shown on the site.
       </p>
     </fieldset>
@@ -145,10 +145,10 @@ export function ConsentField({ form, onChange, problem }) {
 export function PhotoField({ form, onChange, photo, onPhoto, problems = {} }) {
   const id = useId();
   return (
-    <fieldset className="space-y-4 rounded-xl border p-4">
+    <fieldset className="space-y-4 rounded-xl border p-4 md:p-6">
       <legend className="mb-0 px-1 text-sm font-semibold">Guest photo (optional)</legend>
       <div className="space-y-1">
-        <label htmlFor={`${id}-file`} className="text-sm font-medium">
+        <label htmlFor={`${id}-file`} className="font-semibold text-base">
           Photo file
         </label>
         <input

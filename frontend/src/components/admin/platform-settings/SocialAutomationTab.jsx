@@ -42,20 +42,20 @@ function PublerNotes({ publerStatus, publerError, unsupported }) {
   return (
     <>
       {publerStatus === 'not_configured' ? (
-        <p className="text-xs text-muted-foreground">
-          Publer not configured — connect it in the Social Hub&apos;s Settings tab to pick accounts
+        <p className="text-sm text-muted-foreground">
+          Publer not configured — connect it in the Social hub&apos;s Settings tab to pick accounts
           here; until then, add them by id.
         </p>
       ) : null}
       {publerStatus === 'error' ? (
-        <p className="text-xs text-destructive">
+        <p className="text-sm text-destructive">
           Publer accounts could not be loaded — {publerError || 'the call failed'}. The picker is
           empty because the call did not succeed, not because the workspace is; add accounts by id,
-          or fix the connection in the Social Hub.
+          or fix the connection in the Social hub.
         </p>
       ) : null}
       {unsupported.length > 0 ? (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {unsupported.length} Publer account{unsupported.length === 1 ? '' : 's'} hidden:
           autoposting supports {SOCIAL_PROVIDERS.join(', ')} only.
         </p>
@@ -74,7 +74,7 @@ function AccountRow({ row, index, saving, onEdit, onRemove }) {
         spellCheck={false}
         placeholder="Publer account id"
         onChange={(event) => onEdit(index, { id: event.target.value })}
-        className="w-full font-mono text-xs sm:w-72"
+        className="w-full font-mono sm:w-72"
       />
       <select
         aria-label={`Provider ${index + 1}`}
@@ -130,7 +130,7 @@ export function SocialAutopostCard({
     update({ accountIds: accountIds.filter((_row, i) => i !== index) });
   const addAccount = (row) => update({ accountIds: [...accountIds, row] });
 
-  // Accounts the Social Hub already lists, minus the ones already chosen, and
+  // Accounts the Social hub already lists, minus the ones already chosen, and
   // minus any on a network the trigger cannot post to. Those are counted, not
   // offered: quietly rewriting an unsupported provider to another network
   // would schedule the post somewhere the owner did not choose.
@@ -161,7 +161,7 @@ export function SocialAutopostCard({
       >
         On a live publish, a caption is generated and one post per account is scheduled in Publer
         after the delay — the undo window, during which the post can be cancelled from Publer or the
-        Social Hub. Account ids are the ones the Social Hub shows; they are identifiers, not
+        Social hub. Account ids are the ones the Social hub shows; they are identifiers, not
         secrets.
       </CardHeading>
       <CardContent className="space-y-4 pt-0">
@@ -203,7 +203,7 @@ export function SocialAutopostCard({
           <div className="space-y-2">
             <p className="text-sm font-medium">Accounts</p>
             {accountIds.length === 0 ? (
-              <p id="autopost-accounts-hint" className="text-xs text-muted-foreground">
+              <p id="autopost-accounts-hint" className="text-sm text-muted-foreground">
                 No accounts yet. Autoposting cannot be turned on until one is added.
               </p>
             ) : null}
@@ -271,7 +271,7 @@ export function SocialAutopostCard({
 }
 
 /**
- * Best effort: the same proxied call the Social Hub makes, unwrapped from the
+ * Best effort: the same proxied call the Social hub makes, unwrapped from the
  * proxy envelope. Not configured, or any failure, means the free-text id field
  * is the whole picker.
  *

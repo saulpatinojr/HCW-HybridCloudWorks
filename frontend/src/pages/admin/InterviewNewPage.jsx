@@ -5,7 +5,7 @@
  * The owner fills in the guest, ticks the consent box with the date the
  * guest agreed, optionally adds a photo, and gives exactly one source: a
  * pasted transcript, a recording file, or a link to one. The transcript can
- * be filled from a recording the Recording Hub already holds, with the
+ * be filled from a recording the Recording hub already holds, with the
  * "Pick a recording" button beside its box (#1984); it is then sent exactly
  * as a pasted one is. On "Create interview" the page:
  *
@@ -165,7 +165,7 @@ export default function InterviewNewPage({ readDuration }) {
       <form onSubmit={submit} noValidate className="space-y-4" aria-label="New interview">
         <fieldset disabled={Boolean(createdId)} className="space-y-4">
           <section aria-labelledby="new-guest" className="space-y-4">
-            <h2 id="new-guest" className="text-base font-semibold">
+            <h2 id="new-guest" className="type-section-title">
               Guest and interview
             </h2>
             <DetailsFields form={form} onChange={onChange} problems={problems} />

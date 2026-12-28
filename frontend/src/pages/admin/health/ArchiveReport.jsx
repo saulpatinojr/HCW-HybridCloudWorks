@@ -30,7 +30,7 @@ export function FieldNames({ part }) {
   const names = part.fieldNames || [];
   if (!names.length && !part.otherNames) return null;
   return (
-    <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+    <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
       {names.length ? (
         <>
           Fields: <span className="font-mono">{names.map((field) => field.name).join(', ')}</span>
@@ -80,7 +80,7 @@ function SensitiveSentence({ sensitive }) {
   if (!sentence) return null;
   return (
     <p
-      className={`text-xs [overflow-wrap:anywhere] ${sensitive.keptRecords > 0 ? 'text-destructive' : 'text-muted-foreground'}`}
+      className={`text-sm [overflow-wrap:anywhere] ${sensitive.keptRecords > 0 ? 'text-destructive' : 'text-muted-foreground'}`}
       data-testid="archive-sensitive"
     >
       {sentence}
@@ -111,7 +111,7 @@ export function CutShortLine({ part }) {
   const records = Number(part.sensitive?.cutShort) || 0;
   if (records <= 0 || part.decision === 'leave-out') return null;
   return (
-    <p className="text-xs text-destructive" data-testid="archive-cut-short">
+    <p className="text-sm text-destructive" data-testid="archive-cut-short">
       {number(records)} record{records === 1 ? ' was' : 's were'} too large to search whole for
       names that look like a secret, so the archive cannot start until a dry run searches{' '}
       {records === 1 ? 'it' : 'them'} whole
@@ -138,7 +138,7 @@ export function SensitiveLine({ part }) {
   if (!sensitive.remaining.length && !takenOut.length && !remainingHidden && !takenOutHidden)
     return null;
   return (
-    <div className="space-y-1 text-xs [overflow-wrap:anywhere]" data-testid="archive-sensitive">
+    <div className="space-y-1 text-sm [overflow-wrap:anywhere]" data-testid="archive-sensitive">
       <RemainingFlagged part={part} flagged={flagged} hidden={remainingHidden} />
       {quiet.length ? (
         <p className="text-muted-foreground" data-testid="archive-remaining-quiet">
@@ -230,7 +230,7 @@ export function ArchiveProgress({ status }) {
         <Row label={`Last archive: ${last.year}`}>
           <Badge variant="outline">{utcMinute(last.createdAt) || 'time not recorded'}</Badge>
         </Row>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {number(last.containers)} files (one per container), {number(last.records)} records,{' '}
           {sizeWords(last.bytes)} compressed, made from the weekly backup of{' '}
           {last.sourceRun || 'an unknown date'}.{' '}
@@ -239,7 +239,7 @@ export function ArchiveProgress({ status }) {
             : `${number(last.inArchiveTier)} of ${number(last.containers)} files are in the Archive tier; the daily check moves the rest.`}
         </p>
         {last.missingFiles ? (
-          <p className="text-xs text-destructive" data-testid="archive-last-missing">
+          <p className="text-sm text-destructive" data-testid="archive-last-missing">
             {number(last.missingFiles)} file(s) the archive’s list names are not in storage. Say so
             on the issue; the runbook has the link.
           </p>

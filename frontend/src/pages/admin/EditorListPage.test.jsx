@@ -92,10 +92,10 @@ describe('EditorListPage', () => {
     renderPage();
 
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('The editor lists could not be loaded');
+    expect(alert).toHaveTextContent('Your articles could not be read');
     expect(alert).toHaveTextContent('401 Unauthorized');
-    expect(screen.queryByText(/No items match your filters/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/No live published content found/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/No articles match/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/No articles yet/)).not.toBeInTheDocument();
     const liveReads = () =>
       getJSON.mock.calls.filter(([path]) => path.includes('live=true')).length;
     await waitFor(() => expect(liveReads()).toBe(1));
@@ -115,8 +115,8 @@ describe('EditorListPage', () => {
     );
     renderPage();
 
-    const banner = await screen.findByRole('status');
-    expect(banner).toHaveTextContent(`The first ${LIST_PAGE} items of a board are shown`);
+    const banner = (await screen.findByText(/^Only the first/)).closest('[role="status"]');
+    expect(banner).toHaveTextContent(`Only the first ${LIST_PAGE} of a kind are read`);
     expect(getJSON).toHaveBeenCalledWith(expect.stringContaining(`limit=${LIST_PAGE}`));
     expect(screen.getAllByTestId('live-item-row')).toHaveLength(LIST_PAGE);
   });
@@ -143,17 +143,17 @@ describe('EditorListPage', () => {
   /**
    * Unpublish on a live row (#2064). The confirm step used to say the piece
    * "returns to the Publish queue". It goes back to the Inspected stage and
-   * the screen moves to the Review Queue, and the confirm step now says so.
+   * the screen moves to the Review queue, and the confirm step now says so.
    */
   describe('Unpublish on a live row', () => {
-    /** The page for someone signed in with `role`, with a stand-in Review Queue to land on. */
+    /** The page for someone signed in with `role`, with a stand-in Review queue to land on. */
     function renderWithQueue(role) {
       return render(
         <MemoryRouter initialEntries={['/admin/editor']}>
           <AdminRoleProvider value={role}>
             <Routes>
               <Route path="/admin/editor" element={<EditorListPage />} />
-              <Route path="/admin/review-queue" element={<p>The Review Queue page</p>} />
+              <Route path="/admin/review-queue" element={<p>The Review queue page</p>} />
             </Routes>
           </AdminRoleProvider>
         </MemoryRouter>
@@ -169,7 +169,7 @@ describe('EditorListPage', () => {
       const dialog = await screen.findByRole('dialog');
       expect(dialog).toHaveTextContent('Unpublish this article?');
       expect(dialog).toHaveTextContent(
-        'This takes it off the live site and moves it back to the Inspected stage. You are then taken to the Review Queue, where it can be sent to Publish again or rejected. A saved copy of the page can still be read until the site is next rebuilt from the daily list of published pages. To clear it sooner, run the Publish Content Manifest workflow in GitHub Actions; the site is rebuilt within about ten minutes.'
+        'This takes it off the live site and moves it back to the Inspected stage. You are then taken to the Review queue, where it can be sent to Publish again or rejected. A saved copy of the page can still be read until the site is next rebuilt from the daily list of published pages. To clear it sooner, run the Publish Content Manifest workflow in GitHub Actions; the site is rebuilt within about ten minutes.'
       );
       expect(dialog).not.toHaveTextContent(/Publish queue/i);
       expect(recall).not.toHaveBeenCalled();
@@ -177,7 +177,7 @@ describe('EditorListPage', () => {
       fireEvent.click(within(dialog).getByRole('button', { name: 'Unpublish' }));
       // What the words promised: the recall is asked for, and the Review
       // Queue opens.
-      expect(await screen.findByText('The Review Queue page')).toBeInTheDocument();
+      expect(await screen.findByText('The Review queue page')).toBeInTheDocument();
       expect(recall).toHaveBeenCalledTimes(1);
       expect(recall).toHaveBeenCalledWith(
         'live-1',

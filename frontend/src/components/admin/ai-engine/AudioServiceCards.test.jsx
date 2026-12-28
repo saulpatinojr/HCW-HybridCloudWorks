@@ -21,7 +21,7 @@ const draw = () =>
   );
 const card = (container, id) => within(container.querySelector(`[data-service="${id}"]`));
 
-describe('the audio services on AI Services', () => {
+describe('the audio services on AI services', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     sendJSON.mockResolvedValue({});
@@ -32,7 +32,7 @@ describe('the audio services on AI Services', () => {
     const { container } = draw();
     const eleven = card(container, 'elevenlabs');
     expect(
-      eleven.getByText(/Listen & Learn, Live Pages \(Audio\), Platform Settings/)
+      eleven.getByText(/Listen & Learn, Live pages \(Audio\), Platform settings/)
     ).toBeInTheDocument();
     expect(eleven.getByText(/monthly plan with a credit allowance/)).toBeInTheDocument();
     expect(eleven.getByRole('link', { name: 'Integrations → Keys' })).toHaveAttribute(
@@ -44,8 +44,8 @@ describe('the audio services on AI Services', () => {
       '/admin/platform-settings?tab=audio'
     );
     const plaud = card(container, 'plaud');
-    expect(plaud.getByText(/Recording Hub, Interviews/)).toBeInTheDocument();
-    expect(plaud.getByRole('link', { name: 'Recording Hub → Settings' })).toHaveAttribute(
+    expect(plaud.getByText(/Recording hub, Interviews/)).toBeInTheDocument();
+    expect(plaud.getByRole('link', { name: 'Recording hub → Settings' })).toHaveAttribute(
       'href',
       '/admin/recording-hub?tab=settings'
     );

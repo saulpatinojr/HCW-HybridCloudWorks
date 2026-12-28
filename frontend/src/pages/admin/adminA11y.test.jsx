@@ -98,7 +98,7 @@ describe('Admin accessibility assertions (QA-4 / AP-F9)', () => {
       </AdminRoleProvider>
     );
 
-    await screen.findByRole('heading', { level: 1, name: 'Review Queue' });
+    await screen.findByRole('heading', { level: 1, name: 'Review queue' });
 
     const results = await runAxe(container, {
       rules: {

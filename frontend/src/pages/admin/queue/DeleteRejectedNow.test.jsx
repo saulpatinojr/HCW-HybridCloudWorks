@@ -1,5 +1,5 @@
 /**
- * Review Queue's Delete Rejected Now says why it cannot be pressed (#2064).
+ * Review queue's Delete Rejected Now says why it cannot be pressed (#2064).
  *
  * The button works only while the Rejected filter is on. On any other filter
  * it was switched off with no word of why, and the message written to explain
@@ -12,7 +12,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { AdminRoleProvider } from '@/hooks/useAdminRole';
 import DeleteRejectedNow from './DeleteRejectedNow';
 
-const HINT = 'Switch the status filter to Rejected first.';
+const HINT = 'Set the status to Rejected first.';
 const NOTHING = 'Nothing is rejected, so there is nothing to delete.';
 const ROLE_REASON = 'Deleting rejected content needs the publisher role.';
 
@@ -42,10 +42,10 @@ function renderButton({
       />
     </AdminRoleProvider>
   );
-  return { onDelete, button: screen.getByRole('button', { name: 'Delete Rejected Now' }) };
+  return { onDelete, button: screen.getByRole('button', { name: 'Delete rejected now' }) };
 }
 
-describe('Delete Rejected Now', () => {
+describe('Delete rejected now', () => {
   it('with other filters narrowed and nothing matching, says so and not that nothing is rejected', () => {
     const { button } = renderButton({
       statusFilter: 'rejected',
@@ -191,7 +191,7 @@ describe('Delete Rejected Now', () => {
         onDelete={onDelete}
       />
     );
-    expect(screen.getByRole('button', { name: 'Delete Rejected Now' })).toHaveAccessibleDescription(
+    expect(screen.getByRole('button', { name: 'Delete rejected now' })).toHaveAccessibleDescription(
       HINT
     );
   });

@@ -78,17 +78,11 @@ describe('ArchiveBoard', () => {
     expect(within(row).getByRole('button', { name: 'Delete permanently' })).toBeInTheDocument();
   });
 
-  // The admin design system keeps explanations off the page (#1951). What
-  // the board is sits behind the question mark; what its two buttons do is
-  // not an explanation, so it stays on the card where the buttons are.
-  it('keeps what the board is behind the question mark, and what its buttons do on the card', () => {
+  it('says what the archive is and what its two buttons do, before the first row', () => {
     renderOpen();
-    expect(screen.getByRole('heading', { name: 'Archived pages' })).toBeInTheDocument();
     const sentence = screen.getByText(
-      'Restore to live puts a page back on the site as it was. Delete permanently removes it for good. Sorted by Archived Date, newest first.'
+      'Pages you took off your site and kept. Restore to live puts one back as it was. Delete permanently removes it for good. Sorted by Archived date, newest first.'
     );
-    // It is read before either button it describes: it comes ahead of the
-    // first row's Restore to live and Delete permanently, not after the rows.
     for (const name of ['Restore to live', 'Delete permanently']) {
       const button = within(rowOf('Archived 1')).getByRole('button', { name });
       expect(
@@ -96,12 +90,6 @@ describe('ArchiveBoard', () => {
         name
       ).toBeTruthy();
     }
-
-    const name = 'About Archived pages';
-    const says = /Pages taken off the site and kept/;
-    expect(screen.queryByText(says)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name }));
-    expect(screen.getByRole('group', { name }).textContent).toMatch(says);
   });
 
   /**
@@ -134,33 +122,33 @@ describe('ArchiveBoard', () => {
     it('opens with the newest archived page on top, and says so', () => {
       renderOpen(PAGES);
       expect(titles()).toEqual(['Page new', 'Page mid', 'Page old']);
-      expect(screen.getByText(/Sorted by Archived Date, newest first\./)).toBeInTheDocument();
+      expect(screen.getByText(/Sorted by Archived date, newest first\./)).toBeInTheDocument();
       // The arrow is a picture, so the active button's name carries the
       // direction for a screen reader.
       expect(
-        screen.getByRole('button', { name: 'Archived Date, newest first' })
+        screen.getByRole('button', { name: 'Archived date, newest first' })
       ).toBeInTheDocument();
     });
 
     it('turns round when the same sort is pressed again, and the words follow', () => {
       renderOpen(PAGES);
-      fireEvent.click(screen.getByRole('button', { name: 'Archived Date, newest first' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Archived date, newest first' }));
       expect(titles()).toEqual(['Page old', 'Page mid', 'Page new']);
-      expect(screen.getByText(/Sorted by Archived Date, oldest first\./)).toBeInTheDocument();
+      expect(screen.getByText(/Sorted by Archived date, oldest first\./)).toBeInTheDocument();
       expect(
-        screen.getByRole('button', { name: 'Archived Date, oldest first' })
+        screen.getByRole('button', { name: 'Archived date, oldest first' })
       ).toBeInTheDocument();
     });
 
-    it('starts Published Date newest first, and names only the active sort’s direction', () => {
+    it('starts Published date newest first, and names only the active sort’s direction', () => {
       renderOpen(PAGES);
-      fireEvent.click(screen.getByRole('button', { name: 'Published Date' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Published date' }));
       expect(titles()).toEqual(['Page old', 'Page new', 'Page mid']);
-      expect(screen.getByText(/Sorted by Published Date, newest first\./)).toBeInTheDocument();
+      expect(screen.getByText(/Sorted by Published date, newest first\./)).toBeInTheDocument();
       expect(
-        screen.getByRole('button', { name: 'Published Date, newest first' })
+        screen.getByRole('button', { name: 'Published date, newest first' })
       ).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Archived Date' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Archived date' })).toBeInTheDocument();
     });
 
     // A name opens A to Z, as a list of names is read; it opened Z to A

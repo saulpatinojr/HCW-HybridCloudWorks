@@ -1,5 +1,5 @@
 /**
- * The Link Hub's tabs, and where old addresses land (#577). The Page was
+ * The Link hub's tabs, and where old addresses land (#577). The Page was
  * named Linkie Hub until #1951; the files and components keep the vendor's
  * name, because they are about the vendor's service the Page works with.
  *
@@ -9,7 +9,7 @@
  */
 import { navItemById } from '@/config/adminNav';
 
-/** The Link Hub page's route, from the nav registry. */
+/** The Link hub page's route, from the nav registry. */
 export const LINKIE_PATH = navItemById('link-hub').to;
 
 export const TABS = Object.freeze([
@@ -25,7 +25,7 @@ const TAB_IDS = new Set(TABS.map((tab) => tab.id));
 
 /**
  * `connection` is the id this page shipped with for its third tab. The
- * Newsletter Hub standard puts a provider's connection test on Settings, so the
+ * Newsletter hub standard puts a provider's connection test on Settings, so the
  * tab was renamed — and every link written before #577 names the old id.
  */
 export const MOVED_TABS = Object.freeze({

@@ -56,7 +56,7 @@ test.describe('signing in', () => {
     await identity.signIn('/admin/platform-settings');
 
     await expect(
-      page.locator('#admin-main').getByRole('heading', { level: 1, name: 'Platform Settings' })
+      page.locator('#admin-main').getByRole('heading', { level: 1, name: 'Platform settings' })
     ).toBeVisible();
     expect(new URL(page.url()).pathname).toBe('/admin/platform-settings');
     // The authorization response is gone from the address bar and history.
@@ -87,14 +87,13 @@ test.describe('signing in', () => {
     identity.answerAdminStatus(STATUS_ANSWERS.notAdmin);
     await identity.signIn('/admin/review-queue');
 
-    await expect(page.getByText('Access Denied')).toBeVisible();
     await expect(
-      page.getByText(`${STUB_USER.email} is not authorized. Contact the site admin.`)
+      page.getByRole('heading', { name: "This account can't open Admin" })
     ).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Bootstrap My Admin Access' })).toHaveCount(0);
-    await expect(page.getByRole('navigation', { name: 'ContentForge' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Open menu' })).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'Review Queue' })).toHaveCount(0);
+    await expect(page.getByText(`You signed in as ${STUB_USER.email}.`)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Give me admin access' })).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: 'Admin' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Review queue' })).toHaveCount(0);
     expect(identity.authorizeRequests).toHaveLength(1);
   });
 
@@ -110,12 +109,12 @@ test.describe('signing in', () => {
     identity.answerAdminStatus(STATUS_ANSWERS.insufficientScope);
     await identity.signIn('/admin/review-queue');
 
-    await expect(page.getByText('Admin access is misconfigured')).toBeVisible();
+    await expect(page.getByText('Admin needs a settings change')).toBeVisible();
     await expect(
       page.getByText('The access token is missing the access_as_admin scope.')
     ).toBeVisible();
     await expect(page.getByRole('button', { name: 'Sign in again' })).toHaveCount(0);
-    await expect(page.getByRole('navigation', { name: 'ContentForge' })).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: 'Admin' })).toHaveCount(0);
 
     expect(await settledStatusCalls(page, identity)).toBeLessThanOrEqual(4);
     expect(identity.authorizeRequests).toHaveLength(1);
@@ -135,9 +134,9 @@ test.describe('signing in', () => {
     await page.goto('/admin/review-queue');
     await page.getByRole('button', { name: /sign in with microsoft/i }).click();
 
-    await expect(page.getByText('Could not verify your access')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Your access was not checked')).toBeVisible({ timeout: 15_000 });
     await expect(
-      page.getByText('Your sign-in needs renewing before we can check your admin access.')
+      page.getByText('Your sign-in has run out. Sign in again and you come back to this page.')
     ).toBeVisible();
     await expect(page.getByRole('button', { name: 'Sign in again' })).toBeVisible();
     expect(new URL(page.url()).pathname).toBe('/admin/review-queue');
@@ -155,92 +154,56 @@ test.describe('signing in', () => {
 
     // Once per TAB: a reload is exactly when a module variable would reset.
     await page.reload();
-    await expect(page.getByText('Could not verify your access')).toBeVisible();
+    await expect(page.getByText('Your access was not checked')).toBeVisible();
     expect(identity.authorizeRequests).toHaveLength(2);
   });
 });
 
-test.describe('the drill-down rail on a desktop', () => {
-  test.skip(({ isMobile }) => isMobile, 'the rail is the desktop shell; a phone gets the drawer');
+test.describe('the menu on a desktop', () => {
+  test.skip(({ isMobile }) => isMobile, 'the side bar is the desktop menu; a phone gets the tabs');
 
-  test('drills from every Blade to one Blade’s Pages and back, with every label on screen', async ({
+  test('opens a Blade from the side bar, then its Pages from the row at the top, all in words', async ({
     page,
     identity,
   }) => {
     // Fails if: a label goes back to hover only (nothing to read on touch or
-    // by keyboard), choosing a Blade navigates instead of drilling down, or
-    // Back stops returning to every Blade.
+    // by keyboard), the open Blade or Page stops being marked, or the row of
+    // Pages is missing from the page.
     await identity.signIn('/admin');
-    const rail = page.getByRole('navigation', { name: 'ContentForge' });
-    await expect(rail).toHaveAttribute('data-rail-view', 'blades');
+    const bar = page.getByRole('navigation', { name: 'Admin' });
+    await expect(bar.getByText('Admin', { exact: true })).toBeVisible();
+    await expect(bar.getByRole('button', { name: 'Menu' })).toBeHidden();
 
-    const pipeline = rail.getByRole('button', { name: /^Pipeline/ });
+    const pipeline = bar.getByRole('link', { name: /^Pipeline/ });
     await expect(pipeline.getByText('Pipeline', { exact: true })).toBeVisible();
     await pipeline.click();
+    await expect(page).toHaveURL(/\/admin\/new-content$/);
+    await expect(pipeline).toHaveAttribute('aria-current', 'page');
 
-    await expect(rail).toHaveAttribute('data-rail-view', 'pages');
-    await expect(page).toHaveURL(/\/admin$/);
-    const queue = rail.getByRole('link', { name: /^Review Queue/ });
-    await expect(queue.getByText('Review Queue', { exact: true })).toBeVisible();
-    await expect(queue).toHaveAccessibleName(/^Review Queue/);
-    await expect(rail.getByRole('button', { name: /^Enhanced/ })).toHaveCount(0);
-
-    // Keyboard: choosing a Blade moved focus to Back, and Back returns it to the Blade.
-    await expect(rail.getByRole('button', { name: 'Back' })).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(rail).toHaveAttribute('data-rail-view', 'blades');
-    await expect(rail.getByRole('button', { name: /^Pipeline/ })).toBeFocused();
-    await expect(rail.getByRole('button', { name: /^Enhanced/ })).toBeVisible();
+    const pages = page.getByRole('navigation', { name: 'Pipeline pages' });
+    await pages.getByRole('link', { name: /^Review queue/ }).click();
+    await expect(page).toHaveURL(/\/admin\/review-queue$/);
+    await expect(pages.getByRole('link', { name: /^Review queue/ })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    await expect(pipeline).toHaveAttribute('aria-current', 'true');
   });
 
-  test('lists a Page’s tabs in the second sidebar and hides the in-page tab bar beside it', async ({
+  test('fits every place in a short laptop window, and goes back to the site', async ({
     page,
     identity,
   }) => {
-    // Fails if: the tabs are on screen twice, the sidebar's button stops
-    // changing the tab, or Back leaves a desktop with no way to change tab.
-    await identity.signIn('/admin/health');
-    const tabs = page.getByRole('navigation', { name: 'Tabs' });
-    await expect(tabs).toBeVisible();
-    await expect(page.getByRole('tablist')).toBeHidden();
-
-    const second = tabs.getByRole('button').nth(1);
-    await second.click();
-    await expect(page).toHaveURL(/[?&]tab=/);
-    await expect(tabs.locator('button[aria-current="page"]')).toHaveText(await second.innerText());
-
-    // Back closes the sidebar, and the in-page tab bar takes over again.
-    await page
-      .getByRole('navigation', { name: 'ContentForge' })
-      .getByRole('button', { name: 'Back' })
-      .click();
-    await expect(tabs).toHaveCount(0);
-    await expect(page.getByRole('tablist')).toBeVisible();
-  });
-
-  test('fits the top bar and the four-card strip in a 1440 by 900 window', async ({
-    page,
-    identity,
-  }) => {
-    // Fails if: the strip wraps to two rows, a card is taller than its
-    // neighbours, or the strip is pushed below the fold.
-    await page.setViewportSize({ width: 1440, height: 900 });
+    // Fails if: the bar grows taller than a 1280 by 720 window without
+    // scrolling, which would cut off Sign out, or the way back is missing.
+    await page.setViewportSize({ width: 1280, height: 720 });
     await identity.signIn('/admin');
-    const cards = page.getByTestId('kpi-card');
-    await expect(cards).toHaveCount(4);
-    const boxes = await cards.evaluateAll((nodes) =>
-      nodes.map((node) => {
-        const { top, bottom, height } = node.getBoundingClientRect();
-        return { top: Math.round(top), bottom: Math.round(bottom), height: Math.round(height) };
-      })
-    );
-    expect(new Set(boxes.map((box) => box.top)).size).toBe(1);
-    expect(new Set(boxes.map((box) => box.height)).size).toBe(1);
-    expect(boxes[0].bottom).toBeLessThan(900);
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth
-    );
-    expect(overflow).toBe(0);
+    const bar = page.getByRole('navigation', { name: 'Admin' });
+    const signOut = bar.getByRole('button', { name: 'Sign out' });
+    await signOut.scrollIntoViewIfNeeded();
+    const box = await signOut.boundingBox();
+    expect(box.y + box.height).toBeLessThanOrEqual(720);
+    await expect(bar.getByRole('link', { name: 'Your site' })).toHaveAttribute('href', '/');
   });
 });
 
@@ -292,8 +255,6 @@ test.describe('the Health page status slot (#1010)', () => {
     identity.answerApi('cms/health/probe-results', STORED);
     await page.setViewportSize({ width: 1280, height: 900 });
     await identity.signIn('/admin/health');
-    // At 1280 the tabs are in the shell's Tabs sidebar; the Page's own tab bar
-    // is hidden beside it.
     await openTab(page, 'Checks');
     await expect(
       page.locator('[data-probe="batch-inspect"] [data-status="degraded"]')
@@ -339,15 +300,15 @@ test.describe('the phone shell on a Pixel 5 (AP-F1)', () => {
       page,
       identity,
     }) => {
-      // Fails if: the rail comes back below md (the column drops to about
-      // 263 px), the menu button goes, the drawer stops closing on Escape, or
+      // Fails if: the side bar shows below md (the column drops to about
+      // 263 px), the Menu button goes, the drawer stops closing on Escape, or
       // anything on the page is wider than the phone.
       await identity.signIn(route);
       const column = page.locator('#admin-main');
       await expect(column.getByRole('heading', { level: 1 })).toBeVisible();
-      await expect(page.getByRole('navigation', { name: 'ContentForge' })).toBeHidden();
-      // The row of tabs is there instead, whole and inside the screen.
-      const tabs = await page.getByRole('navigation', { name: 'Main places' }).boundingBox();
+      // The menu is a row of tabs at the foot, whole and inside the screen.
+      const tabs = await page.getByRole('navigation', { name: 'Admin', exact: true }).boundingBox();
+      expect(tabs.width).toBeGreaterThan(tabs.height);
       const screen = page.viewportSize();
       expect(tabs.x).toBeGreaterThanOrEqual(0);
       expect(tabs.x + tabs.width).toBeLessThanOrEqual(screen.width);
@@ -356,14 +317,14 @@ test.describe('the phone shell on a Pixel 5 (AP-F1)', () => {
       const width = await column.evaluate((element) => element.getBoundingClientRect().width);
       expect(width).toBeGreaterThanOrEqual(340);
 
-      const menuButton = page.getByRole('button', { name: 'Open menu' });
+      const menuButton = page.getByRole('button', { name: 'Menu' });
       await expect(menuButton).toBeVisible();
       await menuButton.click();
-      const drawer = page.getByRole('dialog', { name: 'ContentForge' });
+      const drawer = page.getByRole('dialog', { name: 'Admin menu' });
       await expect(drawer).toBeVisible();
-      const menu = drawer.getByRole('navigation', { name: 'ContentForge menu' });
-      await expect(menu.getByRole('link', { name: /^Review Queue/ })).toBeVisible();
-      await expect(menu.getByText('Platform Settings', { exact: true })).toBeVisible();
+      const menu = drawer.getByRole('navigation', { name: 'Admin menu' });
+      await expect(menu.getByRole('link', { name: /^Review queue/ })).toBeVisible();
+      await expect(menu.getByText('Platform settings', { exact: true })).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(drawer).toBeHidden();
       await expect(menuButton).toBeFocused();
@@ -398,109 +359,55 @@ const DASHBOARD_SNAPSHOT = Object.freeze({
   recentNeedsReview: [],
 });
 
-/** Geometry of the pipeline and its card, read in the page. */
-async function pipelineLayout(page) {
-  await page.getByTestId('pipeline').waitFor();
-  return page.evaluate(() => {
+/** Where each count under "Where everything is" sits, and what the page overflows by. */
+async function placesLayout(page) {
+  const list = page.getByRole('region', { name: 'Where everything is' }).getByRole('list').first();
+  await expect(list.getByRole('listitem')).toHaveCount(5);
+  return list.evaluate((node) => {
     const main = document.getElementById('admin-main');
-    const card = document.querySelector('[data-testid="pipeline-card"]').getBoundingClientRect();
-    const row = document.querySelector('[data-testid="pipeline"]').getBoundingClientRect();
-    const stages = [...document.querySelectorAll('[data-testid="pipeline-stage"]')].map((stage) =>
-      stage.getBoundingClientRect()
-    );
-    const descriptions = [
-      ...document.querySelectorAll('[data-testid="pipeline-stage-description"]'),
-    ];
+    const card = node.getBoundingClientRect();
+    const places = [...node.children].map((place) => {
+      const { left, right, top, height } = place.getBoundingClientRect();
+      return { left, right, top: Math.round(top), height };
+    });
     return {
-      columnOverflow: main.scrollWidth - main.clientWidth,
-      pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      card: { left: card.left, right: card.right },
-      row: { left: row.left, right: row.right },
-      stageCount: stages.length,
-      widths: stages.map((s) => s.width),
-      heights: stages.map((s) => s.height),
-      columns: new Set(stages.map((s) => Math.round(s.left))).size,
-      leftmost: Math.min(...stages.map((s) => s.left)),
-      rightmost: Math.max(...stages.map((s) => s.right)),
-      cut: descriptions
-        .filter((d) => d.scrollWidth > d.clientWidth || d.scrollHeight > d.clientHeight)
-        .map(
-          (d) =>
-            `${d.textContent} (${d.scrollWidth}x${d.scrollHeight} in ${d.clientWidth}x${d.clientHeight})`
-        ),
+      overflow: {
+        page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        column: main.scrollWidth - main.clientWidth,
+      },
+      inside: places.every((p) => p.left >= card.left && p.right <= card.right),
+      columns: new Set(places.map((p) => Math.round(p.left))).size,
+      rows: new Set(places.map((p) => p.top)).size,
+      heights: places.map((p) => p.height),
     };
   });
 }
 
-/** The assertions every width shares. */
-function expectPipelineFits(layout, columns) {
-  expect(layout.stageCount).toBe(6);
-  expect(layout.columns).toBe(columns);
-  expect({ column: layout.columnOverflow, page: layout.pageOverflow }).toEqual({
-    column: 0,
-    page: 0,
-  });
-  // Inside the card, and as far from its left edge as from its right.
-  expect(layout.row.right).toBeLessThanOrEqual(layout.card.right);
-  expect(layout.rightmost).toBeLessThanOrEqual(layout.card.right);
-  expect(
-    Math.abs(layout.leftmost - layout.card.left - (layout.card.right - layout.rightmost))
-  ).toBeLessThanOrEqual(1);
-  // Six boxes of one size.
-  expect(Math.max(...layout.widths) - Math.min(...layout.widths)).toBeLessThanOrEqual(1);
+function expectPlacesFit(layout, { columns, rows }) {
+  expect(layout.overflow).toEqual({ page: 0, column: 0 });
+  expect(layout.inside).toBe(true);
+  expect({ columns: layout.columns, rows: layout.rows }).toEqual({ columns, rows });
   expect(Math.max(...layout.heights) - Math.min(...layout.heights)).toBeLessThanOrEqual(1);
-  // Every description whole: not cut across, not cut below its two lines.
-  expect(layout.cut).toEqual([]);
 }
 
-/**
- * The stat tiles: one height across every row, the expected column count,
- * and no label or note cut short.
- */
-async function expectStatTilesEven(page, columns) {
-  const tiles = await page.getByTestId('stat-tile').evaluateAll((nodes) =>
-    nodes.map((tile) => {
-      const box = tile.getBoundingClientRect();
-      const cut = [...tile.querySelectorAll('span[title]')]
-        .filter((line) => line.scrollWidth > line.clientWidth)
-        .map((line) => line.textContent);
-      return { left: Math.round(box.left), height: box.height, cut };
-    })
-  );
-  expect(tiles).toHaveLength(5);
-  expect(new Set(tiles.map((tile) => tile.left)).size).toBe(columns);
-  const heights = tiles.map((tile) => tile.height);
-  expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1);
-  expect(tiles.flatMap((tile) => tile.cut)).toEqual([]);
-}
-
-test.describe('the dashboard pipeline fits its card on a desktop', () => {
+test.describe('Home’s counts on a desktop', () => {
   test.skip(({ isMobile }) => isMobile, 'the phone layout is checked on mobile-chrome below');
 
   for (const width of [1280, 1440]) {
-    test.describe(`${width} px`, () => {
-      test.use({ viewport: { width, height: 900 } });
-
-      test('six equal stages in one row inside the card, nothing cut, five even stat tiles', async ({
-        page,
-        identity,
-      }) => {
-        // Fails if: the row goes back to `flex` with a `min-w-38` box (the six
-        // boxes and chevrons needed ~1072 px of the 926 px card, so Live
-        // Pages ran past the card's right edge), a description goes back to
-        // one-line `truncate` ("Still being writ…", "Deci…"), the count badge
-        // returns to the label's line, or the grid stops giving six columns
-        // here. Measured on the old row on 2026-10-08: #admin-main scrolled
-        // 97 px sideways at 1280 and 17 px at 1440, and five of the six
-        // descriptions were cut. The stat tiles: fails if a tile with a note
-        // stretches its row again, or the row stops giving five columns here
-        // (`@2xl` would: index.css redefines it as 1400 px).
-        identity.answerApi('getAdminDashboardSnapshot', DASHBOARD_SNAPSHOT);
-        await identity.signIn('/admin');
-        expectPipelineFits(await pipelineLayout(page), 6);
-        await expect(page.getByRole('link', { name: /^Publish: .*2 items$/ })).toBeVisible();
-        await expectStatTilesEven(page, 5);
-      });
+    test(`five even counts in one row at ${width} px, each opening its own list`, async ({
+      page,
+      identity,
+    }) => {
+      // Fails if: the row wraps or runs past its card, one count is taller
+      // than its neighbours, or a count opens another list than the one it counts.
+      await page.setViewportSize({ width, height: 900 });
+      identity.answerApi('getAdminDashboardSnapshot', DASHBOARD_SNAPSHOT);
+      await identity.signIn('/admin');
+      expectPlacesFit(await placesLayout(page), { columns: 5, rows: 1 });
+      await expect(page.getByRole('link', { name: 'Ready to publish: 2' })).toHaveAttribute(
+        'href',
+        '/admin/publish'
+      );
     });
   }
 });
@@ -557,12 +464,12 @@ test.describe('an open info card is on top of the page', () => {
     'measured at desktop width; the phone test below covers a phone'
   );
 
-  for (const route of ['/admin/live-pages', '/admin/health', '/admin']) {
+  for (const route of ['/admin/live-pages', '/admin/health', '/admin/publish']) {
     test(`${route}: nothing on the page is drawn over the card`, async ({ page, identity }) => {
       // Fails if: the card is drawn inside the page again. It was, beside its
       // button, and the search box and the cards further down the page were
       // layered above it, so their text showed through the card's (seen on
-      // the live Live Pages page, 2026-11-29).
+      // the live Live pages page, 2026-11-29).
       await page.setViewportSize({ width: 1280, height: 900 });
       await identity.signIn(route);
       const button = page
@@ -698,8 +605,8 @@ test.describe('a short info card whose button is at the foot of the screen', () 
     // does not come up: in a window this short it sits on the button, and
     // the press would then scroll the page to reach it.
     identity.answerApi('cms/calendar-alerts', { alerts: [], today: '2026-10-27' });
-    await identity.signIn('/admin');
-    const button = page.locator('#admin-main').getByRole('button', { name: 'About The pipeline' });
+    await identity.signIn('/admin/live-pages');
+    const button = page.locator('#admin-main').getByRole('button', { name: 'About the old blog' });
     await button.scrollIntoViewIfNeeded();
     // Shorten the window until the button sits 40 px from its foot. Nothing
     // on the page is changed, so the card is measured as a visitor has it.
@@ -707,8 +614,8 @@ test.describe('a short info card whose button is at the foot of the screen', () 
     const found = await button.boundingBox();
     // On a phone the row of tabs covers the foot, so the foot is where it starts.
     const covered = await page.evaluate(() => {
-      const tabs = document.querySelector('.admin-tabs').getBoundingClientRect();
-      return tabs.height > 0 ? Math.ceil(window.innerHeight - tabs.top) : 0;
+      const menu = document.querySelector('.site-nav').getBoundingClientRect();
+      return menu.width > menu.height ? Math.ceil(window.innerHeight - menu.top) : 0;
     });
     const short = Math.round(found.y + found.height) + 40 + covered;
     await page.setViewportSize({ width, height: short });
@@ -838,7 +745,7 @@ test.describe('an open info card on a Pixel 5', () => {
 
   for (const [route, name] of [
     ['/admin/health', /Health$/],
-    ['/admin', 'About The pipeline'],
+    ['/admin/live-pages', 'About the old blog'],
   ]) {
     test(`${route}: the card stays inside the screen, under its button, and the page does not scroll sideways`, async ({
       page,
@@ -912,19 +819,13 @@ test.describe('an open info card on a Pixel 5', () => {
   }
 });
 
-test.describe('the dashboard pipeline fits its card on a Pixel 5', () => {
+test.describe('Home’s counts on a Pixel 5', () => {
   test.skip(({ isMobile }) => !isMobile, 'mobile-chrome runs the phone layout');
 
-  test('two equal columns inside the card, nothing cut, stat tiles two to a row', async ({
-    page,
-    identity,
-  }) => {
-    // Fails if: the grid drops to one column or overflows the phone, or a
-    // description is cut. Same measurements as the desktop widths, and the
-    // stat tiles two to a row, even, with nothing cut.
+  test('two to a row, the fifth across, nothing past the screen', async ({ page, identity }) => {
+    // Fails if: the grid drops to one column or overflows the phone.
     identity.answerApi('getAdminDashboardSnapshot', DASHBOARD_SNAPSHOT);
     await identity.signIn('/admin');
-    expectPipelineFits(await pipelineLayout(page), 2);
-    await expectStatTilesEven(page, 2);
+    expectPlacesFit(await placesLayout(page), { columns: 2, rows: 3 });
   });
 });

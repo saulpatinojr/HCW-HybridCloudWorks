@@ -237,7 +237,7 @@ export function describeSync(reminders) {
   }
   const why = {
     invalid:
-      'the reminders sheet does not validate or is full; fix it on Platform Settings → Reminders',
+      'the reminders sheet does not validate or is full; fix it on Platform settings → Reminders',
     unreadable: 'a source its dates come from could not be read',
     conflict: 'the reminders sheet kept changing',
   }[reminders.reason];

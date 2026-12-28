@@ -50,7 +50,7 @@ function KeyRows({ keyState, sectionsOff }) {
         </CardRow>
       )}
       <CardRow label="Switches off">
-        <span className="text-right text-xs text-muted-foreground" data-testid="agent-switches-off">
+        <span className="text-right text-sm text-muted-foreground" data-testid="agent-switches-off">
           {sectionsOff.length
             ? sectionsOff.map((section) => section.label).join(', ')
             : 'none, every switch is on'}
@@ -81,7 +81,7 @@ function RefusalReasons({ denials }) {
   if (denials.unavailable || !denials.byReason?.length) return null;
   const floor = denials.bounded ? '+' : '';
   return (
-    <ul className="space-y-1 text-xs" data-testid="agent-denials-by-reason">
+    <ul className="space-y-1 text-sm" data-testid="agent-denials-by-reason">
       {denials.byReason.slice(0, 6).map((row) => (
         <li key={row.reason} className="flex items-center justify-between font-mono">
           <span>{row.reason}</span>
@@ -125,7 +125,7 @@ export function ContentAgentCard({ agent }) {
   const sectionsOff = agent?.sectionsOff || [];
   const tab = keyTab(agent);
   const kodaLink = (
-    <p className="text-xs">
+    <p className="text-sm">
       <Link to={tab.to} className="font-medium text-primary underline-offset-2 hover:underline">
         {tab.label}: the key, its switches and the route list
       </Link>
@@ -139,7 +139,7 @@ export function ContentAgentCard({ agent }) {
         status={verdict.status}
       />
       <CardContent className="flex flex-1 flex-col gap-2 text-sm">
-        <p className="text-xs text-muted-foreground">{verdict.summary}</p>
+        <p className="text-sm text-muted-foreground">{verdict.summary}</p>
         {agent ? (
           <>
             <CardRow label="Key">
@@ -151,7 +151,7 @@ export function ContentAgentCard({ agent }) {
             </CardRow>
             <RefusalReasons denials={denials} />
             {denials.lastAt ? (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 Last refusal {formatTimestamp(denials.lastAt)}.
               </p>
             ) : null}

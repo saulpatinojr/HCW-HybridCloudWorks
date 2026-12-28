@@ -77,7 +77,7 @@ export const PLATFORM_PROBES = [
     hub: 'platform',
     covers: 'How many generated image rows exist (a cheap proxy for Blob usage).',
     impact: 'Informational.',
-    action: 'Archive from the Image Gallery when it grows.',
+    action: 'Archive from the Image gallery when it grows.',
     href: GALLERY,
     evaluate: evaluateStorage,
   }),
@@ -130,7 +130,7 @@ export const PLATFORM_PROBES = [
   }),
   fromService('qlty', {
     hub: 'platform',
-    covers: 'The Code and Security tab.',
+    covers: 'The Code and security tab.',
     impact: 'That tab says Qlty is not configured.',
     action: 'Rotate the token on Keys.',
   }),
@@ -164,7 +164,7 @@ export const PLATFORM_PROBES = [
       'With no rule on, one address can send the API as many requests as it likes. The site keeps running.',
     action: `Make the rule, or switch it back on, on the ${NETWORKING_PAGE} page’s Rules tab; Part 4 of the Cloudflare admin runbook has the values.`,
     href: { to: cloudflareTabHref('rules'), label: `${NETWORKING_PAGE} → Rules` },
-    docs: { href: RATE_LIMIT_RUNBOOK_URL, label: 'Runbook, Part 4' },
+    docs: { href: RATE_LIMIT_RUNBOOK_URL, label: 'Runbook, part 4' },
     run: async () => {
       const check = await checkRateLimit();
       return result(check.status, check.sentence);

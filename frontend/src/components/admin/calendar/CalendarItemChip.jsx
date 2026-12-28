@@ -91,26 +91,26 @@ export default function CalendarItemChip({
       data-kind={item.kind}
       data-status={item.status}
       data-color={item.meta?.color || undefined}
-      className={`flex w-full items-center gap-1 rounded border px-2 py-0.5 text-left text-xs leading-tight hover:ring-2 hover:ring-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${chipLook(item)} ${colorEdge(item)} ${draggable ? 'cursor-grab' : ''}`}
+      className={`flex w-full items-center gap-1 rounded-md border px-2 py-0.5 text-left text-sm leading-tight hover:ring-2 hover:ring-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${chipLook(item)} ${colorEdge(item)} ${draggable ? 'cursor-grab' : ''}`}
     >
-      <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
+      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
       {showKind && <span className="shrink-0 font-medium">{meta.label}</span>}
       {!compact && (
-        <span className={`shrink-0 tabular-nums text-xs ${failed ? '' : 'text-muted-foreground'}`}>
+        <span className={`shrink-0 tabular-nums text-sm ${failed ? '' : 'text-muted-foreground'}`}>
           {item.allDay ? '' : formatTime(item.start)}
         </span>
       )}
       <span className="min-w-0 flex-1 truncate">{item.title}</span>
       {failed && (
         <XCircle
-          className={`h-3 w-3 shrink-0 ${toneClasses('bad').text}`}
+          className={`h-4 w-4 shrink-0 ${toneClasses('bad').text}`}
           data-mark="failed"
           aria-hidden="true"
         />
       )}
       {conflict && (
         <AlertTriangle
-          className={`h-3 w-3 shrink-0 ${toneClasses('warn').text}`}
+          className={`h-4 w-4 shrink-0 ${toneClasses('warn').text}`}
           data-mark="clash"
           aria-hidden="true"
         />

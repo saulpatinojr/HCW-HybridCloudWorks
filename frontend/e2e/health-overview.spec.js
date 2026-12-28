@@ -67,9 +67,9 @@ for (const [size, viewport] of [
     expect(new Set(sizes).size, sizes.join(' ')).toBe(1);
 
     for (const [item, shown] of [
-      [/^Runtime config/, 'Pipeline Readiness'],
-      [/^Open alerts/, 'Workflow Alerts'],
-      [/^Publish failures/, 'Publishing Operations'],
+      [/^Runtime config/, 'Pipeline readiness'],
+      [/^Open alerts/, 'Workflow alerts'],
+      [/^Publish failures/, 'Publishing operations'],
       [/^Identity/, 'Token claims'],
       [/^Labs probe/, 'Labs no-op probe'],
     ]) {
@@ -92,7 +92,7 @@ for (const [size, viewport] of [
     await page.reload();
     await expect(heading(page, 'Labs no-op probe')).toBeVisible();
     await strip(page).getByRole('button', { name: 'Reset' }).click();
-    await expect(heading(page, 'Pipeline Readiness')).toBeVisible();
+    await expect(heading(page, 'Pipeline readiness')).toBeVisible();
     await expect(heading(page, 'Labs no-op probe')).toHaveCount(0);
   });
 }

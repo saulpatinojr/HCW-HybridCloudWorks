@@ -35,10 +35,10 @@ function Note({ children }) {
       className="min-w-0 md:col-span-2"
       data-testid="evidence-requirement-note"
     >
-      <p id="evidence-requirement-title" className="mb-0 text-xs font-medium">
+      <p id="evidence-requirement-title" className="mb-0 text-sm font-medium">
         Counts toward
       </p>
-      <p className="mb-0 mt-1 text-xs text-muted-foreground">{children}</p>
+      <p className="mb-0 mt-1 text-sm text-muted-foreground">{children}</p>
     </div>
   );
 }

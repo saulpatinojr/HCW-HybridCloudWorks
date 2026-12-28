@@ -44,9 +44,9 @@ export function DraftFields({ text, setText, bodyRef }) {
           rows={24}
           value={text.body}
           onChange={(event) => setText('body', event.target.value)}
-          className="font-mono text-xs"
+          className="font-mono"
         />
-        <p id="draft-body-hint" className="mt-1 text-xs text-muted-foreground">
+        <p id="draft-body-hint" className="mt-1 text-sm text-muted-foreground">
           Select a passage before Expand, Condense, Rewrite or Change tone to work on it alone;
           otherwise the whole body is used.
         </p>
@@ -79,13 +79,13 @@ function ActivityRow({ row }) {
 function ActivityRows({ rows }) {
   if (rows.length === 0) {
     return (
-      <p className="border-t border-border/60 px-4 py-3 text-xs text-muted-foreground">
+      <p className="border-t border-border/60 px-4 py-3 text-sm text-muted-foreground">
         Nothing recorded yet. Every AI action and every save lands here.
       </p>
     );
   }
   return (
-    <ul className="divide-y divide-border/60 border-t border-border/60 text-xs">
+    <ul className="divide-y divide-border/60 border-t border-border/60 text-sm">
       {rows.map((row, index) => (
         <ActivityRow key={`${row.at}-${index}`} row={row} />
       ))}
@@ -103,7 +103,7 @@ export function ActivityList({ activity = [] }) {
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-muted-foreground hover:text-foreground"
+        className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-medium text-muted-foreground hover:text-foreground"
       >
         {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
         <Activity className="h-4 w-4" aria-hidden="true" />
@@ -132,12 +132,12 @@ export function AssistPanel({
         titleClassName="text-base"
         iconClassName="h-4 w-4 text-primary"
       >
-        Each action goes through the AI Engine&apos;s route for “Forge Studio assist”. Every result
+        Each action goes through the AI engine&apos;s route for “Forge Studio assist”. Every result
         is editable.
       </CardHeading>
       <CardContent className="space-y-3">
         {/* What pressing an action does stays in view (#1951). */}
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Each action is one AI call; nothing is applied until you say so.
         </p>
         <div>
@@ -153,7 +153,7 @@ export function AssistPanel({
           <Label htmlFor="assist-tone">Tone (for Change tone)</Label>
           <select
             id="assist-tone"
-            className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            className="site-field mt-1"
             value={tone}
             onChange={(event) => onTone(event.target.value)}
           >
@@ -181,7 +181,7 @@ export function AssistPanel({
           ))}
         </div>
         {busy === 'assist' && (
-          <p className="flex items-center gap-2 text-xs text-muted-foreground" role="status">
+          <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
             <Loader2 className="h-4 w-4 animate-spin" /> Asking the model…
           </p>
         )}

@@ -372,7 +372,7 @@ describe('bulk actions', () => {
 
   it('shows the set an image came from on its tile', async () => {
     render(<ImageGalleryPage />);
-    // The set's name opens that set on Image Prompts.
+    // The set's name opens that set on Image prompts.
     expect(await screen.findByRole('link', { name: 'Set: Azure Chibi' })).toHaveAttribute(
       'href',
       '/admin/image-prompts?set=Azure%20Chibi'

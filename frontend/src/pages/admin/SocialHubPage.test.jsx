@@ -1,5 +1,5 @@
 /**
- * The Social Hub's shell: which panel a `?tab=` picks, and that a tab click is
+ * The Social hub's shell: which panel a `?tab=` picks, and that a tab click is
  * a URL change rather than local state (#575).
  *
  * The tabs' own behaviour is tested beside them in components/admin/social;
@@ -55,7 +55,7 @@ vi.mock('@/components/admin/social/SettingsTab', () => ({
 }));
 
 /** The hub's own tab bar. */
-const hubTabs = () => screen.getByRole('tablist', { name: 'Social Hub' });
+const hubTabs = () => screen.getByRole('tablist', { name: 'Social hub' });
 const selectedTab = () =>
   within(hubTabs())
     .getAllByRole('tab')
@@ -134,7 +134,7 @@ describe('the tab bar', () => {
   });
 
   it('names Publer in the page header', () => {
-    // The Newsletter Hub standard: the provider is named on the page, not left
+    // The Newsletter hub standard: the provider is named on the page, not left
     // to the sidebar.
     render(<SocialHubPage />);
     expect(screen.getAllByText(/Publer/).length).toBeGreaterThan(0);
@@ -151,7 +151,7 @@ describe('the header connection state', () => {
   it('says not connected when the proxy has no key, and unreachable when the call failed', () => {
     accountsStatus = 'not_configured';
     const { unmount } = render(<SocialHubPage />);
-    expect(screen.getByText(/Publer not connected/)).toBeInTheDocument();
+    expect(screen.getByText(/Publer is not connected/)).toBeInTheDocument();
     expect(screen.getByText('Critical')).toBeInTheDocument();
     unmount();
     accountsStatus = 'error';

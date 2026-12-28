@@ -1,9 +1,8 @@
 /**
  * The admin command palette (AP-F13, #937).
  *
- * Ctrl-K or Cmd-K anywhere in the admin, or the Search button above the
- * page, opens a dialog that lists every page in the navigation registry
- * (config/adminNav.js) and, under them for two to a hundred typed characters,
+ * Ctrl-K or Cmd-K anywhere in the admin, or Search in the menu, opens a dialog
+ * that lists every page in the navigation registry (config/adminNav.js) and, under them for two to a hundred typed characters,
  * the content items whose title or summary match — read from the list route's
  * `search` parameter (#1178, lib/api.js listContentItems). Enter opens the
  * highlighted entry: a page goes to its route, a content item to its editor.
@@ -25,8 +24,8 @@
  * current one. The pause is a prop so a test can shorten it.
  *
  * CUT TO THE ROLE, LIKE THE MENU (AP-F4, #928). The pages listed are the
- * ones `visibleNavFor` gives the signed-in role, the same set the rail and
- * the drawer draw, so the palette is not a way round the menu to a page
+ * ones `visibleNavFor` gives the signed-in role, the same set the side
+ * bar and the drawer draw, so the palette is not a way round the menu to a page
  * whose every call the server refuses. The content search reads the list
  * route the Editor page reads and its results open the Editor, so it is
  * asked only for a role the Editor is shown to; below that the box offers
@@ -225,9 +224,9 @@ function PaletteOptionRow({ option, id, selected, onHover, onChoose }) {
       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium text-foreground">{option.label}</span>
-        {option.hint && <span className="block truncate text-xs">{option.hint}</span>}
+        {option.hint && <span className="block truncate text-sm">{option.hint}</span>}
       </span>
-      <span className="shrink-0 text-xs">{option.tag}</span>
+      <span className="shrink-0 text-sm">{option.tag}</span>
     </li>
   );
 }
@@ -303,7 +302,7 @@ function PaletteBody({ debounceMs, role, onChoose }) {
             setActive(0);
           }}
           onKeyDown={onInputKeyDown}
-          className="h-12 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+          className="flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
         />
       </div>
       <ul
@@ -327,14 +326,14 @@ function PaletteBody({ debounceMs, role, onChoose }) {
         <p
           role="status"
           className={cn(
-            'border-t border-border px-4 py-2 text-xs',
+            'border-t border-border px-4 py-2 text-sm',
             search.error ? 'text-destructive' : 'text-muted-foreground'
           )}
         >
           {note}
         </p>
       )}
-      <p className="border-t border-border px-4 py-2 text-xs text-muted-foreground">
+      <p className="border-t border-border px-4 py-2 text-sm text-muted-foreground">
         ↑ ↓ to move · Enter to open · Esc to close
       </p>
     </>
@@ -342,13 +341,13 @@ function PaletteBody({ debounceMs, role, onChoose }) {
 }
 
 /**
- * The palette's button and its dialog, opened by Ctrl-K or Cmd-K, over the
- * pages the signed-in role is shown (see the header).
+ * The palette's dialog, over the pages the signed-in role is shown (see the
+ * header). The shell opens it from Search in the menu; Ctrl-K or Cmd-K opens
+ * it from anywhere in the admin.
  */
-export default function CommandPalette({ debounceMs = 250 }) {
+export default function CommandPalette({ open, onOpenChange, debounceMs = 250 }) {
   const navigate = useNavigate();
   const role = useAdminRole();
-  const [open, setOpen] = useState(false);
 
   // The shortcut, anywhere in the admin. preventDefault, or the browser
   // answers Ctrl-K with its own address-bar search on top of this.
@@ -357,12 +356,12 @@ export default function CommandPalette({ debounceMs = 250 }) {
     const onKeyDown = (event) => {
       if ((event.ctrlKey || event.metaKey) && String(event.key).toLowerCase() === 'k') {
         event.preventDefault();
-        setOpen((was) => !was);
+        onOpenChange(!open);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [open, onOpenChange]);
 
   /**
    * Close the palette and go where the chosen option points; with nothing
@@ -370,31 +369,15 @@ export default function CommandPalette({ debounceMs = 250 }) {
    */
   const choose = (option) => {
     if (!option) return;
-    setOpen(false);
+    onOpenChange(false);
     navigate(option.to);
   };
 
   return (
-    <>
-      <div className="mb-4 flex justify-end">
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label="Search pages and content"
-          aria-keyshortcuts="Control+K Meta+K"
-          className="inline-flex h-8 items-center gap-2 rounded-md border border-border bg-card px-3 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        >
-          <Search className="h-4 w-4" aria-hidden="true" />
-          <span>Search…</span>
-          <kbd className="rounded border border-border bg-muted px-1 font-mono text-xs">Ctrl K</kbd>
-        </button>
-      </div>
-
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="top-[12vh] translate-y-0 gap-0 p-0 sm:max-w-xl">
-          <PaletteBody debounceMs={debounceMs} role={role} onChoose={choose} />
-        </DialogContent>
-      </Dialog>
-    </>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="top-[12vh] translate-y-0 gap-0 p-0 sm:max-w-xl">
+        <PaletteBody debounceMs={debounceMs} role={role} onChoose={choose} />
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -1,5 +1,5 @@
 /**
- * Stage 3's "Upload Images" half, which had never worked (#630).
+ * Stage 3's "Upload images" half, which had never worked (#630).
  *
  * Slot images went to the `content` container. Every container is private in
  * Terraform and only those in PUBLIC_MEDIA_CONTAINERS are reachable through
@@ -175,7 +175,7 @@ describe('generationRequestFor', () => {
     expect(generationRequestFor(state, 'hero').sourceUrl).toBe('https://kb.example.com/1');
   });
 
-  it('falls back to the trimmed source URL when there are no KB articles', () => {
+  it('falls back to the trimmed source URL when there are no Articles added', () => {
     // The trim matters: the field is free text and a trailing space reaches
     // the generator as part of the URL.
     expect(generationRequestFor(generationBag(), 'hero').sourceUrl).toBe('https://example.com/a');

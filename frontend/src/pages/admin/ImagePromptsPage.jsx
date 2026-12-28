@@ -1,5 +1,5 @@
 /**
- * Image Prompts — a creative system for coordinated image sets (ADR 0033).
+ * Image prompts — a creative system for coordinated image sets (ADR 0033).
  *
  * The image set is the first-class object: the grid shows every set with
  * its purpose, style, prompts, images and pages; opening one shows its
@@ -55,11 +55,7 @@ function LibraryError({ hookError, loadError, onRetry }) {
 }
 
 function LibraryLoading() {
-  return (
-    <p className="rounded-xl border border-dashed border-border py-12 text-center text-sm text-muted-foreground">
-      Loading image sets…
-    </p>
-  );
+  return <p className="rounded-xl bg-low p-4 text-muted-foreground md:p-6">Loading image sets…</p>;
 }
 
 function LibraryEditor({ editor }) {
@@ -148,7 +144,7 @@ function LibraryFilters({ query, onQuery, showArchived, onShowArchived, archived
     <div className="flex flex-wrap items-center gap-3">
       <div className="relative min-w-[16rem] flex-1">
         <Search
-          className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
+          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
           aria-hidden="true"
         />
         <Input
@@ -156,10 +152,10 @@ function LibraryFilters({ query, onQuery, showArchived, onShowArchived, archived
           onChange={(e) => onQuery(e.target.value)}
           placeholder="Search sets by name, purpose, theme, prompt or tag"
           aria-label="Search image sets"
-          className="pl-8"
+          className="pl-12"
         />
       </div>
-      <label className="flex items-center gap-2 text-xs">
+      <label className="flex items-center gap-2 text-base">
         <input
           type="checkbox"
           checked={showArchived}
@@ -244,7 +240,6 @@ export default function ImagePromptsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        icon={ImageIcon}
         help={HELP}
         status={
           library ? (

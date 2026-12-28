@@ -59,7 +59,7 @@ import { testTailscale } from './tailscaleTest';
  */
 const AGENTS_PAGE = navItemById('agents').label;
 const CLOUDFLARE_PAGE = navItemById('networking').label;
-/** The Page that works with the Linkie profile is Link Hub (#1951). */
+/** The Page that works with the Linkie profile is Link hub (#1951). */
 const LINK_HUB_PAGE = navItemById('link-hub').label;
 const NETWORK_AGENT = agentKeyTab('claude-network').displayName;
 
@@ -97,7 +97,7 @@ async function testPubler() {
 }
 
 async function testPlaud() {
-  // Same path the Recording Hub's Plaud tab uses — credentials stay server-side in mcpProxy.
+  // Same path the Recording hub's Plaud tab uses — credentials stay server-side in mcpProxy.
   // mcpProxy answers `{ ok: false, error }` with HTTP 200 for a tool or upstream
   // refusal (lib/ai/mcp.js), so the envelope's `ok` is the verdict, as above.
   unwrapProxy(
@@ -296,7 +296,7 @@ async function testCommunityDays() {
 }
 
 /**
- * The AI Engine's own Test, by route: `testAiProvider` sends the one-word
+ * The AI engine's own Test, by route: `testAiProvider` sends the one-word
  * prompt the portal button sends and the weekly probe repeats, and writes the
  * outcome onto the provider document. It answers `{ status, latencyMs, error }`
  * with HTTP 200 whatever the model said, so `status` is the verdict.
@@ -539,7 +539,7 @@ export const agentKeyPanel = (id) => `agentKey:${id}`;
  * service configured rather than credentialed (Sessionize’s speaker id), and
  * `action` for the one the site fills itself (the pricing cache’s Refresh
  * now). `reconnectHref` names the page holding a service's own sign-in flow
- * (Plaud's OAuth connect, in the Recording Hub). `keyGroups` splits a card's
+ * (Plaud's OAuth connect, in the Recording hub). `keyGroups` splits a card's
  * keys into titled boxes, each of which may name a `panel` drawn inside it:
  * the Hybrid Lab card's Coder box carries the lab host's automatic renewal
  * (CoderAutomation). `testedSecrets` names the keys a card's Test actually
@@ -572,7 +572,7 @@ export const SERVICES = Object.freeze([
     test: testPubler,
     secrets: ['PUBLER-API-KEY', 'PUBLER-WORKSPACE-ID'],
     capabilities: ['List connected social accounts', 'Schedule and publish posts'],
-    usedIn: ['Social Hub', 'Platform Settings (Social automation)'],
+    usedIn: ['Social hub', 'Platform settings (Social automation)'],
     cost: 'A subscription on the Publer account, billed by the month or the year.',
     costOnLedger: true,
     dataDirection: 'Outbound: captions and links for live content go to Publer.',
@@ -596,7 +596,7 @@ export const SERVICES = Object.freeze([
       'Send the confirmation email',
       'Send the Speaking email intake receipt (when switched on)',
     ],
-    usedIn: ['Newsletter Hub', 'Speaking'],
+    usedIn: ['Newsletter hub', 'Speaking'],
     cost: 'Free up to 1,000 newsletter contacts. Above that, a monthly plan (USD 40 for 5,000 when the provider was chosen).',
     costOnLedger: true,
     dataDirection:
@@ -634,7 +634,7 @@ export const SERVICES = Object.freeze([
     test: testTelegram,
     secrets: ['TELEGRAM-BOT-TOKEN', 'TELEGRAM-CHAT-ID'],
     capabilities: ['Send review notices', 'Answer approve / reject replies', 'Alert on failures'],
-    usedIn: ['Review Queue', 'Health (alerts)', 'Forge Studio'],
+    usedIn: ['Review queue', 'Health (alerts)', 'Forge Studio'],
     cost: 'Nothing: bot messages are free.',
     dataDirection: 'Two-way: notices go out; approve / reject commands come back on the webhook.',
     securityNote:
@@ -688,7 +688,7 @@ export const SERVICES = Object.freeze([
     test: testPodbean,
     secrets: ['PODBEAN-CLIENT-ID', 'PODBEAN-CLIENT-SECRET'],
     capabilities: ['Read the show', 'Publish an episode'],
-    usedIn: ['Recording Hub (Distribution)'],
+    usedIn: ['Recording hub (Distribution)'],
     cost: 'A podcast hosting subscription on the Podbean account.',
     costOnLedger: true,
     dataDirection: 'Outbound: episode audio and show notes go to Podbean.',
@@ -713,7 +713,7 @@ export const SERVICES = Object.freeze([
       'Send newsletter double opt-in confirmation emails to registrants',
       'Notify Telegram on new registrations and live or on-demand attendance',
     ],
-    usedIn: ['Newsletter Hub', 'Telegram Alerts', 'Public Webinar Registration'],
+    usedIn: ['Newsletter hub', 'Telegram Alerts', 'Public Webinar Registration'],
     cost: 'A subscription on the StreamYard account.',
     costOnLedger: true,
     dataDirection:
@@ -759,7 +759,7 @@ export const SERVICES = Object.freeze([
     test: testPlaud,
     secrets: ['PLAUD-EMBEDDED-CLIENT-ID', 'PLAUD-EMBEDDED-API-KEY'],
     credentialNote:
-      'Reading recordings from the recorder uses a separate sign-in that renews itself every 12 hours — reconnect from Recording Hub → Settings → Connect. The two values above are for turning uploaded audio and interviews into text.',
+      'Reading recordings from the recorder uses a separate sign-in that renews itself every 12 hours — reconnect from Recording hub → Settings → Connect. The two values above are for turning uploaded audio and interviews into text.',
     // The one service with its own sign-in flow: Reconnect goes there.
     reconnectHref: '/admin/recording-hub?tab=settings',
     capabilities: [
@@ -769,8 +769,8 @@ export const SERVICES = Object.freeze([
       'Transcribe an upload',
       'Transcribe an interview (up to 6 hours and 100 MB)',
     ],
-    usedIn: ['Recording Hub', 'Interviews'],
-    cost: 'A plan on the Plaud account, separate from the recorder itself. Plaud publishes no price per minute the site can read, so the AI Engine page shows its minutes and no dollars.',
+    usedIn: ['Recording hub', 'Interviews'],
+    cost: 'A plan on the Plaud account, separate from the recorder itself. Plaud publishes no price per minute the site can read, so the AI engine page shows its minutes and no dollars.',
     costOnLedger: true,
     dataDirection:
       'Inbound: recordings, transcripts and summaries come from Plaud. Outbound: uploads go to it for transcription, and it fetches one interview recording through a private link that stops working when the job ends, or after 6 hours at the latest.',
@@ -817,7 +817,7 @@ export const SERVICES = Object.freeze([
       'Read the published events whose call for speakers is open',
       'Read your own talks as Community Days lists them',
     ],
-    usedIn: ['Speaking (Future Events)'],
+    usedIn: ['Speaking (Events to apply to)'],
     cost: 'No charge is stated in the vendor’s documentation.',
     dataDirection:
       'Inbound only: public event listings and your talk titles come from Community Days. The site sends it nothing but the key.',
@@ -890,12 +890,12 @@ export const SERVICES = Object.freeze([
     icon: Sparkles,
     name: 'Google Gemini',
     description:
-      'An extra model for writing. Nothing uses it by itself: it works only where you choose it on the AI Engine page.',
+      'An extra model for writing. Nothing uses it by itself: it works only where you choose it on the AI engine page.',
     url: 'https://aistudio.google.com/app/apikey',
     test: testAiProvider('gemini', 'Gemini'),
     secrets: ['GEMINI-API-KEY'],
     capabilities: ['Write and answer in text', 'Read pictures'],
-    usedIn: ['AI Engine (the tasks you choose it for)'],
+    usedIn: ['AI engine (the tasks you choose it for)'],
     dataDirection:
       'Outbound: the text or picture of a task you choose it for. Its Test and the weekly check send one word.',
     cost: 'Billed per token to the Google account: the tasks you choose it for, and a one-word check each week.',
@@ -930,21 +930,21 @@ export const SERVICES = Object.freeze([
       'Answer the public “explain” buttons (OpenAI is the backup there)',
       // The server's notes route (owner decision 2026-12-24): the Claude API
       // first, Microsoft Foundry when it cannot serve, and nothing is saved.
-      'Write short notes about a stored Doc Vault file when the owner presses “Write notes with AI” (asked first; Microsoft Foundry is the backup)',
+      'Write short notes about a stored Doc vault file when the owner presses “Write notes with AI” (asked first; Microsoft Foundry is the backup)',
       'Answer @claude comments on GitHub (Claude Code)',
     ],
     usedIn: [
       'Forge Studio',
       'Drafts (Deep review)',
-      'Review Queue (inspector, Deep review, Source grounding)',
+      'Review queue (inspector, Deep review, Source grounding)',
       'Listen & Learn (scripts)',
-      'Recording Hub (scripts)',
-      'Doc Vault (Write notes with AI)',
-      'AI Engine',
+      'Recording hub (scripts)',
+      'Doc vault (Write notes with AI)',
+      'AI engine',
       'GitHub (@claude comments)',
     ],
     dataDirection:
-      'Outbound: article text and prompts go to Anthropic; drafts come back. A Deep review or a Source grounding check sends a piece’s claims as web searches, and Anthropic opens the pages. When the owner presses “Write notes with AI” on a stored Doc Vault file, the text or picture of that one private file goes to Anthropic and short notes come back. On GitHub, a run sends the repository’s code and the comment to Anthropic.',
+      'Outbound: article text and prompts go to Anthropic; drafts come back. A Deep review or a Source grounding check sends a piece’s claims as web searches, and Anthropic opens the pages. When the owner presses “Write notes with AI” on a stored Doc vault file, the text or picture of that one private file goes to Anthropic and short notes come back. On GitHub, a run sends the repository’s code and the comment to Anthropic.',
     cost: 'The API key is billed per token against credit bought ahead on the Anthropic account, plus a charge for each web search; with no credit left, every call is refused. Type the balance on the Cost page’s AI tab to see what is left. Claude Code is separate: it uses the Claude subscription’s limits, with no bill per call.',
     costOnLedger: true,
     // The button below the boxes opens the Keys tab, which holds the API key
@@ -969,7 +969,7 @@ export const SERVICES = Object.freeze([
       'Draft, summarise and grade content (backup)',
       'Answer the public “explain” buttons when Claude cannot',
     ],
-    usedIn: ['Forge Studio', 'Review Queue (inspector)', 'AI Engine'],
+    usedIn: ['Forge Studio', 'Review queue (inspector)', 'AI engine'],
     dataDirection: 'Outbound: article text and prompts go to OpenAI; drafts come back.',
     cost: 'Billed per token against prepaid credits on the OpenAI account; with no credits left, every call is refused.',
     securityNote: LLM_SECURITY_NOTE,
@@ -985,7 +985,7 @@ export const SERVICES = Object.freeze([
     test: testAiProvider('nvidia', 'NVIDIA'),
     secrets: ['NVIDIA-API-KEY'],
     capabilities: ['Draft, summarise and grade content (backup)'],
-    usedIn: ['Forge Studio', 'AI Engine'],
+    usedIn: ['Forge Studio', 'AI engine'],
     dataDirection: 'Outbound: article text and prompts go to NVIDIA; drafts come back.',
     cost: 'Free, with a limit on how many calls it takes per minute.',
     securityNote: `${LLM_SECURITY_NOTE} Locked off for the anonymous public explain routes.`,
@@ -999,7 +999,7 @@ export const SERVICES = Object.freeze([
     icon: Cloud,
     name: 'Microsoft Foundry (Azure OpenAI)',
     description:
-      'OpenAI models hosted in this site’s own Azure subscription. The backup when Claude cannot write or check, and the only one used for private work: Second Brain, the Draft writer, and filling a form from a stored Doc Vault document.',
+      'OpenAI models hosted in this site’s own Azure subscription. The backup when Claude cannot write or check, and the only one used for private work: Second Brain, the Draft writer, and filling a form from a stored Doc vault document.',
     // The portal where the account and its model deployments are managed.
     url: 'https://ai.azure.com/',
     test: testAiProvider('foundry', 'Microsoft Foundry'),
@@ -1009,20 +1009,20 @@ export const SERVICES = Object.freeze([
       'Write a draft from your own notes (Draft writer)',
       'Answer questions from private notes, with citations',
       // The server's scan route (2026-12-24): Foundry only, and a scan saves nothing.
-      'Read a Doc Vault document the owner adds to a form, and suggest values for the form’s fields',
+      'Read a Doc vault document the owner adds to a form, and suggest values for the form’s fields',
       // The server's notes route (owner decision 2026-12-24): second, after the Claude API.
-      'Write short notes about a stored Doc Vault file when the Claude API cannot (the backup for “Write notes with AI”)',
+      'Write short notes about a stored Doc vault file when the Claude API cannot (the backup for “Write notes with AI”)',
     ],
     usedIn: [
       'Forge Studio',
       'Drafts (Draft writer)',
       'Second Brain (Ask)',
-      'Doc Vault',
-      'AI Engine',
+      'Doc vault',
+      'AI engine',
     ],
     dataDirection:
-      'Outbound: article text, prompts, private note excerpts and the text or picture of one Doc Vault document go to the model deployments in this Azure subscription; drafts, answers and suggested field values come back.',
-    cost: 'Billed per token to the Azure subscription; the AI Engine page shows what each call cost.',
+      'Outbound: article text, prompts, private note excerpts and the text or picture of one Doc vault document go to the model deployments in this Azure subscription; drafts, answers and suggested field values come back.',
+    cost: 'Billed per token to the Azure subscription; the AI engine page shows what each call cost.',
     securityNote:
       'No key exists, so there is nothing to store, rotate or leak. The Function App signs in as itself (its managed identity) and holds one role on the account, set by Terraform. A refusal means a missing role, not a bad key.',
   },
@@ -1047,7 +1047,7 @@ export const SERVICES = Object.freeze([
       'Write social caption drafts on the owner’s computer, queued until it is on',
       'Never fall back to a cloud model on its own; a person may press Run on cloud once',
     ],
-    usedIn: ['Social Hub (Compose)', 'Auto-posting when a blog post goes live (drafts only)'],
+    usedIn: ['Social hub (Compose)', 'Auto-posting when a blog post goes live (drafts only)'],
     dataDirection:
       'The worker computer calls the site: it takes a queued job (built only from text already live on the site) and sends back a draft. The site never calls out to it.',
     cost: 'Nothing per call: the model runs on the owner’s own computer. Asking for work uses a few Function runs and database requests.',
@@ -1078,10 +1078,10 @@ export const SERVICES = Object.freeze([
       'Preview a voice',
     ],
     usedIn: [
-      'Recording Hub (Episodes)',
+      'Recording hub (Episodes)',
       'Listen & Learn',
-      'Live Pages (Audio)',
-      'Platform Settings (Audio)',
+      'Live pages (Audio)',
+      'Platform settings (Audio)',
     ],
     dataDirection:
       'Outbound: episode scripts, the text of live articles, the description of the intro music (or a few seconds of your own music, when you ask for it to be described) and the address of a public YouTube video go to ElevenLabs; audio and transcripts come back.',
@@ -1119,12 +1119,12 @@ export const SERVICES = Object.freeze([
     secrets: ['FIRECRAWL-API-KEY'],
     capabilities: [
       'Read a blog listing page into a list of its articles',
-      'Web reading tools for the AI Engine’s assistant, when its tool server is switched on',
+      'Web reading tools for the AI engine’s assistant, when its tool server is switched on',
     ],
     // What calls it today (#1848): the blog listings timer, the "run intake"
-    // button on the Blogs page, and the tool server on the AI Engine page.
-    // Nothing on New Content or in the Review Queue does, as this card said.
-    usedIn: ['Blogs (blog listing sources)', 'AI Engine (MCP Servers)'],
+    // button on the Blogs page, and the tool server on the AI engine page.
+    // Nothing on New content or in the Review queue does, as this card said.
+    usedIn: ['Blogs (blog listing sources)', 'AI engine (MCP servers)'],
     // The kind of bill only. It is a paid plan (owner, 2026-11-25), so the
     // plan and its price are the owner's, on the Cost page's ledger.
     cost: 'A paid plan that includes credits, and each page read spends one or more of them. The Test shows how many are left.',
@@ -1149,12 +1149,12 @@ export const SERVICES = Object.freeze([
     // Engine's own and is listed, not held as a key.
     keyGroups: [
       { title: 'API key (makes cover images)', secrets: ['REPLICATE-API-KEY'] },
-      { title: 'MCP connection (tools for the AI Engine’s assistant)', panel: 'replicateMcp' },
+      { title: 'MCP connection (tools for the AI engine’s assistant)', panel: 'replicateMcp' },
     ],
     rotateLabel: 'Rotate or replace the API key',
-    rotateNote: 'For the API key only; the MCP connection is reconnected on the AI Engine page.',
+    rotateNote: 'For the API key only; the MCP connection is reconnected on the AI engine page.',
     capabilities: ['Run an image model for a cover'],
-    usedIn: ['Image Prompts', 'Image Gallery', 'Editor (AI cover)'],
+    usedIn: ['Image prompts', 'Image gallery', 'Editor (AI cover)'],
     cost: 'Billed per image made to the Replicate account. The Test reads the account and makes nothing.',
     dataDirection:
       'Outbound: a prompt goes to Replicate; the image comes back and is stored in Blob.',
@@ -1200,7 +1200,7 @@ export const SERVICES = Object.freeze([
     test: testQlty,
     secrets: ['QLTY-API-TOKEN'],
     capabilities: ['Read grades and open findings'],
-    usedIn: ['Health (Code and Security)'],
+    usedIn: ['Health (Code and security)'],
     cost: 'A plan on the Qlty account.',
     costOnLedger: true,
     dataDirection: 'Inbound: findings come from Qlty; nothing goes out.',
@@ -1466,31 +1466,31 @@ export const SERVICES = Object.freeze([
       'The OAuth client has one read-only scope, devices:core:read: it can list devices and read one device, and cannot add, remove or change anything. It is held in Key Vault and used only by the server. The lab host’s join key never leaves the lab host.',
   },
   {
-    // Listed, not held (2026-11-22): the AI Engine keeps this connection.
+    // Listed, not held (2026-11-22): the AI engine keeps this connection.
     // Until now it showed only on the Credentials tab.
     id: 'hostinger',
     group: 'labs',
     icon: Cloud,
     name: 'Hostinger',
     description:
-      'The company the lab host is rented from. The AI Engine’s assistant can use its tools through a connection it keeps itself.',
+      'The company the lab host is rented from. The AI engine’s assistant can use its tools through a connection it keeps itself.',
     url: 'https://www.hostinger.com/',
     test: null,
     untestedReason:
-      'Its connection is tested on the AI Engine page (MCP Servers), not from this card.',
+      'Its connection is tested on the AI engine page (MCP servers), not from this card.',
     secrets: [],
     keyGroups: [
-      { title: 'MCP connection (tools for the AI Engine’s assistant)', panel: 'hostingerMcp' },
+      { title: 'MCP connection (tools for the AI engine’s assistant)', panel: 'hostingerMcp' },
     ],
     // What it costs first: the connection is free, the host it reaches is not.
     cost: 'Nothing for the connection. The lab host itself is rented from Hostinger.',
     costOnLedger: true,
-    capabilities: ['Let the AI Engine’s assistant use Hostinger’s tools'],
-    usedIn: ['AI Engine (MCP Servers)'],
+    capabilities: ['Let the AI engine’s assistant use Hostinger’s tools'],
+    usedIn: ['AI engine (MCP servers)'],
     dataDirection:
-      'Outbound: the assistant’s tool calls go to Hostinger; the answers come back to the AI Engine.',
+      'Outbound: the assistant’s tool calls go to Hostinger; the answers come back to the AI engine.',
     securityNote:
-      'A sign-in the AI Engine makes and renews, kept in the site’s database and never sent to a browser. Only a super admin can connect it.',
+      'A sign-in the AI engine makes and renews, kept in the site’s database and never sent to a browser. Only a super admin can connect it.',
   },
 
   // ── Tool add-ons (ADR 0035) ─────────────────────────────────────────────

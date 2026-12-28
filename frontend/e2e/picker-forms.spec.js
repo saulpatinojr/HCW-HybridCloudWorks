@@ -5,7 +5,7 @@ import { test, expect } from './fixtures/entra.js';
  * the Listen & Learn book dialog, and the new-interview form.
  *
  * The first two are dialogs that hold a form and open a second dialog over
- * themselves: a list of records, or the Image Gallery. The unit tests show
+ * themselves: a list of records, or the Image gallery. The unit tests show
  * the second dialog is drawn outside the form. Only a real browser shows
  * what a person meets: that Enter in the gallery's search box sends nothing,
  * that Escape and a press outside close the dialog on top and leave the one
@@ -101,7 +101,7 @@ const TRANSCRIPT_ONE =
   'Speaker 1: Why did the example team start there?\nSpeaker 2: Because every example needed it first.';
 const TRANSCRIPT_TWO = 'Speaker 1: And what came next in the example?';
 
-/** One stored recording as the Recording Hub's own route answers it. */
+/** One stored recording as the Recording hub's own route answers it. */
 const recording = (id, title, transcript) => ({
   success: true,
   item: { id, title, date: '2026-11-20', transcript },

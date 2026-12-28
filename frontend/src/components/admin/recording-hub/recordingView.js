@@ -1,5 +1,5 @@
 /**
- * The Recording Hub's pure helpers (#576).
+ * The Recording hub's pure helpers (#576).
  *
  * Everything here is a function of its arguments — no React, no fetch — so a
  * tab can be read for what it renders rather than for how it derives it.
@@ -243,7 +243,7 @@ export function sourceLabel(source) {
 /**
  * A stored recording's status as its card shows it, or '' for none.
  * `routed` is left out (#1951 phase 4): it was a copy of one draft's state,
- * written until the Recording Hub joined the Pipeline hand-off, and it goes
+ * written until the Recording hub joined the Pipeline hand-off, and it goes
  * stale as the draft moves on. The card's "In the pipeline" box reads every
  * piece's stage from the content records instead.
  */

@@ -17,7 +17,7 @@
  */
 import React, { useCallback, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
-import { ArrowLeft, Eye, Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2 } from 'lucide-react';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import { usePublicData } from '@/hooks/usePublicData';
 import { Button } from '@/components/ui/button';
@@ -42,9 +42,9 @@ import { useContentTransitions } from './queue/useContentTransitions';
 import { useReviewActions } from './review/useReviewActions';
 
 const REVIEW_HELP = [
-  'What arrives here: one item from the Review Queue, on the board its type calls for (blog, framework, architecture blueprint or Coder Corner).',
-  'What to do: read it, fix the metadata and the kind / idea origin, then Save, Approve (Send to Publish) or Reject. A framework or blueprint is saved from its own board.',
-  'Kind says what the item will become; idea origin says how it started. They decide which downstream tools fit, so set them before approving.',
+  'What arrives here: one item from the Review queue, on the board its type calls for (blog, framework, architecture blueprint or Coder Corner).',
+  'Read it, correct its details, then press Save, Approve or Reject. A framework or blueprint is saved from its own board.',
+  'Say what the item becomes and how it started before you approve it. That decides which tools you can use next.',
   'Where it goes next: an approved item appears in the Editor for polishing and then on the Publish page; a rejected one decays unless restored from the queue.',
 ];
 
@@ -95,7 +95,7 @@ function TaxonomyEditor({ blog, blogId, onSaved }) {
         <Button
           variant="ghost"
           size="sm"
-          className="h-6 px-2 text-xs"
+
           onClick={() => setOpen(true)}
         >
           Change
@@ -106,7 +106,7 @@ function TaxonomyEditor({ blog, blogId, onSaved }) {
 
   return (
     <Card className="w-full">
-      <CardContent className="space-y-3 pt-4">
+      <CardContent className="space-y-3 pt-6">
         <TaxonomyPicker
           kind={draft.kind}
           ideaOrigin={draft.ideaOrigin}
@@ -114,7 +114,7 @@ function TaxonomyEditor({ blog, blogId, onSaved }) {
           disabled={saving}
         />
         {error && (
-          <p role="alert" className="text-xs text-destructive">
+          <p role="alert" className="text-sm text-destructive">
             {error}
           </p>
         )}
@@ -268,9 +268,7 @@ function ReviewContent({ blog, blogId, refresh, navigate, transitions, actions }
   return (
     <div className="space-y-6">
       <PageHeader
-        icon={Eye}
         title={blog.Title || blog.title || 'Untitled'}
-        eyebrow="Pipeline · Review"
         description={`Reviewing on the ${boardLabel} board.`}
         help={REVIEW_HELP}
         status={

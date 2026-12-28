@@ -89,7 +89,7 @@ export default function SenderCard() {
                 placeholder={stored.defaultFrom}
                 aria-describedby="nl-sender-help"
               />
-              <p id="nl-sender-help" className="mb-0 break-words text-xs text-muted-foreground">
+              <p id="nl-sender-help" className="mb-0 break-words text-sm text-muted-foreground">
                 {stored.isDefault ? 'Using the default. ' : `Currently ${stored.from}. `}
                 Write it as <code>Name &lt;address@{stored.sendingDomain}&gt;</code>, or leave empty
                 for the default.

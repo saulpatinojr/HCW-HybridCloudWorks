@@ -41,14 +41,14 @@ function renderTags(tags = []) {
   if (tags.length === 0) return null;
   return (
     <div className="flex flex-wrap gap-1 items-center">
-      <Tag className="h-3 w-3 text-muted-foreground shrink-0" />
+      <Tag className="h-4 w-4 text-muted-foreground shrink-0" />
       {tags.slice(0, 6).map((tag) => (
-        <span key={tag} className="text-xs bg-muted text-muted-foreground px-2 py-0.5 rounded">
+        <span key={tag} className="text-sm bg-muted text-muted-foreground px-2 py-0.5 rounded-md">
           {tag}
         </span>
       ))}
       {tags.length > 6 && (
-        <span className="text-xs text-muted-foreground">+{tags.length - 6} more</span>
+        <span className="text-sm text-muted-foreground">+{tags.length - 6} more</span>
       )}
     </div>
   );
@@ -60,7 +60,7 @@ function renderCodePreview(codePreview, language) {
     <div className="rounded-md bg-muted border border-border overflow-hidden">
       <div className="flex items-center justify-between px-3 py-2 border-b border-border">
         <span className="text-xs text-muted-foreground font-mono">{language || 'code'}</span>
-        <span className="text-xs text-muted-foreground">preview</span>
+        <span className="text-sm text-muted-foreground">preview</span>
       </div>
       <pre className="text-xs text-foreground font-mono p-3 overflow-x-auto leading-relaxed max-h-32 overflow-y-hidden">
         {codePreview}
@@ -73,8 +73,8 @@ function renderBreakdown(sidebarContent) {
   if (!sidebarContent) return null;
   return (
     <div className="rounded-md border border-border bg-muted/30 px-3 py-2">
-      <p className="text-xs text-muted-foreground mb-1">Breakdown</p>
-      <p className="mb-0 text-xs text-muted-foreground line-clamp-2">{sidebarContent}</p>
+      <p className="text-sm text-muted-foreground mb-1">Breakdown</p>
+      <p className="mb-0 text-sm text-muted-foreground line-clamp-2">{sidebarContent}</p>
     </div>
   );
 }
@@ -86,7 +86,7 @@ function CoderCornerHeader({ item, title, language, difficulty }) {
   return (
     <div className="flex items-start justify-between gap-2">
       <div className="flex-1 min-w-0">
-        <h3 className="line-clamp-2 break-words text-base font-semibold" title={title}>
+        <h3 className="type-card-title line-clamp-2 break-words" title={title}>
           {title}
         </h3>
         <div className="flex flex-wrap items-center gap-2 mt-2">
@@ -94,12 +94,12 @@ function CoderCornerHeader({ item, title, language, difficulty }) {
           {provider && <CutBadge variant="outline" text={provider} />}
           {language && (
             <CutBadge variant="secondary" className="gap-1" text={language}>
-              <Code2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <Code2 className="h-4 w-4 shrink-0" aria-hidden="true" />
             </CutBadge>
           )}
           {knownDifficulty && (
             <Badge variant="secondary" className="gap-1">
-              <BarChart2 className="h-3 w-3" />
+              <BarChart2 className="h-4 w-4" />
               {difficulty.charAt(0).toUpperCase() + difficulty.slice(1)}
             </Badge>
           )}
@@ -238,7 +238,7 @@ export function CoderCornerReviewBoard({
 
   return (
     <Card className="overflow-hidden">
-      <CardContent className="p-4 space-y-3">
+      <CardContent className="p-4 md:p-6 space-y-3">
         <CoderCornerHeader item={item} title={title} language={language} difficulty={difficulty} />
 
         {renderSummary(summary)}
@@ -256,7 +256,7 @@ export function CoderCornerReviewBoard({
           handleRestore={handleRestore}
         />
 
-        {itemError && <p className="last:mb-0 text-xs text-destructive">{itemError}</p>}
+        {itemError && <p className="last:mb-0 text-sm text-destructive">{itemError}</p>}
       </CardContent>
     </Card>
   );

@@ -1,5 +1,5 @@
 /**
- * The AI Engine's tabs, and where old addresses land (ADR 0033, ADR 0034).
+ * The AI engine's tabs, and where old addresses land (ADR 0033, ADR 0034).
  *
  * Kept out of the page module so a link builder elsewhere can import the ids
  * without pulling the lazily loaded page into the main bundle. A tab is one
@@ -26,11 +26,11 @@ export const AI_ENGINE_PATH = '/admin/ai-engine';
 export const MCP_OAUTH_CALLBACK_PATH = `${AI_ENGINE_PATH}/oauth/callback`;
 
 export const TABS = Object.freeze([
-  { id: 'services', label: 'AI Services' },
+  { id: 'services', label: 'AI services' },
   { id: 'routing', label: 'Tasks' },
-  { id: 'mcp', label: 'MCP Servers' },
+  { id: 'mcp', label: 'MCP servers' },
   { id: 'playground', label: 'Playground' },
-  { id: 'usage', label: 'Usage & Cost' },
+  { id: 'usage', label: 'Usage & cost' },
   // The agent key tabs (Koda's, Claude Publisher's and the rest) moved to
   // the Agents page in #1905; their old addresses redirect there (below).
   // The Developer API's organizer keys (ADR 0042): make, re-scope, rotate and
@@ -78,16 +78,16 @@ export const MOVED_TO_AGENTS = Object.freeze({
 });
 
 /**
- * Where an AI Engine address that named an agent key tab goes now: the
+ * Where an AI engine address that named an agent key tab goes now: the
  * Agents page's matching tab, or null when the `?tab=` value is the AI
- * Engine's own (or unknown, which lands on AI Services as before).
+ * Engine's own (or unknown, which lands on AI services as before).
  */
 export function agentsPageRedirect(requested) {
   if (!Object.hasOwn(MOVED_TO_AGENTS, requested ?? '')) return null;
   return agentsTabHref(MOVED_TO_AGENTS[requested]);
 }
 
-/** The tab to show for a `?tab=` value: its own, where it moved, or AI Services. */
+/** The tab to show for a `?tab=` value: its own, where it moved, or AI services. */
 export function resolveTab(requested) {
   // Own properties only: `?tab=constructor` must not read Object.prototype.
   const id = Object.prototype.hasOwnProperty.call(MOVED_TABS, requested ?? '')

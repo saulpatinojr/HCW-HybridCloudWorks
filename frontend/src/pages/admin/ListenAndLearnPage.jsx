@@ -1,5 +1,5 @@
 /**
- * Listen & Learn (route `/admin/listen-and-learn`) — the Audio Library
+ * Listen & Learn (route `/admin/listen-and-learn`) — the Audio library
  * (ADR 0033 §4): books and courses, their chapters and lessons, and each
  * chapter's audio versions, generated as drafts and published only on
  * approval.
@@ -33,7 +33,6 @@
 
 import React, { useEffect } from 'react';
 import { useSearchParams } from 'react-router';
-import { Headphones } from 'lucide-react';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import { LINK_PARAMS } from '@/lib/itemLinks';
 import PageHeader from '@/components/admin/shared/PageHeader';
@@ -85,7 +84,7 @@ function speechStatus(catalog) {
       <>
         <StatusBadge system="critical" size="xs" />
         <span className="text-muted-foreground">
-          No speech provider configured — runs save transcripts only
+          No speech provider is set up, so only the text is saved
         </span>
       </>
     );
@@ -95,7 +94,7 @@ function speechStatus(catalog) {
       <StatusBadge system="healthy" size="xs" />
       <span className="text-muted-foreground">
         Speech by {providerName(speech.wouldRun)} · model{' '}
-        {catalog.model?.model || 'chosen under AI Engine → Tasks'}
+        {catalog.model?.model || 'chosen under AI engine → Tasks'}
       </span>
     </>
   );
@@ -131,10 +130,9 @@ export default function ListenAndLearnPage() {
           (Settings, "Voice and cost"), are said there once, so this card
           fits a small phone without scrolling. */}
       <PageHeader
-        icon={Headphones}
         status={speechStatus(hub.catalog)}
         help={HELP}
-        helpTitle="How the Audio Library works"
+        helpTitle="How the Audio library works"
       />
 
       {hub.error && (
@@ -148,7 +146,7 @@ export default function ListenAndLearnPage() {
           <button
             type="button"
             onClick={hub.clearError}
-            className="text-xs underline underline-offset-2"
+            className="text-sm underline underline-offset-2"
           >
             Dismiss
           </button>

@@ -1,5 +1,5 @@
 /**
- * Speaking → Future Events, as the owner sees it (#1823): the no-key
+ * Speaking → Events to apply to, as the owner sees it (#1823): the no-key
  * state, the rows, the calendar's clash marks, and the three writes. What
  * must hold above all: nothing asks for an estimate unless its button is
  * pressed, a save carries the version it was read at, and someone else's
@@ -156,7 +156,7 @@ describe('before the key is set', () => {
       KEYS_HREF
     );
     expect(KEYS_HREF).toBe('/admin/integrations?tab=keys');
-    expect(screen.queryByRole('list', { name: 'Future Events' })).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Events to apply to' })).toBeNull();
     expect(screen.queryByLabelText('Search events')).toBeNull();
     expect(screen.getByRole('button', { name: 'Refresh' })).toBeDisabled();
     // The calendar still shows, for the owner's own talks.
@@ -584,7 +584,7 @@ describe('the estimate', () => {
     fireEvent.click(await screen.findByRole('button', { name: /^Estimate the chance/ }));
     expect(await screen.findByText(/did not answer with a usable number/)).toBeInTheDocument();
     // An ordinary refusal carries no link to the switch.
-    expect(screen.queryByRole('link', { name: /AI Engine/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /AI engine/ })).toBeNull();
   });
 
   it('says the estimate is switched off, with a link to the switch, when the server answers that', async () => {
@@ -592,7 +592,7 @@ describe('the estimate', () => {
     sendJSON.mockRejectedValueOnce(
       Object.assign(
         new Error(
-          'The acceptance estimate is switched off. To use it, switch on “Speaking acceptance estimate” on the AI Engine page (the AI Services tab), then press Estimate again. Nothing was asked of a model.'
+          'The acceptance estimate is switched off. To use it, switch on “Speaking acceptance estimate” on the AI engine page (the AI services tab), then press Estimate again. Nothing was asked of a model.'
         ),
         { status: 409, code: SWITCHED_OFF_CODE }
       )
@@ -601,7 +601,7 @@ describe('the estimate', () => {
     fireEvent.click(await screen.findByRole('button', { name: /^Estimate the chance/ }));
     expect(await screen.findByText(/The acceptance estimate is switched off/)).toBeInTheDocument();
     expect(SWITCHED_OFF_CODE).toBe('ESTIMATE_SWITCHED_OFF');
-    expect(screen.getByRole('link', { name: 'Open AI Engine → AI Services' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Open AI engine → AI services' })).toHaveAttribute(
       'href',
       AI_SWITCHES_HREF
     );
@@ -786,7 +786,7 @@ describe('the list’s filters', () => {
     );
     await show();
     await screen.findByText('Example Community Day');
-    const main = screen.getByRole('list', { name: 'Future Events' });
+    const main = screen.getByRole('list', { name: 'Events to apply to' });
     expect(within(main).queryByText('Skipped Fest')).toBeNull();
     const closed = screen.getByRole('list', { name: 'Declined and not going' });
     expect(within(closed).getByText('Skipped Fest')).toBeInTheDocument();
@@ -825,7 +825,7 @@ describe('the owner’s own ideas', () => {
 
   it('lists an Idea entry next to the directory rows, with its deadline and days left, and no second read', async () => {
     await show(hubData([idea()]));
-    const list = await screen.findByRole('list', { name: 'Future Events' });
+    const list = await screen.findByRole('list', { name: 'Events to apply to' });
     const rows = within(list).getAllByRole('listitem');
     // Soonest first: the directory event in March, then the idea in August.
     expect(rows.map((row) => row.getAttribute('data-event'))).toEqual([
@@ -881,7 +881,7 @@ describe('the owner’s own ideas', () => {
 
   it('shows an entry with the same name as a directory event once, as the directory row', async () => {
     await show(hubData([idea({ eventName: 'Example Community Day', date: '2099-03-06' })]));
-    const list = await screen.findByRole('list', { name: 'Future Events' });
+    const list = await screen.findByRole('list', { name: 'Events to apply to' });
     expect(within(list).getAllByRole('listitem')).toHaveLength(1);
     expect(within(list).queryByText('Added by you')).toBeNull();
   });
@@ -906,7 +906,7 @@ describe('the owner’s own ideas', () => {
       )
     ).toBeInTheDocument();
     expect(screen.queryByText(/so there are no events to show/)).toBeNull();
-    const list = screen.getByRole('list', { name: 'Future Events' });
+    const list = screen.getByRole('list', { name: 'Events to apply to' });
     expect(within(list).getByText('Example Conf 2099')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Refresh' })).toBeDisabled();
     expect(screen.queryByTestId('topics-line')).toBeNull();
@@ -922,7 +922,7 @@ describe('the owner’s own ideas', () => {
     expect(
       await screen.findByText('The Community Days events could not be loaded: HTTP 503')
     ).toBeInTheDocument();
-    const list = screen.getByRole('list', { name: 'Future Events' });
+    const list = screen.getByRole('list', { name: 'Events to apply to' });
     const rows = within(list).getAllByRole('listitem');
     expect(rows.map((row) => row.getAttribute('data-event'))).toEqual(['manual-example-conf-2099']);
     expect(screen.queryByTestId('topics-line')).toBeNull();
@@ -1071,9 +1071,9 @@ describe('adding and editing your own events from the tab', () => {
   it('adds an event as an Idea, not shown on the site, through the hub’s own write', async () => {
     render(<WithEditor data={hubData()} />);
     fireEvent.click(await screen.findByRole('button', { name: /Add an event/ }));
-    const form = screen.getByRole('form', { name: 'New Manual Entry' });
+    const form = screen.getByRole('form', { name: 'Add a talk' });
     expect(within(form).getByLabelText('Status')).toHaveValue('idea');
-    fireEvent.change(within(form).getByLabelText(/Event Name/i), {
+    fireEvent.change(within(form).getByLabelText(/Event name/i), {
       target: { value: 'Example Conf 2099' },
     });
     fireEvent.click(within(form).getByRole('button', { name: 'Save' }));
@@ -1089,9 +1089,7 @@ describe('adding and editing your own events from the tab', () => {
         }),
       })
     );
-    await waitFor(() =>
-      expect(screen.queryByRole('form', { name: 'New Manual Entry' })).toBeNull()
-    );
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Add a talk' })).toBeNull());
     expect(stored.refresh).toHaveBeenCalled();
     // Nothing on the Community Days routes was written.
     expect(sendJSON).not.toHaveBeenCalled();
@@ -1139,7 +1137,7 @@ describe('adding and editing your own events from the tab', () => {
     const row = (await screen.findByText('Example Conf 2099')).closest('li');
     fireEvent.click(within(row).getByRole('button', { name: 'Edit Example Conf 2099' }));
     // In the row itself, not at the top of the tab out of sight.
-    const form = within(row).getByRole('form', { name: 'Edit Event' });
+    const form = within(row).getByRole('form', { name: 'Edit a talk' });
     expect(screen.getAllByRole('form')).toHaveLength(1);
     expect(document.activeElement).toContainElement(form);
     expect(within(form).getByDisplayValue('Example Conf 2099')).toBeInTheDocument();
@@ -1165,7 +1163,7 @@ describe('two entries for one event', () => {
   });
   const mergedFrom = [{ source: 'community-days', id: 'event-1', title: 'Example Community Day' }];
   const rowIds = () =>
-    within(screen.getByRole('list', { name: 'Future Events' }))
+    within(screen.getByRole('list', { name: 'Events to apply to' }))
       .getAllByRole('listitem')
       .map((row) => row.getAttribute('data-event'))
       .filter(Boolean);
@@ -1324,7 +1322,7 @@ describe('the tab’s settings', () => {
       })
     );
     render(<Tab data={hubData()} />);
-    const list = await screen.findByRole('list', { name: 'Future Events' });
+    const list = await screen.findByRole('list', { name: 'Events to apply to' });
     const order = () => [...list.querySelectorAll('li[data-event]')].map((li) => li.dataset.event);
     expect(order()).toEqual(['e1', 'e2']);
     fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'close' } });

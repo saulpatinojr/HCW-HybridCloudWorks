@@ -44,13 +44,13 @@ function StatusLine({ status, result, testing }) {
   const presentation = SERVICE_STATUS[status];
   if (testing) {
     return (
-      <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
-        <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> Testing…
+      <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Testing…
       </span>
     );
   }
   return (
-    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
       <span data-testid="service-status">
         <StatusBadge status={presentation.badge} size="xs" />
       </span>
@@ -67,7 +67,7 @@ function ServiceTile({ service, result, testing, onOpen }) {
   const accent = organisationAccent(service.id, 'org-card');
   return (
     <Card
-      className={`h-full p-4 ${accent.className}`}
+      className={`h-full p-4 md:p-6 ${accent.className}`}
       style={accent.style}
       data-service={service.id}
     >
@@ -86,10 +86,10 @@ function ServiceTile({ service, result, testing, onOpen }) {
             <StatusLine status={service.status} result={result} testing={testing} />
           </div>
           {result?.ok === false ? (
-            <p className="wrap-break-word text-xs text-destructive">{result.message}</p>
+            <p className="wrap-break-word text-sm text-destructive">{result.message}</p>
           ) : null}
           {service.skipInTestAll ? (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               Not in Test all. {service.skipInTestAll}
             </p>
           ) : null}

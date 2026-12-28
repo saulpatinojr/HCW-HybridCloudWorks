@@ -6,7 +6,7 @@
  * call to the server, so what is checked is the address itself.
  *
  * What must hold: a button used the way every form used it before extra
- * fields existed (the talk form, the certification editor, the Link Hub)
+ * fields existed (the talk form, the certification editor, the Link hub)
  * sends the address it always sent, with no `fields` in it; and a button
  * that names fields sends them, and nothing else is different.
  */
@@ -35,7 +35,7 @@ beforeEach(() => {
 });
 
 describe('the address a Pick button asks the server for', () => {
-  it('is unchanged for a link field, the way the talk form and the Link Hub use the button', async () => {
+  it('is unchanged for a link field, the way the talk form and the Link hub use the button', async () => {
     expect(await addressesAsked({ source: 'content', needsLink: true })).toEqual([
       'cms/records/content?limit=50',
     ]);

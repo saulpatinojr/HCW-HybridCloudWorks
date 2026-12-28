@@ -4,7 +4,7 @@
  * newsletter sends, social posts, talks and CFP deadlines, certification
  * expirations and renewals, Ambassador deadlines, Listen & Learn releases.
  *
- * The grid itself is `SharedCalendar`, which the Newsletter Hub also embeds.
+ * The grid itself is `SharedCalendar`, which the Newsletter hub also embeds.
  * This page adds the Unscheduled panel (approved content waiting for a
  * date), the summary links, and the header's help.
  *
@@ -20,7 +20,6 @@
  */
 import React, { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Calendar } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import SharedCalendar from '@/components/admin/calendar/SharedCalendar';
@@ -38,7 +37,7 @@ import { satisfiesRole } from '@/config/adminNav';
 const HELP = [
   'Every dated item is here, each told apart by its icon and its word: publishes, newsletter sends, social posts, talks and CFP deadlines, certification dates, Ambassador deadlines, audio releases and your own alerts.',
   'Drag an Unscheduled card onto a day to schedule it at 09:00, or press its Schedule… button. Drag a scheduled publish to another day, or use its Reschedule button, to move it.',
-  'Open any item for its actions; newsletter issues are canceled or moved on the Newsletter Hub. Times are in your browser’s time zone, named on the toolbar.',
+  'Open any item for its actions; newsletter issues are canceled or moved on the Newsletter hub. Times are in your browser’s time zone, named on the toolbar.',
   'A dashed red border with a crossed circle is a failed publish; a warning triangle, two items in one 15-minute slot.',
 ];
 
@@ -71,10 +70,10 @@ export default function CalendarPage() {
       label: 'Unscheduled',
       value: unscheduled.data.length,
       to: '/admin/review-queue?status=approved',
-      hint: 'Approved content with no publish time, on the Review Queue',
+      hint: 'Approved content with no publish time, on the Review queue',
     },
     {
-      label: 'Instant Ready',
+      label: 'Instant ready',
       value: unscheduled.data.filter((row) => row.contentStatus === 'forge_ready').length,
       to: '/admin/review-queue?status=ready_to_publish',
       hint: 'Forge-ready content, one click from publishing',
@@ -95,7 +94,7 @@ export default function CalendarPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader icon={Calendar} help={HELP} />
+      <PageHeader help={HELP} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
         <div className="min-w-0 lg:col-span-3">
@@ -118,9 +117,9 @@ export default function CalendarPage() {
           />
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm">Go to</CardTitle>
+              <CardTitle className="type-card-title">Go to</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-1 text-xs">
+            <CardContent className="space-y-1 text-sm">
               {summary.map(({ label, value, to, hint }) => (
                 <button
                   key={label}

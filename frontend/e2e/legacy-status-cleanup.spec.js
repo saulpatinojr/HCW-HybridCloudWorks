@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures/entra.js';
 
 /**
- * The old-label clean-up box on Live Pages keeps its list inside the box
+ * The old-label clean-up box on Live pages keeps its list inside the box
  * (owner report, 2026-12-18, with a screenshot: titles ran out past the right
  * edge, and the labels and both buttons sat outside the box).
  *

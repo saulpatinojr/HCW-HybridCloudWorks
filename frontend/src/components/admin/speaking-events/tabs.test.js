@@ -47,10 +47,9 @@ describe('resolveTab', () => {
 
   it('names the events-to-apply-to tab apart from Upcoming, which is the owner’s own sessions (#1823)', () => {
     const apply = TABS.find((tab) => tab.id === 'apply');
-    expect(apply.label).toBe('Future Events');
-    expect(TABS.filter((tab) => /upcoming/i.test(tab.label)).map((tab) => tab.id)).toEqual([
-      'upcoming',
-    ]);
+    expect(apply.label).toBe('Events to apply to');
+    expect(TABS.find((tab) => tab.id === 'upcoming').label).toBe('Coming up');
+    expect(new Set(TABS.map((tab) => tab.label)).size).toBe(TABS.length);
     expect(resolveTab('apply')).toBe('apply');
     expect(tabHref('apply')).toBe('/admin/speaking?tab=apply');
   });

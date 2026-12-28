@@ -1,5 +1,5 @@
 /**
- * The owner's own rows on Future Events: what Edit does with the hub's
+ * The owner's own rows on Events to apply to: what Edit does with the hub's
  * editor. The rows themselves are drawn in ApplyTab.test.jsx.
  */
 import { describe, it, expect, vi } from 'vitest';

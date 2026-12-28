@@ -49,7 +49,7 @@
  * was only as high in the stack as the header it sat in: the search box and
  * the cards further down the page are layered above the header, so they
  * showed through the card and its text could not be read (seen on the live
- * Live Pages page, 2026-11-29). A phone had a second fault from the same
+ * Live pages page, 2026-11-29). A phone had a second fault from the same
  * cause: `position: fixed` is measured from the screen only while nothing
  * above the element has a transform, and something did, so the card sat
  * 117 px below its button. At the end of <body> nothing is above it and
@@ -209,8 +209,9 @@ function insideScreen(wanted, width) {
 
 /** How much of the screen's foot a phone's row of tabs covers (AdminLayout.jsx), in px. */
 function coveredByTabs() {
-  const tabs = document.querySelector('.admin-tabs')?.getBoundingClientRect();
-  return tabs?.height > 0 ? Math.max(0, window.innerHeight - tabs.top) : 0;
+  const menu = document.querySelector('.site-nav')?.getBoundingClientRect();
+  // The same menu is a bar down the side of a wide screen, and covers nothing.
+  return menu?.width > menu?.height ? Math.max(0, window.innerHeight - menu.top) : 0;
 }
 
 /**
@@ -389,7 +390,7 @@ function Card({ cardRef, id, label, placement, onBlur, children }) {
         placement.side === 'above'
           ? 'bottom-[var(--info-card-bottom)]'
           : 'top-[var(--info-card-top)]',
-        'rounded-xl border border-border bg-popover p-4 text-left text-sm font-normal leading-relaxed tracking-normal text-popover-foreground normal-case shadow-lg outline-none',
+        'rounded-xl border border-border bg-popover p-4 md:p-6 text-left text-sm font-normal leading-relaxed tracking-normal text-popover-foreground normal-case shadow-lg outline-none',
         // A phone: the screen's width, less a gap each side.
         'max-sm:inset-x-4',
         // From `sm` up: 320 px wide, from the measured left edge.

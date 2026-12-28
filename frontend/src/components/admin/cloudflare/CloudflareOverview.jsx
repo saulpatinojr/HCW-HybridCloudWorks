@@ -163,7 +163,7 @@ function RateLimitLine() {
       ) : (
         <p className="mt-1 text-muted-foreground">Checking…</p>
       )}
-      <p className="mt-1 text-xs text-muted-foreground">
+      <p className="mt-1 text-sm text-muted-foreground">
         {check?.state === 'off' ? (
           <>
             How to make it:{' '}
@@ -206,7 +206,7 @@ function LockedNames({ status }) {
         whole zone: {APEX_WILDCARD_REASON}
       </SectionHeading>
       {status?.protected?.wildcardReason ? (
-        <p className="text-xs text-muted-foreground" data-testid="all-wildcards">
+        <p className="text-sm text-muted-foreground" data-testid="all-wildcards">
           In this zone every wildcard is locked: {status.protected.wildcardReason}
         </p>
       ) : null}

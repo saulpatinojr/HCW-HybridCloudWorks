@@ -8,6 +8,7 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Loader2, RefreshCw, X } from 'lucide-react';
+import PublishSnapshotButton from '@/components/admin/PublishSnapshotButton';
 import { TabError, TabLoading } from '@/components/admin/integrations/TabNotice';
 
 export function RefreshButton({ onClick, busy, disabled, children = 'Refresh' }) {
@@ -42,6 +43,35 @@ export function Dismissible({ tone = 'error', onDismiss, children }) {
 }
 
 /**
+ * "Saved.", and what a visitor gets now. The public page shows a change once
+ * it is published, so the button that does it is right here.
+ */
+function SavedNotice({ saved, onDismiss }) {
+  return (
+    <div
+      role="status"
+      className="flex flex-wrap items-center gap-3 rounded-xl bg-soft p-4 text-on-soft"
+    >
+      <p className="m-0 min-w-0 flex-1 basis-64">
+        {saved.shown ? (
+          <>
+            <b>Saved.</b> Publish to show the change on your Speaking page.
+          </>
+        ) : (
+          <>
+            <b>Saved.</b> This talk stays off your site.
+          </>
+        )}
+      </p>
+      <PublishSnapshotButton label="Publish" onPublished={onDismiss} />
+      <Button type="button" variant="ghost" size="icon-sm" onClick={onDismiss} aria-label="Dismiss">
+        <X className="h-4 w-4" aria-hidden="true" />
+      </Button>
+    </div>
+  );
+}
+
+/**
  * What the talk editor has to say above a tab's lists: a failed write, and
  * the note that a save went through but part of it was not kept (a session's
  * status against a server that does not store one yet). Each can be dismissed.
@@ -49,6 +79,7 @@ export function Dismissible({ tone = 'error', onDismiss, children }) {
 export function EditorNotices({ editor }) {
   return (
     <>
+      {editor.saved && <SavedNotice saved={editor.saved} onDismiss={editor.clearSaved} />}
       {editor.error && <Dismissible onDismiss={editor.clearError}>{editor.error}</Dismissible>}
       {editor.quick?.error && (
         <Dismissible onDismiss={editor.quick.clearError}>{editor.quick.error}</Dismissible>

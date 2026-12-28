@@ -64,7 +64,7 @@ describe('the Metadata tab and its hints', () => {
   it('reads the sidebar line with its box once the section is open', () => {
     useEditor.mockReturnValue(editorState);
     render(<MetadataTab />);
-    fireEvent.click(screen.getByRole('button', { name: 'Sidebar Content' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sidebar content' }));
     return screen.findByLabelText('Sidebar content').then((box) => {
       expect(box).toHaveAccessibleDescription(
         'Optional markdown displayed in the article sidebar.'

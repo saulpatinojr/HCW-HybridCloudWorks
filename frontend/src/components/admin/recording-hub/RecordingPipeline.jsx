@@ -1,13 +1,13 @@
 /**
  * A stored recording's pieces in the Pipeline (#1951 phase 4): articles,
  * notes or posts written from the recording, started here and worked in the
- * Pipeline like any other draft. The Recording Hub keeps no draft of its own
+ * Pipeline like any other draft. The Recording hub keeps no draft of its own
  * and no copy of a piece's stage: this is the shared box
  * (components/admin/shared/pipeline) with the recording's reference, plus
  * "Draft with AI", which lands in the same list.
  *
  * NEEDS THE SERVER HALF DEPLOYED (the `recordings-handoff` branch, which puts
- * the Recording Hub in the server's ORIGIN_PAGES). Against an older server
+ * the Recording hub in the server's ORIGIN_PAGES). Against an older server
  * the box still draws: the list says it could not read the pipeline, and
  * "Draft a piece" shows the server's refusal in its dialog; the rest of the
  * Page works as before.
@@ -48,7 +48,7 @@ function EarlierDraft({ recording, pieces }) {
   const id = earlierDraftId(recording, pieces);
   if (!id) return null;
   return (
-    <p className="mb-2 text-xs text-muted-foreground" data-testid="earlier-draft">
+    <p className="mb-2 text-sm text-muted-foreground" data-testid="earlier-draft">
       Drafted before this list existed:{' '}
       <Link to={editorPath(id)} className="font-medium underline">
         Open in the Editor

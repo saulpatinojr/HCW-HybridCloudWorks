@@ -124,7 +124,7 @@ export default function PointsImportDialog({ program, onClose, onImport, importi
             >
               <Upload className="mr-1 h-4 w-4" /> Choose file
             </Button>
-            {fileName && <span className="text-xs text-muted-foreground">{fileName}</span>}
+            {fileName && <span className="text-sm text-muted-foreground">{fileName}</span>}
           </div>
           {error && (
             <p role="alert" className="text-sm text-destructive">

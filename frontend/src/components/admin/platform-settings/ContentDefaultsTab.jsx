@@ -4,7 +4,7 @@
  *   Default covers   admin_config/default_heroes   read by triggers/ai-cover.js
  *
  * The newsletter's settings are not repeated here: they have their own
- * Settings tab in the Newsletter Hub, and a second form over the same
+ * Settings tab in the Newsletter hub, and a second form over the same
  * document would be a second place for it to be saved from.
  */
 
@@ -63,7 +63,7 @@ export function HeroPreview({ src, provider }) {
     <img
       src={resolveMediaUrl(src)}
       alt={`${provider} cover preview`}
-      className="h-10 w-16 shrink-0 rounded border object-cover"
+      className="h-10 w-16 shrink-0 rounded-md border object-cover"
       onLoad={() => setFailed(false)}
       onError={() => setFailed(true)}
     />
@@ -102,7 +102,7 @@ export function DefaultCoversCard({ value, onChange, onSave, saving, meta }) {
                   spellCheck={false}
                   placeholder={`/images/default-heroes/${provider.toLowerCase()}.png`}
                   onChange={(event) => setHero(provider, event.target.value)}
-                  className="font-mono text-xs"
+                  className="font-mono"
                 />
                 <HeroPreview
                   key={heroes[provider] ?? ''}
@@ -138,16 +138,16 @@ export const NEWSLETTER_SETTINGS_PATH = '/admin/newsletter-hub?tab=settings';
 export function NewsletterSettingsLinkCard() {
   return (
     <Card>
-      <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
+      <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 md:p-6">
         <p className="mb-0 flex items-center gap-2 text-sm">
           <Mail className="h-4 w-4 text-muted-foreground" />
-          Newsletter settings live in Newsletter Hub → Settings.
+          Newsletter settings live in Newsletter hub → Settings.
         </p>
         <Link
           to={NEWSLETTER_SETTINGS_PATH}
           className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
         >
-          Open Newsletter Hub settings <ArrowRight className="h-4 w-4" />
+          Open Newsletter hub settings <ArrowRight className="h-4 w-4" />
         </Link>
       </CardContent>
     </Card>

@@ -1,5 +1,5 @@
 /**
- * Style packs on Image Prompts: add one from its zip, look at its sample
+ * Style packs on Image prompts: add one from its zip, look at its sample
  * pictures, choose the version in use and the one new pictures are made in,
  * and take one out. The packs are the owner's own files: this page and the
  * public code know how to use one, and hold none.
@@ -36,7 +36,7 @@ function VersionPicker({ pack, busy, onUse, onPreview }) {
         aria-label={`Version of ${pack.name}`}
         value={known}
         onChange={(event) => setPicked(event.target.value)}
-        className="h-9 rounded-md border border-input bg-card px-2 text-sm"
+        className="site-field"
       >
         {pack.versions.map(({ version }) => (
           <option key={version} value={version}>
@@ -68,12 +68,12 @@ function StylePackRow({ pack, busy, onAct, onPreview, onRemove }) {
   return (
     <li className="space-y-3 rounded-lg border border-border p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="mb-0 text-sm font-semibold">{name}</h3>
+        <h3 className="type-card-title mb-0">{name}</h3>
         {isDefault && <Badge>Default</Badge>}
         {!on && <Badge variant="secondary">Off</Badge>}
       </div>
       {pack.use && <p className="mb-0 text-sm text-muted-foreground">{pack.use}</p>}
-      <p className="mb-0 text-xs text-muted-foreground">{contentsLine(pack)}</p>
+      <p className="mb-0 text-sm text-muted-foreground">{contentsLine(pack)}</p>
       <VersionPicker
         pack={pack}
         busy={busy}

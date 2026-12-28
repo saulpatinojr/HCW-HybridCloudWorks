@@ -1,6 +1,6 @@
 /**
  * Pick an image from the gallery into content (review board, editor
- * metadata, Linkie post). Reads the same listing the Image Gallery page
+ * metadata, Linkie post). Reads the same listing the Image gallery page
  * does — active images only, so an archived or trashed image is never
  * offered — with the search done server-side (title, alt text, tags,
  * prompt, set) and the set an image came from shown on its card.
@@ -43,7 +43,7 @@ function pickerState({ error, loading, empty, filtered, retry }) {
         description={
           filtered
             ? 'Try another word, or clear the search to see every active image.'
-            : 'Upload or import images on the Image Gallery page and they appear here.'
+            : 'Upload or import images on the Image gallery page and they appear here.'
         }
       />
     );
@@ -62,8 +62,8 @@ function pickerState({ error, loading, empty, filtered, retry }) {
 export function ImageGalleryPicker({
   onSelect,
   provider = '',
-  title = 'From Image Gallery',
-  selectLabel = 'Add Image',
+  title = 'From Image gallery',
+  selectLabel = 'Add image',
 }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -156,7 +156,7 @@ export function ImageGalleryPicker({
                 src={item.imageUrl}
                 alt={item.altText || item.title || item.articleId}
                 loading="lazy"
-                className="h-28 w-full rounded object-cover"
+                className="h-28 w-full rounded-md object-cover"
                 showMissingBadge
               />
               <div className="flex flex-wrap gap-1">
@@ -179,7 +179,7 @@ export function ImageGalleryPicker({
                   </Badge>
                 )}
               </div>
-              <p className="text-xs font-medium truncate" title={item.title}>
+              <p className="text-sm font-medium truncate" title={item.title}>
                 {item.title || item.articleId}
               </p>
               <Button type="button" size="sm" className="w-full" onClick={() => onSelect(item)}>

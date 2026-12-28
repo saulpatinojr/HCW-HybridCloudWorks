@@ -35,13 +35,13 @@ function ValidateButton({ lab, jobTypes, onWatchJob }) {
   const { toast } = useToast();
   const [submitting, setSubmitting] = useState(false);
   if (!lab.validation) {
-    return <span className="text-xs text-muted-foreground">No runner check</span>;
+    return <span className="text-sm text-muted-foreground">No runner check</span>;
   }
   const offered = jobTypes.some((entry) => entry.type === lab.validation.jobType);
   if (!offered) {
     return (
       <span
-        className="text-xs text-muted-foreground"
+        className="text-sm text-muted-foreground"
         title="The runner does not offer this job type"
       >
         {lab.validation.jobType} not offered
@@ -90,27 +90,27 @@ export function LabRow({ lab, jobTypes, onWatchJob }) {
   const publicPath = labPanePath(primaryProvider(lab), lab.id);
   return (
     <tr className="border-b border-border/50 last:border-0 align-top" data-lab={lab.id}>
-      <td className="space-y-0.5 px-3 py-2">
+      <td className="space-y-0.5 px-3 py-3">
         <p className="font-semibold">{lab.title}</p>
         <p className="last:mb-0 font-mono text-xs text-muted-foreground">{lab.id}</p>
       </td>
-      <td className="px-3 py-2">{lab.providers.map(providerName).join(', ')}</td>
-      <td className="px-3 py-2">{DIFFICULTY_LABELS[lab.difficulty]}</td>
-      <td className="px-3 py-2 whitespace-nowrap">{lab.estimatedMinutes} min</td>
-      <td className="px-3 py-2">{lab.steps.length}</td>
-      <td className="px-3 py-2">
+      <td className="px-3 py-3">{lab.providers.map(providerName).join(', ')}</td>
+      <td className="px-3 py-3">{DIFFICULTY_LABELS[lab.difficulty]}</td>
+      <td className="px-3 py-3 whitespace-nowrap">{lab.estimatedMinutes} min</td>
+      <td className="px-3 py-3">{lab.steps.length}</td>
+      <td className="px-3 py-3">
         <SettingChip status={labStatusInfo(lab)} icon={lab.status === 'available' ? Eye : EyeOff} />
       </td>
-      <td className="px-3 py-2 font-mono">{lab.validation?.jobType ?? '—'}</td>
-      <td className="px-3 py-2">
+      <td className="px-3 py-3 font-mono">{lab.validation?.jobType ?? '—'}</td>
+      <td className="px-3 py-3">
         <div className="flex flex-wrap items-center gap-2">
           <a
             href={publicPath}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-xs font-medium underline underline-offset-4 hover:text-primary"
+            className="inline-flex items-center gap-1 text-sm font-medium underline underline-offset-4 hover:text-primary"
           >
-            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            <ExternalLink className="h-4 w-4" aria-hidden="true" />
             Public page
             <span className="sr-only"> for {lab.title} (opens in a new tab)</span>
           </a>
@@ -139,23 +139,23 @@ export default function CatalogueTab({ hub }) {
           so a new lab or a changed step is a pull request, not something this tab edits.
         </SectionHeading>
         {/* What the button does, so it stays on the page above the rows. */}
-        <p className="last:mb-0 text-xs text-muted-foreground">
+        <p className="last:mb-0 text-sm text-muted-foreground">
           Validate runs that lab&apos;s check on the lab host with its sample payload, then opens
           the Console on the job.
         </p>
       </div>
       <Card className="overflow-x-auto">
-        <table className="w-full text-xs">
+        <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border text-left text-muted-foreground">
-              <th className="px-3 py-2 font-medium">Lab</th>
-              <th className="px-3 py-2 font-medium">Providers</th>
-              <th className="px-3 py-2 font-medium">Difficulty</th>
-              <th className="px-3 py-2 font-medium">Duration</th>
-              <th className="px-3 py-2 font-medium">Steps</th>
-              <th className="px-3 py-2 font-medium">Status</th>
-              <th className="px-3 py-2 font-medium">Check</th>
-              <th className="px-3 py-2 font-medium">Actions</th>
+              <th className="px-3 py-3 font-semibold">Lab</th>
+              <th className="px-3 py-3 font-semibold">Providers</th>
+              <th className="px-3 py-3 font-semibold">Difficulty</th>
+              <th className="px-3 py-3 font-semibold">Duration</th>
+              <th className="px-3 py-3 font-semibold">Steps</th>
+              <th className="px-3 py-3 font-semibold">Status</th>
+              <th className="px-3 py-3 font-semibold">Check</th>
+              <th className="px-3 py-3 font-semibold">Actions</th>
             </tr>
           </thead>
           <tbody>

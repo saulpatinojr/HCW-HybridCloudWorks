@@ -1,11 +1,11 @@
 /**
- * The ContentForge navigation registry (ADR 0033 §3).
+ * The Admin portal's navigation registry (ADR 0033 §3).
  *
- * ONE list, read by the sidebar (AdminLayout), the dashboard's "Explore"
- * strip and each page's header, so a group's name, an item's description
- * and its route are written once. A new user reads the description on
- * hover on the rail, in the info card beside the page's title, and in the
- * dashboard's Explore card — the same sentence in all three places.
+ * ONE list, read by the menu (AdminLayout), Home's "What each page is for"
+ * and each page's header, so a group's name, an item's description and its
+ * route are written once. A new user reads the description on hover in the
+ * menu, under the page's own title, and on Home: the same sentence in all
+ * three places.
  *
  * Groups answer the question a first-time user has at the menu:
  *
@@ -25,7 +25,7 @@
  * row to it), and PageHeader renders the label as the page's h1, so the menu
  * entry, the address bar and the heading cannot say three different things —
  * which they did: "Publish" opened /admin/published under the title "Publish",
- * "Review Queue" opened /admin/queue under "Content Queue". The old paths
+ * "Review queue" opened /admin/queue under "Content queue". The old paths
  * redirect (config/adminRedirects.jsx), so nothing bookmarked or mailed broke.
  *
  * The registry is two tables — the groups, and the items with the group each
@@ -86,7 +86,7 @@ import {
 
 /**
  * `[id, label, description, icon]`, in menu order. A group is a Blade in the
- * owner's words; the icon is what the rail shows for it, with the label
+ * owner's words; the icon is what the side bar shows for it, with the label
  * beneath.
  */
 const GROUPS = [
@@ -177,9 +177,9 @@ export function roleLabel(role) {
  * own role are gated where they sit (components/admin/RoleGate.jsx). Read
  * against functions/src on 2026-10-15; paths are under functions/src/lib:
  *
- *   Dashboard          viewer     getAdminDashboardSnapshot, getDecisionCenter (admin-snapshots.js,
+ *   Home               viewer     getAdminDashboardSnapshot, getDecisionCenter (admin-snapshots.js,
  *                                 decision-center.js); Recount is recalculateDashboardStats, editor, gated on the button
- *   New Content        editor     generateArticleDraft (content/draft-from-url.js), createContentItem
+ *   New content        editor     generateArticleDraft (content/draft-from-url.js), createContentItem
  *                                 (cms/content-create.js), generatePreviewImages (manual-images/preview.js)
  *   Drafts             editor     cms/drafts (cms/drafts-handlers.js)
  *   Interviews         editor     cms/interviews and its upload, transcribe, draft and transcript routes
@@ -187,7 +187,7 @@ export function roleLabel(role) {
  *                                 transitionContentStatus (cms/content-update.js); publishContent,
  *                                 unpublishContentToInspected and DELETE cms/interviews/{id}/audio are
  *                                 publisher, gated (ADR 0040)
- *   Review Queue       editor     transitionContentStatus (cms/content-update.js) for approve and reject; the
+ *   Review queue       editor     transitionContentStatus (cms/content-update.js) for approve and reject; the
  *                                 snapshot (getQueueSnapshot) is a viewer read; deleteRejectedContent
  *                                 (gallery-images.js) and deleteContentItem (content-workflow.js) are publisher, gated
  *   Editor             editor     cms/content (cms-content.js), saveEditorDraft (content-workflow/editor.js); the
@@ -195,7 +195,7 @@ export function roleLabel(role) {
  *                                 Delete permanently (deleteContentItem, content-workflow.js) are publisher, gated
  *   Publish            publisher  publishContent (cms/publish.js), unpublishContentToInspected (content-workflow.js),
  *                                 cms/content/slug (cms/set-slug.js), cms/content/rehost-images POST (cms/rehost-images.js)
- *   Live Pages         editor     cms/content?public=true&sort=_ts (cms-content.js, lib/publicPieces.js); Archive (published → archived through
+ *   Live pages         editor     cms/content?public=true&sort=_ts (cms-content.js, lib/publicPieces.js); Archive (published → archived through
  *                                 transitionContentStatus, cms/content-update.js) is publisher, gated, so the Undo
  *                                 its toast offers reaches only the publisher who archived
  *   Listen & Learn     editor     cms/listen-and-learn (listen-and-learn/book-handlers.js); approving a chapter with
@@ -206,34 +206,34 @@ export function roleLabel(role) {
  *   Coder Corner       editor     the same routes as Frameworks
  *   Forge Studio       editor     getForgeConfig (content/forge-studio/config.js), cms/forge/queue (…/queue.js),
  *                                 cms/forge/assist (…/workspace.js)
- *   AI Engine          editor     cms/config/{collection} (admin-integrations/config-collections.js), cms/ai-features,
+ *   AI engine          editor     cms/config/{collection} (admin-integrations/config-collections.js), cms/ai-features,
  *                                 cms/ai-routing (admin-integrations/ai-features.js, ai-routing.js); the MCP OAuth
  *                                 routes are super_admin (ai/mcp-oauth-handlers.js); the agent key tabs moved to
  *                                 the Agents page (#1905); the Developer API tab reads cms/developer-api/keys at editor and its
  *                                 writes (make, rotate, re-scope, revoke) are super_admin
  *                                 (developer-api/admin-handlers.js, ADR 0042)
- *   Prompt Library     editor     reads only: cms/image-prompts (cms/image-prompts/handlers.js), cms/style-packs
+ *   Prompt library     editor     reads only: cms/image-prompts (cms/image-prompts/handlers.js), cms/style-packs
  *                                 (style-packs/handlers.js), getForgeConfig (content/forge-studio/config.js), cms/ai-routing
  *                                 (admin-integrations/ai-routing.js)
- *   Image Prompts      editor     cms/image-prompts (cms/image-prompts/handlers.js)
- *   Image Gallery      editor     cms/images (admin-integrations.js), cms/images/bulk (gallery-images.js); cms/images/recover is
+ *   Image prompts      editor     cms/image-prompts (cms/image-prompts/handlers.js)
+ *   Image gallery      editor     cms/images (admin-integrations.js), cms/images/bulk (gallery-images.js); cms/images/recover is
  *                                 publisher (gallery/recover-old-files.js), gated
  *   Calendar           editor     cms/calendar (calendar.js); saveContentSchedule and unscheduleContent are publisher
  *                                 (content-workflow/schedule.js), gated
- *   Newsletter Hub     editor     cms/newsletters (newsletter/admin-handlers.js); approve, test, cancel, reschedule and
+ *   Newsletter hub     editor     cms/newsletters (newsletter/admin-handlers.js); approve, test, cancel, reschedule and
  *                                 retry are publisher (newsletter/admin-handlers.js, newsletter/issue-actions.js), gated
- *   Social Hub         editor     cms/social-posts (admin-crud/social-posts.js), publerProxy (integrations/rest-proxy.js)
- *   Link Hub           editor     linkieProxy (integrations/rest-proxy.js), cms/content (cms-content.js).
+ *   Social hub         editor     cms/social-posts (admin-crud/social-posts.js), publerProxy (integrations/rest-proxy.js)
+ *   Link hub           editor     linkieProxy (integrations/rest-proxy.js), cms/content (cms-content.js).
  *                                 Named Linkie Hub until #1951: no Page is named for a vendor
- *   Recording Hub      editor     cms/recordings (admin-integrations.js), cms/podcast/transcripts (podcast/handlers.js);
+ *   Recording hub      editor     cms/recordings (admin-integrations.js), cms/podcast/transcripts (podcast/handlers.js);
  *                                 the transcript review and the host publish retry are publisher (podcast/handlers.js), gated
  *   Speaking           editor     cms/speakerevents (admin-integrations.js), upsertSpeakerEvent (admin-identity/speaker-events.js),
  *                                 importSpeakerEventsIcs (admin-identity/speaker-event-import.js)
- *   Session Catalog    super_admin cms/session-catalog (session-catalog/handlers.js), every route, reads included; never
+ *   Session catalog    super_admin cms/session-catalog (session-catalog/handlers.js), every route, reads included; never
  *                                 public (session-catalog/no-leak.test.js)
  *   Certifications     editor     cms/certifications (admin-crud/certifications.js), publishSnapshot (snapshots-publish.js)
  *   Ambassador         editor     cms/ambassador/programs, applications, evidence (ambassador/handlers.js); deletes are publisher
- *   Platform Settings  editor     cms/platform-settings/{setting} (platform-settings.js)
+ *   Platform settings  editor     cms/platform-settings/{setting} (platform-settings.js)
  *   Health             viewer     getOpsHealthSnapshot (ops-health.js), cms/health/probe-results (health/probe-results.js);
  *                                 updateWorkflowAlert is publisher (ops-health.js), gated
  *                                 cms/alerts/recent (alerts/handlers.js, editor) lists what was sent to
@@ -246,9 +246,9 @@ export function roleLabel(role) {
  *                                 write (a setting, a purge, a DNS record, a rule phase) is super_admin, gated.
  *                                 Named Cloudflare until #1951: no Page is named for a vendor
  *   Cost               editor     cms/cost/summary, cms/cost/services, cms/cost/settings (cost/handlers.js, ADR 0039)
- *   Search Insights    editor     cms/search-console and cms/search-console/run (search-console/handlers.js, #1612).
+ *   Search insights    editor     cms/search-console and cms/search-console/run (search-console/handlers.js, #1612).
  *                                 Named Search Console until #1951, for the same reason
- *   Doc Vault          publisher  cms/doc-vault (doc-vault/handlers.js), every route, reads included: the vault holds
+ *   Doc vault          publisher  cms/doc-vault (doc-vault/handlers.js), every route, reads included: the vault holds
  *                                 private letters and applications, so it is above the editor role (doc-vault/model.js)
  *   Events             super_admin cms/attend-events (attend-events/handlers.js), every route, reads included: the
  *                                 owner's own trips, costs and who pays (#2228); never public. Their Calendar items
@@ -267,8 +267,8 @@ const ITEMS = [
     'home',
     '/admin',
     LayoutDashboard,
-    'Dashboard',
-    'Everything waiting on you, the pipeline at a glance, and recent activity.',
+    'Home',
+    'What is waiting for you, where every article is, and how the site is doing.',
     { end: true, minRole: 'viewer' },
   ],
 
@@ -277,7 +277,7 @@ const ITEMS = [
     'pipeline',
     '/admin/new-content',
     Zap,
-    'New Content',
+    'New content',
     'Start something: import a URL or document, or draft from a source.',
     { minRole: 'editor' },
   ],
@@ -301,8 +301,8 @@ const ITEMS = [
     'pipeline',
     '/admin/review-queue',
     ListChecks,
-    'Review Queue',
-    'Triage what arrived: approve it for editing, send it back, or reject it.',
+    'Review queue',
+    'Decide what happens to each new item: approve it for editing, send it back, or reject it.',
     { badgeKey: 'queue', minRole: 'editor' },
   ],
   [
@@ -310,7 +310,7 @@ const ITEMS = [
     '/admin/editor',
     PenLine,
     'Editor',
-    'Polish approved drafts: text, metadata, images, and the publish date.',
+    'Every article, before and after it goes live.',
     { badgeKey: 'editor', minRole: 'editor' },
   ],
   [
@@ -325,7 +325,7 @@ const ITEMS = [
     'pipeline',
     '/admin/live-pages',
     Globe,
-    'Live Pages',
+    'Live pages',
     'Every page visitors can open right now, with its URL, type and provider.',
     { badgeKey: 'live', minRole: 'editor' },
   ],
@@ -352,7 +352,7 @@ const ITEMS = [
     '/admin/frameworks',
     BookOpen,
     'Frameworks',
-    'Well-Architected style reference guides, reviewed and published on their own board.',
+    'Reference guides in the Well-Architected style, with their own review board.',
     { minRole: 'editor' },
   ],
   [
@@ -360,7 +360,7 @@ const ITEMS = [
     '/admin/coder-corner',
     Code2,
     'Coder Corner',
-    'Code-first tutorials and snippets, reviewed and published on their own board.',
+    'Tutorials and code samples, with their own review board.',
     { minRole: 'editor' },
   ],
 
@@ -379,22 +379,22 @@ const ITEMS = [
     '/admin/forge-studio',
     Flame,
     'Forge Studio',
-    'Brief, draft and shape a piece with AI help, then send it into the pipeline.',
+    'Plan, draft and shape a piece with AI help, then send it for review.',
     { minRole: 'editor' },
   ],
   [
     'creative',
     '/admin/ai-engine',
     Bot,
-    'AI Engine',
-    'Which AI provider and model handles each kind of task, with fallbacks and usage.',
+    'AI engine',
+    'Which AI provider and model handles each kind of task, what steps in when one fails, and what they use.',
     { minRole: 'editor' },
   ],
   [
     'creative',
     '/admin/prompt-library',
     LibraryBig,
-    'Prompt Library',
+    'Prompt library',
     'Every prompt in one place, by what it makes: diagrams, pictures in a style, writing, and the jobs built into the site.',
     { minRole: 'editor' },
   ],
@@ -402,7 +402,7 @@ const ITEMS = [
     'creative',
     '/admin/image-prompts',
     Image,
-    'Image Prompts',
+    'Image prompts',
     'Prompt sets that generate coordinated images on a shared theme.',
     { minRole: 'editor' },
   ],
@@ -410,7 +410,7 @@ const ITEMS = [
     'creative',
     '/admin/image-gallery',
     Images,
-    'Image Gallery',
+    'Image gallery',
     'Every image the site holds: generated, uploaded or imported, with where it is used.',
     { minRole: 'editor' },
   ],
@@ -421,14 +421,14 @@ const ITEMS = [
     '/admin/calendar',
     Calendar,
     'Calendar',
-    'Everything scheduled across ContentForge: publishes, sends, posts, talks, deadlines.',
+    'Everything with a date: articles, newsletters, posts, talks and deadlines.',
     { minRole: 'editor' },
   ],
   [
     'amplify',
     '/admin/newsletter-hub',
     Mail,
-    'Newsletter Hub',
+    'Newsletter hub',
     'Build, review, send and measure newsletter issues; manage who receives them.',
     { minRole: 'editor' },
   ],
@@ -436,7 +436,7 @@ const ITEMS = [
     'amplify',
     '/admin/social-hub',
     Share2,
-    'Social Hub',
+    'Social hub',
     'Schedule live pages to LinkedIn, X and other networks through Publer.',
     { minRole: 'editor' },
   ],
@@ -444,7 +444,7 @@ const ITEMS = [
     'amplify',
     '/admin/link-hub',
     Link2,
-    'Link Hub',
+    'Link hub',
     'The link-in-bio profile, run on Linkie: which pages it lists and how they perform.',
     { minRole: 'editor' },
   ],
@@ -452,7 +452,7 @@ const ITEMS = [
     'amplify',
     '/admin/recording-hub',
     Radio,
-    'Recording Hub',
+    'Recording hub',
     'Plaud recordings to transcripts to podcast episodes, and their distribution.',
     { minRole: 'editor' },
   ],
@@ -463,14 +463,14 @@ const ITEMS = [
     '/admin/speaking',
     Mic,
     'Speaking',
-    'Talks, proposals and deadlines, synced from Sessionize and published to About.',
+    'Your talks, from first idea to last slide, and which of them visitors see.',
     { minRole: 'editor' },
   ],
   [
     'spotlight',
     '/admin/session-catalog',
     Presentation,
-    'Session Catalog',
+    'Session catalog',
     'Your reusable talks, with every field a call for papers asks for, to copy into any form. Private: not shown on the site.',
     { minRole: 'super_admin' },
   ],
@@ -505,8 +505,8 @@ const ITEMS = [
     'platform',
     '/admin/platform-settings',
     SlidersHorizontal,
-    'Platform Settings',
-    'Defaults the pipeline reads on every run: covers, voices, content types, autoposting — the reminders sheet and every scheduled task.',
+    'Platform settings',
+    'The defaults the site works from: covers, voices, content types, automatic posts, reminders and scheduled tasks.',
     { minRole: 'editor' },
   ],
   [
@@ -522,7 +522,7 @@ const ITEMS = [
     '/admin/integrations',
     Plug,
     'Integrations',
-    'Every external service, its keys, its connection test, where it is used, and a directory explaining each one.',
+    'Every outside service the site uses, with its keys, a connection test and what it is for.',
     { minRole: 'editor' },
   ],
   [
@@ -530,7 +530,7 @@ const ITEMS = [
     '/admin/agents',
     BotMessageSquare,
     'Agents',
-    'The agent keys outside agents call the site with: what each agent does, what its switches allow, and where its key is made, rotated and revoked.',
+    'The outside agents that can use the site: what each one does, what it may do, and its key.',
     { minRole: 'editor' },
   ],
   [
@@ -538,7 +538,7 @@ const ITEMS = [
     '/admin/networking',
     CloudCog,
     'Networking',
-    'The site’s network edge, run on Cloudflare: its settings, DNS records, rules and cache, with the parts that keep the site running locked.',
+    'How visitors reach the site through Cloudflare: settings, DNS records, rules and cache. The parts that keep the site running are locked.',
     { minRole: 'editor' },
   ],
   [
@@ -546,15 +546,15 @@ const ITEMS = [
     '/admin/cost',
     Wallet,
     'Cost',
-    'What the platform costs this month: Azure against its budgets, AI usage and credits, and the subscriptions paid outside Azure, with alerts.',
+    'What the platform costs this month: Azure, AI and other subscriptions, with alerts.',
     { minRole: 'editor' },
   ],
   [
     'platform',
     '/admin/search-insights',
     SearchCheck,
-    'Search Insights',
-    'What Google Search knows about the public site, read from Google Search Console: which pages are indexed, how people find the site, and the sitemaps Google has read. Refreshed twice a day.',
+    'Search insights',
+    'How the public site does in Google Search, from Google Search Console: which pages are listed, and how people find them. Updated twice a day.',
     { minRole: 'editor' },
   ],
 
@@ -563,7 +563,7 @@ const ITEMS = [
     'spotlight',
     '/admin/doc-vault',
     Vault,
-    'Doc Vault',
+    'Doc vault',
     'Your own templates, pasted applications and letters, kept private with their history. Not shown on the site.',
     { minRole: 'publisher' },
   ],
@@ -572,7 +572,7 @@ const ITEMS = [
 /**
  * A label as its route segment: lower case, `&` read as "and", every other
  * run of non-alphanumerics one hyphen. "Listen & Learn" is listen-and-learn,
- * "Platform Settings" is platform-settings.
+ * "Platform settings" is platform-settings.
  */
 export function labelSlug(label) {
   return String(label || '')
@@ -621,7 +621,7 @@ export const NAV_ITEMS = Object.freeze(NAV_GROUPS.flatMap((group) => group.items
 /**
  * The registry entry for a route, so a page header can show the same
  * description the sidebar does. Exact match first, then the longest prefix
- * (so /admin/review-queue/abc resolves to Review Queue), never the bare /admin for
+ * (so /admin/review-queue/abc resolves to Review queue), never the bare /admin for
  * a deeper path.
  */
 export function navItemFor(pathname) {

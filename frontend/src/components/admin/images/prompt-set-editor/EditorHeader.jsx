@@ -76,7 +76,7 @@ export default function EditorHeader({
         <Button type="button" variant="ghost" size="sm" className="gap-1" onClick={onBack}>
           <ArrowLeft className="h-4 w-4" aria-hidden="true" /> All sets
         </Button>
-        <h2 className="min-w-0 break-words text-lg font-semibold">
+        <h2 className="type-section-title min-w-0 break-words">
           {isNew ? 'New image set' : set.name}
         </h2>
         {!isNew && <Badge variant="outline">v{set.packVersion || set.version}</Badge>}
