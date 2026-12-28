@@ -2723,52 +2723,51 @@ export const finopsArchitectures = {
     category: 'Governance',
     complexity: 'Mission Critical',
     description:
-      'Governance architecture tying budget thresholds to policy enforcement, alert routing, and escalation workflows by cost center.',
+      'Budgets for the billing account, folders, cost centers and projects, with alerts for each owner and automatic limits in sandboxes only.',
     promise:
-      'Budgets that warn people everywhere and stop machines only in sandboxes, because a budget alone never caps spend.',
+      'Budgets that warn people everywhere and stop machines only in sandboxes, because a budget alert by itself stops nothing.',
     howItWorks: [
-      'Budgets are set on the billing account, on folders or cost centers, and on single projects.',
-      'Alerts at 50%, 80%, 100% and 120% go to Pub/Sub. A function reads the rules and tells the owner and finance.',
-      'In sandbox and lab projects, the function sets an Organization Policy that blocks expensive machine types.',
-      'At the limit it also stops the machines there. Billing data arrives late, so some overspend is still possible.',
+      'Budgets are set on the billing account, on folders or cost centers, and on single projects. Each one has an owner.',
+      'Cloud Billing reports to Pub/Sub several times a day. A function reads the rules and tells the owner at 50%, 80%, 100% and 120%, and finance from 100%.',
+      'In sandbox and lab projects, the function puts a tag on the project at 80%. The tag switches on an Organization Policy that refuses new machines of large types.',
+      'At 100% it also stops the machines that run there, and deletes nothing. Billing data arrives late, so some overspend is still possible.',
     ],
     topology: {
-      caption:
-        'Hierarchical budget allocation, multi-tier threshold alerting, and policy enforcement',
+      caption: 'Budgets on every level, alerts at four thresholds, and limits in sandboxes only',
       surrounding: [
-        'Budget API',
-        'Cloud Organization Policies',
-        'Notification Routing',
-        'Automated Guardrails',
+        'Cloud Billing budgets',
+        'Organization Policy',
+        'Cloud Monitoring alerts',
+        'Compute Engine',
       ],
       stages: [
         stage(
           'hierarchical-budgets',
-          'Hierarchical Budget Allocations',
-          'Granular budget scopes tied to billing accounts, projects, folders, and cost centers.',
-          'Budget Registry',
+          'Budgets on Every Level',
+          'One for the billing account, and one for each folder, cost center or project that has an owner.',
+          'Cloud Billing',
           'Budgets do not cap spend'
         ),
         stage(
           'multi-threshold-alerts',
-          'Graduated Alert Triggers',
-          'Configured triggers at 50%, 80%, 100%, and 120% of forecast monthly run rates.',
-          'Notification Bus',
-          'Tiered Escalation'
+          'Alerts at Four Thresholds',
+          'At 50%, 80%, 100% and 120% of what was spent, and at 100% of the forecast.',
+          'Pub/Sub and a function',
+          'Each owner hears first'
         ),
         stage(
           'policy-guardrail',
-          'Automated Guardrail Enforcement',
-          'Organization Policies restricting expensive VM creation when budgets breach.',
-          'Policy Controller',
-          'Policy Constraints'
+          'Small Machines Only',
+          'At 80%, an Organization Policy refuses new machines of large types in that sandbox.',
+          'Sandbox folder',
+          'New machines only'
         ),
         stage(
           'sandbox-management',
-          'Sandbox Auto-Containment',
-          'Stops sandbox machines when a budget is passed. Billing data arrives late, so some overspend is still possible.',
-          'Remediation Worker',
-          'Automated Shutdown'
+          'Machines Stopped',
+          'At 100%, the machines of that sandbox are stopped. Billing data arrives late, so some overspend is still possible.',
+          'Sandbox folder',
+          'Stops, never deletes'
         ),
       ],
     },
@@ -2776,82 +2775,85 @@ export const finopsArchitectures = {
       hotspot(
         'spot-budgets',
         [25, 40],
-        'Org Budgets',
-        'Hierarchical Quotas',
-        'Enforces budget limits aligned with department cost centers.'
+        'Budgets',
+        'An amount and an owner',
+        'Compares the spend of each scope with an amount you chose.'
       ),
       hotspot(
         'spot-thresholds',
         [55, 55],
-        'Alert Tiers',
-        'Forecast Triggers',
-        'Notifies cost owners when projected burn exceeds targets.'
+        'Alerts',
+        'Four thresholds',
+        'Tells the owner when a threshold is passed, and when the month is heading over the budget.'
       ),
       hotspot(
         'spot-containment',
         [80, 65],
-        'Auto-Containment',
-        'Policy Guardrail',
-        'Disables expensive provisioning in sandbox environments on breach.'
+        'Sandbox limits',
+        'Automatic, in one folder',
+        'Refuses new large machines at 80%, and stops running ones at 100%.'
       ),
     ],
-    services: [
+    keyServices: [
       service(
-        'Cloud Billing Budget API',
+        'Cloud Billing budgets',
         'account_balance_wallet',
-        'Defines programmatic budget scopes, forecast thresholds, and alert channels.'
+        'Compare the spend and the forecast of each scope with an amount you chose.',
+        gcpIcon('managementtools')
       ),
       service(
-        'Cloud Organization Policies',
-        'policy',
-        'Enforces resource creation constraints based on project tags and compliance status.'
+        'Pub/Sub',
+        'dynamic_feed',
+        'Carries the report of every budget to the function.',
+        gcpIcon('dataanalytics')
       ),
       service(
-        'Auto-Remediation Worker',
+        'Cloud Run functions',
         'build',
-        'Executes automated containment actions for sandbox environments exceeding budgets.'
+        'Reads the rules, writes the alert, and limits sandboxes.',
+        gcpIcon('cloudrun')
       ),
       service(
-        'Notification Channels',
+        'Cloud Monitoring alerts',
         'mail',
-        'Routes actionable notifications to Slack, PagerDuty, and email distribution groups.'
+        'Email the owner at every threshold, and finance from 100%.',
+        gcpIcon('observability')
+      ),
+      service(
+        'Organization Policy',
+        'policy',
+        'Refuses new machines of large types in a sandbox at 80%.',
+        gcpIcon('securityidentity')
+      ),
+      service(
+        'Compute Engine',
+        'dns',
+        'Its machines in a sandbox are stopped at 100%, and not deleted.',
+        gcpIcon('computeengine')
       ),
     ],
     practices: [
-      'Configure budget thresholds on both actual spend and projected monthly forecast.',
-      'Let automatic limits act in sandbox and lab projects only.',
-      'Require explicit business justification before raising project budget caps.',
+      'Set thresholds on what was spent and on the forecast of the month.',
+      'Let automatic limits act in sandbox and lab projects only. Give the function rights in that folder and nowhere else.',
+      'Write down why a budget was raised, and who agreed to it.',
     ],
     outcome: [
-      'Catches runaway spend early and limits it in sandboxes, though some overspend is still possible.',
+      'Each owner hears early that spend is running away, and a sandbox is limited by itself. Some overspend is still possible.',
+      'One Terraform file that builds the budgets, the alerts, the function with its code, and the two limits for the sandbox folder.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This governance blueprint establishes a comprehensive budget and policy framework that couples automated alerting with policy enforcement to limit runaway infrastructure costs.</p>
+      <p><strong>Cloud Billing budgets</strong> say how much of an amount is spent. A <strong>function</strong> turns that into a message for the right person. In sandbox projects, and only there, it also acts: at 80% of the budget it refuses new large machines, and at 100% it stops the ones that run.</p>
+      <h3>What a stop can break</h3>
+      <p>A stopped machine loses what was in its memory, and the work it was doing. Its disks stay, and so does their cost. Nothing is deleted. Everybody who has a sandbox should know this before their project is added.</p>
+      <h3>The other kind of budget</h3>
+      <p>Google also has spend cap budgets, which pause a service when the amount is reached. One covers a single service in a single project: Cloud Run, Cloud Run functions, the Gemini API or the Gemini Enterprise Agent Platform. Use one for those. For virtual machines there is none, and that is what this design is for.</p>
     `,
-    terraformCode: `resource "google_billing_budget" "budget" {
-  billing_account = "012345-567890-ABCDEF"
-  display_name    = "Production Department Budget"
-  amount {
-    specified_amount {
-      currency_code = "USD"
-      units         = "10000"
-    }
-  }
-
-  threshold_rules {
-    threshold_percent = 0.8
-  }
-
-  threshold_rules {
-    threshold_percent = 1.0
-    spend_basis       = "FORECASTED_SPEND"
-  }
-}`,
     interactiveLabId: 'terraform-validate-walkthrough',
     whenNotToUse: [
       'Production. This design never stops anything there. It only tells people.',
       'A company where no one answers the alerts. A budget with no owner changes nothing.',
+      'A sandbox that is mostly databases or storage. This design stops virtual machines, and the rest goes on costing money.',
     ],
     finopsCostTraps: [
       costTrap(
@@ -2872,52 +2874,53 @@ export const finopsArchitectures = {
     category: 'Optimization',
     complexity: 'Production',
     description:
-      'Continuous anomaly and idle-resource detection pipeline with actionable alerts for compute, storage, and network waste classes.',
+      'A daily look for disks, addresses and machines that nobody uses in AWS, Azure and Google Cloud, with a weekly question to each owner.',
     promise:
-      'Automatic scanning for unattached disks, orphaned load balancers and idle machines, with an owner’s look and a snapshot before anything goes.',
+      'Automatic scanning for unattached disks, idle addresses and quiet machines, with an owner’s yes and a snapshot before a disk is deleted.',
+    estimatedCost: 'About $30 a month',
     howItWorks: [
-      'Every day, a read-only job lists the resources in all AWS accounts, Azure subscriptions and Google Cloud projects.',
-      'A classifier compares them with their use and marks unattached disks, idle addresses and quiet machines.',
-      'Each owner gets a weekly digest of what was found and says what may go.',
-      'After that approval, a clean-up job takes a snapshot first and then deletes.',
+      'Every day, a read-only job lists the disks, addresses and machines in all AWS accounts, Azure subscriptions and Google Cloud projects.',
+      'A classifier compares them with 30 days of use and marks unattached disks, idle addresses and quiet machines.',
+      'Each owner gets a weekly digest with a link to what was found, and says on that page what may go.',
+      'After that approval, a clean-up job takes a snapshot of the disk first and then deletes it, or stops the machine. It works in the Google Cloud folders you name. Elsewhere, and for addresses, the owner does the last step.',
     ],
     topology: {
       caption:
-        'Continuous waste scanning, classification, and automated cleanup recommendation pipeline',
+        'A daily scan, a classifier, a weekly question to each owner, and a clean-up after a yes',
       surrounding: [
-        'Resource Graph API',
-        'Recommender Service',
-        'Notification Integration',
-        'Cleanup Automation',
+        'Cloud Asset Inventory',
+        'Recommender',
+        'Identity-Aware Proxy',
+        'Archive snapshots',
       ],
       stages: [
         stage(
           'resource-inventory',
-          'Full Asset Inventory Scan',
-          'Daily crawl across all subscriptions and projects inventorying live cloud assets.',
-          'Crawler Agent',
-          'Read-Only Scanner'
+          'Daily Inventory Scan',
+          'Lists disks, addresses and machines in every account, subscription and project.',
+          'Scan job',
+          'Read-only'
         ),
         stage(
           'waste-classifier',
-          'Heuristic Waste Classifier',
-          'Evaluates utilization metrics to flag unattached disks, idle IPs, and dormant VMs.',
-          'Classification Engine',
-          'False Positive Filter'
+          'Waste Classifier',
+          'Looks at 30 days of use to mark unattached disks, idle addresses and quiet machines.',
+          'Classifier job',
+          'Respects the keep label'
         ),
         stage(
           'digest-generation',
-          'Actionable Digest Routing',
+          'Weekly Digest',
           'Sends each owner a weekly list of what was found, to approve or keep.',
-          'Digest Publisher',
-          'Owner Attribution'
+          'Digest job and page',
+          'No answer, no action'
         ),
         stage(
           'automated-cleanup',
-          'Policy-Based Cleanup Engine',
-          'After the owner’s approval, takes a snapshot and then deletes.',
-          'Execution Worker',
-          'Snapshot Backup First'
+          'Clean-up After a Yes',
+          'After the owner’s approval, takes a snapshot of a disk and then deletes it, or stops a machine.',
+          'Clean-up job',
+          'Snapshot first'
         ),
       ],
     },
@@ -2925,87 +2928,114 @@ export const finopsArchitectures = {
       hotspot(
         'spot-scan',
         [25, 40],
-        'Asset Scan',
-        'Inventory Crawler',
-        'Crawls all active resources to detect unattached or unused assets.'
+        'Inventory scan',
+        'Every night, read-only',
+        'Lists disks, addresses and machines in three clouds.'
       ),
       hotspot(
         'spot-classify',
         [55, 55],
-        'Waste Classifier',
-        'Heuristic Rules',
-        'Flags unattached storage, idle load balancers, and dormant compute.'
+        'Waste classifier',
+        '30 days of use',
+        'Marks unattached disks, idle addresses and quiet machines.'
       ),
       hotspot(
         'spot-cleanup',
         [80, 65],
-        'Cleanup Worker',
-        'Remediation Action',
-        'Executes automated pruning with pre-deletion snapshot backups.'
+        'Clean-up job',
+        'After a person’s yes',
+        'Takes a snapshot of a disk and then deletes it, or stops a machine.'
       ),
     ],
-    services: [
+    keyServices: [
       service(
-        'Cloud Asset Inventory',
+        'Cloud Scheduler',
+        'schedule',
+        'Starts the scan and the classifier every night, and the digest every Monday.',
+        gcpIcon('developer-tools')
+      ),
+      service(
+        'Inventory scan (Cloud Run job)',
+        'travel_explore',
+        'Lists disks, addresses and machines in three clouds, and can change none of them.',
+        gcpIcon('cloudrun')
+      ),
+      service(
+        'Cloud Asset Inventory and Recommender',
         'inventory',
-        'Provides real-time metadata scanning across organizational project hierarchies.'
+        'Google’s own list of resources, and its advice on idle disks, addresses and machines.',
+        gcpIcon('managementtools')
       ),
       service(
-        'Cloud Recommender',
-        'auto_fix_high',
-        'Detects idle machines, unattached disks and oversized databases. Load balancers and old snapshots need a check of your own.'
+        'AWS IAM role',
+        'verified_user',
+        'Lets the scan look at AWS accounts without a stored key.',
+        awsIcon('iam-role')
       ),
       service(
-        'Eventarc Automation Trigger',
-        'sync',
-        'Dispatches cleanup candidate notifications to team webhooks and review queues.'
+        'Microsoft Entra app registration',
+        'badge',
+        'Lets the scan look at Azure subscriptions without a stored secret.',
+        azureIcon('app-registrations')
       ),
       service(
-        'Cloud Snapshot Archive',
+        'BigQuery',
+        'database',
+        'Keeps 30 days of use, the findings, and every answer.',
+        gcpIcon('bigquery')
+      ),
+      service(
+        'Waste classifier (Cloud Run job)',
+        'filter_alt',
+        'Marks what nobody used for 30 days, and says why.',
+        gcpIcon('cloudrun')
+      ),
+      service(
+        'Weekly digest and answer page',
+        'mail',
+        'Asks each owner once a week: keep it, or let it go.',
+        gcpIcon('integrationservices')
+      ),
+      service(
+        'Clean-up job (Cloud Run job)',
         'camera_alt',
-        'Preserves pre-deletion recovery snapshots before unattached disks are recycled.'
+        'After a yes, takes a snapshot of a disk and then deletes it, or stops a machine.',
+        gcpIcon('cloudrun')
       ),
     ],
     practices: [
-      'Enforce mandatory pre-deletion snapshots before any automated disk or volume cleanup.',
-      'Run idle resource scans daily, publishing findings to workload owners for verification.',
-      'Treat unattached static IP addresses and empty load balancers as immediate cleanup priorities.',
+      'Take a snapshot and check that it is ready before any disk is deleted.',
+      'Scan every day, ask once a week, and do nothing when the owner does not answer.',
+      'Run the first weeks without any right to delete. Give it later, one folder at a time.',
     ],
-    outcome: ['Recovers spend from idle and orphaned resources.'],
+    outcome: [
+      'A weekly list, for each owner, of what they pay for and do not use. A disk they let go of can be restored from its snapshot for 90 days.',
+      'One Terraform file that builds the jobs, the tables, the page and their rights in Google Cloud, for about $30 a month at list price in Iowa (us-central1). Nearly all of that is snapshots of deleted disks. The code of the jobs is yours to write.',
+    ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This automated waste identification blueprint scans cloud environments continuously for unattached storage volumes, dormant virtual machines, idle load balancers, and orphaned IP allocations.</p>
+      <p>Four small jobs on <strong>Cloud Run</strong> look for disks, addresses and machines that nobody uses, in AWS, Azure and Google Cloud. They ask the owner, and a <strong>person decides</strong>. Only then is a disk copied to a snapshot and deleted, or a machine stopped.</p>
+      <h3>Who may delete what</h3>
+      <p>The scan can only read. The clean-up job has no rights when you start. You give them to it for one Google Cloud folder after another, and they cover disks, and stopping machines. In AWS and Azure, and for addresses in any cloud, the owner does the last step.</p>
+      <h3>What it does not look for</h3>
+      <p>Idle load balancers and old snapshots need a check of your own, because Google has no recommendation for them. A machine that is busy but too large is not found either.</p>
     `,
-    terraformCode: `resource "google_cloud_scheduler_job" "waste_audit" {
-  name             = "weekly-waste-audit"
-  description      = "Triggers weekly idle resource scan"
-  schedule         = "0 2 * * 1"
-  time_zone        = "Etc/UTC"
-  attempt_deadline = "320s"
-
-  http_target {
-    http_method = "POST"
-    uri         = google_cloud_run_v2_service.waste_scan.uri
-    oidc_token {
-      service_account_email = google_service_account.waste_scan.email
-    }
-  }
-}`,
     interactiveLabId: 'landing-zone-builder-output',
     whenNotToUse: [
-      'Build machines that live for minutes. They look idle to a scan and are gone before anyone reads it.',
+      'Machines that live for minutes or days, like build machines. The scan looks back 30 days, so it does not see them as waste.',
       'Resources with no owner. There would be nobody to ask, so start with ownership tags.',
     ],
     finopsCostTraps: [
       costTrap(
         'Deleting the backup you needed',
         'A disk that is attached to nothing may be the only copy of something.',
-        'Wait 30 days, respect a keep tag, take a snapshot, and then delete.'
+        'Wait 30 days, respect a keep label, ask the owner, take a snapshot, and then delete.'
       ),
       costTrap(
         'Snapshots that pile up',
         'The snapshot taken before each deletion is billed too, for as long as it is kept.',
-        'Give every one an end date when you take it.'
+        'Give every one an end date when you take it. An archive snapshot is billed for 90 days at least, so an earlier date saves nothing.',
+        'https://cloud.google.com/compute/disks-image-pricing'
       ),
     ],
     tags: ['FinOps', 'Optimization', 'Waste Reduction', 'Automation'],
