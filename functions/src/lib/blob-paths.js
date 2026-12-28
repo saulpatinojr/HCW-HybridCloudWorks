@@ -29,7 +29,9 @@ export const UPLOAD_CONTAINERS = new Set([
  * Deliberately NOT the same set as `UPLOAD_CONTAINERS`. `content` holds raw
  * content assets, and `speakerevents` is declared private in Terraform with the
  * comment "event assets served via API" — serving either anonymously would
- * quietly undo that. Adding a container here is a disclosure decision.
+ * quietly undo that. Adding a container here is a disclosure decision. The one
+ * exception is a fixed list of talk pictures (gallery/talk-pictures.js), which
+ * public-media.js serves by name while the container stays private.
  *
  * Every entry must also appear in UPLOAD_CONTAINERS or in
  * GENERATED_MEDIA_CONTAINERS below, so that each publicly readable container
@@ -94,8 +96,10 @@ export function isValidBlobPath(path) {
  * those refuse a path here (admin-uploads.js, gallery/storage-ref.js).
  * `article-audio/` and `intro-music/` hold sound the server made
  * (ADR 0056); only their own routes write or hand out a file there.
+ * `style-packs/` holds the zips of the site's private style packs
+ * (style-packs/library.js): no route hands one out.
  */
-export const RESERVED_BLOB_PREFIXES = Object.freeze(['doc-vault/', 'article-audio/', 'intro-music/']);
+export const RESERVED_BLOB_PREFIXES = Object.freeze(['doc-vault/', 'article-audio/', 'intro-music/', 'style-packs/']);
 
 /**
  * A blob path as storage resolves it: `\` read as `/`, empty and `.`

@@ -9,6 +9,9 @@
  * suggests something unusable, the cover is still made: the title is cut in
  * code, and the object is the one the inspector noted on the article, or the
  * image model picks one from the title and summary.
+ *
+ * style-packs/plan.js plans the pictures of a style pack, and uses this file's
+ * checks for them.
  */
 import { errorCode } from '../http/error-response.js';
 
@@ -78,7 +81,8 @@ export function coverArticle(data = {}) {
 }
 
 const plain = (text) => String(text).toLowerCase().replace(/\s+/g, ' ').trim();
-const numbersIn = (text) => (String(text).match(/\d+(?:[.,]\d+)*/g) || []).map((number) => number.replaceAll(',', ''));
+/** The numbers in a text, without their thousands commas. */
+export const numbersIn = (text) => (String(text).match(/\d+(?:[.,]\d+)*/g) || []).map((number) => number.replaceAll(',', ''));
 const isWordCharacter = (char) => /[\p{L}\p{N}]/u.test(char || '');
 
 /** Is `phrase` in `text` as whole words? */
@@ -91,7 +95,7 @@ function contains(text, phrase) {
 }
 
 /** The checks an article's own text allows: its numbers, and its exact words. */
-function factsOf({ title, summary, topics, body }) {
+export function factsOf({ title, summary, topics, body }) {
   const text = [title, summary, topics.join(' '), body].join('\n');
   const numbers = new Set(numbersIn(text));
   return {
@@ -101,12 +105,13 @@ function factsOf({ title, summary, topics, body }) {
 }
 
 /** The title up to its colon or dash, when enough of it is left to stand alone. */
-function headlineOf(title) {
+export function headlineOf(title) {
   const [head] = title.split(/:\s|\s[\u2013\u2014|-]\s/);
   return head.trim().split(' ').length >= 2 ? head.trim() : title;
 }
 
-const wordsOf = (text) => plain(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+/** The words of a text, in small letters, without signs. */
+export const wordsOf = (text) => plain(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
 /** The model's title lines, if they are the title's own words from its start. */
 function titleLinesOf(suggested, title) {

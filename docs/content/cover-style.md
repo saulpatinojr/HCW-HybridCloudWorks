@@ -82,9 +82,10 @@ To try the style without an article, open **HCW cover** on
 A cover is made from the first of these that applies:
 
 1. The text in the override box.
-2. The image set already recorded on the article.
+2. The image set the article names itself.
 3. The image set assigned to the provider's page on Image Prompts.
-4. **HCW cover**.
+4. The [style pack](style-packs.md) that is the default, when there is one.
+5. **HCW cover**.
 
 So a page that already has a set of its own keeps it. To move that page to this
 style, assign **HCW cover** to it.

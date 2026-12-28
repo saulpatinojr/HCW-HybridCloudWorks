@@ -5,7 +5,8 @@
  * up under the set as its generation history (PR #841 split of
  * manual-images.js).
  */
-import { generatedImageRecordFields, promptFromSet } from '../triggers/ai-cover.js';
+import { PACK_DRAWING, generatedImageRecordFields, promptFromSet } from '../triggers/ai-cover.js';
+import { isStylePackSet } from '../style-packs/index-doc.js';
 import { USAGE_SOURCES } from '../ai/usage.js';
 import {
   loadKeywordMatrix,
@@ -14,6 +15,7 @@ import {
 } from '../cms/image-prompts.js';
 import { mediaUrlFor } from '../blob-paths.js';
 import {
+  NO_IMAGE_KEY,
   PREVIEW_SLOTS,
   compact,
   generationFailure,
@@ -24,14 +26,14 @@ import {
 
 /**
  * Why a sample cannot be generated, as the response to send, or null when it
- * can (PR #841). Checked in the order the page can act on: name the set,
- * configure the key, then the set itself.
+ * can (PR #841). Checked in the order the page can act on: name the set, the
+ * set itself, then the image model's key, which a style pack does not need.
  */
 function sampleRefusal(setName, configured, set) {
   if (!setName) return json(400, { error: 'setName required' });
-  if (!configured) return json(503, { error: 'REPLICATE_API_KEY is not configured' });
   if (!set) return json(404, { error: `Prompt set "${setName}" not found` });
   if (set.archivedAt) return json(409, { error: `Prompt set "${setName}" is archived` });
+  if (!configured && !isStylePackSet(set)) return NO_IMAGE_KEY();
   return null;
 }
 
@@ -45,6 +47,16 @@ function cleanTagsOf(tags) {
         )
         .filter(Boolean)
     : [];
+}
+
+/** The sample itself: drawn by the site from a style pack, or made by the image model with a house style's words on it. */
+async function samplePicture({ replicate, fetchImage, composeCover, renderPictures }, { prompt, aspectRatio, brief, drawing }) {
+  if (drawing) return (await renderPictures({ ...drawing, only: 'cover' }))[0];
+  const generated = await replicate.generate(prompt, { aspectRatio, source: USAGE_SOURCES.imageManual });
+  const fetched = await fetchImage(generated);
+  if (fetched.refused) throw new Error(`Generated sample refused: ${fetched.reason}`);
+  // A house style hero gets its words drawn on; any other picture is stored as it came.
+  return brief ? composeCover({ art: fetched.buffer, brief }) : fetched;
 }
 
 /** `promptset-{slug}` — the article id every sample of a set files under. */
@@ -65,15 +77,14 @@ function sampleArticleId(setName) {
  * under `promptset-{slug}` and carries the set's lineage.
  */
 export async function generatePromptSetSample(ctx, request, context) {
-  const { guard, store, storage, replicate, fetchImage, composeCover, ai, now, uuid } = ctx;
+  const { guard, store, storage, replicate, ai, packs, now, uuid } = ctx;
   const auth = await guard.requireRole(request, 'editor');
   if (auth.error) return auth.error;
   try {
     const body = (await request.json().catch(() => null)) || {};
     const setName = normalizePromptConfigKey(body.setName);
     const slot = PREVIEW_SLOTS.includes(String(body.slot || '')) ? String(body.slot) : 'hero';
-    const named =
-      setName && replicate.configured ? await readNamedSet(store, setName, body.promptName) : {};
+    const named = setName ? await readNamedSet(store, setName, body.promptName) : {};
     const refusal = sampleRefusal(setName, replicate.configured, named.set);
     if (refusal) return refusal;
     const { set, prompt: promptDoc } = named;
@@ -84,18 +95,13 @@ export async function generatePromptSetSample(ctx, request, context) {
       cloudProvider: String(body.provider || '').trim(),
     };
     const keyword = await loadKeywordMatrix(store, context);
-    const { prompt, lineage, aspectRatio, brief } = await promptFromSet(
-      { ai, log: context },
+    const plan = await promptFromSet(
+      { ai, packs, log: context },
       { set, prompt: promptDoc, slot, data: article, keyword, source: 'sample' }
     );
-    const generated = await replicate.generate(prompt, {
-      aspectRatio,
-      source: USAGE_SOURCES.imageManual,
-    });
-    const fetched = await fetchImage(generated);
-    if (fetched.refused) throw new Error(`Generated sample refused: ${fetched.reason}`);
-    // A house style hero gets its words drawn on; any other picture is stored as it came.
-    const { buffer, contentType } = brief ? await composeCover({ art: fetched.buffer, brief }) : fetched;
+    const { prompt, lineage } = plan;
+    const maker = plan.drawing ? PACK_DRAWING : replicate;
+    const { buffer, contentType } = await samplePicture(ctx, plan);
     const stamp = now().toISOString();
     const articleId = sampleArticleId(setName);
     const blobPath = `${articleId}-${slot}-${compact(stamp)}.png`;
@@ -109,7 +115,7 @@ export async function generatePromptSetSample(ctx, request, context) {
       slot,
       imageUrl,
       title: article.title,
-      altText: brief?.altText || article.title,
+      altText: (plan.drawing?.form ?? plan.brief)?.altText || article.title,
       provider: article.cloudProvider,
       contentType: 'sample',
       sourceCollection: 'preview',
@@ -121,7 +127,7 @@ export async function generatePromptSetSample(ctx, request, context) {
         buffer,
         contentType,
         blobPath,
-        replicate,
+        replicate: maker,
         lineage,
       }),
     });
@@ -131,7 +137,7 @@ export async function generatePromptSetSample(ctx, request, context) {
       imageId,
       prompt,
       promptTemplateVersion: promptTemplateVersionFor(set),
-      ...modelInfo(replicate),
+      ...modelInfo(maker),
     });
   } catch (error) {
     return generationFailure(

@@ -5,6 +5,9 @@ import {
   buildPreviewSlotPrompt,
   TRIGGER_MAX_CONTENT_IDS,
 } from './manual-images.js';
+import { INSTALLED, packZip } from '../../test/style-pack-fixture.js';
+import { readPack } from './style-packs/check.js';
+import { unzipPack } from './style-packs/unzip.js';
 
 const guardAs = (role) => ({
   requireRole: vi.fn(async () =>
@@ -538,6 +541,39 @@ describe('lineage and the keyword matrix', () => {
     expect(composeCover).toHaveBeenCalledTimes(1);
     expect(storage.uploadBlob.mock.calls.map((call) => call[2].toString())).toEqual(['cover', 'png']);
     expect(replicate.generate.mock.calls.map((call) => call[1].aspectRatio)).toEqual(['1:1', undefined]);
+  });
+
+  describe('a set from a style pack', () => {
+    function packHandlers({ configured = false } = {}) {
+      const store = { readDoc: vi.fn(async (_c, id) => (id === INSTALLED.id ? INSTALLED : null)), patchDoc: vi.fn(), upsertDoc: vi.fn(async (_c, doc) => doc) };
+      const storage = { uploadBlob: vi.fn(async () => 'ok') };
+      const replicate = { configured, generate: vi.fn(async () => 'https://replicate/img.png') };
+      const packs = { load: vi.fn(async () => readPack(unzipPack(packZip()))) };
+      const renderPictures = vi.fn(async () => [{ slot: 'hero', buffer: Buffer.from('drawn'), contentType: 'image/png' }]);
+      const handlers = createManualImageHandlers({
+        guard: guardAs('editor'), store, storage, replicate, packs, renderPictures, uuid: () => 'img-1',
+        fetchImage: async () => ({ buffer: Buffer.from('png'), contentType: 'image/png' }),
+      });
+      return { handlers, store, storage, replicate, renderPictures };
+    }
+
+    it('makes a sample and a hero without the image model, or its key', async () => {
+      const { handlers, store, storage, replicate, renderPictures } = packHandlers();
+      const sample = await handlers.generatePromptSetSample(request({ setName: 'Plain', title: 'Cache the slow part' }), context);
+      expect(JSON.parse(sample.body)).toMatchObject({ success: true, imageProvider: 'style-pack' });
+      const preview = await handlers.generatePreviewImages(request({ articleId: 'd1', title: 'Cache the slow part', promptSet: 'Plain', aiImageTargets: ['hero'] }), context);
+      expect(JSON.parse(preview.body)).toMatchObject({ imageProvider: 'style-pack' });
+      expect(renderPictures.mock.calls.map(([{ only }]) => only)).toEqual(['cover', 'cover']);
+      expect(storage.uploadBlob.mock.calls.map((call) => call[2].toString())).toEqual(['drawn', 'drawn']);
+      expect(store.upsertDoc.mock.calls[0][1]).toMatchObject({ promptSet: 'Plain' });
+      expect(replicate.generate).not.toHaveBeenCalled();
+    });
+
+    it('still needs the key for the slots the image model makes', async () => {
+      const ask = (options) => packHandlers(options).handlers.generatePreviewImages(request({ articleId: 'd1', title: 'T', promptSet: 'Plain', aiImageTargets: ['hero', 'secondary1'] }), context);
+      expect((await ask()).status).toBe(503);
+      expect((await ask({ configured: true })).status).toBe(200);
+    });
   });
 
   it('generatePromptSetSample 400s without a set, 404s an unknown one, 403s without the role', async () => {

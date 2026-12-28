@@ -36,6 +36,8 @@ export const ADMIN_CONFIG_KEEP = Object.freeze({
     'article_voice',
     // The saved intro and its switches (intro-music/model.js).
     'intro_music',
+    // Which style packs are installed and which is the default (style-packs/index-doc.js). The packs' zips are not in it.
+    'style_packs',
     'newsletter_settings',
     'content_taxonomy',
     'reminders',

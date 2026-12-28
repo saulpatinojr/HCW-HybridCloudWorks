@@ -20,6 +20,24 @@ This project has not cut a tagged release; entries are grouped under
 ### Added
 
 - **Certification Tracker: the design note** ([#2436](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2436)). A proposal only, nothing built: [`docs/architecture/cert-tracker.md`](docs/architecture/cert-tracker.md) designs an owner-only admin Page for the certifications the owner is working on (access held, key dates, study log, and what happens on a pass). It hands a passed certification to the existing Certifications page as a hidden record rather than keeping a second list, stores no voucher codes, writes nothing to Notion, and breaks the build into pull requests T2 to T5 with their tests.
+
+- **Image Prompts: style packs.** The site can now draw covers in a style of your own. Upload the style as a zip under
+  **Style packs** on [Image Prompts](https://hybridcloudworks.com/admin/image-prompts), look at its sample pictures, and
+  press **Make default**, or assign it to some pages only. The site then draws each cover itself, with a square version
+  and up to four small pictures for inside the article, and pays for no image model. A text model picks the words and
+  the object, and anything the article does not say is left off. In Drafts, **Place the pictures** puts the small ones
+  beside the paragraphs they draw. A new version of a pack waits until you press **Use**, and the last five are kept. A
+  pack is checked whole before any of it is kept, and nothing in it is ever run. This repository holds no pack: with
+  none added, covers are made as before. The panel stays hidden until the next server deploy. How it works, and what is
+  in the zip: [Style packs](docs/content/style-packs.md).
+
+- **Speaking: 17 talks show their own pictures again (owner-approved 2026-12-28).** The move to Azure put them in
+  private storage, so the cards on [Speaking](https://hybridcloudworks.com/speaking) showed a drawing. The server now
+  hands out those 17 pictures by name, from a fixed list (`functions/src/lib/gallery/talk-pictures.js`), and anyone can
+  open them. The storage itself stays private, because it also holds the Ambassador page's attachments: any other file
+  in it still answers "not found". A picture that is missing keeps its drawing. A talk that names two pictures now
+  tries the second when the first does not load, which brings back the 17th, on The World of Microsoft Cloud Frameworks.
+
 - **Ambassador: programs with members from day one, tiers that fill up through the year, and a points import.** Not
   every program decides on an application. A program can now be marked "Member from day one" on
   [Settings](https://hybridcloudworks.com/admin/ambassador?tab=settings), and its tiers can be edited there. Its card on

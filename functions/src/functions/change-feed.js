@@ -23,6 +23,7 @@ import { createFeedHandlers } from '../lib/triggers/handlers.js';
 import { createImageMirror } from '../lib/triggers/image-mirror.js';
 import { createDashboardStatsMaintainer } from '../lib/triggers/dashboard-stats.js';
 import { createAiCoverGenerator, createReplicateClient } from '../lib/triggers/ai-cover.js';
+import { createStylePackLibrary } from '../lib/style-packs/library.js';
 import { createForgeReadyNotifier } from '../lib/triggers/forge-ready-notify.js';
 import { createSocialCaptionQueuer } from '../lib/triggers/social-caption-trigger.js';
 import { createNotifier } from '../lib/notify.js';
@@ -59,8 +60,9 @@ async function handlers(context) {
       storage,
       // modelForTask: the coverArt task's model (ADR 0034 slice 5, #860).
       replicate: createReplicateClient({ store, modelForTask: ai.modelForTask }),
-      // Plans a cover in the house style (the coverBrief task).
+      // Plans a cover in the house style or in a style pack (the coverBrief task).
       ai,
+      packs: createStylePackLibrary({ store, blobs: blobStorage }),
       uuid: () => crypto.randomUUID(),
       log: context,
     }),

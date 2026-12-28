@@ -402,6 +402,23 @@ export function toDraftSummary(doc = {}) {
   };
 }
 
+/**
+ * The mini pictures made with the draft's cover (triggers/ai-cover.js), with
+ * where each belongs. The address comes from the slot, so a file that was
+ * replaced or removed in the gallery is never offered.
+ */
+function picturesOf(doc) {
+  const pictures = Array.isArray(doc.articlePictures) ? doc.articlePictures : [];
+  return pictures
+    .map((picture) => ({
+      imageUrl: String(doc.aiImageUrls?.[picture?.slot] || ""),
+      after: String(picture?.after || ""),
+      align: ["left", "right", "all"].includes(picture?.align) ? picture.align : "right",
+      caption: String(picture?.caption || ""),
+    }))
+    .filter(({ imageUrl, after }) => imageUrl && after);
+}
+
 /** The open draft: the summary plus the eight editor fields. */
 export function toDraftView(doc = {}, viewer = null) {
   const front = doc.frontMatter || {};
@@ -418,6 +435,8 @@ export function toDraftView(doc = {}, viewer = null) {
     // (model.js writerView), and none of it is for an agent key
     // (page-links/answer-clean-up.js).
     draftWriter: writerView(doc, viewer),
+    // For "Place the pictures" beside the body.
+    pictures: picturesOf(doc),
     fields: {
       title: String(doc.Title || doc.title || ""),
       subtitle: String(doc.Summary ?? doc.summary ?? ""),

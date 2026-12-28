@@ -6,7 +6,7 @@
 import React, { useState } from 'react';
 import CoverArt from '@/components/shared/CoverArt';
 import MediaImage from '@/components/shared/MediaImage';
-import { pickPublicImageUrl } from '@/lib/blogUtils';
+import { normalizePublicImageUrl, pickPublicImageUrl } from '@/lib/blogUtils';
 import { coverTopic } from '@/lib/coverTopic';
 
 const LINK =
@@ -19,14 +19,19 @@ function talkTopic(name) {
 }
 
 /**
- * The stored picture, which opens larger when pressed, or a drawing when there
- * is none, when it is not one the site may show, or when it does not load.
+ * The stored picture, which opens larger when pressed. A talk may name two, and
+ * when one does not load (another site's picture may be blocked or gone) the
+ * other is tried. A drawing stands in when neither is left.
  */
 function CardImage({ view, onOpen }) {
-  const src = pickPublicImageUrl(view.imageUrl, view.imageFallback);
-  const [failed, setFailed] = useState(null);
+  const [failed, setFailed] = useState([]);
+  const src = pickPublicImageUrl(
+    ...[view.imageUrl, view.imageFallback].filter(
+      (url) => !failed.includes(normalizePublicImageUrl(url))
+    )
+  );
   const box = 'block size-24 shrink-0 overflow-hidden rounded-lg';
-  if (!src || failed === src) {
+  if (!src) {
     return (
       <span className={box}>
         <CoverArt topic={talkTopic(view.name)} seed={view.key} place={view.place} />
@@ -41,11 +46,12 @@ function CardImage({ view, onOpen }) {
       aria-label={`View image for ${view.name}`}
     >
       <MediaImage
+        key={src}
         src={src}
         loading="lazy"
         decoding="async"
         className="h-full w-full object-cover"
-        onError={() => setFailed(src)}
+        onError={() => setFailed([...failed, src])}
       />
     </button>
   );

@@ -17,6 +17,7 @@ import {
 import { assertAllowedPromptPage } from './pages.js';
 import { buildSetSaveFields } from './sets.js';
 import { isBuiltinSet, readPromptSet as readSet } from './builtin.js';
+import { readPackSet } from '../../style-packs/library.js';
 import {
   clearAssignmentsForSet,
   copyPrompts,
@@ -33,6 +34,20 @@ const BUILTIN_STAYS = json(409, {
   error:
     'This set is built in: covers are made from it when no other set applies, so it cannot be archived or renamed. Duplicate it to start a set of your own.',
 });
+
+const PACK_STAYS = json(409, {
+  error:
+    'This set comes from a style pack, so it is changed by adding a new version of the pack. You can still assign it to pages.',
+});
+
+/** The actions that would change a set, or make another of its name. */
+const CHANGES_A_SET = new Set(['saveSet', 'deleteSet', 'archiveSet', 'restoreSet', 'duplicateSet', 'renameSet', 'savePrompt', 'deletePrompt']);
+
+/** The refusal for a change to a style pack's set, or null. */
+export async function stylePackRefusal(store, { action, setName }) {
+  if (!setName || !CHANGES_A_SET.has(action)) return null;
+  return (await readPackSet(store, setName)) ? PACK_STAYS : null;
+}
 
 /**
  * The save fields, or the 400 for a body that fails validation. Only a

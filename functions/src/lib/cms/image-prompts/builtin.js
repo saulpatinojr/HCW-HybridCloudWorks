@@ -5,8 +5,12 @@
  * by field; deleting the stored copy brings the shipped one back. It cannot be
  * renamed or archived, because it is what a cover is made from when no other
  * set applies.
+ *
+ * A style pack the owner installed (lib/style-packs/) gives a set too. That one
+ * is read as it is: it is changed by adding a new version of the pack.
  */
 import { BUILTIN_COVER_PROMPT, BUILTIN_COVER_SET, HCW_COVER_SET } from '../../cover-style/style.js';
+import { readPackSet } from '../../style-packs/library.js';
 
 export const isBuiltinSet = (name) => name === HCW_COVER_SET;
 
@@ -17,10 +21,11 @@ const withBuiltinFields = (stored) => ({
   builtIn: true,
 });
 
-/** A set by name: the stored one, or the built-in one, or null. */
+/** A set by name: the stored one, the built-in one, a style pack's, or null. */
 export async function readPromptSet(store, name) {
   const stored = await store.readDoc('image_prompt_sets', name, name);
-  return isBuiltinSet(name) ? withBuiltinFields(stored) : stored;
+  if (isBuiltinSet(name)) return withBuiltinFields(stored);
+  return stored || readPackSet(store, name);
 }
 
 /** A prompt of a set: the stored one, or the built-in set's own, or null. */

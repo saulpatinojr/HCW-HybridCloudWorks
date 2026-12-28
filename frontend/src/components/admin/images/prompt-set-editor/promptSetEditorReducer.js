@@ -5,7 +5,7 @@
  * when a different set opens, every form follows it and nothing carries
  * over, while the tab, the new-set name and the sample subject stay.
  */
-import { promptFieldsFrom, setFieldsFrom } from './promptSetEditorModel';
+import { isStylePackSet, promptFieldsFrom, setFieldsFrom } from './promptSetEditorModel';
 
 export const setIdOf = (set) => set?.id || '';
 const firstPromptOf = (set) => set?.prompts?.[0];
@@ -25,9 +25,12 @@ function formsFor(set) {
   };
 }
 
+/** A style pack's set has nothing to edit, so it opens on its pages. */
+const firstTabOf = (set) => (isStylePackSet(set) ? 'pages' : 'set');
+
 export function initialEditorState(set) {
   return {
-    tab: 'set',
+    tab: firstTabOf(set),
     newName: '',
     showHistory: false,
     dialog: null,
@@ -38,7 +41,11 @@ export function initialEditorState(set) {
 }
 
 const HANDLERS = {
-  openSet: (state, { set }) => ({ ...state, ...formsFor(set) }),
+  openSet: (state, { set }) => ({
+    ...state,
+    tab: isStylePackSet(set) ? firstTabOf(set) : state.tab,
+    ...formsFor(set),
+  }),
   setTab: (state, { tab }) => ({ ...state, tab }),
   setNewName: (state, { value }) => ({ ...state, newName: value }),
   setField: (state, { key, value }) => ({ ...state, fields: { ...state.fields, [key]: value } }),
