@@ -848,59 +848,72 @@ export const awsArchitectures = {
       'High-availability routing with Global Accelerator, Route 53 and regional load balancers, with health checks and failover between regions.',
     promise:
       'Active-active traffic across regions through one pair of static addresses, with AWS Global Accelerator in front of regional Application Load Balancers.',
+    estimatedCost: 'About $240 a month',
     howItWorks: [
       'Amazon Route 53 resolves the domain to Global Accelerator’s static anycast addresses through an alias record.',
       'Global Accelerator uses each Application Load Balancer’s own health checks to follow the health of its region.',
-      'Traffic enters at the nearest edge location and travels over the AWS global network.',
-      'Regional ALBs terminate TLS and distribute requests across healthy targets in multiple Availability Zones.',
-      'If a region fails, Global Accelerator sends new connections to the next healthy region.',
+      'Traffic enters at an edge location near the user and travels over the AWS network to the nearest healthy region.',
+      'AWS WAF checks each request. The load balancer of the region ends the TLS connection and passes the request to a healthy server in one of two Availability Zones.',
+      'If a region fails, Global Accelerator sends new connections to the next healthy region. Connections that are already open are not moved.',
     ],
     keyServices: [
       service(
         'Amazon Route 53',
         'public',
-        'Points the domain at the accelerator with an alias record.'
-      ),
-      service(
-        'Application Load Balancer (ALB)',
-        'hub',
-        'Terminates TLS and balances HTTP/HTTPS traffic across multi-AZ compute targets.'
+        'Points the domain at the accelerator with an alias record.',
+        awsIcon('route-53')
       ),
       service(
         'AWS Global Accelerator',
         'speed',
-        'Gives static anycast addresses, and moves new connections away from a region that fails.'
+        'Gives two fixed addresses, and sends new connections away from a region that fails.',
+        awsIcon('global-accelerator')
+      ),
+      service(
+        'AWS WAF',
+        'security',
+        'Blocks known attacks, and addresses that ask too often, in both regions.',
+        awsIcon('waf')
+      ),
+      service(
+        'Application Load Balancer (ALB)',
+        'hub',
+        'Ends TLS and spreads the requests over the healthy servers of its region.',
+        awsIcon('application-load-balancer')
+      ),
+      service(
+        'Amazon VPC',
+        'lan',
+        'A private network in each region, where nothing has a public address.',
+        awsIcon('vpc')
+      ),
+      service(
+        'Amazon EC2 Auto Scaling',
+        'dynamic_feed',
+        'Runs two to six servers in each region, and replaces the ones that stop answering.',
+        awsIcon('ec2-auto-scaling')
       ),
     ],
     practices: [
       'Point each load balancer’s health check at a page that tests the application, not only its port.',
-      'Put AWS WAF on every regional Application Load Balancer.',
-      'Keep regional infrastructure definitions identical using Terraform modules.',
+      'Keep no sessions on a server, and make sure both regions can reach the data. This design holds none.',
+      'Leave each region enough room to carry all users until it has added servers.',
+      'Build both regions from the same Terraform lines, and update one of them first.',
     ],
     outcome: [
-      'Moves new connections away from a failed region in under a minute, and gives users everywhere the same two addresses.',
+      'Users everywhere get the same two addresses, and new connections leave a failed region by themselves. AWS says the accelerator can notice an unhealthy endpoint and stop using it in less than a minute. Measure it with your own application.',
+      'One Terraform file that builds all of it. It costs about $240 a month at list price for a small example in N. Virginia and Oregon.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This pattern provides global high availability for web applications by distributing traffic across multiple AWS Regions. It uses <strong>AWS Global Accelerator</strong> to bring users to a healthy region and <strong>Elastic Load Balancing</strong> to spread them within it.</p>
-      <h3>Core Components</h3>
+      <p>Two AWS Regions run the same application, and both serve users all the time. <strong>AWS Global Accelerator</strong> brings each user to the nearest healthy region, and an <strong>Application Load Balancer</strong> spreads the requests within it.</p>
+      <h3>When something fails</h3>
       <ul>
-        <li><strong>Amazon Route 53:</strong> Points your domain at the accelerator’s addresses.</li>
-        <li><strong>Application Load Balancer (ALB):</strong> Terminates SSL/TLS and balances traffic across EC2 instances or containers in multiple Availability Zones.</li>
-        <li><strong>AWS Global Accelerator:</strong> Provides the static addresses, follows the health of each region, and carries traffic over the AWS global network.</li>
+        <li><strong>A server:</strong> the load balancer stops using it, and Auto Scaling replaces it.</li>
+        <li><strong>An Availability Zone:</strong> the servers in the other zone carry on.</li>
+        <li><strong>A region:</strong> the accelerator sends new connections to the other one, which adds servers when it gets busy.</li>
       </ul>
     `,
-    terraformCode: `resource "aws_route53_record" "www" {
-  zone_id = aws_route53_zone.primary.zone_id
-  name    = "example.com"
-  type    = "A"
-
-  alias {
-    name                   = aws_globalaccelerator_accelerator.main.dns_name
-    zone_id                = aws_globalaccelerator_accelerator.main.hosted_zone_id
-    evaluate_target_health = true
-  }
-}`,
     interactiveLabId: 'aws-transit-gateway-walkthrough',
     whenNotToUse: [
       'Users in one country or one region. A second region doubles the servers and helps nobody.',
@@ -926,57 +939,87 @@ export const awsArchitectures = {
     category: 'Disaster Recovery',
     complexity: 'Level 400',
     description:
-      'Active-Passive setup using RDS Aurora Global Database and S3 Cross-Region Replication for mission-critical apps.',
+      'A small standby region with a live copy of the data, using Aurora Global Database and S3 Cross-Region Replication.',
     promise:
-      'A second region that is ready to take over, with Aurora replication that typically lags under a second and S3 objects copied across.',
+      'A second region that is small and already running, with a database copy that is typically less than a second behind and the files copied across. A person starts the takeover.',
+    estimatedCost: 'About $450 a month',
     howItWorks: [
-      'Primary region serves all read/write traffic through the active application tier and Aurora primary cluster.',
-      'Aurora Global Database replicates storage changes asynchronously to the secondary region with typical lag under 1 second.',
-      'Amazon S3 Cross-Region Replication (CRR) copies object writes and metadata to the standby regional bucket.',
-      'Standby region maintains warm or pilot-light compute capacity defined by the same Terraform workspace.',
-      'During a regional disaster, the secondary Aurora cluster is promoted to read/write and Route 53 cuts traffic over.',
+      'On a normal day Amazon Route 53 sends all users to the primary region, where the application reads and writes in the Aurora primary cluster.',
+      'Aurora Global Database copies every change to the cluster in the standby region, typically in less than a second.',
+      'Amazon S3 Cross-Region Replication copies new files to the bucket in the standby region, a little later than they were written.',
+      'The standby region runs all the time at a small size: one server and a small database, from the same Terraform file. It grows when users arrive.',
+      'When the primary region stops answering, Route 53 sends users to the standby by itself. They can only read there until a person promotes the standby database.',
     ],
     keyServices: [
       service(
+        'Amazon Route 53',
+        'public',
+        'Checks the primary region, and sends users to the standby when it stops answering.',
+        awsIcon('route-53')
+      ),
+      service(
+        'Application Load Balancer (ALB)',
+        'hub',
+        'The way into each region. Ends TLS and leaves out servers that do not answer.',
+        awsIcon('application-load-balancer')
+      ),
+      service(
+        'Amazon EC2 Auto Scaling',
+        'dynamic_feed',
+        'Runs two servers in the primary region and one in the standby, and adds more on demand.',
+        awsIcon('ec2-auto-scaling')
+      ),
+      service(
         'Amazon Aurora Global Database',
         'database',
-        'Replicates database storage across regions with sub-second latency and fast promotion.'
+        'Copies the database to the standby region, where it can be read, and promoted by a person.',
+        awsIcon('aurora')
       ),
       service(
         'Amazon S3 Cross-Region Replication',
         'cloud_sync',
-        'Copies objects to the second region. Objects encrypted with KMS need a setting of their own in the rule.'
+        'Copies new files to the standby region, one way, the encrypted ones too.',
+        awsIcon('s3')
       ),
       service(
-        'HashiCorp Terraform',
-        'code',
-        'Maintains parity between primary and standby regional network and compute stacks.'
+        'Amazon VPC',
+        'lan',
+        'A separate network in each region, with a layer for each part of the application.',
+        awsIcon('vpc')
+      ),
+      service(
+        'AWS Key Management Service (KMS)',
+        'key',
+        'A key in each region, so the copies can be opened when the primary region is gone.',
+        awsIcon('key-management-service')
+      ),
+      service(
+        'Amazon CloudWatch',
+        'notifications_active',
+        'Emails a person when the copy is late or when users arrive in the standby region.',
+        awsIcon('cloudwatch')
       ),
     ],
     practices: [
-      'Monitor Aurora Global Database replication lag (`AuroraGlobalDBReplicationLag`) with CloudWatch alarms.',
-      'Use S3 Replication Time Control (S3 RTC) for compliance-critical object buckets.',
-      'Run quarterly automated failover game days to verify RTO and DNS TTL behavior.',
+      'Watch how far the copy is behind (`AuroraGlobalDBReplicationLag`), with an alarm in the standby region.',
+      'Decide who may start a failover, and write the commands down outside the primary region.',
+      'Practice the failover a few times a year and write down the times. Until you have, you do not know your recovery time.',
+      'Turn on S3 Replication Time Control when you need a promised time for the copy of a file.',
     ],
     outcome: [
-      'Survives the loss of a region with data loss typically measured in seconds and recovery in minutes, once somebody starts the failover.',
+      'A second region with your data already in it, for the day the first one is lost. A failover can lose the last writes, and how long it takes depends on the person who starts it and on how fast the standby grows.',
+      'One Terraform file that builds all of it. It costs about $450 a month at list price for a small example in N. Virginia and Oregon.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>A robust Disaster Recovery (DR) strategy ensuring business continuity even in the event of a full regional outage. This pattern follows an <strong>Active-Passive</strong> (Pilot Light or Warm Standby) approach.</p>
-      <h3>Key Technologies</h3>
+      <p>This is a <strong>warm standby</strong>: a second region runs a small copy of the whole system, so it can answer at once and has to grow before it can carry everybody. <strong>Aurora Global Database</strong> and <strong>S3 Cross-Region Replication</strong> keep the data there.</p>
+      <h3>When the primary region is lost</h3>
       <ul>
-        <li><strong>RDS Aurora Global Database:</strong> Provides fast cross-region replication with typical latency of under 1 second.</li>
-        <li><strong>S3 Cross-Region Replication (CRR):</strong> Automatically replicates objects across regions for data backup.</li>
-        <li><strong>AWS CloudFormation/Terraform:</strong> Used to maintain identical infrastructure definitions across regions.</li>
+        <li><strong>Users</strong> are moved by Route 53, without anybody.</li>
+        <li><strong>The database</strong> waits for a person to promote it, because the last writes can be lost.</li>
+        <li><strong>The servers</strong> grow with the load. The minimum is for you to raise.</li>
       </ul>
     `,
-    terraformCode: `resource "aws_rds_global_cluster" "example" {
-  global_cluster_identifier = "global-test"
-  engine                    = "aurora-mysql"
-  engine_version            = "8.0.mysql_aurora.3.10.7"
-  database_name             = "example_db"
-}`,
     interactiveLabId: 'aws-transit-gateway-walkthrough',
     whenNotToUse: [
       'A system that can be down for half a day. A nightly copy in another region is enough, and far cheaper.',
@@ -992,7 +1035,7 @@ export const awsArchitectures = {
       costTrap(
         'A second region at full size',
         'Servers that wait at full size cost the same as the ones that work.',
-        'Keep the database running there and the servers small, and scale out when you fail over.'
+        'Keep the database running there and the servers few, and add more when you fail over. That takes longer, so practice it.'
       ),
     ],
     tags: ['Disaster Recovery', 'Enterprise', 'Compliance'],
