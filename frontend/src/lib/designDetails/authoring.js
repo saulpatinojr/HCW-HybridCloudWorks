@@ -19,6 +19,12 @@ export const TERRAFORM_CHECKED =
 /** The same, for a file that builds in an AWS account. */
 export const AWS_TERRAFORM_CHECKED = TERRAFORM_CHECKED.replace('a subscription', 'an AWS account');
 
+/** The same, for a file that builds in a Google Cloud project. */
+export const GCP_TERRAFORM_CHECKED = TERRAFORM_CHECKED.replace(
+  'a subscription',
+  'a Google Cloud project'
+);
+
 /** One line of the monthly cost: how many, of what, at what price. */
 export const costLine = (label, quantity, unit, unitPrice, note = '') => ({
   label,
@@ -111,5 +117,184 @@ export const awsAssessment = (checkedOn, checklist) => ({
     costOptimization: 10,
     sustainability: 4,
   },
+  checklist,
+});
+
+/** Where Google Cloud prices are read from: its public list of SKUs. */
+export const GCP_PRICES = Object.freeze({
+  label: 'Google Cloud SKU prices',
+  url: 'https://cloud.google.com/skus',
+});
+
+const GOOGLE_FRAMEWORK = 'https://docs.cloud.google.com/architecture/framework';
+
+/**
+ * The principles of the Google Cloud Well-Architected Framework, in Google's
+ * order and in its own words, with the page of each. Read on 2026-12-28.
+ */
+const GOOGLE_PRINCIPLES = {
+  operationalExcellence: [
+    'operational-excellence',
+    [
+      'Ensure operational readiness and performance using CloudOps',
+      'operational-readiness-and-performance-using-cloudops',
+    ],
+    ['Manage incidents and problems', 'manage-incidents-and-problems'],
+    ['Manage and optimize cloud resources', 'manage-and-optimize-cloud-resources'],
+    ['Automate and manage change', 'automate-and-manage-change'],
+    ['Continuously improve and innovate', 'continuously-improve-and-innovate'],
+  ],
+  securityPrivacyCompliance: [
+    'security',
+    ['Implement security by design', 'implement-security-by-design'],
+    ['Implement zero trust', 'implement-zero-trust'],
+    ['Implement shift-left security', 'implement-shift-left-security'],
+    ['Implement preemptive cyber defense', 'implement-preemptive-cyber-defense'],
+    ['Use AI securely and responsibly', 'use-ai-securely-and-responsibly'],
+    ['Use AI for security', 'use-ai-for-security'],
+    [
+      'Meet regulatory, compliance, and privacy needs',
+      'meet-regulatory-compliance-and-privacy-needs',
+    ],
+  ],
+  reliability: [
+    'reliability',
+    [
+      'Define reliability based on user-experience goals',
+      'define-reliability-based-on-user-experience-goals',
+    ],
+    ['Set realistic targets for reliability', 'set-targets'],
+    [
+      'Build highly available systems through resource redundancy',
+      'build-highly-available-systems',
+    ],
+    ['Take advantage of horizontal scalability', 'horizontal-scalability'],
+    ['Detect potential failures by using observability', 'observability'],
+    ['Design for graceful degradation', 'graceful-degradation'],
+    ['Perform testing for recovery from failures', 'perform-testing-for-recovery-from-failures'],
+    ['Perform testing for recovery from data loss', 'perform-testing-for-recovery-from-data-loss'],
+    ['Conduct thorough postmortems', 'conduct-postmortems'],
+  ],
+  costOptimization: [
+    'cost-optimization',
+    ['Align cloud spending with business value', 'align-cloud-spending-business-value'],
+    ['Foster a culture of cost awareness', 'foster-culture-cost-awareness'],
+    ['Optimize resource usage', 'optimize-resource-usage'],
+    ['Optimize continuously', 'optimize-continuously'],
+  ],
+  performanceOptimization: [
+    'performance-optimization',
+    ['Plan resource allocation', 'plan-resource-allocation'],
+    ['Take advantage of elasticity', 'elasticity'],
+    ['Promote modular design', 'promote-modular-design'],
+    [
+      'Continuously monitor and improve performance',
+      'continuously-monitor-and-improve-performance',
+    ],
+  ],
+  sustainability: [
+    'sustainability',
+    ['Use regions that consume low-carbon energy', 'low-carbon-regions'],
+    ['Optimize AI and ML workloads for energy efficiency', 'ai-ml-energy-efficiency'],
+    ['Optimize resource usage for sustainability', 'optimize-resource-usage'],
+    ['Develop energy-efficient software', 'energy-efficient-software'],
+    ['Optimize data and storage for sustainability', 'optimize-storage'],
+    ['Continuously measure and improve sustainability', 'continuously-measure-improve'],
+    ['Promote a culture of sustainability', 'culture'],
+    ['Align sustainability practices with industry guidelines', 'industry-guidelines'],
+  ],
+};
+
+/** One principle, by its place in Google's list: how the design does, and why. */
+const googleLine = (pillar) => (n, result, why) => {
+  const [section, ...principles] = GOOGLE_PRINCIPLES[pillar];
+  const [title, page] = principles[n - 1];
+  return {
+    pillar,
+    code: `Principle ${n}:`,
+    title,
+    url: `${GOOGLE_FRAMEWORK}/${section}/${page}`,
+    result,
+    why,
+  };
+};
+export const gOperations = googleLine('operationalExcellence');
+export const gSecurity = googleLine('securityPrivacyCompliance');
+export const gReliability = googleLine('reliability');
+export const gCost = googleLine('costOptimization');
+export const gPerformance = googleLine('performanceOptimization');
+export const gSustainability = googleLine('sustainability');
+
+/** An assessment against those principles, as they stood on `checkedOn`. */
+export const gcpAssessment = (checkedOn, checklist) => ({
+  provider: 'gcp',
+  checkedOn,
+  checklistLength: Object.fromEntries(
+    Object.entries(GOOGLE_PRINCIPLES).map(([pillar, [, ...list]]) => [pillar, list.length])
+  ),
+  checklist,
+});
+
+/**
+ * The capabilities of the FinOps Framework by domain, in the FinOps
+ * Foundation's order, with the last part of each one's address. Read on
+ * 2026-12-28.
+ */
+const FINOPS_CAPABILITIES = {
+  understandUsageCost: {
+    'data-ingestion': 'Data Ingestion',
+    allocation: 'Allocation',
+    'reporting-analytics': 'Reporting & Analytics',
+    'anomaly-management': 'Anomaly Management',
+  },
+  quantifyBusinessValue: {
+    'planning-estimating': 'Planning & Estimating',
+    forecasting: 'Forecasting',
+    budgeting: 'Budgeting',
+    'kpis-benchmarking': 'KPIs & Benchmarking',
+    'unit-economics': 'Unit Economics',
+  },
+  optimizeUsageCost: {
+    'architecting-workload-placement': 'Architecting & Workload Placement',
+    'usage-optimization': 'Usage Optimization',
+    'rate-optimization': 'Rate Optimization',
+    'licensing-saas': 'Licensing & SaaS',
+    sustainability: 'Sustainability',
+  },
+  manageFinopsPractice: {
+    'executive-strategy-alignment': 'Executive Strategy Alignment',
+    'finops-practice-operations': 'FinOps Practice Operations',
+    'governance-policy-risk': 'Governance, Policy & Risk',
+    'finops-education-enablement': 'FinOps Education & Enablement',
+    'invoicing-chargeback': 'Invoicing & Chargeback',
+    'finops-assessment': 'FinOps Assessment',
+    'automation-tools-services': 'Automation, Tools & Services',
+    'intersecting-disciplines': 'Intersecting Disciplines',
+  },
+};
+
+/** One capability, by its address: how far the design brings it, and why. */
+export const capability = (page, result, why) => {
+  const [pillar, list] = Object.entries(FINOPS_CAPABILITIES).find(([, pages]) => page in pages);
+  return {
+    pillar,
+    code: '',
+    title: list[page],
+    url: `https://www.finops.org/framework/capabilities/${page}/`,
+    result,
+    why,
+  };
+};
+
+/** An assessment against those capabilities, as they stood on `checkedOn`. */
+export const finopsAssessment = (checkedOn, checklist) => ({
+  provider: 'finops',
+  checkedOn,
+  checklistLength: Object.fromEntries(
+    Object.entries(FINOPS_CAPABILITIES).map(([domain, pages]) => [
+      domain,
+      Object.keys(pages).length,
+    ])
+  ),
   checklist,
 });

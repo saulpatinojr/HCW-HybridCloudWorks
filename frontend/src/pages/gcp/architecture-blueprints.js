@@ -27,8 +27,9 @@ export const staticBlueprints = [
     title: 'Global Load Balancing',
     slug: 'global-load-balancing',
     description:
-      'Global external HTTP(S) load balancing with Cloud Armor, regional failover policies, and CDN edge caching for resilient web workloads.',
+      'Global external Application Load Balancer with Cloud Armor, a cache close to the users, and failover between two regions.',
     level: 'Production',
+    cost: 'About $240 a month',
     featured: true,
   },
   {
@@ -38,8 +39,9 @@ export const staticBlueprints = [
     title: 'BigQuery Data Lake',
     slug: 'bigquery-data-lake',
     description:
-      'Analytics architecture combining BigQuery, Knowledge Catalog, and Cloud Storage lifecycle controls for governed enterprise reporting.',
+      'Raw files in Cloud Storage become clean BigQuery tables every night, checked by Knowledge Catalog. Analysts see only what they may. The cost is without Looker.',
     level: 'Production',
+    cost: 'About $40 a month',
   },
   {
     id: 3,
@@ -50,6 +52,7 @@ export const staticBlueprints = [
     description:
       'Private connectivity pattern using Dedicated Interconnect, Cloud Router, and HA VPN fallback for critical hybrid systems.',
     level: 'Mission Critical',
+    cost: 'About $7,250 a month',
   },
   {
     id: 4,
@@ -58,8 +61,9 @@ export const staticBlueprints = [
     title: 'Vertex AI Pipeline',
     slug: 'vertex-ai-pipeline',
     description:
-      'Machine learning from data to an approved model in service, with pipelines, a feature store and a model registry, across development, test and production projects.',
+      'Machine learning from data to an approved model in service, with a pipeline, a feature store, a model registry and an endpoint that is watched.',
     level: 'Production',
+    cost: 'About $820 a month',
   },
   {
     id: 5,
@@ -68,8 +72,9 @@ export const staticBlueprints = [
     title: 'Zero Trust Security',
     slug: 'zero-trust-security',
     description:
-      'Identity-Aware Proxy and Chrome Enterprise Premium architecture enforcing context-aware access and workload isolation across environments.',
+      'Private applications behind Identity-Aware Proxy, which checks the person and the device on every request, with a perimeter around the data.',
     level: 'Mission Critical',
+    cost: 'About $590 a month',
   },
   {
     id: 6,
@@ -78,7 +83,8 @@ export const staticBlueprints = [
     title: 'Cloud Run Microservices',
     slug: 'cloud-run-microservices',
     description:
-      'Containerized microservices pattern using Cloud Run, Eventarc, and Pub/Sub with autoscaling and per-service least-privilege IAM.',
+      'Two containers on Cloud Run that meet only through a message: Pub/Sub and Eventarc between them, and a service account with few rights for each.',
     level: 'Production',
+    cost: 'About $30 a month',
   },
 ];

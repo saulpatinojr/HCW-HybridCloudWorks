@@ -30,6 +30,9 @@ const azureIcon = (name) => `/diagrams/icons/azure/${name}.svg`;
 /** The same, of an AWS service. */
 const awsIcon = (name) => `/diagrams/icons/aws/${name}.svg`;
 
+/** The same, of a Google Cloud service. */
+const gcpIcon = (name) => `/diagrams/icons/gcp/${name}.svg`;
+
 /** The day the prices in the cost traps were read on the providers' own pages. */
 const PRICES_READ = '2026-12-28';
 
@@ -1461,127 +1464,76 @@ export const gcpArchitectures = {
     category: 'Compute & Networking',
     complexity: 'Production',
     description:
-      'Global external HTTP(S) load balancing with Cloud Armor, regional failover policies, and CDN edge caching for resilient web workloads.',
+      'Global external Application Load Balancer with Cloud Armor, a cache close to the users, and failover between two regions.',
     promise:
       'One anycast address, automatic failover between regions, and Cloud Armor at the edge, in front of Cloud Run and Compute Engine.',
+    estimatedCost: 'About $240 a month',
     howItWorks: [
       'Visitors reach one anycast IP address, and Google takes the connection at the edge location nearest to them.',
-      'Google Cloud Armor checks each request against its rules and rate limits before it reaches a backend.',
-      'The load balancer’s URL map picks the backend service for the address that was asked for.',
-      'The backend service sends the request to the nearest healthy region, to Compute Engine instance groups or Cloud Run.',
-      'Cloud CDN answers for files it has cached, so those requests never reach a region.',
+      'Google Cloud Armor checks each request against its rules and rate limit before it reaches a backend.',
+      'The load balancer’s URL map picks the backend service by the path: /api goes to Cloud Run, everything else to the website on Compute Engine.',
+      'The backend service sends the request to the nearest healthy region. When that region fails, the next requests go to the other one.',
+      'Cloud CDN answers for files it has cached. Those requests never reach a region, and the Cloud Armor rules do not see them.',
     ],
-    topology: {
-      caption:
-        'Anycast ingress through Google Front End and Cloud Armor to regional backend services',
-      surrounding: ['Cloud DNS', 'Cloud Armor', 'Cloud Monitoring', 'VPC Network'],
-      stages: [
-        stage(
-          'users-anycast',
-          'Global Clients & Anycast IP',
-          'Traffic terminates at the nearest Google edge PoP over single anycast VIP.',
-          'Edge PoP',
-          'TLS 1.3 + HTTP/2'
-        ),
-        stage(
-          'cloud-armor',
-          'Cloud Armor Security Policy',
-          'Layer-7 filtering against OWASP Top 10 with adaptive rate limiting.',
-          'Edge Defense',
-          'WAF Prevention'
-        ),
-        stage(
-          'gfe-url-map',
-          'URL Map & SSL Proxy',
-          'Content-based routing directing traffic to nearest healthy backend region.',
-          'Google Front End',
-          'Region Affinity'
-        ),
-        stage(
-          'backend-services',
-          'Multi-Region Backend Services',
-          'Regional managed instance groups and serverless network endpoint groups.',
-          'Region Primary & Secondary',
-          'Capacity Health Checks'
-        ),
-        stage(
-          'cloud-cdn',
-          'Cloud CDN Cache Fill',
-          'Edge caching for static assets with signed URL validation for private media.',
-          'Edge Cache',
-          'Origin Shield'
-        ),
-      ],
-    },
-    hotspots: [
-      hotspot(
-        'spot-armor',
-        [25, 35],
-        'Cloud Armor',
-        'Edge DDoS & WAF Rules',
-        'Filters malicious requests before they reach the backends.'
-      ),
-      hotspot(
-        'spot-urlmap',
-        [50, 50],
-        'Global Forwarding',
-        'Anycast URL Map',
-        'Directs clients to lowest-latency regional backends.'
-      ),
-      hotspot(
-        'spot-backends',
-        [75, 65],
-        'Backend Services',
-        'Autoscaling Compute',
-        'Regional instance groups scaling dynamically on CPU load.'
-      ),
-    ],
-    services: [
+    keyServices: [
       service(
-        'Global External Application Load Balancer',
+        'Global external Application Load Balancer',
         'hub',
-        'Distributes HTTP(S) traffic across multiple cloud regions using Google global network.'
+        'One address for the whole world. Ends TLS close to the user.',
+        gcpIcon('networking')
+      ),
+      service(
+        'URL map and backend services',
+        'alt_route',
+        'Pick the website or the API by the path, and the nearest healthy region.',
+        gcpIcon('networking')
       ),
       service(
         'Google Cloud Armor',
         'shield',
-        'Provides enterprise DDoS protection, IP allowlisting, and OWASP rule inspection.'
+        'Blocks known attacks, and addresses that ask too often.',
+        gcpIcon('networking')
       ),
       service(
         'Cloud CDN',
         'cached',
-        'Caches static and dynamic content at Google points of presence globally.'
+        'Keeps copies of the website’s static files close to the users.',
+        gcpIcon('networking')
       ),
       service(
-        'Compute Engine MIGs',
+        'Compute Engine',
         'dns',
-        'Autoscaling regional managed instance groups running containerized application tiers.'
+        'Runs the website on two to six servers in each region, and replaces the ones that stop answering.',
+        gcpIcon('compute-engine')
+      ),
+      service(
+        'Cloud Run',
+        'cloud',
+        'Runs the API in both regions, and tells the load balancer when one is unhealthy.',
+        gcpIcon('cloud-run')
       ),
     ],
     practices: [
-      'Attach a Cloud Armor security policy with a rate limit to every backend service.',
-      'Give instance groups a health check with a timeout under 5 seconds. Serverless backends take none.',
-      'Enforce modern TLS profile requiring TLS 1.2+ with restricted cipher suites.',
+      'Attach a Cloud Armor security policy with a rate limit to every backend service, and put the rules against attacks before the limit.',
+      'Give instance groups a health check with a timeout under 5 seconds. Cloud Run takes none: give it a readiness probe and one waiting instance in each region.',
+      'Refuse everything older than TLS 1.2 with an SSL policy.',
+      'Leave each region enough quota to carry all users until the other one is back.',
     ],
     outcome: [
-      'Moves traffic to a healthy region, typically seconds after health checks fail, with DDoS protection at the edge.',
+      'Requests leave a failed region by themselves. A web server that stops answering gets no new requests after about ten seconds. Measure the failover with your own application.',
+      'One Terraform file that builds all of it. It costs about $240 a month at list price for a small example in Iowa and Belgium.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This reference architecture leverages Google Cloud Global External Application Load Balancer with Cloud Armor to deliver resilient, high-performance web applications across multiple regions.</p>
-      <h3>Core Components</h3>
+      <p>Two Google Cloud regions run the same website and the same API, and both serve users all the time. A <strong>global external Application Load Balancer</strong> gives them one address and sends each request to the nearest healthy region.</p>
+      <h3>When something fails</h3>
       <ul>
-        <li><strong>Global Forwarding Rule:</strong> Single anycast IP address advertising via BGP worldwide.</li>
-        <li><strong>Cloud Armor Policy:</strong> Evaluates incoming requests at the Google edge against OWASP CRS rulesets.</li>
-        <li><strong>Regional Backend Services:</strong> Balances requests across independent regional compute pools based on capacity and proximity.</li>
+        <li><strong>A server:</strong> the load balancer stops using it, and the instance group replaces it.</li>
+        <li><strong>A zone:</strong> the servers in the other zones carry on, and so does Cloud Run.</li>
+        <li><strong>A region:</strong> requests go to the other one, which adds servers and instances when it gets busy.</li>
       </ul>
+      <p>The website and the API fail over on their own. One can move to the other region while the other stays.</p>
     `,
-    terraformCode: `resource "google_compute_global_forwarding_rule" "default" {
-  name       = "global-alb-rule"
-  target     = google_compute_target_https_proxy.default.id
-  port_range = "443"
-  ip_address = google_compute_global_address.default.address
-}`,
     whenNotToUse: [
       'Services that only other services call, in one region. Use an internal load balancer.',
       'A static website. Cloud Storage with Cloud CDN serves it with no backend to run.',
@@ -1608,111 +1560,76 @@ export const gcpArchitectures = {
     category: 'Data & Analytics',
     complexity: 'Production',
     description:
-      'Analytics architecture combining BigQuery, Knowledge Catalog, and Cloud Storage lifecycle controls for governed enterprise reporting.',
+      'Raw files in Cloud Storage become clean tables in BigQuery every night. Knowledge Catalog describes and checks them, and analysts see only what they may.',
     promise:
-      'Serverless analytics with a data catalog, automatic storage lifecycles, column-level access control and customer-managed keys.',
+      'Analytics with no server to run: a data catalog, cheaper storage for old files, access rules for single columns, and an encryption key of your own.',
+    estimatedCost: 'About $40 a month',
     howItWorks: [
-      'Sources land their files in a Cloud Storage bucket, where lifecycle rules move old files to cheaper storage.',
-      'Knowledge Catalog, formerly Dataplex, finds the schemas, profiles the quality of the data and makes it searchable.',
-      'The data is loaded and transformed into partitioned BigQuery tables. Policy tags hide sensitive columns, and Cloud KMS holds the keys.',
-      'Analysts read authorized views through Looker, and see only the columns they are allowed to.',
+      'Sources land their files in a Cloud Storage bucket, where a lifecycle rule moves files older than 90 days to cheaper storage.',
+      'Knowledge Catalog, formerly Dataplex, finds the columns of the files, checks the quality of the data every morning and makes it searchable.',
+      'Every night the new files are loaded and cleaned into a BigQuery table with a partition for each day. Policy tags hide the columns with personal data from everybody who was not named, and Cloud KMS holds the key.',
+      'Analysts read authorized views through Looker. Each query runs as the person who asks, so they see only the columns they are allowed to.',
     ],
-    topology: {
-      caption: 'Data lake ingestion, transformation, and governed consumption architecture',
-      surrounding: ['Knowledge Catalog', 'Cloud KMS', 'Cloud IAM', 'VPC Service Controls'],
-      stages: [
-        stage(
-          'ingest-gcs',
-          'Cloud Storage Raw Lake',
-          'Multi-zone raw data buckets with lifecycle transitions to nearline storage.',
-          'Landing Zone',
-          'Object Versioning'
-        ),
-        stage(
-          'dataplex-discovery',
-          'Knowledge Catalog (formerly Dataplex)',
-          'Finds schemas and profiles data quality.',
-          'Governance Mesh',
-          'Policy Tag RBAC'
-        ),
-        stage(
-          'bigquery-warehouse',
-          'BigQuery Unified Warehouse',
-          'Partitioned and clustered analytical datasets with customer-managed keys.',
-          'Analytics Engine',
-          'Column-Level Access Control'
-        ),
-        stage(
-          'consumption-bi',
-          'Enterprise BI & Looker',
-          'Governed semantic layer connecting business analysts to curated views.',
-          'Consumption Tier',
-          'Authorized Views'
-        ),
-      ],
-    },
-    hotspots: [
-      hotspot(
-        'spot-gcs',
-        [20, 40],
-        'Raw Storage',
-        'Cloud Storage Bucket',
-        'Landing bucket with object lifecycle rules and KMS encryption.'
-      ),
-      hotspot(
-        'spot-dataplex',
-        [50, 50],
-        'Knowledge Catalog',
-        'Governance Zone',
-        'Discovers schemas and describes the data.'
-      ),
-      hotspot(
-        'spot-bq',
-        [80, 60],
-        'BigQuery Core',
-        'Serverless SQL',
-        'Optimized partitioned storage for fast SQL queries.'
-      ),
-    ],
-    services: [
+    keyServices: [
       service(
-        'BigQuery',
-        'storage',
-        'Serverless enterprise data warehouse supporting petabyte-scale SQL queries.'
-      ),
-      service(
-        'Google Cloud Storage',
+        'Cloud Storage',
         'folder',
-        'Durable object storage foundation for structured and unstructured data assets.'
+        'Keeps the raw files, and moves old ones to cheaper storage.',
+        gcpIcon('cloud-storage')
       ),
       service(
         'Knowledge Catalog (formerly Dataplex)',
         'analytics',
-        'Unified data fabric for centralized data discovery, governance, and quality metrics.'
+        'Lists what is in the lake, and checks the new data every morning.',
+        gcpIcon('data-analytics')
+      ),
+      service(
+        'BigQuery',
+        'storage',
+        'Holds the clean table and runs the SQL, billed by what a query reads.',
+        gcpIcon('bigquery')
+      ),
+      service(
+        'Policy tags',
+        'label',
+        'Close a column with personal data to everybody who was not named.',
+        gcpIcon('security-identity')
       ),
       service(
         'Cloud KMS',
         'vpn_key',
-        'Provides customer-managed encryption keys for stored data assets.'
+        'Holds the key that encrypts the files and the tables.',
+        gcpIcon('security-identity')
+      ),
+      service(
+        'Looker',
+        'bar_chart',
+        'Shows reports from the views. You buy it from Google and connect it.',
+        gcpIcon('looker')
       ),
     ],
     practices: [
-      'Partition BigQuery tables on ingestion date or timestamp and cluster by high-cardinality query keys.',
-      'Protect columns with personal data by BigQuery policy tags.',
-      'Apply automated Cloud Storage lifecycle rules transitioning raw data to Coldline after 90 days.',
+      'Partition tables by day, sort them by the columns that people filter on, and refuse a query that names no days.',
+      'Put a policy tag on every column with personal data, and name the few people who may read it.',
+      'Let people read views and not the tables, and let Looker ask as the person and not with one shared account.',
+      'Move raw files to Coldline after 90 days. They are kept for the day you have to load them again.',
     ],
     outcome: [
-      'Delivers a governed, secure analytics platform with automated data cataloging and fast SQL queries.',
+      'Analysts ask questions in SQL or in Looker, and never see a column that was closed to them. An email tells you in the morning when the new data is missing or wrong.',
+      'One Terraform file that builds all of it but Looker, for about $40 a month at list price in Iowa (us-central1) with 1,000 GiB stored and 3 TiB read. Looker comes on top, and Google gives its price on request. The table in the file is a small example with orders, for you to replace.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This reference design establishes a modern enterprise data lakehouse combining Cloud Storage object storage with BigQuery analytics and Knowledge Catalog governance.</p>
+      <p>A data lake keeps raw data as it came, next to clean tables made from it. Storage and queries are separate here, so you pay for each on its own.</p>
+      <h3>Workflow</h3>
+      <ul>
+        <li><strong>Collect:</strong> Your systems put files into one <strong>Cloud Storage</strong> bucket, in a folder for each day.</li>
+        <li><strong>Clean:</strong> Every night the day before is loaded into <strong>BigQuery</strong>, and one SQL query drops duplicates and adds it to the table.</li>
+        <li><strong>Check:</strong> <strong>Knowledge Catalog</strong> describes the new rows and tests them. You get an email when a test fails.</li>
+        <li><strong>Protect:</strong> <strong>Policy tags</strong> close the columns with personal data, and <strong>Cloud KMS</strong> holds the key for everything.</li>
+        <li><strong>Ask:</strong> Analysts read views, in <strong>Looker</strong> or with SQL.</li>
+      </ul>
     `,
-    terraformCode: `resource "google_bigquery_dataset" "analytics" {
-  dataset_id    = "enterprise_lake"
-  friendly_name = "Governed Data Lake"
-  location      = "US"
-}`,
     interactiveLabId: 'gcp-shared-vpc-walkthrough',
     whenNotToUse: [
       'An application that reads and writes single rows. Use Cloud SQL or Spanner.',
@@ -1728,7 +1645,13 @@ export const gcpArchitectures = {
       costTrap(
         'Raw files kept in several regions',
         'Dual-region and multi-region buckets cost more for every GB, and raw files can usually be fetched again.',
-        'Keep raw files in one region, and let a lifecycle rule move old ones to Coldline.'
+        'Keep raw files in one region, and let a lifecycle rule move old ones to Coldline.',
+        'https://cloud.google.com/storage/pricing'
+      ),
+      costTrap(
+        'Looker is not in the total',
+        'Google sells Looker with a yearly contract and does not publish the price. It is likely to be more than all the rest here.',
+        'Ask for a quote before you plan with it. Until then, analysts can query the same views in the BigQuery console.'
       ),
     ],
     tags: ['Data', 'Analytics', 'Governance', 'BigQuery'],
@@ -1741,118 +1664,72 @@ export const gcpArchitectures = {
       'Private connectivity pattern using Dedicated Interconnect, Cloud Router, and HA VPN fallback for critical hybrid systems.',
     promise:
       'Four Dedicated Interconnect connections in two metros, the layout Google’s 99.99% SLA asks for, with HA VPN tunnels behind them.',
+    estimatedCost: 'About $7,250 a month',
     howItWorks: [
-      'Two edge routers in your data center announce its routes to Google Cloud over BGP.',
+      'Two edge routers in your data center announce its address ranges to Google Cloud over BGP.',
       'Dedicated Interconnect connects them through two metros, with two connections in each, so no single site carries everything.',
       'In each of two regions, a Cloud Router exchanges routes over two VLAN attachments and moves traffic when a path fails.',
       'An HA VPN over the internet waits as an encrypted backup. Interconnect itself is not encrypted by default.',
       'A Shared VPC network carries the connection to the service projects, so each team does not build its own.',
     ],
-    topology: {
-      caption: 'Hybrid on-premises to Google Cloud routing topology with BGP multi-pathing',
-      surrounding: ['Cloud Router', 'Dedicated Interconnect', 'HA Cloud VPN', 'Cloud Monitoring'],
-      stages: [
-        stage(
-          'onprem-dc',
-          'Customer Data Center',
-          'Redundant edge routers with 10 Gbps connections to two metros.',
-          'On-Premises',
-          'BGP Active-Active'
-        ),
-        stage(
-          'colocation-meet',
-          'Colocation facilities',
-          'Two connections in each of two metros, in separate zones.',
-          'Partner PoP',
-          'Physical Diversity'
-        ),
-        stage(
-          'cloud-router',
-          'Cloud Router & VLAN Attachments',
-          'Dynamic route exchange with Multi-Exit Discriminator metric controls.',
-          'Google Network',
-          'BGP Keepalives'
-        ),
-        stage(
-          'ha-vpn-backup',
-          'HA Cloud VPN Fallback',
-          'Encrypted backup path when the connections are down. Interconnect itself is not encrypted by default.',
-          'Internet Transport',
-          'IKEv2 Encryption'
-        ),
-        stage(
-          'shared-vpc',
-          'Shared VPC Host Network',
-          'Central hub network distributing connectivity across spoke projects.',
-          'Platform Network',
-          'Private Google Access'
-        ),
-      ],
-    },
-    hotspots: [
-      hotspot(
-        'spot-interconnect',
-        [25, 40],
-        'Dedicated Interconnect',
-        '10 Gbps VLAN Attachments',
-        'Primary high-bandwidth fiber connection to Google network.'
-      ),
-      hotspot(
-        'spot-router',
-        [55, 50],
-        'Cloud Router',
-        'BGP Peering Engine',
-        'Handles dynamic route advertisement and metric failover.'
-      ),
-      hotspot(
-        'spot-vpn',
-        [80, 65],
-        'HA VPN Standby',
-        'Encrypted Fallback',
-        'Standby IPsec tunnels ready for seamless failover.'
-      ),
-    ],
-    services: [
+    keyServices: [
       service(
         'Dedicated Interconnect',
         'settings_ethernet',
-        'Provides direct physical fiber cross-connects between on-premises and Google networks.'
+        'Four private lines to Google, in two metros. You order these.',
+        gcpIcon('networking')
       ),
       service(
         'Cloud Router',
         'router',
-        'Exchanges routes between enterprise on-premises networks and Google VPCs via BGP.'
+        'Exchanges routes with your routers, so traffic moves by itself.',
+        gcpIcon('networking')
       ),
       service(
-        'HA Cloud VPN',
+        'HA VPN',
         'vpn_lock',
-        'Delivers 99.99% SLA encrypted backup IPsec tunnels over standard public connectivity.'
+        'The encrypted backup, up all the time.',
+        gcpIcon('networking')
       ),
       service(
         'Shared VPC',
         'hub',
-        'Centralizes network administration and connects workloads across multiple service projects.'
+        'One network that the projects of all teams use.',
+        gcpIcon('networking')
+      ),
+      service(
+        'Compute Engine',
+        'memory',
+        'Servers of one team, in a shared subnet.',
+        gcpIcon('compute-engine')
+      ),
+      service(
+        'Google Kubernetes Engine (GKE)',
+        'deployed_code',
+        'A cluster of another team, in a shared subnet.',
+        gcpIcon('gke')
       ),
     ],
     practices: [
       'For 99.99%, order four connections, two in each of two metros, with four VLAN attachments in two regions, two Cloud Routers and global routing.',
-      'Configure Cloud Router BGP keepalive intervals and advertise summary routes only.',
-      'Deploy HA Cloud VPN with automated failover testing to maintain 99.99% availability.',
+      'Give the lines a BGP priority of 200 or less and the VPN 10200 or more, in both directions, so the VPN is used only when no line is left.',
+      'Turn on BFD, which notices a dead line in about five seconds, and take each path down once a year to see that the next one works.',
     ],
     outcome: [
-      'Keeps the two networks connected when a circuit, a facility or a metro fails, with routes that move by themselves.',
+      'Keeps the two networks connected when a line, a building or a metro fails, with routes that move by themselves.',
+      'One Terraform file that builds the Google Cloud side of it: the shared network, the routers, the VLAN attachments and the VPN. You order the four lines yourself, because each needs a cable in a building. With them it costs about $7,250 a month at list price, and $6,798 of that is the four lines.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This mission-critical networking pattern connects corporate data centers to Google Cloud using redundant Dedicated Interconnect circuits backed by high-availability IPsec tunnels.</p>
+      <p>Four private lines with <strong>Dedicated Interconnect</strong> join your data center to Google Cloud in two metros, and a VPN over the internet stands behind them. One shared network brings them to every team.</p>
+      <h3>Key Components</h3>
+      <ul>
+        <li><strong>Dedicated Interconnect:</strong> Four lines from your routers to Google, two in each metro.</li>
+        <li><strong>Cloud Router:</strong> One in each of two regions. It exchanges routes and picks the path.</li>
+        <li><strong>HA VPN:</strong> The backup, encrypted and always up.</li>
+        <li><strong>Shared VPC:</strong> One network in a host project, used by the projects of the teams.</li>
+      </ul>
     `,
-    terraformCode: `resource "google_compute_router" "hybrid_router" {
-  name    = "cr-hybrid-hub"
-  network = "shared-vpc"
-  bgp {
-    asn = 64514
-  }
-}`,
     interactiveLabId: 'gcp-shared-vpc-walkthrough',
     whenNotToUse: [
       'Test environments. An HA VPN is far cheaper and enough for them.',
@@ -1879,112 +1756,82 @@ export const gcpArchitectures = {
     category: 'AI/ML',
     complexity: 'Production',
     description:
-      'Machine learning from data to an approved model in service, with pipelines, a feature store and a model registry, across development, test and production projects.',
+      'Machine learning from data to an approved model in service, with a pipeline, a feature store, a model registry and an endpoint that is watched.',
     promise:
-      'Reproducible Kubeflow-based machine learning pipelines with unified feature serving and automated CI/CD artifact registration.',
+      'A pipeline that trains and tests a model the same way every time, features that are the same in training and in use, and a person who approves before a model goes live.',
+    estimatedCost: 'About $820 a month',
     howItWorks: [
       'Raw data becomes features in the feature store, so training and serving use the same values.',
       'A code change starts the pipeline, which validates the data, trains the model and evaluates it, using images from Artifact Registry.',
       'A model that passes its evaluation goes to the Model Registry with a record of how it was made.',
-      'After somebody approves it, an endpoint serves predictions. Monitoring watches for skew and drift, and can start a new training run.',
+      'After somebody approves it, an endpoint serves predictions. Monitoring watches the live inputs for skew and drift, and emails you when it is time to train again.',
     ],
-    topology: {
-      caption: 'Machine learning lifecycle from data to an approved model in service',
-      surrounding: ['Model Registry', 'Artifact Registry', 'Cloud Storage', 'Cloud IAM'],
-      stages: [
-        stage(
-          'data-feature',
-          'Feature Store & Extraction',
-          'Centralized feature registry ensuring training-serving feature consistency.',
-          'Feature Store',
-          'Point-in-Time Joins'
-        ),
-        stage(
-          'pipeline-orch',
-          'Pipelines in Gemini (formerly Vertex AI Pipelines)',
-          'Serverless workflow execution running orchestrated data validation and training steps.',
-          'Workflow Engine',
-          'Artifact Lineage'
-        ),
-        stage(
-          'model-eval',
-          'Automated Evaluation & Registry',
-          'Performance metric gating and model registration with version lineage.',
-          'Model Registry',
-          'Approval Gates'
-        ),
-        stage(
-          'endpoint-deploy',
-          'Managed Prediction Endpoint',
-          'Managed endpoint with autoscaling, and monitoring for feature skew and drift.',
-          'Serving Cluster',
-          'Model Monitoring'
-        ),
-      ],
-    },
-    hotspots: [
-      hotspot(
-        'spot-pipeline',
-        [30, 45],
-        'Pipeline Engine',
-        'Serverless Workflows',
-        'Executes repeatable training steps with complete artifact lineage.'
+    keyServices: [
+      service(
+        'Cloud Storage',
+        'folder',
+        'Keeps the raw data, and what each run leaves behind.',
+        gcpIcon('cloud-storage')
       ),
-      hotspot(
-        'spot-registry',
-        [60, 55],
-        'Model Registry',
-        'Governed Models',
-        'Tracks model versioning, evaluations, and compliance approvals.'
+      service(
+        'BigQuery',
+        'storage',
+        'Holds the features with their history, for training.',
+        gcpIcon('bigquery')
       ),
-      hotspot(
-        'spot-serving',
-        [85, 65],
-        'Prediction Endpoint',
-        'Autoscaling Serving',
-        'Inference endpoints with drift monitoring.'
+      service(
+        'Feature store',
+        'dataset',
+        'Gives an application the newest features of one customer.',
+        gcpIcon('vertex-ai')
       ),
-    ],
-    services: [
       service(
         'Pipelines in Gemini (formerly Vertex AI Pipelines)',
         'account_tree',
-        'Orchestrates machine learning training and evaluation workflows using Kubeflow components.'
+        'Runs the steps: check the data, train, evaluate, register.',
+        gcpIcon('vertex-ai')
       ),
       service(
-        'Model Registry',
-        'inventory_2',
-        'Centralizes model lifecycle management, version tracking, and deployment promotion.'
-      ),
-      service(
-        'Feature Store',
-        'dataset',
-        'Serves online and offline feature representations with point-in-time correctness.'
-      ),
-      service(
-        'Cloud Artifact Registry',
+        'Artifact Registry',
         'layers',
-        'Houses custom container images and execution packages with vulnerability scanning.'
+        'Keeps and scans the images of the steps, and the compiled pipelines.',
+        gcpIcon('devops')
+      ),
+      service(
+        'Model registry',
+        'inventory_2',
+        'Lists the versions of a model, and which one is approved.',
+        gcpIcon('vertex-ai')
+      ),
+      service(
+        'Online inference',
+        'bolt',
+        'Answers the applications, with more servers when there is more to do.',
+        gcpIcon('vertex-ai')
+      ),
+      service(
+        'Model monitoring',
+        'monitoring',
+        'Emails you when live inputs move away from the training data.',
+        gcpIcon('vertex-ai')
       ),
     ],
     practices: [
-      'Log all pipeline runs with execution metadata and dataset snapshots for full auditability.',
-      'Enforce continuous model monitoring on production endpoints to detect feature skew and drift.',
-      'Run training workloads in isolated VPC networks with private Google access enabled.',
+      'Record for every run which code, which data and which images went into it, so a result can be repeated and explained.',
+      'Run the pipeline as a service account of its own. Without one, Google uses the default account of Compute Engine.',
+      'Keep two model servers on the endpoint of production, and watch its inputs for skew and drift.',
+      'Let a person approve a model before it is deployed. The role of a pipeline can deploy too, so keep that step out of its code.',
     ],
     outcome: [
-      'Accelerates reliable model production releases with end-to-end traceability and automated quality gating.',
+      'You can follow a model back to the run, the code and the data that made it. A model goes live after its tests pass and a person agrees.',
+      'One Terraform file that builds the place where the pipeline runs, for about $820 a month at list price in Iowa (us-central1) with a small model that is trained once a week. The online feature store is about $690 of that, and you can leave it out. The steps of the pipeline, the schedule, the model on the endpoint and its monitoring are made by your code and your people.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This MLOps blueprint provides a scalable, repeatable foundation for building, evaluating, and deploying machine learning models on Google Cloud.</p>
+      <p>A model is only as good as the way it was made. This design makes it the same way every time, writes down how, and lets a person decide when it goes live. Google calls the platform the Gemini platform now. It was called Vertex AI before.</p>
+      <h3>One file, two projects</h3>
+      <p>Apply the Terraform file once in a project for tests and once in a project for production. A change goes through the first one before it reaches the second. The diagram shows the production project.</p>
     `,
-    terraformCode: `resource "google_vertex_ai_endpoint" "prod_endpoint" {
-  # The name of an endpoint is a number.
-  name         = "1234567890"
-  display_name = "Production Prediction Endpoint"
-  location     = "us-central1"
-}`,
     interactiveLabId: 'gcp-shared-vpc-walkthrough',
     whenNotToUse: [
       'A model that is trained once a year. A script and a container do the job.',
@@ -1997,9 +1844,10 @@ export const gcpArchitectures = {
         'Remove the model from test endpoints when nobody is testing, and use batch prediction where an answer can wait.'
       ),
       costTrap(
-        'Feature serving sized for the peak',
-        'Online serving is billed for the capacity you set, all day.',
-        'Let it scale with the traffic, and serve only the features a live model reads.'
+        'An online feature store that nobody asks',
+        'One node of the online store costs $0.94 an hour, or about $690 a month, even with no request.',
+        'Build it only for a live model whose application can’t send the features itself. One store can serve several models.',
+        'https://cloud.google.com/products/gemini-enterprise-agent-platform/pricing'
       ),
     ],
     tags: ['AI/ML', 'MLOps', 'Vertex AI', 'Pipelines'],
@@ -2009,116 +1857,88 @@ export const gcpArchitectures = {
     category: 'Security',
     complexity: 'Mission Critical',
     description:
-      'Identity-Aware Proxy and Chrome Enterprise Premium architecture enforcing context-aware access and workload isolation across environments.',
+      'Private applications behind Identity-Aware Proxy, which checks the person and the device on every request, with a perimeter around the data.',
     promise:
-      'Zero-VPN employee and contractor access enforced by context-aware device health signals, IAM conditions, and VPC Service Controls.',
+      'Employees and contractors reach internal applications without a VPN. The health of the device, an IAM condition and VPC Service Controls decide what opens.',
+    estimatedCost: 'About $590 a month',
     howItWorks: [
       'The person signs in, and Chrome Enterprise Premium, formerly BeyondCorp Enterprise, reports the health of the device.',
-      'Identity-Aware Proxy checks both on every request, and lets it through only when the access level is met.',
+      'Identity-Aware Proxy, in the load balancer, checks both on every request, and lets it through only when the access level is met.',
       'VPC Service Controls draws a perimeter around the APIs of BigQuery and Cloud Storage, which lowers the risk of data leaving.',
       'Compute Engine and GKE answer without public IP addresses, and Security Command Center collects the findings.',
     ],
-    topology: {
-      caption: 'Context-aware access to private workloads, without a VPN',
-      surrounding: [
-        'Chrome Enterprise Premium (formerly BeyondCorp Enterprise)',
+    keyServices: [
+      service(
         'Cloud Identity',
-        'VPC Service Controls',
-        'Security Command Center',
-      ],
-      stages: [
-        stage(
-          'client-context',
-          'Context-Aware Device Ingress',
-          'Endpoint health signals, OS patch status, and geographic geolocation checks.',
-          'Endpoint Device',
-          'Device Certificate'
-        ),
-        stage(
-          'iap-perimeter',
-          'Identity-Aware Proxy (IAP)',
-          'Central reverse proxy verifying user identity and access levels per request.',
-          'Access Gateway',
-          'Context-Aware Policy'
-        ),
-        stage(
-          'vpc-controls',
-          'VPC Service Controls Perimeter',
-          'Perimeter around Google’s APIs that lowers the risk of data leaving BigQuery and Cloud Storage.',
-          'Security Perimeter',
-          'Exfiltration Prevention'
-        ),
-        stage(
-          'protected-workload',
-          'Isolated Enterprise Workloads',
-          'Internal compute services operating without public IP addresses or jump boxes.',
-          'Private Spoke VPC',
-          'Private Service Connect'
-        ),
-      ],
-    },
-    hotspots: [
-      hotspot(
-        'spot-iap',
-        [25, 40],
-        'Identity Proxy',
-        'Identity-Aware Proxy',
-        'Authenticates and authorizes requests before reaching backend VPCs.'
+        'badge',
+        'Knows who your people are, with 2-Step Verification.',
+        gcpIcon('security-identity')
       ),
-      hotspot(
-        'spot-perimeter',
-        [55, 55],
-        'Service Perimeter',
-        'VPC Service Controls',
-        'Keeps the APIs of BigQuery and Cloud Storage inside a perimeter.'
+      service(
+        'Chrome Enterprise Premium',
+        'lock',
+        'Reports the state of the laptop. Licensed for each person.',
+        gcpIcon('security-identity')
       ),
-      hotspot(
-        'spot-workload',
-        [80, 65],
-        'Private Services',
-        'Internal Workload',
-        'Workload isolated in private subnets accessible only via IAP.'
-      ),
-    ],
-    services: [
       service(
         'Identity-Aware Proxy',
         'verified_user',
-        'Controls access to web applications and VMs running on Google Cloud without VPNs.'
+        'The only door. Checks person and device on every request.',
+        gcpIcon('security-identity')
+      ),
+      service(
+        'Compute Engine',
+        'memory',
+        'Runs the internal application, with no public address.',
+        gcpIcon('compute-engine')
+      ),
+      service(
+        'Google Kubernetes Engine (GKE)',
+        'deployed_code',
+        'Runs the internal services, on private nodes.',
+        gcpIcon('gke')
       ),
       service(
         'VPC Service Controls',
         'security',
-        'Establishes service perimeters around Google Cloud APIs to lower the risk of data leaving.'
+        'A perimeter around the APIs that hold the data.',
+        gcpIcon('security-identity')
       ),
+      service('BigQuery', 'database', 'The tables, inside the perimeter.', gcpIcon('bigquery')),
       service(
-        'Chrome Enterprise Premium (formerly BeyondCorp Enterprise)',
-        'lock',
-        'Enforces real-time context-aware access policies combining user identity and device posture.'
+        'Cloud Storage',
+        'folder',
+        'The files, inside the perimeter.',
+        gcpIcon('cloud-storage')
       ),
       service(
         'Security Command Center',
         'policy',
-        'Provides threat detection, vulnerability scanning, and compliance tracking.'
+        'Looks for threats, and emails the people on call.',
+        gcpIcon('security-command-center')
       ),
     ],
     practices: [
-      'Require multi-factor authentication and managed device certificates for all internal resources.',
-      'Enforce VPC Service Controls perimeters encompassing BigQuery, Cloud Storage, and Compute APIs.',
-      'Audit access logs continuously through Security Command Center with automated alert routing.',
+      'Require 2-Step Verification for every person, and an encrypted, approved laptop for every request.',
+      'Start the VPC Service Controls perimeter in dry-run mode, fix what its log shows, and enforce it only then.',
+      'Turn on the audit logs of Identity-Aware Proxy, and have each application check the header it signs.',
     ],
     outcome: [
-      'Eliminates legacy corporate VPN overhead while enforcing granular, real-time context-aware security policies.',
+      'People reach the internal applications from anywhere without a VPN, and only from a laptop that meets your rules.',
+      'One Terraform file that builds what is inside the project: the proxy, both places to run an application, the data, the perimeter and the alert. The accounts, the licenses and Security Command Center are set up by a person. For 50 people it costs about $590 a month at list price in Iowa, and $300 of that is the licenses.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This zero-trust reference architecture, the model Google calls BeyondCorp, enables secure, context-aware access to corporate applications without traditional VPN concentrators or jump hosts.</p>
+      <p>Being on the right network opens nothing here. <strong>Identity-Aware Proxy</strong> checks who is asking and from which laptop, on every request. Google calls this model BeyondCorp.</p>
+      <h3>Key Components</h3>
+      <ul>
+        <li><strong>Cloud Identity and Chrome Enterprise Premium:</strong> Say who the person is and in what state the laptop is.</li>
+        <li><strong>Identity-Aware Proxy:</strong> The only door to the applications.</li>
+        <li><strong>Compute Engine and GKE:</strong> Run the applications, with no public addresses.</li>
+        <li><strong>VPC Service Controls:</strong> Keeps BigQuery and Cloud Storage from being read from outside.</li>
+        <li><strong>Security Command Center:</strong> Finds threats and tells the people on call.</li>
+      </ul>
     `,
-    terraformCode: `resource "google_iap_web_type_app_engine_iam_member" "iap_app" {
-  app_id = "default"
-  role   = "roles/iap.httpsResourceAccessor"
-  member = "group:internal-engineers@example.com"
-}`,
     interactiveLabId: 'gcp-shared-vpc-walkthrough',
     whenNotToUse: [
       'A public website where customers sign in with their own accounts. This design is for the people who work for you.',
@@ -2144,115 +1964,81 @@ export const gcpArchitectures = {
     category: 'Serverless',
     complexity: 'Production',
     description:
-      'Containerized microservices pattern using Cloud Run, Eventarc, and Pub/Sub with autoscaling and per-service least-privilege IAM.',
+      'Two containers on Cloud Run that meet only through a message: Pub/Sub and Eventarc between them, and a service account with few rights for each.',
     promise:
       'Microservices that scale to zero, with minimum instances where a cold start would hurt, and events that keep them apart.',
+    estimatedCost: 'About $30 a month',
     howItWorks: [
-      'Users call the public Cloud Run service, which scales with the requests, and Cloud Trace follows each one.',
+      'Users call the public Cloud Run service, which scales with the requests. Cloud Trace keeps a sample of them, to show how long they took.',
       'The service answers at once and publishes the slow work as a message to Pub/Sub. Messages that keep failing go to a dead-letter topic.',
-      'Eventarc turns each message into an event and sends it to the service that handles it.',
+      'Eventarc turns each message into an event and sends it to the service that handles it, signed with a service account of its own.',
       'The internal Cloud Run service does the work. It accepts internal traffic only, and reaches the private database through Direct VPC egress.',
     ],
-    topology: {
-      caption: 'Event-driven serverless microservices with Pub/Sub message broker and Cloud Run',
-      surrounding: ['Eventarc', 'Cloud Pub/Sub', 'Cloud Tasks', 'Cloud Trace'],
-      stages: [
-        stage(
-          'ingress-run',
-          'Public Gateway Service',
-          'Stateless frontend API container auto-scaling from zero on demand.',
-          'API Ingress',
-          'mTLS & IAM Tokens'
-        ),
-        stage(
-          'pubsub-broker',
-          'Cloud Pub/Sub Messaging',
-          'High-throughput asynchronous message broker with dead-letter queueing.',
-          'Event Backbone',
-          'At-Least-Once Delivery'
-        ),
-        stage(
-          'eventarc-triggers',
-          'Eventarc Event Router',
-          'Standardized CloudEvents routing triggers dispatching to worker microservices.',
-          'Event Routing',
-          'CloudEvents v1.0'
-        ),
-        stage(
-          'worker-services',
-          'Internal Processing Services',
-          'Worker containers with internal ingress only, reaching the VPC through Direct VPC egress.',
-          'Internal Microservices',
-          'Internal Ingress Only'
-        ),
-      ],
-    },
-    hotspots: [
-      hotspot(
-        'spot-ingress',
-        [20, 40],
-        'Cloud Run API',
-        'Serverless API',
-        'Handles HTTP requests, with minimum instances to cut cold starts.'
-      ),
-      hotspot(
-        'spot-pubsub',
-        [50, 55],
-        'Pub/Sub Broker',
-        'Message Queue',
-        'Decouples service communication with persistent delivery guarantees.'
-      ),
-      hotspot(
-        'spot-workers',
-        [80, 65],
-        'Cloud Run Workers',
-        'Private Workers',
-        'Scales horizontally on backlog queue depth without idle compute cost.'
-      ),
-    ],
-    services: [
+    keyServices: [
       service(
-        'Google Cloud Run',
+        'Public Cloud Run service',
         'cloud',
-        'Runs stateless containerized microservices that scale down to zero when idle.'
+        'Answers the users at once, and hands on what takes longer.',
+        gcpIcon('cloud-run')
       ),
       service(
-        'Cloud Pub/Sub',
+        'Pub/Sub',
         'send',
-        'Decouples microservices through scalable asynchronous event ingestion and delivery.'
+        'Holds the messages between the services, and keeps the ones that fail for a second look.',
+        gcpIcon('data-analytics')
       ),
       service(
         'Eventarc',
         'bolt',
-        'Routes events from Cloud Storage, BigQuery, and custom apps in standard CloudEvents format.'
+        'Turns each message into a signed call to the internal service.',
+        gcpIcon('integration-services')
       ),
       service(
-        'Cloud Monitoring & Trace',
+        'Internal Cloud Run service',
+        'settings',
+        'Does the slow work. Nobody can call it from outside.',
+        gcpIcon('cloud-run')
+      ),
+      service(
+        'VPC network with Direct VPC egress',
+        'lan',
+        'The way from the internal service to the database, with no connector to pay for.',
+        gcpIcon('networking')
+      ),
+      service(
+        'Database on Compute Engine',
+        'storage',
+        'PostgreSQL on one small server with a private address and a snapshot every night.',
+        gcpIcon('compute-engine')
+      ),
+      service(
+        'Cloud Trace',
         'insights',
-        'Provides distributed request tracing and latency waterfall analysis across services.'
+        'Shows how long a sample of the requests took.',
+        gcpIcon('observability')
       ),
     ],
     practices: [
-      'Configure internal microservices with internal ingress to prevent public internet access.',
-      'Attach dead-letter topics and retry policies to every Pub/Sub subscription.',
+      'Let internal services accept internal traffic only, and only signed calls.',
+      'Give every subscription a dead-letter topic, and that topic a subscription, or the failed messages are lost.',
+      'Write the internal service so that the same message can arrive twice without harm.',
+      'Give each service an account of its own, with only the rights it needs.',
       'Reach private databases through Direct VPC egress.',
     ],
     outcome: [
-      'Provides a highly elastic, cost-efficient microservices architecture with zero idle compute infrastructure.',
+      'Users never wait for the slow work, and it is not lost when the service behind it is down. The services cost nothing while nobody calls them. The database server runs all the time.',
+      'One Terraform file that builds all of it, and two commands to run after it. It costs about $30 a month at list price for a small example in Iowa.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This event-driven microservices pattern couples Google Cloud Run container execution with Cloud Pub/Sub and Eventarc routing for scalable, decoupled services.</p>
+      <p>Two services on <strong>Cloud Run</strong> share the work. The public one answers the user at once. The internal one does what takes longer, and hears about it through <strong>Pub/Sub</strong> and <strong>Eventarc</strong>.</p>
+      <h3>When something fails</h3>
+      <ul>
+        <li><strong>The internal service:</strong> users notice nothing. The messages wait and are tried again.</li>
+        <li><strong>One bad message:</strong> after about ten tries it goes to the dead-letter topic, and an email tells you.</li>
+        <li><strong>The database:</strong> the work waits. There is one server, so somebody has to repair it or restore a snapshot.</li>
+      </ul>
     `,
-    terraformCode: `resource "google_cloud_run_v2_service" "api_service" {
-  name     = "orders-api"
-  location = "us-central1"
-  template {
-    containers {
-      image = "us-docker.pkg.dev/project/repo/orders-api:v1.0"
-    }
-  }
-}`,
     interactiveLabId: 'gcp-shared-vpc-walkthrough',
     whenNotToUse: [
       'Work that runs for longer than an hour. Cloud Run services stop a request after 60 minutes.',

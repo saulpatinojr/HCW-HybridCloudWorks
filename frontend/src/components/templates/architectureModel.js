@@ -2,6 +2,7 @@
 // which deep-dive tabs have something in them, and where each landing pane
 // leads.
 
+import { assessmentName } from '@/config/wellArchitectedPillars';
 import { designDiagram } from '@/data/designDiagrams';
 
 function hasText(value) {
@@ -108,7 +109,10 @@ function hasAssessment(waf) {
 // long part of a design is still loading (`pending`), its tabs are there
 // already, so they do not jump in under the reader's hand. `details` is that long
 // part (`src/data/designDetails`); a design from the admin has none.
-export function deepDiveSections(architecture, { details = null, pending = false } = {}) {
+export function deepDiveSections(
+  architecture,
+  { details = null, pending = false, provider = '' } = {}
+) {
   const serviceDetails = listOf(details?.serviceDetails);
   const implementation = implementationSection(architecture);
   const cost = costSection(architecture);
@@ -130,7 +134,7 @@ export function deepDiveSections(architecture, { details = null, pending = false
   sections.availableTabs = [
     sections.hasOverview && { value: 'overview', label: 'Overview' },
     sections.hasServices && { value: 'services', label: 'Services' },
-    sections.hasWaf && { value: 'security', label: 'Well-Architected' },
+    sections.hasWaf && { value: 'security', label: assessmentName(provider) },
     sections.hasImplementation && { value: 'build', label: 'Build it' },
     sections.hasCost && { value: 'cost', label: 'Cost' },
   ].filter(Boolean);

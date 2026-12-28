@@ -30,6 +30,19 @@ This project has not cut a tagged release; entries are grouped under
   not been applied. The other designs keep their page until theirs is written, without the empty Well-Architected tab
   they had. How it is made: [Design details](docs/content/design-details.md).
 
+- **Architecture designs: all six Google Cloud designs now go all the way down.** The
+  [global load balancing](https://hybridcloudworks.com/gcp/architecture-designs/global-load-balancing),
+  [Cloud Run microservices](https://hybridcloudworks.com/gcp/architecture-designs/cloud-run-microservices),
+  [BigQuery data lake](https://hybridcloudworks.com/gcp/architecture-designs/bigquery-data-lake),
+  [hybrid interconnect](https://hybridcloudworks.com/gcp/architecture-designs/hybrid-interconnect),
+  [Vertex AI pipeline](https://hybridcloudworks.com/gcp/architecture-designs/vertex-ai-pipeline) and
+  [zero trust security](https://hybridcloudworks.com/gcp/architecture-designs/zero-trust-security) designs each have
+  a section per service with Google's own icon, an assessment against the principles of the Google Cloud
+  Well-Architected Framework, the build steps, one Terraform file to download, and a monthly cost with prices read on
+  December 28, 2026. The Terraform passes `terraform fmt` and `terraform validate` and has not been applied; the pages
+  say so. What a person orders or buys, such as the Interconnect lines, Looker or the Chrome licenses, is named as that.
+  Three diagrams have corrected labels.
+
 - **Architecture designs: all six AWS designs now go all the way down.** The [serverless API](https://hybridcloudworks.com/aws/architecture-designs/serverless-api),
   [container orchestration](https://hybridcloudworks.com/aws/architecture-designs/container-orchestration),
   [global load balancing](https://hybridcloudworks.com/aws/architecture-designs/global-load-balancing),

@@ -1,5 +1,5 @@
 /**
- * A design held against the vendor's own Well-Architected checklist: a score
+ * A design held against its provider's own framework: a score
  * for each pillar, and under it every line that made the score, with the
  * vendor's page for it. Nothing here says who reviewed it, because the lines
  * are there to be checked by whoever reads them.
@@ -8,6 +8,7 @@ import React from 'react';
 import { CheckCircle2, CircleDashed, CircleDot } from 'lucide-react';
 import FrameworkRadar from '@/components/widgets/FrameworkRadar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { assessmentName } from '@/config/wellArchitectedPillars';
 import { formatIsoDay } from '@/lib/designDetails/isoDay';
 import { scoreChecklist } from '@/lib/designDetails/checklistScore';
 
@@ -15,6 +16,14 @@ const RESULTS = {
   met: { label: 'In the design', Icon: CheckCircle2, tone: 'text-ok' },
   partly: { label: 'Partly', Icon: CircleDot, tone: 'text-warn' },
   open: { label: 'Yours to add', Icon: CircleDashed, tone: 'text-ink-2' },
+};
+
+/** What the lines come from, in words a reader knows. */
+const LISTS = {
+  aws: 'the questions AWS asks in its own reviews',
+  azure: 'Microsoft’s own review checklist',
+  gcp: 'the principles of Google’s own framework',
+  finops: 'the capabilities in the FinOps Foundation’s framework',
 };
 
 const LINK = 'text-link underline-offset-2 hover:underline';
@@ -35,7 +44,7 @@ function ChecklistLine({ entry }) {
       <div className="min-w-0">
         <p className="m-0 text-ink">
           <OutLink href={entry.url} className="font-semibold">
-            {entry.code} {entry.title}
+            {[entry.code, entry.title].filter(Boolean).join(' ')}
           </OutLink>{' '}
           <span className={`font-semibold ${tone}`}>{label}.</span>
         </p>
@@ -56,15 +65,15 @@ function PillarCard({ pillar }) {
         </CardTitle>
         {checklistLength > lines.length && (
           <p className="m-0 text-sm text-ink-2">
-            {lines.length} of the {checklistLength} lines in the checklist. The others are about how
-            your team works.
+            {lines.length} of the {checklistLength} in the framework. The others are about how your
+            team works, or about something this design does not do.
           </p>
         )}
       </CardHeader>
       <CardContent>
         <ul className="m-0 list-none space-y-4 p-0">
           {lines.map((entry) => (
-            <ChecklistLine key={entry.code} entry={entry} />
+            <ChecklistLine key={`${entry.code} ${entry.title}`} entry={entry} />
           ))}
         </ul>
       </CardContent>
@@ -99,13 +108,12 @@ function Overall({ overall, framework, checkedOn }) {
           {overall} <span className="text-base font-normal text-ink-2">/ 100</span>
         </p>
         <p className="m-0">
-          This design was read against the vendor’s own review checklist on{' '}
-          {formatIsoDay(checkedOn)}, one line at a time. A line counts as one when the design has
-          it, a half when it has part of it, and nothing when it is left to you. The score is the
-          share that counts.
+          This design was read against {LISTS[framework.provider]} on {formatIsoDay(checkedOn)}, one
+          line at a time. A line counts as one when the design has it, a half when it has part of
+          it, and nothing when it is left to you. The score is the share that counts.
         </p>
         <p className="m-0">
-          It is about this design and not about your copy of it. The checklist is part of the{' '}
+          It is about this design and not about your copy of it. The lines are from the{' '}
           <OutLink href={framework.frameworkUrl}>{framework.frameworkName}</OutLink>.
         </p>
       </CardContent>
@@ -118,7 +126,7 @@ export default function ChecklistAssessment({ waf }) {
   if (!result) return null;
   const { framework, pillars, overall } = result;
   return (
-    <section aria-label="Well-Architected assessment" className="space-y-6">
+    <section aria-label={`${assessmentName(framework.provider)} assessment`} className="space-y-6">
       <div className="grid items-start gap-6 md:grid-cols-2">
         <FrameworkRadar data={radarOf(pillars)} title={framework.frameworkName} max={100} />
         <Overall overall={overall} framework={framework} checkedOn={waf.checkedOn} />

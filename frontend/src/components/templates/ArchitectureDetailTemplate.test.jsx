@@ -330,7 +330,7 @@ describe('ArchitectureDetailTemplate — Mini Landing Page (#1084)', () => {
   });
 
   it('a design without the long part yet has no door or tab that opens on nothing', async () => {
-    renderArchitectureRoute('/gcp/architecture-designs/global-load-balancing', 'gcp');
+    renderArchitectureRoute('/finops/architecture-designs/multi-cloud-cost-optimization', 'finops');
     expect(await screen.findByTestId('landing-pane-door-how-it-works')).toHaveAttribute(
       'href',
       expect.stringContaining('#how-it-works')

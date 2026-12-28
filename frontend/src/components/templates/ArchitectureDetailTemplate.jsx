@@ -94,7 +94,11 @@ export default function ArchitectureDetailTemplate({ provider = 'aws' }) {
   // render, and the loading branch below returns before the diagram exists.
   const resolvedHotspots = useResolvedHotspots(architecture?.diagramXml, hotspotsOf(architecture));
 
-  const sections = deepDiveSections(architecture, { details, pending });
+  const sections = deepDiveSections(architecture, {
+    details,
+    pending,
+    provider: providerKey,
+  });
   const { availableTabs } = sections;
   const [activeTab, setActiveTab] = useDeepDiveTab(availableTabs, link);
 
