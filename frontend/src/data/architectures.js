@@ -1611,111 +1611,76 @@ export const gcpArchitectures = {
     category: 'Data & Analytics',
     complexity: 'Production',
     description:
-      'Analytics architecture combining BigQuery, Knowledge Catalog, and Cloud Storage lifecycle controls for governed enterprise reporting.',
+      'Raw files in Cloud Storage become clean tables in BigQuery every night. Knowledge Catalog describes and checks them, and analysts see only what they may.',
     promise:
-      'Serverless analytics with a data catalog, automatic storage lifecycles, column-level access control and customer-managed keys.',
+      'Analytics with no server to run: a data catalog, cheaper storage for old files, access rules for single columns, and an encryption key of your own.',
+    estimatedCost: 'About $40 a month',
     howItWorks: [
-      'Sources land their files in a Cloud Storage bucket, where lifecycle rules move old files to cheaper storage.',
-      'Knowledge Catalog, formerly Dataplex, finds the schemas, profiles the quality of the data and makes it searchable.',
-      'The data is loaded and transformed into partitioned BigQuery tables. Policy tags hide sensitive columns, and Cloud KMS holds the keys.',
-      'Analysts read authorized views through Looker, and see only the columns they are allowed to.',
+      'Sources land their files in a Cloud Storage bucket, where a lifecycle rule moves files older than 90 days to cheaper storage.',
+      'Knowledge Catalog, formerly Dataplex, finds the columns of the files, checks the quality of the data every morning and makes it searchable.',
+      'Every night the new files are loaded and cleaned into a BigQuery table with a partition for each day. Policy tags hide the columns with personal data from everybody who was not named, and Cloud KMS holds the key.',
+      'Analysts read authorized views through Looker. Each query runs as the person who asks, so they see only the columns they are allowed to.',
     ],
-    topology: {
-      caption: 'Data lake ingestion, transformation, and governed consumption architecture',
-      surrounding: ['Knowledge Catalog', 'Cloud KMS', 'Cloud IAM', 'VPC Service Controls'],
-      stages: [
-        stage(
-          'ingest-gcs',
-          'Cloud Storage Raw Lake',
-          'Multi-zone raw data buckets with lifecycle transitions to nearline storage.',
-          'Landing Zone',
-          'Object Versioning'
-        ),
-        stage(
-          'dataplex-discovery',
-          'Knowledge Catalog (formerly Dataplex)',
-          'Finds schemas and profiles data quality.',
-          'Governance Mesh',
-          'Policy Tag RBAC'
-        ),
-        stage(
-          'bigquery-warehouse',
-          'BigQuery Unified Warehouse',
-          'Partitioned and clustered analytical datasets with customer-managed keys.',
-          'Analytics Engine',
-          'Column-Level Access Control'
-        ),
-        stage(
-          'consumption-bi',
-          'Enterprise BI & Looker',
-          'Governed semantic layer connecting business analysts to curated views.',
-          'Consumption Tier',
-          'Authorized Views'
-        ),
-      ],
-    },
-    hotspots: [
-      hotspot(
-        'spot-gcs',
-        [20, 40],
-        'Raw Storage',
-        'Cloud Storage Bucket',
-        'Landing bucket with object lifecycle rules and KMS encryption.'
-      ),
-      hotspot(
-        'spot-dataplex',
-        [50, 50],
-        'Knowledge Catalog',
-        'Governance Zone',
-        'Discovers schemas and describes the data.'
-      ),
-      hotspot(
-        'spot-bq',
-        [80, 60],
-        'BigQuery Core',
-        'Serverless SQL',
-        'Optimized partitioned storage for fast SQL queries.'
-      ),
-    ],
-    services: [
+    keyServices: [
       service(
-        'BigQuery',
-        'storage',
-        'Serverless enterprise data warehouse supporting petabyte-scale SQL queries.'
-      ),
-      service(
-        'Google Cloud Storage',
+        'Cloud Storage',
         'folder',
-        'Durable object storage foundation for structured and unstructured data assets.'
+        'Keeps the raw files, and moves old ones to cheaper storage.',
+        gcpIcon('cloud-storage')
       ),
       service(
         'Knowledge Catalog (formerly Dataplex)',
         'analytics',
-        'Unified data fabric for centralized data discovery, governance, and quality metrics.'
+        'Lists what is in the lake, and checks the new data every morning.',
+        gcpIcon('data-analytics')
+      ),
+      service(
+        'BigQuery',
+        'storage',
+        'Holds the clean table and runs the SQL, billed by what a query reads.',
+        gcpIcon('bigquery')
+      ),
+      service(
+        'Policy tags',
+        'label',
+        'Close a column with personal data to everybody who was not named.',
+        gcpIcon('security-identity')
       ),
       service(
         'Cloud KMS',
         'vpn_key',
-        'Provides customer-managed encryption keys for stored data assets.'
+        'Holds the key that encrypts the files and the tables.',
+        gcpIcon('security-identity')
+      ),
+      service(
+        'Looker',
+        'bar_chart',
+        'Shows reports from the views. You buy it from Google and connect it.',
+        gcpIcon('looker')
       ),
     ],
     practices: [
-      'Partition BigQuery tables on ingestion date or timestamp and cluster by high-cardinality query keys.',
-      'Protect columns with personal data by BigQuery policy tags.',
-      'Apply automated Cloud Storage lifecycle rules transitioning raw data to Coldline after 90 days.',
+      'Partition tables by day, sort them by the columns that people filter on, and refuse a query that names no days.',
+      'Put a policy tag on every column with personal data, and name the few people who may read it.',
+      'Let people read views and not the tables, and let Looker ask as the person and not with one shared account.',
+      'Move raw files to Coldline after 90 days. They are kept for the day you have to load them again.',
     ],
     outcome: [
-      'Delivers a governed, secure analytics platform with automated data cataloging and fast SQL queries.',
+      'Analysts ask questions in SQL or in Looker, and never see a column that was closed to them. An email tells you in the morning when the new data is missing or wrong.',
+      'One Terraform file that builds all of it but Looker, for about $40 a month at list price in Iowa (us-central1) with 1,000 GiB stored and 3 TiB read. Looker comes on top, and Google gives its price on request. The table in the file is a small example with orders, for you to replace.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This reference design establishes a modern enterprise data lakehouse combining Cloud Storage object storage with BigQuery analytics and Knowledge Catalog governance.</p>
+      <p>A data lake keeps raw data as it came, next to clean tables made from it. Storage and queries are separate here, so you pay for each on its own.</p>
+      <h3>Workflow</h3>
+      <ul>
+        <li><strong>Collect:</strong> Your systems put files into one <strong>Cloud Storage</strong> bucket, in a folder for each day.</li>
+        <li><strong>Clean:</strong> Every night the day before is loaded into <strong>BigQuery</strong>, and one SQL query drops duplicates and adds it to the table.</li>
+        <li><strong>Check:</strong> <strong>Knowledge Catalog</strong> describes the new rows and tests them. You get an email when a test fails.</li>
+        <li><strong>Protect:</strong> <strong>Policy tags</strong> close the columns with personal data, and <strong>Cloud KMS</strong> holds the key for everything.</li>
+        <li><strong>Ask:</strong> Analysts read views, in <strong>Looker</strong> or with SQL.</li>
+      </ul>
     `,
-    terraformCode: `resource "google_bigquery_dataset" "analytics" {
-  dataset_id    = "enterprise_lake"
-  friendly_name = "Governed Data Lake"
-  location      = "US"
-}`,
     interactiveLabId: 'gcp-shared-vpc-walkthrough',
     whenNotToUse: [
       'An application that reads and writes single rows. Use Cloud SQL or Spanner.',
@@ -1731,7 +1696,13 @@ export const gcpArchitectures = {
       costTrap(
         'Raw files kept in several regions',
         'Dual-region and multi-region buckets cost more for every GB, and raw files can usually be fetched again.',
-        'Keep raw files in one region, and let a lifecycle rule move old ones to Coldline.'
+        'Keep raw files in one region, and let a lifecycle rule move old ones to Coldline.',
+        'https://cloud.google.com/storage/pricing'
+      ),
+      costTrap(
+        'Looker is not in the total',
+        'Google sells Looker with a yearly contract and does not publish the price. It is likely to be more than all the rest here.',
+        'Ask for a quote before you plan with it. Until then, analysts can query the same views in the BigQuery console.'
       ),
     ],
     tags: ['Data', 'Analytics', 'Governance', 'BigQuery'],
@@ -1882,112 +1853,82 @@ export const gcpArchitectures = {
     category: 'AI/ML',
     complexity: 'Production',
     description:
-      'Machine learning from data to an approved model in service, with pipelines, a feature store and a model registry, across development, test and production projects.',
+      'Machine learning from data to an approved model in service, with a pipeline, a feature store, a model registry and an endpoint that is watched.',
     promise:
-      'Reproducible Kubeflow-based machine learning pipelines with unified feature serving and automated CI/CD artifact registration.',
+      'A pipeline that trains and tests a model the same way every time, features that are the same in training and in use, and a person who approves before a model goes live.',
+    estimatedCost: 'About $820 a month',
     howItWorks: [
       'Raw data becomes features in the feature store, so training and serving use the same values.',
       'A code change starts the pipeline, which validates the data, trains the model and evaluates it, using images from Artifact Registry.',
       'A model that passes its evaluation goes to the Model Registry with a record of how it was made.',
-      'After somebody approves it, an endpoint serves predictions. Monitoring watches for skew and drift, and can start a new training run.',
+      'After somebody approves it, an endpoint serves predictions. Monitoring watches the live inputs for skew and drift, and emails you when it is time to train again.',
     ],
-    topology: {
-      caption: 'Machine learning lifecycle from data to an approved model in service',
-      surrounding: ['Model Registry', 'Artifact Registry', 'Cloud Storage', 'Cloud IAM'],
-      stages: [
-        stage(
-          'data-feature',
-          'Feature Store & Extraction',
-          'Centralized feature registry ensuring training-serving feature consistency.',
-          'Feature Store',
-          'Point-in-Time Joins'
-        ),
-        stage(
-          'pipeline-orch',
-          'Pipelines in Gemini (formerly Vertex AI Pipelines)',
-          'Serverless workflow execution running orchestrated data validation and training steps.',
-          'Workflow Engine',
-          'Artifact Lineage'
-        ),
-        stage(
-          'model-eval',
-          'Automated Evaluation & Registry',
-          'Performance metric gating and model registration with version lineage.',
-          'Model Registry',
-          'Approval Gates'
-        ),
-        stage(
-          'endpoint-deploy',
-          'Managed Prediction Endpoint',
-          'Managed endpoint with autoscaling, and monitoring for feature skew and drift.',
-          'Serving Cluster',
-          'Model Monitoring'
-        ),
-      ],
-    },
-    hotspots: [
-      hotspot(
-        'spot-pipeline',
-        [30, 45],
-        'Pipeline Engine',
-        'Serverless Workflows',
-        'Executes repeatable training steps with complete artifact lineage.'
+    keyServices: [
+      service(
+        'Cloud Storage',
+        'folder',
+        'Keeps the raw data, and what each run leaves behind.',
+        gcpIcon('cloud-storage')
       ),
-      hotspot(
-        'spot-registry',
-        [60, 55],
-        'Model Registry',
-        'Governed Models',
-        'Tracks model versioning, evaluations, and compliance approvals.'
+      service(
+        'BigQuery',
+        'storage',
+        'Holds the features with their history, for training.',
+        gcpIcon('bigquery')
       ),
-      hotspot(
-        'spot-serving',
-        [85, 65],
-        'Prediction Endpoint',
-        'Autoscaling Serving',
-        'Inference endpoints with drift monitoring.'
+      service(
+        'Feature store',
+        'dataset',
+        'Gives an application the newest features of one customer.',
+        gcpIcon('vertex-ai')
       ),
-    ],
-    services: [
       service(
         'Pipelines in Gemini (formerly Vertex AI Pipelines)',
         'account_tree',
-        'Orchestrates machine learning training and evaluation workflows using Kubeflow components.'
+        'Runs the steps: check the data, train, evaluate, register.',
+        gcpIcon('vertex-ai')
       ),
       service(
-        'Model Registry',
-        'inventory_2',
-        'Centralizes model lifecycle management, version tracking, and deployment promotion.'
-      ),
-      service(
-        'Feature Store',
-        'dataset',
-        'Serves online and offline feature representations with point-in-time correctness.'
-      ),
-      service(
-        'Cloud Artifact Registry',
+        'Artifact Registry',
         'layers',
-        'Houses custom container images and execution packages with vulnerability scanning.'
+        'Keeps and scans the images of the steps, and the compiled pipelines.',
+        gcpIcon('devops')
+      ),
+      service(
+        'Model registry',
+        'inventory_2',
+        'Lists the versions of a model, and which one is approved.',
+        gcpIcon('vertex-ai')
+      ),
+      service(
+        'Online inference',
+        'bolt',
+        'Answers the applications, with more servers when there is more to do.',
+        gcpIcon('vertex-ai')
+      ),
+      service(
+        'Model monitoring',
+        'monitoring',
+        'Emails you when live inputs move away from the training data.',
+        gcpIcon('vertex-ai')
       ),
     ],
     practices: [
-      'Log all pipeline runs with execution metadata and dataset snapshots for full auditability.',
-      'Enforce continuous model monitoring on production endpoints to detect feature skew and drift.',
-      'Run training workloads in isolated VPC networks with private Google access enabled.',
+      'Record for every run which code, which data and which images went into it, so a result can be repeated and explained.',
+      'Run the pipeline as a service account of its own. Without one, Google uses the default account of Compute Engine.',
+      'Keep two model servers on the endpoint of production, and watch its inputs for skew and drift.',
+      'Let a person approve a model before it is deployed. The role of a pipeline can deploy too, so keep that step out of its code.',
     ],
     outcome: [
-      'Accelerates reliable model production releases with end-to-end traceability and automated quality gating.',
+      'You can follow a model back to the run, the code and the data that made it. A model goes live after its tests pass and a person agrees.',
+      'One Terraform file that builds the place where the pipeline runs, for about $820 a month at list price in Iowa (us-central1) with a small model that is trained once a week. The online feature store is about $690 of that, and you can leave it out. The steps of the pipeline, the schedule, the model on the endpoint and its monitoring are made by your code and your people.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This MLOps blueprint provides a scalable, repeatable foundation for building, evaluating, and deploying machine learning models on Google Cloud.</p>
+      <p>A model is only as good as the way it was made. This design makes it the same way every time, writes down how, and lets a person decide when it goes live. Google calls the platform the Gemini platform now. It was called Vertex AI before.</p>
+      <h3>One file, two projects</h3>
+      <p>Apply the Terraform file once in a project for tests and once in a project for production. A change goes through the first one before it reaches the second. The diagram shows the production project.</p>
     `,
-    terraformCode: `resource "google_vertex_ai_endpoint" "prod_endpoint" {
-  # The name of an endpoint is a number.
-  name         = "1234567890"
-  display_name = "Production Prediction Endpoint"
-  location     = "us-central1"
-}`,
     interactiveLabId: 'gcp-shared-vpc-walkthrough',
     whenNotToUse: [
       'A model that is trained once a year. A script and a container do the job.',
@@ -2000,9 +1941,10 @@ export const gcpArchitectures = {
         'Remove the model from test endpoints when nobody is testing, and use batch prediction where an answer can wait.'
       ),
       costTrap(
-        'Feature serving sized for the peak',
-        'Online serving is billed for the capacity you set, all day.',
-        'Let it scale with the traffic, and serve only the features a live model reads.'
+        'An online feature store that nobody asks',
+        'One node of the online store costs $0.94 an hour, or about $690 a month, even with no request.',
+        'Build it only for a live model whose application can’t send the features itself. One store can serve several models.',
+        'https://cloud.google.com/products/gemini-enterprise-agent-platform/pricing'
       ),
     ],
     tags: ['AI/ML', 'MLOps', 'Vertex AI', 'Pipelines'],
