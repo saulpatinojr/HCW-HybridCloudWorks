@@ -1,9 +1,35 @@
 # Certification Tracker: design note
 
-**Status:** Proposed design, for the owner's review. Nothing here is built
-yet. This is task T1 of
+**Status:** Design, with the owner's approvals of 2026-12-28 folded in.
+Nothing here is built yet. This is task T1 of
 [#2436](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2436);
 tasks T2 to T5 build it once this note is merged.
+
+**What the owner's review changed** (the owner's update on #2436, 2026-12-28).
+Where the approvals differed from the first draft of this note, the approvals
+won:
+
+- **Vouchers are records of their own** inside a certification's record. A
+  certification can hold several over time (one used on a failed attempt, a
+  new one for the retake). Each says how it was obtained, where it can be
+  found, when it expires and whether it is live, used or expired. The code
+  itself is still never stored.
+- **Deadlines are typed**, each kind with its own warning time. Two kinds are
+  new: the **booking deadline** (a grant can be lost at booking time, weeks
+  before its eligibility runs out) and the **portal check date** (for grants
+  that only show in a vendor's portal, with no expiry to sort by). Grants that
+  need a portal check get a view of their own, so they never sink to the
+  bottom of a list sorted by date.
+- **No prose study log.** The tracker keeps the day of the last study
+  session, topic tags and short dated "sparks" (one line each) that link to
+  notes in the Second Brain. Longer writing lives in the Second Brain.
+- **Each exam attempt is kept**, and passing a certification that must be
+  renewed starts a separate renewal record instead of reopening the passed
+  one.
+- **Hard deadlines can be saved as a calendar file** (`.ics`) in the first
+  phase.
+- Decisions 1, 3 and 4 at the end of this note are **decided**; 2, 5 and 6
+  stand as recommended.
 
 **In one paragraph.** The Certification Tracker is a new, owner-only Page in
 the admin portal. It is where the owner keeps every certification they are
@@ -45,9 +71,10 @@ know. Each changes the design, so they come first.
    own code change and Terraform change.
    *So:* in v1 **no voucher code is stored anywhere in the site.** The record
    keeps a pointer to where the code already is (the mailbox and folder, or
-   the vendor portal), and the code stays there. Storing codes in the site
-   would be a new kind of secret store and is listed under "Decisions for the
-   owner" below.
+   the vendor portal), and the code stays there. Each voucher is a record of
+   its own (see "Vouchers" below), but none of them has a field for the code.
+   Storing codes in the site would be a new kind of secret store; the owner
+   decided against it for v1 (decision 3 below).
 3. **There is no CRM in this repository.** Nothing in the site's code or
    admin navigation is a CRM. The nearest thing is the
    [Ambassador page](https://hybridcloudworks.com/admin/ambassador), which
@@ -81,8 +108,8 @@ tracker touches each system, so nothing is kept twice.
 
 | System | Its one job | How the tracker touches it |
 |---|---|---|
-| Notion Certification database | Catalog and backlog: what certifications exist, targeting decisions, bounties, long-range notes | Stores the Notion page's link only. Never copies the catalog's fields (tier, bounty, targeting). Never writes to Notion in v1. |
-| HCW admin Certification Tracker (this feature) | Live personal tracking: holdings, deadlines, scheduling, study log, pass transition | Owns these records. |
+| Notion Certification database | Catalog and archive: what certifications exist, targeting decisions, bounties, long-range notes, and the history of certifications already done | Stores the Notion page's link only. Never copies the catalog's fields (tier, bounty, targeting). Never writes to Notion in v1. The certifications already marked Done in Notion are **not** moved into the tracker. |
+| HCW admin Certification Tracker (this feature) | Live personal tracking: holdings, vouchers, deadlines, scheduling, study sparks, pass transition | Owns these records. It is the **only** place live deadlines and renewals are kept (owner approval 2026-12-28). It starts with the live items and active renewals only, entered by the owner. |
 | HCW CRM | People and programs: sponsors, ambassadors, speaking contacts | In this site that is the Ambassador page. The tracker stores the program's id only and offers the existing evidence import. |
 | Email and vendor portals | Where grants arrive | The tracker records *where* a grant is (mailbox and folder, or portal name). It never copies a voucher code. |
 | Content Forge and Second Brain | Study content and public drafts (draft until the owner chooses) | The tracker starts drafts in the Pipeline and opens the Second Brain's capture. It lists what it started; it never stores the text. |
@@ -99,8 +126,8 @@ above), and without it the tracker would grow a second copy.
 **Recommendation: a new container, `cert_tracker`, partitioned on `/id`,**
 exactly like `session_catalog`
 ([`infra/cosmos-containers.json`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/infra/cosmos-containers.json)).
-The request asks for a new container, and the records grow over time (a study
-log, a list of links), which suits a container of their own better than the
+The request asks for a new container, and the records grow over time (vouchers,
+attempts, sparks and links), which suits a container of their own better than the
 shared settings container. It also makes the Calendar and Dashboard queries
 plain indexed reads.
 
@@ -120,29 +147,53 @@ fallback if the owner would rather not wait for an apply.
 
 ### One record per certification being worked on
 
-Field names are the stored names. "Required" means a save without it is
+A record is one *cycle* for one certification: earning it, or one renewal of
+it. Field names are the stored names. "Required" means a save without it is
 refused.
 
 | Field | Type | Meaning |
 |---|---|---|
 | `id` | `cert_tracker_<uuid>` | Made by the server, never by the browser (the Events rule). |
+| `kind` | `earn` or `renewal`, required | `earn` is working toward a certification not yet held. `renewal` is a cycle to renew one already earned; it is made by the pass action (section 3) or by hand. |
 | `name` | text, required, 200 max | The certification's name, e.g. "Example Cloud Associate". |
 | `vendor` | text, 100 max | Who issues it, e.g. "Example Vendor". Spelled as the Certifications page spells its issuer, so the pass hand-off can match. |
 | `examCode` | text, 40 max | e.g. `EX-100`. |
 | `notionUrl` | `https://` link to `notion.so` or `notion.site`, optional | The matching row in the owner's Notion catalog. A link only; nothing from the row is copied. |
-| `obtainedVia` | one of `voucher`, `portal-preapproval`, `course-registration`, `renewal-eligibility`, `paid` | How access was obtained. |
-| `source` | object | Where the grant can be found again (next table). |
-| `dates` | object of labelled calendar days (`YYYY-MM-DD`), each optional | `eligibilityExpires`, `courseAccessExpires`, `examScheduled`, `passed`, `retakeFrom` (the first day a retake is allowed, after a fail). The certification's own expiry and renewal are **not** here: after a pass they are the Certifications record's `expDate` and `renewalDate`. |
-| `status` | one of the statuses below, required | Where it is in the lifecycle. |
-| `study` | object | `targetDate` (a day), `resources` (at most 50 links, each `{ label, url }`), `log` (dated entries, next table). |
-| `contentHooks` | object of three booleans with optional notes | `blogDraft`, `socialPost`, `brainNotes`, each `{ done: boolean, note: text 500 max }`. A note may hold a link to the draft or the Second Brain note. These are the owner's ticks; the pieces themselves are listed live (see section 4). |
+| `vouchers` | list, at most 20 | The grants held for this certification, one entry each (next table). A certification can hold several over time. |
+| `dates` | object of typed calendar days (`YYYY-MM-DD`), each optional | The deadlines that belong to the certification rather than to one voucher: `courseAccessExpiry` and `examDate`. Also `retakeFrom` on a failed attempt (see `attempts`). See "Typed deadlines" below for the full list and where each kind is kept. |
+| `attempts` | list, at most 10 | One entry per exam sat: `{ id, examDate, result: 'passed' \| 'failed', retakeFrom (a day, failed only), voucherId (optional) }`. Added by the server when the owner records a result, never edited afterwards, so a failed attempt is never overwritten by the retake. |
+| `status` | one of the statuses below, required | Where the current attempt is in the lifecycle. |
+| `study` | object | `targetDate` (a day), `lastStudiedAt` (a day, set by the server when a spark is added, or by the owner), `domains` (topic tags, at most 20, each 60 max), `resources` (at most 50 links, each `{ label, url }`), `sparks` (short dated entries, see "Study sparks" below). No long text. |
+| `contentHooks` | object of three booleans with optional notes | `blogDraft`, `socialPost`, `brainNotes`, each `{ done: boolean, note: text 500 max }`. These are the owner's ticks; the pieces themselves are listed live (see section 4). |
 | `ambassadorProgramId` | text, optional | The id of a program on the Ambassador page this certification counts toward. A reference only. |
-| `certificationId` | text, optional | The id of the Certifications record made or linked on a pass. Set only by the pass action. |
+| `certificationId` | text, optional | The id of the Certifications record. On an `earn` record it is set only by the pass action; on a `renewal` record it is the record being renewed, and its `renewalDate` is read live from there (see "Typed deadlines"). |
+| `previousId` | text, optional | On a `renewal` record, the tracker record whose pass created it. A link only. |
 | `transition` | object | The state of the pass transition (section 3). |
 | `notes` | text, 4000 max | The owner's free notes. Never shown anywhere but this Page. |
 | `_etag`, `_createdAt`, `_updatedAt`, `version`, `changeLog` | server-kept | As in the Session Catalog: a save that changes something adds one to `version` and a change-log line naming the fields changed, never their values. |
 
-**`source`, the pointer to where the grant lives:**
+### Vouchers
+
+Owner addition of 2026-12-28. A voucher here means any grant that gives
+access to an exam or a course: a voucher, a pre-approval in a vendor's
+portal, a course registration, a renewal eligibility window, or a paid
+booking. Each is one entry in the record's `vouchers` list, so it is saved
+with the record under the same ETag (two tabs cannot each save a different
+list), and it is tied to its certification by living inside it.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | made by the server | So an attempt and a reminder row can name this voucher. |
+| `label` | text, 100 max, optional | The owner's short name for it ("retake voucher"). |
+| `obtainedVia` | one of `voucher`, `portal-preapproval`, `course-registration`, `renewal-eligibility`, `paid`, required | How it was obtained. |
+| `source` | object, required | Where it can be found again (next table). |
+| `bookingDeadline` | a day, optional | The last day an exam can be *booked* with it. Often weeks before `expires`. |
+| `expires` | a day, optional | The last day it can be used (the eligibility expiry). |
+| `portalCheckDate` | a day | The next day to look in the vendor's portal. **Required on a live voucher that has neither `bookingDeadline` nor `expires`**; the form fills in a day 14 days ahead, which the owner can change. |
+| `portalCheckedAt` | a day, server-kept | When the owner last pressed **Checked today** on it. |
+| `status` | `live`, `used` or `expired`, required | `used` is set by the pass or fail action when the attempt names this voucher, or by hand. `expired` is set by hand, and is offered (not set) on the Page once `expires` has passed. |
+
+**`source`, the pointer to where the voucher lives:**
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -155,66 +206,110 @@ refused.
 
 **There is no voucher code field.** The server refuses any unknown field, so
 a code cannot be saved by mistake under another name. As a second guard, a
-save is refused when `hint`, `folder` or a study-log entry contains a run of
-twelve or more letters and digits with no spaces (the usual shape of a
-voucher code), with the message "This looks like a voucher code. Codes stay
-in the email or portal; write where to find it instead." The owner can
-reword and save.
+save is refused when a voucher's `label`, `hint` or `folder`, or a study
+spark, contains a run of twelve or more letters and digits with no spaces
+(the usual shape of a voucher code), with the message "This looks like a
+voucher code. Codes stay in the email or portal; write where to find it
+instead." The owner can reword and save.
 
-**A study-log entry:** `{ id, day, text (1000 max), minutes (optional
-whole number) }`. At most 500 entries; the oldest is never dropped silently:
-a save that would pass the limit is refused and says so.
+The owner's update on #2436 also says that a *live* code, when one exists,
+would go in the admin secret store with the voucher holding only a reference
+to it. The Keys tab cannot hold such codes today (point 2 above), so v1 keeps
+the pointer only (decision 3, decided). A `secretRef` field would be added
+only if the owner later asks for that store.
+
+### Typed deadlines
+
+Every date the owner must act on is one of six kinds, from one list in
+`lists.js` (`DEADLINE_KINDS`). Each kind has its own label, its own warning
+time (how many days before the date it starts showing on the Dashboard, the
+"waiting on you" list and Telegram) and its own place where it is kept. The
+warning times are proposals; they are one number each in that list.
+
+| Kind | Label on screen | Kept on | Warns from |
+|---|---|---|---|
+| `bookingDeadline` | "Book by" | each voucher | 21 days before |
+| `eligibilityExpiry` | "Voucher expires" | each voucher (`expires`) | 30 days before |
+| `courseAccessExpiry` | "Course access ends" | the record (`dates`) | 30 days before |
+| `examDate` | "Exam" | the record (`dates`) | 7 days before |
+| `renewalDue` | "Renewal due" | read live from the linked Certifications record's `renewalDate`, on a `renewal` record; never stored in the tracker | 60 days before |
+| `portalCheckDate` | "Check the portal" | each voucher | on the day |
+
+Only `live` vouchers count; a `used` or `expired` voucher raises nothing.
+The certification's own expiry and renewal dates after a pass are the
+Certifications record's `expDate` and `renewalDate`, not a copy here ("A
+record is kept once", in `.claude/CLAUDE.md`).
+
+**Portal checks are kept apart from dated deadlines.** A portal check is not
+a deadline that something expires on; it is a reminder to go and look. So it
+is never mixed into the date-sorted queue, where a grant with no expiry would
+sink to the bottom. It has its own tab ("Portal checks", section 2) and its
+own line on the Dashboard box.
+
+### Study sparks
+
+Owner approval of 2026-12-28: no prose study log in the tracker. A **spark**
+is a short dated entry that *is* the thought, and the long form goes to the
+Second Brain.
+
+`{ id, day, text (280 max), brainNoteRef (optional), minutes (optional whole
+number) }`. At most 500 sparks; a save that would pass the limit is refused
+and says so (the oldest is never dropped silently). Adding a spark sets
+`study.lastStudiedAt` to its day when that is later. `brainNoteRef` is the id
+of a Second Brain note, kept as a reference and opened with a link; the
+note's text is never copied into the tracker.
 
 ### Status lifecycle
 
 Statuses are a fixed list in a `lists.js` file that imports nothing, so the
 browser's copy can be held to it by a test (the Session Catalog pattern).
+The status describes the *current attempt*; every attempt's result stays in
+`attempts`.
 
 ```text
-holding ──► studying ──► scheduled ──► passed ──► (handed to the Certifications page)
+holding ──► studying ──► scheduled ──► passed          (record closes; a renewal record may be started)
    │            │             │
-   │            │             └──► failed ──► studying / scheduled (retake)
-   │            │
-   └────────────┴──► expired-unused   (access ran out before an exam)
-
-renewal-due: a renewal-eligibility grant, before it is used
+   │            │             └──► failed ──► studying / scheduled   (a new attempt, same record)
+   │            │                     │
+   └────────────┴─────────────────────┴──► expired-unused   (access ran out before an exam)
 ```
 
 | Status | Meaning | Allowed next |
 |---|---|---|
 | `holding` | Access is held, studying not started | `studying`, `scheduled`, `expired-unused` |
 | `studying` | Working through the material | `scheduled`, `expired-unused` |
-| `scheduled` | An exam date is booked (`dates.examScheduled` required) | `passed`, `failed`, `studying` (rescheduled) |
-| `passed` | Passed (`dates.passed` required). Set only by the pass action, never by an ordinary save | none |
-| `failed` | Did not pass; `dates.retakeFrom` noted | `studying`, `scheduled`, `expired-unused` |
-| `renewal-due` | A renewal grant is held for a certification already earned | `studying`, `scheduled`, `passed`, `expired-unused` |
-| `expired-unused` | The access ran out unused | `holding` (a new grant for the same certification) |
+| `scheduled` | An exam date is booked (`dates.examDate` required) | `passed`, `failed`, `studying` (rescheduled) |
+| `passed` | Passed. Set only by the pass action, never by an ordinary save; the action adds the attempt | none |
+| `failed` | Did not pass. Set only by the **Record a fail** action, which adds the attempt with its `retakeFrom` day | `studying`, `scheduled` (the retake is a new attempt on the same record), `expired-unused` |
+| `expired-unused` | Every voucher ran out unused | `holding` (a new voucher for the same certification) |
 
 The server checks each change against this table and refuses others with a
 sentence that names the allowed next steps.
 
-**Why `renewal-due` sits outside the main line.** The issue lists it after
-Passed. But renewing an earned certification is tracked by the Certifications
-page (its renewal date and Renewals tab). The tracker only needs a status for
-the case where the owner holds a *grant* to renew (a renewal voucher or an
-eligibility window), which is live, deadline-driven work like any other
-grant. Once renewed, the pass action updates the same Certifications record.
+**Renewals are records of their own.** The first draft of this note had a
+`renewal-due` status on the same record. The owner approved the other shape:
+passing a certification that must be renewed starts a **separate** `renewal`
+record, linked to the passed one (`previousId`) and to the Certifications
+record (`certificationId`), instead of reopening the passed record. The
+renewal record goes through the same lifecycle, holds its own vouchers (a
+renewal eligibility window, say), and its `renewalDue` deadline is read live
+from the Certifications record. When a renewal is passed, the pass action
+updates that same Certifications record (section 3).
 
 ## 2. The Page, its routes and roles
 
 ### Roles
 
-**Recommendation: owner only (`super_admin`) for every route, reads
-included,** like Session Catalog and Events. These are personal records:
-what the owner holds, where their grants are, how their studying is going.
-No agent key can reach any route (no row in
+**Decided (owner approval 2026-12-28): owner only (`super_admin`) for every
+route, reads included,** like Session Catalog and Events. These are personal
+records: what the owner holds, where their vouchers are, how their studying
+is going. No agent key can reach any route (no row in
 [`agent-content/admin-access.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/agent-content/admin-access.js)),
 so an agent key can neither read nor write a tracker record. That is the
-"Personal Events posture" the issue asks for.
-
-The request said "editor role". If the owner wants editors to see or edit the
-tracker, that is a one-line change in `lists.js` (`TRACKER_ROLE`), but it is
-a choice, so it is listed under "Decisions for the owner".
+"Personal Events posture" the issue asks for. Editors see only what the
+tracker hands on: a draft in the Pipeline, or the hidden Certifications
+record once the owner chooses to work on it there. The role is one constant,
+`TRACKER_ROLE` in `lists.js`.
 
 ### The Page
 
@@ -229,22 +324,48 @@ a choice, so it is listed under "Decisions for the owner".
   [`itemLinks.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/lib/itemLinks.js),
   so the Calendar, the Dashboard and Telegram can all link to one record.
 - **Tabs** (a `tabs.js` joined in `adminTabs.js`):
-  - **Queue** (default): records in `holding`, `studying`, `scheduled`,
-    `failed` and `renewal-due`, sorted by the nearest hard deadline (the
-    earliest of eligibility expiry, course-access expiry and exam date that is
-    today or later). Each row shows days remaining, and turns amber at 30 days
-    or less and red at 7 or less.
+  - **Queue** (default): records in `holding`, `studying`, `scheduled` and
+    `failed`, of both kinds, sorted by the nearest dated deadline (the
+    earliest of the typed deadlines in section 1, except the portal check,
+    that is today or later). Each row shows the deadline's label and the days
+    remaining, and turns amber once inside that kind's warning time and red
+    at 7 days or less. A record with no dated deadline sorts after the dated
+    ones and says "No date: see Portal checks" when it has a portal check.
+  - **Portal checks:** every live voucher with a `portalCheckDate`, across all
+    records, oldest check first, with the portal's name and link and a
+    **Checked today** button. The button records today in `portalCheckedAt`
+    and moves `portalCheckDate` on by 14 days (the owner can pick another
+    day). A voucher whose check day has come is counted on the Dashboard box
+    on its own line, so a grant with no expiry never sinks out of sight.
+  - **Vouchers:** every voucher across all records in one list, filterable by
+    status (live, used, expired), showing its certification, how it was
+    obtained, where it is (the source pointer), its booking deadline and
+    expiry. A row opens its record at that voucher. It is a view over the
+    records, not a second store.
   - **Passed:** records in `passed`, each with a link to its Certifications
-    record (`certificationHref`), and the renewal date read live from that
-    record. Renewal reminders are the Certifications page's, which already
-    reach the Calendar.
+    record (`certificationHref`), the renewal date read live from that
+    record, and a link to its `renewal` record when one was started.
   - **Closed:** `expired-unused`, kept for the record.
+- **Save deadlines to a calendar.** A **Download calendar file** button on the
+  Queue tab saves an `.ics` file of the hard deadlines (every typed deadline
+  except the portal check) to the owner's own disk. It reuses the Calendar
+  Alerts panel's builder,
+  [`calendarAlertsIcs.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/lib/calendarAlertsIcs.js)
+  (`buildIcs`, `downloadIcs`), which is built in the browser and has no
+  address anyone could fetch it from. Its calendar name and the domain in
+  each event's id are fixed today, so T3 gives `buildIcs` an option for both
+  instead of copying the file. Each event carries the certification's name,
+  the deadline's label and a link back to the record; never the source
+  pointer or notes. This is the approved Phase 1 export; a feed that a
+  calendar app subscribes to would be a public address and is not planned.
 - **The editor:** a form like the Session Catalog's, with a copy button beside
   each field (exam code, portal link, folder, hint), using the Session
   Catalog's copy helper
   ([`sessionCatalog/copy.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/sessionCatalog/copy.js)).
-  The study log is a list under the form with an "Add entry" box that saves
-  one entry at a time.
+  Vouchers are a list of small cards in the form, each with its own source
+  pointer and dates and an **Add voucher** button. Attempts are shown
+  read-only under the status. Study sparks are a list under the form with a
+  one-line "Add a spark" box that saves one at a time (section 4).
 
 ### Routes
 
@@ -255,14 +376,16 @@ All on the API host, registered with `httpRouteByMethod` in a new
 
 | Route | What it does |
 |---|---|
-| `GET cms/cert-tracker` | One page of records (`?status=`, `?limit=`, `?continuationToken=`), nearest deadline first. |
+| `GET cms/cert-tracker` | One page of records (`?status=`, `?kind=`, `?limit=`, `?continuationToken=`), nearest deadline first. |
 | `POST cms/cert-tracker` | Create a record `{ fields }`. |
 | `GET cms/cert-tracker/{id}` | One record, with the live Certifications fields when `certificationId` is set (see "Read live" below). |
-| `PUT cms/cert-tracker/{id}` | Save `{ fields, etag }`. Refused with 409 if the record changed since it was read (the Events rule). `status: passed` is refused here. |
+| `PUT cms/cert-tracker/{id}` | Save `{ fields, etag }`, vouchers included. Refused with 409 if the record changed since it was read (the Events rule). `status: passed` and `status: failed`, and any change to `attempts`, are refused here. |
 | `DELETE cms/cert-tracker/{id}` | Remove `{ etag }`. Does not touch the Certifications record or any draft. |
-| `POST cms/cert-tracker/{id}/log` | Add one study-log entry. Read, change, write under the ETag, retried on a lost race (the Events trip-item rule), so two tabs both land. |
-| `DELETE cms/cert-tracker/{id}/log/{entryId}` | Remove one entry, the same way. |
-| `GET cms/cert-tracker/deadlines` | The next deadlines across all open records, for the Dashboard strip (at most 10, plus a count of those within 30 days). |
+| `POST cms/cert-tracker/{id}/sparks` | Add one study spark. Read, change, write under the ETag, retried on a lost race (the Events trip-item rule), so two tabs both land. |
+| `DELETE cms/cert-tracker/{id}/sparks/{sparkId}` | Remove one spark, the same way. |
+| `POST cms/cert-tracker/{id}/vouchers/{voucherId}/checked` | **Checked today** on a portal check, the same read-change-write way. |
+| `GET cms/cert-tracker/deadlines` | The next dated deadlines across all open records, for the Dashboard box (at most 10, plus a count of those inside their warning time), and, separately, the count of portal checks due. |
+| `POST cms/cert-tracker/{id}/fail` | Record a fail: adds the attempt with its `retakeFrom` day, marks the attempt's voucher `used`, sets `failed`. |
 | `POST cms/cert-tracker/{id}/pass` | The pass action (section 3). |
 
 **Read live, never copied.** When `certificationId` is set, `GET` reads that
@@ -278,45 +401,58 @@ Neither carries a name, a date, a folder or a hint.
 
 No new notification channel. The tracker joins the three lists that already
 exist, each with one entry, as the admin portal's rules ask for something the
-owner must act on by a date.
+owner must act on by a date. Each typed deadline starts showing at its own
+warning time (the table in section 1).
 
-- **Dashboard strip.** A small box on the
+- **Dashboard box.** A small box on the
   [Dashboard](https://hybridcloudworks.com/admin), drawn only for the owner's
-  role, from `GET cms/cert-tracker/deadlines`: the next three deadlines with
-  their label ("Voucher expires", "Course access ends", "Exam") and days
-  remaining, and anything within 30 days in amber. Each line links to the
-  record with `?tracker=`.
+  role, from `GET cms/cert-tracker/deadlines`: the next three dated deadlines
+  with their label ("Book by", "Voucher expires", "Exam") and days remaining,
+  amber once inside their warning time, and below them one line "Portal
+  checks due: 2" when any are due. Each line links to the record with
+  `?tracker=`, and the portal line to the Portal checks tab.
 - **Decision Center ("waiting on you").** A new source in `OTHER_SOURCES`
   ([`decision-center/sources.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/decision-center/sources.js))
-  listing grants that expire within 30 days while the status is still
-  `holding` or `studying`, so a grant about to be lost unused is not missed.
+  listing live vouchers whose booking deadline or expiry is inside its
+  warning time while the record is still `holding` or `studying` (so a
+  voucher about to be lost unused is not missed), and portal checks that are
+  due.
 - **Calendar.** A collector `cert-tracker` in `COLLECTORS` and the kind in
   `CALENDAR_KINDS`
   ([`calendar/collectors.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/calendar/collectors.js),
   [`calendar.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/calendar.js)),
-  listed in `OWNER_ONLY_SOURCES` like Events. One item per labelled date. It
-  reads only the name and dates, never the source pointer or notes.
+  listed in `OWNER_ONLY_SOURCES` like Events. One item per typed date, with
+  its label. `renewalDue` is left out, because the Calendar already shows
+  the Certifications record's renewal date (`collectCertifications`) and a
+  second item would be a duplicate. It reads only the name, the labels and
+  the dates, never the source pointer or notes.
 - **Telegram.** A reminder-row provider in `REMINDER_PROVIDERS` and
   `PROVIDED_ROWS` (prefix `cert-tracker-`, `agentSection: null` so no agent
   key ever sees the rows, `ownDashboardSource: true` because the Decision
   Center source lists the same items), built on `syncProvidedRows`. One row
-  per open record's nearest deadline, titled with the name and the date's
-  label only.
+  per open record's nearest deadline, and one per portal check due, titled
+  with the name and the deadline's label only.
 
 What each one reads is worked out once, in one pure function
-(`trackerAttention`, beside the store), so the Dashboard, the Decision Center
-and the reminder rows cannot disagree. That is the Ambassador pattern
+(`trackerAttention`, beside the store, reading the warning times from
+`DEADLINE_KINDS`), so the Dashboard, the Decision Center and the reminder
+rows cannot disagree. That is the Ambassador pattern
 (`ambassadorAttention`).
 
 ## 3. The pass transition
 
-One button on a `scheduled` (or `renewal-due`) record: **Mark as passed**. It
-opens a small dialog that asks for the pass date and shows, as ticked boxes,
-what will happen. The owner can untick the optional steps.
+One button on a `scheduled` record of either kind: **Mark as passed**. It
+opens a small dialog that asks for the pass date and which voucher was used
+(if any), and shows, as ticked boxes, what will happen. The owner can untick
+the optional steps.
 
-1. **Mark the record passed.** `status: passed`, `dates.passed` set. Always
-   done.
-2. **Create or update the Certifications entry, hidden.** The server looks for
+1. **Mark the record passed.** The server adds the attempt
+   (`{ examDate, result: 'passed', voucherId }`), marks that voucher `used`
+   and sets `status: passed`. Always done. Earlier attempts, a fail among
+   them, stay as they were.
+2. **Create or update the Certifications entry, hidden.** On a `renewal`
+   record this is the Certifications record it already links to
+   (`certificationId`). On an `earn` record the server looks for
    an existing Certifications record with the same issuer and exam code
    (`vendor` and `examCode` against `issuer` and `code`). Older records keep
    the issuer as a one-item list and the code as `code` or `Code`, so the
@@ -329,9 +465,9 @@ what will happen. The owner can untick the optional steps.
      public site. This hidden record is the "draft" of the public credential:
      the Certifications page already has no other draft state, and a hidden
      record is exactly what it uses for one.
-   - One found (a renewal): it updates `issueDate`, and `expDate` and
-     `renewalDate` when the owner fills them in the dialog (a renewal usually
-     moves both). It never changes `display`.
+   - One found, or a `renewal` record: it updates `issueDate`, and `expDate`
+     and `renewalDate` when the owner fills them in the dialog (a renewal
+     usually moves both). It never changes `display`.
    - More than one found: it creates nothing and asks the owner to pick
      which, in the dialog.
    The write goes through the Certifications page's own save code
@@ -340,11 +476,20 @@ what will happen. The owner can untick the optional steps.
    id in `certificationId`. Making the certification public stays the
    owner's tick of **Display** on the Certifications page, then **Update Cert
    Catalog**, exactly as today.
-3. **Suggest the Notion change.** If `notionUrl` is set, the dialog's last
+3. **Start the renewal record.** Ticked when the Certifications record has a
+   `renewalDate` (read live, or just given in the dialog). The server creates
+   a new `renewal` record with the same name, vendor and exam code, status
+   `holding`, no vouchers yet, `previousId` set to this record and
+   `certificationId` to the Certifications record. Its "Renewal due"
+   deadline is read live from that record from then on. The passed record is
+   left closed; it is never reopened for the renewal. Its id is a fixed one
+   worked out from the passed record's id, so a second press finds the first
+   result instead of making a second renewal record.
+4. **Suggest the Notion change.** If `notionUrl` is set, the dialog's last
    screen says "In Notion, move this row to Done" with the link. Nothing is
    written to Notion. The record notes that the suggestion was shown
    (`transition.notionSuggestedAt`), so it is not shown again.
-4. **Offer the Ambassador evidence.** If `ambassadorProgramId` is set, the
+5. **Offer the Ambassador evidence.** If `ambassadorProgramId` is set, the
    last screen links to that program on the Ambassador page
    (`?program=<id>`), where the owner can record the certification as
    evidence with the import that already exists. The tracker does not file
@@ -355,16 +500,23 @@ what will happen. The owner can untick the optional steps.
    this design, because the certification is earned whether or not the
    website shows it; it is listed as a decision below in case the owner
    wants evidence only for displayed certifications.
-5. **Offer the "how I passed" draft.** A **Draft a piece** button (section 4)
+6. **Offer the "how I passed" draft.** A **Draft a piece** button (section 4)
    that starts a draft in the Pipeline. Never published.
 
 `transition` holds `{ passedAt, certificationAction: 'created' | 'updated' |
-'skipped', notionSuggestedAt, ambassadorOfferedAt }`.
+'skipped', renewalId, notionSuggestedAt, ambassadorOfferedAt }`.
 
 **It cannot happen twice by accident.** The button is disabled while the
 request is out. The server checks the record's ETag and refuses a second
-pass on a record already `passed`; it also re-checks the match in step 2 so a
-second try finds the record the first one made, rather than making another.
+pass on a record already `passed`; it re-checks the match in step 2 so a
+second try finds the record the first one made, rather than making another;
+and the renewal record in step 3 has a fixed id, for the same reason.
+
+**A fail** is the smaller **Record a fail** button beside it: it asks for the
+exam date, the voucher used and the first day a retake is allowed
+(`retakeFrom`), adds the attempt, marks the voucher `used` and sets
+`failed`. The retake is then a new attempt on the same record, usually with a
+new voucher added to its list.
 
 ### Notion: read-only, and is a read even possible?
 
@@ -382,26 +534,45 @@ and the database must be shared with that connection, or the API answers
 card exists today (checked by searching `functions/src` and
 `frontend/src`; Notion appears there only in comments and help text). Adding one means a new credential, so it goes down the whole
 credential checklist in `.claude/CLAUDE.md` (Keys tab, Services card,
-register row, reminder, and so on). That is an owner decision, listed below,
-and not part of v1.
+register row, reminder, and so on). The owner decided against it for v1
+(decision 4, decided); each record takes an optional pasted Notion page link
+instead.
+
+**If a Notion read is ever added**, the owner's condition of 2026-12-28
+applies: it reads a strict allowlist of fields (named in code, one list) and
+never fetches the Voucher or Notes columns, so a code that sits in Notion can
+never reach the site through it.
 
 ## 4. Study-to-content hooks
 
-The tracker makes content easy to start, and keeps none of it.
+The tracker makes content easy to start, and keeps none of it. Owner
+approval of 2026-12-28: **writing lives in the Second Brain; the tracker
+stores links.** The tracker keeps `study.lastStudiedAt`, the topic tags
+(`study.domains`) and short dated sparks, and nothing longer.
 
-- **Capture a study note (private).** A button on a `studying` record that
-  opens the [Second Brain](https://hybridcloudworks.com/admin/second-brain)'s
-  capture with a title ("Study note: Example Cloud Associate") and the tag
-  `cert/<examCode>` filled in, and the tracker record's link as the note's
+- **Add a spark (the "exit ticket").** At the end of a study session the owner
+  types one line on the record (at most 280 characters: the thing worth
+  remembering) and presses **Add**. It is saved as a dated spark, and
+  `lastStudiedAt` moves to that day. A spark that *is* the thought is fine
+  to keep here; anything longer goes to the Second Brain, and the box says
+  so.
+- **Capture in the Second Brain (private).** Beside each spark, and on its
+  own on the record, a button opens the
+  [Second Brain](https://hybridcloudworks.com/admin/second-brain)'s capture
+  with a title ("Study note: Example Cloud Associate"), the tag
+  `cert/<examCode>` and the record's topic tags, the spark's line as the
+  first line of the note, and the tracker record's link as the note's
   source. The owner writes and saves the note in the Second Brain, through
-  its own route, under its own rules. The Second Brain's admission rules do
-  not change: the tracker is not added to its list of indexed sources, and
-  nothing is saved without the owner pressing save. T3 needs a small change
-  on the Second Brain page: today its `?capture=` link opens a capture of one
-  piece of content by id
+  its own route, under its own rules. Once saved, the note's id is kept on
+  the spark (`brainNoteRef`) as a link; its text is never copied back. The
+  Second Brain's admission rules do not change: the tracker is not added to
+  its list of indexed sources, and nothing is saved without the owner
+  pressing save. T3 needs a small change on the Second Brain page: today its
+  `?capture=` link opens a capture of one piece of content by id
   ([`SecondBrainPage.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/SecondBrainPage.jsx));
-  it gains a way to open an empty note with a title, a tag and a source link
-  filled in. That is a browser change only.
+  it gains a way to open an empty note with a title, tags, a first line and
+  a source link filled in, and to hand the saved note's id back. That is a
+  browser change only.
 - **Draft a piece (public-shaped, draft only).** The tracker joins the
   Pipeline hand-off: one entry in `ORIGIN_PAGES`
   ([`page-links/origin-pages.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/page-links/origin-pages.js)),
@@ -412,11 +583,17 @@ The tracker makes content easy to start, and keeps none of it.
   from this record, each with its stage read live from the content record.
   A draft starts in `drafting` with `Live: false` and goes through Drafts →
   Review Queue → Editor → Publish like any other piece. Nothing here can
-  publish or schedule.
+  publish or schedule. Promoting study material to a draft is always this
+  separate, deliberate press; a spark never becomes a draft by itself. The
+  drafts are listed live from their `originRef`, so the tracker stores no
+  link to them.
 - **"How I passed" skeleton.** On a pass, **Draft a piece** fills the draft
-  with an outline built from the record: the exam code, the study resources'
-  labels, and the study log's dates and minutes (not its text, which may hold
-  private notes). The owner writes the rest.
+  with an outline built from the record: the exam code, the topic tags, the
+  study resources' labels, and the sparks' dates and minutes (not their
+  text, which may hold private notes). Its first line is a reminder of the
+  exam's confidentiality agreement: "Do not share exam questions or answers;
+  describe how you prepared, not what was asked." Every post-exam template
+  carries that line. The owner writes the rest.
 - **The three ticks** (`contentHooks`) stay the owner's own notes. They are
   not ticked automatically, because "a draft exists" is already shown by the
   pieces list, and a tick that changed by itself would be a second copy of
@@ -426,7 +603,9 @@ The tracker makes content easy to start, and keeps none of it.
 
 - Placeholder data only in code, fixtures and tests ("Example Cloud
   Associate", `EX-100`, "Example Vendor", `program-example`). Real records are
-  entered by the owner on the Page after it ships.
+  entered by the owner on the Page after it ships: the live items and active
+  renewals only. The certifications already marked Done in Notion are not
+  migrated, and no import from Notion is built.
 - No voucher code is stored in the site, in this repository, in an issue or
   in a pull request. The server refuses a field for one and warns on text
   shaped like one.
@@ -449,6 +628,16 @@ Each step is one pull request, reviewed and merged before the next one that
 depends on it. Test files are named so each can be found; all data in them
 is made up.
 
+**How the steps fit the approved phases.** The owner approved a phased shape
+on #2436 (2026-12-28). The tasks below map onto it like this:
+
+| Phase | What it is | Where it is built |
+|---|---|---|
+| Phase 0: hygiene | Make sure no live voucher code sits anywhere it should not before real records are entered. The owner reports that the two codes in Notion's Voucher field are expired, so nothing is urgent. | No code. The T5b runbook says where codes stay. |
+| Phase 1: deadline MVP | Records, vouchers, typed deadlines, the Portal checks view, the Dashboard box and the `.ics` file | T2 and T3 |
+| Phase 2: alerts, pass transition, content bridge | Decision Center, Calendar and Telegram reminders, the pass and fail actions, the renewal record, the Pipeline and Second Brain hand-offs | T4 and T5 |
+| Phase 3: intake and integrations | Reading grants from email (folder-agnostic, keeping no message body), and any Notion read | **Not in this plan.** Only after 30 or more days of real use of Phase 1, and each is an owner decision first. |
+
 ### T2: data layer and API (server only)
 
 - **T2a: storage.** `cert_tracker` in `infra/cosmos-containers.json`, the two
@@ -456,26 +645,39 @@ is made up.
   `functions/src/lib/backup/cosmos-export.test.js` count goes up by one;
   `terraform validate` and the plan check. The owner runs the apply.
 - **T2b: model and lists.** `functions/src/lib/cert-tracker/lists.js`
-  (statuses, `obtainedVia`, `source.kind`, `TRACKER_ROLE`, the transitions
-  table) and `fields.js` (cleaning every field, refusing unknown ones and the
-  voucher-shaped text). Tests: `cert-tracker/fields.test.js` (every field's
-  limit, unknown field refused, a voucher-shaped run refused, dates as
-  calendar days), `cert-tracker/lifecycle.test.js` (each allowed change
-  passes, each other one is refused, `passed` refused on save).
+  (statuses, `kind`, `obtainedVia`, `source.kind`, voucher statuses,
+  `DEADLINE_KINDS` with each kind's label and warning time, `TRACKER_ROLE`,
+  the transitions table) and `fields.js` (cleaning every field, vouchers and
+  sparks included, refusing unknown ones and the voucher-shaped text).
+  Tests: `cert-tracker/fields.test.js` (every field's limit, unknown field
+  refused, no field for a code anywhere, a voucher-shaped run refused in a
+  voucher's label, hint and folder and in a spark, dates as calendar days, a
+  live voucher with no booking deadline and no expiry refused without a
+  portal check date, at most 20 vouchers, sparks at most 280 characters),
+  `cert-tracker/lifecycle.test.js` (each allowed change passes, each other
+  one is refused, `passed` and `failed` and any change to `attempts` refused
+  on save).
 - **T2c: store and routes.** `store.js` (create, replace under ETag, the
-  study-log read-change-write with retries, paged list) and `handlers.js`,
-  registered in `functions/src/functions/cert-tracker-http.js`. Tests:
-  `cert-tracker/store.test.js` (409 on a stale save, two log entries from
-  two tabs both land), `cert-tracker/handlers.test.js` (every route refuses
-  below `super_admin` and any agent key, `Cache-Control` on every answer,
-  audit rows carry field names only), `cert-tracker/no-leak.test.js` (no
-  public route, snapshot or export reads the container), and the route
-  added to `functions/src/functions/route-inventory.test.js`. The existing
+  spark and portal-check read-change-write with retries, paged list) and
+  `handlers.js`, registered in `functions/src/functions/cert-tracker-http.js`.
+  Tests: `cert-tracker/store.test.js` (409 on a stale save, two sparks from
+  two tabs both land, a spark moves `lastStudiedAt` forward and never back,
+  **Checked today** moves the check date on by 14 days),
+  `cert-tracker/handlers.test.js` (every route refuses below `super_admin`
+  and any agent key, `Cache-Control` on every answer, audit rows carry field
+  names only), `cert-tracker/no-leak.test.js` (no public route, snapshot or
+  export reads the container), and the route added to
+  `functions/src/functions/route-inventory.test.js`. The existing
   `no-ids-in-logs.test.js` and `no-raw-error-leaks.test.js` cover the new
   files.
-- **T2d: read live.** The `certification` block on `GET` for a record with
-  `certificationId`. Test: `cert-tracker/live-certification.test.js` (fields
-  read each time, nothing written, a missing record answers `null`).
+- **T2d: read live and the deadlines answer.** The `certification` block on
+  `GET` for a record with `certificationId`, and `GET
+  cms/cert-tracker/deadlines`. Tests:
+  `cert-tracker/live-certification.test.js` (fields read each time, nothing
+  written, a missing record answers `null`), `cert-tracker/deadlines.test.js`
+  (each kind warns at its own time, a used or expired voucher raises nothing,
+  portal checks are counted apart and never sorted among dated deadlines,
+  `renewalDue` read from the Certifications record).
 
 ### T3: the admin Page (website)
 
@@ -483,83 +685,111 @@ T3 is merged only after T2 is **deployed**, not just merged, because every
 screen calls the new routes; until then the Page shows "The server for this
 Page is not deployed yet" and nothing else.
 
-- **T3a: nav, tabs and list.** The `adminNav.js` row, `tabs.js` joined in
-  `adminTabs.js`, `?tracker=` in `LINK_PARAM_NAMES`, the Queue / Passed /
-  Closed tabs, and `frontend/src/pages/admin/certTracker/trackerModel.js`
-  (the browser's copy of the lists and the deadline sort). Tests:
-  `trackerModel.test.js` (sort by nearest deadline, amber at 30 days, red at
-  7), `lists-mirror.test.js` (the browser's lists equal the server's),
-  `CertTrackerPage.test.jsx` (hidden below the owner's role, opens one record
-  from `?tracker=`).
-- **T3b: the editor.** The form with a copy button per field, the source
-  pointer, the dates, the study plan and the log. Tests: `RecordForm.test.jsx`
-  (copy buttons copy the field's value, a 409 shows the reload sentence, a
-  voucher-shaped refusal shows the server's sentence), `StudyLog.test.jsx`
-  (add and remove one entry).
-- **T3c: Dashboard strip.** The box on the Dashboard. Test:
-  `DashboardPage.test.jsx` gains cases for the strip (owner sees it, an
-  editor does not, a server without the route leaves the Dashboard usable).
+- **T3a: nav, tabs and lists.** The `adminNav.js` row, `tabs.js` joined in
+  `adminTabs.js`, `?tracker=` in `LINK_PARAM_NAMES`, the Queue, Portal
+  checks, Vouchers, Passed and Closed tabs, and
+  `frontend/src/pages/admin/certTracker/trackerModel.js` (the browser's copy
+  of the lists, the deadline sort and the portal-check list). Tests:
+  `trackerModel.test.js` (sort by nearest dated deadline, amber inside each
+  kind's warning time, red at 7, a record with only a portal check never
+  sorted among dated ones, the Vouchers view filters by status),
+  `lists-mirror.test.js` (the browser's lists, `DEADLINE_KINDS` included,
+  equal the server's), `CertTrackerPage.test.jsx` (hidden below the owner's
+  role, opens one record from `?tracker=`).
+- **T3b: the editor.** The form with a copy button per field, the voucher
+  cards with their source pointers and dates, the record's dates, the
+  attempts shown read-only, the study plan and the sparks. Tests:
+  `RecordForm.test.jsx` (copy buttons copy the field's value, a 409 shows the
+  reload sentence, a voucher-shaped refusal shows the server's sentence, a
+  new voucher with no dates gets a portal check day 14 days ahead),
+  `StudySparks.test.jsx` (add and remove one spark, the 280-character
+  limit, the box says long writing goes to the Second Brain),
+  `PortalChecks.test.jsx` (**Checked today** disabled while busy, the row
+  moves on).
+- **T3c: Dashboard box and the calendar file.** The box on the Dashboard,
+  and the **Download calendar file** button, with `buildIcs` given an option
+  for its calendar name and event id domain. Tests:
+  `DashboardPage.test.jsx` gains cases for the box (owner sees it, an editor
+  does not, the portal-checks line, a server without the route leaves the
+  Dashboard usable); `calendarAlertsIcs.test.js` gains the new option (the
+  Calendar Alerts file is unchanged without it); `trackerIcs.test.js` (one
+  event per hard deadline, no portal checks, no source pointer or notes in
+  any event).
 
 ### T4: pass transition and reminders (server, then website)
 
-- **T4a: pass action.** `POST cms/cert-tracker/{id}/pass`, the
-  Certifications match and hidden create through the existing save code.
-  Tests: `cert-tracker/pass.test.js` (creates a record with `display: false`;
-  a renewal updates `issueDate` (and `expDate`, `renewalDate` when given) and
-  leaves `display`; older records with a list-shaped issuer or `Code` match; two matches create
-  nothing; a second pass is refused; a pass never sets `display: true`).
+- **T4a: pass and fail actions.** `POST cms/cert-tracker/{id}/pass` and
+  `.../fail`, the Certifications match and hidden create through the
+  existing save code, and the renewal record. Tests:
+  `cert-tracker/pass.test.js` (adds the attempt and marks its voucher used;
+  creates a record with `display: false`; a renewal record updates its own
+  Certifications record's `issueDate` (and `expDate`, `renewalDate` when
+  given) and leaves `display`; older records with a list-shaped issuer or
+  `Code` match; two matches create nothing; a second pass is refused; a
+  pass never sets `display: true`; a renewal record is created once with a
+  fixed id and the passed record stays closed), `cert-tracker/fail.test.js`
+  (adds the attempt with `retakeFrom`, a retake keeps the earlier attempt).
 - **T4b: attention, Decision Center, Calendar, Telegram.** `attention.js`
   (`trackerAttention`), the Decision Center source, the Calendar collector
   in `OWNER_ONLY_SOURCES`, and the reminder-row provider. Tests:
-  `cert-tracker/attention.test.js` (which items, which dates, the 30-day
-  rule), `cert-tracker/collector.test.js` (one item per date, reads no
-  source pointer or notes, owner only), `cert-tracker/reminder-rows.test.js`
-  (rows titled with name and label only, a second sync changes nothing), and
-  the existing mirror test of `PROVIDED_ROWS` and `ROW_KEEPERS`.
-- **T4c: Pipeline hand-off and the dialog (website).** The `ORIGIN_PAGES` and
-  `ORIGIN_RECORD_PATHS` entries, `RecordPipeline` on the editor, the
+  `cert-tracker/attention.test.js` (which items, each kind's warning time,
+  booking deadlines before expiry, portal checks as their own items),
+  `cert-tracker/collector.test.js` (one item per typed date, no
+  `renewalDue` item, reads no source pointer or notes, owner only),
+  `cert-tracker/reminder-rows.test.js` (rows titled with name and label
+  only, a second sync changes nothing), and the existing mirror test of
+  `PROVIDED_ROWS` and `ROW_KEEPERS`.
+- **T4c: Pipeline hand-off and the dialogs (website).** The `ORIGIN_PAGES`
+  and `ORIGIN_RECORD_PATHS` entries, `RecordPipeline` on the editor, the
   `NO_NEXT_STEP` reason ("once a piece is live there is nothing left to do on
-  the record"), the Mark as passed dialog with the Notion and Ambassador
-  links, and the Second Brain capture link. Tests:
+  the record"), the Mark as passed and Record a fail dialogs with the
+  Notion and Ambassador links, the "how I passed" outline with its
+  confidentiality line, and the Second Brain capture link. Tests:
   `functions/src/lib/page-links/origin-ref.test.js` gains the new page (a
   missing record is refused, any agent key is refused), the existing
   `pageLinks.test.js` and `nextSteps.test.js` mirrors,
   `PassDialog.test.jsx` (button disabled while busy, optional steps can be
-  unticked, links shown only when set), and `SecondBrainPage.test.jsx`
-  (capture with title, tag and source opens a filled note and saves nothing
-  by itself).
+  unticked, links shown only when set, the outline starts with the
+  confidentiality line and holds no spark text), and
+  `SecondBrainPage.test.jsx` (capture with title, tags, first line and
+  source opens a filled note, saves nothing by itself, and hands back the
+  saved note's id).
 
 ### T5: tests across the whole and the runbook
 
 - **T5a: end to end.** `frontend/e2e/cert-tracker.spec.js`: create a made-up
-  record, move it through holding → studying → scheduled, add a log entry,
-  mark it passed, check a hidden Certifications record exists and nothing
-  public changed.
+  record with a made-up voucher, move it through holding → studying →
+  scheduled, add a spark, record a fail, add a second voucher, mark it
+  passed, check a hidden Certifications record and a renewal record exist
+  and nothing public changed.
 - **T5b: runbook.** `docs/runbooks/cert-tracker.md`: how the owner enters a
-  holding, where to write the source pointer, what the pass action does, and
-  that voucher codes stay in the email or portal. Linked from `mkdocs.yml`
-  and from this note. The `.claude/CLAUDE.md` section "How the admin Pages
+  certification and its vouchers, where to write the source pointer, what
+  the Portal checks tab is for, that a spark is one line and **the long form
+  goes to the Second Brain**, what the pass and fail actions do, and that
+  voucher codes stay in the email or portal. Linked from `mkdocs.yml` and
+  from this note. The `.claude/CLAUDE.md` section "How the admin Pages
   connect" gets the tracker added to its lists (`ORIGIN_PAGES`, Calendar,
   reminders, Decision Center), as that section's checklist line 10 asks.
 
 ## Decisions for the owner
 
-Each has a recommendation. If no answer comes, T2 goes ahead on the
-recommendation.
+Decisions 1, 3 and 4 were decided by the owner on #2436 on 2026-12-28. The
+others have a recommendation; if no answer comes, T2 goes ahead on it.
 
-1. **Who can open the tracker.** Recommendation: the owner only
-   (`super_admin`), like Session Catalog and Events. The alternative is
-   editors too, as the request worded it.
+1. **Who can open the tracker. Decided: the owner only** (`super_admin`),
+   like Session Catalog and Events. Editors see only what the tracker hands
+   on (a draft in the Pipeline, a Certifications record).
 2. **Where the records are kept.** Recommendation: a new `cert_tracker`
    container (needs one Terraform apply by the owner). The alternative is
    documents in `admin_config` like Events (no apply needed).
-3. **Voucher codes in the site.** Recommendation: not in v1; keep only a
-   pointer to the email or portal. Holding codes in the site would need a new
-   kind of secret store (a Key Vault secret per voucher with a write-only box
-   on the Page), which the Keys tab is not built for.
-4. **A Notion read.** Recommendation: not in v1. Possible later with a Notion
-   connection and its token, which is a new credential and goes down the
-   credential checklist.
+3. **Voucher codes in the site. Decided: not in v1;** each voucher keeps only
+   a pointer to the email or portal. Holding codes in the site would need a
+   new kind of secret store (a Key Vault secret per voucher with a
+   write-only box on the Page), which the Keys tab is not built for.
+4. **A Notion read. Decided: not in v1;** each record takes a pasted Notion
+   page link. A later read needs a Notion connection and its token (a new
+   credential, down the credential checklist) and must read a strict field
+   allowlist that never fetches the Voucher or Notes columns.
 5. **"CRM" means the Ambassador page.** Recommendation: treat the Ambassador
    page as the CRM for this feature. If a CRM outside this site is meant, say
    which; the tracker would only offer copy-ready text for it.

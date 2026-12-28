@@ -19,7 +19,7 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
-- **Certification Tracker: the design note** ([#2436](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2436)). A proposal only, nothing built: [`docs/architecture/cert-tracker.md`](docs/architecture/cert-tracker.md) designs an owner-only admin Page for the certifications the owner is working on (access held, key dates, study log, and what happens on a pass). It hands a passed certification to the existing Certifications page as a hidden record rather than keeping a second list, stores no voucher codes, writes nothing to Notion, and breaks the build into pull requests T2 to T5 with their tests.
+- **Certification Tracker: the design note** ([#2436](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2436)). A proposal only, nothing built: [`docs/architecture/cert-tracker.md`](docs/architecture/cert-tracker.md) designs an owner-only admin Page for the certifications the owner is working on (vouchers held, typed deadlines such as the booking deadline, a "needs portal check" view, short study sparks that link to the Second Brain, and what happens on a pass), with the owner's approvals of 2026-12-28 folded in. It hands a passed certification to the existing Certifications page as a hidden record rather than keeping a second list, stores no voucher codes, writes nothing to Notion, and breaks the build into pull requests T2 to T5 with their tests.
 
 - **Image Prompts: style packs.** The site can now draw covers in a style of your own. Upload the style as a zip under
   **Style packs** on [Image Prompts](https://hybridcloudworks.com/admin/image-prompts), look at its sample pictures, and
