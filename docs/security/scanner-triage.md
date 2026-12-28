@@ -167,6 +167,12 @@ smells, the dashboard will follow with no change here.
 | `frontend/src/data/ansible/education.js` | Ansible certification, learning-path and resource records (the resource rows match VMware's) |
 | `frontend/src/data/architectures.js` | Architecture write-ups, one record per design, same sections each |
 | `frontend/src/data/aws/certifications.js` | AWS certification records, same fields each |
+| `frontend/src/data/designDetails/aws/container-orchestration/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/aws/data-lake/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/aws/global-load-balancing/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/aws/hybrid-connectivity/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/aws/multi-region-dr/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/aws/serverless-api/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
 | `frontend/src/data/designDetails/azure/azure-vmware-estate-migration/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
 | `frontend/src/data/designDetails/azure/enterprise-hub-spoke-landing-zone/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
 | `frontend/src/data/designDetails/azure/event-driven-serverless-mesh/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
@@ -174,6 +180,18 @@ smells, the dashboard will follow with no change here.
 | `frontend/src/data/designDetails/azure/global-data-tier-cosmos-sql/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
 | `frontend/src/data/designDetails/azure/secure-2-tier-azure/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
 | `frontend/src/data/designDetails/azure/zero-trust-identity-control-plane/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/finops/budget-policy-framework/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/finops/chargeback-allocation/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/finops/multi-cloud-cost-optimization/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/finops/real-time-cost-dashboard/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/finops/ri-savings-plan-automation/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/finops/waste-identification-alerts/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/gcp/bigquery-data-lake/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/gcp/cloud-run-microservices/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/gcp/global-load-balancing/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/gcp/hybrid-interconnect/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/gcp/vertex-ai-pipeline/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/gcp/zero-trust-security/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
 | `frontend/src/data/labs/catalogue.js` | One record per lab, same fields each |
 | `frontend/src/data/serviceDocsData.js` | One entry per documented service or tool server, same fields each |
 | `frontend/src/data/vmware/education.js` | VMware certification, learning-path and resource records |
@@ -638,7 +656,7 @@ is Secure 2-Tier's.
 | CKV_AZURE_229 | `azurerm_mssql_database.secondary` | Accepted | This is the copy in the second region. The primary has copies in several zones |
 | CKV_AZURE_212 | `azurerm_service_plan.regional` | Accepted | One instance in each region keeps the example small. The other region takes over when it stops |
 | CKV_AZURE_225 | `azurerm_service_plan.regional` | Accepted | Zones need two instances or more. Raise worker_count and set zone_balancing_enabled = true for that |
-| CKV_AZURE_13 | `azurerm_linux_web_app.app` | Accepted | Who may sign in is your application's choice. The platform's own sign-in would stand in front of every page |
+| CKV_AZURE_13, trivy AZU-0003 | `azurerm_linux_web_app.app` | Accepted | Who may sign in is your application's choice. The platform's own sign-in would stand in front of every page |
 | CKV_AZURE_17 | `azurerm_linux_web_app.app` | Accepted | Front Door does not present a client certificate. The two rules below let in this Front Door only |
 | CKV_AZURE_88 | `azurerm_linux_web_app.app` | Accepted | The app keeps its data in the two databases and needs no file share |
 | CKV_AZURE_222 | `azurerm_linux_web_app.app` | Accepted | Front Door Standard reaches an app over its public name. A private link to it needs Front Door Premium, at $330 a month in place of $35 |
@@ -652,7 +670,7 @@ is Secure 2-Tier's.
 | CKV_AZURE_211 | `azurerm_service_plan.example` | Accepted | It shows how an application signs in without a secret. Pick a Premium plan for a real one |
 | CKV_AZURE_212 | `azurerm_service_plan.example` | Accepted | One server is enough for an example. A real application needs two or more |
 | CKV_AZURE_225 | `azurerm_service_plan.example` | Accepted | The Basic plan has no zones. A Premium plan does |
-| CKV_AZURE_13 | `azurerm_linux_web_app.example` | Accepted | There is no page to protect yet. Turn on sign-in with Microsoft Entra ID when you deploy one |
+| CKV_AZURE_13, trivy AZU-0003 | `azurerm_linux_web_app.example` | Accepted | There is no page to protect yet. Turn on sign-in with Microsoft Entra ID when you deploy one |
 | CKV_AZURE_17 | `azurerm_linux_web_app.example` | Accepted | Client certificates are for callers that are machines. People sign in through Microsoft Entra ID |
 | CKV_AZURE_88 | `azurerm_linux_web_app.example` | Accepted | It keeps no files |
 | CKV_AZURE_213 | `azurerm_linux_web_app.example` | Accepted | Set health_check_path when your application has a page that answers it |

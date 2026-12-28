@@ -592,6 +592,8 @@ resource "azurerm_service_plan" "regional" {
   worker_count        = 1
 }
 
+# Sign-in is the choice of your application, so the platform does not ask for it.
+# trivy:ignore:AZU-0003
 resource "azurerm_linux_web_app" "app" {
   #checkov:skip=CKV_AZURE_13:Who may sign in is your application's choice. The platform's own sign-in would stand in front of every page.
   #checkov:skip=CKV_AZURE_17:Front Door does not present a client certificate. The two rules below let in this Front Door only.

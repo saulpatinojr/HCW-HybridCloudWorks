@@ -515,6 +515,8 @@ resource "azurerm_service_plan" "example" {
   sku_name            = "B1"
 }
 
+# There is no page to protect yet, so the platform does not ask for a sign-in.
+# trivy:ignore:AZU-0003
 resource "azurerm_linux_web_app" "example" {
   #checkov:skip=CKV_AZURE_13:There is no page to protect yet. Turn on sign-in with Microsoft Entra ID when you deploy one.
   #checkov:skip=CKV_AZURE_17:Client certificates are for callers that are machines. People sign in through Microsoft Entra ID.

@@ -297,7 +297,7 @@ resource "azurerm_function_app_flex_consumption" "handlers" {
   https_only          = true
 
   runtime_name    = "node"
-  runtime_version = "24"
+  runtime_version = "26"
 
   # At most 40 at once, so a flood of events has a ceiling on the bill.
   instance_memory_in_mb  = 512
