@@ -1,8 +1,8 @@
 {
   "width": 1590,
   "height": 800,
-  "alt": "Diagram of a cost dashboard with two paths: usage metrics stream through Pub/Sub and Dataflow, which multiplies them by list price, into BigQuery as hourly estimates. Billing exports arrive 8 to 24 hours later and a daily job corrects the estimates. Looker shows the result, and sudden jumps alert the on-call team.",
-  "caption": "The fast path warns you today, and the billed cost corrects it tomorrow.",
+  "alt": "Diagram of a cost dashboard with two paths: usage metrics are read every five minutes and go through Pub/Sub and Dataflow, which multiplies them by list price, into BigQuery as hourly estimates. Billing exports arrive hours later and a daily job puts the billed cost beside the estimates. Data Studio shows the result, and sudden jumps alert the on-call team.",
+  "caption": "The fast path warns you today, and the billed cost corrects it later.",
   "steps": [
     {
       "at": [120, 210],
@@ -10,10 +10,11 @@
       "parts": [
         [99, 216, 162, 113],
         [452, 216, 116, 112],
-        [97, 476, 165, 113]
+        [109, 476, 142, 113]
       ],
       "lines": [
         [195, 241, 300, 18],
+        [291, 231, 108, 39],
         [195, 501, 550, 18],
         [450, 491, 94, 39],
         [102, 192, 36, 36]
@@ -35,8 +36,8 @@
       "at": [960, 290],
       "partIds": ["bq", "job"],
       "parts": [
-        [932, 153, 156, 131],
-        [625, 476, 269, 113]
+        [920, 153, 181, 131],
+        [624, 476, 273, 113]
       ],
       "lines": [
         [775, 241, 220, 18],
@@ -50,14 +51,14 @@
       "at": [1360, 210],
       "partIds": ["bi", "bq", "alert", "ops"],
       "parts": [
-        [1323, 216, 193, 113],
-        [932, 153, 156, 131],
+        [1323, 216, 193, 112],
+        [920, 153, 181, 131],
         [1118, 476, 145, 132],
         [1340, 470, 160, 80]
       ],
       "lines": [
-        [1025, 241, 386, 18],
-        [1233, 231, 81, 39],
+        [1025, 241, 380, 18],
+        [1229, 231, 81, 39],
         [1025, 256, 174, 18],
         [1181, 256, 18, 239],
         [1135, 354, 110, 39],

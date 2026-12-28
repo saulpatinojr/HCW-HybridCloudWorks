@@ -42,8 +42,8 @@
         <mxCell id="erp" value="&lt;b&gt;Finance ledger (ERP)&lt;/b&gt;&lt;br&gt;reconciled journal entries" style="rounded=1;arcSize=8;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#605E5C;spacing=6;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="1">
           <mxGeometry x="1360" y="240" width="200" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="bi" value="Looker&lt;br&gt;&lt;span style=&quot;font-size:15px;font-weight:normal;color:#605E5C&quot;&gt;each team sees its share&lt;/span&gt;" style="sketch=0;verticalAlign=top;labelPosition=center;verticalLabelPosition=bottom;align=center;fontStyle=1;fontColor=#000000;aspect=fixed;pointerEvents=1;shape=mxgraph.gcp3.looker;fillColor=#4285f4;html=1;fontFamily=Helvetica;fontSize=17;" vertex="1" parent="1">
-          <mxGeometry x="1442.42" y="446" width="35.16" height="48" as="geometry" />
+        <mxCell id="bi" value="Data Studio&lt;br&gt;&lt;span style=&quot;font-size:15px;font-weight:normal;color:#605E5C&quot;&gt;each team sees its share&lt;/span&gt;" style="sketch=0;verticalAlign=top;labelPosition=center;verticalLabelPosition=bottom;align=center;fontStyle=1;fontColor=#000000;aspect=fixed;pointerEvents=1;shape=mxgraph.gcp3.dataanalytics;fillColor=#9aa0a6;html=1;fontFamily=Helvetica;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry x="1436" y="446.26" width="48" height="47.47" as="geometry" />
         </mxCell>
         <mxCell id="e_pool" value="Bills" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=1;exitY=0.440678;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="pool" target="bill">
           <mxGeometry x="0" relative="1" as="geometry"></mxGeometry>

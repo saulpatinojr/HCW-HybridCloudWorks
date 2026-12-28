@@ -26,6 +26,15 @@ const LISTS = {
   finops: 'the capabilities in the FinOps Foundation’s framework',
 };
 
+/**
+ * What a visitor should know before reading the score, for a framework that is
+ * about more than a design. Each of the others is a list for one workload.
+ */
+const SCOPE_NOTES = {
+  finops:
+    'This framework describes how a whole team manages cloud cost, so one design covers only part of it and a low score is expected.',
+};
+
 const LINK = 'text-link underline-offset-2 hover:underline';
 
 function OutLink({ href, className = '', children }) {
@@ -98,6 +107,7 @@ function radarOf(pillars) {
 }
 
 function Overall({ overall, framework, checkedOn }) {
+  const scopeNote = SCOPE_NOTES[framework.provider];
   return (
     <Card className="bg-card">
       <CardHeader className="pb-2">
@@ -107,6 +117,7 @@ function Overall({ overall, framework, checkedOn }) {
         <p className="m-0 text-4xl font-semibold text-ink" data-testid="waf-overall">
           {overall} <span className="text-base font-normal text-ink-2">/ 100</span>
         </p>
+        {scopeNote && <p className="m-0">{scopeNote}</p>}
         <p className="m-0">
           This design was read against {LISTS[framework.provider]} on {formatIsoDay(checkedOn)}, one
           line at a time. A line counts as one when the design has it, a half when it has part of

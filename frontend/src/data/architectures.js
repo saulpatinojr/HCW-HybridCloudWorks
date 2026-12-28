@@ -11,16 +11,6 @@ const stage = (id, title, subtitle, boundary, guardrail) => ({
   guardrail,
 });
 
-/** A clickable marker on the diagram; `[x, y]` is its position in percent. */
-const hotspot = (id, [x, y], label, tooltip, description) => ({
-  id,
-  x,
-  y,
-  label,
-  tooltip,
-  description,
-});
-
 /** One cloud service, the job it does in this architecture, and its picture. */
 const service = (name, icon, role, picture) => ({ name, icon, role, ...(picture && { picture }) });
 
@@ -2067,121 +2057,83 @@ export const finopsArchitectures = {
     category: 'Cost Analysis',
     complexity: 'Production',
     description:
-      'Cross-cloud optimization architecture with shared tagging taxonomy, cost telemetry normalization, and rightsizing recommendation pipelines.',
+      'One cost table for AWS, Azure and Google Cloud, with the same columns and the same four tags, and a weekly list of what is idle or too large.',
     promise:
-      'One FOCUS cost table that unites Azure, AWS, and Google Cloud billing exports with automated rightsizing recommendation feeds.',
+      'One FOCUS cost table that unites Azure, AWS, and Google Cloud billing exports, and a weekly job that tells the owners what is idle or too large.',
+    estimatedCost: 'About $20 a month',
     howItWorks: [
-      'AWS Data Exports, Azure Cost Management and Google Cloud Billing each deliver their cost files daily.',
-      'Dataflow converts the three to one FOCUS version and matches the tags, so the same column means the same thing.',
-      'BigQuery keeps everything in one table, and the dashboards read from it.',
-      'A weekly job finds idle and oversized resources and sends its advice to the owners of the workloads.',
+      'AWS Data Exports and Azure Cost Management write a cost file every day, and this design copies the files to Cloud Storage. Cloud Billing writes Google Cloud’s own costs straight to BigQuery.',
+      'Once a day, Dataflow converts the three to FOCUS 1.2 and matches the tags, so the same column means the same thing.',
+      'BigQuery keeps every charge in one table, and a small one with daily totals for the dashboard.',
+      'A weekly job gathers what each cloud says is idle or too large, adds commitments that nobody uses, and sends its advice to the owners of the workloads. They decide what to change.',
     ],
-    topology: {
-      caption: 'Multi-cloud cost ingestion, FOCUS normalization, and optimization engine',
-      surrounding: [
-        'FinOps Open Cost Specification',
-        'BigQuery Warehousing',
-        'Tagging Policy',
-        'Automated Recommendations',
-      ],
-      stages: [
-        stage(
-          'cloud-exports',
-          'Cloud Billing Exports',
-          'Daily cost files from AWS Data Exports, Azure Cost Management, and Google Cloud Billing.',
-          'Multi-Cloud Ingestion',
-          'Automated Daily Pulls'
-        ),
-        stage(
-          'normalization-engine',
-          'FOCUS normalization',
-          'Converts each provider’s export, which may follow different versions, to one FOCUS version.',
-          'Data Transformation',
-          'Schema Validation'
-        ),
-        stage(
-          'unified-lake',
-          'Unified FinOps Lakehouse',
-          'Central repository for multi-cloud queries, commitment tracking, and amortized models.',
-          'Cost Repository',
-          'Query Cost Controls'
-        ),
-        stage(
-          'actionable-recommendations',
-          'Optimization Recommendation Engine',
-          'Generates cross-cloud rightsizing, idle resource pruning, and purchase commitments.',
-          'Action Engine',
-          'Policy Thresholds'
-        ),
-      ],
-    },
-    hotspots: [
-      hotspot(
-        'spot-exports',
-        [25, 40],
-        'Provider Exports',
-        'Billing Data Ingestion',
-        'Collects raw billing exports from AWS, Azure, and GCP.'
-      ),
-      hotspot(
-        'spot-focus',
-        [55, 50],
-        'FOCUS Normalizer',
-        'Schema Standardizer',
-        'Converts billing lines to one FOCUS version.'
-      ),
-      hotspot(
-        'spot-recommend',
-        [80, 65],
-        'Rightsizing Feed',
-        'Optimization Engine',
-        'Flags unallocated resources and rightsizing candidates.'
-      ),
-    ],
-    services: [
+    keyServices: [
       service(
-        'BigQuery Cost Warehouse',
-        'storage',
-        'Centralizes transformed multi-cloud billing datasets for ad-hoc SQL analysis.'
+        'AWS Data Exports',
+        'upload_file',
+        'Writes AWS costs and AWS’s own advice to Amazon S3.',
+        awsIcon('cost-and-usage-report')
       ),
       service(
-        'Cloud Storage Ingestion',
+        'Azure Cost Management',
+        'upload_file',
+        'Writes Azure costs to Blob Storage every day.',
+        azureIcon('cost-export')
+      ),
+      service(
+        'Cloud Billing export',
+        'receipt_long',
+        'Writes Google Cloud costs straight to BigQuery.',
+        gcpIcon('management-tools')
+      ),
+      service(
+        'Cloud Storage',
         'folder_open',
-        'Stages raw provider cost detail archives securely across cloud boundaries.'
+        'Receives the files, and keeps the tag dictionary.',
+        gcpIcon('cloud-storage')
       ),
       service(
-        'FinOps Policy Controller',
-        'rule',
-        'Validates tag compliance and allocates shared platform expenses.'
+        'Dataflow',
+        'transform',
+        'Converts the three exports to FOCUS 1.2 and matches the tags.',
+        gcpIcon('data-analytics')
       ),
       service(
-        'Data Studio / Grafana',
+        'BigQuery',
+        'database',
+        'Keeps every charge of three clouds in one table.',
+        gcpIcon('bigquery')
+      ),
+      service(
+        'Data Studio',
         'analytics',
-        'Renders executive cost dashboards and department-level spend reports.'
+        'Shows spend by team and by cloud, at no charge of its own.',
+        gcpIcon('data-analytics')
+      ),
+      service(
+        'Cloud Run',
+        'event_repeat',
+        'Runs the weekly job that writes the advice.',
+        gcpIcon('cloud-run')
       ),
     ],
     practices: [
-      'Pick one FOCUS version for the shared table, and convert each provider’s export to it.',
-      'Enforce required organizational tags: CostCenter, Environment, Owner, and Application.',
-      'Schedule automated rightsizing audits weekly to prevent idle resource sprawl.',
+      'Pick one FOCUS version for the shared table, and convert each provider’s export to it. This design uses 1.2, which all three can fill for the most part.',
+      'Agree on four tags in every cloud: cost center, environment, owner and application. A rule in each cloud has to ask for them, because this design only reads them.',
+      'Compare one full month with the invoice of each provider before anybody relies on the table.',
+      'Let the weekly job advise and the owner decide. Its account can read costs, and cannot touch a workload.',
     ],
     outcome: [
-      'Delivers unified cross-cloud spend transparency with measurable monthly cloud waste reduction.',
+      'One table that answers what a team spends in three clouds, and a list every week of what its owner could make smaller or remove.',
+      'One Terraform file that builds the Google Cloud part, for about $20 a month at list price in Iowa with 10 million bill lines a month. You switch on the exports in each cloud’s console, and you write the two programs it runs.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This FinOps architecture provides a centralized, normalized cost optimization engine that correlates billing data across Azure, AWS, and Google Cloud using the FinOps Open Cost and Usage Specification (FOCUS).</p>
+      <p>Each cloud writes its bill in its own way. The FinOps Open Cost and Usage Specification (FOCUS) gives the bills the same columns, and all three clouds can export it now. They do not follow the same version, and some columns stay empty.</p>
+      <p><strong>Dataflow</strong> takes away the last differences and matches the tags. <strong>BigQuery</strong> keeps the result, so a question about cost has one answer for three clouds. <strong>Cloud Run</strong> starts a job each week that tells the owners what they could make smaller or remove.</p>
+      <h3>What you write yourself</h3>
+      <p>Two programs: the pipeline that converts the files, and the job that writes the advice. A person also switches on the exports in the billing console of each cloud.</p>
     `,
-    terraformCode: `resource "google_bigquery_table" "finops_focus" {
-  dataset_id = "finops_repository"
-  table_id   = "focus_costs"
-  time_partitioning {
-    type  = "DAY"
-    field = "ChargePeriodStart"
-  }
-  # Partitioning on a column needs that column in the schema.
-  schema = file("focus_schema.json")
-}`,
     whenNotToUse: [
       'One cloud. Its own cost tools already show everything in one place.',
       'Resources without tags. The table would be complete, and still nobody could say whose cost it is.',
@@ -2190,7 +2142,7 @@ export const finopsArchitectures = {
       costTrap(
         'Queries over years of bills',
         'BigQuery costs $6.25 for each TiB a query reads, after the first one each month.',
-        'Split the table by the day of the charge, and let the dashboards read a small summary table.',
+        'This design splits the table by the day of the charge, refuses a query that names no days, and gives the dashboard a small table of its own.',
         'https://cloud.google.com/bigquery/pricing'
       ),
       costTrap(
@@ -2207,110 +2159,83 @@ export const finopsArchitectures = {
     category: 'Reporting',
     complexity: 'Production',
     description:
-      'Streaming dashboard pattern for near real-time cloud spend visibility across business units, products, and environments.',
+      'A dashboard with an estimate of what each team spends on Google Cloud, less than half an hour old, and the billed cost beside it when that arrives.',
     promise:
       'Near real-time estimated spend, from usage metrics times list price, corrected every day by the billing exports.',
+    estimatedCost: 'About $150 a month',
     howItWorks: [
-      'Usage metrics stream into Pub/Sub as they happen, and the billing exports arrive 8 to 24 hours later.',
-      'Dataflow multiplies the usage by list price and adds the owner of each resource, which gives an estimate.',
-      'BigQuery stores the hourly estimates, and a daily job replaces them with the billed cost.',
-      'The dashboard shows both, and a sudden jump alerts the team on call.',
+      'Every five minutes a small job reads usage from Cloud Monitoring and puts it on Pub/Sub. The billing export follows hours later, and Google gives no promise of when.',
+      'Dataflow multiplies the usage by list price and adds the team that owns the project, which gives an estimate.',
+      'BigQuery stores the estimates by the hour. A daily job puts the billed cost beside them, and from then on the billed cost is the one that counts.',
+      'The dashboard shows both and says which is which. A sudden jump in the estimate alerts the team on call.',
     ],
-    topology: {
-      caption: 'Streaming cloud cost telemetry and real-time visualization pipeline',
-      surrounding: [
-        'Pub/Sub Messaging',
-        'Dataflow Streaming',
-        'Real-time Dashboards',
-        'Alert Webhooks',
-      ],
-      stages: [
-        stage(
-          'stream-ingest',
-          'Cloud Usage Metric Streaming',
-          'Streams usage metrics as they happen. Billing exports follow 8 to 24 hours later.',
-          'Telemetry Ingress',
-          'Encrypted Streaming'
-        ),
-        stage(
-          'stream-processing',
-          'Stream Transformation & Attribution',
-          'Enriches raw usage records with budget thresholds, cost center metadata, and anomaly tags.',
-          'Stream Processor',
-          'Windowed Aggregations'
-        ),
-        stage(
-          'timeseries-store',
-          'High-Velocity Cost Store',
-          'Low-latency time-series storage supporting instant slice-and-dice queries.',
-          'Analytical Store',
-          'Automated Compaction'
-        ),
-        stage(
-          'executive-dashboard',
-          'Interactive Operations Display',
-          'Estimated spend through the day, with surge alarms, and billed cost the day after.',
-          'Reporting Layer',
-          'Role-Based Access'
-        ),
-      ],
-    },
-    hotspots: [
-      hotspot(
-        'spot-stream',
-        [25, 40],
-        'Telemetry Stream',
-        'Streaming Ingress',
-        'Collects live metric telemetry and usage events.'
-      ),
-      hotspot(
-        'spot-enrich',
-        [55, 55],
-        'Attribution Engine',
-        'Real-time Attribution',
-        'Calculates amortized spend and compares with budget lines.'
-      ),
-      hotspot(
-        'spot-dash',
-        [80, 65],
-        'Live Dashboard',
-        'Visualization Board',
-        'Displays live burn rates and cost anomalies per team.'
-      ),
-    ],
-    services: [
+    keyServices: [
       service(
-        'Dataflow Streaming Engine',
-        'water_drop',
-        'Processes streaming cloud usage telemetry with sliding window anomaly detection.'
+        'Cloud Monitoring',
+        'monitoring',
+        'Knows how much of each resource is in use, within minutes.',
+        gcpIcon('observability')
       ),
       service(
-        'BigQuery Streaming Buffer',
-        'input',
-        'Receives the estimates as they are made, so they can be queried at once.'
+        'Cloud Billing export',
+        'receipt_long',
+        'Brings the billed cost hours later, and the price list every day.',
+        gcpIcon('management-tools')
       ),
       service(
-        'Cloud Pub/Sub',
+        'Pub/Sub',
         'send',
-        'Transports usage events and spend alert triggers with low latency.'
+        'Holds the usage until Dataflow has read it.',
+        gcpIcon('data-analytics')
       ),
-      service('Data Studio', 'dashboard', 'Shows the estimate and the billed cost side by side.'),
+      service(
+        'Dataflow',
+        'water_drop',
+        'Multiplies usage by list price and adds the team.',
+        gcpIcon('data-analytics')
+      ),
+      service(
+        'BigQuery',
+        'database',
+        'Keeps the estimate and the billed cost side by side.',
+        gcpIcon('bigquery')
+      ),
+      service(
+        'Cloud Run',
+        'event_repeat',
+        'Collects the usage, and brings in the billed cost every day.',
+        gcpIcon('cloud-run')
+      ),
+      service(
+        'Alert webhook',
+        'notifications_active',
+        'Tells the team on call when the estimate jumps.',
+        gcpIcon('integration-services')
+      ),
+      service(
+        'Data Studio',
+        'dashboard',
+        'Shows both numbers, and says which one is an estimate.',
+        gcpIcon('data-analytics')
+      ),
     ],
     practices: [
-      'Establish sliding 1-hour and 24-hour anomaly detection windows to catch unexpected cloud spend spikes.',
-      'Provide team-level filtered views so engineers see their direct deployment budget impact.',
-      'Maintain automated webhook alerts routing to incident management channels when run rates spike.',
+      'Write “estimate” next to every number that is one. It is the list price, without free tiers, credits or commitments.',
+      'Look at two windows, one hour and 24 hours, so you catch both a sudden jump and one that builds up over a day.',
+      'Give each team a view of its own spend and budget, and send a jump to the team on call.',
     ],
     outcome: [
-      'Transforms reactive end-of-month billing surprises into proactive, intraday spend management.',
+      'Teams see an estimate of today’s spend today, and the team on call hears about a jump within about an hour. The billed cost corrects the estimate a day or two later.',
+      'One Terraform file that builds the Google Cloud part, for about $150 a month at list price in Iowa with 1,000 metrics watched. Most of that is the pipeline that never stops. You switch on the billing exports, and you write the programs it runs.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This reference pattern establishes a streaming FinOps reporting pipeline that estimates spend from usage as it happens and warns engineers when it jumps. Billed cost arrives later (up to 24 hours on AWS and 8 to 24 on Azure) and replaces the estimate.</p>
+      <p>A bill is exact and late. Usage is there within minutes, and has no price on it. This design puts the two together for Google Cloud: usage times list price gives an <strong>estimate</strong> today, and the billing export corrects it later.</p>
+      <h3>How late is the bill</h3>
+      <p>Google gives no promise about when billing data reaches BigQuery. AWS refreshes its exports at least once a day, and Azure says 8 to 24 hours for most business accounts. So the daily job waits 24 hours and then goes over the last five days again.</p>
+      <h3>What the estimate leaves out</h3>
+      <p>It covers only the metrics that you gave a price. It knows nothing about free tiers, credits, commitments or tax. Use it to notice a jump, and never to charge a team.</p>
     `,
-    terraformCode: `resource "google_pubsub_topic" "cost_stream" {
-  name = "finops-cost-events"
-}`,
     interactiveLabId: 'landing-zone-builder-output',
     whenNotToUse: [
       'A small bill. The provider’s own daily view, with a budget alert, is enough.',
@@ -2320,12 +2245,12 @@ export const finopsArchitectures = {
       costTrap(
         'A pipeline that never sleeps',
         'One streaming worker with 4 vCPUs and 15 GB costs about $240 a month in Dataflow, before its data.',
-        'Run it once an hour as a batch when an hour of delay is fine.',
+        'This design starts with half of that, 2 vCPUs and 8 GB. Run it once an hour as a batch when an hour of delay is fine.',
         'https://cloud.google.com/dataflow/pricing'
       ),
       costTrap(
         'Writing every event',
-        'The old streaming inserts cost $0.01 for each 200 MiB. The gRPC Storage Write API costs $0.025 for each GiB, with 2 TiB free each month.',
+        'The old streaming inserts, which Google now also calls the Storage Write API (REST), cost $0.01 for each 200 MiB. The gRPC version costs $0.025 for each GiB, with 2 TiB free each month.',
         'Use the gRPC Storage Write API, and add up the events by the minute first.',
         'https://cloud.google.com/bigquery/pricing'
       ),
@@ -2337,119 +2262,89 @@ export const finopsArchitectures = {
     category: 'Billing',
     complexity: 'Standard',
     description:
-      'Allocation framework for unit-economics reporting with cost ownership, shared resource split rules, and monthly chargeback automation.',
+      'Splits the cost of shared clusters, networks and logs between teams, by rules everybody can read, and turns each closed month into entries for finance.',
     promise:
-      'Full allocation of shared costs to business units, with split rules for idle capacity, overhead and network.',
+      'Every shared cost on the Google Cloud bill gets an owner: by measured use where there is a measure, and by a fixed share for idle capacity and support.',
+    estimatedCost: 'About $10 a month',
     howItWorks: [
-      'The bills for shared things, such as clusters, the network hub and logging, are collected in one place.',
+      'The detailed Google Cloud bill arrives in BigQuery. It has the costs of shared things in it, such as clusters, the network hub and logging.',
       'Each one is split by measured use, or by a fixed share where nothing can be measured, such as idle capacity and support.',
-      'The split costs are joined with business numbers, which gives a figure such as the cost of one order.',
-      'The finance ledger gets the entries each month, and every team gets a report with the rules that made it.',
+      'The split costs are joined with business numbers that you load, which gives a figure such as the cost of one order.',
+      'From day 11, the finance ledger can read the entries of the month before. Every team sees its share in a report, with the rules that made it.',
     ],
-    topology: {
-      caption: 'Shared cost pool decomposition and automated chargeback allocation pipeline',
-      surrounding: [
-        'ERP Integration',
-        'Cluster Telemetry',
-        'Shared Network Hub',
-        'Billing Reports',
-      ],
-      stages: [
-        stage(
-          'shared-pools',
-          'Shared Infrastructure Pools',
-          'Aggregates shared costs: Kubernetes clusters, transit gateways, support tiers, and logging.',
-          'Shared Cost Pool',
-          'Audit Logging'
-        ),
-        stage(
-          'split-rules',
-          'Allocation Engine & Split Rules',
-          'Applies proportional consumption algorithms based on CPU, memory, and network bytes.',
-          'Allocation Logic',
-          'Mathematical Reconciliation'
-        ),
-        stage(
-          'unit-economics',
-          'Unit Economics Calculation',
-          'Correlates allocated cloud spend with business KPIs such as transactions or active users.',
-          'Business Intelligence',
-          'Historical Baseline'
-        ),
-        stage(
-          'ledger-export',
-          'Financial Ledger & Chargeback',
-          'Exports clean journal entries to corporate ERP systems for monthly internal billing.',
-          'Finance Gateway',
-          'Reconciled journal entries'
-        ),
-      ],
-    },
-    hotspots: [
-      hotspot(
-        'spot-pool',
-        [25, 40],
-        'Shared Pool',
-        'Unallocated Resources',
-        'Centralizes shared network, Kubernetes, and support expenditures.'
-      ),
-      hotspot(
-        'spot-rules',
-        [55, 55],
-        'Split Rules',
-        'Proportional Algorithms',
-        'Distributes shared costs based on actual container resource usage.'
-      ),
-      hotspot(
-        'spot-ledger',
-        [80, 65],
-        'Finance Ledger',
-        'ERP Journal Export',
-        'Generates automated chargeback reports for finance.'
-      ),
-    ],
-    services: [
+    keyServices: [
       service(
-        'Cloud Billing Allocation Engine',
-        'calculate',
-        'Splits shared costs by the rules you set.'
-      ),
-      service(
-        'Container Cost Telemetry',
+        'Google Kubernetes Engine',
         'view_in_ar',
-        'Extracts pod-level CPU and memory consumption to calculate cluster chargeback.'
+        'Runs the shared clusters, with a namespace for each team.',
+        gcpIcon('gke')
       ),
       service(
-        'BigQuery Financial Models',
+        'Network hub',
+        'hub',
+        'The shared network, whose cost is split by the bytes each team sends.',
+        gcpIcon('networking')
+      ),
+      service(
+        'Cloud Logging',
+        'receipt_long',
+        'The logs of the clusters, whose cost is split by volume.',
+        gcpIcon('observability')
+      ),
+      service(
+        'Cloud Billing export to BigQuery',
+        'request_quote',
+        'Brings the detailed bill into one table.',
+        gcpIcon('bigquery')
+      ),
+      service(
+        'Cloud Monitoring',
+        'monitoring',
+        'Knows how much CPU, memory and network each team used.',
+        gcpIcon('observability')
+      ),
+      service(
+        'Split rules job on Cloud Run',
+        'calculate',
+        'Splits every shared cost, and refuses a split that does not add up.',
+        gcpIcon('cloud-run')
+      ),
+      service(
+        'Unit cost tables in BigQuery',
         'table_chart',
-        'Runs reconciliation queries balancing allocated costs to invoice totals.'
+        'Hold the cost of each team, and of one order or one active user.',
+        gcpIcon('bigquery')
       ),
       service(
-        'Cloud Workflow Scheduler',
+        'Data Studio',
+        'bar_chart',
+        'Shows each team its share and the rules behind it.',
+        gcpIcon('data-analytics')
+      ),
+      service(
+        'Cloud Scheduler',
         'schedule',
-        'Triggers monthly chargeback report generation and journal distribution.'
+        'Starts the job once a day.',
+        gcpIcon('developer-tools')
       ),
     ],
     practices: [
-      'Reconcile allocated totals with raw provider invoices to ensure zero untracked unallocated cost.',
-      'Combine static tag allocations with dynamic metric allocations for container workloads.',
-      'Publish transparent allocation formulas to all engineering product owners.',
+      'Compare the total of each month with the invoice before finance books it. The job only checks that the split adds up to the bill it was given.',
+      'Put a team label on every project that has one owner, and split by use only what teams really share.',
+      'Show the rules next to the numbers, so a team can work out its own share.',
     ],
     outcome: [
-      'Establishes clear financial accountability by giving every shared cost an owner, by a rule each team can read.',
+      'Every shared cost has an owner, by a rule each team can read, and a cost without a team label shows up as unassigned.',
+      'One Terraform file that builds the FinOps project, for about $10 a month at list price in Iowa (us-central1), with 13 months of a bill that grows by 30 GiB a month. You switch on the billing export and build the report yourself.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This architecture automates the decomposition and chargeback of shared cloud resources, ensuring every dollar spent on shared clusters, networks, and licenses is assigned to a responsible cost center.</p>
+      <p>Some costs belong to one team, and a label on the project says which. Others are shared: clusters, the network hub, logs and support. This design gives each of those a rule, and gives every team its part of the bill.</p>
+      <h3>By use or by a fixed share</h3>
+      <p><strong>Cloud Monitoring</strong> says how much CPU, memory and network each team used, and how many logs it wrote. What nobody used, such as idle capacity, and what nobody can measure, such as support, goes by fixed shares that the teams agree on.</p>
+      <h3>When a month is closed</h3>
+      <p>Google has the invoice ready by the fifth business day of the next month. The job keeps working on the month before until day 10, and the finance system can read the entries from day 11. A cost that is reported even later is on the next invoice.</p>
     `,
-    terraformCode: `resource "google_bigquery_routine" "chargeback_split" {
-  dataset_id   = "finops_allocation"
-  routine_id   = "calculate_kubernetes_chargeback"
-  routine_type = "PROCEDURE"
-  language     = "SQL"
-  # A placeholder. Your split rules go here.
-  definition_body = "SELECT 1;"
-}`,
     interactiveLabId: 'landing-zone-builder-output',
     whenNotToUse: [
       'A company with one product and one budget. Splitting the bill changes no decision.',
@@ -2463,8 +2358,8 @@ export const finopsArchitectures = {
       ),
       costTrap(
         'Measuring that costs more than it finds',
-        'Collectors on every Kubernetes node use CPU and memory that the clusters then pay for.',
-        'Measure once a minute, not every few seconds, and keep only the numbers the split needs.'
+        'Extra collectors on every Kubernetes node use CPU and memory that the clusters then pay for.',
+        'This design adds none. It reads the numbers that GKE already sends once a minute, and keeps one row a day for each team.'
       ),
     ],
     tags: ['FinOps', 'Chargeback', 'Allocation', 'Unit Economics'],
@@ -2474,125 +2369,82 @@ export const finopsArchitectures = {
     category: 'Automation',
     complexity: 'Production',
     description:
-      'Automation workflow for committed-use planning, purchase simulation, and policy-based guardrails to reduce avoidable spend.',
+      'Works out which commitments fit your steady use on AWS, Azure and Google Cloud, and warns before one ends. It only proposes: a person approves and buys.',
     promise:
-      'Continuous coverage targeting with risk-managed break-even simulation, minimizing unblended on-demand compute overages.',
+      'Proposals for one-year and three-year commitments, each with the month it breaks even, and a reminder 60 days before a term ends. Nothing in it can buy: a person approves and makes every purchase.',
     howItWorks: [
-      'BigQuery holds 30, 60 and 90 days of use from AWS, Azure and Google Cloud, and shows how much of it is steady.',
-      'A simulation job compares one-year and three-year terms and finds when each would pay for itself.',
-      'Finance and platform receive the proposal and approve or decline it. A person makes the purchase.',
+      'You load the hourly use of AWS, Azure and Google Cloud into BigQuery. The last 30, 60 and 90 days show how much of it is steady.',
+      'A simulation job compares the one-year and three-year terms you can get, and finds the month in which each breaks even.',
+      'Finance and platform receive the proposal by email and approve or decline it. A person makes the purchase in the console of that cloud.',
       'A daily check flags every term 60 days before it ends, and that starts a new simulation.',
     ],
-    topology: {
-      caption: 'Commitment discount evaluation, purchase simulation, and coverage guardrails',
-      surrounding: [
-        'Commitment API',
-        'Risk Modeling Engine',
-        'Approval Gateway',
-        'Expiration Monitor',
-      ],
-      stages: [
-        stage(
-          'baseline-analysis',
-          'Historical Baseline Analyzer',
-          'Evaluates rolling 30/60/90-day stable compute, memory, and database usage footprints.',
-          'Usage Profiler',
-          'Seasonality Smoothing'
-        ),
-        stage(
-          'break-even-sim',
-          'Commitment Simulation Engine',
-          'Simulates 1-year and 3-year commitment discount curves to identify break-even horizons.',
-          'Risk Calculator',
-          'Utilization Floor'
-        ),
-        stage(
-          'approval-dispatch',
-          'Approval & Notification Gate',
-          'Dispatches purchase recommendation packets to finance and platform stakeholders.',
-          'Governance Gate',
-          'Dual Sign-Off'
-        ),
-        stage(
-          'portfolio-monitor',
-          'Commitment Lifecycle Monitor',
-          'Continuously monitors portfolio expiration dates and flags expiring terms 60 days ahead.',
-          'Portfolio Tracker',
-          'Expiration Alerts'
-        ),
-      ],
-    },
-    hotspots: [
-      hotspot(
-        'spot-baseline',
-        [25, 40],
-        'Usage Baseline',
-        'Historical Compute',
-        'Identifies stable continuous compute floor across regions.'
-      ),
-      hotspot(
-        'spot-sim',
-        [55, 50],
-        'Discount Simulator',
-        'Break-Even Model',
-        'Models savings vs commitment risk across contract tiers.'
-      ),
-      hotspot(
-        'spot-alerts',
-        [80, 65],
-        'Expiration Tracker',
-        'Lifecycle Warnings',
-        'Alerts finance before commitment windows lapse.'
-      ),
-    ],
-    services: [
+    keyServices: [
       service(
-        'Cloud Commitment Recommendations API',
+        'AWS Savings Plans',
         'savings',
-        'Surfaces native provider reserved instance and committed use discount recommendations.'
+        'Compute on AWS at a lower price, for a promise of one or three years.',
+        awsIcon('savings-plans')
       ),
       service(
-        'Commitment Modeling Engine',
+        'Azure Reservations',
+        'event_repeat',
+        'The same on Azure. Switch off its automatic renewal.',
+        azureIcon('reservations')
+      ),
+      service(
+        'Google Cloud committed use discounts',
+        'memory',
+        'The same on Google Cloud, by spend or by machine.',
+        gcpIcon('compute-engine')
+      ),
+      service(
+        'BigQuery',
+        'table_chart',
+        'Holds the use, the terms on offer, the commitments and the decisions.',
+        gcpIcon('bigquery')
+      ),
+      service(
+        'Simulation job on Cloud Run',
         'tune',
-        'Simulates blended compute and flexible savings plan trade-offs.'
+        'Works out what to commit to. It proposes and cannot buy.',
+        gcpIcon('cloud-run')
       ),
       service(
-        'Automation Worker',
-        'bolt',
-        'Executes automated recommendation digestion and notification dispatch.'
+        'Proposal email from Cloud Monitoring',
+        'mail',
+        'Asks finance and the platform team for a decision. A person buys.',
+        gcpIcon('integration-services')
       ),
       service(
-        'Cloud Monitoring Alerts',
+        'Cloud Scheduler',
+        'schedule',
+        'Starts the expiry monitor every day.',
+        gcpIcon('developer-tools')
+      ),
+      service(
+        'Expiry monitor on Cloud Run',
         'notifications_active',
-        'Sends 60-day, 30-day, and 15-day commitment expiry notifications.'
+        'Warns 60 days before a term ends. It cannot renew one.',
+        gcpIcon('cloud-run')
       ),
     ],
     practices: [
-      'Maintain a target commitment coverage between 70% and 85% of baseline capacity to prevent over-commitment.',
-      'Prioritize flexible compute commitment tiers over rigid single-zone instance reservations.',
-      'Conduct quarterly reviews of expiring commitments to stagger expiration waves.',
+      'Cover most of your steady use and not all of it, and leave the rest on demand.',
+      'Prefer commitments on spend, which fit many kinds of machine, over a reservation for one machine in one place.',
+      'Buy in small parts through the year, so the terms do not all end on the same day.',
     ],
     outcome: [
-      'Lowers compute cost through higher commitment coverage, with a person approving every purchase.',
+      'Commitments that follow the use you always have, and no term that ends without a warning. A person approves and makes every purchase.',
+      'One Terraform file that builds the FinOps project and has nothing in it that can buy. It runs for less than one dollar a month at list price in Iowa (us-central1). Loading the use of each cloud is up to you.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This automation blueprint optimizes cloud commitment purchases by analyzing baseline compute demand, modeling break-even timelines, and providing structured workflows for reserved capacity management.</p>
+      <p>A commitment lowers the price of cloud use, and you pay for it to the end of the term, used or not. This design does the math and the reminders for that decision, for three clouds at once.</p>
+      <h3>What it does not do</h3>
+      <p>It does not buy. It holds no key for AWS or Azure, and none of its accounts has a role that may buy a commitment. Finance and the platform team approve or decline a proposal, and a person makes the purchase in the console of that cloud.</p>
+      <h3>Break-even</h3>
+      <p>The break-even month is when on demand would have cost as much as the whole term. If the use ends before that month, the commitment was the more expensive choice.</p>
     `,
-    terraformCode: `# No metric tells you that a commitment is about to end, so a job looks every day.
-resource "google_cloud_scheduler_job" "commitment_expiration" {
-  name      = "commitment-expiration-check"
-  schedule  = "0 7 * * *"
-  time_zone = "Etc/UTC"
-
-  http_target {
-    http_method = "POST"
-    uri         = google_cloud_run_v2_service.commitments.uri
-    oidc_token {
-      service_account_email = google_service_account.commitments.email
-    }
-  }
-}`,
     interactiveLabId: 'terraform-validate-walkthrough',
     whenNotToUse: [
       'A company about to change its platform. A commitment for machines you will switch off is money lost.',
@@ -2601,13 +2453,13 @@ resource "google_cloud_scheduler_job" "commitment_expiration" {
     finopsCostTraps: [
       costTrap(
         'Three years on one kind of machine',
-        'The longest and most specific terms give the biggest discount, and they keep you on hardware that ages.',
+        'A long term for one kind of machine keeps you on hardware that ages.',
         'Prefer one-year and flexible terms, and leave part of the use without a commitment.'
       ),
       costTrap(
         'Commitments nobody uses',
         'A commitment is billed even when the machines it was bought for are gone.',
-        'Check the use of each one every day, and alert when it drops.'
+        'Check the use of each one every day, and alert when it drops, as the expiry monitor does here.'
       ),
     ],
     tags: ['FinOps', 'Automation', 'Savings Plans', 'Reserved Instances'],
@@ -2617,135 +2469,75 @@ resource "google_cloud_scheduler_job" "commitment_expiration" {
     category: 'Governance',
     complexity: 'Mission Critical',
     description:
-      'Governance architecture tying budget thresholds to policy enforcement, alert routing, and escalation workflows by cost center.',
+      'Budgets for the billing account, folders, cost centers and projects, with alerts for each owner and automatic limits in sandboxes only.',
     promise:
-      'Budgets that warn people everywhere and stop machines only in sandboxes, because a budget alone never caps spend.',
+      'Budgets that warn people everywhere and stop machines only in sandboxes, because a budget alert by itself stops nothing.',
     howItWorks: [
-      'Budgets are set on the billing account, on folders or cost centers, and on single projects.',
-      'Alerts at 50%, 80%, 100% and 120% go to Pub/Sub. A function reads the rules and tells the owner and finance.',
-      'In sandbox and lab projects, the function sets an Organization Policy that blocks expensive machine types.',
-      'At the limit it also stops the machines there. Billing data arrives late, so some overspend is still possible.',
+      'Budgets are set on the billing account, on folders or cost centers, and on single projects. Each one has an owner.',
+      'Cloud Billing reports to Pub/Sub several times a day. A function reads the rules and tells the owner at 50%, 80%, 100% and 120%, and finance from 100%.',
+      'In sandbox and lab projects, the function puts a tag on the project at 80%. The tag switches on an Organization Policy that refuses new machines of large types.',
+      'At 100% it also stops the machines that run there, and deletes nothing. Billing data arrives late, so some overspend is still possible.',
     ],
-    topology: {
-      caption:
-        'Hierarchical budget allocation, multi-tier threshold alerting, and policy enforcement',
-      surrounding: [
-        'Budget API',
-        'Cloud Organization Policies',
-        'Notification Routing',
-        'Automated Guardrails',
-      ],
-      stages: [
-        stage(
-          'hierarchical-budgets',
-          'Hierarchical Budget Allocations',
-          'Granular budget scopes tied to billing accounts, projects, folders, and cost centers.',
-          'Budget Registry',
-          'Budgets do not cap spend'
-        ),
-        stage(
-          'multi-threshold-alerts',
-          'Graduated Alert Triggers',
-          'Configured triggers at 50%, 80%, 100%, and 120% of forecast monthly run rates.',
-          'Notification Bus',
-          'Tiered Escalation'
-        ),
-        stage(
-          'policy-guardrail',
-          'Automated Guardrail Enforcement',
-          'Organization Policies restricting expensive VM creation when budgets breach.',
-          'Policy Controller',
-          'Policy Constraints'
-        ),
-        stage(
-          'sandbox-management',
-          'Sandbox Auto-Containment',
-          'Stops sandbox machines when a budget is passed. Billing data arrives late, so some overspend is still possible.',
-          'Remediation Worker',
-          'Automated Shutdown'
-        ),
-      ],
-    },
-    hotspots: [
-      hotspot(
-        'spot-budgets',
-        [25, 40],
-        'Org Budgets',
-        'Hierarchical Quotas',
-        'Enforces budget limits aligned with department cost centers.'
-      ),
-      hotspot(
-        'spot-thresholds',
-        [55, 55],
-        'Alert Tiers',
-        'Forecast Triggers',
-        'Notifies cost owners when projected burn exceeds targets.'
-      ),
-      hotspot(
-        'spot-containment',
-        [80, 65],
-        'Auto-Containment',
-        'Policy Guardrail',
-        'Disables expensive provisioning in sandbox environments on breach.'
-      ),
-    ],
-    services: [
+    keyServices: [
       service(
-        'Cloud Billing Budget API',
+        'Cloud Billing budgets',
         'account_balance_wallet',
-        'Defines programmatic budget scopes, forecast thresholds, and alert channels.'
+        'Compare the spend and the forecast of each scope with an amount you chose.',
+        gcpIcon('management-tools')
       ),
       service(
-        'Cloud Organization Policies',
-        'policy',
-        'Enforces resource creation constraints based on project tags and compliance status.'
+        'Pub/Sub',
+        'dynamic_feed',
+        'Carries the report of every budget to the function.',
+        gcpIcon('data-analytics')
       ),
       service(
-        'Auto-Remediation Worker',
+        'Cloud Run functions',
         'build',
-        'Executes automated containment actions for sandbox environments exceeding budgets.'
+        'Reads the rules, writes the alert, and limits sandboxes.',
+        gcpIcon('cloud-run')
       ),
       service(
-        'Notification Channels',
+        'Cloud Monitoring alerts',
         'mail',
-        'Routes actionable notifications to Slack, PagerDuty, and email distribution groups.'
+        'Email the owner at every threshold, and finance from 100%.',
+        gcpIcon('observability')
+      ),
+      service(
+        'Organization Policy',
+        'policy',
+        'Refuses new machines of large types in a sandbox at 80%.',
+        gcpIcon('security-identity')
+      ),
+      service(
+        'Compute Engine',
+        'dns',
+        'Its machines in a sandbox are stopped at 100%, and not deleted.',
+        gcpIcon('compute-engine')
       ),
     ],
     practices: [
-      'Configure budget thresholds on both actual spend and projected monthly forecast.',
-      'Let automatic limits act in sandbox and lab projects only.',
-      'Require explicit business justification before raising project budget caps.',
+      'Set thresholds on what was spent and on the forecast of the month.',
+      'Let automatic limits act in sandbox and lab projects only. Give the function rights in that folder and nowhere else.',
+      'Write down why a budget was raised, and who agreed to it.',
     ],
     outcome: [
-      'Catches runaway spend early and limits it in sandboxes, though some overspend is still possible.',
+      'Each owner hears early that spend is running away, and a sandbox is limited by itself. Some overspend is still possible.',
+      'One Terraform file that builds the budgets, the alerts, the function with its code, and the two limits for the sandbox folder.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This governance blueprint establishes a comprehensive budget and policy framework that couples automated alerting with policy enforcement to limit runaway infrastructure costs.</p>
+      <p><strong>Cloud Billing budgets</strong> say how much of an amount is spent. A <strong>function</strong> turns that into a message for the right person. In sandbox projects, and only there, it also acts: at 80% of the budget it refuses new large machines, and at 100% it stops the ones that run.</p>
+      <h3>What a stop can break</h3>
+      <p>A stopped machine loses what was in its memory, and the work it was doing. Its disks stay, and so does their cost. Nothing is deleted. Everybody who has a sandbox should know this before their project is added.</p>
+      <h3>The other kind of budget</h3>
+      <p>Google also has spend cap budgets, which pause a service when the amount is reached. One covers a single service in a single project: Cloud Run, Cloud Run functions, the Gemini API or the Gemini Enterprise Agent Platform. Use one for those. For virtual machines there is none, and that is what this design is for.</p>
     `,
-    terraformCode: `resource "google_billing_budget" "budget" {
-  billing_account = "012345-567890-ABCDEF"
-  display_name    = "Production Department Budget"
-  amount {
-    specified_amount {
-      currency_code = "USD"
-      units         = "10000"
-    }
-  }
-
-  threshold_rules {
-    threshold_percent = 0.8
-  }
-
-  threshold_rules {
-    threshold_percent = 1.0
-    spend_basis       = "FORECASTED_SPEND"
-  }
-}`,
     interactiveLabId: 'terraform-validate-walkthrough',
     whenNotToUse: [
       'Production. This design never stops anything there. It only tells people.',
       'A company where no one answers the alerts. A budget with no owner changes nothing.',
+      'A sandbox that is mostly databases or storage. This design stops virtual machines, and the rest goes on costing money.',
     ],
     finopsCostTraps: [
       costTrap(
@@ -2766,140 +2558,105 @@ resource "google_cloud_scheduler_job" "commitment_expiration" {
     category: 'Optimization',
     complexity: 'Production',
     description:
-      'Continuous anomaly and idle-resource detection pipeline with actionable alerts for compute, storage, and network waste classes.',
+      'A daily look for disks, addresses and machines that nobody uses in AWS, Azure and Google Cloud, with a weekly question to each owner.',
     promise:
-      'Automatic scanning for unattached disks, orphaned load balancers and idle machines, with an owner’s look and a snapshot before anything goes.',
+      'Automatic scanning for unattached disks, idle addresses and quiet machines, with an owner’s yes and a snapshot before a disk is deleted.',
+    estimatedCost: 'About $30 a month',
     howItWorks: [
-      'Every day, a read-only job lists the resources in all AWS accounts, Azure subscriptions and Google Cloud projects.',
-      'A classifier compares them with their use and marks unattached disks, idle addresses and quiet machines.',
-      'Each owner gets a weekly digest of what was found and says what may go.',
-      'After that approval, a clean-up job takes a snapshot first and then deletes.',
+      'Every day, a read-only job lists the disks, addresses and machines in all AWS accounts, Azure subscriptions and Google Cloud projects.',
+      'A classifier compares them with 30 days of use and marks unattached disks, idle addresses and quiet machines.',
+      'Each owner gets a weekly digest with a link to what was found, and says on that page what may go.',
+      'After that approval, a clean-up job takes a snapshot of the disk first and then deletes it, or stops the machine. It works in the Google Cloud folders you name. Elsewhere, and for addresses, the owner does the last step.',
     ],
-    topology: {
-      caption:
-        'Continuous waste scanning, classification, and automated cleanup recommendation pipeline',
-      surrounding: [
-        'Resource Graph API',
-        'Recommender Service',
-        'Notification Integration',
-        'Cleanup Automation',
-      ],
-      stages: [
-        stage(
-          'resource-inventory',
-          'Full Asset Inventory Scan',
-          'Daily crawl across all subscriptions and projects inventorying live cloud assets.',
-          'Crawler Agent',
-          'Read-Only Scanner'
-        ),
-        stage(
-          'waste-classifier',
-          'Heuristic Waste Classifier',
-          'Evaluates utilization metrics to flag unattached disks, idle IPs, and dormant VMs.',
-          'Classification Engine',
-          'False Positive Filter'
-        ),
-        stage(
-          'digest-generation',
-          'Actionable Digest Routing',
-          'Sends each owner a weekly list of what was found, to approve or keep.',
-          'Digest Publisher',
-          'Owner Attribution'
-        ),
-        stage(
-          'automated-cleanup',
-          'Policy-Based Cleanup Engine',
-          'After the owner’s approval, takes a snapshot and then deletes.',
-          'Execution Worker',
-          'Snapshot Backup First'
-        ),
-      ],
-    },
-    hotspots: [
-      hotspot(
-        'spot-scan',
-        [25, 40],
-        'Asset Scan',
-        'Inventory Crawler',
-        'Crawls all active resources to detect unattached or unused assets.'
-      ),
-      hotspot(
-        'spot-classify',
-        [55, 55],
-        'Waste Classifier',
-        'Heuristic Rules',
-        'Flags unattached storage, idle load balancers, and dormant compute.'
-      ),
-      hotspot(
-        'spot-cleanup',
-        [80, 65],
-        'Cleanup Worker',
-        'Remediation Action',
-        'Executes automated pruning with pre-deletion snapshot backups.'
-      ),
-    ],
-    services: [
+    keyServices: [
       service(
-        'Cloud Asset Inventory',
+        'Cloud Scheduler',
+        'schedule',
+        'Starts the scan and the classifier every night, and the digest every Monday.',
+        gcpIcon('developer-tools')
+      ),
+      service(
+        'Inventory scan (Cloud Run job)',
+        'travel_explore',
+        'Lists disks, addresses and machines in three clouds, and can change none of them.',
+        gcpIcon('cloud-run')
+      ),
+      service(
+        'Cloud Asset Inventory and Recommender',
         'inventory',
-        'Provides real-time metadata scanning across organizational project hierarchies.'
+        'Google’s own list of resources, and its advice on idle disks, addresses and machines.',
+        gcpIcon('management-tools')
       ),
       service(
-        'Cloud Recommender',
-        'auto_fix_high',
-        'Detects idle machines, unattached disks and oversized databases. Load balancers and old snapshots need a check of your own.'
+        'AWS IAM role',
+        'verified_user',
+        'Lets the scan look at AWS accounts without a stored key.',
+        awsIcon('iam-role')
       ),
       service(
-        'Eventarc Automation Trigger',
-        'sync',
-        'Dispatches cleanup candidate notifications to team webhooks and review queues.'
+        'Microsoft Entra app registration',
+        'badge',
+        'Lets the scan look at Azure subscriptions without a stored secret.',
+        azureIcon('app-registrations')
       ),
       service(
-        'Cloud Snapshot Archive',
+        'BigQuery',
+        'database',
+        'Keeps 30 days of use, the findings, and every answer.',
+        gcpIcon('bigquery')
+      ),
+      service(
+        'Waste classifier (Cloud Run job)',
+        'filter_alt',
+        'Marks what nobody used for 30 days, and says why.',
+        gcpIcon('cloud-run')
+      ),
+      service(
+        'Weekly digest and answer page',
+        'mail',
+        'Asks each owner once a week: keep it, or let it go.',
+        gcpIcon('integration-services')
+      ),
+      service(
+        'Clean-up job (Cloud Run job)',
         'camera_alt',
-        'Preserves pre-deletion recovery snapshots before unattached disks are recycled.'
+        'After a yes, takes a snapshot of a disk and then deletes it, or stops a machine.',
+        gcpIcon('cloud-run')
       ),
     ],
     practices: [
-      'Enforce mandatory pre-deletion snapshots before any automated disk or volume cleanup.',
-      'Run idle resource scans daily, publishing findings to workload owners for verification.',
-      'Treat unattached static IP addresses and empty load balancers as immediate cleanup priorities.',
+      'Take a snapshot and check that it is ready before any disk is deleted.',
+      'Scan every day, ask once a week, and do nothing when the owner does not answer.',
+      'Run the first weeks without any right to delete. Give it later, one folder at a time.',
     ],
-    outcome: ['Recovers spend from idle and orphaned resources.'],
+    outcome: [
+      'A weekly list, for each owner, of what they pay for and do not use. A disk they let go of can be restored from its snapshot for 90 days.',
+      'One Terraform file that builds the jobs, the tables, the page and their rights in Google Cloud, for about $30 a month at list price in Iowa (us-central1). Nearly all of that is snapshots of deleted disks. The code of the jobs is yours to write.',
+    ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This automated waste identification blueprint scans cloud environments continuously for unattached storage volumes, dormant virtual machines, idle load balancers, and orphaned IP allocations.</p>
+      <p>Four small jobs on <strong>Cloud Run</strong> look for disks, addresses and machines that nobody uses, in AWS, Azure and Google Cloud. They ask the owner, and a <strong>person decides</strong>. Only then is a disk copied to a snapshot and deleted, or a machine stopped.</p>
+      <h3>Who may delete what</h3>
+      <p>The scan can only read. The clean-up job has no rights when you start. You give them to it for one Google Cloud folder after another, and they cover disks, and stopping machines. In AWS and Azure, and for addresses in any cloud, the owner does the last step.</p>
+      <h3>What it does not look for</h3>
+      <p>Idle load balancers and old snapshots need a check of your own, because Google has no recommendation for them. A machine that is busy but too large is not found either.</p>
     `,
-    terraformCode: `resource "google_cloud_scheduler_job" "waste_audit" {
-  name             = "weekly-waste-audit"
-  description      = "Triggers weekly idle resource scan"
-  schedule         = "0 2 * * 1"
-  time_zone        = "Etc/UTC"
-  attempt_deadline = "320s"
-
-  http_target {
-    http_method = "POST"
-    uri         = google_cloud_run_v2_service.waste_scan.uri
-    oidc_token {
-      service_account_email = google_service_account.waste_scan.email
-    }
-  }
-}`,
     interactiveLabId: 'landing-zone-builder-output',
     whenNotToUse: [
-      'Build machines that live for minutes. They look idle to a scan and are gone before anyone reads it.',
+      'Machines that live for minutes or days, like build machines. The scan looks back 30 days, so it does not see them as waste.',
       'Resources with no owner. There would be nobody to ask, so start with ownership tags.',
     ],
     finopsCostTraps: [
       costTrap(
         'Deleting the backup you needed',
         'A disk that is attached to nothing may be the only copy of something.',
-        'Wait 30 days, respect a keep tag, take a snapshot, and then delete.'
+        'Wait 30 days, respect a keep label, ask the owner, take a snapshot, and then delete.'
       ),
       costTrap(
         'Snapshots that pile up',
         'The snapshot taken before each deletion is billed too, for as long as it is kept.',
-        'Give every one an end date when you take it.'
+        'Give every one an end date when you take it. An archive snapshot is billed for 90 days at least, so an earlier date saves nothing.',
+        'https://cloud.google.com/compute/disks-image-pricing'
       ),
     ],
     tags: ['FinOps', 'Optimization', 'Waste Reduction', 'Automation'],

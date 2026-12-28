@@ -27,7 +27,8 @@ export const staticBlueprints = [
     title: 'Multi-Cloud Cost Optimization',
     slug: 'multi-cloud-cost-optimization',
     description:
-      'Cross-cloud optimization architecture with shared tagging taxonomy, cost telemetry normalization, and rightsizing recommendation pipelines.',
+      'One cost table for AWS, Azure and Google Cloud, with the same columns and the same four tags, and a weekly list of what is idle or too large.',
+    cost: 'About $20 a month',
     level: 'Production',
     featured: true,
   },
@@ -38,7 +39,8 @@ export const staticBlueprints = [
     title: 'Real-time Cost Dashboard',
     slug: 'real-time-cost-dashboard',
     description:
-      'Streaming dashboard pattern for near real-time cloud spend visibility across business units, products, and environments.',
+      'A dashboard with an estimate of what each team spends on Google Cloud, less than half an hour old, and the billed cost beside it when that arrives.',
+    cost: 'About $150 a month',
     level: 'Production',
   },
   {
@@ -48,8 +50,9 @@ export const staticBlueprints = [
     title: 'Chargeback & Allocation',
     slug: 'chargeback-allocation',
     description:
-      'Allocation framework for unit-economics reporting with cost ownership, shared resource split rules, and monthly chargeback automation.',
+      'Splits the cost of shared clusters, networks and logs between teams, by rules everybody can read, and turns each closed month into entries for finance.',
     level: 'Standard',
+    cost: 'About $10 a month',
   },
   {
     id: 4,
@@ -58,7 +61,7 @@ export const staticBlueprints = [
     title: 'RI & Savings Plan Automation',
     slug: 'ri-savings-plan-automation',
     description:
-      'Automation workflow for committed-use planning, purchase simulation, and policy-based guardrails to reduce avoidable spend.',
+      'Works out which commitments fit your steady use on AWS, Azure and Google Cloud, and warns before one ends. It only proposes: a person approves and buys.',
     level: 'Production',
   },
   {
@@ -68,7 +71,7 @@ export const staticBlueprints = [
     title: 'Budget & Policy Framework',
     slug: 'budget-policy-framework',
     description:
-      'Governance architecture tying budget thresholds to policy enforcement, alert routing, and escalation workflows by cost center.',
+      'Budgets for the billing account, folders, cost centers and projects, with alerts for each owner and automatic limits in sandboxes only.',
     level: 'Mission Critical',
   },
   {
@@ -78,7 +81,8 @@ export const staticBlueprints = [
     title: 'Waste Identification & Alerts',
     slug: 'waste-identification-alerts',
     description:
-      'Continuous anomaly and idle-resource detection pipeline with actionable alerts for compute, storage, and network waste classes.',
+      'A daily look for disks, addresses and machines that nobody uses in AWS, Azure and Google Cloud, with a weekly question to each owner.',
     level: 'Production',
+    cost: 'About $30 a month',
   },
 ];
