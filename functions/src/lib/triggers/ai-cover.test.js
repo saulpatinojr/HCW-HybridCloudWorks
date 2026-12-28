@@ -8,6 +8,8 @@
  * carries.
  */
 import { describe, it, expect, vi } from 'vitest';
+import { packZip } from '../../../test/style-pack-fixture.js';
+import { createStylePackLibrary } from '../style-packs/library.js';
 import { buildImageReadinessReport } from '../cms/image-readiness.js';
 import { createReplicateClient } from './ai-cover.js';
 import {
@@ -523,5 +525,93 @@ describe('createReplicateClient: the model is the task’s (ADR 0034 slice 5, #8
     });
     await expect(client.generate('x')).rejects.toThrow(/resolved to gemini, which this image client cannot call/);
     expect(fetchImpl).not.toHaveBeenCalled();
+  });
+});
+
+describe('a cover from a style pack', () => {
+  const DOC = {
+    ...CONTENT,
+    content: 'The queue grew to 900 messages before the first new pod was ready.',
+    aiImageUrls: { hero: '/old-hero.png', square: '/old-square.png', mini1: '/old-1.png', mini2: '/old-2.png', card: '/card.png' },
+  };
+  const FORM = { title: ['Scaling AKS', 'with KEDA'], object: 'cube', summary: 'A cube.', altText: 'A cube beside the title.', minis: [{ after: 'The queue grew to 900 messages', object: 'wall', align: 'left', caption: 'A long queue.' }] };
+
+  /** A site with the made-up pack installed, and drawings that say what they were made from. */
+  async function site({ doc = DOC, makeDefault = true, sets = [], pages = [] } = {}) {
+    const store = memStore({ content: [doc], image_prompt_sets: sets, image_prompt_pages: pages });
+    store.createDoc = store.upsertDoc;
+    const zips = new Map();
+    const packs = createStylePackLibrary({ store, now, blobs: { uploadBlob: async (_c, path, body) => zips.set(path, { body }), readBlobForDelivery: async (_c, path) => zips.get(path) } });
+    await packs.install(packZip());
+    if (makeDefault) await packs.change('makeDefault', { id: 'plain' });
+    const storage = { uploadBlob: vi.fn(async () => {}) };
+    const replicate = { configured: true, model: 'm', generate: vi.fn() };
+    const ai = { generateJsonResponse: vi.fn(async () => FORM) };
+    const renderPictures = vi.fn(async ({ form }) => [{ slot: 'hero' }, { slot: 'square' }, ...form.minis.map((mini, index) => ({ slot: `mini${index + 1}`, mini }))].map((picture) => ({ ...picture, buffer: Buffer.from('png'), contentType: 'image/png' })));
+    let count = 0;
+    const generator = createAiCoverGenerator({ store, storage, replicate, ai, packs, renderPictures, now, uuid: () => `r${(count += 1)}` });
+    return { store, storage, replicate, ai, packs, renderPictures, generator };
+  }
+
+  it('is drawn with its square and mini pictures in one run, and no image model', async () => {
+    const { store, storage, replicate, generator } = await site();
+    await generator.run('c1', 'event');
+    expect(replicate.generate).not.toHaveBeenCalled();
+    expect(storage.uploadBlob.mock.calls.map(([container, path]) => [container, path])).toEqual([
+      ['covers', 'c1-ai-hero-20261003093015.png'],
+      ['covers', 'c1-ai-square-20261003093015.png'],
+      ['covers', 'c1-ai-mini1-20261003093015.png'],
+    ]);
+    const doc = store.data.content.get('c1');
+    // A mini picture never outlives the cover it was made with; what other pages made stays.
+    expect(Object.keys(doc.aiImageUrls).sort()).toEqual(['card', 'hero', 'mini1', 'square']);
+    expect(doc.altCoverImage).toBe(doc.aiImageUrls.hero);
+    expect(doc.articlePictures).toEqual([{ slot: 'mini1', after: 'The queue grew to 900 messages', align: 'left', caption: 'A long queue.' }]);
+    expect(doc).toMatchObject({ altCoverImagePrompt: null, imagePromptSet: 'Plain', imagePromptName: 'plain 1.0.0', imageLineage: { summaryPrompt: 'A cube.' } });
+    const rows = [...store.data.generated_content_images.values()];
+    expect(rows.map(({ slot, altText }) => [slot, altText])).toEqual([['hero', 'A cube beside the title.'], ['square', 'A cube beside the title.'], ['mini1', 'A long queue.']]);
+    expect(rows[0]).toMatchObject({ imageProvider: 'style-pack', promptSet: 'Plain' });
+  });
+
+  it('is used only when nothing else applies: a page’s own set wins, and no default means the house style', async () => {
+    const assigned = await site({ sets: [SET], pages: [{ id: 'azure_blog', pagePath: '/azure/blog', setName: SET.name }] });
+    expect((await resolveCoverPrompt(assigned, DOC)).lineage.promptSet).toBe(SET.name);
+    const without = await site({ makeDefault: false });
+    expect(await resolveCoverPrompt(without, DOC)).toMatchObject({ source: 'builtin' });
+  });
+
+  it('a set a cover only fell back to is not a choice: the next cover asks again', async () => {
+    const deps = await site();
+    await deps.generator.run('c1', 'event');
+    const doc = deps.store.data.content.get('c1');
+    expect(doc.imagePromptSetFrom).toBe('default');
+    await deps.packs.change('clearDefault', {});
+    expect(await resolveCoverPrompt(deps, doc)).toMatchObject({ source: 'builtin' });
+    // One the article names itself still wins.
+    expect((await resolveCoverPrompt(deps, { ...DOC, imagePromptSet: 'Plain' })).lineage.promptSet).toBe('Plain');
+  });
+
+  it('can be put on one page alone', async () => {
+    const paged = await site({ makeDefault: false, pages: [{ id: 'azure_blog', pagePath: '/azure/blog', setName: 'Plain' }] });
+    const resolved = await resolveCoverPrompt(paged, DOC);
+    expect(resolved).toMatchObject({ source: 'library', drawing: { form: { object: 'cube' } } });
+  });
+
+  it('draws a form put in the override box, held to the article all the same', async () => {
+    const deps = await site();
+    const altCoverImagePrompt = JSON.stringify({ ...FORM, object: 'disc', stamp: '901 messages' });
+    const { source, drawing } = await resolveCoverPrompt(deps, { ...DOC, altCoverImagePrompt });
+    expect(source).toBe('override');
+    expect(drawing.form).toMatchObject({ object: 'disc', stamp: '' });
+    expect(deps.ai.generateJsonResponse).not.toHaveBeenCalled();
+    // Words are still a prompt for the image model, sent as they are.
+    expect(await resolveCoverPrompt(deps, { ...DOC, altCoverImagePrompt: 'A red bicycle' })).toMatchObject({ source: 'override', prompt: 'A red bicycle' });
+  });
+
+  it('falls back to the house style when the pack cannot be read', async () => {
+    const { store, ai } = await site();
+    const log = { warn: vi.fn() };
+    expect(await resolveCoverPrompt({ store, ai, log, packs: { load: async () => { throw new Error('storage is down'); } } }, DOC)).toMatchObject({ source: 'builtin' });
+    expect(log.warn).toHaveBeenCalled();
   });
 });

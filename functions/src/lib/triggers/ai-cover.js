@@ -20,7 +20,9 @@
  *     composed with the hero slot template, the set's style rules and the
  *     keyword matrix. A document no set applies to gets the house style,
  *     "HCW cover" (cover-style/style.js), since 2026-12-27; before that it
- *     got a hardcoded toy-brick prompt.
+ *     got a hardcoded toy-brick prompt. A set of a style pack (lib/style-packs/)
+ *     is drawn by code from a form: the cover, a square version and the mini
+ *     pictures for inside the article, all in one run, with no image model.
  *   - EVERY ROW IS A REAL FILE. The blob path carries the generation stamp
  *     (`{id}-ai-{slot}-{yyyymmddhhmmss}.png`), so regenerating no longer
  *     overwrites the previous cover's bytes and the history rows the gallery
@@ -51,6 +53,7 @@ import { measureImage } from '../gallery-images.js';
 import { claimRisingEdge, releaseRisingEdgeClaim, SKIP_REASONS } from './rising-edge-claim.js';
 import { fetchImage as defaultFetchImage } from './fetch-image.js';
 import { composeCover as defaultComposeCover } from '../cover-style/compose.js';
+import { renderPictures as defaultRenderPictures } from '../style-packs/draw/render.js';
 import { AuthoredError, errorCode, recordedFailure, errorFacts } from '../http/error-response.js';
 import { aiCoverBlobPath, pickDefaultHero, resolveAiCoverTargets, resolveCoverPrompt, DEFAULT_HEROES_CONFIG_ID } from './ai-cover-prompt.js';
 import { awaitPrediction, CoverGenerationError, createPrediction, predictionImageUrl } from './replicate-prediction.js';
@@ -322,20 +325,64 @@ function slotPlan(target, { prompt, brief, aspectRatio }) {
   };
 }
 
+/** What a gallery row says made a picture that the site drew from a style pack. */
+export const PACK_DRAWING = Object.freeze({ provider: 'style-pack', model: 'drawn by the site', costPerImageUsd: 0 });
+
+/** One slot's picture from the image model, with the house style's words on it when it is that hero. */
+async function generatedPicture({ replicate, fetchImage, composeCover }, slot, plan) {
+  const { slotPrompt, ratio, brief } = slotPlan(slot, plan);
+  const imageUrl = await replicate.generate(slotPrompt, { aspectRatio: ratio, source: USAGE_SOURCES.imageCover });
+  const fetched = await fetchImage(imageUrl);
+  // A generation that came back as something other than an image is a failed
+  // generation, so it fails the slot rather than being skipped (#415): the
+  // caller's catch writes `altCoverImageError` and the doc never claims a
+  // cover it has no bytes for.
+  if (fetched.refused) throw new CoverGenerationError(`Generated ${slot} cover refused: ${fetched.reason}`);
+  const { buffer, contentType } = brief ? await composeCover({ art: fetched.buffer, brief }) : fetched;
+  return { slot, buffer, contentType, slotPrompt, maker: replicate, altText: brief?.altText };
+}
+
 /**
- * The fields a document keeps about how its cover was made. A house style
- * cover writes its two prompts where the publish check looks for them
- * (cms/image-readiness.js), and leaves the override field empty: that field is
- * what the editor typed, and the review page would send it back as such.
+ * The pictures to store, one at a time. A style pack draws its whole set at
+ * once, whatever slots were asked for; otherwise the image model makes one a slot.
  */
-function lineageUpdate(data, { prompt, lineage, brief }) {
-  const update = { altCoverImagePrompt: brief ? null : prompt };
+async function* picturesFor(deps, { targets, drawing, ...plan }) {
+  if (!drawing) {
+    for (const slot of targets) yield generatedPicture(deps, slot, plan);
+    return;
+  }
+  for (const picture of await deps.renderPictures(drawing)) {
+    yield { ...picture, slotPrompt: plan.prompt, maker: PACK_DRAWING, altText: picture.mini?.caption || drawing.form.altText };
+  }
+}
+
+/** Slots only a style pack fills. A new cover replaces the old one's, so a mini picture never outlives its cover. */
+const PACK_SLOT = /^(?:square|mini\d+)$/;
+
+/** The addresses a document had, without the ones a new cover from a style pack replaces. */
+const keptUrls = (data, drawing) => Object.fromEntries(Object.entries(data.aiImageUrls || {}).filter(([slot]) => !(drawing && PACK_SLOT.test(slot))));
+
+/** Where in the article each mini picture belongs, for "Place the pictures" in Drafts. */
+const placesOf = (made) => made.filter(({ mini }) => mini).map(({ slot, mini: { after, align, caption } }) => ({ slot, after, align, caption }));
+
+/**
+ * The fields a document keeps about how its cover was made. A cover in the
+ * house style or from a style pack writes its two prompts where the publish
+ * check looks for them (cms/image-readiness.js), and leaves the override field
+ * empty: that field is what the editor typed, and the review page would send it
+ * back as such.
+ */
+function lineageUpdate(data, { prompt, lineage, brief, drawing, made }) {
+  const planned = Boolean(brief || drawing);
+  const update = { altCoverImagePrompt: planned ? null : prompt };
   if (lineage.promptSet) {
     update.imagePromptSet = lineage.promptSet;
+    update.imagePromptSetFrom = lineage.promptSource || '';
     update.imagePromptName = lineage.promptName || '';
     update.promptTemplateVersion = lineage.promptTemplateVersion || '';
   }
-  if (brief) {
+  if (drawing) update.articlePictures = placesOf(made);
+  if (planned) {
     const { promptSet, promptName, summaryPrompt, detailsPrompt } = lineage;
     update.imageLineage = { ...(data.imageLineage || {}), promptSet, promptName, summaryPrompt, detailsPrompt };
   }
@@ -359,48 +406,35 @@ export async function generateCoversForContent(
     replicate,
     fetchImage = defaultFetchImage,
     composeCover = defaultComposeCover,
+    renderPictures = defaultRenderPictures,
     now = () => new Date(),
     uuid,
   },
   contentId,
   data,
-  { targets, prompt, lineage = {}, aspectRatio, brief = null }
+  { targets, prompt, lineage = {}, aspectRatio, brief = null, drawing = null }
 ) {
   const generatedUrls = {};
   const records = [];
   const stamp = now().toISOString();
-  for (const target of targets) {
-    const { slotPrompt, ratio, brief: words } = slotPlan(target, { prompt, brief, aspectRatio });
-    const imageUrl = await replicate.generate(slotPrompt, {
-      aspectRatio: ratio,
-      source: USAGE_SOURCES.imageCover,
-    });
-    const fetched = await fetchImage(imageUrl);
-    // A generation that came back as something other than an image is a failed
-    // generation, so it fails the slot rather than being skipped (#415): the
-    // caller's catch writes `altCoverImageError` and the doc never claims a
-    // cover it has no bytes for.
-    if (fetched.refused) {
-      throw new CoverGenerationError(`Generated ${target} cover refused: ${fetched.reason}`);
-    }
-    const { buffer, contentType } = words
-      ? await composeCover({ art: fetched.buffer, brief: words })
-      : fetched;
-    const blobPath = aiCoverBlobPath(contentId, target, stamp);
+  const title = data.Title || data.title || 'Untitled';
+  const made = [];
+  for await (const picture of picturesFor({ replicate, fetchImage, composeCover, renderPictures }, { targets, prompt, brief, aspectRatio, drawing })) {
+    const { slot, buffer, contentType, slotPrompt, maker, altText, mini } = picture;
+    const blobPath = aiCoverBlobPath(contentId, slot, stamp);
     await storage.uploadBlob('covers', blobPath, buffer, contentType, {
-      metadata: { contentId, slot: target },
+      metadata: { contentId, slot },
     });
     const publicUrl = mediaUrlFor('covers', blobPath);
-    generatedUrls[target] = publicUrl;
-    const title = data.Title || data.title || 'Untitled';
+    generatedUrls[slot] = publicUrl;
     const record = {
       id: uuid(),
       contentId,
       articleId: contentId,
-      slot: target,
+      slot,
       imageUrl: publicUrl,
       title,
-      altText: words?.altText || title,
+      altText: altText || title,
       provider: data['Cloud Provider'] || data.cloudProvider || '',
       contentType: data.type || data.contentType || 'blog',
       sourceCollection: 'content',
@@ -412,21 +446,22 @@ export async function generateCoversForContent(
         buffer,
         contentType,
         blobPath,
-        replicate,
-        lineage: { ...lineage, prompt: slotPrompt, promptSlot: target },
+        replicate: maker,
+        lineage: { ...lineage, prompt: slotPrompt, promptSlot: slot },
       }),
     };
     await store.upsertDoc('generated_content_images', record);
     records.push(record);
+    made.push({ slot, mini });
   }
   const history = { ...(data.aiImageHistory || {}) };
   for (const [target, url] of Object.entries(generatedUrls))
     history[target] = [...new Set([...(history[target] || []), url])];
   const update = {
-    ...lineageUpdate(data, { prompt, lineage, brief }),
+    ...lineageUpdate(data, { prompt, lineage, brief, drawing, made }),
     altCoverImageGeneratedAt: stamp,
     altCoverImageError: null,
-    aiImageUrls: { ...(data.aiImageUrls || {}), ...generatedUrls },
+    aiImageUrls: { ...keptUrls(data, drawing), ...generatedUrls },
     aiImageHistory: history,
   };
   if (generatedUrls.hero) update.altCoverImage = generatedUrls.hero;
@@ -435,8 +470,8 @@ export async function generateCoversForContent(
 
 /** Generate the covers and record them, once the claim is held. */
 async function generateAndStore(d, contentId, data) {
-  const { store, ai, log } = d;
-  const resolved = await resolveCoverPrompt({ store, ai, log }, data);
+  const { store, ai, log, packs } = d;
+  const resolved = await resolveCoverPrompt({ store, ai, log, packs }, data);
   const targets = resolveAiCoverTargets(data);
   const { update } = await generateCoversForContent(d, contentId, data, {
     targets,
@@ -444,6 +479,7 @@ async function generateAndStore(d, contentId, data) {
     lineage: resolved.lineage,
     aspectRatio: resolved.aspectRatio,
     brief: resolved.brief,
+    drawing: resolved.drawing,
   });
   await store.patchDoc('content', contentId, {
     ...releaseRisingEdgeClaim(AI_COVER_CLAIM_FIELDS),
@@ -536,10 +572,13 @@ export function createAiCoverGenerator({
   fetchImage = defaultFetchImage,
   ai = null,
   composeCover = defaultComposeCover,
+  renderPictures = defaultRenderPictures,
+  // Loads a style pack to draw with (style-packs/library.js); without it a pack's set falls back to the house style.
+  packs = null,
   now = () => new Date(),
   uuid,
   log = {},
 }) {
-  const d = { store, storage, replicate, fetchImage, ai, composeCover, now, uuid, log };
+  const d = { store, storage, replicate, fetchImage, ai, composeCover, renderPictures, packs, now, uuid, log };
   return { run: (contentId, eventId) => run(d, contentId, eventId) };
 }

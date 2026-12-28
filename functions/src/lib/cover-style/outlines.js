@@ -29,7 +29,7 @@ function readFonts() {
   return read;
 }
 
-/** One font by its name in style.js, `<file>/<weight>`. */
+/** One of the site's own fonts by its name in style.js, `<file>/<weight>`. */
 function face(name) {
   fonts ??= readFonts();
   const [file, weight] = name.split('/');
@@ -47,8 +47,7 @@ function lettersOf(text, { glyphs }) {
 }
 
 /** Each letter with its distance from the start of the line, and the line's width, in pixels. */
-function placeLetters(text, { font, size, spacing = 0 }) {
-  const data = face(font);
+function placeLetters(data, text, { size, spacing = 0 }) {
   const scale = size / UNITS;
   const letters = lettersOf(text, data);
   let x = 0;
@@ -61,27 +60,39 @@ function placeLetters(text, { font, size, spacing = 0 }) {
   return { placed, width: letters.length ? x - spacing : 0, scale };
 }
 
-/** How wide a line of text is, in pixels. */
-export const textWidth = (text, options) => placeLetters(text, options).width;
-
 const round = (value) => Math.round(value * 100) / 100;
 
 /**
- * A line of text as SVG shapes.
+ * The two things a drawing needs to set words, for one collection of fonts.
  *
- * @param {string} text
- * @param {{ x: number, y: number, font: string, size: number, spacing?: number, fill: string,
- *   opacity?: number, anchor?: 'start'|'middle'|'end' }} options - `y` is the baseline
- * @returns {string} SVG
+ * @param {(font: string) => { glyphs: Record<string, [number, string]>, kern: Record<string, number> }} faceOf - a font by its name
  */
-export function textShapes(text, { x, y, fill, opacity = 1, anchor = 'start', ...type }) {
-  const { placed, width, scale } = placeLetters(text, type);
-  const start = x - width * ({ middle: 0.5, end: 1 }[anchor] ?? 0);
-  const shapes = placed
-    .filter(({ shape }) => shape)
-    .map(
-      ({ shape, at }) =>
-        `<path transform="translate(${round(start + at)} ${round(y)}) scale(${scale})" d="${shape}"/>`
-    );
-  return `<g fill="${fill}" opacity="${opacity}">${shapes.join('')}</g>`;
+export function lettersFrom(faceOf) {
+  /** How wide a line of text is, in pixels. */
+  const textWidth = (text, { font, ...type }) => placeLetters(faceOf(font), text, type).width;
+
+  /**
+   * A line of text as SVG shapes.
+   *
+   * @param {string} text
+   * @param {{ x: number, y: number, font: string, size: number, spacing?: number, fill: string,
+   *   opacity?: number, anchor?: 'start'|'middle'|'end' }} options - `y` is the baseline
+   * @returns {string} SVG
+   */
+  function textShapes(text, { x, y, fill, opacity = 1, anchor = 'start', font, ...type }) {
+    const { placed, width, scale } = placeLetters(faceOf(font), text, type);
+    const start = x - width * ({ middle: 0.5, end: 1 }[anchor] ?? 0);
+    const shapes = placed
+      .filter(({ shape }) => shape)
+      .map(
+        ({ shape, at }) =>
+          `<path transform="translate(${round(start + at)} ${round(y)}) scale(${scale})" d="${shape}"/>`
+      );
+    return `<g fill="${fill}" opacity="${opacity}">${shapes.join('')}</g>`;
+  }
+
+  return { textWidth, textShapes };
 }
+
+/** Words in the site's own fonts, the files above. */
+export const { textWidth, textShapes } = lettersFrom(face);

@@ -1,7 +1,7 @@
 /**
  * ai-cover-prompt.js — the words an AI cover is generated from, and where
- * its file goes: the built-in house style, the Image Prompts library or the
- * editor's own, the per-provider default heroes, and the blob path.
+ * its file goes: the built-in house style, a style pack, the Image Prompts
+ * library or the editor's own, the per-provider default heroes, and the blob path.
  * ai-cover.js says how a cover is made and exports all of this again.
  */
 import {
@@ -15,6 +15,9 @@ import {
 import { coverArticle, planCover } from '../cover-style/brief.js';
 import { BUILTIN_COVER_PROMPT, BUILTIN_COVER_SET, isHcwCoverSet } from '../cover-style/style.js';
 import { errorFacts } from '../http/error-response.js';
+import { isStylePackSet } from '../style-packs/index-doc.js';
+import { readDefaultPackSet, readPackSet } from '../style-packs/library.js';
+import { checkedForm, planPictures } from '../style-packs/plan.js';
 
 /**
  * The curated per-provider default heroes (T-606): admin_config/default_heroes
@@ -81,15 +84,44 @@ function objectBrief({ object, detail }, article, sceneNotes) {
     .join(' ');
 }
 
+/** What an article is, to a style pack: its words, and its provider's slug. */
+const packArticle = (data) => ({ ...coverArticle(data), slug: providerSlugFor(data) });
+
+/** What a picture drawn by the site is recorded with. No image model is asked for anything, so the prompt is the form itself. */
+function drawnFrom({ pack, form }, { set, slot, source }) {
+  const text = JSON.stringify(form);
+  return {
+    prompt: text,
+    aspectRatio: undefined,
+    brief: null,
+    drawing: { pack, form },
+    lineage: { ...lineageFor({ set, prompt: null, promptText: text, slot, source }), promptName: `${pack.id} ${pack.version}`, summaryPrompt: form.summary, detailsPrompt: text },
+  };
+}
+
+/** The pictures of one article in a style pack: its form, filled in by the text model. */
+async function drawingFromSet({ ai, log, packs }, { set, slot, data, keyword, source }) {
+  const pack = await packs.load(set.stylePack);
+  const article = packArticle(data);
+  const matrix = applyKeywordMatrix([article.title, article.summary, article.topics.join(' ')].join(' '), keyword);
+  const notes = [set.primaryPrompt, set.styleRules, set.negativePrompt && `Avoid: ${set.negativePrompt}.`, ...matrix.directives].filter(Boolean);
+  return drawnFrom({ pack, form: await planPictures({ ai, log }, pack, article, notes) }, { set, slot, source });
+}
+
 /**
  * The prompt for one picture from a set, and for a hero in the house style
  * the brief its words are drawn from afterwards (cover-style/compose.js).
  *
- * @param {{ ai?: object|null, log?: object }} deps - `ai` plans the cover; without it the title alone does
+ * A set of a style pack answers a `drawing` instead: the pack and the form its
+ * pictures are drawn from (style-packs/draw/render.js).
+ *
+ * @param {{ ai?: object|null, log?: object, packs?: object|null }} deps - `ai` plans the cover; without it the title alone does.
+ *   `packs` loads a style pack (style-packs/library.js)
  * @param {{ set: object, prompt?: object|null, slot: string, data: object, keyword: object, source: string }} input
- * @returns {Promise<{ prompt: string, lineage: object, aspectRatio?: string, brief: object|null }>}
+ * @returns {Promise<{ prompt: string, lineage: object, aspectRatio?: string, brief: object|null, drawing?: object }>}
  */
-export async function promptFromSet({ ai = null, log = {} }, { set, prompt = null, slot, data, keyword, source }) {
+export async function promptFromSet({ ai = null, log = {}, packs = null }, { set, prompt = null, slot, data, keyword, source }) {
+  if (isStylePackSet(set)) return drawingFromSet({ ai, log, packs }, { set, slot, data, keyword, source });
   const aspectRatio = String(set.aspectRatio || '').trim() || undefined;
   if (slot !== 'hero' || !isHcwCoverSet(set)) {
     const text = composeSetPrompt({ set, prompt, slot, article: data, keyword });
@@ -120,6 +152,25 @@ export async function promptFromSet({ ai = null, log = {} }, { set, prompt = nul
   };
 }
 
+/**
+ * The pictures of a form somebody put in the override box, held to the article
+ * like the model's own; null when the text is a prompt in words, or no style
+ * pack can draw it.
+ */
+async function drawingFromBox({ store, packs }, text, data, slot) {
+  if (!text.startsWith('{') || !packs) return null;
+  let given;
+  try {
+    given = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const set = (await readPackSet(store, String(given.style || ''))) || (await readDefaultPackSet(store));
+  if (!set) return null;
+  const pack = await packs.load(set.stylePack);
+  return { source: 'override', ...drawnFrom({ pack, form: checkedForm(pack, given, packArticle(data)) }, { set, slot, source: 'override' }) };
+}
+
 /** The editor's own prompt, sent word for word, with nothing drawn over the picture. */
 function overridePrompt(provided, slot) {
   return {
@@ -134,24 +185,26 @@ function overridePrompt(provided, slot) {
 /**
  * The prompt a cover generation sends, and where it came from.
  *
- *   override  the editor typed one (`altCoverImagePrompt`), used verbatim
- *   library   the Image Prompts set resolved for this document
+ *   override  the editor typed one (`altCoverImagePrompt`), used verbatim; the
+ *             form of a style pack is drawn as it is
+ *   library   the Image Prompts set resolved for this document, or the style
+ *             pack that is the default
  *   builtin   the house style, "HCW cover" (cover-style/style.js)
  *
  * Never throws: a library that cannot be read falls through to the house
  * style with the reason logged, because a cover is still owed.
  *
- * @returns {Promise<{ prompt: string, source: 'override'|'library'|'builtin', lineage: object, aspectRatio?: string, brief: object|null }>}
+ * @returns {Promise<{ prompt: string, source: 'override'|'library'|'builtin', lineage: object, aspectRatio?: string, brief: object|null, drawing?: object }>}
  */
-export async function resolveCoverPrompt({ store, ai = null, log = {} }, data, { slot = 'hero' } = {}) {
+export async function resolveCoverPrompt({ store, ai = null, log = {}, packs = null }, data, { slot = 'hero' } = {}) {
   const provided = typeof data.altCoverImagePrompt === 'string' ? data.altCoverImagePrompt.trim() : '';
-  if (provided && !isOldBuiltinPrompt(provided)) return overridePrompt(provided, slot);
+  if (provided && !isOldBuiltinPrompt(provided)) return (await drawingFromBox({ store, packs }, provided, data, slot)) || overridePrompt(provided, slot);
   const keyword = await loadKeywordMatrix(store, log);
   try {
     const resolved = await resolvePromptSetForContent(store, data);
-    if (resolved?.set?.primaryPrompt) {
+    if (resolved?.set?.primaryPrompt || isStylePackSet(resolved?.set)) {
       const { set, prompt, source } = resolved;
-      return { source: 'library', ...(await promptFromSet({ ai, log }, { set, prompt, slot, data, keyword, source })) };
+      return { source: 'library', ...(await promptFromSet({ ai, log, packs }, { set, prompt, slot, data, keyword, source })) };
     }
   } catch (error) {
     log.warn?.(

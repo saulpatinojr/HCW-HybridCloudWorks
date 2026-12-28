@@ -40,7 +40,8 @@ const FUNCTION_TIMEOUT_MS = {
   createContentFromRecording: 90000,
   // A cover made while the page waits: a text model plans it (15 s at most,
   // functions/src/lib/cover-style/brief.js COVER_PLAN_BUDGET_MS), then the image
-  // model draws it. sync-budgets.test.js in functions holds these above that. Not
+  // model draws it. In a style pack the plan may take 22 s (style-packs/plan.js
+  // PACK_PLAN_BUDGET_MS) and the site draws it itself. sync-budgets.test.js in functions holds these above that. Not
   // retried: a second request makes, and bills, a second picture.
   generatePreviewImages: 60000,
   generateReviewHeroImage: 60000,
@@ -125,6 +126,9 @@ const FUNCTION_TIMEOUT_MS = {
   // A bulk action on gallery pictures. A permanent delete checks every page and record for
   // each picture first, so it is sent a few at a time (lib/bulkDeleteImages.js). Not retried.
   'cms/images/bulk': 60000,
+  // Style packs on Image Prompts: a zip of at most 5 MB, sent as about 6.7 MB of base64, checked and
+  // drawn once before it is kept. Not retried.
+  'cms/style-packs': 60000,
   // The Security findings tab: the server may take 15 s to sign in to Aikido,
   // 30 s to read the open issues and 30 s for the workspace's name (75 s at
   // worst, lib/security-findings/); the client waits a little longer.
@@ -163,6 +167,8 @@ const PATTERN_TIMEOUT_MS = [
   // waits 60 s. Not retried: each try is a model call and counts against the
   // day's cap.
   [/^cms\/doc-vault\/[^/]+\/scan$/, 60000],
+  // A style pack's sample pictures, up to nine of them drawn while the page waits.
+  [/^cms\/style-packs\/[^/]+\/preview$/, 45000],
   // "Write notes with AI" on a stored file: the same shape of work, under the
   // same 50 s on the server (NOTES_HTTP_BUDGET_MS in doc-vault/notes.js).
   [/^cms\/doc-vault\/[^/]+\/notes$/, 60000],

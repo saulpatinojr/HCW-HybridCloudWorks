@@ -41,7 +41,9 @@ export default function PromptSetCard({ set, selected, onOpen }) {
           <h3 className="truncate text-sm font-semibold" title={set.name}>
             {set.name}
           </h3>
-          <span className="shrink-0 text-xs text-muted-foreground">v{set.version}</span>
+          <span className="shrink-0 text-xs text-muted-foreground">
+            v{set.packVersion || set.version}
+          </span>
         </div>
         {set.purpose && (
           <p className="mb-0 line-clamp-2 text-xs text-muted-foreground">{set.purpose}</p>

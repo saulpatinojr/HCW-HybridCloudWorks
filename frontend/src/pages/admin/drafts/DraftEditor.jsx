@@ -3,7 +3,8 @@
  * drafts carry (docs/content/blog-template.md, "Front matter"), the markdown
  * body, and a live preview through the renderer the published article uses
  * (BlogArticleBody, as BlogDetailTemplate does), so a content block is drawn
- * here as readers will see it. "Add a block" puts one in at the cursor.
+ * here as readers will see it. "Add a block" puts one in at the cursor, and
+ * "Place the pictures" puts in the mini pictures made with the cover.
  * The AI button beside Title and Subtitle offers new ones to pick from, and a
  * caret on the body and on the preview shows that one alone.
  *
@@ -24,6 +25,7 @@ import OriginChip from '@/components/admin/shared/OriginChip';
 import ArticleTopicSelect from '@/components/admin/shared/ArticleTopicSelect';
 import { toneClasses } from '@/lib/status';
 import AddBlockButton from './AddBlockButton';
+import PlacePicturesButton from './PlacePicturesButton';
 import { SuggestButton, SuggestionList } from './LineSuggestions';
 import ViewCaret from './ViewCaret';
 import { useBodyView } from './useBodyView';
@@ -369,6 +371,13 @@ export default function DraftEditor({
                     body={form.body}
                     textareaRef={bodyRef}
                     cursorIn={() => (cursor.current?.id === draft.id ? cursor.current.at : null)}
+                    onChange={(body) => onChange('body', body)}
+                  />
+                )}
+                {!readOnly && (
+                  <PlacePicturesButton
+                    body={form.body}
+                    pictures={draft.pictures}
                     onChange={(body) => onChange('body', body)}
                   />
                 )}

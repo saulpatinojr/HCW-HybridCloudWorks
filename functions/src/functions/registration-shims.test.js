@@ -146,6 +146,7 @@ const EXPECTED_SHIM_FILES = [
   "social-caption-http.js",
   "speaking-intake-http.js",
   "streamyard-http.js",
+  "style-packs-http.js",
   "telegram-http.js",
   "visitor-session-sweep.js",
   "write-draft-jobs.js",

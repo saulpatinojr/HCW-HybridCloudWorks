@@ -15,6 +15,9 @@ export const json = (status, body) => ({
   body: JSON.stringify(body),
 });
 
+/** The answer where a picture needs the image model and its key is not set. */
+export const NO_IMAGE_KEY = () => json(503, { error: 'REPLICATE_API_KEY is not configured' });
+
 /** An ISO stamp as the 14 digits a blob path carries. */
 export const compact = (iso) =>
   String(iso || '')

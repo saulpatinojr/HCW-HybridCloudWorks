@@ -19,6 +19,16 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Image Prompts: style packs.** The site can now draw covers in a style of your own. Upload the style as a zip under
+  **Style packs** on [Image Prompts](https://hybridcloudworks.com/admin/image-prompts), look at its sample pictures, and
+  press **Make default**, or assign it to some pages only. The site then draws each cover itself, with a square version
+  and up to four small pictures for inside the article, and pays for no image model. A text model picks the words and
+  the object, and anything the article does not say is left off. In Drafts, **Place the pictures** puts the small ones
+  beside the paragraphs they draw. A new version of a pack waits until you press **Use**, and the last five are kept. A
+  pack is checked whole before any of it is kept, and nothing in it is ever run. This repository holds no pack: with
+  none added, covers are made as before. The panel stays hidden until the next server deploy. How it works, and what is
+  in the zip: [Style packs](docs/content/style-packs.md).
+
 - **Speaking: 17 talks show their own pictures again (owner-approved 2026-12-28).** The move to Azure put them in
   private storage, so the cards on [Speaking](https://hybridcloudworks.com/speaking) showed a drawing. The server now
   hands out those 17 pictures by name, from a fixed list (`functions/src/lib/gallery/talk-pictures.js`), and anyone can
