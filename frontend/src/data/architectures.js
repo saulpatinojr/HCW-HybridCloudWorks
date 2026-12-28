@@ -35,23 +35,19 @@ const service = (name, icon, role, picture) => ({ name, icon, role, ...(picture 
 /** The vendor's own icon of an Azure service, shown in place of `icon`. */
 const azureIcon = (name) => `/diagrams/icons/azure/${name}.svg`;
 
-/** A billing surprise to watch for, and how to avoid it. */
-const costTrap = (service, trap, mitigation) => ({ service, trap, mitigation });
-
-const WAF_PILLARS = ['security', 'reliability', 'performance', 'cost', 'operational'];
+/** The day the prices in the cost traps were read on the providers' own pages. */
+const PRICES_READ = '2026-12-28';
 
 /**
- * The Well-Architected score card. `scores` lists the five pillar scores in
- * the order of WAF_PILLARS; `notes` holds a sentence for the pillars that have
- * one, and each of those repeats its pillar's score next to the sentence.
+ * A billing surprise to watch for, and how to avoid it. One that names a price
+ * gives the provider's page it was read on, in US dollars and a US region.
  */
-const wafScores = (scores, notes) => {
-  const card = Object.fromEntries(WAF_PILLARS.map((pillar, i) => [pillar, scores[i]]));
-  card.pillars = Object.fromEntries(
-    Object.entries(notes).map(([pillar, text]) => [pillar, { score: card[pillar], notes: text }])
-  );
-  return card;
-};
+const costTrap = (service, trap, mitigation, page) => ({
+  service,
+  trap,
+  mitigation,
+  ...(page && { source: { url: page, readOn: PRICES_READ } }),
+});
 
 export const azureArchitectures = {
   'secure-2-tier-azure': {
@@ -234,17 +230,20 @@ export const azureArchitectures = {
       costTrap(
         'Application Gateway v2 Capacity Units',
         'It costs $0.36 an hour, about $263 a month, before any traffic, and each instance you keep ready adds 10 capacity units, about $105 a month.',
-        'Set the minimum capacity to 0 in test copies. The hourly price stays, so delete the ones nobody uses.'
+        'Set the minimum capacity to 0 in test copies. The hourly price stays, so delete the ones nobody uses.',
+        'https://azure.microsoft.com/en-us/pricing/details/application-gateway/'
       ),
       costTrap(
         'Private endpoint data',
         'Every GB costs $0.01 on its way in and $0.01 on its way out, on top of the hourly price, so a nightly full export adds up.',
-        'Export only what changed, or use Azure SQL’s own backups in place of an export.'
+        'Export only what changed, or use Azure SQL’s own backups in place of an export.',
+        'https://azure.microsoft.com/en-us/pricing/details/private-link/'
       ),
       costTrap(
         'Traffic analytics',
         'It has no free allowance: $2.30 for each GB of flow logs it reads every 60 minutes, and $3.50 every 10.',
-        'Keep it at 60 minutes, and check the size of the flow logs in the first week.'
+        'Keep it at 60 minutes, and check the size of the flow logs in the first week.',
+        'https://azure.microsoft.com/en-us/pricing/details/network-watcher/'
       ),
     ],
     tags: ['Two-Tier', 'WAF', 'Private Link', 'Zero Trust', 'Azure SQL'],
@@ -257,31 +256,32 @@ export const azureArchitectures = {
       'Reference architecture for centralized connectivity, policy-driven segmentation, and shared security services across enterprise subscriptions.',
     promise:
       'Centralized hub-and-spoke network topology with Azure Firewall inspection, Private DNS resolution, and policy guardrails across workload subscriptions.',
-    estimatedCost: '$2,100 / month',
     landingZonePreset: 'enterprise-default',
     interactiveLabId: 'terraform-validate-walkthrough',
     whenNotToUse: [
-      'Single-workload prototypes or early-stage startups where hub operational overhead and Azure Firewall hourly costs ($912/mo) dwarf compute value.',
-      'Isolated edge deployments with zero cross-region or hybrid on-premises connectivity requirements.',
+      'One workload on its own. The firewall alone costs $288 to $1,278 a month before any traffic, and one team can work well in one virtual network.',
+      'A site that never talks to another network, in Azure or on-premises. The hub would have nothing to connect.',
     ],
     finopsCostTraps: [
       costTrap(
-        'Azure Firewall SKU Selection',
-        'Standard SKU ($912/mo) and Premium SKU ($1,277/mo) run fixed standing costs regardless of throughput.',
-        'Start on Basic Firewall ($288/mo) for environments with 2 or fewer spokes and under 100 Mbps aggregate throughput.'
+        'Azure Firewall tiers',
+        'It is billed every hour, used or not: about $912 a month for Standard and $1,278 for Premium, plus $0.016 for each GB.',
+        'Basic costs about $288 a month, plus $0.065 for each GB, and is enough for a small hub.',
+        'https://azure.microsoft.com/en-us/pricing/details/azure-firewall/'
       ),
       costTrap(
-        'Spoke Virtual Network Peering',
-        'Bi-directional peering data transfer fees ($0.01/GB in + $0.01/GB out) compound when chatty microservices communicate across spoke boundaries.',
-        'Consolidate tightly coupled services into a single multi-subnet spoke to keep traffic on local routing.'
+        'Traffic between spokes',
+        'Every GB between peered networks costs $0.01 on its way out and $0.01 on its way in, and spoke to spoke crosses two peerings.',
+        'Keep services that talk all day in the same spoke.',
+        'https://azure.microsoft.com/en-us/pricing/details/virtual-network/'
       ),
     ],
     howItWorks: [
       'On-premises and branch traffic terminates in the Connectivity Hub via ExpressRoute or VPN Gateway.',
       'Azure Firewall in the hub inspects east-west traffic between workload spokes and north-south egress.',
       'Spoke virtual networks peer to the hub with useRemoteGateways and user-defined routes forcing 0.0.0.0/0 to the hub firewall.',
-      'Azure Private DNS Resolver in the hub resolves Private Link FQDNs across all peered spokes.',
-      'Azure Policy assignments at the management group scope enforce allowed regions, NSGs on every subnet, and diagnostic settings.',
+      'Private DNS zones are linked to the hub, and the spokes use the inbound endpoint of the hub’s DNS Private Resolver as their DNS server.',
+      'Azure Policy assignments at the management group scope enforce allowed regions, NSGs on workload subnets, and diagnostic settings.',
     ],
     keyServices: [
       service(
@@ -312,7 +312,9 @@ export const azureArchitectures = {
       <h2>Architecture Overview</h2>
       <p>The <strong>Enterprise Hub-and-Spoke Landing Zone</strong> separates shared transit, firewall inspection, and hybrid connectivity in a central hub VNet from workload spokes deployed across dedicated subscriptions.</p>
     `,
-    terraformCode: `module "alz" {
+    terraformCode: `# Management groups and policies only. The hub network, the firewall and
+# DNS are separate modules.
+module "alz" {
   source              = "${ALZ_MODULE.source}"
   version             = "${ALZ_MODULE.version}"
   architecture_name   = "alz"
@@ -326,20 +328,19 @@ export const azureArchitectures = {
     category: 'Migration',
     complexity: 'Level 200',
     description:
-      'Phased migration blueprint using Azure VMware Solution, Recovery Services, and dependency mapping for low-risk cutovers.',
+      'Phased migration of VMware and Hyper-V machines to Azure virtual machines, with dependency mapping, test runs and backup.',
     promise:
       'Low-risk wave-by-wave migration from on-premises vSphere or Hyper-V into Azure using dependency discovery, sizing waves, and automated replication.',
-    estimatedCost: '$1,400 / month',
     howItWorks: [
       'Export VM inventory, CPU/RAM utilization, disk IOPS, and TCP flow dependencies from the source estate.',
       'Group interdependent machines into migration waves and classify readiness and right-sized Azure SKUs.',
-      'Replicate wave 1 non-production workloads using Azure Migrate appliance and validate in an isolated test VNet.',
+      'Replicate wave 1 non-production workloads with Azure Catalyst, through its appliance for VMware or its provider for Hyper-V, and test them in an isolated VNet.',
       'Execute planned cutover windows with automated DNS and NSG updates.',
-      'Enable Azure Arc, backup policies, and Microsoft Defender for Cloud post-cutover.',
+      'Turn on Azure Backup, Azure Monitor, and Microsoft Defender for Cloud after the cutover.',
     ],
     keyServices: [
       service(
-        'Azure Migrate',
+        'Azure Catalyst (formerly Azure Migrate)',
         'cloud_sync',
         'Discovers on-premises inventory, dependencies, and replicates disks for staged cutovers.'
       ),
@@ -355,7 +356,7 @@ export const azureArchitectures = {
       'Apply Azure Hybrid Benefit for Windows Server and SQL Server licences.',
     ],
     outcome: [
-      'Reduces cutover risk and cloud waste by turning raw inventory CSVs into dependency-checked migration waves and right-sized Azure targets.',
+      'Reduces cutover risk and cloud waste by turning the discovered inventory into dependency-checked migration waves and right-sized Azure targets.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
@@ -363,19 +364,19 @@ export const azureArchitectures = {
     `,
     interactiveLabId: 'landing-zone-builder-output',
     whenNotToUse: [
-      'Greenfield cloud-native applications that can be re-architected directly onto container services or serverless platforms without VMware hypervisor dependencies.',
-      'Cost-sensitive dev/test environments where the minimum 3-node Azure VMware Solution (AVS) private cloud commitment ($8,000+/mo) exceeds budget.',
+      'A new application. Build it on containers or serverless from the start, with nothing to migrate.',
+      'Estates that must keep vSphere as it is. Azure VMware Solution runs it in Azure without changing the machines, at the price of whole hosts.',
     ],
     finopsCostTraps: [
       costTrap(
-        'Azure VMware Solution (AVS) Minimum Node Cluster',
-        'AVS requires a minimum 3-node cluster commitment per private cloud, running fixed 24/7 billing regardless of VM density or idle capacity.',
-        'Maximize VM consolidation ratios, leverage 1-year or 3-year Reserved Instances, and monitor FOCUS 1.4 EffectiveCost to amortize node commitments.'
+        'Machines copied at their old size',
+        'A machine moved with the CPU and memory it had on-premises is billed for all of it, used or not.',
+        'Size each one from its measured use before the wave, and buy reservations only once the sizes have settled.'
       ),
       costTrap(
-        'ExpressRoute UltraGateway & Dedicated Peering',
-        'Over-provisioning ExpressRoute gateway SKUs and dedicated peering circuits incurs high standing hourly charges before migration wave 1 begins.',
-        'Start on HighPerformance or Standard ExpressRoute gateways during initial discovery and upgrade dynamically as bulk replication throughput scales.'
+        'A gateway bought too early',
+        'An ExpressRoute gateway and its circuit are billed from the day they exist, often long before the first machine moves.',
+        'Order them for the date of the first wave, start on a small gateway, and resize it when the copying needs more.'
       ),
     ],
     tags: ['Migration', 'VMware', 'Right-Sizing', 'Hybrid'],
@@ -387,14 +388,13 @@ export const azureArchitectures = {
     description:
       'Policy and budget-control pattern with Cost Management exports, Azure Policy enforcement, and automated anomaly alerts.',
     promise:
-      'Continuous cost governance across Azure subscriptions using mandatory cost-center tags, scheduled FOCUS 1.4 exports, and anomaly alerts.',
-    estimatedCost: '$950 / month',
+      'Continuous cost governance across Azure subscriptions using mandatory cost-center tags, scheduled FOCUS exports, and anomaly alerts.',
     howItWorks: [
       'Azure Policy requires environment, owner, and cost-center tags on every resource group at creation time and inherits them onto child resources.',
-      'Cost Management exports daily amortized cost and usage data in FOCUS 1.4 format to an Azure Storage account.',
+      'Cost Management exports daily actual and amortized costs in one FOCUS file to an Azure Storage account.',
       'Subscription and resource-group budgets evaluate actual and forecasted spend against monthly thresholds.',
       'Automated anomaly detection alerts engineering leads when daily spend deviates from baseline.',
-      'Advisor right-sizing and unattached-disk policies flag idle resources for scheduled cleanup.',
+      'Advisor recommendations flag underused virtual machines and unattached disks for review.',
     ],
     keyServices: [
       service(
@@ -414,46 +414,46 @@ export const azureArchitectures = {
       'Deny unapproved high-core or GPU VM SKUs in sandbox subscriptions via Azure Policy.',
     ],
     outcome: [
-      'Gives engineering and finance teams 100% tag attribution and early anomaly alerts before monthly invoice surprises occur.',
+      'Gives engineering and finance teams consistent tag attribution and anomaly alerts before the invoice arrives.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>Automated FinOps guardrails combine preventive Azure Policy definitions with daily FOCUS 1.4 cost exports and budget alerting.</p>
+      <p>Automated FinOps guardrails combine preventive Azure Policy definitions with daily FOCUS cost exports and budget alerting.</p>
     `,
     interactiveLabId: 'terraform-validate-walkthrough',
     whenNotToUse: [
-      'Single-subscription exploratory sandboxes or transient hackathons where strict tag-blocking policies and automated shutdown scripts block rapid prototyping.',
-      'Organizations without a centralized cloud center of excellence (CCoE) or FinOps practice to review policy exemption requests.',
+      'A sandbox or a hackathon. Rules that refuse untagged resources slow people down, and the spend is small.',
+      'A company where nobody owns the exceptions. A policy with no one to ask only teaches people to work around it.',
     ],
     finopsCostTraps: [
       costTrap(
-        'Storage Account Cost Export Georedundancy',
-        'Exporting raw daily FOCUS 1.4 billing datasets to GRS/GZRS storage accounts triggers unnecessary geo-replication data processing and write operation charges.',
-        'Host cost management export containers in LRS storage within the primary region, applying lifecycle policies to transition historical raw exports to Cold/Archive.'
+        'Extra copies of the cost exports',
+        'Geo-redundant storage costs more for every GB, and Cost Management can export the same files again.',
+        'Use locally redundant storage, and let a lifecycle rule move old files to the cool tier.'
       ),
       costTrap(
-        'Log Analytics Audit Telemetry Ingestion',
-        'Streaming high-frequency Azure Policy evaluation audits and diagnostic logs across all resource providers causes data ingestion spikes ($2.30/GB).',
-        'Set table-level Log Analytics data retention, enable Basic Logs for verbose diagnostic tables, and filter out low-severity policy evaluation events.'
+        'Logs nobody reads',
+        'Log Analytics costs $2.30 for each GB in East US and $2.76 in East US 2, after 5 free GB a month.',
+        'Send only the logs that somebody uses, and put chatty tables on the Basic plan.',
+        'https://azure.microsoft.com/en-us/pricing/details/monitor/'
       ),
     ],
-    tags: ['FinOps', 'Governance', 'Azure Policy', 'FOCUS 1.4'],
+    tags: ['FinOps', 'Governance', 'Azure Policy', 'FOCUS'],
   },
   'global-data-tier-cosmos-sql': {
     title: 'Global Data Tier with Cosmos DB + SQL',
     category: 'Database',
     complexity: 'Level 400',
     description:
-      'Multi-region data architecture combining Cosmos DB and Azure SQL with geo-replication and strict consistency controls.',
+      'Multi-region data architecture combining Cosmos DB and Azure SQL with geo-replication and tunable consistency.',
     promise:
       'Low-latency global reads and resilient transactional writes using multi-region Cosmos DB alongside Active Geo-Replicated Azure SQL.',
-    estimatedCost: '$3,200 / month',
     howItWorks: [
       'Global users connect to the nearest regional application stamp via Azure Front Door.',
-      'High-throughput operational documents and session state are read and written locally through Azure Cosmos DB multi-region accounts.',
-      'Relational financial transactions commit to the primary Azure SQL Database and replicate asynchronously to a paired secondary region via Auto-Failover Groups.',
+      'High-throughput operational documents and session state are read and written locally through an Azure Cosmos DB account with multi-region writes enabled.',
+      'Relational financial transactions commit to the primary Azure SQL Database and replicate asynchronously to a paired secondary region through a failover group.',
       'Private Endpoints in each regional VNet isolate both Cosmos DB and Azure SQL from the public internet.',
-      'In a regional outage, Front Door shifts traffic and the SQL Failover Group promotes the secondary within seconds.',
+      'In a regional outage, Front Door shifts traffic and operators start the SQL failover, which typically completes in under 60 seconds.',
     ],
     keyServices: [
       service(
@@ -462,18 +462,18 @@ export const azureArchitectures = {
         'Provides single-digit millisecond global reads and tunable consistency across regions.'
       ),
       service(
-        'Azure SQL Auto-Failover Groups',
+        'Azure SQL failover groups',
         'sync_alt',
         'Manages geo-replication and stable read-write / read-only listener endpoints across regions.'
       ),
     ],
     practices: [
-      'Use Session or Bounded Staleness consistency in Cosmos DB to balance latency and durability.',
-      'Test regional failover drills regularly using the SQL Failover Group listener endpoints.',
+      'Use Session consistency with multi-region writes, and keep each user’s reads and writes in one region.',
+      'Test regional failover drills regularly through the failover group’s listener endpoints.',
       'Bind both data services to regional Private Endpoints with Private DNS integration.',
     ],
     outcome: [
-      'Achieves sub-second RPO and sub-minute RTO for mission-critical global workloads without exposing data endpoints publicly.',
+      'Targets about one minute to recover SQL once the failover starts, with possible loss of the last unreplicated writes, and no public data endpoint.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
@@ -481,19 +481,21 @@ export const azureArchitectures = {
     `,
     interactiveLabId: 'terraform-validate-walkthrough',
     whenNotToUse: [
-      'Single-region workloads with low concurrency where Azure SQL single database or Azure Cache for Redis provides sufficient throughput at a fraction of the cost.',
-      'Purely relational workloads requiring complex multi-table distributed cross-partition ACID transactions across geographic boundaries.',
+      'One region with moderate traffic. A single Azure SQL database costs far less and is easier to reason about.',
+      'Data that must be updated in one transaction across regions. No multi-region database gives you that without waiting on the distance.',
     ],
     finopsCostTraps: [
       costTrap(
-        'Cosmos DB Multi-Region Autoscale RU/s',
-        'Configuring autoscale with unpinned maximum Request Units (RU/s) across multiple write regions multiplies baseline charges by the number of active regions ($0.016/hr per 100 RU/s per region).',
-        'Cap maximum autoscale RU/s based on 95th-percentile load and track FOCUS 1.4 PricingQuantity and EffectiveCost across regional resources.'
+        'Every region is paid for',
+        'Cosmos DB with several write regions costs $0.016 an hour for each 100 RU/s of autoscale, in each region. The maximum you set decides the bill’s ceiling.',
+        'Set the maximum from the traffic you measured, and add a write region only where users write.',
+        'https://azure.microsoft.com/en-us/pricing/details/cosmos-db/autoscale-provisioned/'
       ),
       costTrap(
-        'Azure SQL Cross-Region Auto-Failover Replication Egress',
-        'Continuous asynchronous replication of high-churn transactional databases generates high cross-region data transfer egress fees ($0.02/GB).',
-        'Tune transaction log commit batching, separate static history from high-churn operational tables, and monitor replication bandwidth.'
+        'The second SQL database',
+        'The traffic of geo-replication is free, but the secondary is billed like the primary, all day.',
+        'Use the secondary for reports and other reads, so it earns its price.',
+        'https://azure.microsoft.com/en-us/pricing/details/azure-sql-database/single/'
       ),
     ],
     tags: ['Database', 'Multi-Region', 'High Availability', 'DR'],
@@ -506,12 +508,11 @@ export const azureArchitectures = {
       'Identity-first architecture using Entra ID, Conditional Access, PIM, and Defender for Cloud to enforce least privilege at scale.',
     promise:
       'Identity-as-the-perimeter control plane enforcing phishing-resistant MFA, just-in-time Privileged Identity Management, and workload identities.',
-    estimatedCost: '$780 / month',
     howItWorks: [
-      'Every human sign-in is evaluated by Microsoft Entra Conditional Access for device compliance, sign-in risk, and phishing-resistant MFA.',
-      'Standing privileged roles are eliminated; operators activate time-bound roles through Privileged Identity Management (PIM) with approval and audit logging.',
+      'Every human sign-in, except two monitored emergency accounts, is evaluated by Microsoft Entra Conditional Access for device compliance, sign-in risk, and phishing-resistant MFA.',
+      'Outside the two emergency accounts nobody holds a standing privileged role; operators activate time-bound roles through Privileged Identity Management (PIM) with approval and audit logging.',
       'CI/CD workflows and cloud services authenticate via Workload Identity Federation (OIDC) and Managed Identities with zero stored client secrets.',
-      'Microsoft Defender for Cloud continuously assesses subscription posture and alerts on anomalous control-plane activity.',
+      'Microsoft Defender for Cloud assesses subscription posture, and its Resource Manager plan alerts on suspicious control-plane activity.',
       'Entra sign-in, audit, and PIM activation logs stream to Microsoft Sentinel / Log Analytics for correlation.',
     ],
     keyServices: [
@@ -537,7 +538,7 @@ export const azureArchitectures = {
       'Maintain two emergency break-glass accounts excluded from Conditional Access and monitored with high-severity alerts.',
     ],
     outcome: [
-      'Eliminates standing admin privileges and static secrets across Azure subscriptions while maintaining an auditable trail of every elevation.',
+      'Leaves two monitored emergency accounts as the only standing admins, no stored secrets in pipelines, and a record of every elevation.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
@@ -545,19 +546,19 @@ export const azureArchitectures = {
     `,
     interactiveLabId: 'terraform-validate-walkthrough',
     whenNotToUse: [
-      'Small businesses or early-stage startups without Microsoft Entra ID P2 licensing or dedicated security operations staff to manage PIM workflow approvals.',
-      'Static headless machine workloads that cannot support modern OIDC Workload Identity Federation and rely on legacy basic authentication.',
+      'A company with no Microsoft Entra ID P2 licenses, or with nobody to approve an elevation. The approvals would only wait.',
+      'Old systems that can sign in only with a stored password. Isolate those, and move them first.',
     ],
     finopsCostTraps: [
       costTrap(
-        'Microsoft Entra ID P2 & Sentinel Ingestion',
-        'Ingesting verbose interactive sign-in, non-interactive service principal, and PIM audit streams into Microsoft Sentinel triggers rapid data ingestion overage costs.',
-        'Use Auxiliary Logs or Basic Logs in Log Analytics for raw sign-in telemetry, reserving Analytics tier ingestion for security alert rules.'
+        'Sign-in logs in Microsoft Sentinel',
+        'The sign-ins of apps and managed identities are many times more than those of people, and each GB is billed.',
+        'Keep the logs your alert rules read in the Analytics plan, and the rest in a cheaper one.'
       ),
       costTrap(
-        'Privileged Identity Management License Sprawl',
-        'Assigning Entra P2 licenses to every directory user rather than scoping to active administrators elevates monthly subscription overhead.',
-        'Audit active and eligible PIM role assignments quarterly, removing unassigned or orphaned security principals.'
+        'Licenses for everyone',
+        'Entra ID P2 is needed for the people who use its features, and not for the whole directory.',
+        'License those who hold or approve privileged roles, and review the list every quarter.'
       ),
     ],
     tags: ['Zero Trust', 'Entra ID', 'PIM', 'Security'],
@@ -570,13 +571,12 @@ export const azureArchitectures = {
       'Serverless integration pattern based on Event Grid, Functions, and Service Bus for near real-time distributed workflows.',
     promise:
       'Decoupled, scale-to-zero event mesh combining Azure Event Grid for reactive routing, Service Bus for durable queuing, and Azure Functions.',
-    estimatedCost: '$420 / month',
     howItWorks: [
       'Domain producers and Azure resource events publish lightweight notifications to Azure Event Grid topics.',
       'Event Grid filters and fans out events to subscribers based on event type and subject prefix.',
       'High-value transactional commands land in Azure Service Bus queues with dead-lettering and duplicate detection.',
       'Azure Functions on Flex Consumption scale out automatically to process messages using Managed Identity authentication.',
-      'Application Insights traces distributed correlation IDs end-to-end across producers, queues, and function invocations.',
+      'Application Insights follows a request across queues and functions, and across Event Grid when events are CloudEvents that carry a traceparent.',
     ],
     keyServices: [
       service(
@@ -598,7 +598,7 @@ export const azureArchitectures = {
     practices: [
       'Use Service Bus for commands requiring guaranteed at-least-once delivery and Event Grid for state-change notifications.',
       'Configure dead-letter queue alerts and idempotent message handlers in every Function consumer.',
-      'Authenticate Function triggers to Service Bus and Event Grid with Managed Identities (`__fullyQualifiedNamespace`).',
+      'Use managed identity for Service Bus triggers (`__fullyQualifiedNamespace`). Event Grid calls its trigger with a system key.',
     ],
     outcome: [
       'Decouples microservices into resilient, independently scalable event consumers that pay only for actual execution.',
@@ -609,19 +609,20 @@ export const azureArchitectures = {
     `,
     interactiveLabId: 'terraform-validate-walkthrough',
     whenNotToUse: [
-      'Synchronous low-latency transactional architectures requiring guaranteed sub-10ms request-response SLAs.',
-      'Monolithic workloads where simple in-memory queues (e.g. RabbitMQ or Redis pub/sub) satisfy throughput without distributed cloud orchestration overhead.',
+      'A caller that needs the answer in the same breath. Events are for work that can finish a moment later.',
+      'One application with a small queue of its own. A queue inside it is simpler to run than a mesh around it.',
     ],
     finopsCostTraps: [
       costTrap(
-        'Azure Service Bus Premium Messaging Units',
-        'Provisioning Service Bus Premium Messaging Units ($675/mo per MU) for low-throughput dev/test workloads generates high fixed baseline costs.',
-        'Use Service Bus Standard tier for non-production environments with burstable loads, reserving Premium exclusively for VNet integration and partition scaling.'
+        'Service Bus Premium in test copies',
+        'A messaging unit costs about $677 a month, busy or not.',
+        'Use Standard where you need no private network, and keep Premium for production.',
+        'https://azure.microsoft.com/en-us/pricing/details/service-bus/'
       ),
       costTrap(
-        'Event Grid Delivery Retry Storms',
-        'Failing downstream subscriber endpoints cause Event Grid to trigger exponential backoff retries (up to 24 hours), multiplying invocation fees and function execution costs.',
-        'Configure dead-letter storage accounts with maximum delivery attempts capped at 3, and establish alerting on dead-letter queue metrics.'
+        'Retries that never stop',
+        'Event Grid keeps trying a failing receiver for up to 24 hours, and each try is an operation you pay for.',
+        'Lower the number of tries, send what fails to a dead-letter container, and alert on it.'
       ),
     ],
     tags: ['Serverless', 'Event-Driven', 'Service Bus', 'Event Grid'],
@@ -634,22 +635,21 @@ export const awsArchitectures = {
     category: 'Networking',
     complexity: 'Level 300',
     description:
-      'High-availability routing using ELB and Route 53 with multi-region failover and health checks.',
+      'High-availability routing with Global Accelerator, Route 53 and regional load balancers, with health checks and failover between regions.',
     promise:
-      'Active-active multi-region traffic routing using Amazon Route 53 latency policies, AWS Global Accelerator, and regional Application Load Balancers.',
-    estimatedCost: '$800 - $1,500 / month',
+      'Active-active traffic across regions through one pair of static addresses, with AWS Global Accelerator in front of regional Application Load Balancers.',
     howItWorks: [
-      'Clients resolve the application domain through Amazon Route 53 using latency-based or geolocation routing.',
-      'Route 53 health checks continuously probe regional Application Load Balancer (ALB) endpoints.',
-      'AWS Global Accelerator ingests traffic at the nearest edge location over the AWS global backbone.',
+      'Amazon Route 53 resolves the domain to Global Accelerator’s static anycast addresses through an alias record.',
+      'Global Accelerator uses each Application Load Balancer’s own health checks to follow the health of its region.',
+      'Traffic enters at the nearest edge location and travels over the AWS global network.',
       'Regional ALBs terminate TLS and distribute requests across healthy targets in multiple Availability Zones.',
-      'If a region fails its health check, Route 53 and Global Accelerator shift traffic to healthy regions automatically.',
+      'If a region fails, Global Accelerator sends new connections to the next healthy region.',
     ],
     keyServices: [
       service(
         'Amazon Route 53',
         'public',
-        'Directs users to the lowest-latency healthy region with automated DNS failover.'
+        'Points the domain at the accelerator with an alias record.'
       ),
       service(
         'Application Load Balancer (ALB)',
@@ -659,25 +659,25 @@ export const awsArchitectures = {
       service(
         'AWS Global Accelerator',
         'speed',
-        'Provides static anycast IPs and routes traffic over the AWS global network.'
+        'Gives static anycast addresses, and moves new connections away from a region that fails.'
       ),
     ],
     practices: [
-      'Configure Route 53 health checks against a deep application health endpoint rather than a shallow TCP check.',
-      'Enable cross-zone load balancing and AWS WAF on every regional Application Load Balancer.',
+      'Point each load balancer’s health check at a page that tests the application, not only its port.',
+      'Put AWS WAF on every regional Application Load Balancer.',
       'Keep regional infrastructure definitions identical using Terraform modules.',
     ],
     outcome: [
-      'Provides sub-minute regional failover and consistent low latency for globally distributed users.',
+      'Moves new connections away from a failed region in under a minute, and gives users everywhere the same two addresses.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This pattern provides global high availability for web applications by distributing traffic across multiple AWS Regions. It leverages <strong>AWS Route 53</strong> for DNS-based routing and <strong>Elastic Load Balancing (ELB)</strong> for local traffic distribution within each region.</p>
+      <p>This pattern provides global high availability for web applications by distributing traffic across multiple AWS Regions. It uses <strong>AWS Global Accelerator</strong> to bring users to a healthy region and <strong>Elastic Load Balancing</strong> to spread them within it.</p>
       <h3>Core Components</h3>
       <ul>
-        <li><strong>Amazon Route 53:</strong> Uses Geolocation or Latency-based routing to direct users to the nearest healthy region.</li>
+        <li><strong>Amazon Route 53:</strong> Points your domain at the accelerator’s addresses.</li>
         <li><strong>Application Load Balancer (ALB):</strong> Terminates SSL/TLS and balances traffic across EC2 instances or containers in multiple Availability Zones.</li>
-        <li><strong>AWS Global Accelerator:</strong> (Optional) Provides static IP addresses and routes traffic over the AWS global network for improved performance.</li>
+        <li><strong>AWS Global Accelerator:</strong> Provides the static addresses, follows the health of each region, and carries traffic over the AWS global network.</li>
       </ul>
     `,
     terraformCode: `resource "aws_route53_record" "www" {
@@ -686,26 +686,27 @@ export const awsArchitectures = {
   type    = "A"
 
   alias {
-    name                   = aws_lb.main.dns_name
-    zone_id                = aws_lb.main.zone_id
+    name                   = aws_globalaccelerator_accelerator.main.dns_name
+    zone_id                = aws_globalaccelerator_accelerator.main.hosted_zone_id
     evaluate_target_health = true
   }
 }`,
     interactiveLabId: 'aws-transit-gateway-walkthrough',
     whenNotToUse: [
-      'Regional-only web applications where all end users reside within a single geographic market, making multi-region ingress redundant.',
-      'Static frontend applications that can be delivered globally through Amazon CloudFront edge caching without regional ALBs or Global Accelerator.',
+      'Users in one country or one region. A second region doubles the servers and helps nobody.',
+      'A static website. CloudFront serves it worldwide with no load balancer behind it.',
     ],
     finopsCostTraps: [
       costTrap(
-        'AWS Global Accelerator Fixed & Data Processing Fees',
-        'Fixed hourly charges ($0.025/hr per accelerator) plus data transfer fees ($0.015 - $0.035/GB) accrue 24/7 across idle accelerators.',
-        'Use Route 53 latency-based routing directly to ALBs for cost-sensitive environments, reserving Global Accelerator for UDP/gaming or non-HTTP protocols.'
+        'Global Accelerator’s own traffic price',
+        'It costs $0.025 an hour, plus $0.007 to $0.105 for each GB, by the distance, on top of the normal price of traffic.',
+        'Check where your users are first. Latency routing in Route 53 is cheaper where a slower failover is fine.',
+        'https://aws.amazon.com/global-accelerator/pricing/'
       ),
       costTrap(
-        'Application Load Balancer LCU Over-Indexing',
-        'High-frequency short-lived HTTPS connections without keep-alive trigger excessive Load Balancer Capacity Units (LCU) charges.',
-        'Enable HTTP/2 and HTTP keep-alive on client connections to amortize connection setup LCUs over multiple HTTP requests.'
+        'Connections opened for one request',
+        'Load balancers bill new connections too, so clients that open one for each request raise the bill.',
+        'Keep connections open between requests, and use HTTP/2.'
       ),
     ],
     tags: ['High Availability', 'Networking', 'Global'],
@@ -717,8 +718,7 @@ export const awsArchitectures = {
     description:
       'Active-Passive setup using RDS Aurora Global Database and S3 Cross-Region Replication for mission-critical apps.',
     promise:
-      'Sub-second cross-region data replication and rapid regional recovery using Amazon Aurora Global Database and S3 Cross-Region Replication.',
-    estimatedCost: '$3,000 - $5,000 / month',
+      'A second region that is ready to take over, with Aurora replication that typically lags under a second and S3 objects copied across.',
     howItWorks: [
       'Primary region serves all read/write traffic through the active application tier and Aurora primary cluster.',
       'Aurora Global Database replicates storage changes asynchronously to the secondary region with typical lag under 1 second.',
@@ -735,7 +735,7 @@ export const awsArchitectures = {
       service(
         'Amazon S3 Cross-Region Replication',
         'cloud_sync',
-        'Automatically replicates objects and KMS-encrypted assets to the DR region.'
+        'Copies objects to the second region. Objects encrypted with KMS need a setting of their own in the rule.'
       ),
       service(
         'HashiCorp Terraform',
@@ -749,7 +749,7 @@ export const awsArchitectures = {
       'Run quarterly automated failover game days to verify RTO and DNS TTL behavior.',
     ],
     outcome: [
-      'Protects mission-critical stateful workloads against full regional outages with < 1s RPO and predictable recovery runbooks.',
+      'Survives the loss of a region with data loss typically measured in seconds and recovery in minutes, once somebody starts the failover.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
@@ -764,24 +764,25 @@ export const awsArchitectures = {
     terraformCode: `resource "aws_rds_global_cluster" "example" {
   global_cluster_identifier = "global-test"
   engine                    = "aurora-mysql"
-  engine_version            = "5.7.mysql_aurora.2.07.2"
+  engine_version            = "8.0.mysql_aurora.3.10.7"
   database_name             = "example_db"
 }`,
     interactiveLabId: 'aws-transit-gateway-walkthrough',
     whenNotToUse: [
-      'Non-critical internal back-office applications with generous RTO/RPO targets (> 4 hours) where automated nightly snapshot restores suffice.',
-      'Workloads with strict data residency regulations prohibiting cross-border or cross-region database replication.',
+      'A system that can be down for half a day. A nightly copy in another region is enough, and far cheaper.',
+      'Data that the law keeps in one country, when AWS has no second region there.',
     ],
     finopsCostTraps: [
       costTrap(
-        'Aurora Global Database Replicated Write I/O',
-        'Every database write operation in the primary region incurs cross-region replicated write I/O charges ($0.20 per million write requests) to each secondary cluster.',
-        'Batch write operations, reduce unindexed noisy churn, and track FOCUS 1.4 UsageQuantity and BilledCost per storage operation.'
+        'Writes are paid twice',
+        'Each write that Aurora copies costs $0.20 a million for every other region, plus the storage there.',
+        'Group small writes, and drop indexes nobody uses.',
+        'https://aws.amazon.com/rds/aurora/pricing/'
       ),
       costTrap(
-        'Standby Region Compute Idle Running Costs',
-        'Running full-capacity warm standby compute instances in the secondary region doubles monthly compute spend for inactive disaster infrastructure.',
-        'Adopt a Pilot Light model with autoscaling groups configured to minimum 0 or 1 instance, scaling out only during DR drills or active failover.'
+        'A second region at full size',
+        'Servers that wait at full size cost the same as the ones that work.',
+        'Keep the database running there and the servers small, and scale out when you fail over.'
       ),
     ],
     tags: ['Disaster Recovery', 'Enterprise', 'Compliance'],
@@ -794,12 +795,11 @@ export const awsArchitectures = {
       'Modern microservices deployment on ECS Fargate with automated scaling and service discovery.',
     promise:
       'Serverless container microservices on Amazon ECS with AWS Fargate, per-task IAM isolation, and AWS Cloud Map service discovery.',
-    estimatedCost: '$1,500 - $3,000 / month',
     howItWorks: [
       'Container images are built, scanned, and pushed with immutable digests.',
       'Amazon ECS schedules tasks onto AWS Fargate without EC2 node management.',
       'Each task receives its own elastic network interface (`awsvpc`) and a least-privilege IAM task role.',
-      'Services register automatically in AWS Cloud Map for private service-to-service discovery.',
+      'With service discovery configured, ECS registers each task in AWS Cloud Map, so services find each other by name.',
       'Application Auto Scaling adjusts desired task count based on ALB request rate or CPU/memory targets.',
     ],
     keyServices: [
@@ -822,7 +822,7 @@ export const awsArchitectures = {
     practices: [
       'Pin container images by SHA-256 digest and run tasks as a non-root UID with read-only root filesystems.',
       'Place Fargate tasks in private subnets and route outbound traffic through NAT Gateways or VPC Endpoints.',
-      'Use VPC Endpoints for ECR, CloudWatch Logs, and Secrets Manager to avoid public NAT charges.',
+      'Use VPC endpoints for ECR, S3 (a gateway endpoint), CloudWatch Logs, and Secrets Manager to avoid NAT charges.',
     ],
     outcome: [
       'Runs containerized microservices with strong task-level security boundaries and zero host patching overhead.',
@@ -843,22 +843,29 @@ export const awsArchitectures = {
   task_definition = aws_ecs_task_definition.app.arn
   desired_count   = 3
   launch_type     = "FARGATE"
+
+  # Fargate tasks always have a network interface of their own.
+  network_configuration {
+    subnets         = aws_subnet.private[*].id
+    security_groups = [aws_security_group.app.id]
+  }
 }`,
     interactiveLabId: 'aws-transit-gateway-walkthrough',
     whenNotToUse: [
-      'Simple monolithic applications or single-page static apps where AWS App Runner, Lightsail, or S3/CloudFront provide simpler operations at lower cost.',
-      'HPC or GPU-intensive training workloads requiring bare-metal host access or specialized kernel tuning.',
+      'One small application or a static site. Lightsail, or S3 with CloudFront, is cheaper and has less to look after.',
+      'Work that needs GPUs or access to the host. Fargate offers neither.',
     ],
     finopsCostTraps: [
       costTrap(
-        'ECS Fargate vCPU & Memory Right-Sizing',
-        'Over-allocating memory and vCPU in task definitions (e.g. 2 vCPU / 4 GB for a 50MB Go binary) compounds across auto-scaled tasks.',
-        'Profile actual container memory footprints in CloudWatch Container Insights and configure AWS Compute Optimizer recommendations.'
+        'Tasks that are too big',
+        'Fargate bills the CPU and memory you ask for, not what the task uses, and every copy repeats the mistake.',
+        'Look at the real use in CloudWatch Container Insights, and follow what AWS Compute Optimizer suggests.'
       ),
       costTrap(
-        'NAT Gateway Egress for Container Registry Pulls',
-        'Routing large container image pulls through public NAT Gateways incurs $0.045/GB NAT data processing plus regional data transfer fees.',
-        'Provision VPC Interface Endpoints for Amazon ECR (ecr.api and ecr.dkr) and Gateway Endpoint for S3 to route image layers privately.'
+        'Images pulled through the NAT gateway',
+        'A NAT gateway costs $0.045 for each GB, and every new task pulls its image.',
+        'Reach ECR and S3 through VPC endpoints. The one for S3 is free.',
+        'https://aws.amazon.com/vpc/pricing/'
       ),
     ],
     tags: ['Containers', 'Microservices', 'Fargate'],
@@ -870,8 +877,7 @@ export const awsArchitectures = {
     description:
       'Cost-optimized event-driven backend using Lambda, API Gateway, and DynamoDB for massive scale.',
     promise:
-      'Pay-per-request REST/HTTP backend using Amazon API Gateway, AWS Lambda, and Amazon DynamoDB with automatic scale-to-zero.',
-    estimatedCost: '$0 - $500 / month (Pay-per-use)',
+      'Pay-per-request REST API backend using Amazon API Gateway, AWS Lambda, and Amazon DynamoDB with automatic scale-to-zero.',
     howItWorks: [
       'Clients send HTTPS requests to Amazon API Gateway, which validates JWTs/authorizers and enforces throttling.',
       'API Gateway invokes stateless AWS Lambda functions scoped to the route.',
@@ -899,10 +905,10 @@ export const awsArchitectures = {
     practices: [
       'Grant each Lambda function a dedicated IAM role restricted to its specific DynamoDB table and actions.',
       'Enable Point-in-Time Recovery (PITR) on DynamoDB tables.',
-      'Set explicit reserved concurrency and API Gateway usage plans to protect against traffic spikes.',
+      'Set explicit reserved concurrency and API Gateway usage plans to help limit traffic spikes.',
     ],
     outcome: [
-      'Delivers a resilient API tier that costs nothing at idle and scales elastically to thousands of concurrent requests.',
+      'Delivers a resilient API tier that has no compute charge at idle and scales elastically to thousands of concurrent requests.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
@@ -919,22 +925,24 @@ export const awsArchitectures = {
   function_name = "api-handler"
   role          = aws_iam_role.iam_for_lambda.arn
   handler       = "index.handler"
-  runtime       = "nodejs20.x"
+  runtime       = "nodejs24.x"
 }`,
     whenNotToUse: [
-      'Low-latency legacy systems requiring persistent TCP connections or connection pooling (use ECS Fargate with RDS Proxy).',
-      'Continuous 24/7 high-throughput batch stream processing where sustained Lambda concurrency costs exceed reserved EC2 compute.',
+      'Clients that need a connection that stays open, or a database that runs out of connections.',
+      'Steady heavy traffic all day. At some point servers with a commitment cost less than paying for each request.',
     ],
     finopsCostTraps: [
       costTrap(
-        'Amazon API Gateway HTTP vs. REST APIs',
-        'REST APIs cost $3.50/million requests plus authorizer execution overhead vs $1.00/million for HTTP APIs.',
-        'Adopt HTTP APIs (v2) unless specifically requiring API keys, request validation, or WAF associations.'
+        'REST or HTTP API',
+        'A REST API costs $3.50 for each million requests, and an HTTP API $1.00.',
+        'Use an HTTP API, unless you need API keys, request validation or AWS WAF. Only REST APIs have those.',
+        'https://aws.amazon.com/api-gateway/pricing/'
       ),
       costTrap(
-        'Amazon DynamoDB On-Demand vs. Provisioned Capacity',
-        'On-demand mode charges $1.25 per million write request units, which compounds dramatically under predictable sustained workloads.',
-        'Switch predictable steady-state tables to Provisioned Capacity with auto-scaling to save up to 70%.'
+        'DynamoDB on demand',
+        'A million writes cost $0.625. It suits traffic that comes and goes, and costs more than provisioned capacity when the traffic is steady.',
+        'Once you know the pattern, switch a steady table to provisioned capacity with auto scaling.',
+        'https://aws.amazon.com/dynamodb/pricing/'
       ),
     ],
     interactiveLabId: 'aws-transit-gateway-walkthrough',
@@ -948,13 +956,12 @@ export const awsArchitectures = {
       'Scalable data storage and analytics pipeline using S3, Glue, and Athena for serverless queries.',
     promise:
       'Decoupled storage-and-compute analytics lakehouse on Amazon S3, AWS Glue Data Catalog, and Amazon Athena.',
-    estimatedCost: '$500 - $1,200 / month',
     howItWorks: [
       'Raw events and batch files land in the bronze prefix of an encrypted Amazon S3 data lake bucket.',
-      'AWS Glue Crawlers and ETL jobs normalize records into partitioned Parquet/Iceberg tables in the silver/gold prefixes.',
+      'AWS Glue ETL jobs convert records into partitioned Parquet or Iceberg tables in the silver and gold prefixes, and crawlers register their schemas.',
       'The AWS Glue Data Catalog records table schemas, partitions, and Lake Formation permissions.',
       'Analysts run standard SQL queries directly over S3 via Amazon Athena without provisioning clusters.',
-      'S3 Intelligent-Tiering and lifecycle rules transition cold partitions to lower-cost storage classes.',
+      'S3 Intelligent-Tiering and lifecycle rules move cold partitions to cheaper storage classes, and keep queried data out of the archive tiers.',
     ],
     keyServices: [
       service(
@@ -969,7 +976,7 @@ export const awsArchitectures = {
       ),
       service(
         'Amazon Athena',
-        'Troubleshoot',
+        'troubleshoot',
         'Executes interactive serverless SQL queries directly against partitioned S3 objects.'
       ),
     ],
@@ -1000,19 +1007,21 @@ resource "aws_glue_catalog_database" "main" {
 }`,
     interactiveLabId: 'aws-transit-gateway-walkthrough',
     whenNotToUse: [
-      'Transactional OLTP workloads requiring high-concurrency, low-latency row-level mutations (ACID point updates).',
-      'Small datasets (< 50 GB) where Amazon RDS PostgreSQL or SQLite in S3 provides simpler querying without Athena or Glue overhead.',
+      'An application that changes single rows all day. That is a job for a database.',
+      'A few GB of data. One PostgreSQL database answers the same questions with less to run.',
     ],
     finopsCostTraps: [
       costTrap(
-        'Amazon Athena Unpartitioned Scan Costs',
-        'Running ad-hoc SELECT queries over unpartitioned, uncompressed CSV or JSON data scans entire S3 prefixes at $5.00 per TB scanned.',
-        'Convert raw data to compressed columnar Parquet with Snappy or ZSTD, partition by date/region, and enforce per-workgroup query scan limits.'
+        'Queries that read everything',
+        'Athena costs $5.00 for each TB it reads, and a query on plain CSV reads all of it.',
+        'Store the data as compressed Parquet, split it by date, and set a limit for each workgroup.',
+        'https://aws.amazon.com/athena/pricing/'
       ),
       costTrap(
-        'S3 PUT/LIST Request Amplification',
-        'Ingesting millions of small files (< 128 KB) generates massive S3 API request fees ($0.005 per 1,000 PUTs) and degrades query performance.',
-        'Compact streaming micro-batches into 128 MB – 512 MB file chunks before uploading to S3 or run automated compaction jobs.'
+        'Millions of small files',
+        'S3 bills $0.005 for each 1,000 files written, and small files make every query slower too.',
+        'Collect the data into files of 128 MB or more before you store it.',
+        'https://aws.amazon.com/s3/pricing/'
       ),
     ],
     tags: ['Big Data', 'Analytics', 'Data Lake'],
@@ -1025,13 +1034,12 @@ resource "aws_glue_catalog_database" "main" {
       'Secure enterprise connection via Direct Connect and Transit Gateway for hybrid cloud workloads.',
     promise:
       'Predictable private bandwidth between on-premises data centers and multi-VPC AWS estates using Direct Connect, Transit Gateway, and VPN backup.',
-    estimatedCost: '$2,000 - $4,000 / month',
     howItWorks: [
       'Dedicated circuits from the on-premises router terminate at an AWS Direct Connect location over a Transit VIF.',
       'A Direct Connect Gateway aggregates regional AWS Transit Gateways across accounts and regions.',
       'Each workload VPC attaches to the regional Transit Gateway with segmented route tables.',
-      'An AWS Site-to-Site VPN connection over the internet provides encrypted BGP failover if the physical circuit goes down.',
-      'Route 53 Resolver inbound and outbound endpoints bridge DNS resolution between corporate Active Directory and private VPC zones.',
+      'An AWS Site-to-Site VPN connection over the internet takes over through BGP when Direct Connect is down.',
+      'Route 53 VPC Resolver inbound and outbound endpoints bridge DNS resolution between corporate Active Directory and private VPC zones.',
     ],
     keyServices: [
       service(
@@ -1047,12 +1055,12 @@ resource "aws_glue_catalog_database" "main" {
       service(
         'AWS Site-to-Site VPN',
         'vpn_key',
-        'Provides automated encrypted backup routing over BGP when Direct Connect is degraded.'
+        'Provides an encrypted backup path over BGP when Direct Connect is down.'
       ),
     ],
     practices: [
       'Terminate Direct Connect circuits in two distinct colocation facilities for physical diversity.',
-      'Use MACsec or IPsec over Direct Connect when compliance mandates Layer-2/Layer-3 line encryption.',
+      'Where the line must be encrypted, use MACsec on the connections that support it (10 Gbps and up), or IPsec on the others.',
       'Segment production and non-production VPC attachments into separate Transit Gateway route tables.',
     ],
     outcome: [
@@ -1069,23 +1077,30 @@ resource "aws_glue_catalog_database" "main" {
       </ul>
     `,
     terraformCode: `resource "aws_ec2_transit_gateway" "main" {
-  description = "Central transit gateway"
+  description     = "Central transit gateway"
+  amazon_side_asn = 64513
+
+  # Each attachment gets a route table on purpose, not the shared one.
+  default_route_table_association = "disable"
+  default_route_table_propagation = "disable"
 }`,
     interactiveLabId: 'aws-transit-gateway-walkthrough',
     whenNotToUse: [
-      'Lightweight branch office connectivity where standard AWS Site-to-Site VPN over the public internet provides adequate throughput (< 1 Gbps).',
-      'Cloud-only startups with zero on-premises data centers, private colocation, or mainframe dependencies.',
+      'A small office. A Site-to-Site VPN over the internet is enough, and it is ready in a day.',
+      'A company with nothing on-premises. There is nothing to connect.',
     ],
     finopsCostTraps: [
       costTrap(
-        'AWS Direct Connect Dedicated Port Standing Charges',
-        'Dedicated 1 Gbps ($0.30/hr) and 10 Gbps ($2.25/hr) Direct Connect ports bill continuously whether active traffic is flowing or not.',
-        'Start with Hosted Connections from an AWS Direct Connect Partner for sub-1 Gbps speeds, scaling to dedicated ports only when utilization justifies it.'
+        'Ports are billed by the hour',
+        'A dedicated port costs $0.30 an hour at 1 Gbps and $2.25 at 10 Gbps, from the day it is ready, used or not.',
+        'Start with a hosted connection from an AWS Direct Connect Partner when you need less than 1 Gbps.',
+        'https://aws.amazon.com/directconnect/pricing/'
       ),
       costTrap(
-        'AWS Transit Gateway Attachment & Processing Fees',
-        'Each VPC attachment incurs a flat hourly charge ($0.05/hr) plus data processing ($0.02/GB), which multiplies across multi-VPC spoke architectures.',
-        'Consolidate workload subnets into shared VPCs where appropriate and bypass Transit Gateway for high-volume intra-region traffic using VPC peering.'
+        'Transit Gateway on every path',
+        'Each attachment costs $0.05 an hour and each GB $0.02, so many small VPCs add up.',
+        'Share a VPC between teams where you can, and peer the two VPCs that talk the most.',
+        'https://aws.amazon.com/transit-gateway/pricing/'
       ),
     ],
     tags: ['Networking', 'Hybrid Cloud', 'Enterprise'],
@@ -1100,8 +1115,14 @@ export const gcpArchitectures = {
     description:
       'Global external HTTP(S) load balancing with Cloud Armor, regional failover policies, and CDN edge caching for resilient web workloads.',
     promise:
-      'Global anycast IP routing, sub-second regional failover, and Cloud Armor edge security across distributed Cloud Run and GCE workloads.',
-    estimatedCost: '$1,800 - $2,800 / month',
+      'One anycast address, automatic failover between regions, and Cloud Armor at the edge, in front of Cloud Run and Compute Engine.',
+    howItWorks: [
+      'Visitors reach one anycast IP address, and Google takes the connection at the edge location nearest to them.',
+      'Google Cloud Armor checks each request against its rules and rate limits before it reaches a backend.',
+      'The load balancer’s URL map picks the backend service for the address that was asked for.',
+      'The backend service sends the request to the nearest healthy region, to Compute Engine instance groups or Cloud Run.',
+      'Cloud CDN answers for files it has cached, so those requests never reach a region.',
+    ],
     topology: {
       caption:
         'Anycast ingress through Google Front End and Cloud Armor to regional backend services',
@@ -1150,7 +1171,7 @@ export const gcpArchitectures = {
         [25, 35],
         'Cloud Armor',
         'Edge DDoS & WAF Rules',
-        'Filters malicious requests before they hit backend capacity.'
+        'Filters malicious requests before they reach the backends.'
       ),
       hotspot(
         'spot-urlmap',
@@ -1190,12 +1211,12 @@ export const gcpArchitectures = {
       ),
     ],
     practices: [
-      'Attach Cloud Armor security policies with calibrated rate limiting to all global forwarding rules.',
-      'Configure multi-region backend services with consistent health check timeouts under 5 seconds.',
+      'Attach a Cloud Armor security policy with a rate limit to every backend service.',
+      'Give instance groups a health check with a timeout under 5 seconds. Serverless backends take none.',
       'Enforce modern TLS profile requiring TLS 1.2+ with restricted cipher suites.',
     ],
     outcome: [
-      'Enables resilient multi-region application delivery with sub-second failover and automatic DDoS mitigation.',
+      'Moves traffic to a healthy region, typically seconds after health checks fail, with DDoS protection at the edge.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
@@ -1207,9 +1228,6 @@ export const gcpArchitectures = {
         <li><strong>Regional Backend Services:</strong> Balances requests across independent regional compute pools based on capacity and proximity.</li>
       </ul>
     `,
-    waf: wafScores([96, 95, 97, 88, 92], {
-      security: 'Cloud Armor WAF rules, managed SSL certificates, and private backend VPC peering.',
-    }),
     terraformCode: `resource "google_compute_global_forwarding_rule" "default" {
   name       = "global-alb-rule"
   target     = google_compute_target_https_proxy.default.id
@@ -1217,19 +1235,21 @@ export const gcpArchitectures = {
   ip_address = google_compute_global_address.default.address
 }`,
     whenNotToUse: [
-      'Internal microservices and regional backends that do not accept public edge ingress or multi-region failover.',
-      'Static websites that can be served directly from Cloud Storage and Cloud CDN without dynamic backend services.',
+      'Services that only other services call, in one region. Use an internal load balancer.',
+      'A static website. Cloud Storage with Cloud CDN serves it with no backend to run.',
     ],
     finopsCostTraps: [
       costTrap(
-        'Cloud Armor Security Policies',
-        'Base policy costs $5/mo plus $1 per rule, but request evaluation fees ($0.75 per million requests) compound under high-traffic endpoints.',
-        'Combine multiple IP ranges into named IP lists to minimize active rule counts and evaluation hops.'
+        'Cloud Armor by the request',
+        'A policy costs $5 a month and each rule $1, and then every million requests $0.75.',
+        'Put many addresses in one rule, and remove rules that never match.',
+        'https://cloud.google.com/armor/pricing'
       ),
       costTrap(
-        'Inter-Region Backend Data Egress',
-        'Routing user requests from a US edge PoP to an EU backend triggers premium cross-region network egress ($0.08 - $0.12/GB).',
-        'Deploy identical backend instance groups in all primary operating regions and configure region-affinity routing.'
+        'Requests answered on another continent',
+        'Traffic between regions in North America and Europe costs $0.05 for each GiB.',
+        'Run backends on each continent where you have many users, so requests stay there.',
+        'https://cloud.google.com/vpc/network-pricing'
       ),
     ],
     interactiveLabId: 'gcp-shared-vpc-walkthrough',
@@ -1240,13 +1260,18 @@ export const gcpArchitectures = {
     category: 'Data & Analytics',
     complexity: 'Production',
     description:
-      'Unified analytics architecture combining BigQuery, Dataplex, and Cloud Storage lifecycle controls for governed enterprise reporting.',
+      'Analytics architecture combining BigQuery, Knowledge Catalog, and Cloud Storage lifecycle controls for governed enterprise reporting.',
     promise:
-      'Serverless petabyte-scale data analytics with Dataplex policy guardrails, automated data lifecycle transitions, and column-level encryption.',
-    estimatedCost: '$1,800 - $2,600 / month',
+      'Serverless analytics with a data catalog, automatic storage lifecycles, column-level access control and customer-managed keys.',
+    howItWorks: [
+      'Sources land their files in a Cloud Storage bucket, where lifecycle rules move old files to cheaper storage.',
+      'Knowledge Catalog, formerly Dataplex, finds the schemas, profiles the quality of the data and makes it searchable.',
+      'The data is loaded and transformed into partitioned BigQuery tables. Policy tags hide sensitive columns, and Cloud KMS holds the keys.',
+      'Analysts read authorized views through Looker, and see only the columns they are allowed to.',
+    ],
     topology: {
       caption: 'Data lake ingestion, transformation, and governed consumption architecture',
-      surrounding: ['Dataplex Catalog', 'Cloud KMS', 'Cloud IAM', 'VPC Service Controls'],
+      surrounding: ['Knowledge Catalog', 'Cloud KMS', 'Cloud IAM', 'VPC Service Controls'],
       stages: [
         stage(
           'ingest-gcs',
@@ -1257,8 +1282,8 @@ export const gcpArchitectures = {
         ),
         stage(
           'dataplex-discovery',
-          'Dataplex Lake Governance',
-          'Automated schema discovery, data quality profiling, and policy tags.',
+          'Knowledge Catalog (formerly Dataplex)',
+          'Finds schemas and profiles data quality.',
           'Governance Mesh',
           'Policy Tag RBAC'
         ),
@@ -1267,7 +1292,7 @@ export const gcpArchitectures = {
           'BigQuery Unified Warehouse',
           'Partitioned and clustered analytical datasets with customer-managed keys.',
           'Analytics Engine',
-          'Column-Level Encryption'
+          'Column-Level Access Control'
         ),
         stage(
           'consumption-bi',
@@ -1289,9 +1314,9 @@ export const gcpArchitectures = {
       hotspot(
         'spot-dataplex',
         [50, 50],
-        'Dataplex Mesh',
+        'Knowledge Catalog',
         'Governance Zone',
-        'Discovers schemas and enforces data classification policies.'
+        'Discovers schemas and describes the data.'
       ),
       hotspot(
         'spot-bq',
@@ -1313,7 +1338,7 @@ export const gcpArchitectures = {
         'Durable object storage foundation for structured and unstructured data assets.'
       ),
       service(
-        'Dataplex',
+        'Knowledge Catalog (formerly Dataplex)',
         'analytics',
         'Unified data fabric for centralized data discovery, governance, and quality metrics.'
       ),
@@ -1325,40 +1350,37 @@ export const gcpArchitectures = {
     ],
     practices: [
       'Partition BigQuery tables on ingestion date or timestamp and cluster by high-cardinality query keys.',
-      'Enforce column-level access controls using Dataplex policy tags for sensitive PII data.',
+      'Protect columns with personal data by BigQuery policy tags.',
       'Apply automated Cloud Storage lifecycle rules transitioning raw data to Coldline after 90 days.',
     ],
     outcome: [
-      'Delivers a governed, secure analytics platform with automated data cataloging and sub-second query performance.',
+      'Delivers a governed, secure analytics platform with automated data cataloging and fast SQL queries.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This reference design establishes a modern enterprise data lakehouse combining Cloud Storage object storage with BigQuery analytics and Dataplex governance.</p>
+      <p>This reference design establishes a modern enterprise data lakehouse combining Cloud Storage object storage with BigQuery analytics and Knowledge Catalog governance.</p>
     `,
-    waf: wafScores([94, 95, 96, 90, 93], {
-      security: 'Column-level security tags, customer-managed keys, and private network perimeter.',
-    }),
     terraformCode: `resource "google_bigquery_dataset" "analytics" {
-  dataset_id                  = "enterprise_lake"
-  friendly_name               = "Governed Data Lake"
-  location                    = "US"
-  default_table_expiration_ms = 7776000000
+  dataset_id    = "enterprise_lake"
+  friendly_name = "Governed Data Lake"
+  location      = "US"
 }`,
     interactiveLabId: 'gcp-shared-vpc-walkthrough',
     whenNotToUse: [
-      'Operational databases requiring single-millisecond row lookups and high-frequency OLTP inserts (use Cloud Spanner or Cloud SQL).',
-      'Projects with minimal data (< 10 GB) where BigQuery on-demand minimum scans and pipeline infrastructure add unnecessary complexity.',
+      'An application that reads and writes single rows. Use Cloud SQL or Spanner.',
+      'A few GB of data. One database answers the same questions with less to set up.',
     ],
     finopsCostTraps: [
       costTrap(
-        'BigQuery On-Demand Query Data Scanning',
-        'Running unpartitioned and unclustered SELECT * queries against multi-terabyte tables bills at $6.25 per TB scanned, draining budgets quickly.',
-        'Require partition and cluster filters on large tables, enforce maximum bytes billed limits in query jobs, and monitor FOCUS 1.4 EffectiveCost.'
+        'Queries that read everything',
+        'BigQuery costs $6.25 for each TiB a query reads, after the first one each month, and SELECT * reads every column.',
+        'Split tables by date, require that filter, and set a limit on the bytes a query may bill.',
+        'https://cloud.google.com/bigquery/pricing'
       ),
       costTrap(
-        'Cloud Storage Dual-Region / Multi-Region Replication',
-        'Storing massive raw staging data in Multi-Region or Dual-Region buckets doubles storage unit costs and cross-region network charges.',
-        'Store raw staging layers in Single-Region buckets, applying object lifecycle rules to transition data to Coldline after 30 days.'
+        'Raw files kept in several regions',
+        'Dual-region and multi-region buckets cost more for every GB, and raw files can usually be fetched again.',
+        'Keep raw files in one region, and let a lifecycle rule move old ones to Coldline.'
       ),
     ],
     tags: ['Data', 'Analytics', 'Governance', 'BigQuery'],
@@ -1368,10 +1390,16 @@ export const gcpArchitectures = {
     category: 'Networking',
     complexity: 'Mission Critical',
     description:
-      'Low-latency private connectivity pattern using Dedicated Interconnect, Cloud Router, and HA VPN fallback for critical hybrid systems.',
+      'Private connectivity pattern using Dedicated Interconnect, Cloud Router, and HA VPN fallback for critical hybrid systems.',
     promise:
-      '99.99% carrier-grade SLA with automated BGP failover between Dedicated Interconnect circuits and HA VPN backup tunnels.',
-    estimatedCost: '$3,200 - $4,800 / month',
+      'Four Dedicated Interconnect connections in two metros, the layout Google’s 99.99% SLA asks for, with HA VPN tunnels behind them.',
+    howItWorks: [
+      'Two edge routers in your data center announce its routes to Google Cloud over BGP.',
+      'Dedicated Interconnect connects them through two metros, with two connections in each, so no single site carries everything.',
+      'In each of two regions, a Cloud Router exchanges routes over two VLAN attachments and moves traffic when a path fails.',
+      'An HA VPN over the internet waits as an encrypted backup. Interconnect itself is not encrypted by default.',
+      'A Shared VPC network carries the connection to the service projects, so each team does not build its own.',
+    ],
     topology: {
       caption: 'Hybrid on-premises to Google Cloud routing topology with BGP multi-pathing',
       surrounding: ['Cloud Router', 'Dedicated Interconnect', 'HA Cloud VPN', 'Cloud Monitoring'],
@@ -1379,14 +1407,14 @@ export const gcpArchitectures = {
         stage(
           'onprem-dc',
           'Customer Data Center',
-          'Dual redundant edge routers terminating 10 Gbps cross-connect circuits.',
+          'Redundant edge routers with 10 Gbps connections to two metros.',
           'On-Premises',
           'BGP Active-Active'
         ),
         stage(
           'colocation-meet',
-          'Interconnect Co-location Facility',
-          'Diverse physical fiber cross-connects at independent metro facilities.',
+          'Colocation facilities',
+          'Two connections in each of two metros, in separate zones.',
           'Partner PoP',
           'Physical Diversity'
         ),
@@ -1400,7 +1428,7 @@ export const gcpArchitectures = {
         stage(
           'ha-vpn-backup',
           'HA Cloud VPN Fallback',
-          'Automated IPsec encrypted backup path when physical circuits degrade.',
+          'Encrypted backup path when the connections are down. Interconnect itself is not encrypted by default.',
           'Internet Transport',
           'IKEv2 Encryption'
         ),
@@ -1459,20 +1487,17 @@ export const gcpArchitectures = {
       ),
     ],
     practices: [
-      'Provision two Dedicated Interconnect circuits across distinct metropolitan colocation facilities.',
+      'For 99.99%, order four connections, two in each of two metros, with four VLAN attachments in two regions, two Cloud Routers and global routing.',
       'Configure Cloud Router BGP keepalive intervals and advertise summary routes only.',
       'Deploy HA Cloud VPN with automated failover testing to maintain 99.99% availability.',
     ],
     outcome: [
-      'Ensures uninterrupted hybrid cloud communication with automated BGP failover and sub-millisecond network jitter.',
+      'Keeps the two networks connected when a circuit, a facility or a metro fails, with routes that move by themselves.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
       <p>This mission-critical networking pattern connects corporate data centers to Google Cloud using redundant Dedicated Interconnect circuits backed by high-availability IPsec tunnels.</p>
     `,
-    waf: wafScores([98, 99, 98, 86, 95], {
-      reliability: 'Dual-circuit physical diversity with automated BGP failover to HA VPN.',
-    }),
     terraformCode: `resource "google_compute_router" "hybrid_router" {
   name    = "cr-hybrid-hub"
   network = "shared-vpc"
@@ -1482,19 +1507,21 @@ export const gcpArchitectures = {
 }`,
     interactiveLabId: 'gcp-shared-vpc-walkthrough',
     whenNotToUse: [
-      'Development and staging environments where Cloud VPN (IPsec) provides sufficient bandwidth (< 3 Gbps) at a fraction of the cost.',
-      'Cloud-native greenfield environments without on-premises data centers or regulatory requirements for private physical links.',
+      'Test environments. An HA VPN is far cheaper and enough for them.',
+      'A company with nothing on-premises. There is nothing to connect.',
     ],
     finopsCostTraps: [
       costTrap(
-        'Dedicated Interconnect 10Gbps Link Standing Fees',
-        'Each 10 Gbps Dedicated Interconnect circuit carries a fixed fee of $1,750/month per port regardless of actual network utilization.',
-        'Evaluate Partner Interconnect with sub-gigabit VLAN attachments (50 Mbps – 1 Gbps) before committing to 10 Gbps physical circuits.'
+        'Four connections, all day',
+        'A 10 Gbps connection costs about $1,699 a month, used or not, and this design has four.',
+        'When you need less than 10 Gbps, ask a partner for a smaller connection first.',
+        'https://cloud.google.com/network-connectivity/interconnect/pricing'
       ),
       costTrap(
-        'Inter-Region Shared VPC Egress Egress',
-        'Routing data from a European on-premises interconnect into US-based workload subnets triggers premium international backbone egress ($0.08 - $0.12/GB).',
-        'Terminate interconnect circuits in the nearest geographic Google Cloud region and keep workload compute collocated with data storage.'
+        'Traffic that crosses the ocean',
+        'Traffic between a region in Europe and one in North America costs $0.05 for each GiB.',
+        'Land the connection in the region where the workloads run.',
+        'https://cloud.google.com/vpc/network-pricing'
       ),
     ],
     tags: ['Networking', 'Hybrid Cloud', 'Interconnect', 'Enterprise'],
@@ -1504,13 +1531,18 @@ export const gcpArchitectures = {
     category: 'AI/ML',
     complexity: 'Production',
     description:
-      'End-to-end MLOps blueprint with Vertex AI Pipelines, Feature Store, and model registry promotion across dev/stage/prod projects.',
+      'Machine learning from data to an approved model in service, with pipelines, a feature store and a model registry, across development, test and production projects.',
     promise:
       'Reproducible Kubeflow-based machine learning pipelines with unified feature serving and automated CI/CD artifact registration.',
-    estimatedCost: '$2,000 - $3,000 / month',
+    howItWorks: [
+      'Raw data becomes features in the feature store, so training and serving use the same values.',
+      'A code change starts the pipeline, which validates the data, trains the model and evaluates it, using images from Artifact Registry.',
+      'A model that passes its evaluation goes to the Model Registry with a record of how it was made.',
+      'After somebody approves it, an endpoint serves predictions. Monitoring watches for skew and drift, and can start a new training run.',
+    ],
     topology: {
-      caption: 'Vertex AI MLOps lifecycle from data ingestion to governed model deployment',
-      surrounding: ['Vertex Model Registry', 'Artifact Registry', 'Cloud Storage', 'Cloud IAM'],
+      caption: 'Machine learning lifecycle from data to an approved model in service',
+      surrounding: ['Model Registry', 'Artifact Registry', 'Cloud Storage', 'Cloud IAM'],
       stages: [
         stage(
           'data-feature',
@@ -1521,7 +1553,7 @@ export const gcpArchitectures = {
         ),
         stage(
           'pipeline-orch',
-          'Vertex AI Pipelines',
+          'Pipelines in Gemini (formerly Vertex AI Pipelines)',
           'Serverless workflow execution running orchestrated data validation and training steps.',
           'Workflow Engine',
           'Artifact Lineage'
@@ -1536,7 +1568,7 @@ export const gcpArchitectures = {
         stage(
           'endpoint-deploy',
           'Managed Prediction Endpoint',
-          'Private endpoint deployment with autoscaling compute and continuous skew detection.',
+          'Managed endpoint with autoscaling, and monitoring for feature skew and drift.',
           'Serving Cluster',
           'Model Monitoring'
         ),
@@ -1562,22 +1594,22 @@ export const gcpArchitectures = {
         [85, 65],
         'Prediction Endpoint',
         'Autoscaling Serving',
-        'Low-latency private inference endpoints with drift monitoring.'
+        'Inference endpoints with drift monitoring.'
       ),
     ],
     services: [
       service(
-        'Vertex AI Pipelines',
+        'Pipelines in Gemini (formerly Vertex AI Pipelines)',
         'account_tree',
         'Orchestrates machine learning training and evaluation workflows using Kubeflow components.'
       ),
       service(
-        'Vertex AI Model Registry',
+        'Model Registry',
         'inventory_2',
         'Centralizes model lifecycle management, version tracking, and deployment promotion.'
       ),
       service(
-        'Vertex AI Feature Store',
+        'Feature Store',
         'dataset',
         'Serves online and offline feature representations with point-in-time correctness.'
       ),
@@ -1589,7 +1621,7 @@ export const gcpArchitectures = {
     ],
     practices: [
       'Log all pipeline runs with execution metadata and dataset snapshots for full auditability.',
-      'Enforce continuous model monitoring on production endpoints to detect data and concept drift.',
+      'Enforce continuous model monitoring on production endpoints to detect feature skew and drift.',
       'Run training workloads in isolated VPC networks with private Google access enabled.',
     ],
     outcome: [
@@ -1597,32 +1629,29 @@ export const gcpArchitectures = {
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This MLOps blueprint provides a scalable, repeatable foundation for building, evaluating, and deploying machine learning models on Google Cloud Vertex AI.</p>
+      <p>This MLOps blueprint provides a scalable, repeatable foundation for building, evaluating, and deploying machine learning models on Google Cloud.</p>
     `,
-    waf: wafScores([92, 94, 95, 89, 93], {
-      operational:
-        'Automated lineage tracking, reproducible pipeline graphs, and model drift alerts.',
-    }),
     terraformCode: `resource "google_vertex_ai_endpoint" "prod_endpoint" {
-  name         = "production-prediction-endpoint"
+  # The name of an endpoint is a number.
+  name         = "1234567890"
   display_name = "Production Prediction Endpoint"
   location     = "us-central1"
 }`,
     interactiveLabId: 'gcp-shared-vpc-walkthrough',
     whenNotToUse: [
-      'Simple deterministic batch cron jobs or scikit-learn models that can be packaged in a Cloud Run container or Cloud Functions.',
-      'Exploratory data science research where rapid interactive notebooks are needed rather than strict Kubeflow pipeline orchestration.',
+      'A model that is trained once a year. A script and a container do the job.',
+      'Early research. A notebook is faster while the question still changes.',
     ],
     finopsCostTraps: [
       costTrap(
-        'Vertex AI Persistent Prediction Endpoints',
-        'Deploying custom prediction routines onto persistent dedicated GPU instances (e.g. NVIDIA A100/L4) runs 24/7 billing even with zero query traffic.',
-        'Enable automated minimum replica scaling to 0 on non-production endpoints or deploy lightweight inference onto Cloud Run with GPU support.'
+        'Endpoints that never stop',
+        'An endpoint is billed for every hour its machines run, even with no request, and GPUs make that expensive.',
+        'Remove the model from test endpoints when nobody is testing, and use batch prediction where an answer can wait.'
       ),
       costTrap(
-        'Feature Store Online Serving Node Provisioning',
-        'Maintaining oversized fixed online serving nodes in Vertex AI Feature Store incurs substantial hourly baseline charges.',
-        'Use BigQuery-backed Feature Store with Bigtable cache and scale online serving capacity based on query QPS.'
+        'Feature serving sized for the peak',
+        'Online serving is billed for the capacity you set, all day.',
+        'Let it scale with the traffic, and serve only the features a live model reads.'
       ),
     ],
     tags: ['AI/ML', 'MLOps', 'Vertex AI', 'Pipelines'],
@@ -1632,14 +1661,19 @@ export const gcpArchitectures = {
     category: 'Security',
     complexity: 'Mission Critical',
     description:
-      'Identity-aware proxy and BeyondCorp Enterprise architecture enforcing context-aware access and workload isolation across environments.',
+      'Identity-Aware Proxy and Chrome Enterprise Premium architecture enforcing context-aware access and workload isolation across environments.',
     promise:
       'Zero-VPN employee and contractor access enforced by context-aware device health signals, IAM conditions, and VPC Service Controls.',
-    estimatedCost: '$2,400 - $3,400 / month',
+    howItWorks: [
+      'The person signs in, and Chrome Enterprise Premium, formerly BeyondCorp Enterprise, reports the health of the device.',
+      'Identity-Aware Proxy checks both on every request, and lets it through only when the access level is met.',
+      'VPC Service Controls draws a perimeter around the APIs of BigQuery and Cloud Storage, which lowers the risk of data leaving.',
+      'Compute Engine and GKE answer without public IP addresses, and Security Command Center collects the findings.',
+    ],
     topology: {
-      caption: 'BeyondCorp context-aware perimeter and zero-trust workload access',
+      caption: 'Context-aware access to private workloads, without a VPN',
       surrounding: [
-        'BeyondCorp Enterprise',
+        'Chrome Enterprise Premium (formerly BeyondCorp Enterprise)',
         'Cloud Identity',
         'VPC Service Controls',
         'Security Command Center',
@@ -1662,7 +1696,7 @@ export const gcpArchitectures = {
         stage(
           'vpc-controls',
           'VPC Service Controls Perimeter',
-          'Network perimeter preventing unauthorized data exfiltration across services.',
+          'Perimeter around Google’s APIs that lowers the risk of data leaving BigQuery and Cloud Storage.',
           'Security Perimeter',
           'Exfiltration Prevention'
         ),
@@ -1688,7 +1722,7 @@ export const gcpArchitectures = {
         [55, 55],
         'Service Perimeter',
         'VPC Service Controls',
-        'Locks down APIs and storage buckets against exfiltration.'
+        'Keeps the APIs of BigQuery and Cloud Storage inside a perimeter.'
       ),
       hotspot(
         'spot-workload',
@@ -1707,10 +1741,10 @@ export const gcpArchitectures = {
       service(
         'VPC Service Controls',
         'security',
-        'Establishes cryptographic perimeters around Google Cloud resources to prevent exfiltration.'
+        'Establishes service perimeters around Google Cloud APIs to lower the risk of data leaving.'
       ),
       service(
-        'BeyondCorp Enterprise',
+        'Chrome Enterprise Premium (formerly BeyondCorp Enterprise)',
         'lock',
         'Enforces real-time context-aware access policies combining user identity and device posture.'
       ),
@@ -1730,31 +1764,29 @@ export const gcpArchitectures = {
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This BeyondCorp zero-trust reference architecture enables secure, context-aware access to corporate applications without traditional VPN concentrators or jump hosts.</p>
+      <p>This zero-trust reference architecture, the model Google calls BeyondCorp, enables secure, context-aware access to corporate applications without traditional VPN concentrators or jump hosts.</p>
     `,
-    waf: wafScores([99, 96, 94, 91, 96], {
-      security: 'Context-aware device verification, IAP gateway, and strict VPC Service Controls.',
-    }),
-    terraformCode: `resource "google_iap_web_type_app_engine" "iap_app" {
+    terraformCode: `resource "google_iap_web_type_app_engine_iam_member" "iap_app" {
   app_id = "default"
   role   = "roles/iap.httpsResourceAccessor"
   member = "group:internal-engineers@example.com"
 }`,
     interactiveLabId: 'gcp-shared-vpc-walkthrough',
     whenNotToUse: [
-      'Public consumer-facing web applications where users authenticate via social logins rather than corporate enterprise identity providers.',
-      'Organizations without Google Workspace or Cloud Identity Premium to manage centralized device context and endpoint verification.',
+      'A public website where customers sign in with their own accounts. This design is for the people who work for you.',
+      'A company with no Google Workspace or Cloud Identity, so Google knows nothing about its people or devices.',
     ],
     finopsCostTraps: [
       costTrap(
-        'BeyondCorp Enterprise Per-User Licensing',
-        'Enabling BeyondCorp Enterprise licenses ($6/user/month) across all directory identities rather than active workforce users inflates recurring SaaS spend.',
-        'Scope BeyondCorp Enterprise licensing strictly to operational and technical roles requiring context-aware access to sensitive perimeters.'
+        'Licenses for everyone',
+        'Chrome Enterprise Premium costs $6 for each user every month.',
+        'License the people who open protected applications, and review the list every quarter.',
+        'https://chromeenterprise.google/products/chrome-enterprise-premium/'
       ),
       costTrap(
-        'VPC Service Controls Troubleshooting Ingestion',
-        'Enabling verbose dry-run audit logging across all enterprise services floods Cloud Logging with petabytes of non-rejection log events.',
-        'Apply targeted log exclusion filters in Cloud Logging to capture only high-priority violation events during perimeter onboarding.'
+        'Dry-run logs left on',
+        'Trying a perimeter in dry-run mode logs every request it would have refused, and Cloud Logging bills by volume.',
+        'Try one perimeter at a time, and exclude the entries you have already dealt with.'
       ),
     ],
     tags: ['Security', 'Zero Trust', 'BeyondCorp', 'Identity'],
@@ -1766,8 +1798,13 @@ export const gcpArchitectures = {
     description:
       'Containerized microservices pattern using Cloud Run, Eventarc, and Pub/Sub with autoscaling and per-service least-privilege IAM.',
     promise:
-      'Scale-to-zero serverless microservices with sub-second cold starts, decoupled Eventarc events, and end-to-end TLS encryption.',
-    estimatedCost: '$1,000 - $1,800 / month',
+      'Microservices that scale to zero, with minimum instances where a cold start would hurt, and events that keep them apart.',
+    howItWorks: [
+      'Users call the public Cloud Run service, which scales with the requests, and Cloud Trace follows each one.',
+      'The service answers at once and publishes the slow work as a message to Pub/Sub. Messages that keep failing go to a dead-letter topic.',
+      'Eventarc turns each message into an event and sends it to the service that handles it.',
+      'The internal Cloud Run service does the work. It accepts internal traffic only, and reaches the private database through Direct VPC egress.',
+    ],
     topology: {
       caption: 'Event-driven serverless microservices with Pub/Sub message broker and Cloud Run',
       surrounding: ['Eventarc', 'Cloud Pub/Sub', 'Cloud Tasks', 'Cloud Trace'],
@@ -1796,7 +1833,7 @@ export const gcpArchitectures = {
         stage(
           'worker-services',
           'Internal Processing Services',
-          'Private worker containers executing business logic isolated in private VPC.',
+          'Worker containers with internal ingress only, reaching the VPC through Direct VPC egress.',
           'Internal Microservices',
           'Internal Ingress Only'
         ),
@@ -1808,7 +1845,7 @@ export const gcpArchitectures = {
         [20, 40],
         'Cloud Run API',
         'Serverless API',
-        'Handles ingress HTTP traffic with fast cold-start performance.'
+        'Handles HTTP requests, with minimum instances to cut cold starts.'
       ),
       hotspot(
         'spot-pubsub',
@@ -1850,7 +1887,7 @@ export const gcpArchitectures = {
     practices: [
       'Configure internal microservices with internal ingress to prevent public internet access.',
       'Attach dead-letter topics and retry policies to every Pub/Sub subscription.',
-      'Leverage Serverless VPC Access connectors to securely query private databases.',
+      'Reach private databases through Direct VPC egress.',
     ],
     outcome: [
       'Provides a highly elastic, cost-efficient microservices architecture with zero idle compute infrastructure.',
@@ -1859,9 +1896,6 @@ export const gcpArchitectures = {
       <h2>Architecture Overview</h2>
       <p>This event-driven microservices pattern couples Google Cloud Run container execution with Cloud Pub/Sub and Eventarc routing for scalable, decoupled services.</p>
     `,
-    waf: wafScores([95, 96, 94, 97, 94], {
-      cost: 'Scale-to-zero compute with no standing server costs during quiet hours.',
-    }),
     terraformCode: `resource "google_cloud_run_v2_service" "api_service" {
   name     = "orders-api"
   location = "us-central1"
@@ -1873,19 +1907,20 @@ export const gcpArchitectures = {
 }`,
     interactiveLabId: 'gcp-shared-vpc-walkthrough',
     whenNotToUse: [
-      'Long-running stateful daemon processes (e.g. streaming workers, background batch pollers) that exceed Cloud Run timeout limits (60 minutes).',
-      'Workloads requiring persistent local filesystem state or specialized custom network kernel drivers.',
+      'Work that runs for longer than an hour. Cloud Run services stop a request after 60 minutes.',
+      'Software that needs its own disk or changes to the kernel. Use GKE or Compute Engine.',
     ],
     finopsCostTraps: [
       costTrap(
-        'Always-On CPU Allocation vs. Request-Based',
-        'Configuring "CPU always allocated" on low-traffic services causes Cloud Run to charge continuous baseline vCPU/memory fees ($30+/mo per instance).',
-        'Keep "CPU allocated during request processing" enabled for standard APIs, allowing instances to scale to zero when idle.'
+        'CPU that is always on',
+        'With instance-based billing, one small instance (1 vCPU, 512 MiB) costs about $50 a month without a single request.',
+        'Keep request-based billing for ordinary APIs, and pay for minimum instances only where a cold start hurts.',
+        'https://cloud.google.com/run/pricing'
       ),
       costTrap(
-        'Uncapped Maximum Instance Scaling',
-        'Uncapped max-instances on public endpoints exposes services to traffic spikes or DDoS attempts that scale hundreds of containers simultaneously.',
-        'Set explicit max-instances guardrails on every Cloud Run service and associate Google Cloud Armor security policies at the ingress load balancer.'
+        'No limit on instances',
+        'A burst of traffic, wanted or not, starts more instances, and each one is billed.',
+        'Set a maximum for every service, and put Cloud Armor in front of the public one.'
       ),
     ],
     tags: ['Serverless', 'Containers', 'Microservices', 'Event-Driven'],
@@ -1900,8 +1935,13 @@ export const finopsArchitectures = {
     description:
       'Cross-cloud optimization architecture with shared tagging taxonomy, cost telemetry normalization, and rightsizing recommendation pipelines.',
     promise:
-      'Normalized FOCUS 1.4 cost datasets uniting Azure, AWS, and GCP billing exports with automated rightsizing recommendation feeds.',
-    estimatedCost: '$1,400 - $2,200 / month',
+      'One FOCUS cost table that unites Azure, AWS, and Google Cloud billing exports with automated rightsizing recommendation feeds.',
+    howItWorks: [
+      'AWS Data Exports, Azure Cost Management and Google Cloud Billing each deliver their cost files daily.',
+      'Dataflow converts the three to one FOCUS version and matches the tags, so the same column means the same thing.',
+      'BigQuery keeps everything in one table, and the dashboards read from it.',
+      'A weekly job finds idle and oversized resources and sends its advice to the owners of the workloads.',
+    ],
     topology: {
       caption: 'Multi-cloud cost ingestion, FOCUS normalization, and optimization engine',
       surrounding: [
@@ -1914,14 +1954,14 @@ export const finopsArchitectures = {
         stage(
           'cloud-exports',
           'Cloud Billing Exports',
-          'Daily automated billing feeds from AWS Cost and Usage, Azure Cost Details, and GCP Billing.',
+          'Daily cost files from AWS Data Exports, Azure Cost Management, and Google Cloud Billing.',
           'Multi-Cloud Ingestion',
           'Automated Daily Pulls'
         ),
         stage(
           'normalization-engine',
-          'FOCUS 1.4 Normalization',
-          'Transforms heterogeneous provider billing rows into standardized cost schemas.',
+          'FOCUS normalization',
+          'Converts each provider’s export, which may follow different versions, to one FOCUS version.',
           'Data Transformation',
           'Schema Validation'
         ),
@@ -1954,7 +1994,7 @@ export const finopsArchitectures = {
         [55, 50],
         'FOCUS Normalizer',
         'Schema Standardizer',
-        'Converts billing lines to unified FOCUS 1.4 cost definitions.'
+        'Converts billing lines to one FOCUS version.'
       ),
       hotspot(
         'spot-recommend',
@@ -1981,13 +2021,13 @@ export const finopsArchitectures = {
         'Validates tag compliance and allocates shared platform expenses.'
       ),
       service(
-        'Looker Studio / Grafana',
+        'Data Studio / Grafana',
         'analytics',
         'Renders executive cost dashboards and department-level spend reports.'
       ),
     ],
     practices: [
-      'Adopt the FOCUS 1.4 specification for cross-cloud billing field naming and amortized cost models.',
+      'Pick one FOCUS version for the shared table, and convert each provider’s export to it.',
       'Enforce required organizational tags: CostCenter, Environment, Owner, and Application.',
       'Schedule automated rightsizing audits weekly to prevent idle resource sprawl.',
     ],
@@ -1996,33 +2036,33 @@ export const finopsArchitectures = {
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This FinOps architecture provides a centralized, normalized cost optimization engine that correlates billing data across Azure, AWS, and Google Cloud using the FinOps Open Cost and Usage Specification (FOCUS 1.4).</p>
+      <p>This FinOps architecture provides a centralized, normalized cost optimization engine that correlates billing data across Azure, AWS, and Google Cloud using the FinOps Open Cost and Usage Specification (FOCUS).</p>
     `,
-    waf: wafScores([92, 94, 93, 98, 94], {
-      cost: 'Identifies unattached volumes, idle load balancers, and rightsizing opportunities.',
-    }),
     terraformCode: `resource "google_bigquery_table" "finops_focus" {
   dataset_id = "finops_repository"
-  table_id   = "focus_v1_4_costs"
+  table_id   = "focus_costs"
   time_partitioning {
     type  = "DAY"
     field = "ChargePeriodStart"
   }
+  # Partitioning on a column needs that column in the schema.
+  schema = file("focus_schema.json")
 }`,
     whenNotToUse: [
-      'Single-cloud estates with total cloud spend under $10,000/month where custom FOCUS 1.4 ETL pipelines cost more than native cost tools.',
-      'Teams without enforced organizational tagging policies (raw untagged billing records cannot be allocated by business unit).',
+      'One cloud. Its own cost tools already show everything in one place.',
+      'Resources without tags. The table would be complete, and still nobody could say whose cost it is.',
     ],
     finopsCostTraps: [
       costTrap(
-        'BigQuery Billing Export Query Scans',
-        'Running SELECT * over unpartitioned multi-year billing tables costs $6.25 per TB scanned.',
-        'Partition billing tables by export_time (DAY) and cluster by provider, service_id, and cost_center.'
+        'Queries over years of bills',
+        'BigQuery costs $6.25 for each TiB a query reads, after the first one each month.',
+        'Split the table by the day of the charge, and let the dashboards read a small summary table.',
+        'https://cloud.google.com/bigquery/pricing'
       ),
       costTrap(
-        'Automated Rightsizing Idle Timeouts',
-        'Downsizing compute without reviewing P99 peak utilization can trigger out-of-memory crashes and auto-recovery churn.',
-        'Evaluate 30-day P99 memory metrics alongside CPU before triggering automated rightsizing recommendations.'
+        'Resizing on the average',
+        'A machine that looks idle on average can still need its memory once a day, and an outage costs more than the saving.',
+        'Look at 30 days of peaks, memory included, before you make it smaller.'
       ),
     ],
     interactiveLabId: 'landing-zone-builder-output',
@@ -2035,8 +2075,13 @@ export const finopsArchitectures = {
     description:
       'Streaming dashboard pattern for near real-time cloud spend visibility across business units, products, and environments.',
     promise:
-      'Sub-minute cloud spend anomaly detection and hourly cost attribution dashboards powered by streaming telemetry.',
-    estimatedCost: '$1,000 - $1,600 / month',
+      'Near real-time estimated spend, from usage metrics times list price, corrected every day by the billing exports.',
+    howItWorks: [
+      'Usage metrics stream into Pub/Sub as they happen, and the billing exports arrive 8 to 24 hours later.',
+      'Dataflow multiplies the usage by list price and adds the owner of each resource, which gives an estimate.',
+      'BigQuery stores the hourly estimates, and a daily job replaces them with the billed cost.',
+      'The dashboard shows both, and a sudden jump alerts the team on call.',
+    ],
     topology: {
       caption: 'Streaming cloud cost telemetry and real-time visualization pipeline',
       surrounding: [
@@ -2049,7 +2094,7 @@ export const finopsArchitectures = {
         stage(
           'stream-ingest',
           'Cloud Usage Metric Streaming',
-          'Captures hourly and streaming usage telemetry from cloud audit and monitoring feeds.',
+          'Streams usage metrics as they happen. Billing exports follow 8 to 24 hours later.',
           'Telemetry Ingress',
           'Encrypted Streaming'
         ),
@@ -2070,7 +2115,7 @@ export const finopsArchitectures = {
         stage(
           'executive-dashboard',
           'Interactive Operations Display',
-          'Real-time visualization with sub-minute spend surge alarms and budget burn charts.',
+          'Estimated spend through the day, with surge alarms, and billed cost the day after.',
           'Reporting Layer',
           'Role-Based Access'
         ),
@@ -2108,18 +2153,14 @@ export const finopsArchitectures = {
       service(
         'BigQuery Streaming Buffer',
         'input',
-        'Receives high-frequency cost events for instant analytical query readiness.'
+        'Receives the estimates as they are made, so they can be queried at once.'
       ),
       service(
         'Cloud Pub/Sub',
         'send',
         'Transports usage events and spend alert triggers with low latency.'
       ),
-      service(
-        'Looker Studio',
-        'dashboard',
-        'Delivers real-time executive and engineering spend visualization screens.'
-      ),
+      service('Data Studio', 'dashboard', 'Shows the estimate and the billed cost side by side.'),
     ],
     practices: [
       'Establish sliding 1-hour and 24-hour anomaly detection windows to catch unexpected cloud spend spikes.',
@@ -2131,29 +2172,28 @@ export const finopsArchitectures = {
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This reference pattern establishes a streaming FinOps reporting pipeline that captures cloud usage events in real time, computes current burn rates, and alerts engineers immediately when anomalous spend occurs.</p>
+      <p>This reference pattern establishes a streaming FinOps reporting pipeline that estimates spend from usage as it happens and warns engineers when it jumps. Billed cost arrives later (up to 24 hours on AWS and 8 to 24 on Azure) and replaces the estimate.</p>
     `,
-    waf: wafScores([90, 93, 95, 95, 96], {
-      operational: 'Real-time alerting and visible team accountability metrics.',
-    }),
     terraformCode: `resource "google_pubsub_topic" "cost_stream" {
   name = "finops-cost-events"
 }`,
     interactiveLabId: 'landing-zone-builder-output',
     whenNotToUse: [
-      'Organizations with monthly cloud spend below $25,000 where native portal billing views and daily FOCUS 1.4 exports provide sufficient visibility.',
-      'Batch-oriented workloads where intraday spend changes do not affect operational decision-making.',
+      'A small bill. The provider’s own daily view, with a budget alert, is enough.',
+      'Workloads whose cost nobody would change during the day. Then tomorrow’s bill is soon enough.',
     ],
     finopsCostTraps: [
       costTrap(
-        'Dataflow Streaming Worker Baseline',
-        'Running 24/7 Dataflow streaming workers with unoptimized machine types can cost $400 - $800/month, surpassing the cost anomalies it catches.',
-        'Use micro-batch Dataflow jobs scheduled hourly or serverless Cloud Functions for low-volume telemetry streams to avoid standing cluster costs.'
+        'A pipeline that never sleeps',
+        'One streaming worker with 4 vCPUs and 15 GB costs about $240 a month in Dataflow, before its data.',
+        'Run it once an hour as a batch when an hour of delay is fine.',
+        'https://cloud.google.com/dataflow/pricing'
       ),
       costTrap(
-        'BigQuery High-Frequency Streaming Insert Fees',
-        'Streaming millions of raw usage telemetry rows into BigQuery generates continuous insert fees ($0.05 per GB inserted).',
-        'Buffer streaming events in Pub/Sub and use BigQuery Storage Write API with batch commits to minimize insertion costs.'
+        'Writing every event',
+        'The old streaming inserts cost $0.01 for each 200 MiB. The gRPC Storage Write API costs $0.025 for each GiB, with 2 TiB free each month.',
+        'Use the gRPC Storage Write API, and add up the events by the minute first.',
+        'https://cloud.google.com/bigquery/pricing'
       ),
     ],
     tags: ['FinOps', 'Dashboards', 'Streaming', 'Analytics'],
@@ -2165,8 +2205,13 @@ export const finopsArchitectures = {
     description:
       'Allocation framework for unit-economics reporting with cost ownership, shared resource split rules, and monthly chargeback automation.',
     promise:
-      '100% allocation of shared Kubernetes and network egress costs back to business units using configurable proportionality algorithms.',
-    estimatedCost: '$700 - $1,200 / month',
+      'Full allocation of shared costs to business units, with split rules for idle capacity, overhead and network.',
+    howItWorks: [
+      'The bills for shared things, such as clusters, the network hub and logging, are collected in one place.',
+      'Each one is split by measured use, or by a fixed share where nothing can be measured, such as idle capacity and support.',
+      'The split costs are joined with business numbers, which gives a figure such as the cost of one order.',
+      'The finance ledger gets the entries each month, and every team gets a report with the rules that made it.',
+    ],
     topology: {
       caption: 'Shared cost pool decomposition and automated chargeback allocation pipeline',
       surrounding: [
@@ -2202,7 +2247,7 @@ export const finopsArchitectures = {
           'Financial Ledger & Chargeback',
           'Exports clean journal entries to corporate ERP systems for monthly internal billing.',
           'Finance Gateway',
-          'GAAP Compliance'
+          'Reconciled journal entries'
         ),
       ],
     },
@@ -2233,7 +2278,7 @@ export const finopsArchitectures = {
       service(
         'Cloud Billing Allocation Engine',
         'calculate',
-        'Decomposes shared resource pools into granular cost slices.'
+        'Splits shared costs by the rules you set.'
       ),
       service(
         'Container Cost Telemetry',
@@ -2257,37 +2302,35 @@ export const finopsArchitectures = {
       'Publish transparent allocation formulas to all engineering product owners.',
     ],
     outcome: [
-      'Establishes clear financial accountability by distributing 100% of shared cloud infrastructure costs.',
+      'Establishes clear financial accountability by giving every shared cost an owner, by a rule each team can read.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
       <p>This architecture automates the decomposition and chargeback of shared cloud resources, ensuring every dollar spent on shared clusters, networks, and licenses is assigned to a responsible cost center.</p>
     `,
-    waf: wafScores([91, 92, 90, 97, 93], {
-      cost: 'Eliminates unassigned overhead with automated proportionality algorithms.',
-    }),
     terraformCode: `resource "google_bigquery_routine" "chargeback_split" {
   dataset_id   = "finops_allocation"
   routine_id   = "calculate_kubernetes_chargeback"
   routine_type = "PROCEDURE"
   language     = "SQL"
+  # A placeholder. Your split rules go here.
   definition_body = "SELECT 1;"
 }`,
     interactiveLabId: 'landing-zone-builder-output',
     whenNotToUse: [
-      'Single-product companies with unified budgets where engineering spend is treated as a shared operational expense rather than charged to departments.',
-      'Teams lacking basic resource tagging hygiene, where unallocated overhead exceeds 60% of total spend.',
+      'A company with one product and one budget. Splitting the bill changes no decision.',
+      'Resources without tags. Start with the tags, or most of the cost lands in the shared pool.',
     ],
     finopsCostTraps: [
       costTrap(
-        'Over-Engineered Allocation ETL Pipelines',
-        'Running complex multi-pass BigQuery SQL routines over multi-year FOCUS 1.4 billing datasets without partition pruning runs up compute fees.',
-        'Partition allocation staging tables by ChargePeriodStart (DAY) and cluster by ProviderName and SubAccountId to minimize scan costs.'
+        'Counting everything again',
+        'A job that reads every past bill each night costs more every month.',
+        'Split the tables by the day of the charge, and recalculate only the month that is still open.'
       ),
       costTrap(
-        'Shared Container Cost Telemetry Overhead',
-        'Running heavy metric collection daemons on every Kubernetes node consumes 5% to 10% of cluster CPU/memory capacity just for chargeback telemetry.',
-        'Adopt lightweight eBPF or OpenTelemetry metrics collectors with downsampled scrape intervals (e.g. 60 seconds) on shared clusters.'
+        'Measuring that costs more than it finds',
+        'Collectors on every Kubernetes node use CPU and memory that the clusters then pay for.',
+        'Measure once a minute, not every few seconds, and keep only the numbers the split needs.'
       ),
     ],
     tags: ['FinOps', 'Chargeback', 'Allocation', 'Unit Economics'],
@@ -2300,7 +2343,12 @@ export const finopsArchitectures = {
       'Automation workflow for committed-use planning, purchase simulation, and policy-based guardrails to reduce avoidable spend.',
     promise:
       'Continuous coverage targeting with risk-managed break-even simulation, minimizing unblended on-demand compute overages.',
-    estimatedCost: '$1,600 - $2,500 / month',
+    howItWorks: [
+      'BigQuery holds 30, 60 and 90 days of use from AWS, Azure and Google Cloud, and shows how much of it is steady.',
+      'A simulation job compares one-year and three-year terms and finds when each would pay for itself.',
+      'Finance and platform receive the proposal and approve or decline it. A person makes the purchase.',
+      'A daily check flags every term 60 days before it ends, and that starts a new simulation.',
+    ],
     topology: {
       caption: 'Commitment discount evaluation, purchase simulation, and coverage guardrails',
       surrounding: [
@@ -2391,40 +2439,41 @@ export const finopsArchitectures = {
       'Conduct quarterly reviews of expiring commitments to stagger expiration waves.',
     ],
     outcome: [
-      'Achieves 30% to 50% compute cost savings through continuous, automated commitment portfolio management.',
+      'Lowers compute cost through higher commitment coverage, with a person approving every purchase.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
       <p>This automation blueprint optimizes cloud commitment purchases by analyzing baseline compute demand, modeling break-even timelines, and providing structured workflows for reserved capacity management.</p>
     `,
-    waf: wafScores([91, 93, 91, 99, 94], {
-      cost: 'Automated break-even simulation driving 30-50% sustained compute discounts.',
-    }),
-    terraformCode: `resource "google_monitoring_alert_policy" "commitment_expiration" {
-  display_name = "Commitment Expiration Warning (60 Days)"
-  combiner     = "OR"
-  conditions {
-    display_name = "Expiring Commitments"
-    condition_threshold {
-      filter = "resource.type = \\"billing_account\\""
+    terraformCode: `# No metric tells you that a commitment is about to end, so a job looks every day.
+resource "google_cloud_scheduler_job" "commitment_expiration" {
+  name      = "commitment-expiration-check"
+  schedule  = "0 7 * * *"
+  time_zone = "Etc/UTC"
+
+  http_target {
+    http_method = "POST"
+    uri         = google_cloud_run_v2_service.commitments.uri
+    oidc_token {
+      service_account_email = google_service_account.commitments.email
     }
   }
 }`,
     interactiveLabId: 'terraform-validate-walkthrough',
     whenNotToUse: [
-      'Dynamic startups undergoing major architecture replatforming (e.g. migrating VM fleets to serverless or Kubernetes within 6 months).',
-      'Workloads with highly seasonal, unpredictable traffic where commitment utilization would fall below break-even thresholds (typically 65-70%).',
+      'A company about to change its platform. A commitment for machines you will switch off is money lost.',
+      'Use that goes up and down with the season. Commit only to the part that is always there.',
     ],
     finopsCostTraps: [
       costTrap(
-        '3-Year All-Upfront Commitment Lock-in',
-        'Purchasing 3-year all-upfront instance-specific reservations on aging compute families creates high break-even risk when new instance generations launch.',
-        'Favor 1-year No-Upfront or Partial-Upfront Compute Savings Plans and flexible CUDs, maintaining commitment coverage targets around 75% to 80%.'
+        'Three years on one kind of machine',
+        'The longest and most specific terms give the biggest discount, and they keep you on hardware that ages.',
+        'Prefer one-year and flexible terms, and leave part of the use without a commitment.'
       ),
       costTrap(
-        'Unmonitored Commitment Waste (Idle Utilization)',
-        'Underutilized commitments continue to incur amortization charges in FOCUS 1.4 EffectiveCost even when compute instances are terminated.',
-        'Configure automated Slack alerts when hourly commitment utilization dips below 90%, and trade unneeded reservations on the AWS Reserved Instance Marketplace.'
+        'Commitments nobody uses',
+        'A commitment is billed even when the machines it was bought for are gone.',
+        'Check the use of each one every day, and alert when it drops.'
       ),
     ],
     tags: ['FinOps', 'Automation', 'Savings Plans', 'Reserved Instances'],
@@ -2436,8 +2485,13 @@ export const finopsArchitectures = {
     description:
       'Governance architecture tying budget thresholds to policy enforcement, alert routing, and escalation workflows by cost center.',
     promise:
-      'Automated policy enforcement shutting down non-production sandbox sprawl when thresholds exceed 100% without business justification.',
-    estimatedCost: '$1,200 - $1,900 / month',
+      'Budgets that warn people everywhere and stop machines only in sandboxes, because a budget alone never caps spend.',
+    howItWorks: [
+      'Budgets are set on the billing account, on folders or cost centers, and on single projects.',
+      'Alerts at 50%, 80%, 100% and 120% go to Pub/Sub. A function reads the rules and tells the owner and finance.',
+      'In sandbox and lab projects, the function sets an Organization Policy that blocks expensive machine types.',
+      'At the limit it also stops the machines there. Billing data arrives late, so some overspend is still possible.',
+    ],
     topology: {
       caption:
         'Hierarchical budget allocation, multi-tier threshold alerting, and policy enforcement',
@@ -2453,7 +2507,7 @@ export const finopsArchitectures = {
           'Hierarchical Budget Allocations',
           'Granular budget scopes tied to billing accounts, projects, folders, and cost centers.',
           'Budget Registry',
-          'Strict Quotas'
+          'Budgets do not cap spend'
         ),
         stage(
           'multi-threshold-alerts',
@@ -2472,7 +2526,7 @@ export const finopsArchitectures = {
         stage(
           'sandbox-management',
           'Sandbox Auto-Containment',
-          'Terminates runaway sandbox test environments when hard spend ceilings are surpassed.',
+          'Stops sandbox machines when a budget is passed. Billing data arrives late, so some overspend is still possible.',
           'Remediation Worker',
           'Automated Shutdown'
         ),
@@ -2525,19 +2579,16 @@ export const finopsArchitectures = {
     ],
     practices: [
       'Configure budget thresholds on both actual spend and projected monthly forecast.',
-      'Implement hard limits with automated remediation strictly in sandbox and lab environments.',
+      'Let automatic limits act in sandbox and lab projects only.',
       'Require explicit business justification before raising project budget caps.',
     ],
     outcome: [
-      'Prevents unexpected billing shocks and maintains organizational discipline through automated governance.',
+      'Catches runaway spend early and limits it in sandboxes, though some overspend is still possible.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>This governance blueprint establishes a comprehensive budget and policy framework that couples automated alerting with policy enforcement to prevent runaway infrastructure costs.</p>
+      <p>This governance blueprint establishes a comprehensive budget and policy framework that couples automated alerting with policy enforcement to limit runaway infrastructure costs.</p>
     `,
-    waf: wafScores([94, 93, 91, 98, 97], {
-      cost: 'Tiered budget alerting with automated non-production containment.',
-    }),
     terraformCode: `resource "google_billing_budget" "budget" {
   billing_account = "012345-567890-ABCDEF"
   display_name    = "Production Department Budget"
@@ -2547,22 +2598,31 @@ export const finopsArchitectures = {
       units         = "10000"
     }
   }
+
+  threshold_rules {
+    threshold_percent = 0.8
+  }
+
+  threshold_rules {
+    threshold_percent = 1.0
+    spend_basis       = "FORECASTED_SPEND"
+  }
 }`,
     interactiveLabId: 'terraform-validate-walkthrough',
     whenNotToUse: [
-      'Early-stage rapid prototyping labs where aggressive automated shutdowns or hard resource creation blocks disrupt critical product iterations.',
-      'Organizations without clear escalation paths or budget owners to respond to automated notification thresholds.',
+      'Production. This design never stops anything there. It only tells people.',
+      'A company where no one answers the alerts. A budget with no owner changes nothing.',
     ],
     finopsCostTraps: [
       costTrap(
-        'Automated Shutdown Data Loss & Recovery Costs',
-        'Hard containment scripts terminating unbudgeted sandbox instances can destroy uncommitted stateful data, triggering costly engineering recovery.',
-        'Implement a graceful containment sequence: stop compute instances first and create automated snapshot backups before permanent volume termination.'
+        'Work lost in a shutdown',
+        'Deleting a sandbox to save money can delete somebody’s work.',
+        'Stop the machines first, take a snapshot, and delete only after the owner agrees.'
       ),
       costTrap(
-        'Alert Fatigue & Unrouted Notification Sprawl',
-        'Sending low-threshold (50%) alerts to broad email distribution groups causes engineers to ignore notifications until critical 100% breaches occur.',
-        'Route alerts to dedicated engineering Slack/Teams channels using tiered severity and tag-based ownership routing.'
+        'Alerts that everyone ignores',
+        'A mail to a large list at 50% teaches people to skip the one at 100%.',
+        'Send each alert to the owner of that budget, and tell more people only as it gets worse.'
       ),
     ],
     tags: ['FinOps', 'Governance', 'Budgets', 'Policy'],
@@ -2574,8 +2634,13 @@ export const finopsArchitectures = {
     description:
       'Continuous anomaly and idle-resource detection pipeline with actionable alerts for compute, storage, and network waste classes.',
     promise:
-      'Automated scanning for unattached persistent disks, orphaned load balancers, and idle compute instances saving thousands each billing cycle.',
-    estimatedCost: '$1,100 - $1,700 / month',
+      'Automatic scanning for unattached disks, orphaned load balancers and idle machines, with an owner’s look and a snapshot before anything goes.',
+    howItWorks: [
+      'Every day, a read-only job lists the resources in all AWS accounts, Azure subscriptions and Google Cloud projects.',
+      'A classifier compares them with their use and marks unattached disks, idle addresses and quiet machines.',
+      'Each owner gets a weekly digest of what was found and says what may go.',
+      'After that approval, a clean-up job takes a snapshot first and then deletes.',
+    ],
     topology: {
       caption:
         'Continuous waste scanning, classification, and automated cleanup recommendation pipeline',
@@ -2603,14 +2668,14 @@ export const finopsArchitectures = {
         stage(
           'digest-generation',
           'Actionable Digest Routing',
-          'Aggregates cleanup candidates into weekly department reports with direct 1-click remediation links.',
+          'Sends each owner a weekly list of what was found, to approve or keep.',
           'Digest Publisher',
           'Owner Attribution'
         ),
         stage(
           'automated-cleanup',
           'Policy-Based Cleanup Engine',
-          'Deletes orphaned sandbox snapshots and unattached disks older than 30 days.',
+          'After the owner’s approval, takes a snapshot and then deletes.',
           'Execution Worker',
           'Snapshot Backup First'
         ),
@@ -2648,7 +2713,7 @@ export const finopsArchitectures = {
       service(
         'Cloud Recommender',
         'auto_fix_high',
-        'Detects idle compute instances, unattached disks, and oversized database tiers.'
+        'Detects idle machines, unattached disks and oversized databases. Load balancers and old snapshots need a check of your own.'
       ),
       service(
         'Eventarc Automation Trigger',
@@ -2666,38 +2731,41 @@ export const finopsArchitectures = {
       'Run idle resource scans daily, publishing findings to workload owners for verification.',
       'Treat unattached static IP addresses and empty load balancers as immediate cleanup priorities.',
     ],
-    outcome: [
-      'Recovers 15% to 25% of cloud expenditure by eliminating dormant, orphaned, and idle cloud assets.',
-    ],
+    outcome: ['Recovers spend from idle and orphaned resources.'],
     overview: `
       <h2>Architecture Overview</h2>
       <p>This automated waste identification blueprint scans cloud environments continuously for unattached storage volumes, dormant virtual machines, idle load balancers, and orphaned IP allocations.</p>
     `,
-    waf: wafScores([91, 94, 92, 98, 95], {
-      cost: 'Automated pruning of unattached disks and orphaned network resources.',
-    }),
     terraformCode: `resource "google_cloud_scheduler_job" "waste_audit" {
   name             = "weekly-waste-audit"
   description      = "Triggers weekly idle resource scan"
   schedule         = "0 2 * * 1"
   time_zone        = "Etc/UTC"
   attempt_deadline = "320s"
+
+  http_target {
+    http_method = "POST"
+    uri         = google_cloud_run_v2_service.waste_scan.uri
+    oidc_token {
+      service_account_email = google_service_account.waste_scan.email
+    }
+  }
 }`,
     interactiveLabId: 'landing-zone-builder-output',
     whenNotToUse: [
-      'Ephemeral, short-lived CI/CD environments where container nodes and disks cycle dynamically and appear "idle" to heuristic scanners.',
-      'Environments without automated tagging or ownership mapping, leaving waste alerts with no actionable team owner.',
+      'Build machines that live for minutes. They look idle to a scan and are gone before anyone reads it.',
+      'Resources with no owner. There would be nobody to ask, so start with ownership tags.',
     ],
     finopsCostTraps: [
       costTrap(
-        'Indiscriminate Orphaned Snapshot Pruning',
-        'Automated deletion of "unattached" disks or snapshots without age verification can wipe out manual disaster recovery backups or golden images.',
-        'Enforce strict retention rules (e.g. minimum 30 days unattached), tag exemptions (keep-alive=true), and pre-deletion metadata archives.'
+        'Deleting the backup you needed',
+        'A disk that is attached to nothing may be the only copy of something.',
+        'Wait 30 days, respect a keep tag, take a snapshot, and then delete.'
       ),
       costTrap(
-        'Resource Graph & Inventory API Query Quotas',
-        'Polling cloud asset inventory and resource graph APIs every few minutes across thousands of subscriptions triggers API rate-limit throttling fees.',
-        'Schedule comprehensive asset crawls once or twice daily during off-peak hours and use event-driven triggers for real-time asset changes.'
+        'Snapshots that pile up',
+        'The snapshot taken before each deletion is billed too, for as long as it is kept.',
+        'Give every one an end date when you take it.'
       ),
     ],
     tags: ['FinOps', 'Optimization', 'Waste Reduction', 'Automation'],

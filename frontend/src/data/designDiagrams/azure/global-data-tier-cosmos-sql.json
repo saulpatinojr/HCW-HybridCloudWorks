@@ -1,0 +1,89 @@
+{
+  "width": 1590,
+  "height": 1000,
+  "alt": "Azure diagram of a data tier in two regions: Azure Front Door sends users to the nearest App Service, which reaches Azure Cosmos DB and Azure SQL Database through private endpoints. Cosmos DB takes writes in both regions, and a failover group copies SQL from region 1 to region 2.",
+  "caption": "Cosmos DB takes writes in both regions, while SQL has one primary and a copy that is ready to take over.",
+  "steps": [
+    {
+      "at": [180, 430],
+      "partIds": ["users", "fd", "app1", "app2"],
+      "parts": [
+        [45, 436, 70, 94],
+        [175, 439, 170, 89],
+        [460, 266, 120, 132],
+        [460, 686, 120, 132]
+      ],
+      "lines": [
+        [93, 461, 152, 18],
+        [133, 451, 72, 39],
+        [251, 291, 18, 167],
+        [251, 291, 254, 18],
+        [234, 271, 81, 58],
+        [275, 471, 89, 18],
+        [346, 471, 18, 258],
+        [346, 711, 159, 18],
+        [314, 606, 81, 58],
+        [162, 412, 36, 36]
+      ]
+    },
+    {
+      "at": [1460, 240],
+      "partIds": ["cosmos1", "cosmos2"],
+      "parts": [
+        [1306, 181, 168, 93],
+        [1306, 726, 168, 94]
+      ],
+      "lines": [
+        [1405, 231, 104, 18],
+        [1491, 231, 18, 538],
+        [1405, 751, 104, 18],
+        [1434, 444, 132, 58],
+        [1442, 222, 36, 36]
+      ]
+    },
+    {
+      "at": [1350, 400],
+      "partIds": ["sql1", "sql2"],
+      "parts": [
+        [1294, 281, 193, 93],
+        [1294, 626, 193, 94]
+      ],
+      "lines": [
+        [1381, 355, 18, 290],
+        [1325, 441, 129, 58],
+        [1332, 382, 36, 36]
+      ]
+    },
+    {
+      "at": [990, 240],
+      "partIds": ["pe1", "pe2"],
+      "parts": [
+        [920, 170, 290, 240],
+        [920, 590, 290, 240]
+      ],
+      "lines": [
+        [811, 231, 244, 18],
+        [811, 331, 244, 18],
+        [811, 751, 244, 18],
+        [811, 651, 244, 18],
+        [972, 222, 36, 36]
+      ]
+    },
+    {
+      "at": [260, 540],
+      "partIds": ["fd", "app2", "sql2"],
+      "parts": [
+        [175, 439, 170, 89],
+        [460, 686, 120, 132],
+        [1294, 626, 193, 94]
+      ],
+      "lines": [
+        [275, 471, 89, 18],
+        [346, 471, 18, 258],
+        [346, 711, 159, 18],
+        [314, 606, 81, 58],
+        [242, 522, 36, 36]
+      ]
+    }
+  ]
+}

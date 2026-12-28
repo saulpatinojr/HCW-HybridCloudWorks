@@ -30,6 +30,16 @@ This project has not cut a tagged release; entries are grouped under
   not been applied. The other designs keep their page until theirs is written, without the empty Well-Architected tab
   they had. How it is made: [Design details](docs/content/design-details.md).
 
+- **Architecture designs: all 25 have a drawn diagram, corrected words and prices with their source.** Every design on
+  [Azure](https://hybridcloudworks.com/azure/architecture-designs), [AWS](https://hybridcloudworks.com/aws/architecture-designs),
+  [Google Cloud](https://hybridcloudworks.com/gcp/architecture-designs) and
+  [FinOps](https://hybridcloudworks.com/finops/architecture-designs) now shows a diagram with the provider's own icons
+  and a numbered walk-through, and the lists show the diagrams too. The text was checked against the providers'
+  documentation and corrected where it was wrong or out of date, renamed products included. Prices in the cost traps
+  were read again on December 28, 2026 and link to the page they came from. Monthly estimates, recovery times and
+  scores that nothing on the page backed are gone; they come back design by design, with the list behind them. How it is
+  made: [Design diagrams](docs/content/design-diagrams.md).
+
 - **Image Prompts: style packs.** The site can now draw covers in a style of your own. Upload the style as a zip under
   **Style packs** on [Image Prompts](https://hybridcloudworks.com/admin/image-prompts), look at its sample pictures, and
   press **Make default**, or assign it to some pages only. The site then draws each cover itself, with a square version

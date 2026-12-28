@@ -19,87 +19,44 @@
  * Plain data, no JSX and no `@/` imports, because that build script imports
  * this file directly in Node with no bundler and no alias resolution.
  */
+/** A design's address and icon, how deep it goes, and its words on the list. */
+const design = (slug, icon, level, words) => ({ slug, icon, level, ...words });
+
 export const staticBlueprints = [
-  {
-    icon: 'public',
+  design('global-load-balancing', 'public', '300', {
     category: 'Networking',
-    categoryColor: 'blue',
     title: 'Global Load Balancing',
-    slug: 'global-load-balancing',
     description:
-      'High-availability routing using ELB and Route 53 with multi-region failover and health checks.',
-    rpo: '< 1 min',
-    rto: '< 5 min',
-    level: '300',
-    cost: '$1.2k/mo',
-    costColor: 'blue',
-  },
-  {
-    icon: 'rebase_edit',
+      'High-availability routing with Global Accelerator, Route 53 and regional load balancers, with health checks and failover between regions.',
+  }),
+  design('multi-region-dr', 'rebase_edit', '400', {
     category: 'Disaster Recovery',
-    categoryColor: 'red',
     title: 'Multi-Region DR',
-    slug: 'multi-region-dr',
     description:
       'Active-Passive setup using RDS Aurora Global Database and S3 Cross-Region Replication for mission-critical apps.',
-    rpo: '< 15 min',
-    rto: '< 30 min',
-    level: '400',
-    cost: '$3.8k/mo',
-    costColor: 'red',
-  },
-  {
-    icon: 'hub',
+  }),
+  design('container-orchestration', 'hub', '300', {
     category: 'Containers',
-    categoryColor: 'orange',
     title: 'Container Orchestration',
-    slug: 'container-orchestration',
     description:
       'Modern microservices deployment on ECS Fargate with automated scaling and service discovery.',
-    rpo: 'N/A',
-    rto: '< 5 min',
-    level: '300',
-    cost: '$2.2k/mo',
-  },
-  {
-    icon: 'api',
+  }),
+  design('serverless-api', 'api', '200', {
     category: 'Serverless',
-    categoryColor: 'blue',
     title: 'Serverless API',
-    slug: 'serverless-api',
     description:
       'Cost-optimized event-driven backend using Lambda, API Gateway, and DynamoDB for massive scale.',
-    rpo: 'Real-time',
-    rto: 'N/A',
-    level: '200',
-    cost: '$400/mo',
-    costColor: 'green',
-  },
-  {
-    icon: 'database',
+  }),
+  design('data-lake', 'database', '300', {
     category: 'Analytics',
-    categoryColor: 'purple',
     title: 'Data Lake Architecture',
-    slug: 'data-lake',
     description:
       'Scalable data storage and analytics pipeline using S3, Glue, and Athena for serverless queries.',
-    rpo: '24 hr',
-    rto: '4 hr',
-    level: '300',
-    cost: '$800/mo',
-    costColor: 'green',
-  },
-  {
-    icon: 'settings_input_component',
+  }),
+  design('hybrid-connectivity', 'settings_input_component', '400', {
     category: 'Connectivity',
-    categoryColor: 'blue',
     title: 'Hybrid Connectivity',
-    slug: 'hybrid-connectivity',
     description:
       'Secure enterprise connection via Direct Connect and Transit Gateway for hybrid cloud workloads.',
-    rpo: 'N/A',
-    rto: 'Immediate',
-    level: '400',
-    cost: '$2.4k/mo',
-  },
+  }),
 ];

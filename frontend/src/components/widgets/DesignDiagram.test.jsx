@@ -80,10 +80,13 @@ describe('DesignDiagram', () => {
 
   it('puts the pressable numbers on the numbers in the picture, for a mouse only', () => {
     show();
-    const [first] = screen.getByTestId('diagram-picture').querySelectorAll('button');
-    expect(first).toHaveStyle({ left: '10%', top: '10%' });
-    expect(first).toHaveAttribute('aria-hidden', 'true');
-    expect(first).toHaveAttribute('tabindex', '-1');
+    const numbers = screen.getByTestId('diagram-numbers');
+    const [first] = numbers.querySelectorAll('circle');
+    expect(first).toHaveAttribute('cx', String(DIAGRAM.steps[0].at[0]));
+    expect(first).toHaveAttribute('cy', String(DIAGRAM.steps[0].at[1]));
+    expect(numbers).toHaveAttribute('aria-hidden', 'true');
+    // Each distinct style on a built page takes room in the security policy.
+    expect(numbers.outerHTML).not.toContain('style=');
     fireEvent.click(first);
     expect(screen.getByTestId('diagram-step')).toHaveTextContent('Step 1 of 2');
   });

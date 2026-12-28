@@ -1,0 +1,79 @@
+{
+  "width": 1590,
+  "height": 890,
+  "alt": "Google Cloud diagram of a hybrid network: two edge routers in a data center reach two regions through Dedicated Interconnect connections in two metros, with a Cloud Router and two VLAN attachments in each region. An HA VPN over the internet is the backup, and a Shared VPC network serves two service projects.",
+  "caption": "Four connections across two metros carry the traffic, and an encrypted tunnel waits behind them.",
+  "steps": [
+    {
+      "at": [150, 170],
+      "partIds": ["r1", "r2"],
+      "parts": [
+        [60, 210, 170, 80],
+        [60, 440, 170, 80]
+      ],
+      "lines": [
+        [211, 241, 224, 18],
+        [211, 471, 224, 18],
+        [132, 152, 36, 36]
+      ]
+    },
+    {
+      "at": [370, 220],
+      "partIds": ["ic1", "ic2"],
+      "parts": [
+        [341, 216, 218, 113],
+        [341, 446, 218, 113]
+      ],
+      "lines": [
+        [211, 241, 224, 18],
+        [211, 471, 224, 18],
+        [352, 202, 36, 36]
+      ]
+    },
+    {
+      "at": [860, 220],
+      "partIds": ["cr1", "cr2"],
+      "parts": [
+        [826, 216, 188, 113],
+        [826, 446, 188, 113]
+      ],
+      "lines": [
+        [465, 241, 440, 18],
+        [659, 231, 53, 39],
+        [465, 471, 440, 18],
+        [659, 461, 53, 39],
+        [842, 202, 36, 36]
+      ]
+    },
+    {
+      "at": [860, 610],
+      "partIds": ["r2", "vpn"],
+      "parts": [
+        [60, 440, 170, 80],
+        [840, 606, 160, 113]
+      ],
+      "lines": [
+        [136, 501, 18, 148],
+        [136, 631, 769, 18],
+        [357, 621, 284, 39],
+        [842, 592, 36, 36]
+      ]
+    },
+    {
+      "at": [1220, 200],
+      "partIds": ["vpc", "sp1", "sp2"],
+      "parts": [
+        [670, 110, 500, 640],
+        [1280, 120, 290, 230],
+        [1280, 380, 290, 230]
+      ],
+      "lines": [
+        [1151, 231, 148, 18],
+        [1188, 221, 73, 39],
+        [1151, 491, 148, 18],
+        [1188, 481, 73, 39],
+        [1202, 182, 36, 36]
+      ]
+    }
+  ]
+}

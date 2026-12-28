@@ -1,0 +1,83 @@
+{
+  "width": 1590,
+  "height": 990,
+  "alt": "AWS diagram of disaster recovery across two Regions: the primary Region serves all traffic from its application tier and Aurora primary cluster. Aurora Global Database and S3 Cross-Region Replication copy the data to a standby Region with a smaller application tier. After a failover Route 53 points users there.",
+  "caption": "The data is always in both Regions, and the standby Region stays small until it is needed.",
+  "steps": [
+    {
+      "at": [610, 260],
+      "partIds": ["users", "app1", "db1"],
+      "parts": [
+        [55, 436, 70, 94],
+        [614, 256, 152, 113],
+        [950, 231, 219, 93]
+      ],
+      "lines": [
+        [105, 451, 354, 18],
+        [441, 281, 18, 188],
+        [441, 281, 234, 18],
+        [399, 361, 102, 39],
+        [705, 281, 340, 18],
+        [822, 271, 106, 39],
+        [592, 242, 36, 36]
+      ]
+    },
+    {
+      "at": [1100, 370],
+      "partIds": ["db1", "db2"],
+      "parts": [
+        [950, 231, 219, 93],
+        [941, 646, 238, 113]
+      ],
+      "lines": [
+        [1051, 305, 18, 360],
+        [969, 460, 182, 58],
+        [1082, 352, 36, 36]
+      ]
+    },
+    {
+      "at": [1430, 370],
+      "partIds": ["s31", "s32"],
+      "parts": [
+        [1333, 231, 113, 93],
+        [1330, 646, 120, 113]
+      ],
+      "lines": [
+        [1381, 305, 18, 360],
+        [1331, 460, 119, 58],
+        [1412, 352, 36, 36]
+      ]
+    },
+    {
+      "at": [610, 650],
+      "partIds": ["app2", "vpc2"],
+      "parts": [
+        [607, 646, 166, 113],
+        [530, 540, 720, 290]
+      ],
+      "lines": [[592, 632, 36, 36]]
+    },
+    {
+      "at": [410, 620],
+      "partIds": ["r53", "users", "app2", "db2"],
+      "parts": [
+        [246, 206, 168, 132],
+        [55, 436, 70, 94],
+        [607, 646, 166, 113],
+        [941, 646, 238, 113]
+      ],
+      "lines": [
+        [81, 231, 18, 224],
+        [81, 231, 234, 18],
+        [125, 211, 89, 58],
+        [105, 471, 354, 18],
+        [441, 471, 18, 218],
+        [441, 671, 234, 18],
+        [387, 531, 125, 39],
+        [705, 671, 340, 18],
+        [790, 661, 171, 39],
+        [392, 602, 36, 36]
+      ]
+    }
+  ]
+}

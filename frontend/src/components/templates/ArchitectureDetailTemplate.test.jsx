@@ -304,9 +304,9 @@ describe('ArchitectureDetailTemplate — Mini Landing Page (#1084)', () => {
       await screen.findByRole('heading', { name: 'Global Load Balancing' })
     ).toBeInTheDocument();
     expect(screen.getByTestId('mini-landing-promise')).toHaveTextContent(
-      /Global anycast IP routing, sub-second regional failover, and Cloud Armor edge security/i
+      /One anycast address, automatic failover between regions, and Cloud Armor at the edge/i
     );
-    expect(screen.getByTestId('topology-diagram')).toBeInTheDocument();
+    expect(screen.getByTestId('design-diagram')).toBeInTheDocument();
     expect(screen.getByTestId('landing-pane-how-it-works')).toBeInTheDocument();
     expect(screen.getByTestId('landing-pane-key-services')).toBeInTheDocument();
     expect(screen.getByTestId('landing-pane-security')).toBeInTheDocument();
@@ -320,9 +320,9 @@ describe('ArchitectureDetailTemplate — Mini Landing Page (#1084)', () => {
       await screen.findByRole('heading', { name: 'Multi-Cloud Cost Optimization' })
     ).toBeInTheDocument();
     expect(screen.getByTestId('mini-landing-promise')).toHaveTextContent(
-      /Normalized FOCUS 1.4 cost datasets uniting Azure, AWS, and GCP billing exports/i
+      /One FOCUS cost table that unites Azure, AWS, and Google Cloud billing exports/i
     );
-    expect(screen.getByTestId('topology-diagram')).toBeInTheDocument();
+    expect(screen.getByTestId('design-diagram')).toBeInTheDocument();
     expect(screen.getByTestId('landing-pane-how-it-works')).toBeInTheDocument();
     expect(screen.getByTestId('landing-pane-key-services')).toBeInTheDocument();
     expect(screen.getByTestId('landing-pane-security')).toBeInTheDocument();
@@ -333,7 +333,7 @@ describe('ArchitectureDetailTemplate — Mini Landing Page (#1084)', () => {
     renderArchitectureRoute('/gcp/architecture-designs/global-load-balancing', 'gcp');
     expect(await screen.findByTestId('landing-pane-door-how-it-works')).toHaveAttribute(
       'href',
-      expect.stringContaining('#overview')
+      expect.stringContaining('#how-it-works')
     );
     expect(screen.getByTestId('landing-pane-door-security')).toHaveAttribute(
       'href',

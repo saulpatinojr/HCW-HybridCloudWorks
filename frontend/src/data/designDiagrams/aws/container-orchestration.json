@@ -1,0 +1,97 @@
+{
+  "width": 1590,
+  "height": 990,
+  "alt": "AWS diagram of containers on Amazon ECS with AWS Fargate: a pipeline pushes images to Amazon ECR, ECS places tasks in private subnets across two Availability Zones, and an Application Load Balancer sends users to them. Tasks find each other through AWS Cloud Map, and Application Auto Scaling adds or removes tasks.",
+  "caption": "Every task has its own network interface and its own role, and no server is yours to patch.",
+  "steps": [
+    {
+      "at": [280, 180],
+      "partIds": ["ci", "ecr", "vpce"],
+      "parts": [
+        [26, 176, 128, 113],
+        [306, 176, 188, 68],
+        [266, 406, 149, 113]
+      ],
+      "lines": [
+        [105, 201, 220, 18],
+        [146, 191, 57, 39],
+        [331, 225, 18, 200],
+        [315, 287, 50, 39],
+        [262, 162, 36, 36]
+      ]
+    },
+    {
+      "at": [690, 180],
+      "partIds": ["ecs", "web_a", "api_a", "web_b", "api_b"],
+      "parts": [
+        [706, 176, 213, 68],
+        [647, 436, 185, 113],
+        [957, 436, 185, 113],
+        [647, 666, 185, 113],
+        [957, 666, 185, 113]
+      ],
+      "lines": [
+        [731, 225, 18, 124],
+        [687, 268, 105, 39],
+        [672, 162, 36, 36]
+      ]
+    },
+    {
+      "at": [1030, 180],
+      "partIds": ["role", "web_a", "api_a", "web_b", "api_b"],
+      "parts": [
+        [1046, 180, 190, 60],
+        [647, 436, 185, 113],
+        [957, 436, 185, 113],
+        [647, 666, 185, 113],
+        [957, 666, 185, 113]
+      ],
+      "lines": [
+        [1071, 215, 18, 134],
+        [1023, 262, 114, 39],
+        [1012, 162, 36, 36]
+      ]
+    },
+    {
+      "at": [1340, 420],
+      "partIds": ["map", "web_a", "api_a", "web_b", "api_b"],
+      "parts": [
+        [1316, 426, 148, 113],
+        [647, 436, 185, 113],
+        [957, 436, 185, 113],
+        [647, 666, 185, 113],
+        [957, 666, 185, 113]
+      ],
+      "lines": [
+        [1231, 451, 144, 18],
+        [1260, 441, 85, 39],
+        [755, 461, 280, 18],
+        [854, 451, 82, 39],
+        [755, 691, 280, 18],
+        [854, 681, 82, 39],
+        [1322, 402, 36, 36]
+      ]
+    },
+    {
+      "at": [1340, 640],
+      "partIds": ["scale", "alb", "sn_a", "sn_b"],
+      "parts": [
+        [1328, 646, 125, 153],
+        [371, 546, 139, 116],
+        [570, 390, 640, 180],
+        [570, 620, 640, 180]
+      ],
+      "lines": [
+        [1231, 671, 144, 18],
+        [1265, 651, 77, 58],
+        [455, 561, 84, 18],
+        [521, 461, 18, 118],
+        [521, 461, 204, 18],
+        [455, 581, 84, 18],
+        [521, 581, 18, 128],
+        [521, 691, 204, 18],
+        [1322, 622, 36, 36]
+      ]
+    }
+  ]
+}

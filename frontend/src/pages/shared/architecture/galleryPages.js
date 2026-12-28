@@ -6,20 +6,22 @@
 export const GALLERY_PAGES = {
   gcp: {
     title: 'Google Cloud reference architectures',
-    lead: 'Designs for Google Cloud, each with its parts, its recovery targets and what it costs to run.',
+    lead: 'Designs for Google Cloud you can read and build from, each with its diagram and the way it works, step by step.',
     meta: {
       title: 'GCP Reference Architectures | Hybrid Cloud Works',
-      description: 'Explore production-ready reference architectures for Google Cloud Platform',
+      description:
+        'Reference architectures for Google Cloud, each with a diagram, a step-by-step walk-through and Terraform to start from',
     },
     categories: ['Compute', 'Data', 'Networking', 'AI/ML', 'Security', 'Serverless'],
     icon: 'hub',
   },
   finops: {
     title: 'FinOps reference architectures',
-    lead: 'Designs for seeing, sharing and lowering what the cloud costs, on one provider or several.',
+    lead: 'Designs for seeing, sharing and lowering what the cloud costs, on one provider or several, each with its diagram.',
     meta: {
       title: 'FinOps Reference Architectures | Hybrid Cloud Works',
-      description: 'Explore production-ready FinOps and cost optimization architectures',
+      description:
+        'FinOps architectures for one cloud or several, each with a diagram and a step-by-step walk-through',
     },
     categories: [
       'Cost Analysis',

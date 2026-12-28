@@ -1,0 +1,70 @@
+{
+  "width": 1590,
+  "height": 790,
+  "alt": "Diagram of a waste scan: every day a read-only job lists the resources in all AWS accounts, Azure subscriptions and Google Cloud projects, and a classifier marks unattached disks, idle addresses and quiet machines. Owners get a weekly digest, and after approval a clean-up job takes a snapshot and then deletes.",
+  "caption": "Nothing is deleted before its owner has seen it and a snapshot is safe.",
+  "steps": [
+    {
+      "at": [520, 320],
+      "partIds": ["all", "inv", "sched"],
+      "parts": [
+        [30, 70, 340, 600],
+        [508, 326, 145, 113],
+        [546, 166, 209, 68]
+      ],
+      "lines": [
+        [215, 181, 204, 18],
+        [401, 181, 18, 173],
+        [401, 336, 164, 18],
+        [206, 351, 359, 18],
+        [215, 521, 204, 18],
+        [401, 366, 18, 173],
+        [401, 366, 164, 18],
+        [571, 215, 18, 130],
+        [502, 302, 36, 36]
+      ]
+    },
+    {
+      "at": [770, 320],
+      "partIds": ["cls", "bq", "inv"],
+      "parts": [
+        [729, 326, 202, 132],
+        [796, 166, 267, 68],
+        [508, 326, 145, 113]
+      ],
+      "lines": [
+        [595, 351, 220, 18],
+        [821, 215, 18, 130],
+        [752, 302, 36, 36]
+      ]
+    },
+    {
+      "at": [1040, 320],
+      "partIds": ["dig", "own"],
+      "parts": [
+        [1032, 326, 137, 113],
+        [1340, 310, 210, 100]
+      ],
+      "lines": [
+        [845, 351, 247, 18],
+        [1108, 351, 251, 18],
+        [1226, 341, 62, 39],
+        [1022, 302, 36, 36]
+      ]
+    },
+    {
+      "at": [1040, 510],
+      "partIds": ["own", "clean"],
+      "parts": [
+        [1340, 310, 210, 100],
+        [994, 516, 212, 113]
+      ],
+      "lines": [
+        [1436, 391, 18, 168],
+        [1115, 541, 339, 18],
+        [1268, 531, 89, 39],
+        [1022, 492, 36, 36]
+      ]
+    }
+  ]
+}

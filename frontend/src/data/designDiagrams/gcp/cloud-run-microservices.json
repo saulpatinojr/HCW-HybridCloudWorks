@@ -1,0 +1,68 @@
+{
+  "width": 1590,
+  "height": 800,
+  "alt": "Google Cloud diagram of event-driven services: users call a public Cloud Run service, it publishes a message to Pub/Sub, and Eventarc delivers the event to an internal Cloud Run service that reaches a private database through Direct VPC egress. Failed messages go to a dead-letter topic, and traces go to Cloud Trace.",
+  "caption": "The public service answers fast and hands the slow work to a service that nobody can call from outside.",
+  "steps": [
+    {
+      "at": [320, 340],
+      "partIds": ["users", "front", "trace"],
+      "parts": [
+        [30, 260, 130, 80],
+        [259, 222, 223, 112],
+        [282, 486, 176, 113]
+      ],
+      "lines": [
+        [141, 291, 214, 18],
+        [188, 281, 72, 39],
+        [361, 315, 18, 190],
+        [333, 391, 73, 39],
+        [302, 322, 36, 36]
+      ]
+    },
+    {
+      "at": [570, 340],
+      "partIds": ["front", "ps", "dlq"],
+      "parts": [
+        [259, 222, 223, 112],
+        [575, 222, 91, 111],
+        [532, 486, 176, 112]
+      ],
+      "lines": [
+        [385, 291, 220, 18],
+        [458, 281, 74, 39],
+        [611, 315, 18, 191],
+        [535, 391, 170, 39],
+        [552, 322, 36, 36]
+      ]
+    },
+    {
+      "at": [780, 260],
+      "partIds": ["ps", "ev"],
+      "parts": [
+        [575, 222, 91, 111],
+        [777, 266, 107, 113]
+      ],
+      "lines": [
+        [635, 291, 187, 18],
+        [762, 242, 36, 36]
+      ]
+    },
+    {
+      "at": [980, 260],
+      "partIds": ["ev", "work", "db"],
+      "parts": [
+        [777, 266, 107, 113],
+        [920, 266, 240, 113],
+        [1313, 266, 154, 134]
+      ],
+      "lines": [
+        [838, 291, 187, 18],
+        [895, 281, 74, 39],
+        [1055, 291, 320, 18],
+        [1130, 281, 154, 39],
+        [962, 242, 36, 36]
+      ]
+    }
+  ]
+}

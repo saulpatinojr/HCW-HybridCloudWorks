@@ -167,6 +167,13 @@ smells, the dashboard will follow with no change here.
 | `frontend/src/data/ansible/education.js` | Ansible certification, learning-path and resource records (the resource rows match VMware's) |
 | `frontend/src/data/architectures.js` | Architecture write-ups, one record per design, same sections each |
 | `frontend/src/data/aws/certifications.js` | AWS certification records, same fields each |
+| `frontend/src/data/designDetails/azure/azure-vmware-estate-migration/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/azure/enterprise-hub-spoke-landing-zone/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/azure/event-driven-serverless-mesh/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/azure/finops-guardrails-azure/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/azure/global-data-tier-cosmos-sql/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/azure/secure-2-tier-azure/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
+| `frontend/src/data/designDetails/azure/zero-trust-identity-control-plane/details.js` | The long parts of one design: a record per service, checklist line and price, same fields each |
 | `frontend/src/data/labs/catalogue.js` | One record per lab, same fields each |
 | `frontend/src/data/serviceDocsData.js` | One entry per documented service or tool server, same fields each |
 | `frontend/src/data/vmware/education.js` | VMware certification, learning-path and resource records |

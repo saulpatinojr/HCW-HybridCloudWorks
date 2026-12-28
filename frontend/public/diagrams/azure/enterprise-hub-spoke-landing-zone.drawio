@@ -1,0 +1,186 @@
+<mxfile host="drawio" agent="HCW architecture diagram prompt">
+  <diagram id="enterprise-hub-spoke-landing-zone" name="Architecture">
+    <mxGraphModel dx="1590" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1590" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <object id="title" label="Enterprise Hub-and-Spoke Landing Zone" layoutMode="STANDARD">
+          <mxCell style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=26;fontStyle=1;fontFamily=Helvetica;fontColor=#1B1A19;" vertex="1" parent="1">
+            <mxGeometry x="40" y="20" width="1200" height="40" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="mg" value="" style="rounded=0;whiteSpace=wrap;container=1;collapsible=0;recursiveResize=0;fillColor=#FAFAFA;strokeColor=#7A7A7A;strokeWidth=1.5;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="250" y="70" width="1310" height="710" as="geometry" />
+        </mxCell>
+        <mxCell id="mg_icon" value="Management group" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/general/Management_Groups.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;fontStyle=1;" vertex="1" parent="mg">
+          <mxGeometry x="8" y="8.36" width="24" height="23.27" as="geometry" />
+        </mxCell>
+        <mxCell id="conn" value="" style="rounded=0;whiteSpace=wrap;container=1;collapsible=0;recursiveResize=0;fillColor=#FAFAFA;strokeColor=#7A7A7A;strokeWidth=1.5;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="mg">
+          <mxGeometry x="20" y="100" width="590" height="590" as="geometry" />
+        </mxCell>
+        <mxCell id="conn_icon" value="Connectivity subscription" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/general/Subscriptions.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;fontStyle=1;" vertex="1" parent="conn">
+          <mxGeometry x="12.56" y="8" width="14.87" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="hub" value="" style="rounded=0;whiteSpace=wrap;container=1;collapsible=0;recursiveResize=0;fillColor=#EFF6FC;strokeColor=#0078D4;strokeWidth=1.5;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="conn">
+          <mxGeometry x="20" y="50" width="550" height="430" as="geometry" />
+        </mxCell>
+        <mxCell id="hub_icon" value="Hub virtual network" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/networking/Virtual_Networks.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;fontStyle=1;" vertex="1" parent="hub">
+          <mxGeometry x="8" y="12.84" width="24" height="14.33" as="geometry" />
+        </mxCell>
+        <mxCell id="snet_gw" value="" style="rounded=0;whiteSpace=wrap;container=1;collapsible=0;recursiveResize=0;fillColor=#FFFFFF;strokeColor=#0078D4;strokeWidth=1;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="hub">
+          <mxGeometry x="20" y="50" width="240" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="snet_gw_icon" value="Gateway subnet" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/networking/Subnet.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;fontStyle=1;" vertex="1" parent="snet_gw">
+          <mxGeometry x="8" y="12.81" width="24" height="14.37" as="geometry" />
+        </mxCell>
+        <mxCell id="snet_fw" value="" style="rounded=0;whiteSpace=wrap;container=1;collapsible=0;recursiveResize=0;fillColor=#FFFFFF;strokeColor=#0078D4;strokeWidth=1;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="hub">
+          <mxGeometry x="290" y="50" width="240" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="snet_fw_icon" value="Firewall subnet" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/networking/Subnet.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;fontStyle=1;" vertex="1" parent="snet_fw">
+          <mxGeometry x="8" y="12.81" width="24" height="14.37" as="geometry" />
+        </mxCell>
+        <mxCell id="snet_dns" value="" style="rounded=0;whiteSpace=wrap;container=1;collapsible=0;recursiveResize=0;fillColor=#FFFFFF;strokeColor=#0078D4;strokeWidth=1;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="hub">
+          <mxGeometry x="20" y="270" width="510" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="snet_dns_icon" value="Resolver subnet" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/networking/Subnet.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;fontStyle=1;" vertex="1" parent="snet_dns">
+          <mxGeometry x="8" y="12.81" width="24" height="14.37" as="geometry" />
+        </mxCell>
+        <mxCell id="sub_a" value="" style="rounded=0;whiteSpace=wrap;container=1;collapsible=0;recursiveResize=0;fillColor=#FAFAFA;strokeColor=#7A7A7A;strokeWidth=1.5;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="mg">
+          <mxGeometry x="690" y="100" width="600" height="280" as="geometry" />
+        </mxCell>
+        <mxCell id="sub_a_icon" value="Workload subscription A" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/general/Subscriptions.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;fontStyle=1;" vertex="1" parent="sub_a">
+          <mxGeometry x="12.56" y="8" width="14.87" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="vnet_a" value="" style="rounded=0;whiteSpace=wrap;container=1;collapsible=0;recursiveResize=0;fillColor=#EFF6FC;strokeColor=#0078D4;strokeWidth=1.5;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="sub_a">
+          <mxGeometry x="20" y="50" width="560" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="vnet_a_icon" value="Spoke virtual network" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/networking/Virtual_Networks.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;fontStyle=1;" vertex="1" parent="vnet_a">
+          <mxGeometry x="8" y="12.84" width="24" height="14.33" as="geometry" />
+        </mxCell>
+        <mxCell id="snet_a" value="" style="rounded=0;whiteSpace=wrap;container=1;collapsible=0;recursiveResize=0;fillColor=#FFFFFF;strokeColor=#0078D4;strokeWidth=1;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="vnet_a">
+          <mxGeometry x="20" y="50" width="520" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="snet_a_icon" value="Workload subnet" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/networking/Subnet.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;fontStyle=1;" vertex="1" parent="snet_a">
+          <mxGeometry x="8" y="12.81" width="24" height="14.37" as="geometry" />
+        </mxCell>
+        <mxCell id="sub_b" value="" style="rounded=0;whiteSpace=wrap;container=1;collapsible=0;recursiveResize=0;fillColor=#FAFAFA;strokeColor=#7A7A7A;strokeWidth=1.5;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="mg">
+          <mxGeometry x="690" y="410" width="600" height="280" as="geometry" />
+        </mxCell>
+        <mxCell id="sub_b_icon" value="Workload subscription B" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/general/Subscriptions.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;fontStyle=1;" vertex="1" parent="sub_b">
+          <mxGeometry x="12.56" y="8" width="14.87" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="vnet_b" value="" style="rounded=0;whiteSpace=wrap;container=1;collapsible=0;recursiveResize=0;fillColor=#EFF6FC;strokeColor=#0078D4;strokeWidth=1.5;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="sub_b">
+          <mxGeometry x="20" y="50" width="560" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="vnet_b_icon" value="Spoke virtual network" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/networking/Virtual_Networks.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;fontStyle=1;" vertex="1" parent="vnet_b">
+          <mxGeometry x="8" y="12.84" width="24" height="14.33" as="geometry" />
+        </mxCell>
+        <mxCell id="snet_b" value="" style="rounded=0;whiteSpace=wrap;container=1;collapsible=0;recursiveResize=0;fillColor=#FFFFFF;strokeColor=#0078D4;strokeWidth=1;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="vnet_b">
+          <mxGeometry x="20" y="50" width="520" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="snet_b_icon" value="Workload subnet" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/networking/Subnet.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;fontStyle=1;" vertex="1" parent="snet_b">
+          <mxGeometry x="8" y="12.81" width="24" height="14.37" as="geometry" />
+        </mxCell>
+        <mxCell id="policy" value="Azure Policy on every subscription: allowed regions, NSGs on workload subnets, diagnostic settings" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/management_governance/Policy.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;" vertex="1" parent="mg">
+          <mxGeometry x="318.75" y="48" width="22.5" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="onprem" value="On-premises&lt;br&gt;and branches" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/general/Server_Farm.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="66" y="366" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="internet" value="Internet" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/general/Globe.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="69.64" y="526" width="40.73" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="gw" value="ExpressRoute or&lt;br&gt;VPN gateway" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/networking/Virtual_Network_Gateways.svg;fontFamily=Helvetica;verticalLabelPosition=top;verticalAlign=bottom;fontSize=17;fontStyle=1;" vertex="1" parent="snet_gw">
+          <mxGeometry x="101.91" y="96" width="36.17" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="fw" value="Azure Firewall&lt;br&gt;Premium" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/networking/Firewalls.svg;fontFamily=Helvetica;verticalLabelPosition=top;verticalAlign=bottom;fontSize=17;fontStyle=1;" vertex="1" parent="snet_fw">
+          <mxGeometry x="96" y="99.72" width="48" height="40.56" as="geometry" />
+        </mxCell>
+        <mxCell id="dns" value="DNS Private Resolver" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/networking/DNS_Private_Resolver.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="snet_dns">
+          <mxGeometry x="366" y="38.82" width="48" height="42.35" as="geometry" />
+        </mxCell>
+        <mxCell id="zones" value="Private DNS zones&lt;br&gt;&lt;span style=&quot;font-size:15px;font-weight:normal;color:#605E5C&quot;&gt;for Private Link names&lt;/span&gt;" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/networking/DNS_Zones.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=8;fontSize=17;fontStyle=1;" vertex="1" parent="conn">
+          <mxGeometry x="136" y="526" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="nsg_a" value="NSG on the subnet" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/networking/Network_Security_Groups.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;" vertex="1" parent="snet_a">
+          <mxGeometry x="10.12" y="48" width="19.76" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="udr_a" value="Route 0.0.0.0/0 to the firewall" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/networking/Route_Tables.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;" vertex="1" parent="snet_a">
+          <mxGeometry x="8" y="98.38" width="24" height="23.25" as="geometry" />
+        </mxCell>
+        <mxCell id="app_a" value="Workload A" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/compute/Virtual_Machine.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="snet_a">
+          <mxGeometry x="396" y="37.74" width="48" height="44.52" as="geometry" />
+        </mxCell>
+        <mxCell id="nsg_b" value="NSG on the subnet" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/networking/Network_Security_Groups.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;" vertex="1" parent="snet_b">
+          <mxGeometry x="10.12" y="48" width="19.76" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="udr_b" value="Route 0.0.0.0/0 to the firewall" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/networking/Route_Tables.svg;fontFamily=Helvetica;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;fontSize=15;" vertex="1" parent="snet_b">
+          <mxGeometry x="8" y="98.38" width="24" height="23.25" as="geometry" />
+        </mxCell>
+        <mxCell id="app_b" value="Workload B" style="image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/compute/Virtual_Machine.svg;fontFamily=Helvetica;verticalLabelPosition=bottom;verticalAlign=top;fontSize=17;fontStyle=1;" vertex="1" parent="snet_b">
+          <mxGeometry x="396" y="37.74" width="48" height="44.52" as="geometry" />
+        </mxCell>
+        <mxCell id="e_onprem" value="Hybrid traffic" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;startArrow=block;startFill=1;" edge="1" parent="1" source="onprem" target="gw">
+          <mxGeometry x="-0.53" relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e_hub" value="Inspect" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;startArrow=block;startFill=1;" edge="1" parent="1" source="gw" target="fw">
+          <mxGeometry x="0" relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e_a" value="Peering" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.809524;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;startArrow=block;startFill=1;" edge="1" parent="1" source="fw" target="vnet_a">
+          <mxGeometry x="0.5" relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e_b" value="Peering" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=1;exitY=0.795833;exitDx=0;exitDy=0;entryX=0;entryY=0.047619;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;startArrow=block;startFill=1;" edge="1" parent="1" source="fw" target="vnet_b">
+          <mxGeometry x="0.36" relative="1" as="geometry"><Array as="points"><mxPoint x="915" y="402.0" /><mxPoint x="915" y="540" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e_egress" value="Filtered egress" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#0078D4;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="fw" target="internet">
+          <mxGeometry x="0.5" relative="1" as="geometry"><Array as="points"><mxPoint x="700" y="470" /><mxPoint x="180" y="470" /><mxPoint x="180" y="550" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e_dns_a" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#605E5C;exitX=0;exitY=0.952381;exitDx=0;exitDy=0;entryX=1;entryY=0.263889;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;dashed=1;dashPattern=6 5;dashPattern=2 4;" edge="1" parent="1" source="vnet_a" target="dns">
+          <mxGeometry x="0" relative="1" as="geometry"><Array as="points"><mxPoint x="880" y="420.0" /><mxPoint x="880" y="540" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e_dns" value="DNS&lt;br&gt;queries" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#605E5C;exitX=0;exitY=0.52381;exitDx=0;exitDy=0;entryX=1;entryY=0.736111;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;dashed=1;dashPattern=6 5;dashPattern=2 4;" edge="1" parent="1" source="vnet_b" target="dns">
+          <mxGeometry x="-0.32" relative="1" as="geometry"><Array as="points"><mxPoint x="890" y="640.0" /><mxPoint x="890" y="560" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e_zones" value="VNet link" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#605E5C;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.254545;entryY=1;entryDx=0;entryDy=0;fontFamily=Helvetica;fontSize=15;labelBackgroundColor=#FFFFFF;dashed=1;dashPattern=6 5;dashPattern=2 4;" edge="1" parent="1" source="zones" target="hub">
+          <mxGeometry x="0" relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="step_1" value="1" style="ellipse;whiteSpace=wrap;fillColor=#0B2A4A;strokeColor=#FFFFFF;fontColor=#FFFFFF;fontStyle=1;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="166" y="346" width="28" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="step_2" value="2" style="ellipse;whiteSpace=wrap;fillColor=#0B2A4A;strokeColor=#FFFFFF;fontColor=#FFFFFF;fontStyle=1;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="snet_fw">
+          <mxGeometry x="36" y="76" width="28" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="step_3" value="3" style="ellipse;whiteSpace=wrap;fillColor=#0B2A4A;strokeColor=#FFFFFF;fontColor=#FFFFFF;fontStyle=1;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="mg">
+          <mxGeometry x="636" y="266" width="28" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="step_4" value="4" style="ellipse;whiteSpace=wrap;fillColor=#0B2A4A;strokeColor=#FFFFFF;fontColor=#FFFFFF;fontStyle=1;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="snet_dns">
+          <mxGeometry x="316" y="46" width="28" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="step_5" value="5" style="ellipse;whiteSpace=wrap;fillColor=#0B2A4A;strokeColor=#FFFFFF;fontColor=#FFFFFF;fontStyle=1;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="mg">
+          <mxGeometry x="276" y="46" width="28" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" value="Legend" style="rounded=0;whiteSpace=wrap;container=1;collapsible=0;recursiveResize=0;fillColor=#FFFFFF;strokeColor=#BFBFBF;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;fontStyle=1;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="790" width="560" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="k_data" value="" style="line;strokeColor=#0078D4;strokeWidth=2;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="legend">
+          <mxGeometry x="10" y="40" width="40" height="10" as="geometry" />
+        </mxCell>
+        <mxCell id="k_data_text" value="Requests and data" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="legend">
+          <mxGeometry x="60" y="30" width="200" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="k_logs" value="" style="line;strokeColor=#605E5C;strokeWidth=2;dashed=1;dashPattern=2 4;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="legend">
+          <mxGeometry x="10" y="70" width="40" height="10" as="geometry" />
+        </mxCell>
+        <mxCell id="k_logs_text" value="DNS and settings" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="legend">
+          <mxGeometry x="60" y="60" width="200" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="k_step" value="4" style="ellipse;whiteSpace=wrap;fillColor=#0B2A4A;strokeColor=#FFFFFF;fontColor=#FFFFFF;fontStyle=1;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="legend">
+          <mxGeometry x="286" y="30" width="28" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="k_step_text" value="Step in How it works" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;html=1;fontFamily=Helvetica;fontSize=15;" vertex="1" parent="legend">
+          <mxGeometry x="330" y="30" width="200" height="30" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

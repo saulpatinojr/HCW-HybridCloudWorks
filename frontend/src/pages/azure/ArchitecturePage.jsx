@@ -32,7 +32,7 @@ export default function ArchitecturePage() {
     <DesignGallery
       provider="azure"
       title="Azure architecture designs"
-      lead="Designs for Azure you can read and build from, each drawn as a plan, with its recovery targets and its cost."
+      lead="Designs for Azure you can read and build from, each with its diagram and the way it works, step by step."
       meta={META}
       designs={[...published, ...staticBlueprints]}
     />
