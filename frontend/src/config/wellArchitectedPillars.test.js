@@ -1,8 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import {
-  WELL_ARCHITECTED,
   ASSESSABLE_PROVIDERS,
+  WELL_ARCHITECTED,
+  assessmentName,
   getFramework,
   getPillarIds,
   isPillarOfProvider,
@@ -73,6 +74,18 @@ describe('Well-Architected pillar sets', () => {
       const ids = getPillarIds(provider);
       expect(new Set(ids).size, provider).toBe(ids.length);
     }
+  });
+
+  it('holds a FinOps design against the FinOps Framework, and not against a cloud', () => {
+    expect(getFramework('finops').pillars.map(({ label }) => label)).toEqual([
+      'Understand Usage & Cost',
+      'Quantify Business Value',
+      'Optimize Usage & Cost',
+      'Manage the FinOps Practice',
+    ]);
+    expect(ASSESSABLE_PROVIDERS).not.toContain('finops');
+    expect(assessmentName('finops')).toBe('FinOps Framework');
+    expect(assessmentName('gcp')).toBe('Well-Architected');
   });
 
   it('resolves case-insensitively and returns null for an unknown provider', () => {

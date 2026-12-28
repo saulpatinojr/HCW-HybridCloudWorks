@@ -30,6 +30,9 @@ const azureIcon = (name) => `/diagrams/icons/azure/${name}.svg`;
 /** The same, of an AWS service. */
 const awsIcon = (name) => `/diagrams/icons/aws/${name}.svg`;
 
+/** The same, of a Google Cloud service. */
+const gcpIcon = (name) => `/diagrams/icons/gcp/${name}.svg`;
+
 /** The day the prices in the cost traps were read on the providers' own pages. */
 const PRICES_READ = '2026-12-28';
 

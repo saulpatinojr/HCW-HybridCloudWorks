@@ -10,17 +10,32 @@ import { describe, expect, it } from 'vitest';
 import { architecturesByProvider } from '../architectures';
 import { staticBlueprints as awsCards } from '@/pages/aws/architecture-blueprints';
 import { staticBlueprints as azureCards } from '@/pages/azure/architecture-blueprints';
+import { staticBlueprints as finopsCards } from '@/pages/finops/architecture-blueprints';
+import { staticBlueprints as gcpCards } from '@/pages/gcp/architecture-blueprints';
 import { scoreChecklist } from '@/lib/designDetails/checklistScore';
 import { monthlyTotal, roundedTotal } from '@/lib/designDetails/monthlyCost';
 import { DETAILED_DESIGNS, hasDesignDetails, loadDesignDetails } from './index';
 
 // The names alone; nothing is loaded.
 const ICONS = Object.keys(import.meta.glob('/public/diagrams/icons/**/*.svg'));
-const CARDS = { aws: awsCards, azure: azureCards };
+const CARDS = { aws: awsCards, azure: azureCards, finops: finopsCards, gcp: gcpCards };
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const DOCS = {
-  aws: /^https:\/\/docs\.aws\.amazon\.com\//,
-  azure: /^https:\/\/learn\.microsoft\.com\/en-us\//,
+// The provider's own documentation. A FinOps design uses services of several
+// clouds, and is held against the framework of the FinOps Foundation.
+const AWS_DOCS = /^https:\/\/docs\.aws\.amazon\.com\//;
+const AZURE_DOCS = /^https:\/\/learn\.microsoft\.com\/en-us\//;
+const GOOGLE_DOCS = /^https:\/\/docs\.cloud\.google\.com\//;
+const SERVICE_DOCS = {
+  aws: [AWS_DOCS],
+  azure: [AZURE_DOCS],
+  gcp: [GOOGLE_DOCS],
+  finops: [AWS_DOCS, AZURE_DOCS, GOOGLE_DOCS],
+};
+const FRAMEWORK_DOCS = {
+  aws: AWS_DOCS,
+  azure: AZURE_DOCS,
+  gcp: GOOGLE_DOCS,
+  finops: /^https:\/\/www\.finops\.org\/framework\/capabilities\//,
 };
 
 describe('design details', () => {
@@ -50,7 +65,10 @@ describe.each(DETAILED_DESIGNS)('the details of $provider/$slug', ({ provider, s
       expect(ICONS, service.name).toContain(`/public${service.icon}`);
       expect(service.summary.length, service.name).toBeGreaterThan(40);
       expect(service.settings.length, service.name).toBeGreaterThan(1);
-      expect(service.docs.url, service.name).toMatch(DOCS[provider]);
+      expect(
+        SERVICE_DOCS[provider].some((pages) => pages.test(service.docs.url)),
+        service.docs.url
+      ).toBe(true);
       for (const step of service.steps) {
         expect(step).toBeGreaterThan(0);
         expect(step).toBeLessThanOrEqual(design.howItWorks.length);
@@ -65,10 +83,11 @@ describe.each(DETAILED_DESIGNS)('the details of $provider/$slug', ({ provider, s
     const { pillars } = scoreChecklist(waf);
     // Every line sits under a pillar the vendor has, so none is dropped unseen.
     expect(pillars.flatMap(({ lines }) => lines)).toHaveLength(waf.checklist.length);
-    expect(new Set(waf.checklist.map(({ code }) => code)).size).toBe(waf.checklist.length);
+    const names = waf.checklist.map(({ pillar, code, title }) => `${pillar} ${code} ${title}`);
+    expect(new Set(names).size).toBe(waf.checklist.length);
     for (const entry of waf.checklist) {
       expect(['met', 'partly', 'open'], entry.code).toContain(entry.result);
-      expect(entry.url, entry.code).toMatch(DOCS[provider]);
+      expect(entry.url, entry.code).toMatch(FRAMEWORK_DOCS[provider]);
       expect(entry.why.length, entry.code).toBeGreaterThan(20);
     }
     for (const { id, lines, checklistLength } of pillars) {

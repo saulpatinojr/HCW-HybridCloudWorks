@@ -46,7 +46,8 @@ which wins over these files.
    a sentence. Lines about how a team works are not scored; `checklistLength`
    says how many lines there are in all. For Azure a line is an entry of
    Microsoft's checklists; for AWS it is a question of the framework, such as
-   SEC05. The page counts the scores itself. Do
+   SEC05; for Google Cloud, one of the framework's principles; for a FinOps
+   design, a capability of the FinOps Framework. The page counts the scores itself. Do
    not write that a person reviewed them.
 3. **The cost** is a list of lines: how many, of what, at what price. The page
    adds them up. Read each price from the provider's price list and set
