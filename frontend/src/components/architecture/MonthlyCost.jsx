@@ -14,6 +14,7 @@ import {
 } from '@/lib/designDetails/monthlyCost';
 
 const COUNT = new Intl.NumberFormat('en-US');
+const COLUMNS = ['What', 'How many', 'Price each', 'A month'];
 const NUMBER_CELL = 'px-3 py-2 text-right whitespace-nowrap tabular-nums';
 
 function CostRow({ line }) {
@@ -56,19 +57,16 @@ export default function MonthlyCost({ cost }) {
         <div role="region" aria-label="Monthly cost" tabIndex={0} className="overflow-x-auto">
           <table className="w-full min-w-xl border-collapse">
             <thead>
-              <tr className="text-left text-sm text-ink-2">
-                <th scope="col" className="py-2 pr-3 font-semibold">
-                  What
-                </th>
-                <th scope="col" className="px-3 py-2 text-right font-semibold">
-                  How many
-                </th>
-                <th scope="col" className="px-3 py-2 text-right font-semibold">
-                  Price each
-                </th>
-                <th scope="col" className="py-2 pl-3 text-right font-semibold">
-                  A month
-                </th>
+              <tr className="text-sm text-ink-2">
+                {COLUMNS.map((name, i) => (
+                  <th
+                    key={name}
+                    scope="col"
+                    className={`px-3 py-2 font-semibold first:pl-0 last:pr-0 ${i === 0 ? 'text-left' : 'text-right'}`}
+                  >
+                    {name}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>

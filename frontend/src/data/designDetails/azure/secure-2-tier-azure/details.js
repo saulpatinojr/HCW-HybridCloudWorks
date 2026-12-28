@@ -173,24 +173,213 @@ const serviceDetails = [
   },
 ];
 
-const WAF = `${LEARN}/well-architected`;
-const item = (pillar, path, code, title, result, why) => ({
-  pillar,
-  code,
-  title,
-  url: `${WAF}/${path}`,
-  result,
-  why,
-});
-const security = (...rest) => item('security', ...rest);
-const reliability = (...rest) => item('reliability', ...rest);
-const cost = (...rest) => item('costOptimization', ...rest);
-const operations = (...rest) => item('operationalExcellence', ...rest);
-const performance = (...rest) => item('performanceEfficiency', ...rest);
-
 // Microsoft's own review checklist, one line for each recommendation that a
-// design can meet or miss. The rest are about how a team works (training,
-// tests, on-call), so they are counted in `checklistLength` and not scored.
+// design can meet or miss: its code, its page, what it asks in a few words, how
+// this design does (`met`, `partly` or `open`), and why. The rest of the
+// checklist is about how a team works (training, tests, on-call), so it is
+// counted in `checklistLength` and not scored.
+const checklistLines = {
+  reliability: [
+    [
+      'RE:01',
+      'reliability/simplify',
+      'Keep the design simple',
+      'met',
+      'Two tiers, one region, and services Azure runs for you wherever there is one.',
+    ],
+    [
+      'RE:05',
+      'reliability/redundancy',
+      'Add redundancy',
+      'met',
+      'The gateway, the web servers and the database all run in more than one availability zone.',
+    ],
+    [
+      'RE:06',
+      'reliability/scaling',
+      'Scale in time',
+      'partly',
+      'The gateway and the web tier scale by themselves. The database does not: you change its size.',
+    ],
+    [
+      'RE:07',
+      'reliability/self-preservation',
+      'Heal by itself',
+      'partly',
+      'Unhealthy servers are taken out and replaced. Retries and timeouts are your application’s part.',
+    ],
+    [
+      'RE:09',
+      'reliability/disaster-recovery',
+      'Plan for losing the region',
+      'open',
+      'There is one region. Backups are copied to another, but nothing is ready there and no plan is written.',
+    ],
+    [
+      'RE:10',
+      'reliability/monitoring',
+      'Watch its health',
+      'partly',
+      'Health checks and logs are in place. Alerts and targets are not.',
+    ],
+  ],
+  security: [
+    [
+      'SE:04',
+      'security/segmentation',
+      'Separate the parts',
+      'met',
+      'A subnet for each tier, a rule list on both inner subnets, and an identity for each part.',
+    ],
+    [
+      'SE:05',
+      'security/identity-access',
+      'Limit who can do what',
+      'partly',
+      'No passwords between services, and read-only roles. Conditional access and just-in-time rights for people are set in your tenant.',
+    ],
+    [
+      'SE:06',
+      'security/networking',
+      'Control traffic both ways',
+      'partly',
+      'What comes in is filtered three times. What goes out from the web tier is not filtered.',
+    ],
+    [
+      'SE:07',
+      'security/encryption',
+      'Encrypt data',
+      'met',
+      'TLS on every hop, the one behind the gateway included. Azure encrypts the disks, the database and the vault at rest.',
+    ],
+    [
+      'SE:08',
+      'security/harden-resources',
+      'Harden every part',
+      'met',
+      'No public address behind the gateway, no passwords on the servers, secure boot, and automatic system updates.',
+    ],
+    [
+      'SE:09',
+      'security/application-secrets',
+      'Protect secrets',
+      'partly',
+      'Secrets sit in a closed vault and every read is logged. Changing them on a schedule is not set up.',
+    ],
+    [
+      'SE:10',
+      'security/monitor-threats',
+      'Detect threats',
+      'partly',
+      'The logs are all in one place. Microsoft Defender for Cloud and alerts are not switched on here.',
+    ],
+  ],
+  costOptimization: [
+    [
+      'CO:02',
+      'cost-optimization/cost-model',
+      'Keep a cost model',
+      'met',
+      'Every line of the monthly cost is on this page, with its price and the day it was read.',
+    ],
+    [
+      'CO:04',
+      'cost-optimization/set-spending-guardrails',
+      'Set spending guardrails',
+      'partly',
+      'A budget emails you at 80% spent and at 100% forecast. It does not stop anything.',
+    ],
+    [
+      'CO:05',
+      'cost-optimization/get-best-rates',
+      'Get the best rates',
+      'open',
+      'Prices here are pay-as-you-go. A reservation is a commitment, so it is yours to make.',
+    ],
+    [
+      'CO:08',
+      'cost-optimization/optimize-environment-costs',
+      'Spend less outside production',
+      'open',
+      'This is the production size only. A test copy can run without zones, with a smaller database, and off at night.',
+    ],
+    [
+      'CO:10',
+      'cost-optimization/optimize-data-costs',
+      'Spend less on data',
+      'partly',
+      'Logs are kept for 30 days and backups for 7. Cheaper plans for the busy log tables are not used.',
+    ],
+    [
+      'CO:12',
+      'cost-optimization/optimize-scaling-costs',
+      'Scale with the cost in mind',
+      'met',
+      'The web tier and the gateway grow with demand and shrink after it, each with a limit.',
+    ],
+  ],
+  operationalExcellence: [
+    [
+      'OE:05',
+      'operational-excellence/infrastructure-as-code-design',
+      'Build it from code',
+      'met',
+      'Everything in the diagram is in one Terraform file.',
+    ],
+    [
+      'OE:07',
+      'operational-excellence/observability',
+      'Monitor the whole of it',
+      'partly',
+      'The platform’s logs are collected. Traces and measurements from inside your application are not.',
+    ],
+    [
+      'OE:10',
+      'operational-excellence/enable-automation',
+      'Automate the routine',
+      'partly',
+      'Updates, repair, scaling and certificate renewal run by themselves. Importing the first certificate does not.',
+    ],
+    [
+      'OE:11',
+      'operational-excellence/safe-deployments',
+      'Release in small steps',
+      'partly',
+      'Server changes roll out in batches and stop when a batch fails. There is no second environment to try them in first.',
+    ],
+  ],
+  performanceEfficiency: [
+    [
+      'PE:03',
+      'performance-efficiency/select-services',
+      'Pick the right services',
+      'met',
+      'Each service can grow in place: more gateway capacity, more servers, more database cores.',
+    ],
+    [
+      'PE:04',
+      'performance-efficiency/monitoring',
+      'Measure performance',
+      'partly',
+      'CPU and gateway measurements are there. Nothing measures what a user waits for.',
+    ],
+    [
+      'PE:05',
+      'performance-efficiency/scale-partition',
+      'Scale well',
+      'partly',
+      'The web tier adds servers on CPU. The database is one unit and is not split.',
+    ],
+    [
+      'PE:07',
+      'performance-efficiency/optimize-code-infrastructure',
+      'Hand work to the platform',
+      'met',
+      'TLS for visitors, load balancing, backups and patching are done by Azure, not by your code.',
+    ],
+  ],
+};
+
 const waf = {
   provider: 'azure',
   checkedOn: '2026-12-28',
@@ -201,197 +390,16 @@ const waf = {
     operationalExcellence: 11,
     performanceEfficiency: 12,
   },
-  checklist: [
-    reliability(
-      'reliability/simplify',
-      'RE:01',
-      'Keep the design simple',
-      'met',
-      'Two tiers, one region, and services Azure runs for you wherever there is one.'
-    ),
-    reliability(
-      'reliability/redundancy',
-      'RE:05',
-      'Add redundancy',
-      'met',
-      'The gateway, the web servers and the database all run in more than one availability zone.'
-    ),
-    reliability(
-      'reliability/scaling',
-      'RE:06',
-      'Scale in time',
-      'partly',
-      'The gateway and the web tier scale by themselves. The database does not: you change its size.'
-    ),
-    reliability(
-      'reliability/self-preservation',
-      'RE:07',
-      'Heal by itself',
-      'partly',
-      'Unhealthy servers are taken out and replaced. Retries and timeouts are your application’s part.'
-    ),
-    reliability(
-      'reliability/disaster-recovery',
-      'RE:09',
-      'Plan for losing the region',
-      'open',
-      'There is one region. Backups are copied to another, but nothing is ready there and no plan is written.'
-    ),
-    reliability(
-      'reliability/monitoring',
-      'RE:10',
-      'Watch its health',
-      'partly',
-      'Health checks and logs are in place. Alerts and targets are not.'
-    ),
-    security(
-      'security/segmentation',
-      'SE:04',
-      'Separate the parts',
-      'met',
-      'A subnet for each tier, a rule list on both inner subnets, and an identity for each part.'
-    ),
-    security(
-      'security/identity-access',
-      'SE:05',
-      'Limit who can do what',
-      'partly',
-      'No passwords between services, and read-only roles. Conditional access and just-in-time rights for people are set in your tenant.'
-    ),
-    security(
-      'security/networking',
-      'SE:06',
-      'Control traffic both ways',
-      'partly',
-      'What comes in is filtered three times. What goes out from the web tier is not filtered.'
-    ),
-    security(
-      'security/encryption',
-      'SE:07',
-      'Encrypt data',
-      'met',
-      'TLS on every hop, the one behind the gateway included. Azure encrypts the disks, the database and the vault at rest.'
-    ),
-    security(
-      'security/harden-resources',
-      'SE:08',
-      'Harden every part',
-      'met',
-      'No public address behind the gateway, no passwords on the servers, secure boot, and automatic system updates.'
-    ),
-    security(
-      'security/application-secrets',
-      'SE:09',
-      'Protect secrets',
-      'partly',
-      'Secrets sit in a closed vault and every read is logged. Changing them on a schedule is not set up.'
-    ),
-    security(
-      'security/monitor-threats',
-      'SE:10',
-      'Detect threats',
-      'partly',
-      'The logs are all in one place. Microsoft Defender for Cloud and alerts are not switched on here.'
-    ),
-    cost(
-      'cost-optimization/cost-model',
-      'CO:02',
-      'Keep a cost model',
-      'met',
-      'Every line of the monthly cost is on this page, with its price and the day it was read.'
-    ),
-    cost(
-      'cost-optimization/set-spending-guardrails',
-      'CO:04',
-      'Set spending guardrails',
-      'partly',
-      'A budget emails you at 80% spent and at 100% forecast. It does not stop anything.'
-    ),
-    cost(
-      'cost-optimization/get-best-rates',
-      'CO:05',
-      'Get the best rates',
-      'open',
-      'Prices here are pay-as-you-go. A reservation is a commitment, so it is yours to make.'
-    ),
-    cost(
-      'cost-optimization/optimize-environment-costs',
-      'CO:08',
-      'Spend less outside production',
-      'open',
-      'This is the production size only. A test copy can run without zones, with a smaller database, and off at night.'
-    ),
-    cost(
-      'cost-optimization/optimize-data-costs',
-      'CO:10',
-      'Spend less on data',
-      'partly',
-      'Logs are kept for 30 days and backups for 7. Cheaper plans for the busy log tables are not used.'
-    ),
-    cost(
-      'cost-optimization/optimize-scaling-costs',
-      'CO:12',
-      'Scale with the cost in mind',
-      'met',
-      'The web tier and the gateway grow with demand and shrink after it, each with a limit.'
-    ),
-    operations(
-      'operational-excellence/infrastructure-as-code-design',
-      'OE:05',
-      'Build it from code',
-      'met',
-      'Everything in the diagram is in one Terraform file.'
-    ),
-    operations(
-      'operational-excellence/observability',
-      'OE:07',
-      'Monitor the whole of it',
-      'partly',
-      'The platform’s logs are collected. Traces and measurements from inside your application are not.'
-    ),
-    operations(
-      'operational-excellence/enable-automation',
-      'OE:10',
-      'Automate the routine',
-      'partly',
-      'Updates, repair, scaling and certificate renewal run by themselves. Importing the first certificate does not.'
-    ),
-    operations(
-      'operational-excellence/safe-deployments',
-      'OE:11',
-      'Release in small steps',
-      'partly',
-      'Server changes roll out in batches and stop when a batch fails. There is no second environment to try them in first.'
-    ),
-    performance(
-      'performance-efficiency/select-services',
-      'PE:03',
-      'Pick the right services',
-      'met',
-      'Each service can grow in place: more gateway capacity, more servers, more database cores.'
-    ),
-    performance(
-      'performance-efficiency/monitoring',
-      'PE:04',
-      'Measure performance',
-      'partly',
-      'CPU and gateway measurements are there. Nothing measures what a user waits for.'
-    ),
-    performance(
-      'performance-efficiency/scale-partition',
-      'PE:05',
-      'Scale well',
-      'partly',
-      'The web tier adds servers on CPU. The database is one unit and is not split.'
-    ),
-    performance(
-      'performance-efficiency/optimize-code-infrastructure',
-      'PE:07',
-      'Hand work to the platform',
-      'met',
-      'TLS for visitors, load balancing, backups and patching are done by Azure, not by your code.'
-    ),
-  ],
+  checklist: Object.entries(checklistLines).flatMap(([pillar, lines]) =>
+    lines.map(([code, page, title, result, why]) => ({
+      pillar,
+      code,
+      title,
+      url: `${LEARN}/well-architected/${page}`,
+      result,
+      why,
+    }))
+  ),
 };
 
 // What was done with main.tf, and what was not. The first half is the job in

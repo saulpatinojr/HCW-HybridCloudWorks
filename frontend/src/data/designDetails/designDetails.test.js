@@ -6,8 +6,6 @@
  * when a claim loses its ground, or when two places that give the same number
  * stop agreeing.
  */
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { architecturesByProvider } from '../architectures';
 import { staticBlueprints as azureCards } from '@/pages/azure/architecture-blueprints';
@@ -15,7 +13,8 @@ import { scoreChecklist } from '@/lib/designDetails/checklistScore';
 import { monthlyTotal, roundedTotal } from '@/lib/designDetails/monthlyCost';
 import { DETAILED_DESIGNS, hasDesignDetails, loadDesignDetails } from './index';
 
-const PUBLIC = join(process.cwd(), 'public');
+// The names alone; nothing is loaded.
+const ICONS = Object.keys(import.meta.glob('/public/diagrams/icons/**/*.svg'));
 const CARDS = { azure: azureCards };
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const DOCS = /^https:\/\/learn\.microsoft\.com\/en-us\//;
@@ -44,7 +43,7 @@ describe.each(DETAILED_DESIGNS)('the details of $provider/$slug', ({ provider, s
     expect(new Set(serviceDetails.map(({ id }) => id)).size).toBe(serviceDetails.length);
     serviceDetails.forEach((service, i) => {
       expect(service.icon, service.name).toBe(design.keyServices[i].picture);
-      expect(existsSync(join(PUBLIC, service.icon)), service.icon).toBe(true);
+      expect(ICONS, service.name).toContain(`/public${service.icon}`);
       expect(service.summary.length, service.name).toBeGreaterThan(40);
       expect(service.settings.length, service.name).toBeGreaterThan(1);
       expect(service.docs.url, service.name).toMatch(DOCS);

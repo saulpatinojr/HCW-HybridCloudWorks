@@ -145,7 +145,7 @@ function TerraformCard({ code, checked }) {
 }
 
 function ImplementationTab({ architecture, sections }) {
-  const { hasLab, terraformCode, deploymentSteps } = sections;
+  const { hasLab, terraformCode, terraformChecked, deploymentSteps } = sections;
   return (
     <Part name="build" className="space-y-6">
       {deploymentSteps.length > 0 && (
@@ -165,9 +165,7 @@ function ImplementationTab({ architecture, sections }) {
         </Card>
       )}
 
-      {terraformCode && (
-        <TerraformCard code={terraformCode} checked={architecture.terraformChecked} />
-      )}
+      {terraformCode && <TerraformCard code={terraformCode} checked={terraformChecked} />}
 
       {hasLab && <LabCard labId={architecture.interactiveLabId} />}
     </Part>

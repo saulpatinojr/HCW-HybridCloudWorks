@@ -151,6 +151,18 @@ describe('ArchitectureDetailTemplate — Mini Landing Page (#1084)', () => {
       );
     });
 
+    it('says nothing was checked of Terraform typed in the admin', async () => {
+      mockFetchPublicContentItem.mockResolvedValue({
+        type: 'architecture',
+        cloudProvider: 'Azure',
+        terraformCode: 'resource "azurerm_resource_group" "mine" {}',
+      });
+      await press('landing-pane-door-outcome');
+      const terraform = await screen.findByTestId('design-terraform');
+      await waitFor(() => expect(terraform).toHaveTextContent(/"mine"/));
+      expect(terraform).not.toHaveTextContent(/terraform validate/i);
+    });
+
     it('opens the part a shared link names, and lets a pressed tab take over', async () => {
       renderArchitectureRoute(`${PAGE}#cost`, 'azure');
       expect(await screen.findByTestId('monthly-cost')).toBeInTheDocument();

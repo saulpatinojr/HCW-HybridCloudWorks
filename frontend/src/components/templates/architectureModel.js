@@ -106,9 +106,10 @@ function hasAssessment(waf) {
 
 // Everything the deep-dive tabs show, and which tabs have content. While the
 // long part of a design is still loading (`pending`), its tabs are there
-// already, so they do not jump in under the reader's hand.
-export function deepDiveSections(architecture, pending = false) {
-  const serviceDetails = listOf(architecture?.serviceDetails);
+// already, so they do not jump in under the reader's hand. `details` is that long
+// part (`src/data/designDetails`); a design from the admin has none.
+export function deepDiveSections(architecture, { details = null, pending = false } = {}) {
+  const serviceDetails = listOf(details?.serviceDetails);
   const implementation = implementationSection(architecture);
   const cost = costSection(architecture);
   const sections = {
@@ -116,6 +117,9 @@ export function deepDiveSections(architecture, pending = false) {
     ...implementation,
     ...cost,
     serviceDetails,
+    // What was checked is said of the code that was, not of one typed in the admin.
+    terraformChecked:
+      details?.terraformCode === implementation.terraformCode ? details.terraformChecked : '',
     hasServices: pending || serviceDetails.length > 0,
     hasWaf: pending || hasAssessment(architecture?.waf),
     hasImplementation: pending || implementation.hasImplementation,
