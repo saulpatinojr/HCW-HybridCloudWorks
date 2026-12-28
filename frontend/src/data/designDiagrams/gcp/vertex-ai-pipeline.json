@@ -1,0 +1,75 @@
+{
+  "width": 1590,
+  "height": 780,
+  "alt": "Google Cloud diagram of a machine learning pipeline on the Gemini platform, formerly Vertex AI: raw data feeds a feature store, a pipeline validates, trains and evaluates a model, and a model that passes goes to the registry. After approval it serves predictions to applications, and monitoring can start a new training run.",
+  "caption": "A model reaches users only after it passes its tests and somebody approves it, and drift starts the loop again.",
+  "steps": [
+    {
+      "at": [430, 290],
+      "partIds": ["data", "feat"],
+      "parts": [
+        [241, 296, 139, 134],
+        [400, 296, 160, 131]
+      ],
+      "lines": [
+        [325, 321, 140, 18],
+        [495, 321, 220, 18],
+        [560, 311, 89, 39],
+        [412, 272, 36, 36]
+      ]
+    },
+    {
+      "at": [670, 290],
+      "partIds": ["ci", "pipe", "ar"],
+      "parts": [
+        [30, 145, 150, 90],
+        [636, 296, 188, 112],
+        [696, 556, 245, 68]
+      ],
+      "lines": [
+        [161, 181, 568, 18],
+        [711, 181, 18, 134],
+        [342, 171, 122, 39],
+        [721, 491, 18, 84],
+        [694, 514, 73, 39],
+        [652, 272, 36, 36]
+      ]
+    },
+    {
+      "at": [930, 290],
+      "partIds": ["pipe", "reg"],
+      "parts": [
+        [636, 296, 188, 112],
+        [900, 296, 160, 112]
+      ],
+      "lines": [
+        [745, 321, 220, 18],
+        [794, 311, 122, 39],
+        [912, 272, 36, 36]
+      ]
+    },
+    {
+      "at": [1250, 290],
+      "partIds": ["reg", "end", "apps", "mon"],
+      "parts": [
+        [900, 296, 160, 112],
+        [1122, 296, 157, 112],
+        [1400, 290, 160, 80],
+        [897, 142, 166, 111]
+      ],
+      "lines": [
+        [995, 321, 190, 18],
+        [1045, 311, 89, 39],
+        [1215, 321, 204, 18],
+        [1264, 311, 105, 39],
+        [1191, 211, 18, 104],
+        [995, 211, 214, 18],
+        [1080, 201, 102, 39],
+        [731, 211, 234, 18],
+        [731, 211, 18, 104],
+        [796, 201, 77, 39],
+        [1232, 272, 36, 36]
+      ]
+    }
+  ]
+}

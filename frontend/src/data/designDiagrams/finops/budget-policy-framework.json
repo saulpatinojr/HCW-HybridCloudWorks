@@ -1,0 +1,74 @@
+{
+  "width": 1590,
+  "height": 790,
+  "alt": "Diagram of budgets tied to rules: budgets on the billing account, folders and projects send threshold alerts to Pub/Sub, and a function reads the rules. In sandbox projects it blocks expensive machine types and stops running machines. Everywhere else the owner and finance get a message and decide.",
+  "caption": "Automatic limits touch only sandboxes, and people decide everywhere else.",
+  "steps": [
+    {
+      "at": [480, 320],
+      "partIds": ["s1", "s2", "s3", "bud"],
+      "parts": [
+        [80, 170, 200, 80],
+        [80, 320, 200, 80],
+        [80, 470, 200, 80],
+        [444, 326, 192, 113]
+      ],
+      "lines": [
+        [261, 201, 118, 18],
+        [361, 201, 18, 153],
+        [361, 336, 164, 18],
+        [261, 351, 264, 18],
+        [261, 501, 118, 18],
+        [361, 366, 18, 153],
+        [361, 366, 164, 18],
+        [462, 302, 36, 36]
+      ]
+    },
+    {
+      "at": [660, 320],
+      "partIds": ["bud", "ps", "fn", "own"],
+      "parts": [
+        [444, 326, 192, 113],
+        [646, 326, 149, 112],
+        [802, 282, 175, 112],
+        [1200, 510, 280, 100]
+      ],
+      "lines": [
+        [555, 351, 150, 18],
+        [735, 351, 140, 18],
+        [881, 375, 18, 194],
+        [881, 551, 338, 18],
+        [986, 541, 126, 39],
+        [642, 302, 36, 36]
+      ]
+    },
+    {
+      "at": [1110, 150],
+      "partIds": ["fn", "pol"],
+      "parts": [
+        [802, 282, 175, 112],
+        [1138, 156, 296, 68]
+      ],
+      "lines": [
+        [905, 341, 134, 18],
+        [1021, 181, 18, 178],
+        [1021, 181, 136, 18],
+        [1092, 132, 36, 36]
+      ]
+    },
+    {
+      "at": [1110, 280],
+      "partIds": ["fn", "stop"],
+      "parts": [
+        [802, 282, 175, 112],
+        [1136, 286, 286, 68]
+      ],
+      "lines": [
+        [905, 361, 154, 18],
+        [1041, 311, 18, 68],
+        [1041, 311, 114, 18],
+        [1092, 262, 36, 36]
+      ]
+    }
+  ]
+}

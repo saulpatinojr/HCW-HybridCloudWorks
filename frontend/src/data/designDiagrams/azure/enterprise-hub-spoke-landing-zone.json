@@ -1,0 +1,89 @@
+{
+  "width": 1590,
+  "height": 900,
+  "alt": "Azure diagram of a hub-and-spoke landing zone: on-premises traffic enters a hub network through an ExpressRoute or VPN gateway and passes Azure Firewall Premium before it reaches two peered spoke networks, each in its own subscription. A shared DNS Private Resolver answers names, and Azure Policy covers every subscription.",
+  "caption": "Everything that crosses a boundary goes through one firewall, and every subscription inherits the same policies.",
+  "steps": [
+    {
+      "at": [180, 360],
+      "partIds": ["onprem", "gw"],
+      "parts": [
+        [25, 356, 130, 116],
+        [349, 310, 163, 115]
+      ],
+      "lines": [
+        [105, 381, 316, 18],
+        [121, 371, 125, 39],
+        [162, 342, 36, 36]
+      ]
+    },
+    {
+      "at": [630, 360],
+      "partIds": ["fw", "internet"],
+      "parts": [
+        [628, 313, 145, 107],
+        [44, 516, 92, 94]
+      ],
+      "lines": [
+        [439, 381, 246, 18],
+        [524, 371, 76, 39],
+        [691, 401, 18, 78],
+        [171, 461, 538, 18],
+        [171, 461, 18, 98],
+        [101, 541, 88, 18],
+        [146, 451, 133, 39],
+        [612, 342, 36, 36]
+      ]
+    },
+    {
+      "at": [900, 350],
+      "partIds": ["fw", "udr_a", "udr_b", "app_a", "app_b"],
+      "parts": [
+        [628, 313, 145, 107],
+        [978, 358, 273, 43],
+        [978, 668, 273, 43],
+        [1343, 298, 114, 91],
+        [1343, 608, 114, 91]
+      ],
+      "lines": [
+        [715, 381, 254, 18],
+        [862, 371, 77, 39],
+        [715, 393, 209, 18],
+        [906, 393, 18, 156],
+        [906, 531, 63, 18],
+        [876, 446, 77, 39],
+        [882, 332, 36, 36]
+      ]
+    },
+    {
+      "at": [640, 550],
+      "partIds": ["dns", "zones"],
+      "parts": [
+        [599, 519, 203, 89],
+        [396, 686, 240, 68]
+      ],
+      "lines": [
+        [871, 411, 98, 18],
+        [871, 411, 18, 138],
+        [715, 531, 174, 18],
+        [881, 631, 88, 18],
+        [881, 551, 18, 98],
+        [715, 551, 184, 18],
+        [852, 574, 76, 58],
+        [421, 641, 18, 64],
+        [386, 654, 87, 39],
+        [622, 532, 36, 36]
+      ]
+    },
+    {
+      "at": [540, 130],
+      "partIds": ["policy", "nsg_a", "nsg_b"],
+      "parts": [
+        [559, 108, 746, 44],
+        [980, 308, 175, 44],
+        [980, 618, 175, 44]
+      ],
+      "lines": [[522, 112, 36, 36]]
+    }
+  ]
+}

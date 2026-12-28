@@ -1,7 +1,7 @@
 /**
  * The designs page of a provider hub (AWS, Azure, Google Cloud, FinOps): the
- * first design large, with what it is made of drawn where there is a drawing,
- * and every other one as a card in the provider's own style. Each page keeps
+ * first design large, with its diagram beside it, and every other one as a card
+ * in the provider's own style. Each page keeps
  * its words and how a published design is read; the page itself lives here.
  */
 import React, { useState } from 'react';
@@ -10,7 +10,7 @@ import { Helmet } from 'react-helmet-async';
 import FilterChips from '@/components/shared/FilterChips';
 import PageIntro from '@/components/shared/PageIntro';
 import PageSection from '@/components/shared/PageSection';
-import PlanDrawing, { hasPlan } from '@/components/architecture/PlanDrawing';
+import { designDiagram } from '@/data/designDiagrams';
 import { routes } from '@/lib/routeFactory';
 
 const ALL = 'All';
@@ -40,8 +40,27 @@ function Facts({ design, className = '' }) {
   );
 }
 
-function FeaturedDesign({ design, to }) {
-  const drawn = hasPlan(design.slug);
+/**
+ * A design's own diagram, small. It is there to be recognized and not to be
+ * read, which is what the design's page is for, so it says nothing to a screen
+ * reader: the title is beside it. White in the dark theme too, like the page.
+ */
+function DiagramPicture({ diagram, className = '' }) {
+  const { picture, width, height } = diagram;
+  return (
+    <img
+      src={picture}
+      alt=""
+      width={width}
+      height={height}
+      loading="lazy"
+      decoding="async"
+      className={`block h-auto w-full rounded-lg bg-white ${className}`}
+    />
+  );
+}
+
+function FeaturedDesign({ design, diagram, to }) {
   return (
     <article className="mb-12 grid overflow-hidden rounded-xl border bg-card lg:grid-cols-2">
       <div className="p-6 md:p-8">
@@ -59,8 +78,8 @@ function FeaturedDesign({ design, to }) {
         )}
       </div>
       <div className="flex items-center justify-center bg-soft p-6 text-on-soft md:p-8">
-        {drawn ? (
-          <PlanDrawing slug={design.slug} title={design.title} smallOnly />
+        {diagram ? (
+          <DiagramPicture diagram={diagram} className="p-2" />
         ) : (
           <span className="material-symbols-outlined icon-96" aria-hidden="true">
             {design.icon || 'schema'}
@@ -71,14 +90,10 @@ function FeaturedDesign({ design, to }) {
   );
 }
 
-function DesignCard({ design, to }) {
+function DesignCard({ design, diagram, to }) {
   const body = (
     <>
-      {hasPlan(design.slug) && (
-        <span className="mb-4 block rounded-lg bg-low p-3">
-          <PlanDrawing slug={design.slug} title={design.title} smallOnly />
-        </span>
-      )}
+      {diagram && <DiagramPicture diagram={diagram} className="mb-4 border p-2" />}
       <h3 className="type-card-title">{design.title}</h3>
       <p className="mb-4">{design.description}</p>
       <Facts design={design} className="mt-auto" />
@@ -110,6 +125,7 @@ export default function DesignGallery({ provider, title, lead, meta, designs, ca
   const rest = shown.filter((design) => design !== featured);
   const linkFor = (design) =>
     design.slug ? `${routes.architectureDesigns(provider)}/${design.slug}` : null;
+  const diagramFor = (design) => (design.slug ? designDiagram(provider, design.slug) : null);
 
   return (
     <div className="page-shell flex-grow">
@@ -127,7 +143,9 @@ export default function DesignGallery({ provider, title, lead, meta, designs, ca
           className="mb-8"
         />
       )}
-      {featured && <FeaturedDesign design={featured} to={linkFor(featured)} />}
+      {featured && (
+        <FeaturedDesign design={featured} diagram={diagramFor(featured)} to={linkFor(featured)} />
+      )}
       {rest.length > 0 && (
         <PageSection title="More designs">
           <div className="hub-cards hub-cards-designs" data-columns="3">
@@ -135,6 +153,7 @@ export default function DesignGallery({ provider, title, lead, meta, designs, ca
               <DesignCard
                 key={design.slug || design.id || design.title}
                 design={design}
+                diagram={diagramFor(design)}
                 to={linkFor(design)}
               />
             ))}

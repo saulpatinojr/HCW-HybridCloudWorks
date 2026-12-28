@@ -1,0 +1,81 @@
+{
+  "width": 1590,
+  "height": 900,
+  "alt": "Google Cloud diagram of global load balancing: users reach one anycast IP address on a global external Application Load Balancer, a URL map picks a backend service guarded by Google Cloud Armor and cached by Cloud CDN, and traffic goes to Compute Engine and Cloud Run in the nearest of two regions.",
+  "caption": "One address for the whole world, with security and caching before any request reaches a region.",
+  "steps": [
+    {
+      "at": [310, 360],
+      "partIds": ["users", "lb"],
+      "parts": [
+        [30, 360, 130, 80],
+        [248, 366, 245, 134]
+      ],
+      "lines": [
+        [141, 391, 214, 18],
+        [168, 381, 72, 39],
+        [292, 342, 36, 36]
+      ]
+    },
+    {
+      "at": [740, 230],
+      "partIds": ["armor", "be"],
+      "parts": [
+        [721, 152, 198, 112],
+        [735, 360, 170, 80]
+      ],
+      "lines": [
+        [811, 245, 18, 134],
+        [787, 293, 66, 39],
+        [722, 212, 36, 36]
+      ]
+    },
+    {
+      "at": [540, 440],
+      "partIds": ["lb", "map", "be"],
+      "parts": [
+        [248, 366, 245, 134],
+        [510, 322, 180, 112],
+        [735, 360, 170, 80]
+      ],
+      "lines": [
+        [385, 391, 200, 18],
+        [615, 391, 139, 18],
+        [522, 422, 36, 36]
+      ]
+    },
+    {
+      "at": [1050, 570],
+      "partIds": ["be", "r1", "r2"],
+      "parts": [
+        [735, 360, 170, 80],
+        [1080, 120, 470, 320],
+        [1080, 440, 470, 320]
+      ],
+      "lines": [
+        [886, 381, 133, 18],
+        [1001, 271, 18, 128],
+        [1001, 271, 98, 18],
+        [969, 310, 81, 39],
+        [886, 401, 133, 18],
+        [1001, 401, 18, 208],
+        [1001, 591, 98, 18],
+        [956, 482, 108, 58],
+        [1032, 552, 36, 36]
+      ]
+    },
+    {
+      "at": [740, 600],
+      "partIds": ["cdn", "be"],
+      "parts": [
+        [724, 566, 193, 113],
+        [735, 360, 170, 80]
+      ],
+      "lines": [
+        [811, 421, 18, 164],
+        [759, 484, 121, 39],
+        [722, 582, 36, 36]
+      ]
+    }
+  ]
+}

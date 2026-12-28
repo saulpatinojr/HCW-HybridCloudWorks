@@ -1,0 +1,88 @@
+{
+  "width": 1590,
+  "height": 790,
+  "alt": "AWS diagram of a serverless API: clients call Amazon API Gateway over HTTPS, it checks their token with an authorizer and invokes an AWS Lambda function that reads and writes Amazon DynamoDB with its own role. DynamoDB Streams can start a second function, and logs and traces go to CloudWatch and X-Ray.",
+  "caption": "Nothing here runs, or bills for compute, until a request arrives.",
+  "steps": [
+    {
+      "at": [330, 300],
+      "partIds": ["client", "api", "auth"],
+      "parts": [
+        [47, 296, 126, 113],
+        [291, 296, 198, 113],
+        [356, 166, 303, 68]
+      ],
+      "lines": [
+        [125, 321, 250, 18],
+        [173, 311, 72, 39],
+        [381, 215, 18, 100],
+        [335, 246, 109, 39],
+        [312, 282, 36, 36]
+      ]
+    },
+    {
+      "at": [640, 370],
+      "partIds": ["api", "fn"],
+      "parts": [
+        [291, 296, 198, 113],
+        [610, 252, 180, 112]
+      ],
+      "lines": [
+        [405, 321, 280, 18],
+        [511, 311, 68, 39],
+        [622, 352, 36, 36]
+      ]
+    },
+    {
+      "at": [960, 300],
+      "partIds": ["fn", "db", "role"],
+      "parts": [
+        [610, 252, 180, 112],
+        [928, 296, 184, 113],
+        [826, 170, 304, 60]
+      ],
+      "lines": [
+        [715, 321, 290, 18],
+        [807, 311, 106, 39],
+        [715, 306, 94, 18],
+        [791, 191, 18, 133],
+        [791, 191, 54, 18],
+        [942, 282, 36, 36]
+      ]
+    },
+    {
+      "at": [1160, 450],
+      "partIds": ["db", "stream", "worker"],
+      "parts": [
+        [928, 296, 184, 113],
+        [1126, 446, 188, 113],
+        [1340, 446, 180, 113]
+      ],
+      "lines": [
+        [1035, 321, 194, 18],
+        [1211, 321, 18, 144],
+        [1076, 311, 117, 39],
+        [1235, 471, 180, 18],
+        [1142, 432, 36, 36]
+      ]
+    },
+    {
+      "at": [700, 480],
+      "partIds": ["fn", "cw", "xray"],
+      "parts": [
+        [610, 252, 180, 112],
+        [446, 526, 189, 113],
+        [796, 526, 128, 113]
+      ],
+      "lines": [
+        [681, 345, 18, 114],
+        [531, 441, 168, 18],
+        [531, 441, 18, 104],
+        [701, 345, 18, 114],
+        [701, 441, 168, 18],
+        [851, 441, 18, 104],
+        [682, 462, 36, 36]
+      ]
+    }
+  ]
+}

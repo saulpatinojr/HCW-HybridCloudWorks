@@ -1,0 +1,90 @@
+{
+  "width": 1590,
+  "height": 800,
+  "alt": "AWS diagram of a data lake: sources land files in a raw Amazon S3 bucket, AWS Glue jobs clean them into curated tables, and a crawler records the schemas in the Glue Data Catalog, where AWS Lake Formation holds the permissions. Analysts query the tables with Amazon Athena, and older data moves to a cheaper tier.",
+  "caption": "Storage and queries grow separately, so nobody pays for a cluster that sits waiting.",
+  "steps": [
+    {
+      "at": [320, 360],
+      "partIds": ["src", "raw"],
+      "parts": [
+        [44, 356, 132, 132],
+        [282, 356, 196, 113]
+      ],
+      "lines": [
+        [121, 381, 244, 18],
+        [169, 371, 57, 39],
+        [302, 342, 36, 36]
+      ]
+    },
+    {
+      "at": [630, 360],
+      "partIds": ["raw", "etl", "clean", "crawl"],
+      "parts": [
+        [282, 356, 196, 113],
+        [601, 356, 177, 113],
+        [897, 312, 185, 112],
+        [476, 161, 128, 93]
+      ],
+      "lines": [
+        [395, 381, 280, 18],
+        [506, 371, 57, 39],
+        [705, 381, 270, 18],
+        [784, 371, 113, 39],
+        [371, 211, 154, 18],
+        [371, 211, 18, 164],
+        [612, 342, 36, 36]
+      ]
+    },
+    {
+      "at": [760, 180],
+      "partIds": ["catalog", "crawl", "lf"],
+      "parts": [
+        [765, 161, 170, 93],
+        [476, 161, 128, 93],
+        [1031, 161, 198, 93]
+      ],
+      "lines": [
+        [555, 211, 282, 18],
+        [637, 201, 118, 39],
+        [863, 211, 252, 18],
+        [928, 201, 122, 39],
+        [742, 162, 36, 36]
+      ]
+    },
+    {
+      "at": [1180, 360],
+      "partIds": ["people", "athena", "clean", "catalog"],
+      "parts": [
+        [1423, 356, 94, 94],
+        [1165, 356, 149, 132],
+        [897, 312, 185, 112],
+        [765, 161, 170, 93]
+      ],
+      "lines": [
+        [1255, 381, 200, 18],
+        [1360, 371, 53, 39],
+        [1005, 381, 220, 18],
+        [1086, 371, 57, 39],
+        [841, 235, 18, 64],
+        [841, 281, 408, 18],
+        [1231, 281, 18, 94],
+        [960, 271, 173, 39],
+        [1162, 342, 36, 36]
+      ]
+    },
+    {
+      "at": [930, 560],
+      "partIds": ["clean", "cold"],
+      "parts": [
+        [897, 312, 185, 112],
+        [874, 526, 232, 113]
+      ],
+      "lines": [
+        [981, 405, 18, 140],
+        [929, 456, 122, 39],
+        [912, 542, 36, 36]
+      ]
+    }
+  ]
+}

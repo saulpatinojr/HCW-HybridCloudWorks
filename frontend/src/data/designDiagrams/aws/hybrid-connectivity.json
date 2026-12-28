@@ -1,0 +1,95 @@
+{
+  "width": 1590,
+  "height": 950,
+  "alt": "AWS diagram of a hybrid network: a data center reaches AWS through two Direct Connect locations and a Direct Connect gateway to AWS Transit Gateway, which connects production, non-production and shared services VPCs. A Site-to-Site VPN over the internet is the backup, and Route 53 Resolver answers names both ways.",
+  "caption": "One hub joins every network, with a private path first and an encrypted backup behind it.",
+  "steps": [
+    {
+      "at": [440, 210],
+      "partIds": ["router", "dx"],
+      "parts": [
+        [177, 356, 167, 113],
+        [414, 216, 192, 113]
+      ],
+      "lines": [
+        [251, 241, 18, 134],
+        [251, 241, 244, 18],
+        [276, 231, 129, 39],
+        [422, 192, 36, 36]
+      ]
+    },
+    {
+      "at": [740, 210],
+      "partIds": ["dxgw", "dx", "tgw"],
+      "parts": [
+        [726, 216, 148, 116],
+        [414, 216, 192, 113],
+        [922, 356, 176, 134]
+      ],
+      "lines": [
+        [525, 241, 261, 18],
+        [621, 231, 105, 39],
+        [814, 241, 205, 18],
+        [1001, 241, 18, 134],
+        [722, 192, 36, 36]
+      ]
+    },
+    {
+      "at": [1060, 350],
+      "partIds": ["tgw", "vpc_prod", "vpc_dev", "vpc_shared"],
+      "parts": [
+        [922, 356, 176, 134],
+        [1200, 160, 330, 200],
+        [1200, 360, 330, 200],
+        [1200, 580, 330, 200]
+      ],
+      "lines": [
+        [1025, 369, 134, 18],
+        [1141, 251, 18, 136],
+        [1141, 251, 78, 18],
+        [1091, 320, 118, 39],
+        [1025, 381, 104, 18],
+        [1111, 381, 18, 88],
+        [1111, 451, 108, 18],
+        [1025, 393, 74, 18],
+        [1081, 393, 18, 246],
+        [1081, 621, 138, 18],
+        [1042, 332, 36, 36]
+      ]
+    },
+    {
+      "at": [740, 490],
+      "partIds": ["router", "net", "vpn", "tgw"],
+      "parts": [
+        [177, 356, 167, 113],
+        [464, 505, 92, 76],
+        [716, 496, 169, 94],
+        [922, 356, 176, 134]
+      ],
+      "lines": [
+        [275, 381, 94, 18],
+        [351, 381, 18, 158],
+        [351, 521, 144, 18],
+        [525, 521, 260, 18],
+        [596, 511, 117, 39],
+        [815, 521, 124, 18],
+        [921, 381, 18, 158],
+        [921, 381, 74, 18],
+        [722, 472, 36, 36]
+      ]
+    },
+    {
+      "at": [1290, 650],
+      "partIds": ["ad", "res"],
+      "parts": [
+        [89, 646, 203, 94],
+        [1282, 646, 177, 113]
+      ],
+      "lines": [
+        [195, 671, 1160, 18],
+        [544, 661, 348, 39],
+        [1272, 632, 36, 36]
+      ]
+    }
+  ]
+}

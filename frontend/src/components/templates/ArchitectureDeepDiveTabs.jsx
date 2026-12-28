@@ -8,6 +8,7 @@ import RichTextBody from '@/components/shared/RichTextBody';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { formatIsoDay } from '@/lib/designDetails/isoDay';
 import { downloadText } from '@/lib/downloadText';
 // Lazy: WafAssessment pulls chart.js (vendor-charts) via FrameworkRadar.
 const WafAssessment = React.lazy(() => import('@/components/architecture/WafAssessment'));
@@ -192,6 +193,21 @@ function CostTrapCard({ trap }) {
         <p className="text-ink-2">
           <span className="font-semibold text-ok">Mitigation: </span>
           {trap.mitigation}
+        </p>
+      )}
+      {trap.source && (
+        <p className="m-0 text-sm text-ink-2">
+          Prices:{' '}
+          <a
+            href={trap.source.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-link underline-offset-2 hover:underline"
+          >
+            the provider&rsquo;s page
+            <span className="sr-only"> for {trap.service}</span>
+          </a>
+          , read {formatIsoDay(trap.source.readOn)}
         </p>
       )}
     </div>
