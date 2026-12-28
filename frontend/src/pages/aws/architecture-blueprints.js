@@ -28,12 +28,14 @@ export const staticBlueprints = [
     title: 'Global Load Balancing',
     description:
       'High-availability routing with Global Accelerator, Route 53 and regional load balancers, with health checks and failover between regions.',
+    cost: 'About $240 a month',
   }),
   design('multi-region-dr', 'rebase_edit', '400', {
     category: 'Disaster Recovery',
     title: 'Multi-Region DR',
     description:
-      'Active-Passive setup using RDS Aurora Global Database and S3 Cross-Region Replication for mission-critical apps.',
+      'A small standby region with a live copy of the data, using Aurora Global Database and S3 Cross-Region Replication.',
+    cost: 'About $450 a month',
   }),
   design('container-orchestration', 'hub', '300', {
     category: 'Containers',
