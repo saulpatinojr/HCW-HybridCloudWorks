@@ -2,6 +2,7 @@ import React from 'react';
 import { ExternalLink } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import ChecklistAssessment from '@/components/architecture/ChecklistAssessment';
 import FrameworkRadar from '@/components/widgets/FrameworkRadar';
 import { getFramework, isPillarOfProvider } from '@/config/wellArchitectedPillars';
 
@@ -13,6 +14,9 @@ import { getFramework, isPillarOfProvider } from '@/config/wellArchitectedPillar
  * from config. Pillars the vendor does not define are dropped, not drawn: a
  * radar axis is a claim about the framework, and this component refuses to
  * invent one even if a stored document carries a stray id.
+ *
+ * A design with checklist lines (`waf.checklist`) is drawn from those instead,
+ * by ChecklistAssessment, and its scores are counted from the lines.
  *
  * Lazy-load this component — FrameworkRadar pulls chart.js into vendor-charts.
  */
@@ -28,6 +32,7 @@ function attributionText(waf) {
 }
 
 export default function WafAssessment({ waf }) {
+  if (Array.isArray(waf?.checklist)) return <ChecklistAssessment waf={waf} />;
   const framework = getFramework(waf?.provider);
   if (!framework || !Array.isArray(waf?.pillars) || waf.pillars.length === 0) return null;
 

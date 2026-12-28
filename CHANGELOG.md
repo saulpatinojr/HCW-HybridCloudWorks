@@ -19,6 +19,17 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Architecture designs: the four panes open what they say, starting with Secure 2-Tier Application on Azure.** On
+  [that page](https://hybridcloudworks.com/azure/architecture-designs/secure-2-tier-azure), **How it works** starts the
+  walk-through on the diagram, **Key services** opens a section for each of the nine services, **Security and best
+  practices** opens an assessment against Microsoft's own review checklist, and **Outcome** leads to the build steps and
+  to the monthly cost. Each part has its own link, such as `#cost`, so it can be shared. The assessment shows the
+  checklist line and Microsoft's page behind every mark. The cost is a table of 12 prices with the day they were read,
+  and comes to about $1,220 a month: the page used to say $680 to $1,250, with a split that did not hold. The Terraform
+  is now the whole design in one file to download, and a new check runs `terraform validate` on it. The page says it has
+  not been applied. The other designs keep their page until theirs is written, without the empty Well-Architected tab
+  they had. How it is made: [Design details](docs/content/design-details.md).
+
 - **Image Prompts: style packs.** The site can now draw covers in a style of your own. Upload the style as a zip under
   **Style packs** on [Image Prompts](https://hybridcloudworks.com/admin/image-prompts), look at its sample pictures, and
   press **Make default**, or assign it to some pages only. The site then draws each cover itself, with a square version
@@ -49,6 +60,15 @@ This project has not cut a tagged release; entries are grouped under
   catalogue gains one program that keeps entries only, loses one that was not wanted (a stored copy with an application
   stays), and one application form follows its published 2027 version. The website works against the older server; how
   a program is joined, the import and the catalogue changes arrive with the next server deploy.
+
+- **Architecture designs: the first drawn diagram, with a walk-through.** The
+  [Secure 2-Tier design](https://hybridcloudworks.com/azure/architecture-designs/secure-2-tier-azure) shows a real
+  diagram with Azure's own icons in place of its strip of boxes. Its numbers are the page's "How it works" steps:
+  pressing one lights up the parts that step is about and shows its words, and on a phone the picture moves in on them.
+  The editable draw.io file can be downloaded, and a shared link shows the picture. Three details on that page are
+  corrected with it: what runs in the web subnet, the setting that makes the database subnet's rules apply to its
+  private endpoint, and how the web tier reaches Key Vault. How to add the next one:
+  [Design diagrams](docs/content/design-diagrams.md).
 
 - **Docs site: Cloud Crawler's App edition is at 0.4.1.** The pages in
   [`docs/apps/cloud-crawler/`](docs/apps/cloud-crawler/index.md) name
@@ -115,6 +135,9 @@ This project has not cut a tagged release; entries are grouped under
   the next server deploy until that has run.
 
 ### Fixed
+
+- **Pins on an uploaded architecture diagram stand on their shapes.** They were placed on the frame around the picture
+  and not on the picture, so on a picture of any other shape they sat beside what they point at.
 
 - **A cover you upload no longer stops a post from going live.**
   The publish check asked every blog post for the prompt its cover was made from. A cover that was uploaded, imported or
@@ -478,6 +501,15 @@ This project has not cut a tagged release; entries are grouped under
   counting is server code and takes effect at the next server deploy; until then only the aging-out list changes.
 
 ### Changed
+
+- **Nothing on the site credits anyone but its author.** Owner direction 2026-12-28: he is the sole author, creator and
+  owner of the site, and nothing on it is co-authored or co-engineered. Five designs said "Co-engineered and validated
+  with" a vendor or a tool, and the other twenty said "Validated against multi-cloud production baselines". Nobody had
+  checked either, so both are gone, with the data behind them. The box they stood in now says what the browser lab is:
+  tools ready to use, working on the lab's own small example and not on the design. It no longer promises 15 minutes:
+  the labs that 13 of the 25 designs open take 20 or 25. The GitHub articles page and an article with no named author said "HCW team";
+  both now say Hybrid Cloud Works. A test (`frontend/src/public-copy.test.js`) reads the site's wording and fails if a
+  shared credit comes back. Website only.
 
 - **Pipeline: a piece's "sent from" chip names the record as it is called today.** Owner decision 2026-12-26, the
   last item of the hand-off audit. A piece another Page sent keeps the record's name as it was when the piece was

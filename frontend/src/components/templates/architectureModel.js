@@ -2,12 +2,18 @@
 // which deep-dive tabs have something in them, and where each landing pane
 // leads.
 
+import { designDiagram } from '@/data/designDiagrams';
+
 function hasText(value) {
   return Boolean(value) && String(value).trim() !== '';
 }
 
 export function hasNonEmptyList(list) {
   return Array.isArray(list) && list.some(hasText);
+}
+
+function nonEmptyArray(list) {
+  return Array.isArray(list) && list.length > 0;
 }
 
 // `list` with `keep` applied, or an empty list when it is not a list at all.
@@ -65,14 +71,12 @@ function overviewSection(architecture) {
 function implementationSection(architecture) {
   const deploymentSteps = listOf(architecture?.deploymentSteps, hasText);
   const terraformCode = hasText(architecture?.terraformCode) ? architecture.terraformCode : '';
-  const hasLabVerification = Boolean(
-    architecture?.interactiveLabId || architecture?.ecosystemPartnerValidation
-  );
+  const hasLab = hasText(architecture?.interactiveLabId);
   return {
     deploymentSteps,
     terraformCode,
-    hasLabVerification,
-    hasImplementation: Boolean(terraformCode || deploymentSteps.length > 0 || hasLabVerification),
+    hasLab,
+    hasImplementation: Boolean(terraformCode || deploymentSteps.length > 0 || hasLab),
   };
 }
 
@@ -94,42 +98,68 @@ function costSection(architecture) {
   };
 }
 
-// Everything the deep-dive tabs show, and which tabs have content.
-export function deepDiveSections(architecture) {
+// An assessment the page can draw: checklist lines, or the scores a design
+// stored from the admin carries. Anything else would open an empty section.
+function hasAssessment(waf) {
+  return nonEmptyArray(waf?.checklist) || nonEmptyArray(waf?.pillars);
+}
+
+// Everything the deep-dive tabs show, and which tabs have content. While the
+// long part of a design is still loading (`pending`), its tabs are there
+// already, so they do not jump in under the reader's hand. `details` is that long
+// part (`src/data/designDetails`); a design from the admin has none.
+export function deepDiveSections(architecture, { details = null, pending = false } = {}) {
+  const serviceDetails = listOf(details?.serviceDetails);
+  const implementation = implementationSection(architecture);
+  const cost = costSection(architecture);
   const sections = {
     ...overviewSection(architecture),
-    hasWaf: Boolean(architecture?.waf),
-    ...implementationSection(architecture),
-    ...costSection(architecture),
+    ...implementation,
+    ...cost,
+    serviceDetails,
+    // What was checked is said of the code that was, not of one typed in the admin.
+    terraformChecked:
+      details?.terraformCode === implementation.terraformCode ? details.terraformChecked : '',
+    hasServices: pending || serviceDetails.length > 0,
+    hasWaf: pending || hasAssessment(architecture?.waf),
+    hasImplementation: pending || implementation.hasImplementation,
+    hasCost: pending || cost.hasCost,
   };
   sections.availableTabs = [
     sections.hasOverview && { value: 'overview', label: 'Overview' },
-    sections.hasWaf && { value: 'waf', label: 'Well-Architected' },
-    sections.hasImplementation && { value: 'implementation', label: 'Implementation' },
-    sections.hasCost && { value: 'cost', label: 'Cost Analysis' },
+    sections.hasServices && { value: 'services', label: 'Services' },
+    sections.hasWaf && { value: 'security', label: 'Well-Architected' },
+    sections.hasImplementation && { value: 'build', label: 'Build it' },
+    sections.hasCost && { value: 'cost', label: 'Cost' },
   ].filter(Boolean);
   return sections;
 }
 
-function outcomeTab({ hasCost, hasImplementation }) {
-  if (hasCost) return 'cost';
-  return hasImplementation ? 'implementation' : 'overview';
+// The tab a link's `#part` opens, or '' for a part that is not in the tabs.
+// Every tab's own name works (`#cost`), and `#service-<id>` is one service.
+export function tabOfHash(hash, availableTabs) {
+  const part = String(hash || '').replace(/^#/, '');
+  const wanted = part.startsWith('service-') ? 'services' : part;
+  return availableTabs.some(({ value }) => value === wanted) ? wanted : '';
 }
 
-// Which tab a landing pane opens. Undefined for a pane with no deep dive.
-export function paneTab(paneId, sections) {
-  const overviewOrImplementation = sections.hasOverview ? 'overview' : 'implementation';
-  const targets = {
-    'how-it-works': overviewOrImplementation,
-    'key-services': overviewOrImplementation,
-    security: sections.hasWaf ? 'waf' : 'overview',
-    outcome: outcomeTab(sections),
+const door = (part, label) => ({ to: `#${part}`, label });
+
+// Where each landing pane leads: to its own part of the page, or, when the
+// design has no such part, to the overview. A pane with nowhere to go has no
+// door. The outcome has two: how to build it, and what it costs.
+export function paneDoors(sections, hasWalkThrough) {
+  const overview = sections.hasOverview ? [door('overview', 'Read the overview')] : [];
+  const outcome = [
+    sections.hasImplementation && door('build', 'How to build it'),
+    sections.hasCost && door('cost', 'What it costs'),
+  ].filter(Boolean);
+  return {
+    'how-it-works': hasWalkThrough ? [door('how-it-works', 'Walk through it')] : overview,
+    'key-services': sections.hasServices ? [door('services', 'See each service')] : overview,
+    security: sections.hasWaf ? [door('security', 'See the assessment')] : overview,
+    outcome: outcome.length > 0 ? outcome : overview,
   };
-  return Object.hasOwn(targets, paneId) ? targets[paneId] : undefined;
-}
-
-function nonEmptyArray(list) {
-  return Array.isArray(list) && list.length > 0;
 }
 
 function howItWorksPane(architecture) {
@@ -154,6 +184,16 @@ export function landingPanes(architecture, specComponents, specPatterns) {
     keyServices: keyServicesPane(architecture, specComponents),
     practices: hasNonEmptyList(architecture.practices) ? architecture.practices : specPatterns,
   };
+}
+
+// The drawn diagram of a built-in design, or null. Its numbers are the lines of
+// "How it works", so a design whose steps were rewritten in the admin and no
+// longer count the same shows its topology strip instead of wrong numbers. A
+// diagram uploaded in the admin (`diagramUrl`) wins over the drawn one.
+export function drawnDiagram({ architecture, staticData, providerKey, slug, panes }) {
+  if (architecture.diagramUrl || !staticData) return null;
+  const diagram = designDiagram(providerKey, slug);
+  return diagram?.steps.length === panes.howItWorks.length ? diagram : null;
 }
 
 // The one-line promise shown on the landing frame (undefined when none).

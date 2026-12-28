@@ -126,7 +126,7 @@ export function ArticleHeader({ post, provider, audio }) {
       <div className="min-w-0">
         <h1 className="type-page-title m-0 text-ink">{post.title}</h1>
         <p className="blog-detail-meta mt-6 mb-6">
-          <b className="block font-semibold text-ink">{post.author || 'HCW Team'}</b>
+          <b className="block font-semibold text-ink">{post.author || 'Hybrid Cloud Works'}</b>
           <span className="text-ink-2">{facts.join(', ')}</span>
         </p>
         {audio}

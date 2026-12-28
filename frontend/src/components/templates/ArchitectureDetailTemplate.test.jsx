@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { HelmetProvider } from 'react-helmet-async';
 import ArchitectureDetailTemplate from './ArchitectureDetailTemplate';
@@ -11,6 +11,11 @@ const mockFetchPublicContentItem = vi.fn();
 
 vi.mock('@/lib/publicApi', () => ({
   fetchPublicContentItem: (...args) => mockFetchPublicContentItem(...args),
+}));
+
+// The radar needs a real canvas. What it is given is tested beside it.
+vi.mock('@/components/widgets/FrameworkRadar', () => ({
+  default: ({ data }) => <div data-testid="radar" data-labels={data.labels.join('|')} />,
 }));
 
 function renderArchitectureRoute(path, provider) {
@@ -43,7 +48,20 @@ describe('ArchitectureDetailTemplate — Mini Landing Page (#1084)', () => {
     expect(screen.getByTestId('mini-landing-promise')).toHaveTextContent(
       /Application Gateway with WAF, segmented VNet subnets with NSGs, and a Private Endpoint to Azure SQL/i
     );
-    expect(screen.getByTestId('topology-diagram')).toBeInTheDocument();
+    // The drawn diagram takes the place of the strip of boxes, with its source
+    // to download and a picture of it in the link preview.
+    expect(screen.getByTestId('design-diagram')).toBeInTheDocument();
+    expect(screen.queryByTestId('topology-diagram')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Download the draw.io file/i })).toHaveAttribute(
+      'href',
+      '/diagrams/azure/secure-2-tier-azure.drawio'
+    );
+    await waitFor(() =>
+      expect(document.head.querySelector('meta[property="og:image"]')).toHaveAttribute(
+        'content',
+        'https://hybridcloudworks.com/diagrams/azure/secure-2-tier-azure.png'
+      )
+    );
 
     expect(screen.getByTestId('landing-pane-how-it-works')).toBeInTheDocument();
     expect(screen.getByTestId('landing-pane-key-services')).toBeInTheDocument();
@@ -55,40 +73,130 @@ describe('ArchitectureDetailTemplate — Mini Landing Page (#1084)', () => {
       'href',
       '/tools/landing-zone?preset=secure-2-tier'
     );
-    expect(screen.getByRole('link', { name: /Test in Browser Lab/i })).toHaveAttribute(
-      'href',
-      '/education/labs/terraform-validate-walkthrough'
-    );
 
     // Overview tab contains "When NOT to Use This Architecture"
-    expect(screen.getByTestId('blueprint-when-not-to-use')).toBeInTheDocument();
     expect(screen.getByTestId('blueprint-when-not-to-use')).toHaveTextContent(
-      /Low-budget dev\/test sandboxes/i
+      /A small test or a site with few visitors/i
     );
+    // Its long part has not arrived yet, and every tab is there already.
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Overview',
+      'Services',
+      'Well-Architected',
+      'Build it',
+      'Cost',
+    ]);
+  });
 
-    // Clicking the Outcome doorway pane switches the deep dive to Cost Analysis
-    fireEvent.click(screen.getByTestId('landing-pane-door-outcome'));
-    expect(await screen.findByText('Estimated Monthly Cost')).toBeInTheDocument();
-    expect(screen.getByText('$680 - $1,250 / month')).toBeInTheDocument();
+  describe('the four doors of a finished design', () => {
+    const PAGE = '/azure/architecture-designs/secure-2-tier-azure';
+    const press = async (testId) => {
+      renderArchitectureRoute(PAGE, 'azure');
+      fireEvent.click(await screen.findByTestId(testId));
+    };
 
-    // Cost Analysis tab contains FinOps Cost Traps (FOCUS 1.4 Specification)
-    expect(screen.getByTestId('blueprint-finops-cost-traps')).toBeInTheDocument();
-    expect(screen.getByTestId('blueprint-finops-cost-traps')).toHaveTextContent(
-      /Application Gateway.*Capacity Units/i
-    );
+    it('How it works starts the walk-through on the diagram, again and again', async () => {
+      await press('landing-pane-door-how-it-works');
+      expect(await screen.findByText('Step 1 of 7:')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
+      expect(screen.getByText('Step 2 of 7:')).toBeInTheDocument();
+      fireEvent.click(screen.getByTestId('landing-pane-door-how-it-works'));
+      expect(await screen.findByText('Step 1 of 7:')).toBeInTheDocument();
+      // The section a link to #how-it-works lands on.
+      expect(document.getElementById('how-it-works')).toBe(screen.getByTestId('design-diagram'));
+    });
 
-    // Implementation tab contains Browser Lab verification card
-    fireEvent.click(screen.getByRole('button', { name: /View IaC Code/i }));
-    expect(await screen.findByTestId('blueprint-lab-verification')).toBeInTheDocument();
-    expect(screen.getByTestId('blueprint-lab-verification')).toHaveTextContent(
-      /Verify Topology in Ephemeral Browser Lab/i
+    it('Key services opens a section for each service', async () => {
+      await press('landing-pane-door-key-services');
+      const services = await screen.findAllByTestId('design-service');
+      expect(services).toHaveLength(9);
+      expect(document.getElementById('service-key-vault')).toHaveTextContent(
+        /refuses every network but the ingress and web subnets/i
+      );
+      expect(document.getElementById('services')).not.toBeNull();
+    });
+
+    it('Security opens the assessment, with a line and a source for every mark', async () => {
+      await press('landing-pane-door-security');
+      const assessment = await screen.findByRole('region', { name: 'Well-Architected assessment' });
+      expect(assessment).toHaveTextContent('December 28, 2026');
+      expect(assessment).not.toHaveTextContent(/human|reviewed by|AI-/i);
+      expect(screen.getByRole('link', { name: /SE:04 Separate the parts/ })).toHaveAttribute(
+        'href',
+        'https://learn.microsoft.com/en-us/azure/well-architected/security/segmentation'
+      );
+    });
+
+    it('Outcome has two: how to build it, and what it costs', async () => {
+      await press('landing-pane-door-outcome');
+      const terraform = await screen.findByTestId('design-terraform');
+      // It says what was done with the code, and what was not.
+      expect(terraform).toHaveTextContent(/has not been applied to a subscription/i);
+      expect(terraform).toHaveTextContent(/azurerm_web_application_firewall_policy/);
+      expect(screen.getByRole('button', { name: /Download main.tf/ })).toBeInTheDocument();
+      expect(screen.getByText(/Import your TLS certificate into the vault/)).toBeInTheDocument();
+      // The browser lab claims nothing about the design.
+      const lab = screen.getByTestId('blueprint-lab');
+      expect(lab).toHaveTextContent(/works on its own small example, not on this design/i);
+      expect(lab).not.toHaveTextContent(/validated|verif|engineered/i);
+      expect(lab.querySelector('a')).toHaveAttribute(
+        'href',
+        '/education/labs/terraform-validate-walkthrough'
+      );
+
+      fireEvent.click(screen.getByTestId('landing-pane-door-outcome-2'));
+      expect(await screen.findByTestId('monthly-total')).toHaveTextContent('$1,218.74');
+      expect(screen.getByTestId('blueprint-finops-cost-traps')).toHaveTextContent(
+        /Application Gateway.*Capacity Units/i
+      );
+    });
+
+    it('says nothing was checked of Terraform typed in the admin', async () => {
+      mockFetchPublicContentItem.mockResolvedValue({
+        type: 'architecture',
+        cloudProvider: 'Azure',
+        terraformCode: 'resource "azurerm_resource_group" "mine" {}',
+      });
+      await press('landing-pane-door-outcome');
+      const terraform = await screen.findByTestId('design-terraform');
+      await waitFor(() => expect(terraform).toHaveTextContent(/"mine"/));
+      expect(terraform).not.toHaveTextContent(/terraform validate/i);
+    });
+
+    it('opens the part a shared link names, and lets a pressed tab take over', async () => {
+      renderArchitectureRoute(`${PAGE}#cost`, 'azure');
+      expect(await screen.findByTestId('monthly-cost')).toBeInTheDocument();
+      fireEvent.mouseDown(screen.getByRole('tab', { name: 'Overview' }), { button: 0 });
+      expect(await screen.findByTestId('blueprint-when-not-to-use')).toBeInTheDocument();
+      expect(screen.queryByTestId('monthly-cost')).not.toBeInTheDocument();
+    });
+  });
+
+  it('shows a diagram uploaded in the admin in place of the drawn one', async () => {
+    mockFetchPublicContentItem.mockResolvedValue({
+      type: 'architecture',
+      cloudProvider: 'Azure',
+      diagramUrl: 'https://example.com/uploaded.png',
+    });
+    renderArchitectureRoute('/azure/architecture-designs/secure-2-tier-azure', 'azure');
+
+    expect(await screen.findByAltText('Architecture Diagram')).toHaveAttribute(
+      'src',
+      'https://example.com/uploaded.png'
     );
-    expect(screen.getByTestId('blueprint-lab-verification')).toHaveTextContent(
-      /About 15 minutes, nothing to install/i
-    );
-    expect(screen.getByTestId('blueprint-lab-verification')).toHaveTextContent(
-      /validated with HashiCorp Terraform \+ Azure Verified Modules/i
-    );
+    expect(screen.queryByTestId('design-diagram')).not.toBeInTheDocument();
+  });
+
+  it('leaves the drawn diagram out when the admin rewrote the steps its numbers stand for', async () => {
+    mockFetchPublicContentItem.mockResolvedValue({
+      type: 'architecture',
+      cloudProvider: 'Azure',
+      howItWorks: ['One step.', 'And another.'],
+    });
+    renderArchitectureRoute('/azure/architecture-designs/secure-2-tier-azure', 'azure');
+
+    expect(await screen.findByTestId('topology-diagram')).toBeInTheDocument();
+    expect(screen.queryByTestId('design-diagram')).not.toBeInTheDocument();
   });
 
   it('hides empty panes and empty deep-dive tabs instead of rendering placeholder text (#1084 item 3)', async () => {
@@ -219,6 +327,21 @@ describe('ArchitectureDetailTemplate — Mini Landing Page (#1084)', () => {
     expect(screen.getByTestId('landing-pane-key-services')).toBeInTheDocument();
     expect(screen.getByTestId('landing-pane-security')).toBeInTheDocument();
     expect(screen.getByTestId('landing-pane-outcome')).toBeInTheDocument();
+  });
+
+  it('a design without the long part yet has no door or tab that opens on nothing', async () => {
+    renderArchitectureRoute('/gcp/architecture-designs/global-load-balancing', 'gcp');
+    expect(await screen.findByTestId('landing-pane-door-how-it-works')).toHaveAttribute(
+      'href',
+      expect.stringContaining('#overview')
+    );
+    expect(screen.getByTestId('landing-pane-door-security')).toHaveAttribute(
+      'href',
+      expect.stringContaining('#overview')
+    );
+    const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent);
+    expect(tabs).not.toContain('Services');
+    expect(tabs).not.toContain('Well-Architected');
   });
 
   it('guarantees all 25 reference blueprints across Azure, AWS, GCP, and FinOps carry practitioner depth (Stage 5)', async () => {

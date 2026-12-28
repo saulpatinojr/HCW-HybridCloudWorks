@@ -1,0 +1,66 @@
+# Checks the Terraform shown on the architecture design pages.
+#
+# Each design under frontend/src/data/designDetails/<provider>/<design>/ has a
+# main.tf that readers download. The page says the file passes `terraform fmt`
+# and `terraform validate`; this is the job that makes it true. No cloud
+# account, no secret and no state is involved, so it is safe on any pull
+# request.
+#
+# Not a required check on `main`, so it may be filtered by path: a pull request
+# that touches no design never waits for it. Do not make it required without
+# first moving the filter inside the job, as iac-validate.yml explains.
+
+name: Design Terraform
+
+on:
+  pull_request:
+    paths:
+      - 'frontend/src/data/designDetails/**/*.tf'
+      - '.github/workflows/design-terraform.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/src/data/designDetails/**/*.tf'
+      - '.github/workflows/design-terraform.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: design-terraform-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate the Terraform of the designs
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+
+      - name: Format, and validate each design
+        env:
+          # One download of a provider serves every design that uses it.
+          TF_PLUGIN_CACHE_DIR: ${{ runner.temp }}/terraform-plugins
+        run: |
+          set -euo pipefail
+          mkdir -p "$TF_PLUGIN_CACHE_DIR"
+          terraform fmt -recursive -check -diff frontend/src/data/designDetails
+          mapfile -t files < <(find frontend/src/data/designDetails -name main.tf | sort)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "::error::No main.tf was found under frontend/src/data/designDetails"
+            exit 1
+          fi
+          for file in "${files[@]}"; do
+            design="$(dirname "$file")"
+            echo "::group::$design"
+            terraform -chdir="$design" init -backend=false -input=false -no-color
+            terraform -chdir="$design" validate -no-color
+            echo "::endgroup::"
+          done
