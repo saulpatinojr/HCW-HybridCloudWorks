@@ -162,13 +162,7 @@ export default function ArchitectureDetailTemplate({ provider = 'aws' }) {
         practices={panes.practices}
         outcome={architecture.outcome}
         doors={paneDoors(sections, Boolean(drawn.diagram))}
-        actions={
-          <LandingActions
-            architecture={architecture}
-            diagramSource={drawn.source}
-            hasImplementation={sections.hasImplementation}
-          />
-        }
+        actions={<LandingActions architecture={architecture} diagramSource={drawn.source} />}
       />
 
       {/* Only what the design has is offered here (#1084 item 3). */}

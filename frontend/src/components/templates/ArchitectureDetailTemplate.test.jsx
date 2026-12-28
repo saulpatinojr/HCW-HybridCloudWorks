@@ -73,10 +73,6 @@ describe('ArchitectureDetailTemplate — Mini Landing Page (#1084)', () => {
       'href',
       '/tools/landing-zone?preset=secure-2-tier'
     );
-    expect(screen.getByRole('link', { name: /Practice in a browser lab/i })).toHaveAttribute(
-      'href',
-      '/education/labs/terraform-validate-walkthrough'
-    );
 
     // Overview tab contains "When NOT to Use This Architecture"
     expect(screen.getByTestId('blueprint-when-not-to-use')).toHaveTextContent(
@@ -143,6 +139,10 @@ describe('ArchitectureDetailTemplate — Mini Landing Page (#1084)', () => {
       const lab = screen.getByTestId('blueprint-lab');
       expect(lab).toHaveTextContent(/works on its own small example, not on this design/i);
       expect(lab).not.toHaveTextContent(/validated|verif|engineered/i);
+      expect(lab.querySelector('a')).toHaveAttribute(
+        'href',
+        '/education/labs/terraform-validate-walkthrough'
+      );
 
       fireEvent.click(screen.getByTestId('landing-pane-door-outcome-2'));
       expect(await screen.findByTestId('monthly-total')).toHaveTextContent('$1,218.74');

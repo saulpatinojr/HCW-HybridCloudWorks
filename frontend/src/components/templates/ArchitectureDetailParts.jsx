@@ -1,7 +1,7 @@
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router';
-import { Download, ExternalLink, Code, FlaskConical, Layers } from 'lucide-react';
+import { Download, ExternalLink, Layers } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { architectureSummary } from './architectureModel';
@@ -45,7 +45,9 @@ function LinkButton({ to, Icon, label }) {
   );
 }
 
-export function LandingActions({ architecture, diagramSource = '', hasImplementation }) {
+// How to build a design and its browser lab have their own places below, so
+// they take no room from the diagram here.
+export function LandingActions({ architecture, diagramSource = '' }) {
   return (
     <>
       {diagramSource && (
@@ -64,19 +66,11 @@ export function LandingActions({ architecture, diagramSource = '', hasImplementa
           </a>
         </Button>
       )}
-      {hasImplementation && <LinkButton to="#build" Icon={Code} label="How to build it" />}
       {architecture.landingZonePreset && (
         <LinkButton
           to={`/tools/landing-zone?preset=${architecture.landingZonePreset}`}
           Icon={Layers}
           label="Landing Zone Builder"
-        />
-      )}
-      {architecture.interactiveLabId && (
-        <LinkButton
-          to={`/education/labs/${architecture.interactiveLabId}`}
-          Icon={FlaskConical}
-          label="Practice in a browser lab"
         />
       )}
       {architecture.demoUrl && (
