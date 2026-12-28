@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { HelmetProvider } from 'react-helmet-async';
 import ArchitectureDetailTemplate from './ArchitectureDetailTemplate';
@@ -43,7 +43,20 @@ describe('ArchitectureDetailTemplate — Mini Landing Page (#1084)', () => {
     expect(screen.getByTestId('mini-landing-promise')).toHaveTextContent(
       /Application Gateway with WAF, segmented VNet subnets with NSGs, and a Private Endpoint to Azure SQL/i
     );
-    expect(screen.getByTestId('topology-diagram')).toBeInTheDocument();
+    // The drawn diagram takes the place of the strip of boxes, with its source
+    // to download and a picture of it in the link preview.
+    expect(screen.getByTestId('design-diagram')).toBeInTheDocument();
+    expect(screen.queryByTestId('topology-diagram')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Download the draw.io file/i })).toHaveAttribute(
+      'href',
+      '/diagrams/azure/secure-2-tier-azure.drawio'
+    );
+    await waitFor(() =>
+      expect(document.head.querySelector('meta[property="og:image"]')).toHaveAttribute(
+        'content',
+        'https://hybridcloudworks.com/diagrams/azure/secure-2-tier-azure.png'
+      )
+    );
 
     expect(screen.getByTestId('landing-pane-how-it-works')).toBeInTheDocument();
     expect(screen.getByTestId('landing-pane-key-services')).toBeInTheDocument();
@@ -89,6 +102,33 @@ describe('ArchitectureDetailTemplate — Mini Landing Page (#1084)', () => {
     expect(screen.getByTestId('blueprint-lab-verification')).toHaveTextContent(
       /validated with HashiCorp Terraform \+ Azure Verified Modules/i
     );
+  });
+
+  it('shows a diagram uploaded in the admin in place of the drawn one', async () => {
+    mockFetchPublicContentItem.mockResolvedValue({
+      type: 'architecture',
+      cloudProvider: 'Azure',
+      diagramUrl: 'https://example.com/uploaded.png',
+    });
+    renderArchitectureRoute('/azure/architecture-designs/secure-2-tier-azure', 'azure');
+
+    expect(await screen.findByAltText('Architecture Diagram')).toHaveAttribute(
+      'src',
+      'https://example.com/uploaded.png'
+    );
+    expect(screen.queryByTestId('design-diagram')).not.toBeInTheDocument();
+  });
+
+  it('leaves the drawn diagram out when the admin rewrote the steps its numbers stand for', async () => {
+    mockFetchPublicContentItem.mockResolvedValue({
+      type: 'architecture',
+      cloudProvider: 'Azure',
+      howItWorks: ['One step.', 'And another.'],
+    });
+    renderArchitectureRoute('/azure/architecture-designs/secure-2-tier-azure', 'azure');
+
+    expect(await screen.findByTestId('topology-diagram')).toBeInTheDocument();
+    expect(screen.queryByTestId('design-diagram')).not.toBeInTheDocument();
   });
 
   it('hides empty panes and empty deep-dive tabs instead of rendering placeholder text (#1084 item 3)', async () => {

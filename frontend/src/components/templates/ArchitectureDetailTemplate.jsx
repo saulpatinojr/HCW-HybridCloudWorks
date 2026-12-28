@@ -11,10 +11,12 @@ import { useResolvedHotspots } from '@/hooks/useResolvedHotspots';
 import ContextSidebar from '@/components/layout/ContextSidebar';
 import ShareVia from '@/components/shared/ShareVia';
 import MiniLandingFrame from '@/components/shared/MiniLandingFrame';
+import DesignDiagram from '@/components/widgets/DesignDiagram';
 import {
   architecturePromise,
   architectureSummary,
   deepDiveSections,
+  drawnDiagram,
   hotspotsOf,
   landingBadges,
   landingPanes,
@@ -106,11 +108,14 @@ export default function ArchitectureDetailTemplate({ provider = 'aws' }) {
   };
 
   const panes = landingPanes(architecture, sections.specComponents, sections.specPatterns);
+  // The drawn diagram of a built-in design. One uploaded in the admin wins.
+  const drawn = architecture.diagramUrl ? null : drawnDiagram(staticData, providerKey, slug, panes);
 
   return (
     <div className="page-shell">
       <ArchitectureHelmet
         architecture={architecture}
+        sharePicture={drawn?.sharePicture}
         canonicalUrl={`https://hybridcloudworks.com/${provider}/architecture-designs/${slug}`}
       />
 
@@ -138,6 +143,11 @@ export default function ArchitectureDetailTemplate({ provider = 'aws' }) {
         promise={architecturePromise(architecture)}
         badges={landingBadges(architecture)}
         tags={architecture.tags || []}
+        diagram={
+          drawn && (
+            <DesignDiagram diagram={drawn} steps={panes.howItWorks} title={architecture.title} />
+          )
+        }
         diagramUrl={architecture.diagramUrl}
         hotspots={resolvedHotspots}
         topology={architecture.topology}
@@ -149,6 +159,7 @@ export default function ArchitectureDetailTemplate({ provider = 'aws' }) {
         actions={
           <LandingActions
             architecture={architecture}
+            diagramSource={drawn?.source}
             hasImplementation={sections.hasImplementation}
             onViewCode={() => openDeepDiveTab('implementation')}
           />

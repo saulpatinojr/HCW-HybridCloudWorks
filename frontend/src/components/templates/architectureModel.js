@@ -2,6 +2,8 @@
 // which deep-dive tabs have something in them, and where each landing pane
 // leads.
 
+import { designDiagram } from '@/data/designDiagrams';
+
 function hasText(value) {
   return Boolean(value) && String(value).trim() !== '';
 }
@@ -154,6 +156,14 @@ export function landingPanes(architecture, specComponents, specPatterns) {
     keyServices: keyServicesPane(architecture, specComponents),
     practices: hasNonEmptyList(architecture.practices) ? architecture.practices : specPatterns,
   };
+}
+
+// The drawn diagram of a built-in design, or null. Its numbers are the lines of
+// "How it works", so a design whose steps were rewritten in the admin and no
+// longer count the same shows its topology strip instead of wrong numbers.
+export function drawnDiagram(staticData, providerKey, slug, panes) {
+  const diagram = staticData ? designDiagram(providerKey, slug) : null;
+  return diagram && diagram.steps.length === panes.howItWorks.length ? diagram : null;
 }
 
 // The one-line promise shown on the landing frame (undefined when none).

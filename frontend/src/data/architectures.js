@@ -93,7 +93,7 @@ export const azureArchitectures = {
         stage(
           'web-subnet',
           'Web Tier Subnet',
-          'App Service / compute instances isolated behind a dedicated Web NSG.',
+          'Compute instances (a virtual machine scale set) isolated behind a dedicated Web NSG.',
           'VNet, Web NSG',
           'Allow 443 from AppGW only'
         ),
@@ -177,7 +177,7 @@ export const azureArchitectures = {
       service(
         'Azure Key Vault',
         'key',
-        'Stores TLS certificates and application secrets behind RBAC and private network controls.'
+        'Stores TLS certificates and application secrets behind RBAC and a firewall that admits only the web and ingress subnets.'
       ),
       service(
         'Azure Monitor & Log Analytics',
@@ -188,7 +188,7 @@ export const azureArchitectures = {
     practices: [
       'Run Application Gateway WAF v2 in Prevention mode with bot protection and rate limiting enabled.',
       'Enforce explicit deny-all baseline rules on both the Web Subnet NSG and Database Subnet NSG.',
-      'Disable public network access (`public_network_access_enabled = false`) on Azure SQL and Key Vault.',
+      'Disable public network access (`public_network_access_enabled = false`) on Azure SQL, and limit the Key Vault firewall to the web and ingress subnets.',
       'Use Microsoft Entra Managed Identities instead of connection-string passwords for Web-to-SQL and Web-to-Key-Vault access.',
       'Send WAF, NSG, and SQL audit diagnostics to a single Log Analytics workspace with retention policies.',
     ],
@@ -234,6 +234,9 @@ resource "azurerm_subnet" "db" {
   resource_group_name  = azurerm_resource_group.main.name
   virtual_network_name = azurerm_virtual_network.app.name
   address_prefixes     = ["10.20.2.0/24"]
+
+  # Off by default. Without it, the Database NSG skips the private endpoint.
+  private_endpoint_network_policies = "NetworkSecurityGroupEnabled"
 }
 
 resource "azurerm_private_endpoint" "sql" {
