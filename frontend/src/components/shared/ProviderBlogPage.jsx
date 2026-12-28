@@ -198,7 +198,7 @@ function PostFacts({ post, author = false }) {
 /** The cover in its frame: the article's own, or a drawn one in the hub's colours. */
 function Cover({ post, provider, loading, place }) {
   return (
-    <div className="aspect-[1200/630] shrink-0 overflow-hidden bg-soft">
+    <div className="aspect-[1200/630] w-full shrink-0 overflow-hidden bg-soft">
       <ArticleCover
         title={post.title}
         src={post.imageUrl}
@@ -217,7 +217,8 @@ function LeadArticle({ post, provider }) {
   if (!post) return null;
   return (
     <article className="mb-12 grid overflow-hidden rounded-xl border bg-card lg:grid-cols-2">
-      {/* The picture fills this half when the words beside it are taller than a cover. */}
+      {/* The picture fills this half when the words beside it are taller than a cover. Its width is
+          set (Cover), or the shape would draw it wider than the half and under the words. */}
       <div className="grid [&>*]:h-full [&>*]:min-h-full">
         <Cover post={post} provider={provider} loading="eager" />
       </div>
