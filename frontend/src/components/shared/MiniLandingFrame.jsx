@@ -248,16 +248,27 @@ function paneGridClass(count) {
   return { 4: 'xl:grid-cols-4', 3: 'xl:grid-cols-3' }[Math.min(count, 4)] || 'xl:grid-cols-2';
 }
 
+// On a wide screen the buttons stand beside the title, so that the diagram
+// starts higher up the first screen.
 function MiniLandingHero({ HeadingTag, title, promise, eyebrow, badges, tags, actions }) {
   return (
     <header className="space-y-3" data-testid="mini-landing-hero">
-      {title && <HeadingTag className="type-page-title text-ink">{title}</HeadingTag>}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
+        <div className="min-w-0 space-y-3">
+          {title && <HeadingTag className="type-page-title text-ink">{title}</HeadingTag>}
 
-      {promise && (
-        <p className="type-lead text-ink-2" data-testid="mini-landing-promise">
-          {promise}
-        </p>
-      )}
+          {promise && (
+            <p className="type-lead text-ink-2" data-testid="mini-landing-promise">
+              {promise}
+            </p>
+          )}
+        </div>
+        {actions && (
+          <div className="flex flex-wrap gap-3 lg:max-w-md lg:shrink-0 lg:justify-end">
+            {actions}
+          </div>
+        )}
+      </div>
 
       {(eyebrow || badges.length > 0 || tags.length > 0) && (
         <div className="flex flex-wrap items-center gap-2">
@@ -274,8 +285,6 @@ function MiniLandingHero({ HeadingTag, title, promise, eyebrow, badges, tags, ac
           ))}
         </div>
       )}
-
-      {actions && <div className="pt-1 flex flex-wrap gap-3">{actions}</div>}
     </header>
   );
 }
@@ -404,7 +413,7 @@ export default function MiniLandingFrame({
   const hasDiagram = Boolean(diagram || diagramUrl || topology);
 
   return (
-    <section className="space-y-6" data-testid="mini-landing-frame">
+    <section className="space-y-4" data-testid="mini-landing-frame">
       {/* Hero */}
       <MiniLandingHero
         HeadingTag={HeadingTag}

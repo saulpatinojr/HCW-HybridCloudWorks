@@ -122,7 +122,7 @@ export default function ArchitectureDetailTemplate({ provider = 'aws' }) {
   );
 
   return (
-    <div className="page-shell">
+    <div className="page-shell pt-4 md:pt-4">
       <ArchitectureHelmet
         architecture={architecture}
         sharePicture={drawn.sharePicture}
