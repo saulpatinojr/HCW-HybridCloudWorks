@@ -39,13 +39,15 @@ export const staticBlueprints = [
     category: 'Containers',
     title: 'Container Orchestration',
     description:
-      'Modern microservices deployment on ECS Fargate with automated scaling and service discovery.',
+      'Two services on Amazon ECS and AWS Fargate that find each other by name, scale by themselves and have no way out to the internet.',
+    cost: 'About $160 a month',
   }),
   design('serverless-api', 'api', '200', {
     category: 'Serverless',
     title: 'Serverless API',
     description:
-      'Cost-optimized event-driven backend using Lambda, API Gateway, and DynamoDB for massive scale.',
+      'An API on API Gateway, Lambda and DynamoDB that runs only when it is called, and is paid for by the request.',
+    cost: 'About $40 a month',
   }),
   design('data-lake', 'database', '300', {
     category: 'Analytics',

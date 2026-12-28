@@ -1002,64 +1002,82 @@ export const awsArchitectures = {
     category: 'Containers',
     complexity: 'Level 300',
     description:
-      'Modern microservices deployment on ECS Fargate with automated scaling and service discovery.',
+      'Two services on Amazon ECS and AWS Fargate that find each other by name, scale by themselves and have no way out to the internet.',
     promise:
-      'Serverless container microservices on Amazon ECS with AWS Fargate, per-task IAM isolation, and AWS Cloud Map service discovery.',
+      'Containers without servers to patch: Amazon ECS runs them on AWS Fargate in two zones, each with its own role, and AWS Cloud Map keeps their names.',
+    estimatedCost: 'About $160 a month',
     howItWorks: [
-      'Container images are built, scanned, and pushed with immutable digests.',
-      'Amazon ECS schedules tasks onto AWS Fargate without EC2 node management.',
-      'Each task receives its own elastic network interface (`awsvpc`) and a least-privilege IAM task role.',
-      'With service discovery configured, ECS registers each task in AWS Cloud Map, so services find each other by name.',
-      'Application Auto Scaling adjusts desired task count based on ALB request rate or CPU/memory targets.',
+      'A pipeline builds the images and pushes them to Amazon ECR, which scans each one. The services run an image by its digest, and pull it through VPC endpoints.',
+      'Amazon ECS places the tasks on AWS Fargate, one of each service in each zone. There are no EC2 nodes to manage.',
+      'Each task has its own network interface (`awsvpc`) and a least-privilege IAM task role.',
+      'ECS Service Connect registers each service in AWS Cloud Map, so the orders tasks reach stock by its name.',
+      'Application Auto Scaling adds or removes tasks to follow the requests at the load balancer, the CPU or the memory.',
     ],
     keyServices: [
       service(
-        'Amazon ECS on AWS Fargate',
+        'Amazon ECR',
+        'inventory_2',
+        'Keeps the images, scans each one, and never lets a tag change.',
+        awsIcon('ecr')
+      ),
+      service(
+        'Amazon ECS',
         'deployed_code',
-        'Runs isolated container tasks without provisioning or patching host instances.'
+        'Keeps the tasks running, and rolls back a version that does not start.',
+        awsIcon('ecs')
+      ),
+      service(
+        'AWS Fargate',
+        'memory',
+        'Runs each task on its own capacity, with no server to patch.',
+        awsIcon('fargate')
+      ),
+      service(
+        'IAM roles for tasks',
+        'verified_user',
+        'Give each service only the rights it needs.',
+        awsIcon('iam-role')
+      ),
+      service(
+        'VPC endpoints',
+        'lan',
+        'Take the tasks to ECR, logs and secrets without the internet.',
+        awsIcon('vpc-endpoints')
+      ),
+      service(
+        'Application Load Balancer',
+        'alt_route',
+        'Takes HTTPS from the users and shares it between healthy tasks.',
+        awsIcon('application-load-balancer')
       ),
       service(
         'AWS Cloud Map',
         'hub',
-        'Maintains dynamic DNS and health-checked service registry for internal microservices.'
+        'Keeps the names that the services call each other by.',
+        awsIcon('cloud-map')
       ),
       service(
-        'IAM Roles for Tasks',
-        'verified_user',
-        'Scopes AWS API permissions to individual container tasks rather than shared nodes.'
+        'Application Auto Scaling',
+        'speed',
+        'Changes the number of tasks to follow the work.',
+        awsIcon('application-auto-scaling')
       ),
     ],
     practices: [
-      'Pin container images by SHA-256 digest and run tasks as a non-root UID with read-only root filesystems.',
-      'Place Fargate tasks in private subnets and route outbound traffic through NAT Gateways or VPC Endpoints.',
-      'Use VPC endpoints for ECR, S3 (a gateway endpoint), CloudWatch Logs, and Secrets Manager to avoid NAT charges.',
+      'Pin container images by SHA-256 digest, and run tasks as a user that is not root, on a read-only file system.',
+      'Put the tasks in private subnets. Without a NAT gateway, a task that was broken into cannot call out.',
+      'Use VPC endpoints for ECR, CloudWatch Logs, Secrets Manager and Service Connect, and the free one for S3. They keep the traffic private. For a small design they are not cheaper than a NAT gateway.',
     ],
     outcome: [
-      'Runs containerized microservices with strong task-level security boundaries and zero host patching overhead.',
+      'Two services that keep running when a task or a zone fails, each with rights of its own, and no host for you to patch.',
+      'One Terraform file that builds all of it, for about $160 a month at list price in US East (N. Virginia). The VPC endpoints are $73 of that, busy or not, and the four tasks are $58.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>Leverage <strong>Amazon ECS with AWS Fargate</strong> to run containers without managing servers. This architecture is ideal for microservices that require rapid scaling and high isolation.</p>
-      <h3>Key Features</h3>
-      <ul>
-        <li><strong>Serverless Compute:</strong> Fargate removes the need to provision or manage EC2 instances.</li>
-        <li><strong>Service Discovery:</strong> Integrated with AWS Cloud Map for microservices communication.</li>
-        <li><strong>IAM Roles for Tasks:</strong> Provides granular security permissions for each container service.</li>
-      </ul>
+      <p><strong>Amazon ECS</strong> keeps two services running on <strong>AWS Fargate</strong>, in private subnets of two zones. An <strong>Application Load Balancer</strong> takes the users to the orders service, which calls the stock service by its name.</p>
+      <h3>VPC endpoints or a NAT gateway</h3>
+      <p>The tasks here have no route to the internet. Five VPC endpoints take them to the AWS services they need, for $73 a month. Two NAT gateways would cost about $66 before any data, and would let every task call any address. Take NAT gateways when your applications have to call services outside AWS.</p>
     `,
-    terraformCode: `resource "aws_ecs_service" "app" {
-  name            = "my-app"
-  cluster         = aws_ecs_cluster.main.id
-  task_definition = aws_ecs_task_definition.app.arn
-  desired_count   = 3
-  launch_type     = "FARGATE"
-
-  # Fargate tasks always have a network interface of their own.
-  network_configuration {
-    subnets         = aws_subnet.private[*].id
-    security_groups = [aws_security_group.app.id]
-  }
-}`,
     interactiveLabId: 'aws-transit-gateway-walkthrough',
     whenNotToUse: [
       'One small application or a static site. Lightsail, or S3 with CloudFront, is cheaper and has less to look after.',
@@ -1072,9 +1090,15 @@ export const awsArchitectures = {
         'Look at the real use in CloudWatch Container Insights, and follow what AWS Compute Optimizer suggests.'
       ),
       costTrap(
+        'A VPC endpoint for everything',
+        'Each interface endpoint costs $0.01 an hour in every zone, about $15 a month for two zones, used or not.',
+        'Add one only for a service that your tasks call, and share the network between applications.',
+        'https://aws.amazon.com/privatelink/pricing/'
+      ),
+      costTrap(
         'Images pulled through the NAT gateway',
         'A NAT gateway costs $0.045 for each GB, and every new task pulls its image.',
-        'Reach ECR and S3 through VPC endpoints. The one for S3 is free.',
+        'Reach ECR and S3 through VPC endpoints. The one for S3 is free, and the image layers come through it.',
         'https://aws.amazon.com/vpc/pricing/'
       ),
     ],
@@ -1085,67 +1109,92 @@ export const awsArchitectures = {
     category: 'Serverless',
     complexity: 'Level 200',
     description:
-      'Cost-optimized event-driven backend using Lambda, API Gateway, and DynamoDB for massive scale.',
+      'An API on API Gateway, Lambda and DynamoDB that runs only when it is called, and is paid for by the request.',
     promise:
-      'Pay-per-request REST API backend using Amazon API Gateway, AWS Lambda, and Amazon DynamoDB with automatic scale-to-zero.',
+      'An HTTP API with no server behind it: Amazon API Gateway checks the token, AWS Lambda does the work, Amazon DynamoDB keeps the data, and nothing runs in between.',
+    estimatedCost: 'About $40 a month',
     howItWorks: [
-      'Clients send HTTPS requests to Amazon API Gateway, which validates JWTs/authorizers and enforces throttling.',
-      'API Gateway invokes stateless AWS Lambda functions scoped to the route.',
-      'Lambda reads and writes single-digit millisecond items in Amazon DynamoDB using an execution role.',
-      'DynamoDB Streams optionally trigger downstream asynchronous Lambda processors.',
-      'CloudWatch Logs and AWS X-Ray capture structured request traces and cold-start metrics.',
+      'Clients call an HTTP API in Amazon API Gateway over HTTPS. It checks their JSON Web Token (JWT) with an authorizer, and holds back requests over the rate you set.',
+      'API Gateway invokes the AWS Lambda function of that route. The function keeps no state between calls.',
+      'The function reads or writes one item in Amazon DynamoDB, with a role that allows this action on this table only.',
+      'DynamoDB Streams can hand each change to another Lambda function, for work that can happen a moment later.',
+      'The functions write JSON logs to Amazon CloudWatch, with the time of a cold start. AWS X-Ray keeps a trace for a sample of the calls, from Lambda onwards.',
     ],
     keyServices: [
       service(
         'Amazon API Gateway',
         'api',
-        'Manages routing, JWT authorization, request validation, and rate limiting.'
+        'Checks tokens, limits requests, and sends each one to its function.',
+        awsIcon('api-gateway')
+      ),
+      service(
+        'Amazon Cognito',
+        'badge',
+        'Signs people in, unless you have a sign-in service already.',
+        awsIcon('cognito')
       ),
       service(
         'AWS Lambda',
         'bolt',
-        'Executes stateless request handlers billed per millisecond of compute.'
+        'Runs one function for each route, billed by the millisecond.',
+        awsIcon('lambda')
+      ),
+      service(
+        'IAM execution role',
+        'verified_user',
+        'Lets each function do one thing with one table.',
+        awsIcon('iam-role')
       ),
       service(
         'Amazon DynamoDB',
         'database',
-        'Provides serverless key-value and document storage with on-demand capacity scaling.'
+        'Keeps the data on demand, and can go back to any second of the last 35 days.',
+        awsIcon('dynamodb')
+      ),
+      service(
+        'DynamoDB Streams',
+        'dynamic_feed',
+        'Hands each change to a function that works in the background.',
+        awsIcon('dynamodb-streams')
+      ),
+      service(
+        'Amazon CloudWatch',
+        'monitoring',
+        'Keeps the logs, and emails you about errors.',
+        awsIcon('cloudwatch')
+      ),
+      service(
+        'AWS X-Ray',
+        'timeline',
+        'Shows where a sample of the calls spent their time.',
+        awsIcon('x-ray')
       ),
     ],
     practices: [
-      'Grant each Lambda function a dedicated IAM role restricted to its specific DynamoDB table and actions.',
-      'Enable Point-in-Time Recovery (PITR) on DynamoDB tables.',
-      'Set explicit reserved concurrency and API Gateway usage plans to help limit traffic spikes.',
+      'Give each Lambda function its own IAM role, with only the actions it needs on its own DynamoDB table.',
+      'Turn on point-in-time recovery for the table, and try a restore before you need one.',
+      'Set a rate limit on the API and reserved concurrency on each function. Limits for each caller need the usage plans of a REST API.',
     ],
     outcome: [
-      'Delivers a resilient API tier that has no compute charge at idle and scales elastically to thousands of concurrent requests.',
+      'An API that costs nothing for compute when nobody calls it, and starts more copies by itself when many do, up to a limit you set.',
+      'One Terraform file that builds all of it, for about $40 a month at list price in US East (N. Virginia) with five million requests. That is less than a cent for a thousand requests. About half of it is for traces, which you can turn off.',
     ],
     overview: `
       <h2>Architecture Overview</h2>
-      <p>A fully serverless API architecture that scales automatically from zero to thousands of concurrent requests. Perfect for startups and event-driven workloads.</p>
-      <h3>Core Stack</h3>
-      <ul>
-        <li><strong>Amazon API Gateway:</strong> Handles RESTful endpoints, authentication, and throttling.</li>
-        <li><strong>AWS Lambda:</strong> Executes business logic only when triggered, minimizing idle costs.</li>
-        <li><strong>Amazon DynamoDB:</strong> NoSQL database providing consistent, single-digit millisecond latency at any scale.</li>
-      </ul>
+      <p><strong>Amazon API Gateway</strong> takes the calls and checks who is calling. <strong>AWS Lambda</strong> runs your code for as long as a request takes. <strong>Amazon DynamoDB</strong> keeps the data and tells a second function what changed.</p>
+      <h3>HTTP API or REST API</h3>
+      <p>This design uses an HTTP API. It checks tokens and limits requests, and costs $1.00 for each million requests in place of $3.50. Take a REST API when you need AWS WAF, limits for each caller, checks on the body of a request, or traces that begin at the gateway.</p>
     `,
-    terraformCode: `resource "aws_lambda_function" "api_handler" {
-  filename      = "lambda.zip"
-  function_name = "api-handler"
-  role          = aws_iam_role.iam_for_lambda.arn
-  handler       = "index.handler"
-  runtime       = "nodejs24.x"
-}`,
     whenNotToUse: [
-      'Clients that need a connection that stays open, or a database that runs out of connections.',
+      'Clients that need a connection that stays open, or data that needs joins and reports. A relational database does that better.',
+      'A public API that needs AWS WAF or a limit for each customer. An HTTP API has neither, so take a REST API.',
       'Steady heavy traffic all day. At some point servers with a commitment cost less than paying for each request.',
     ],
     finopsCostTraps: [
       costTrap(
         'REST or HTTP API',
         'A REST API costs $3.50 for each million requests, and an HTTP API $1.00.',
-        'Use an HTTP API, unless you need API keys, request validation or AWS WAF. Only REST APIs have those.',
+        'This design uses an HTTP API. Move to a REST API only for API keys, request validation or AWS WAF, which an HTTP API does not have.',
         'https://aws.amazon.com/api-gateway/pricing/'
       ),
       costTrap(
@@ -1153,6 +1202,12 @@ export const awsArchitectures = {
         'A million writes cost $0.625. It suits traffic that comes and goes, and costs more than provisioned capacity when the traffic is steady.',
         'Once you know the pattern, switch a steady table to provisioned capacity with auto scaling.',
         'https://aws.amazon.com/dynamodb/pricing/'
+      ),
+      costTrap(
+        'Traces of every quiet second',
+        'X-Ray costs $5.00 for each million traces, five times as much as the requests. Lambda traces the first request of every second, so an API with few requests has most of them traced.',
+        'Turn tracing on for the functions you are looking at, and off for the rest.',
+        'https://aws.amazon.com/cloudwatch/pricing/'
       ),
     ],
     interactiveLabId: 'aws-transit-gateway-walkthrough',
