@@ -17,11 +17,12 @@ import {
   replaceDocIfMatch,
   upsertDoc,
 } from '../lib/cosmos-client.js';
-import { uploadBlob } from '../lib/blob-storage.js';
+import { readBlobForDelivery, uploadBlob } from '../lib/blob-storage.js';
 import { generateJsonResponse, modelForTask } from '../lib/ai/router.js';
 import { COVER_PLAN_BUDGET_MS } from '../lib/cover-style/brief.js';
 import { createReplicateClient } from '../lib/triggers/ai-cover.js';
 import { createManualImageHandlers } from '../lib/manual-images.js';
+import { createStylePackLibrary } from '../lib/style-packs/library.js';
 
 const handlers = () =>
   createManualImageHandlers({
@@ -31,7 +32,8 @@ const handlers = () =>
     storage: { uploadBlob },
     // modelForTask: the manualImages task's model (ADR 0034 slice 5, #860).
     replicate: createReplicateClient({ store: { queryDocs, upsertDoc }, modelForTask }),
-    // Plans a cover in the house style (the coverBrief task). The page is waiting, so the
+    packs: createStylePackLibrary({ store: { readDoc }, blobs: { readBlobForDelivery } }),
+    // Plans a cover in the house style or in a style pack (the coverBrief task). The page is waiting, so the
     // plan gets part of the request's time and the picture the rest.
     ai: { generateJsonResponse, budgetMs: COVER_PLAN_BUDGET_MS },
     uuid: () => crypto.randomUUID(),

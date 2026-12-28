@@ -359,6 +359,18 @@ describe("asImportedDraft — a docs/content file in the Drafts stage", () => {
     expect(view.fields.body).toBe(parsed.draft.body.trim());
     expect(view.stage).toBe("draft");
   });
+
+  it("carries the mini pictures that still have a file, for the button beside the body", () => {
+    const mini = { slot: "mini1", after: "still on at midnight", align: "left", caption: "On all night." };
+    const { slot, ...place } = mini;
+    const withPictures = {
+      ...doc,
+      aiImageUrls: { hero: "/h.png", [slot]: "/m.png" },
+      articlePictures: [mini, { ...mini, slot: "mini2" }, null],
+    };
+    expect(toDraftView(withPictures).pictures).toEqual([{ imageUrl: "/m.png", ...place }]);
+    expect(toDraftView(doc).pictures).toEqual([]);
+  });
 });
 
 describe("buildDraftUpdate", () => {

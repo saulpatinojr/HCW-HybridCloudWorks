@@ -1,13 +1,15 @@
 /**
  * The editor's title row (ADR 0033): back to the library, the set's name,
  * version and state badges, and — for a saved, non-legacy set — rename,
- * duplicate, archive or restore, and delete.
+ * duplicate, archive or restore, and delete. A style pack's set has none of
+ * these: it is changed under Style packs.
  */
 import React from 'react';
 import { Archive, ArrowLeft, Copy, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
+import { isStylePackSet } from './promptSetEditorModel';
 
 const ARCHIVED_STATUS = { id: 'archived', label: 'Archived', tone: 'off' };
 
@@ -66,7 +68,8 @@ export default function EditorHeader({
   onRestoreSet,
   openDialog,
 }) {
-  const saved = !isNew && !set.legacy;
+  const fromPack = isStylePackSet(set);
+  const saved = !isNew && !set.legacy && !fromPack;
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -76,9 +79,10 @@ export default function EditorHeader({
         <h2 className="min-w-0 break-words text-lg font-semibold">
           {isNew ? 'New image set' : set.name}
         </h2>
-        {!isNew && <Badge variant="outline">v{set.version}</Badge>}
+        {!isNew && <Badge variant="outline">v{set.packVersion || set.version}</Badge>}
         {set?.archivedAt && <StatusBadge status={ARCHIVED_STATUS} size="xs" />}
         {set?.legacy && <Badge variant="outline">Legacy</Badge>}
+        {fromPack && <Badge variant="outline">Style pack</Badge>}
       </div>
       {saved && (
         <HeaderActions

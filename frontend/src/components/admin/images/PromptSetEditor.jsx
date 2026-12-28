@@ -25,6 +25,7 @@ import ImagesTab from './prompt-set-editor/ImagesTab';
 import PagesTab from './prompt-set-editor/PagesTab';
 import PromptsTab from './prompt-set-editor/PromptsTab';
 import SetTab from './prompt-set-editor/SetTab';
+import { isStylePackSet } from './prompt-set-editor/promptSetEditorModel';
 import usePromptSetEditor from './prompt-set-editor/usePromptSetEditor';
 
 export {
@@ -34,15 +35,17 @@ export {
   groupPages,
 } from './prompt-set-editor/promptSetEditorModel';
 
-/** The tab strip: a new set has only its Set tab until it is created. */
-function EditorTabsList({ isNew, promptCount, pageCount, imageCount }) {
+/** The tab strip: a new set has only its Set tab until it is created; a style pack's has only Pages and Images. */
+function EditorTabsList({ isNew, fromPack, promptCount, pageCount, imageCount }) {
   return (
     // Wraps on a phone: at 360 wide the four tabs ran 4 to 8px past the card (#1951).
     <TabsList aria-label="Image set sections" className="h-auto max-w-full flex-wrap">
-      <TabsTrigger value="set">Set</TabsTrigger>
-      <TabsTrigger value="prompts" disabled={isNew}>
-        Prompts ({promptCount})
-      </TabsTrigger>
+      {!fromPack && <TabsTrigger value="set">Set</TabsTrigger>}
+      {!fromPack && (
+        <TabsTrigger value="prompts" disabled={isNew}>
+          Prompts ({promptCount})
+        </TabsTrigger>
+      )}
       <TabsTrigger value="pages" disabled={isNew}>
         Pages ({pageCount})
       </TabsTrigger>
@@ -78,6 +81,7 @@ export default function PromptSetEditor(props) {
       <Tabs value={state.tab} onValueChange={actions.setTab}>
         <EditorTabsList
           isNew={isNew}
+          fromPack={isStylePackSet(set)}
           promptCount={prompts.length}
           pageCount={pages.length}
           imageCount={liveImages.length}

@@ -94,8 +94,10 @@ export function isValidBlobPath(path) {
  * those refuse a path here (admin-uploads.js, gallery/storage-ref.js).
  * `article-audio/` and `intro-music/` hold sound the server made
  * (ADR 0056); only their own routes write or hand out a file there.
+ * `style-packs/` holds the zips of the site's private style packs
+ * (style-packs/library.js): no route hands one out.
  */
-export const RESERVED_BLOB_PREFIXES = Object.freeze(['doc-vault/', 'article-audio/', 'intro-music/']);
+export const RESERVED_BLOB_PREFIXES = Object.freeze(['doc-vault/', 'article-audio/', 'intro-music/', 'style-packs/']);
 
 /**
  * A blob path as storage resolves it: `\` read as `/`, empty and `.`

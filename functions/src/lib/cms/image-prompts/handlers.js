@@ -18,8 +18,10 @@ import { ADMIN_PROMPT_PAGE_ALLOWLIST, pagePathsForContent } from './pages.js';
 import { promptTemplateVersionFor } from './sets.js';
 import { loadKeywordMatrix } from './keywords.js';
 import { composeSetPrompt, resolvePromptSetForContent } from './resolve.js';
-import { CONFIG_ACTIONS } from './actions.js';
+import { CONFIG_ACTIONS, stylePackRefusal } from './actions.js';
 import { withBuiltinPrompt, withBuiltinSet } from './builtin.js';
+import { isStylePackSet, setPromptOf, setsOf } from '../../style-packs/index-doc.js';
+import { readIndex } from '../../style-packs/library.js';
 
 const IMAGE_PROJECTION =
   'c.id, c.imageUrl, c.title, c.slot, c.contentId, c.articleId, c.promptSet, c.promptSetId, ' +
@@ -59,7 +61,7 @@ async function manageConfig(ctx, request, context) {
   if (auth.error) return auth.error;
   try {
     const req = configRequest((await request.json().catch(() => null)) || {});
-    const refusal = configRefusal(req);
+    const refusal = configRefusal(req) || (await stylePackRefusal(ctx.store, req));
     if (refusal) return refusal;
     return await CONFIG_ACTIONS[req.action](ctx, {
       ...req,
@@ -93,7 +95,7 @@ async function getConfigTree({ guard, store }, request, context) {
   if (auth.error) return auth.error;
   try {
     const all = (container) => store.queryDocs(container, `SELECT TOP ${LIST_WINDOW} * FROM c`, []);
-    const [pages, sets, prompts, legacyPages, legacySets, generated, curated] = await Promise.all([
+    const [pages, sets, prompts, legacyPages, legacySets, generated, curated, stylePacks] = await Promise.all([
       all('image_prompt_pages'),
       all('image_prompt_sets'),
       all('image_prompt_sets_prompts'),
@@ -101,12 +103,13 @@ async function getConfigTree({ guard, store }, request, context) {
       all('image_prompts_sets'),
       lineageRows(store, 'generated_content_images'),
       lineageRows(store, 'curated_article_images'),
+      readIndex(store).then(setsOf),
     ]);
     return json(200, {
       success: true,
       pages,
-      sets: withBuiltinSet(sets),
-      prompts: withBuiltinPrompt(prompts),
+      sets: [...withBuiltinSet(sets), ...stylePacks],
+      prompts: [...withBuiltinPrompt(prompts), ...stylePacks.map(setPromptOf)],
       legacyPages,
       legacySets,
       images: [...generated, ...curated],
@@ -151,6 +154,8 @@ function resolutionBody(contentId, data, resolved, prompt) {
 /** The hero prompt a resolved set composes for a document, or '' for none. */
 async function heroPromptFor(store, data, resolved, context) {
   if (!resolved) return '';
+  // A style pack's pictures are drawn by the site, so there is no prompt an image model would get.
+  if (isStylePackSet(resolved.set)) return `Drawn by the site in the ${resolved.set.name} style. No image model is used.`;
   return composeSetPrompt({
     set: resolved.set,
     prompt: resolved.prompt,

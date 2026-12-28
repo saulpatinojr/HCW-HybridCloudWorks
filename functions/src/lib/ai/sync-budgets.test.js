@@ -30,6 +30,7 @@ import { NOTES_AI_BUDGET_MS, NOTES_HTTP_BUDGET_MS } from '../doc-vault/notes.js'
 import { SUGGEST_AI_BUDGET_MS, SUGGEST_HTTP_BUDGET_MS } from '../cms/drafts-suggest.js';
 import { ESTIMATE_AI_BUDGET_MS } from '../community-days/estimate.js';
 import { COVER_PLAN_BUDGET_MS } from '../cover-style/brief.js';
+import { PACK_PLAN_BUDGET_MS } from '../style-packs/plan.js';
 import { EXPLAIN_AI_BUDGET_MS } from '../cloud-tools/explain/prompt.js';
 import { TELEGRAM_AI_BUDGET_MS } from '../telegram/bot.js';
 
@@ -171,8 +172,9 @@ const BUDGETED = [
   ...['generateReviewHeroImage', 'generatePreviewImages', 'cms/image-prompts/sample'].map((route) => ({
     route,
     clientMs: CLIENT.byRoute[route] ?? CLIENT.fallback,
-    handlerMs: COVER_PLAN_BUDGET_MS + 30_000,
-    aiMs: COVER_PLAN_BUDGET_MS,
+    // A style pack's plan may take longer, and no image model follows it.
+    handlerMs: Math.max(COVER_PLAN_BUDGET_MS, PACK_PLAN_BUDGET_MS) + 30_000,
+    aiMs: Math.max(COVER_PLAN_BUDGET_MS, PACK_PLAN_BUDGET_MS),
   })),
 ];
 
@@ -198,7 +200,7 @@ const HTTP_ROUTES_THAT_REACH_A_MODEL = Object.freeze({
   'telegram-http.js':
     'budget: TELEGRAM_AI_BUDGET_MS',
   'manual-images-http.js':
-    'budget: COVER_PLAN_BUDGET_MS for the cover plan; without an answer in time the cover is made from the title alone. The queueing and curated routes reach no text model.',
+    'budget: COVER_PLAN_BUDGET_MS for the cover plan, PACK_PLAN_BUDGET_MS for one in a style pack; without an answer in time the cover is made from the title alone. The queueing and curated routes reach no text model.',
 });
 
 /** Does this registration file reach one of the router's model calls? */

@@ -196,6 +196,12 @@ export const promptOptions = (prompts) => [
 ];
 
 /** The three dropdowns of the sample form, each as `{ value, label }` rows. */
+/**
+ * Does this set come from a style pack? Its look is changed by adding a new
+ * version of the pack, so here it has only its pages and its pictures.
+ */
+export const isStylePackSet = (set) => set?.layout === 'style-pack';
+
 export function sampleOptions(prompts) {
   return {
     promptName: promptOptions(prompts),

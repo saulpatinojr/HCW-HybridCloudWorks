@@ -20,6 +20,7 @@ import PageHeader from '@/components/admin/shared/PageHeader';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import PromptSetCard from '@/components/admin/images/PromptSetCard';
 import PromptSetEditor from '@/components/admin/images/PromptSetEditor';
+import StylePacksPanel from '@/components/admin/images/StylePacksPanel';
 import KeywordMatrixPanel from '@/components/admin/KeywordMatrixPanel';
 import { useImagePrompts } from '@/hooks/useImagePrompts';
 import { useToast } from '@/components/ui/use-toast';
@@ -274,6 +275,8 @@ export default function ImagePromptsPage() {
       )}
 
       {body}
+
+      {!editing && <StylePacksPanel onChanged={refresh} />}
 
       <KeywordMatrixPanel />
     </div>
