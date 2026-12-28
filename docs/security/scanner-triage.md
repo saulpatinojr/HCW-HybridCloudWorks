@@ -721,7 +721,7 @@ The AWS designs, the same way:
 | trivy AWS-0107 | `aws_vpc_security_group_ingress_rule.users_to_load_balancer` | Accepted | The accelerator keeps the address of each user, so the group has to let all of them in. The load balancer has no public address of its own |
 | trivy AWS-0089 | `aws_s3_bucket.logs` | Accepted | Load balancer logs can only be encrypted with keys that S3 manages, and a log file is written once, so versions and access logs of the bucket add nothing |
 | trivy AWS-0090 | `aws_s3_bucket.logs` | Accepted | Load balancer logs can only be encrypted with keys that S3 manages, and a log file is written once, so versions and access logs of the bucket add nothing |
-| trivy AWS-0132 | `aws_s3_bucket.logs` | Accepted | Load balancer logs can only be encrypted with keys that S3 manages, and a log file is written once, so versions and access logs of the bucket add nothing |
+| trivy AWS-0132 | `aws_s3_bucket.logs`, `aws_s3_bucket_server_side_encryption_configuration.logs` | Accepted | Load balancer logs can only be encrypted with keys that S3 manages, and a log file is written once, so versions and access logs of the bucket add nothing |
 | CKV_AWS_18 | `aws_s3_bucket.logs` | Accepted | This is the bucket the logs go to. Logging it would never end |
 | CKV_AWS_21 | `aws_s3_bucket.logs` | Accepted | Each log file is written once and never changed |
 | CKV_AWS_144 | `aws_s3_bucket.logs` | Accepted | Each region keeps its own logs. A copy in the other one adds little |
